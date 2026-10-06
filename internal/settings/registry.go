@@ -1,0 +1,233 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package settings holds gofi's user settings. Each setting is defined in code with its type,
+// default and validation. Values live in the database as canonical text.
+package settings
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// Kind is a setting's value type.
+type Kind int
+
+// Setting kinds.
+const (
+	// KindInt is an integer.
+	KindInt Kind = iota + 1
+	// KindBool is true or false.
+	KindBool
+	// KindString is free text, or one of Choices when they are set.
+	KindString
+	// KindPaths is a list of absolute paths. "~" and relative paths are expanded when set.
+	KindPaths
+)
+
+var (
+	// ErrUnknownKey is returned for a key that is not a setting.
+	ErrUnknownKey = errors.New("unknown setting")
+	// ErrInvalidValue is returned for a value the setting does not accept.
+	ErrInvalidValue = errors.New("invalid value")
+)
+
+// Def defines one setting.
+type Def struct {
+	// Key is the dotted name, such as "audio.sample_rate".
+	Key string
+	// Doc is a one-line description.
+	Doc string
+	// Default is the canonical text of the default value.
+	Default string
+	// Choices, when set, lists the only accepted canonical values.
+	Choices []string
+	// Kind is the value type.
+	Kind Kind
+	// Restart reports whether a change takes effect only after gofi restarts.
+	Restart bool
+}
+
+// Registry is an ordered set of setting definitions.
+type Registry struct {
+	byKey map[string]Def
+	defs  []Def
+}
+
+// Builtin returns gofi's settings.
+func Builtin() *Registry {
+	return NewRegistry([]Def{
+		{
+			Key:     "audio.sample_rate",
+			Doc:     "Output sample rate in Hz",
+			Kind:    KindInt,
+			Default: "44100",
+			Choices: []string{"44100", "48000", "96000"},
+			Restart: true,
+		},
+		{
+			Key:     "library.paths",
+			Doc:     "Folders scanned for music",
+			Kind:    KindPaths,
+			Default: "[]",
+		},
+	})
+}
+
+// NewRegistry returns a registry of defs, in the given order.
+func NewRegistry(defs []Def) *Registry {
+	r := &Registry{byKey: make(map[string]Def, len(defs)), defs: slices.Clone(defs)}
+	for _, d := range defs {
+		r.byKey[d.Key] = d
+	}
+
+	return r
+}
+
+// Defs returns the definitions in order.
+func (r *Registry) Defs() []Def {
+	return slices.Clone(r.defs)
+}
+
+// Lookup returns the definition of key.
+func (r *Registry) Lookup(key string) (Def, error) {
+	d, ok := r.byKey[key]
+	if !ok {
+		return Def{}, fmt.Errorf("%w: %q", ErrUnknownKey, key)
+	}
+
+	return d, nil
+}
+
+// Parse validates user input for the setting and returns its canonical text. Lists take one
+// argument per element. Every other kind takes exactly one argument.
+func (d *Def) Parse(args []string) (string, error) {
+	if d.Kind == KindPaths {
+		return parsePaths(args)
+	}
+
+	if len(args) != 1 {
+		return "", fmt.Errorf("%w: %s takes one value", ErrInvalidValue, d.Key)
+	}
+
+	text, err := d.canonical(strings.TrimSpace(args[0]))
+	if err != nil {
+		return "", err
+	}
+
+	if len(d.Choices) > 0 && !slices.Contains(d.Choices, text) {
+		return "", fmt.Errorf("%w: %s must be one of %s", ErrInvalidValue, d.Key,
+			strings.Join(d.Choices, ", "))
+	}
+
+	return text, nil
+}
+
+// canonical normalizes a single value of the setting's kind.
+func (d *Def) canonical(arg string) (string, error) {
+	switch d.Kind {
+	case KindInt:
+		n, err := strconv.Atoi(arg)
+		if err != nil {
+			return "", fmt.Errorf("%w: %s must be a whole number", ErrInvalidValue, d.Key)
+		}
+
+		return strconv.Itoa(n), nil
+	case KindBool:
+		b, err := strconv.ParseBool(arg)
+		if err != nil {
+			return "", fmt.Errorf("%w: %s must be true or false", ErrInvalidValue, d.Key)
+		}
+
+		return strconv.FormatBool(b), nil
+	case KindString, KindPaths:
+		return arg, nil
+	default:
+		return "", fmt.Errorf("%w: %s has an unknown kind", ErrInvalidValue, d.Key)
+	}
+}
+
+// parsePaths expands and deduplicates paths and encodes them as a JSON array.
+func parsePaths(args []string) (string, error) {
+	paths := make([]string, 0, len(args))
+
+	for _, arg := range args {
+		path, err := expandPath(strings.TrimSpace(arg))
+		if err != nil {
+			return "", err
+		}
+
+		if !slices.Contains(paths, path) {
+			paths = append(paths, path)
+		}
+	}
+
+	encoded, err := json.Marshal(paths)
+	if err != nil {
+		return "", fmt.Errorf("encode paths: %w", err)
+	}
+
+	return string(encoded), nil
+}
+
+// expandPath resolves "~" and relative paths to a clean absolute path.
+func expandPath(path string) (string, error) {
+	if path == "" {
+		return "", fmt.Errorf("%w: empty path", ErrInvalidValue)
+	}
+
+	if path == "~" || strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("expand %q: %w", path, err)
+		}
+
+		path = filepath.Join(home, path[1:])
+	}
+
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("expand %q: %w", path, err)
+	}
+
+	return abs, nil
+}
+
+// Decode converts canonical text to a typed value: int, bool, string or []string.
+func (d *Def) Decode(text string) (any, error) {
+	switch d.Kind {
+	case KindInt:
+		n, err := strconv.Atoi(text)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a number", ErrInvalidValue, d.Key)
+		}
+
+		return n, nil
+	case KindBool:
+		b, err := strconv.ParseBool(text)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a boolean", ErrInvalidValue, d.Key)
+		}
+
+		return b, nil
+	case KindString:
+		return text, nil
+	case KindPaths:
+		var paths []string
+
+		err := json.Unmarshal([]byte(text), &paths)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a path list", ErrInvalidValue, d.Key)
+		}
+
+		return paths, nil
+	default:
+		return nil, fmt.Errorf("%w: %s has an unknown kind", ErrInvalidValue, d.Key)
+	}
+}

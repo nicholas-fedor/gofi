@@ -1,0 +1,93 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package settingscli
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+func newSettings(t *testing.T) *settings.Settings {
+	t.Helper()
+
+	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+
+	return settings.New(st, settings.Builtin())
+}
+
+func TestListGetSet(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s := newSettings(t)
+
+	var out bytes.Buffer
+	require.NoError(t, List(ctx, &out, s))
+	assert.Equal(t,
+		"audio.sample_rate  44100   default\nlibrary.paths      (none)  default\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Set(ctx, &out, s, "audio.sample_rate", []string{"48000"}))
+	assert.Equal(t, "audio.sample_rate = 48000 (applies after restart)\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Set(ctx, &out, s, "library.paths", []string{"/a", "/b"}))
+	assert.Equal(t, "library.paths = /a, /b\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Get(ctx, &out, s, "library.paths"))
+	assert.Equal(t, "/a\n/b\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Set(ctx, &out, s, "library.paths", nil))
+	out.Reset()
+	require.NoError(t, Get(ctx, &out, s, "library.paths"))
+	assert.Empty(t, out.String(), "an empty list prints nothing")
+
+	require.ErrorIs(t, Get(ctx, &out, s, "nope"), settings.ErrUnknownKey)
+	require.ErrorIs(t, Set(ctx, &out, s, "nope", []string{"1"}), settings.ErrUnknownKey)
+}
+
+func TestExportImportFiles(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	src := newSettings(t)
+	path := filepath.Join(t.TempDir(), "settings.toml")
+
+	var out bytes.Buffer
+	require.NoError(t, Set(ctx, &out, src, "audio.sample_rate", []string{"96000"}))
+	require.NoError(t, Export(ctx, &out, src, path))
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(exportMode), info.Mode().Perm())
+
+	out.Reset()
+	require.NoError(t, Export(ctx, &out, src, ""))
+	assert.Contains(t, out.String(), "sample_rate = 96000")
+
+	dst := newSettings(t)
+
+	out.Reset()
+	require.NoError(t, Import(ctx, &out, dst, path))
+	assert.Equal(t, "imported 2 settings\n", out.String())
+
+	rate, err := dst.Int(ctx, "audio.sample_rate")
+	require.NoError(t, err)
+	assert.Equal(t, 96000, rate)
+
+	require.Error(t, Import(ctx, &out, dst, filepath.Join(t.TempDir(), "missing.toml")))
+	require.Error(t, Export(ctx, &out, src, filepath.Join(t.TempDir(), "no", "dir.toml")))
+}

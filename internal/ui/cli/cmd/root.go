@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+
+	rootFlags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
 // NewRootCmd creates the gofi root command with all subcommands registered.
@@ -25,7 +27,10 @@ func NewRootCmd() *cobra.Command {
 		RunE:          runRoot,
 	}
 
-	registerCmds(rootCmd)
+	rf := &rootFlags.RootFlags{}
+	rf.Bind(rootCmd.PersistentFlags())
+
+	registerCmds(rootCmd, rf)
 
 	return rootCmd
 }

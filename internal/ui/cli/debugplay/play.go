@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
@@ -47,7 +48,9 @@ type Options struct {
 	Out io.Writer
 	// Paths are the files to play, in order.
 	Paths []string
-	// SampleRate is the output rate. Zero means the default.
+	// Settings supplies the output rate when SampleRate is zero.
+	Settings *settings.Settings
+	// SampleRate is the output rate. Zero means the audio.sample_rate setting.
 	SampleRate int
 }
 
@@ -77,7 +80,12 @@ func Run(ctx context.Context, opts Options) error {
 
 	rate := opts.SampleRate
 	if rate <= 0 {
-		rate = audio.DefaultSampleRate
+		var err error
+
+		rate, err = opts.Settings.Int(ctx, "audio.sample_rate")
+		if err != nil {
+			return fmt.Errorf("debug play: %w", err)
+		}
 	}
 
 	engine := audio.NewEngine(rate)

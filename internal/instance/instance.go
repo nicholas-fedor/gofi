@@ -19,7 +19,7 @@ import (
 const lockMode = 0o600
 
 // ErrAlreadyRunning is returned by [Acquire] when another gofi holds the lock.
-var ErrAlreadyRunning = errors.New("gofi is already running")
+var ErrAlreadyRunning = errors.New("already running")
 
 // Lock is a held single-instance lock.
 type Lock struct {

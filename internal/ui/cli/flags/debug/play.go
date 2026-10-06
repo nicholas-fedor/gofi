@@ -6,13 +6,11 @@ package debug
 
 import (
 	"github.com/spf13/pflag"
-
-	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // PlayFlags contains flags for the debug play command.
 type PlayFlags struct {
-	// SampleRate is the output sample rate.
+	// SampleRate is the output sample rate, or 0 to use the audio.sample_rate setting.
 	SampleRate int
 }
 
@@ -22,7 +20,7 @@ func (pf *PlayFlags) Bind(flags *pflag.FlagSet) {
 	flags.IntVar(
 		&pf.SampleRate,
 		"rate",
-		audio.DefaultSampleRate,
-		"Output sample rate in Hz",
+		0,
+		"Output sample rate in Hz (default from the audio.sample_rate setting)",
 	)
 }

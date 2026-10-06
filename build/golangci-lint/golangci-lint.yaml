@@ -229,7 +229,8 @@ linters:
       max-distance: 5
       min-name-length: 3
       check-return: true
-      check-type-param: true
+      # Single-letter type parameters such as T are the Go convention.
+      check-type-param: false
       ignore-type-assert-ok: true
       ignore-map-index-ok: true
       ignore-chan-recv-ok: true
@@ -289,6 +290,7 @@ linters:
           - gochecknoglobals
       - path: ".*_test.go$"
         linters:
+          - contextcheck
           - dupl
           - err113
           - errcheck
