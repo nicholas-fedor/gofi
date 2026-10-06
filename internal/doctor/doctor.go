@@ -1,0 +1,124 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package doctor checks that gofi can run on this system.
+package doctor
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"text/tabwriter"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+)
+
+const (
+	// audioTimeout bounds how long opening the audio device may take.
+	audioTimeout = 5 * time.Second
+	// audioProbe is how long silence is played to confirm the device accepts audio.
+	audioProbe = 200 * time.Millisecond
+	// columnGap is the space between report columns.
+	columnGap = 2
+)
+
+// ErrChecksFailed is returned by [Report] when any check failed.
+var ErrChecksFailed = errors.New("some checks failed")
+
+// AudioOpener opens an audio sink. [audio.Open] is the production implementation.
+type AudioOpener func(ctx context.Context, opts audio.Options, src audio.FrameSource) (
+	audio.Sink, error,
+)
+
+// Check is the result of one check.
+type Check struct {
+	// Err is why the check failed, or nil when it passed.
+	Err error
+	// Name is what was checked.
+	Name string
+	// Detail describes a passing result.
+	Detail string
+}
+
+// silence is a frame source that produces silence.
+type silence struct{}
+
+// Stream fills dst with silence.
+func (silence) Stream(dst [][2]float64) {
+	clear(dst)
+}
+
+// CheckAudio opens the audio device, plays a moment of silence, and reports any device error.
+//
+// Params:
+//   - ctx: bounds the check.
+//   - open: opens the device.
+//   - rate: the output sample rate to request.
+//
+// Returns:
+//   - The check result.
+func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
+	check := Check{Name: "audio output"}
+
+	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
+	defer cancel()
+
+	sink, err := open(ctx, audio.Options{AppName: "gofi", SampleRate: rate}, silence{})
+	if err != nil {
+		check.Err = err
+
+		return check
+	}
+
+	sink.Play()
+
+	select {
+	case <-time.After(audioProbe):
+	case <-ctx.Done():
+	}
+
+	sink.Pause()
+
+	err = errors.Join(sink.Err(), ctx.Err())
+	if err != nil {
+		check.Err = err
+
+		return check
+	}
+
+	check.Detail = fmt.Sprintf("%d Hz, stereo, float32", sink.SampleRate())
+
+	return check
+}
+
+// Report writes one line per check and returns [ErrChecksFailed] when any failed.
+func Report(w io.Writer, checks []Check) error {
+	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
+	failed := false
+
+	for _, check := range checks {
+		status, detail := "ok", check.Detail
+		if check.Err != nil {
+			status, detail = "FAIL", check.Err.Error()
+			failed = true
+		}
+
+		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, detail)
+		if err != nil {
+			return fmt.Errorf("write report: %w", err)
+		}
+	}
+
+	err := table.Flush()
+	if err != nil {
+		return fmt.Errorf("write report: %w", err)
+	}
+
+	if failed {
+		return ErrChecksFailed
+	}
+
+	return nil
+}

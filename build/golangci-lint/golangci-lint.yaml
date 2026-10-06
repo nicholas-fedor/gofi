@@ -237,6 +237,7 @@ linters:
         - err
         - ctx
         - db
+        - fd
         - i
         - id
         - ok
@@ -257,6 +258,9 @@ linters:
         - p []byte
 
     wrapcheck:
+      # Errors from gofi's own packages already carry their context.
+      ignore-package-globs:
+        - github.com/nicholas-fedor/gofi/*
       # Defaults plus pass-through readers: Read/Seek must return io.EOF unwrapped.
       ignore-sigs:
         - .Errorf(

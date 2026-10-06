@@ -141,7 +141,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 		// Close only reports an error that does not matter.
 		_ = src.Close()
 
-		return nil, fmt.Errorf("decode %s: %w", codec, err)
+		return nil, err
 	}
 
 	if format.SampleRate <= 0 {
@@ -189,13 +189,14 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 	case CodecWAV:
 		stream, format, err = wav.Decode(src)
 	case CodecUnknown:
-		return nil, beep.Format{}, ErrUnsupportedCodec
+		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrUnsupportedCodec)
 	default:
-		return nil, beep.Format{}, ErrUnsupportedCodec
+		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrUnsupportedCodec)
 	}
 
+	// The beep decoders prefix their errors with the codec name.
 	if err != nil {
-		return nil, beep.Format{}, fmt.Errorf("open stream: %w", err)
+		return nil, beep.Format{}, fmt.Errorf("decode %w", err)
 	}
 
 	return stream, format, nil

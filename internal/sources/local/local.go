@@ -1,0 +1,68 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package local plays files from the local file system.
+package local
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// Name is the source name used in queue items.
+const Name = "local"
+
+var (
+	// ErrRelativePath is returned for a reference that is not an absolute path.
+	ErrRelativePath = errors.New("path is not absolute")
+	// ErrNotRegular is returned for a path that is not a regular file.
+	ErrNotRegular = errors.New("not a regular file")
+)
+
+var _ sources.Source = (*Source)(nil)
+
+// Source opens local files. References are absolute paths.
+type Source struct{}
+
+// Item returns a queue item for the file at path, which must be absolute.
+func Item(path string) playback.Item {
+	return playback.Item{Source: Name, Ref: path, Title: filepath.Base(path)}
+}
+
+// Open opens the file at ref.
+func (*Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+	err := ctx.Err()
+	if err != nil {
+		return nil, fmt.Errorf("open file: %w", err)
+	}
+
+	if !filepath.IsAbs(ref) {
+		return nil, fmt.Errorf("open %q: %w", ref, ErrRelativePath)
+	}
+
+	file, err := os.Open(ref)
+	if err != nil {
+		return nil, fmt.Errorf("open file: %w", err)
+	}
+
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+
+		return nil, fmt.Errorf("open file: %w", err)
+	}
+
+	if !info.Mode().IsRegular() {
+		_ = file.Close()
+
+		return nil, fmt.Errorf("open %q: %w", ref, ErrNotRegular)
+	}
+
+	return &sources.Stream{Body: file, Name: ref}, nil
+}

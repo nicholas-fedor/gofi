@@ -1,0 +1,80 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package local
+
+import (
+	"context"
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	file := filepath.Join(dir, "song.flac")
+	require.NoError(t, os.WriteFile(file, []byte("data"), 0o600))
+
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	tests := []struct {
+		ctx     context.Context //nolint:containedctx // Test input.
+		wantErr error
+		name    string
+		ref     string
+	}{
+		{name: "regular file", ref: file},
+		{name: "relative path", ref: "song.flac", wantErr: ErrRelativePath},
+		{name: "directory", ref: dir, wantErr: ErrNotRegular},
+		{name: "missing", ref: filepath.Join(dir, "gone.flac"), wantErr: os.ErrNotExist},
+		{name: "canceled", ref: file, ctx: canceled, wantErr: context.Canceled},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := tt.ctx
+			if ctx == nil {
+				ctx = t.Context()
+			}
+
+			stream, err := (&Source{}).Open(ctx, tt.ref)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				assert.Nil(t, stream)
+
+				return
+			}
+
+			require.NoError(t, err)
+
+			defer stream.Body.Close()
+
+			assert.Equal(t, file, stream.Name)
+
+			_, seekable := stream.Body.(io.Seeker)
+			assert.True(t, seekable, "local files can seek")
+
+			data, err := io.ReadAll(stream.Body)
+			require.NoError(t, err)
+			assert.Equal(t, "data", string(data))
+		})
+	}
+}
+
+func TestItem(t *testing.T) {
+	t.Parallel()
+
+	item := Item("/music/Air/Moon Safari/01 La femme d'argent.flac")
+	assert.Equal(t, Name, item.Source)
+	assert.Equal(t, "/music/Air/Moon Safari/01 La femme d'argent.flac", item.Ref)
+	assert.Equal(t, "01 La femme d'argent.flac", item.Title)
+}
