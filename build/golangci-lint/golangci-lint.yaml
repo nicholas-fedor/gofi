@@ -120,7 +120,8 @@ linters:
         - var
         - type
         - func
-      disable-dec-order-check: false
+      # Typed enum constants follow their type declaration, which a strict order forbids.
+      disable-dec-order-check: true
       disable-init-func-first-check: false
       disable-dec-num-check: true
       disable-type-dec-num-check: true
@@ -290,6 +291,7 @@ linters:
           - errorlint
           - exhaustive
           - forcetypeassert
+          - goconst
           - gosec
           - mnd
           - varnamelen
