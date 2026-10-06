@@ -1,0 +1,51 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package instance
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestAcquire(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "gofi.lock")
+
+	first, err := Acquire(t.Context(), path)
+	require.NoError(t, err)
+
+	// File locks belong to the open file, so a second open conflicts even in one process.
+	_, err = Acquire(t.Context(), path)
+	require.ErrorIs(t, err, ErrAlreadyRunning)
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(lockMode), info.Mode().Perm())
+
+	require.NoError(t, first.Release())
+
+	again, err := Acquire(t.Context(), path)
+	require.NoError(t, err, "a released lock can be taken again")
+	require.NoError(t, again.Release())
+}
+
+func TestAcquireErrors(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err := Acquire(ctx, filepath.Join(t.TempDir(), "gofi.lock"))
+	require.ErrorIs(t, err, context.Canceled)
+
+	_, err = Acquire(t.Context(), filepath.Join(t.TempDir(), "missing", "gofi.lock"))
+	require.Error(t, err)
+	assert.NotErrorIs(t, err, ErrAlreadyRunning)
+}

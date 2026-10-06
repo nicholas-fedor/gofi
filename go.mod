@@ -3,7 +3,9 @@ module github.com/nicholas-fedor/gofi
 go 1.26.5
 
 require (
+	github.com/adrg/xdg v0.5.3
 	github.com/ebitengine/oto/v3 v3.5.1
+	github.com/gofrs/flock v0.13.1
 	github.com/gopxl/beep/v2 v2.1.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
