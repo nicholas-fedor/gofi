@@ -189,9 +189,7 @@ func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
 		return func() {}
 	}
 
-	fd := int(tty.Fd())
-
-	saved, err := term.MakeRaw(fd)
+	saved, err := withFD(tty, term.MakeRaw)
 	if err != nil {
 		_ = tty.Close()
 
@@ -212,9 +210,38 @@ func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
 		stopReader()
 		readers.Wait()
 
-		_ = term.Restore(fd, saved)
+		_, _ = withFD(tty, func(fd int) (*term.State, error) {
+			return nil, term.Restore(fd, saved)
+		})
 		_ = tty.Close()
 	}
+}
+
+// withFD runs fn with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
+// non-blocking mode, which read deadlines depend on.
+func withFD(f *os.File, fn func(fd int) (*term.State, error)) (*term.State, error) {
+	conn, err := f.SyscallConn()
+	if err != nil {
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	var (
+		state *term.State
+		fnErr error
+	)
+
+	err = conn.Control(func(fd uintptr) {
+		state, fnErr = fn(int(fd)) //nolint:gosec // File descriptors fit in an int.
+	})
+	if err != nil {
+		return nil, fmt.Errorf("terminal: %w", err)
+	}
+
+	if fnErr != nil {
+		return nil, fmt.Errorf("terminal: %w", fnErr)
+	}
+
+	return state, nil
 }
 
 // handle applies one control and prints any error.
