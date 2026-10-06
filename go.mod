@@ -4,6 +4,7 @@ go 1.26.5
 
 require (
 	github.com/adrg/xdg v0.5.3
+	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/ebitengine/oto/v3 v3.5.1
 	github.com/gofrs/flock v0.13.1
 	github.com/gopxl/beep/v2 v2.1.1

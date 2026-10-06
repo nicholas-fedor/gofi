@@ -84,3 +84,8 @@ func (d *Dirs) Database() string {
 func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
+
+// Music returns the user's music folder as the OS reports it, or "" when there is none.
+func Music() string {
+	return xdg.UserDirs.Music
+}

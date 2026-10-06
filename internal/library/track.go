@@ -1,0 +1,128 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package library indexes local music folders and searches the index.
+package library
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/dhowden/tag"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+)
+
+// Track is an indexed local file.
+type Track struct {
+	ModTime     time.Time
+	Path        string
+	Root        string
+	Title       string
+	Artist      string
+	Album       string
+	AlbumArtist string
+	Genre       string
+	Codec       string
+	ID          int64
+	Size        int64
+	Duration    time.Duration
+	TrackNo     int
+	DiscNo      int
+	Year        int
+}
+
+// readTrack reads the tags and duration of the open file at path. It closes file.
+//
+// Tags are optional. A file that cannot be decoded is an error, because it cannot be played.
+func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo) (Track, error) {
+	codec := audio.CodecForName(path)
+	track := Track{
+		Path:    path,
+		Size:    info.Size(),
+		ModTime: info.ModTime(),
+		Codec:   codec.String(),
+		Title:   strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+	}
+
+	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
+	meta, err := tag.ReadFrom(file)
+	if err == nil {
+		applyTags(&track, meta)
+	}
+
+	_, err = file.Seek(0, io.SeekStart)
+	if err != nil {
+		_ = file.Close()
+
+		return Track{}, readError(path, err)
+	}
+
+	// Decode takes ownership of file and closes it on error.
+	dec, err := audio.Decode(ctx, file, codec)
+	if err != nil {
+		return Track{}, readError(path, err)
+	}
+
+	track.Duration = dec.Duration()
+
+	err = dec.Stream.Close()
+	if err != nil {
+		return Track{}, readError(path, err)
+	}
+
+	return track, nil
+}
+
+// applyTags copies the tags that are set.
+func applyTags(track *Track, meta tag.Metadata) {
+	if title := strings.TrimSpace(meta.Title()); title != "" {
+		track.Title = title
+	}
+
+	track.Artist = strings.TrimSpace(meta.Artist())
+	track.Album = strings.TrimSpace(meta.Album())
+	track.AlbumArtist = strings.TrimSpace(meta.AlbumArtist())
+	track.Genre = strings.TrimSpace(meta.Genre())
+	track.Year = meta.Year()
+	track.TrackNo, _ = meta.Track()
+	track.DiscNo, _ = meta.Disc()
+
+	// dhowden/tag reads Vorbis comments with a plain Atoi, so the common "1/11" form comes back
+	// as 0. Parse the raw comment in that case.
+	if track.TrackNo == 0 {
+		track.TrackNo = leadingNumber(meta.Raw()["tracknumber"])
+	}
+
+	if track.DiscNo == 0 {
+		track.DiscNo = leadingNumber(meta.Raw()["discnumber"])
+	}
+}
+
+// leadingNumber parses the number before an optional "/total", or returns 0.
+func leadingNumber(raw any) int {
+	text, ok := raw.(string)
+	if !ok {
+		return 0
+	}
+
+	number, _, _ := strings.Cut(strings.TrimSpace(text), "/")
+
+	n, err := strconv.Atoi(strings.TrimSpace(number))
+	if err != nil || n < 0 {
+		return 0
+	}
+
+	return n
+}
+
+// readError reports a failure to read the file at path.
+func readError(path string, err error) error {
+	return fmt.Errorf("read %s: %w", path, err)
+}

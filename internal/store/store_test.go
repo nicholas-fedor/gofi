@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"testing/fstest"
@@ -66,7 +67,10 @@ func TestOpenCreatesDatabaseAtExactPath(t *testing.T) {
 	assert.Equal(t, "wal", pragma(t, s.writer, "journal_mode"))
 	assert.Equal(t, "1", pragma(t, s.writer, "foreign_keys"))
 	assert.Equal(t, "1", pragma(t, s.writer, "synchronous"), "NORMAL")
-	assert.Equal(t, "1", pragma(t, s.writer, "user_version"))
+
+	migrations, err := loadMigrations(os.DirFS("migrations"))
+	require.NoError(t, err)
+	assert.Equal(t, strconv.Itoa(len(migrations)), pragma(t, s.writer, "user_version"))
 
 	var count int
 
