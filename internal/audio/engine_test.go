@@ -115,7 +115,10 @@ func TestEngineIdleIsSilent(t *testing.T) {
 
 	assert.Equal(t, [][2]float64{{0, 0}, {0, 0}}, buf)
 	assert.Equal(t, Position{}, e.Position(0))
-	assert.False(t, e.NeedsNext())
+
+	cur, next := e.Tracks()
+	assert.Nil(t, cur)
+	assert.Nil(t, next)
 }
 
 func TestEngineGapless(t *testing.T) {
@@ -126,10 +129,16 @@ func TestEngineGapless(t *testing.T) {
 	trackB, _ := seqTrack(2, 700, testRate)
 
 	e.Load(trackA, 0)
-	assert.True(t, e.NeedsNext())
+
+	cur, next := e.Tracks()
+	assert.Same(t, trackA, cur)
+	assert.Nil(t, next)
 
 	e.Enqueue(trackB)
-	assert.False(t, e.NeedsNext())
+
+	cur, next = e.Tracks()
+	assert.Same(t, trackA, cur)
+	assert.Same(t, trackB, next)
 
 	out := pull(e, 3000)
 
@@ -254,6 +263,38 @@ func TestEngineEnqueue(t *testing.T) {
 
 		out := pull(e, 150)
 		assert.Equal(t, [2]float64{0, 3}, out[100])
+	})
+
+	t.Run("nil drops the queued track", func(t *testing.T) {
+		t.Parallel()
+
+		e := NewEngine(testRate)
+		trackA, _ := seqTrack(1, 100, testRate)
+		trackB, _ := seqTrack(2, 100, testRate)
+
+		e.Load(trackA, 0)
+		e.Enqueue(trackB)
+		e.Enqueue(nil)
+
+		_, next := e.Tracks()
+		assert.Nil(t, next)
+
+		done := e.TakeFinished()
+		require.Len(t, done, 1)
+		assert.Same(t, trackB, done[0].Track)
+
+		out := pull(e, 150)
+		assert.Equal(t, [2]float64{}, out[100])
+	})
+
+	t.Run("nil when idle does nothing", func(t *testing.T) {
+		t.Parallel()
+
+		e := NewEngine(testRate)
+		e.Enqueue(nil)
+
+		assert.Empty(t, e.TakeFinished())
+		assert.Equal(t, Position{}, e.Position(0))
 	})
 }
 

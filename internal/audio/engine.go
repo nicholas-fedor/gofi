@@ -101,7 +101,7 @@ func NewEngine(rate int) *Engine {
 }
 
 // Events returns a channel that receives a value whenever tracks finish decoding. Call
-// [Engine.TakeFinished] and [Engine.NeedsNext] after each event.
+// [Engine.TakeFinished] and [Engine.Tracks] after each event.
 func (e *Engine) Events() <-chan struct{} {
 	return e.events
 }
@@ -186,26 +186,30 @@ func (e *Engine) Load(track *Track, offset time.Duration) {
 	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset}}
 }
 
-// Enqueue sets t to play gaplessly after the current track, or immediately when nothing is
-// playing. A previously queued next track is replaced and reported by [Engine.TakeFinished].
+// Enqueue sets track to play gaplessly after the current track, or immediately when nothing is
+// playing. A previously queued next track is replaced and reported by [Engine.TakeFinished]. A
+// nil track only drops the queued next track.
 func (e *Engine) Enqueue(track *Track) {
-	e.prepare(track)
+	if track != nil {
+		e.prepare(track)
+	}
 
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	if e.cur == nil {
-		e.cur = track
-		e.segments = append(e.segments, segment{track: track, start: e.cursorLocked()})
-
-		return
-	}
-
 	if e.next != nil {
 		e.finished = append(e.finished, Finished{Track: e.next})
+		e.next = nil
 	}
 
-	e.next = track
+	switch {
+	case track == nil:
+	case e.cur == nil:
+		e.cur = track
+		e.segments = append(e.segments, segment{track: track, start: e.cursorLocked()})
+	default:
+		e.next = track
+	}
 }
 
 // Seek moves t, which must be the current track, to pos. Call Seek inside [Sink.Flush].
@@ -283,12 +287,12 @@ func (e *Engine) Position(buffered int) Position {
 	return Position{Track: seg.track, Elapsed: elapsed}
 }
 
-// NeedsNext reports whether a track is decoding with nothing queued after it.
-func (e *Engine) NeedsNext() bool {
+// Tracks returns the track being decoded and the track queued after it. Either may be nil.
+func (e *Engine) Tracks() (*Track, *Track) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	return e.cur != nil && e.next == nil
+	return e.cur, e.next
 }
 
 // TakeFinished returns and forgets the tracks that stopped decoding, in order.
