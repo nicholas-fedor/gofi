@@ -1,0 +1,229 @@
+# gofi: AI Agent Guidelines
+
+**Project:** Terminal music player
+**Language:** Go 1.26+
+**Repo:** nicholas-fedor/gofi
+**Architecture:** single-owner playback controller, DI-wired, SQLite-backed
+
+---
+
+## Quick Summary
+
+gofi is a terminal music player for any music source: local files, media servers, internet radio
+and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through
+the same `sources.Source` contract, so new services are added without touching playback or the
+TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2,
+built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only
+calls `app.Run()`.
+
+| Need                   | See                                                        |
+|------------------------|------------------------------------------------------------|
+| Status and next steps  | `TODO/ROADMAP.md`                                          |
+| UI design and tokens   | `docs/design/README.md`                                    |
+| Old plans (superseded) | `TODO/archive/`                                            |
+| Uber style guide       | `https://github.com/uber-go/guide/blob/master/style.md`    |
+| AdGuard Go rules       | `https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md` |
+
+---
+
+## Working Agreements
+
+1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and
+   no stubs: delete rather than stub.
+2. **Done means proven.** A step is done only when `make verify` passes and the user has run the
+   demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
+3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser
+   and theme parsing.
+4. **No commits** without the user's explicit approval of that specific commit.
+
+---
+
+## Mandatory Rules
+
+### 1. No `init()` Functions
+
+Registration (commands, sources, decoders) uses explicit calls wired from `internal/app`.
+
+### 2. Go 1.26+ Idioms
+
+- Generics, `range over func`, `errors.Join()`, and the `slices`/`maps` packages where they fit.
+- Typed `sync/atomic` (`atomic.Int64`, `atomic.Pointer[T]`). `go.uber.org/atomic` is banned.
+
+### 3. Validation Gate
+
+```bash
+make verify   # tidy-check, lint (never --fix), vet, cross-OS vet, test -race, govulncheck
+make fmt      # the only target that rewrites files
+```
+
+Every `//nolint` needs a one-line justification. `go build` and `make build` are fine for demos,
+but they never replace `make verify`.
+
+### 4. Context Everywhere
+
+- Any function doing I/O, waiting, or spawning goroutines takes `context.Context` first.
+- Propagate from the root `ctx` in `internal/app`. Never `context.Background()` in packages.
+
+### 5. Error Handling (Uber + AdGuard)
+
+- Wrap with `%w`: `return fmt.Errorf("open track: %w", err)`. Succinct context, no "failed to".
+- Check with `errors.Is()` / `errors.As()`, never `==`.
+- Return explicit zero values with errors. No naked returns.
+- Log once, at the boundary. Never log and return.
+- `ErrFoo` vars for `errors.Is`, `FooError` types for `errors.As`.
+- **EOF is never wrapped.** Any `Read` must return a bare `io.EOF`; test readers with
+  `testing/iotest.TestReader`.
+- **Ownership:** if a function returns an object that keeps reading from a handle, the caller
+  owns closing it. Never `defer f.Close()` in a helper that hands `f` to a lazy decoder.
+
+### 6. Single-Owner Playback Controller
+
+- `internal/playback` owns all playback state in one goroutine.
+- Commands are method calls that send on a command channel and wait for a reply.
+- State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest
+  snapshot only (1-slot, drops stale).
+- The TUI, IPC server and integrations (MPRIS, scrobbling, notifications) are subscribers. They
+  never mutate playback state directly, and no other package keeps its own copy of it.
+
+### 7. Audio Thread Rules
+
+Code called from the oto read loop (the queue streamer and everything below it) must:
+
+- do no blocking I/O, no network, and no logging;
+- never call back into the controller;
+- hold no lock across more than ~1,024 frames;
+- signal outward only with an atomic flag plus a non-blocking channel send;
+- never return a non-EOF error to oto (it closes the player for good). On failure, emit silence
+  and report through the signal path.
+
+The oto context is opened once per process. Tracks with a different sample rate are resampled.
+
+### 8. cgo and `os/exec`
+
+- **cgo** is allowed only transitively, through oto to ALSA on Linux. The output is split by build
+  tag: `output_oto.go` (`//go:build !linux || cgo`) and `output_nocgo_linux.go`, which fails
+  loudly with "built without audio backend". macOS and Windows build with `CGO_ENABLED=0`.
+- **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use
+  `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`.
+
+### 9. Secrets
+
+- Stored only in the OS keyring (`zalando/go-keyring`) or an age scrypt file (`filippo.io/age`)
+  the user explicitly chose. Never in the DB, settings, env vars, flags, argv, logs, error
+  strings, IPC payloads, history, queue or exports.
+- Track IDs are opaque. Auth is attached only when a stream is opened. Signed URLs are never
+  stored or sent over IPC. `*url.Error` is redacted before it is logged or returned.
+- Prefer the least-powerful credential: Subsonic salt+token or apiKey, Jellyfin access token,
+  Plex JWT. Never store a password when a token will do.
+- Fail closed: if no store is available, refuse. Never fall back to plaintext.
+- Keyring calls have timeouts. Store one item per credential field (OS size limits).
+
+### 10. Storage and Settings
+
+- SQLite via `modernc.org/sqlite` (pure Go, FTS5). `mattn/go-sqlite3`, BadgerDB and viper are
+  banned.
+- One writer connection plus a read pool. Migrations run in `BEGIN IMMEDIATE`, take a
+  `VACUUM INTO` backup first, and refuse a schema newer than the binary.
+- Settings live in the DB behind a typed registry (`internal/settings`), with
+  `gofi config export|import|reset`. Only bootstrap options (`--data-dir`/`GOFI_DATA_DIR`,
+  `--log-level`, `--debug`) live outside the DB.
+- Artwork is cached on disk under `$XDG_CACHE_HOME/gofi/art/`, never in the DB.
+
+### 11. Single Instance and IPC
+
+- The running `gofi` holds a file lock and owns the TUI, playback, DB writer and IPC socket.
+- CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned
+  handshake). With no instance running, DB-writing commands take the same lock first.
+
+### 12. XDG Only
+
+No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CONFIG_HOME/gofi`,
+cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket under
+`$XDG_RUNTIME_DIR/gofi`.
+
+### 13. UI Follows the Locked Design
+
+- The TUI implements the Penpot design in `docs/design/`. Layout, breakpoints and copy match the
+  boards.
+- Colours come only from the semantic theme tokens. Hard-coded colours are forbidden.
+- A design change starts in Penpot (and its changelog page), then `docs/design/` is re-exported,
+  then code changes.
+- No em-dashes in UI copy, docs or messages.
+
+### 14. Entry Points
+
+- `main.go` only calls `app.Run()`. No logic, no signals.
+- `internal/ui/cli/cmd` holds only cobra command definitions, with no business logic. All flags
+  live in `internal/ui/cli/flags/<command>`.
+- `version`, `help` and `config` never open audio or the TUI (lazy init in `internal/app`).
+
+---
+
+## Code Style (Uber + AdGuard)
+
+| Rule                              | Detail                                                                                                                                     |
+|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| **Line length**                   | ≤100 columns (lll and golines enforce it)                                                                                                  |
+| **Indentation**                   | Tabs; max 4 levels deep                                                                                                                    |
+| **Naming**                        | Packages named for their domain (`library.Track`, `playback.State`). No `models`, `utils`, `helpers` or `common`. Interfaces end in `-er`. |
+| **License header**                | Every file starts with the copyright and SPDX lines (goheader enforces it)                                                                 |
+| **Comments**                      | Go doc style above the code. No quotes around identifiers.                                                                                 |
+| **Receivers**                     | Pointer for mutating methods, value for read-only; one style per type.                                                                     |
+| **Defer cleanup**                 | `defer f.Close()` right after a successful open, in the same function that owns `f`.                                                       |
+| **Mutexes**                       | Field `mu sync.Mutex`, never embedded, never a pointer.                                                                                    |
+| **Copy at boundaries**            | Copy slices and maps when storing or returning them.                                                                                       |
+| **Interface compliance**          | `var _ Interface = (*Type)(nil)` for exported implementations.                                                                             |
+| **Enums**                         | `const` + `iota`, starting at 1 unless 0 is a meaningful default.                                                                          |
+| **No `goto`/`fallthrough`**       | Rewrite with loops or switches.                                                                                                            |
+| **No `reflect`/`unsafe`**         | Unless a comment justifies it.                                                                                                             |
+| **Imports**                       | Three groups: std, third-party, `github.com/nicholas-fedor/gofi` (gci enforces it).                                                        |
+| **No globals**                    | Dependency injection from `internal/app`. Build metadata vars are the only exception.                                                      |
+| **No fire-and-forget goroutines** | Track lifecycle, respect `ctx.Done()`, recover and restore the terminal on panic.                                                          |
+| **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
+| **File size**                     | ≤400 LOC; split by responsibility.                                                                                                         |
+
+---
+
+## Testing
+
+- Table-driven tests with `t.Run` subtests. White-box tests in the same package; black-box
+  integration tests in `<pkg>_test` with filename `<pkg>_integration_test.go`.
+- `require` for fatal checks, `assert` for non-fatal. A subtest for every error path.
+- Coverage ≥80% for logic packages.
+- **Doubles:** behavioural fakes are hand-written (fake audio sink, in-memory secrets store,
+  `httptest` servers). Mockery (`make mocks`) generates mocks only for interfaces named in
+  `build/mockery/mockery.yaml`. Never edit generated mocks.
+- Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
+- TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `docs/design/`.
+- Benchmarks for hot paths (decode, resample, queue streamer).
+- Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).
+
+---
+
+## What Not to Do
+
+| Anti-pattern                               | Why                                           |
+|--------------------------------------------|-----------------------------------------------|
+| Bulk-generating packages from a plan       | It produced 12.8k LOC that never played audio |
+| Marking work done without a demo           | Lint and vet do not prove behaviour           |
+| Wrapping `io.EOF` or erroring to oto       | Kills playback silently                       |
+| `beep/speaker` or per-track `speaker.Init` | oto allows one context per process            |
+| Playback state outside the controller      | Multiple sources of truth drift and race      |
+| Plaintext credentials anywhere             | The point of gofi                             |
+| Hard-coded colours or layout drift         | The design is locked in Penpot                |
+| Logging to stderr while the TUI runs       | Corrupts the screen; logs go to the state dir |
+
+---
+
+## Commit Hygiene
+
+- Never commit, push or tag without the user's explicit approval of that specific commit.
+- Conventional Commits with a scope where it helps: `feat(playback):`, `fix(secrets):`.
+- Body: up to 5 imperative bullet points, no prose.
+
+---
+
+## AGENTS.md Scope
+
+- Follows the [AGENTS.md open standard](https://kilo.ai/docs/customize/agents-md).
+- Subdirectory `AGENTS.md` files override these rules within that subdirectory.

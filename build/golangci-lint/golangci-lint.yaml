@@ -1,0 +1,338 @@
+######################################################################################################
+#                                                                                                    #
+#                                  gofi golangci-lint Configuration                                  #
+#                                                                                                    #
+# Golangci-lint: https://golangci-lint.run/                                                          #
+# yaml-language-server: $schema=https://golangci-lint.run/jsonschema/golangci.jsonschema.json        #
+#                                                                                                    #
+######################################################################################################
+
+version: "2"
+
+linters:
+  enable:
+    # Correctness and error handling
+    - asasalint # Check for pass []any as any in variadic func(...any).
+    - bodyclose # Checks whether HTTP response body is closed successfully.
+    - contextcheck # Check whether the function uses a non-inherited context.
+    - durationcheck # Check for two durations multiplied together.
+    - err113 # Checks the errors handling expressions.
+    - errchkjson # Checks types passed to the json encoding functions.
+    - errname # Sentinel errors prefixed with Err, error types suffixed with Error.
+    - errorlint # Finds code that breaks Go 1.13 error wrapping.
+    - exhaustive # Check exhaustiveness of enum switch statements.
+    - forcetypeassert # Finds forced type assertions.
+    - gochecksumtype # Exhaustiveness checks on Go "sum types".
+    - gosec # Inspects source code for security problems.
+    - makezero # Finds slice declarations with non-zero initial length.
+    - nilerr # Returns nil even though it checks that the error is not nil.
+    - nilnesserr # Checks err != nil but returns a different nil value error.
+    - nilnil # No simultaneous return of nil error and an invalid value.
+    - noctx # Finds sending http request without context.Context.
+    - rowserrcheck # Checks whether Rows.Err is checked.
+    - sqlclosecheck # Checks that sql.Rows, sql.Stmt are closed.
+    - unparam # Reports unused function parameters.
+    - unused # Checks for unused constants, variables, functions and types.
+    - wastedassign # Finds wasted assignment statements.
+    - wrapcheck # Checks that errors returned from external packages are wrapped.
+    - zerologlint # Detects zerolog events that are never dispatched.
+    # Concurrency and context
+    - containedctx # Detects struct contained context.Context field.
+    - copyloopvar # Detects places where loop variables are copied.
+    - fatcontext # Detects nested contexts in loops and function literals.
+    # Architecture guardrails
+    - depguard # Enforces the allowed/denied import rules below.
+    - gochecknoglobals # No global variables (see exclusions for build metadata).
+    - gochecknoinits # No init functions.
+    - goheader # License header on every file.
+    - iface # Detect incorrect use of interfaces.
+    - inamedparam # Interfaces must name their method parameters.
+    - recvcheck # Receiver type consistency.
+    # Modern Go and std usage
+    - exptostd # Replace golang.org/x/exp functions with std.
+    - intrange # Use integer range loops.
+    - mirror # Wrong mirror patterns of bytes/strings usage.
+    - modernize # Suggest modern language and library features.
+    - perfsprint # fmt.Sprintf that can be replaced with faster alternatives.
+    - usestdlibvars # Use std library constants.
+    - usetesting # Use testing package replacements.
+    # Style and readability
+    - asciicheck # Identifiers must be ASCII.
+    - bidichk # Dangerous unicode sequences.
+    - canonicalheader # Canonical net/http.Header keys.
+    - decorder # Declaration order: const, var, type, func.
+    - dogsled # Too many blank identifiers.
+    - dupl # Duplicate code fragments.
+    - dupword # Duplicate words.
+    - forbidigo # Forbidden identifiers (fmt.Print* in non-CLI code).
+    - goconst # Repeated strings that could be constants.
+    - gocritic # Bug, performance and style diagnostics.
+    - godot # Comments end in a period.
+    - godox # FIXME, TODO and similar keywords.
+    - goprintffuncname # printf-like functions end with f.
+    - grouper # Expression groups.
+    - importas # Consistent import aliases.
+    - lll # Long lines (comments and strings golines cannot wrap).
+    - misspell # Misspelled English words.
+    - mnd # Magic numbers.
+    - nakedret # No naked returns.
+    - nlreturn # Blank line before return and branch statements.
+    - nolintlint # Ill-formed or unexplained nolint directives.
+    - nonamedreturns # No named returns.
+    - nosprintfhostport # Sprintf used to build host:port.
+    - prealloc # Slices that could be pre-allocated.
+    - predeclared # Shadowing predeclared identifiers.
+    - reassign # Package variables must not be reassigned.
+    - revive # Configurable golint replacement.
+    - staticcheck # staticcheck rules.
+    - tagalign # Struct tag alignment.
+    - unconvert # Unnecessary type conversions.
+    - varnamelen # Variable name length matches its scope.
+    - whitespace # Unnecessary blank lines.
+    - wsl_v5 # Empty line conventions.
+    # Testing
+    - testifylint # testify usage.
+    - thelper # Test helpers call t.Helper().
+    - tparallel # Inappropriate t.Parallel() usage.
+  disable:
+    - cyclop # Complexity is reviewed by humans; revive/gocritic catch the worst cases.
+    - exhaustruct # Forces noisy zero-value fields in every literal.
+    - funcorder # Alphabetical method order fights natural reading order.
+    - funlen # Covered by the 400-line file limit and review.
+    - gocognit # See cyclop.
+    - gocyclo # See cyclop.
+    - gomoddirectives # Not needed.
+    - gomodguard # depguard covers this.
+    - gosmopolitan # i18n checks not applicable.
+    - interfacebloat # Not needed.
+    - ireturn # Fights tea.Model, beep.Streamer and io.Reader returns.
+    - maintidx # See cyclop.
+    - nestif # See cyclop.
+    - paralleltest # Conflicts with t.Setenv and the one-per-process audio context.
+    - tagliatelle # Remote APIs (Jellyfin PascalCase, Plex) dictate JSON tag casing.
+    - testableexamples # Not needed.
+    - testpackage # White-box tests live in the same package.
+
+  settings:
+    decorder:
+      dec-order:
+        - const
+        - var
+        - type
+        - func
+      disable-dec-order-check: false
+      disable-init-func-first-check: false
+      disable-dec-num-check: true
+      disable-type-dec-num-check: true
+
+    depguard:
+      rules:
+        architecture:
+          list-mode: lax
+          files:
+            - $all
+          deny:
+            - pkg: github.com/gopxl/beep$
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/speaker
+              desc: use github.com/gopxl/beep/v2 decoders; gofi owns the output stage
+            - pkg: github.com/gopxl/beep/effects
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/flac
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/mp3
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/vorbis
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/wav
+              desc: use github.com/gopxl/beep/v2
+            - pkg: github.com/gopxl/beep/v2/speaker
+              desc: gofi owns the oto output stage (internal/audio)
+            - pkg: github.com/faiface/beep
+              desc: unmaintained; use github.com/gopxl/beep/v2
+            - pkg: go.uber.org/atomic
+              desc: use typed sync/atomic
+            - pkg: github.com/spf13/viper
+              desc: settings live in SQLite (internal/settings)
+            - pkg: github.com/dgraph-io/badger
+              desc: storage is SQLite via modernc.org/sqlite
+            - pkg: github.com/mattn/go-sqlite3
+              desc: cgo; use modernc.org/sqlite
+            - pkg: github.com/spf13/afero
+              desc: use os, io/fs and t.TempDir
+        exec:
+          list-mode: lax
+          files:
+            - $all
+            - "!**/internal/audio/ffmpeg*.go"
+          deny:
+            - pkg: os/exec$
+              desc: external tools only in internal/audio/ffmpeg*.go
+
+    goconst:
+      min-len: 3
+      min-occurrences: 5
+      ignore-string-values:
+        - ""
+      ignore-calls: false
+      find-duplicates: true
+
+    gocritic:
+      enable-all: true
+      disabled-checks:
+        - unnamedResult
+
+    goheader:
+      values:
+        regexp:
+          year: "20[0-9]{2}"
+      template: |-
+        Copyright (c) {{ year }} - Nicholas Fedor <nick@nickfedor.com>
+        SPDX-License-Identifier: AGPL-3.0-or-later
+
+    lll:
+      line-length: 100
+      tab-width: 4
+
+    misspell:
+      locale: US
+
+    revive:
+      rules:
+        - name: var-naming
+          severity: warning
+          disabled: false
+          exclude: []
+          arguments:
+            - [] # AllowList
+            - [] # DenyList
+            - - skip-initialism-name-checks: false
+                upper-case-const: true
+                skip-package-name-checks: true
+                skip-package-name-collision-with-go-std: true
+                extra-bad-package-names:
+                  - helpers
+                  - models
+                  - utils
+                  - common
+
+    unused:
+      field-writes-are-uses: true
+      post-statements-are-reads: false
+      exported-fields-are-used: true
+      parameters-are-used: true
+      local-variables-are-used: true
+      generated-is-used: true
+
+    varnamelen:
+      max-distance: 5
+      min-name-length: 3
+      check-return: true
+      check-type-param: true
+      ignore-type-assert-ok: true
+      ignore-map-index-ok: true
+      ignore-chan-recv-ok: true
+      ignore-names:
+        - err
+        - ctx
+        - db
+        - i
+        - id
+        - ok
+        - tx
+        - wg
+      ignore-decls:
+        - b strings.Builder
+        - b *strings.Builder
+        - t testing.T
+        - t *testing.T
+        - tb testing.TB
+        - w io.Writer
+        - r io.Reader
+        - m tea.Model
+        - fs fs.FS
+
+    wrapcheck:
+      # Defaults plus pass-through readers: Read/Seek must return io.EOF unwrapped.
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Unwrap(
+        - errors.Join(
+        - .Wrap(
+        - .Wrapf(
+        - .WithMessage(
+        - .WithMessagef(
+        - .WithStack(
+        - .Read(
+        - .ReadAt(
+        - .Seek(
+
+  exclusions:
+    presets:
+      - comments
+      - std-error-handling
+      - common-false-positives
+      - legacy
+    rules:
+      # Build metadata is injected with -ldflags -X, which requires package variables.
+      - path: internal/app/metadata/
+        linters:
+          - gochecknoglobals
+      - path: ".*_test.go$"
+        linters:
+          - dupl
+          - err113
+          - errcheck
+          - errorlint
+          - exhaustive
+          - forcetypeassert
+          - gosec
+          - mnd
+          - varnamelen
+          - wrapcheck
+          - zerologlint
+    paths:
+      - ".*/mocks/.*"
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+    - golines
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/nicholas-fedor/gofi)
+    gofmt:
+      rewrite-rules:
+        - pattern: "interface{}"
+          replacement: "any"
+        - pattern: "a[b:len(a)]"
+          replacement: "a[b:]"
+    golines:
+      max-len: 100
+      tab-len: 4
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  # Never rewrite files implicitly; `make fmt` is the explicit way to format.
+  fix: false
+
+output:
+  formats:
+    text:
+      colors: true
+  sort-order:
+    - linter
+    - severity
+    - file
+
+run:
+  allow-parallel-runners: true
+  # Report paths relative to go.mod, not to this config file.
+  relative-path-mode: gomod

@@ -1,0 +1,119 @@
+# gofi TUI design (v0.1, locked)
+
+The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: PNG
+exports of every locked board in `screens/` and the colour tokens in `tokens.json`.
+
+To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export.
+Code follows the design, not the other way round.
+
+## Cell grid
+
+One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every
+board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells.
+Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain
+Unicode characters. Cover art is half-block `▀` pixels (two pixels per cell).
+
+Only solid colours from tokens are used. There is no opacity, gradient or shadow, and no emoji
+or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
+
+## Layout rules
+
+- Feishin-style bordered panels:
+  - The panel title and count sit in the top border, along with toolbars such as List/Grid,
+    source and sort.
+  - Position counters (`1-25 of 1,284`) sit in the bottom border.
+  - The focused panel has a `border-focus` border.
+- The sidebar shows Library entries with icons and per-source status. It has no key-hint row;
+  `?` opens help.
+- Breakpoints:
+
+| Terminal size    | Layout                                       |
+|------------------|----------------------------------------------|
+| ≥ 180 cols, ≥ 28 | Full, plus an Up next panel                  |
+| ≥ 120×28         | Full: sidebar, main panel, Now playing panel |
+| ≥ 80×24          | Compact: tab strip, main panel, 3-row player |
+| ≥ 30×5           | Mini player, bottom-anchored                 |
+| < 30×5           | Terminal too small                           |
+
+- Mini player rows (2-column side margins, equal top and bottom padding; info is always separated
+  from the controls by a blank row or the progress bar):
+
+| Rows | Content                                  |
+|------|------------------------------------------|
+| 5    | title · artist, blank, controls + time   |
+| 6    | adds album row and progress bar          |
+| 7    | adds a blank row before the progress bar |
+| 8+   | queue fills the space above              |
+| 12+  | adds the UP NEXT header                  |
+| 14+  | adds the title bar                       |
+
+  The "Now playing" divider label appears only at ≥ 80 cols.
+- Copy is terse, with no explanatory blurbs and no em-dashes.
+
+## Tokens
+
+`tokens.json` is in [DTCG](https://design-tokens.github.io/community-group/format/) format:
+
+- `brand`: the logo palette (`#61E0EE`, `#B7F8FF`, `#4FCBE0`, `#D6C295`, ink, paper).
+- `themes.<id>.color.<token>`: one entry per built-in theme (24 in total).
+- `themes.<id>.$extensions.gofi`:
+  - `appearance` is `dark` or `light`.
+  - `adjustments` lists every change made to the upstream palette to meet the contrast policy.
+
+Built-in themes are generated from this file into `internal/ui/theme/builtin/` by
+`make generate`. The Terminal (ANSI) theme exists only in code.
+
+| Token             | Used for                                                    |
+|-------------------|-------------------------------------------------------------|
+| `bg`              | Terminal background                                         |
+| `surface`         | Panel background                                            |
+| `surface-alt`     | Alternate rows, input fields, Now playing panel             |
+| `border`          | Unfocused panel borders, dividers                           |
+| `border-focus`    | Focused panel border, focused control outline               |
+| `text`            | Primary text                                                |
+| `text-muted`      | Secondary text (artist, album, counts)                      |
+| `text-dim`        | Tertiary text (placeholders, disabled)                      |
+| `accent`          | Active nav item, links, primary highlights                  |
+| `accent-alt`      | Secondary highlight                                         |
+| `accent-fg`       | Text drawn on an `accent` background                        |
+| `selection-bg`    | Cursor row background                                       |
+| `selection-fg`    | Cursor row text                                             |
+| `playing`         | Playing indicator and playing row text                      |
+| `success`         | Connected status, success toasts                            |
+| `warning`         | Needs-auth status, warning toasts                           |
+| `error`           | Error status, error toasts                                  |
+| `progress-fill`   | Played part of progress and volume bars                     |
+| `progress-track`  | Unplayed part of progress and volume bars                   |
+| `art-placeholder` | Cover art cell before the image loads or when there is none |
+
+### Contrast policy
+
+Each theme is checked against the backgrounds each token is drawn on:
+
+| Pair                     | Minimum |
+|--------------------------|---------|
+| `text`                   | 7:1     |
+| `text-muted`             | 6:1     |
+| `text-dim`               | 4.5:1   |
+| `selection-fg`           | 7:1     |
+| Non-text (borders, bars) | 3:1     |
+
+## Boards
+
+File names are `<page>-<board>.png`:
+
+| Prefix | Page                                                                                       |
+|--------|--------------------------------------------------------------------------------------------|
+| `00`   | Foundations: glyph inventory, layout spec                                                  |
+| `01`   | Tokens and themes: semantic reference, theme gallery, adjustments                          |
+| `02`   | Components: player bar states, controls                                                    |
+| `03`   | Library at 120×36: albums (list and grid), album detail, artists, tracks, search           |
+| `03b`  | Playback at 120×36: queue, now playing, radio                                              |
+| `03c`  | System at 120×36: sources, settings, help, notifications, first run                        |
+| `04`   | Compact 80×24, mini player sizes, too small                                                |
+| `05`   | Wide 200×50                                                                                |
+| `06`   | Flows: add Navidrome, link Plex, Jellyfin Quick Connect, keyring unavailable, import theme |
+| `07`   | Keymap reference, mouse zones                                                              |
+| `99`   | Changelog                                                                                  |
+
+The TUI golden tests run at 80×24, 120×36 and 200×50 and are compared against these boards.

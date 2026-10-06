@@ -1,0 +1,52 @@
+# Binaries for programs and plugins
+*.deb
+*.dll
+*.dylib
+*.exe
+*.exe~
+*.jar
+*.log
+*.log.*
+*.msi
+*.sig
+*.so
+*.tar
+*.tar.*
+*.tgz
+*.zip
+/gofi
+
+pkg/
+src/
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+*.coverprofile
+coverage.*
+profile.cov
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+
+# Editor/IDE
+# .idea/
+.vscode/
+
+# Development
+TODO/
+
+# Test files
+*.mp3
+*.flac
+!**/testdata/**
+data/
