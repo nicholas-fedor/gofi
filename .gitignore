@@ -15,6 +15,7 @@
 *.tgz
 *.zip
 /gofi
+/bin/
 
 pkg/
 src/
