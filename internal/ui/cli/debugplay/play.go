@@ -217,28 +217,28 @@ func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
 	}
 }
 
-// withFD runs fn with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
+// withFD runs apply with the descriptor of f. Unlike File.Fd, it leaves the descriptor in
 // non-blocking mode, which read deadlines depend on.
-func withFD(f *os.File, fn func(fd int) (*term.State, error)) (*term.State, error) {
+func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, error) {
 	conn, err := f.SyscallConn()
 	if err != nil {
 		return nil, fmt.Errorf("terminal: %w", err)
 	}
 
 	var (
-		state *term.State
-		fnErr error
+		state    *term.State
+		applyErr error
 	)
 
 	err = conn.Control(func(fd uintptr) {
-		state, fnErr = fn(int(fd)) //nolint:gosec // File descriptors fit in an int.
+		state, applyErr = apply(int(fd))
 	})
 	if err != nil {
 		return nil, fmt.Errorf("terminal: %w", err)
 	}
 
-	if fnErr != nil {
-		return nil, fmt.Errorf("terminal: %w", fnErr)
+	if applyErr != nil {
+		return nil, fmt.Errorf("terminal: %w", applyErr)
 	}
 
 	return state, nil

@@ -135,7 +135,7 @@ func TestWithFDKeepsDeadlines(t *testing.T) {
 	defer r.Close()
 	defer w.Close()
 
-	_, err = withFD(r, func(int) (*term.State, error) { return nil, nil })
+	_, err = withFD(r, func(int) (*term.State, error) { return &term.State{}, nil })
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
