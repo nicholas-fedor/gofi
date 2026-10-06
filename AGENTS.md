@@ -71,7 +71,7 @@ but they never replace `make verify`.
 - Return explicit zero values with errors. No naked returns.
 - Log once, at the boundary. Never log and return.
 - `ErrFoo` vars for `errors.Is`, `FooError` types for `errors.As`.
-- **EOF is never wrapped.** Any `Read` must return a bare `io.EOF`; test readers with
+- **EOF is never wrapped.** Any `Read` must return a bare `io.EOF`. Test readers with
   `testing/iotest.TestReader`.
 - **Ownership:** if a function returns an object that keeps reading from a handle, the caller
   owns closing it. Never `defer f.Close()` in a helper that hands `f` to a lazy decoder.
@@ -87,14 +87,16 @@ but they never replace `make verify`.
 
 ### 7. Audio Thread Rules
 
-Code called from the oto read loop (the queue streamer and everything below it) must:
+Code called from the sink's read goroutine (the `audio.Engine` and everything below it) must
+follow these rules.
 
-- do no blocking I/O, no network, and no logging;
-- never call back into the controller;
-- hold no lock across more than ~1,024 frames;
-- signal outward only with an atomic flag plus a non-blocking channel send;
-- never return a non-EOF error to oto (it closes the player for good). On failure, emit silence
-  and report through the signal path.
+- No network I/O and no logging. Decoders may read local files, because the sink reads ahead.
+  Remote streams arrive through a read-ahead buffer.
+- Never call back into the controller.
+- Hold no lock across more than 1,024 frames.
+- Signal outward only with a non-blocking send on a 1-slot channel.
+- Never return a non-EOF error to oto, because it closes the player for good. On failure, emit
+  silence and report through the signal path.
 
 The oto context is opened once per process. Tracks with a different sample rate are resampled.
 
@@ -164,11 +166,11 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 | Rule                              | Detail                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | **Line length**                   | ≤100 columns (lll and golines enforce it)                                                                                                  |
-| **Indentation**                   | Tabs; max 4 levels deep                                                                                                                    |
+| **Indentation**                   | Tabs, max 4 levels deep                                                                                                                    |
 | **Naming**                        | Packages named for their domain (`library.Track`, `playback.State`). No `models`, `utils`, `helpers` or `common`. Interfaces end in `-er`. |
 | **License header**                | Every file starts with the copyright and SPDX lines (goheader enforces it)                                                                 |
 | **Comments**                      | Go doc style above the code. No quotes around identifiers.                                                                                 |
-| **Receivers**                     | Pointer for mutating methods, value for read-only; one style per type.                                                                     |
+| **Receivers**                     | Pointer for mutating methods, value for read-only. One style per type.                                                                     |
 | **Defer cleanup**                 | `defer f.Close()` right after a successful open, in the same function that owns `f`.                                                       |
 | **Mutexes**                       | Field `mu sync.Mutex`, never embedded, never a pointer.                                                                                    |
 | **Copy at boundaries**            | Copy slices and maps when storing or returning them.                                                                                       |
@@ -180,13 +182,13 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 | **No globals**                    | Dependency injection from `internal/app`. Build metadata vars are the only exception.                                                      |
 | **No fire-and-forget goroutines** | Track lifecycle, respect `ctx.Done()`, recover and restore the terminal on panic.                                                          |
 | **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
-| **File size**                     | ≤400 LOC; split by responsibility.                                                                                                         |
+| **File size**                     | ≤400 LOC. Split by responsibility.                                                                                                         |
 
 ---
 
 ## Testing
 
-- Table-driven tests with `t.Run` subtests. White-box tests in the same package; black-box
+- Table-driven tests with `t.Run` subtests. White-box tests in the same package. Black-box
   integration tests in `<pkg>_test` with filename `<pkg>_integration_test.go`.
 - `require` for fatal checks, `assert` for non-fatal. A subtest for every error path.
 - Coverage ≥80% for logic packages.
@@ -211,7 +213,7 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 | Playback state outside the controller      | Multiple sources of truth drift and race      |
 | Plaintext credentials anywhere             | The point of gofi                             |
 | Hard-coded colours or layout drift         | The design is locked in Penpot                |
-| Logging to stderr while the TUI runs       | Corrupts the screen; logs go to the state dir |
+| Logging to stderr while the TUI runs       | Corrupts the screen. Logs go to the state dir |
 
 ---
 

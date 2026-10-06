@@ -23,7 +23,7 @@ or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
     source and sort.
   - Position counters (`1-25 of 1,284`) sit in the bottom border.
   - The focused panel has a `border-focus` border.
-- The sidebar shows Library entries with icons and per-source status. It has no key-hint row;
+- The sidebar shows Library entries with icons and per-source status. It has no key-hint row.
   `?` opens help.
 - Breakpoints:
 
@@ -35,8 +35,8 @@ or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
 | ≥ 30×5           | Mini player, bottom-anchored                 |
 | < 30×5           | Terminal too small                           |
 
-- Mini player rows (2-column side margins, equal top and bottom padding; info is always separated
-  from the controls by a blank row or the progress bar):
+- Mini player rows have 2-column side margins and equal top and bottom padding. Info is always
+  separated from the controls by a blank row or the progress bar.
 
 | Rows | Content                                  |
 |------|------------------------------------------|
