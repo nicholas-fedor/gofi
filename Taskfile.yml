@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+vars:
+  BINARY_NAME: gofi
+  BINARY_PATH: ./bin/{{.BINARY_NAME}}{{exeExt}}
+  METADATA_PKG: github.com/nicholas-fedor/gofi/internal/app/metadata
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  COMMIT:
+    sh: git rev-parse --short HEAD 2>/dev/null || true
+  BUILD_TIME: '{{dateInZone "2006-01-02T15:04:05Z" now "UTC"}}'
+  LDFLAGS: >-
+    -s -w
+    -X {{.METADATA_PKG}}.Version={{.VERSION}}
+    -X {{.METADATA_PKG}}.CommitSHA={{.COMMIT}}
+    -X {{.METADATA_PKG}}.BuildTime={{.BUILD_TIME}}
+  GOLANGCI_LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
+  MOCKERY_CONFIG: build/mockery/mockery.yaml
+  GORELEASER_CONFIG: build/goreleaser/goreleaser.yaml
+  TEST_TIMEOUT: 2m
+  COVERAGE_PROFILE: coverage.out
+  COVERAGE_HTML: coverage.html
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  # Verification
+
+  verify:
+    desc: The gate for every change (tidy-check, lint, vet, vet-cross, test, vulncheck)
+    cmds:
+      - task: tidy-check
+      - task: lint
+      - task: vet
+      - task: vet-cross
+      - task: test
+      - task: vulncheck
+      - echo "All verification checks passed!"
+
+  check:
+    desc: Quick local loop (fmt, lint, vet)
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: vet
+
+  # Code quality
+
+  lint:
+    desc: Run golangci-lint (never modifies files)
+    cmds:
+      - golangci-lint run --config {{.GOLANGCI_LINT_CONFIG}} ./...
+
+  fmt:
+    desc: Format code with golangci-lint
+    cmds:
+      - golangci-lint fmt --config {{.GOLANGCI_LINT_CONFIG}} ./...
+
+  vet:
+    desc: Run go vet for the host platform
+    cmds:
+      - go vet ./...
+
+  vet-cross:
+    desc: Run go vet for darwin and windows without cgo
+    cmds:
+      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go vet ./...
+      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
+
+  tidy-check:
+    desc: Fail if go.mod or go.sum need tidying
+    cmds:
+      - go mod tidy -diff
+
+  vulncheck:
+    desc: Scan dependencies with govulncheck
+    cmds:
+      - go tool govulncheck ./...
+
+  # Testing
+
+  test:
+    desc: Run all tests with race detection
+    cmds:
+      - go test -race -timeout {{.TEST_TIMEOUT}} ./... {{.CLI_ARGS}}
+
+  coverage:
+    desc: Generate a test coverage report
+    cmds:
+      - go test -race -coverprofile={{.COVERAGE_PROFILE}} -covermode=atomic ./...
+      - go tool cover -func={{.COVERAGE_PROFILE}}
+
+  coverage-html:
+    desc: Generate an HTML coverage report
+    deps: [coverage]
+    cmds:
+      - go tool cover -html={{.COVERAGE_PROFILE}} -o {{.COVERAGE_HTML}}
+
+  benchmark:
+    desc: Run benchmark tests
+    cmds:
+      - go test -bench=. -benchmem ./...
+
+  fixtures:
+    desc: Regenerate the audio decode fixtures (needs ffmpeg, flac and metaflac)
+    cmds:
+      - ./internal/audio/testdata/generate.sh
+
+  # Build
+
+  build:
+    desc: Build the binary with version metadata
+    cmds:
+      - go build -ldflags="{{.LDFLAGS}}" -o {{.BINARY_PATH}} .
+
+  install:
+    desc: Install the binary to the Go bin directory
+    vars:
+      GOBIN:
+        sh: go env GOBIN
+      GOPATH:
+        sh: go env GOPATH
+    cmds:
+      - go build -ldflags="{{.LDFLAGS}}" -o {{if .GOBIN}}{{.GOBIN}}{{else}}{{.GOPATH}}/bin{{end}}/{{.BINARY_NAME}}{{exeExt}} .
+
+  run:
+    desc: Build and run gofi (pass arguments after --)
+    deps: [build]
+    cmds:
+      - '{{.BINARY_PATH}} {{.CLI_ARGS}}'
+
+  # Code generation
+
+  generate:
+    desc: Run go generate
+    cmds:
+      - go generate ./...
+
+  mocks:
+    desc: Generate mocks for the interfaces named in the mockery config
+    cmds:
+      - mockery --config={{.MOCKERY_CONFIG}}
+
+  # Maintenance
+
+  deps:
+    desc: Download and verify dependencies
+    cmds:
+      - go mod download
+      - go mod verify
+
+  tidy:
+    desc: Run go mod tidy
+    cmds:
+      - go mod tidy
+
+  clean:
+    desc: Remove build artifacts and coverage files
+    cmds:
+      - rm -f {{.BINARY_PATH}} {{.COVERAGE_PROFILE}} {{.COVERAGE_HTML}}
+
+  # Release
+
+  release-snapshot:
+    desc: Build a release snapshot with goreleaser
+    cmds:
+      - goreleaser release --config {{.GORELEASER_CONFIG}} --snapshot --clean --skip=sign,sbom

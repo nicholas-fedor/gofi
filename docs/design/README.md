@@ -61,7 +61,7 @@ or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
   - `adjustments` lists every change made to the upstream palette to meet the contrast policy.
 
 Built-in themes are generated from this file into `internal/ui/theme/builtin/` by
-`make generate`. The Terminal (ANSI) theme exists only in code.
+`task generate`. The Terminal (ANSI) theme exists only in code.
 
 | Token             | Used for                                                    |
 |-------------------|-------------------------------------------------------------|

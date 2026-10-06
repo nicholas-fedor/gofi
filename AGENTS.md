@@ -30,7 +30,7 @@ calls `app.Run()`.
 
 1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and
    no stubs: delete rather than stub.
-2. **Done means proven.** A step is done only when `make verify` passes and the user has run the
+2. **Done means proven.** A step is done only when `task verify` passes and the user has run the
    demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
 3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser
    and theme parsing.
@@ -52,12 +52,12 @@ Registration (commands, sources, decoders) uses explicit calls wired from `inter
 ### 3. Validation Gate
 
 ```bash
-make verify   # tidy-check, lint (never --fix), vet, cross-OS vet, test -race, govulncheck
-make fmt      # the only target that rewrites files
+task verify   # tidy-check, lint (never --fix), vet, cross-OS vet, test -race, govulncheck
+task fmt      # the only task that rewrites files
 ```
 
-Every `//nolint` needs a one-line justification. `go build` and `make build` are fine for demos,
-but they never replace `make verify`.
+Every `//nolint` needs a one-line justification. `go build` and `task build` are fine for demos,
+but they never replace `task verify`.
 
 ### 4. Context Everywhere
 
@@ -193,7 +193,7 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 - `require` for fatal checks, `assert` for non-fatal. A subtest for every error path.
 - Coverage ≥80% for logic packages.
 - **Doubles:** behavioural fakes are hand-written (fake audio sink, in-memory secrets store,
-  `httptest` servers). Mockery (`make mocks`) generates mocks only for interfaces named in
+  `httptest` servers). Mockery (`task mocks`) generates mocks only for interfaces named in
   `build/mockery/mockery.yaml`. Never edit generated mocks.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `docs/design/`.

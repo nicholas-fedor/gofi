@@ -329,7 +329,7 @@ formatters:
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
-  # Never rewrite files implicitly; `make fmt` is the explicit way to format.
+  # Never rewrite files implicitly; `task fmt` is the explicit way to format.
   fix: false
 
 output:
