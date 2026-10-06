@@ -16,6 +16,7 @@
 *.zip
 /gofi
 /bin/
+/dist/
 
 pkg/
 src/

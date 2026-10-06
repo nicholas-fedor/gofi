@@ -100,11 +100,12 @@ follow these rules.
 
 The oto context is opened once per process. Tracks with a different sample rate are resampled.
 
-### 8. cgo and `os/exec`
+### 8. No cgo, and `os/exec` Only for ffmpeg
 
-- **cgo** is allowed only transitively, through oto to ALSA on Linux. The output is split by build
-  tag: `output_oto.go` (`//go:build !linux || cgo`) and `output_nocgo_linux.go`, which fails
-  loudly with "built without audio backend". macOS and Windows build with `CGO_ENABLED=0`.
+- **No cgo.** Every release target builds with `CGO_ENABLED=0`. On Linux, oto talks to
+  PulseAudio (and PipeWire) natively and falls back to loading `libasound.so.2` through purego at
+  runtime. Neither is a build dependency. `gofi doctor` reports when neither is available. Do not
+  add dependencies that need cgo.
 - **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use
   `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`.
 

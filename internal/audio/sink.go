@@ -4,16 +4,12 @@
 package audio
 
 import (
-	"errors"
 	"time"
 )
 
 // DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
 // at 44.1 kHz, so this avoids resampling in the common case.
 const DefaultSampleRate = 44100
-
-// ErrNoBackend is returned by [Open] when the binary was built without an audio backend.
-var ErrNoBackend = errors.New("built without audio backend")
 
 // FrameSource produces interleaved stereo frames for a [Sink].
 //

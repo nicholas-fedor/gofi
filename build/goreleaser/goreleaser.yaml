@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# gofi release configuration. Every target builds without cgo. On Linux, oto loads ALSA at
+# runtime, so libasound2 is a runtime dependency rather than a build dependency.
+
+version: 2
+
+project_name: gofi
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - id: gofi
+    binary: gofi
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    env:
+      - CGO_ENABLED=0
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.Version={{ .Version }}
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.CommitSHA={{ .ShortCommit }}
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.BuildTime={{ .Date }}
+
+universal_binaries:
+  - ids: [gofi]
+    replace: true
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ if eq .Arch "all" }}universal{{ else }}{{ .Arch }}{{ end }}
+    files:
+      - LICENSE.md
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
+
+changelog:
+  disable: true
