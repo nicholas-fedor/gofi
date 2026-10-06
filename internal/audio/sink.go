@@ -1,0 +1,68 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package audio
+
+import (
+	"errors"
+	"time"
+)
+
+// DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
+// at 44.1 kHz, so this avoids resampling in the common case.
+const DefaultSampleRate = 44100
+
+// ErrNoBackend is returned by [Open] when the binary was built without an audio backend.
+var ErrNoBackend = errors.New("built without audio backend")
+
+// FrameSource produces interleaved stereo frames for a [Sink].
+//
+// Stream is called from the sink's read goroutine. It must fill dst completely, using silence
+// when there is nothing to play, must not block on the network, and must not call back into the
+// sink.
+type FrameSource interface {
+	Stream(dst [][2]float64)
+}
+
+// Sink is the audio output device stream.
+type Sink interface {
+	// Play starts or resumes pulling frames from the source.
+	Play()
+	// Pause stops output immediately, keeping buffered frames for the next Play.
+	Pause()
+	// SetVolume sets the output gain, where 1 is unity. The device ramps to it smoothly.
+	SetVolume(volume float64)
+	// Flush discards buffered frames, then runs fn while no Stream call is in flight. A playing
+	// sink keeps playing afterwards.
+	Flush(fn func())
+	// Buffered returns the number of frames pulled from the source but not yet sent to the
+	// device.
+	Buffered() int
+	// SampleRate returns the output sample rate in frames per second.
+	SampleRate() int
+	// Err returns a fatal device or stream error, if any. A sink that reports an error is no
+	// longer usable.
+	Err() error
+}
+
+// Options configures [Open].
+type Options struct {
+	// AppName is shown by the OS audio mixer.
+	AppName string
+	// SampleRate is the output rate in frames per second. Zero means [DefaultSampleRate].
+	SampleRate int
+	// DeviceBuffer is the driver buffer length. Zero means the driver default.
+	DeviceBuffer time.Duration
+	// StreamBuffer is how much audio the sink reads ahead of the device. Zero means the backend
+	// default.
+	StreamBuffer time.Duration
+}
+
+// sampleRate returns the configured output rate, or the default.
+func (o *Options) sampleRate() int {
+	if o.SampleRate > 0 {
+		return o.SampleRate
+	}
+
+	return DefaultSampleRate
+}

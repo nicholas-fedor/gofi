@@ -251,6 +251,9 @@ linters:
         - r io.Reader
         - m tea.Model
         - fs fs.FS
+        - fn func()
+        - n int
+        - p []byte
 
     wrapcheck:
       # Defaults plus pass-through readers: Read/Seek must return io.EOF unwrapped.
