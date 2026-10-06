@@ -1,0 +1,140 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var (
+	// ErrNewerSchema is returned when the database was written by a newer gofi.
+	ErrNewerSchema = errors.New("database was created by a newer gofi")
+	// ErrBadMigration is returned for a migration set that is not numbered 1, 2, 3 and so on.
+	ErrBadMigration = errors.New("invalid migration set")
+)
+
+// migration is one numbered schema step.
+type migration struct {
+	name    string
+	sql     string
+	version int
+}
+
+// migrate brings the schema to the latest version. Each step runs in its own transaction and
+// bumps PRAGMA user_version. An existing database is backed up next to itself first.
+func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
+	steps, err := loadMigrations(migrations)
+	if err != nil {
+		return err
+	}
+
+	current, err := s.version(ctx)
+	if err != nil {
+		return err
+	}
+
+	latest := len(steps)
+
+	switch {
+	case current > latest:
+		return fmt.Errorf("%w: schema %d, this gofi knows %d", ErrNewerSchema, current, latest)
+	case current == latest:
+		return nil
+	case current > 0:
+		backup := fmt.Sprintf(
+			"%s.v%d-%s.bak",
+			s.path,
+			current,
+			time.Now().UTC().Format("20060102T150405"),
+		)
+
+		err = s.Backup(ctx, backup)
+		if err != nil {
+			return fmt.Errorf("migrate database: %w", err)
+		}
+	}
+
+	for _, step := range steps[current:] {
+		err = s.Write(ctx, func(tx *sql.Tx) error {
+			_, execErr := tx.ExecContext(ctx, step.sql)
+			if execErr != nil {
+				return fmt.Errorf("apply %s: %w", step.name, execErr)
+			}
+
+			// PRAGMA does not accept bound parameters. version is an int from a file name.
+			_, execErr = tx.ExecContext(ctx, "PRAGMA user_version = "+strconv.Itoa(step.version))
+			if execErr != nil {
+				return fmt.Errorf("apply %s: %w", step.name, execErr)
+			}
+
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("migrate database: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// version returns the schema version recorded in the database.
+func (s *Store) version(ctx context.Context) (int, error) {
+	var version int
+
+	err := s.writer.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("read schema version: %w", err)
+	}
+
+	return version, nil
+}
+
+// loadMigrations reads files named NNNN_description.sql and checks they are numbered from 1
+// without gaps.
+func loadMigrations(migrations fs.FS) ([]migration, error) {
+	names, err := fs.Glob(migrations, "*.sql")
+	if err != nil {
+		return nil, fmt.Errorf("load migrations: %w", err)
+	}
+
+	steps := make([]migration, 0, len(names))
+
+	for _, name := range names {
+		prefix, _, ok := strings.Cut(path.Base(name), "_")
+		if !ok {
+			return nil, fmt.Errorf("%w: %s has no number prefix", ErrBadMigration, name)
+		}
+
+		version, err := strconv.Atoi(prefix)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s has no number prefix", ErrBadMigration, name)
+		}
+
+		body, err := fs.ReadFile(migrations, name)
+		if err != nil {
+			return nil, fmt.Errorf("load migrations: %w", err)
+		}
+
+		steps = append(steps, migration{name: name, sql: string(body), version: version})
+	}
+
+	slices.SortFunc(steps, func(a, b migration) int { return a.version - b.version })
+
+	for i, step := range steps {
+		if step.version != i+1 {
+			return nil, fmt.Errorf("%w: expected %d, found %s", ErrBadMigration, i+1, step.name)
+		}
+	}
+
+	return steps, nil
+}

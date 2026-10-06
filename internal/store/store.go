@@ -1,0 +1,189 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package store is gofi's SQLite database: one writer connection, a read-only pool, and ordered
+// schema migrations.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"os"
+	"path/filepath"
+
+	// Registers the pure-Go "sqlite" driver.
+	_ "modernc.org/sqlite"
+)
+
+const (
+	// dirMode keeps the data directory private to the user.
+	dirMode = 0o700
+	// readConns bounds the read pool. Reads are short, so a few connections are enough.
+	readConns = 4
+	// writerParams configures the writer connection. _txlock=immediate makes every transaction
+	// take the write lock up front, so concurrent writers wait instead of failing to upgrade.
+	writerParams = "_busy_timeout=5000&_journal_mode=WAL&_synchronous=NORMAL&_foreign_keys=1" +
+		"&_txlock=immediate"
+	// readerParams configures the read pool. query_only turns accidental writes into errors.
+	readerParams = "_busy_timeout=5000&_foreign_keys=1&_query_only=1"
+)
+
+//go:embed migrations/*.sql
+var embedded embed.FS
+
+// Store is an open gofi database.
+type Store struct {
+	writer *sql.DB
+	reader *sql.DB
+	path   string
+}
+
+// Options configures [Open].
+type Options struct {
+	// Migrations holds the numbered *.sql schema migrations. Nil means gofi's own.
+	Migrations fs.FS
+}
+
+// Open opens or creates the database at path and migrates it to the latest schema.
+//
+// Params:
+//   - ctx: bounds opening and migrating.
+//   - path: the database file. Its directory is created with owner-only permissions.
+//   - opts: optional settings.
+//
+// Returns:
+//   - The open store, or an error. [ErrNewerSchema] means a newer gofi wrote the database.
+func Open(ctx context.Context, path string, opts Options) (*Store, error) {
+	opened, err := open(ctx, path, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	return opened, nil
+}
+
+// open implements [Open].
+func open(ctx context.Context, path string, opts Options) (*Store, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("resolve path: %w", err)
+	}
+
+	err = os.MkdirAll(filepath.Dir(abs), dirMode)
+	if err != nil {
+		return nil, fmt.Errorf("create directory: %w", err)
+	}
+
+	migrations := opts.Migrations
+	if migrations == nil {
+		migrations, err = fs.Sub(embedded, "migrations")
+		if err != nil {
+			return nil, fmt.Errorf("load migrations: %w", err)
+		}
+	}
+
+	writer, err := sql.Open("sqlite", dsn(abs, writerParams))
+	if err != nil {
+		return nil, fmt.Errorf("open writer: %w", err)
+	}
+
+	// SQLite allows one writer. A single connection serializes writes in Go instead of
+	// returning busy errors.
+	writer.SetMaxOpenConns(1)
+
+	opened := &Store{writer: writer, path: abs}
+
+	err = opened.migrate(ctx, migrations)
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, err
+	}
+
+	// The read pool opens after migration, so it never sees a half-migrated schema.
+	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, fmt.Errorf("open reader: %w", err)
+	}
+
+	reader.SetMaxOpenConns(readConns)
+	opened.reader = reader
+
+	return opened, nil
+}
+
+// dsn builds a driver connection string for path. The path is URI-encoded, so spaces and
+// other special characters survive.
+func dsn(path, params string) string {
+	u := url.URL{Scheme: "file", Path: filepath.ToSlash(path), RawQuery: params}
+
+	return u.String()
+}
+
+// Close closes both connection pools.
+func (s *Store) Close() error {
+	err := errors.Join(s.reader.Close(), s.writer.Close())
+	if err != nil {
+		return fmt.Errorf("close database: %w", err)
+	}
+
+	return nil
+}
+
+// Read returns the read-only connection pool. Writes through it fail.
+func (s *Store) Read() *sql.DB {
+	return s.reader
+}
+
+// Write runs apply in a write transaction, committing when apply returns nil and rolling back
+// otherwise. Writes are serialized.
+func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
+	tx, err := s.writer.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin write: %w", err)
+	}
+
+	err = apply(tx)
+	if err != nil {
+		return errors.Join(err, rollback(tx))
+	}
+
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("commit write: %w", err)
+	}
+
+	return nil
+}
+
+// rollback rolls tx back, ignoring a transaction that already ended.
+func rollback(tx *sql.Tx) error {
+	err := tx.Rollback()
+	if err != nil && !errors.Is(err, sql.ErrTxDone) {
+		return fmt.Errorf("rollback write: %w", err)
+	}
+
+	return nil
+}
+
+// Backup writes a consistent copy of the database to dest, which must not exist.
+func (s *Store) Backup(ctx context.Context, dest string) error {
+	_, err := s.writer.ExecContext(ctx, "VACUUM INTO ?", dest)
+	if err != nil {
+		return fmt.Errorf("back up database: %w", err)
+	}
+
+	return nil
+}
+
+// Path returns the absolute database file path.
+func (s *Store) Path() string {
+	return s.path
+}
