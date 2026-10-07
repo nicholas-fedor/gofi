@@ -1,0 +1,247 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package subsonic
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// Client calls one Subsonic server.
+type Client struct {
+	// http sends the requests.
+	http *http.Client
+	// base is the server URL, ending before /rest.
+	base *url.URL
+	// auth signs every request.
+	auth Auth
+}
+
+// APIError is an error the server reported.
+type APIError struct {
+	// Message is the server's description.
+	Message string `json:"message"`
+	// Code is the Subsonic error code.
+	Code int `json:"code"`
+}
+
+// envelope is the JSON wrapper around every response.
+type envelope struct {
+	//nolint:tagliatelle // The Subsonic wire format names it so.
+	Response response `json:"subsonic-response"`
+}
+
+// response is the body of every response, with the fields of the calls gofi makes.
+type response struct {
+	// Error is set when Status is failed.
+	Error *APIError `json:"error"`
+	// SearchResult3 holds search3 results.
+	SearchResult3 *searchResult `json:"searchResult3"`
+	// Status is ok or failed.
+	Status string `json:"status"`
+	// Version is the API version the server speaks.
+	Version string `json:"version"`
+	// Type names the server software, such as navidrome.
+	Type string `json:"type"`
+	// ServerVersion is the server software's version.
+	ServerVersion string `json:"serverVersion"`
+	// OpenSubsonic reports support for the OpenSubsonic extensions.
+	OpenSubsonic bool `json:"openSubsonic"`
+}
+
+// searchResult holds the songs of a search3 call.
+type searchResult struct {
+	// Song lists the matching songs.
+	Song []Song `json:"song"`
+}
+
+// Protocol constants.
+const (
+	// apiVersion is the Subsonic API version gofi speaks.
+	apiVersion = "1.16.1"
+	// clientName identifies gofi to the server.
+	clientName = "gofi"
+	// statusOK marks a successful response.
+	statusOK = "ok"
+	// maxResponse bounds an API response body, which is JSON and never audio.
+	maxResponse = 64 << 20
+)
+
+// Subsonic error codes gofi tells apart.
+const (
+	// codeWrongCredentials means the user or password is wrong.
+	codeWrongCredentials = 40
+	// codeTokenUnsupported means the server cannot check tokens, such as with LDAP.
+	codeTokenUnsupported = 41
+	// codeNotAuthorized means the user may not do this.
+	codeNotAuthorized = 50
+	// codeNotFound means the item does not exist.
+	codeNotFound = 70
+)
+
+var (
+	// ErrBadURL is returned by [New] for a server URL that is not http or https.
+	ErrBadURL = errors.New("server URL must start with http:// or https://")
+	// ErrBadCredentials is returned when the server refuses the credentials.
+	ErrBadCredentials = errors.New("the server refused the user name or password")
+	// ErrTokenUnsupported is returned when the server cannot check salted tokens.
+	ErrTokenUnsupported = errors.New("the server does not accept token logins (try an API key)")
+	// ErrNotFound is returned for an item the server does not have.
+	ErrNotFound = errors.New("not found on the server")
+	// ErrBadResponse is returned for a response that is not Subsonic JSON.
+	ErrBadResponse = errors.New("not a Subsonic server response")
+)
+
+// New returns a client for the server at rawURL.
+//
+// Parameters:
+//   - rawURL: the server address, such as https://music.example.com.
+//   - auth: the credentials.
+//   - client: the HTTP client, usually [httpx.NewClient].
+//
+// Returns:
+//   - *Client: the client.
+//   - error: [ErrBadURL].
+func New(rawURL string, auth Auth, client *http.Client) (*Client, error) {
+	base, err := url.Parse(rawURL)
+	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
+		return nil, ErrBadURL
+	}
+
+	base.RawQuery, base.Fragment, base.User = "", "", nil
+	base.Path = strings.TrimRight(base.Path, "/")
+
+	return &Client{http: client, base: base, auth: auth}, nil
+}
+
+// Error returns the server's message with its code.
+//
+// Returns:
+//   - string: the error text.
+func (e *APIError) Error() string {
+	return fmt.Sprintf("server error %d: %s", e.Code, e.Message)
+}
+
+// Is matches the package error the code stands for.
+//
+// Parameters:
+//   - target: the error to compare with.
+//
+// Returns:
+//   - bool: whether e means target.
+func (e *APIError) Is(target error) bool {
+	switch e.Code {
+	case codeWrongCredentials, codeNotAuthorized:
+		return target == ErrBadCredentials
+	case codeTokenUnsupported:
+		return target == ErrTokenUnsupported
+	case codeNotFound:
+		return target == ErrNotFound
+	default:
+		return false
+	}
+}
+
+// call runs one API method and decodes its response.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - method: the method name, such as ping.
+//   - params: the method's parameters, or nil.
+//
+// Returns:
+//   - *response: the decoded response.
+//   - error: an [*APIError], [ErrBadResponse], or the redacted transport failure.
+func (c *Client) call(ctx context.Context, method string, params url.Values) (*response, error) {
+	resp, err := c.get(ctx, method, params)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	return decode(resp.Body, method)
+}
+
+// get sends one signed request with JSON responses asked for.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the method name.
+//   - params: the method's parameters, or nil.
+//
+// Returns:
+//   - *[http.Response]: the response, whose body the caller closes.
+//   - error: the redacted transport failure, or the HTTP status.
+func (c *Client) get(ctx context.Context, method string, params url.Values) (*http.Response, error) {
+	query := url.Values{}
+	maps.Copy(query, params)
+
+	query.Set("v", apiVersion)
+	query.Set("c", clientName)
+	query.Set("f", "json")
+
+	err := c.auth.apply(query)
+	if err != nil {
+		return nil, err
+	}
+
+	target := c.base.JoinPath("rest", method)
+
+	target.RawQuery = query.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", method, httpx.Redact(err))
+	}
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", method, httpx.Redact(err))
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
+	}
+
+	return resp, nil
+}
+
+// decode reads a Subsonic JSON response.
+//
+// Parameters:
+//   - body: the response body.
+//   - method: the method name, for errors.
+//
+// Returns:
+//   - *response: the response.
+//   - error: an [*APIError] when the server reported one, or [ErrBadResponse].
+func decode(body io.Reader, method string) (*response, error) {
+	var env envelope
+
+	err := json.NewDecoder(io.LimitReader(body, maxResponse)).Decode(&env)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", method, ErrBadResponse)
+	}
+
+	switch {
+	case env.Response.Error != nil:
+		return nil, fmt.Errorf("%s: %w", method, env.Response.Error)
+	case env.Response.Status != statusOK:
+		return nil, fmt.Errorf("%s: %w", method, ErrBadResponse)
+	default:
+		return &env.Response, nil
+	}
+}

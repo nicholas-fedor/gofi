@@ -1,0 +1,84 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package httpx
+
+import (
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+// Client timeouts. Requests carry no overall timeout, because a stream body is read for as
+// long as the track plays. API calls bound themselves with their context.
+const (
+	// dialTimeout bounds connecting.
+	dialTimeout = 10 * time.Second
+	// tlsTimeout bounds the TLS handshake.
+	tlsTimeout = 10 * time.Second
+	// headerTimeout bounds waiting for response headers.
+	headerTimeout = 30 * time.Second
+	// idleTimeout closes idle keep-alive connections.
+	idleTimeout = 90 * time.Second
+	// keepAlive is the TCP keep-alive interval.
+	keepAlive = 30 * time.Second
+	// APITimeout bounds one API call, for callers to apply with their context.
+	APITimeout = 30 * time.Second
+)
+
+// NewClient returns an HTTP client for remote sources. TLS certificates are always verified.
+//
+// Returns:
+//   - *[http.Client]: the client.
+func NewClient() *http.Client {
+	dialer := &net.Dialer{Timeout: dialTimeout, KeepAlive: keepAlive}
+
+	transport := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           dialer.DialContext,
+		TLSHandshakeTimeout:   tlsTimeout,
+		ResponseHeaderTimeout: headerTimeout,
+		IdleConnTimeout:       idleTimeout,
+		ForceAttemptHTTP2:     true,
+	}
+
+	return &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
+}
+
+// Redact removes the query string and user info from the URL inside a [*url.Error], where
+// sources carry credentials, and leaves other errors alone.
+//
+// Parameters:
+//   - err: the error, or nil.
+//
+// Returns:
+//   - error: the redacted error, or nil.
+func Redact(err error) error {
+	var urlErr *url.Error
+
+	if !errors.As(err, &urlErr) {
+		return err
+	}
+
+	return &url.Error{Op: urlErr.Op, URL: RedactURL(urlErr.URL), Err: urlErr.Err}
+}
+
+// RedactURL returns raw without its query string, fragment and user info.
+//
+// Parameters:
+//   - raw: the URL.
+//
+// Returns:
+//   - string: the scheme, host and path, or "(url)" when raw does not parse.
+func RedactURL(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "(url)"
+	}
+
+	parsed.RawQuery, parsed.Fragment, parsed.User = "", "", nil
+
+	return parsed.String()
+}

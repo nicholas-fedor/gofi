@@ -280,6 +280,8 @@ linters:
         - '.*/oauth2\.Endpoint$'
         - '.*/oauth2\.Token$'
         - '.*/http\.Client$'
+        - '.*/http\.Transport$'
+        - '^net\.Dialer$'
         - 'syscall\.SysProcAttr$'
       # Zero-value returns are idiomatic. Partial literals of ignored types stay legal.
       allow-empty: true

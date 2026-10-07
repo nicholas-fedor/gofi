@@ -1,0 +1,130 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package httpx
+
+import (
+	"bytes"
+	"io"
+	"net/url"
+	"testing"
+	"testing/iotest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// failingBody returns data, then fails with err.
+type failingBody struct {
+	// data is returned before the failure.
+	data io.Reader
+	// err is the failure.
+	err error
+}
+
+// Read returns data, then err.
+//
+// Parameters:
+//   - p: where the bytes go.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: err once data is used up.
+func (b *failingBody) Read(p []byte) (int, error) {
+	n, err := b.data.Read(p)
+	if err != nil {
+		return n, b.err
+	}
+
+	return n, nil
+}
+
+// Close does nothing.
+//
+// Returns:
+//   - error: always nil.
+func (*failingBody) Close() error {
+	return nil
+}
+
+// blockingBody blocks every read until it is closed, like a stalled connection.
+type blockingBody struct {
+	// closed is closed by Close.
+	closed chan struct{}
+}
+
+// Read blocks until Close.
+//
+// Returns:
+//   - int: zero.
+//   - error: io.ErrClosedPipe once closed.
+func (b *blockingBody) Read([]byte) (int, error) {
+	<-b.closed
+
+	return 0, io.ErrClosedPipe
+}
+
+// Close unblocks reads.
+//
+// Returns:
+//   - error: always nil.
+func (b *blockingBody) Close() error {
+	close(b.closed)
+
+	return nil
+}
+
+// TestReadAheadReader covers the read-ahead behaving as a correct reader, with a buffer much
+// smaller than the body so the filler waits for space, and ending with a bare io.EOF.
+func TestReadAheadReader(t *testing.T) {
+	t.Parallel()
+
+	data := bytes.Repeat([]byte("gofi-audio-"), 20000)
+	reader := NewReadAhead(io.NopCloser(bytes.NewReader(data)), 4096)
+
+	t.Cleanup(func() { _ = reader.Close() })
+
+	require.NoError(t, iotest.TestReader(reader, data))
+}
+
+// TestReadAheadFailure covers a body failure arriving after the buffered bytes, redacted, and
+// reads after Close failing.
+func TestReadAheadFailure(t *testing.T) {
+	t.Parallel()
+
+	failure := &url.Error{Op: "Get", URL: "https://x.example/rest/stream?t=secret", Err: errFake}
+	reader := NewReadAhead(&failingBody{data: bytes.NewReader([]byte("abc")), err: failure}, 0)
+
+	got, err := io.ReadAll(reader)
+	assert.Equal(t, "abc", string(got))
+	require.ErrorIs(t, err, errFake)
+	assert.NotContains(t, err.Error(), "secret")
+
+	require.NoError(t, reader.Close())
+	require.NoError(t, reader.Close(), "closing twice is fine")
+
+	_, err = reader.Read(make([]byte, 1))
+	require.ErrorIs(t, err, errReadAheadClosed)
+
+	n, err := reader.Read(nil)
+	assert.Zero(t, n)
+	require.NoError(t, err)
+}
+
+// TestReadAheadCloseWhileStalled covers Close returning while the body is stalled and a reader
+// is waiting.
+func TestReadAheadCloseWhileStalled(t *testing.T) {
+	t.Parallel()
+
+	reader := NewReadAhead(&blockingBody{closed: make(chan struct{})}, 0)
+
+	done := make(chan error, 1)
+
+	go func() {
+		_, err := reader.Read(make([]byte, 8))
+		done <- err
+	}()
+
+	require.NoError(t, reader.Close())
+	require.ErrorIs(t, <-done, errReadAheadClosed)
+}
