@@ -49,3 +49,28 @@ func TestAPIKeyAuth(t *testing.T) {
 	empty := Auth{}
 	require.ErrorIs(t, empty.apply(url.Values{}), ErrNoCredentials)
 }
+
+// TestFieldsRoundTrip covers token and API key credentials surviving the trip through stored
+// fields, and fields that hold neither being refused.
+func TestFieldsRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	token, err := TokenAuth(testUser, secrets.New(testPassword))
+	require.NoError(t, err)
+
+	back, err := AuthFromFields(testUser, token.Fields())
+	require.NoError(t, err)
+	assert.Equal(t, token, back)
+
+	key := APIKeyAuth(secrets.New(testAPIKey))
+
+	back, err = AuthFromFields("", key.Fields())
+	require.NoError(t, err)
+	assert.Equal(t, key, back)
+
+	_, err = AuthFromFields(testUser, map[string]secrets.Secret{fieldToken: secrets.New("t")})
+	require.ErrorIs(t, err, ErrNoCredentials)
+
+	_, err = AuthFromFields("", token.Fields())
+	require.ErrorIs(t, err, ErrNoCredentials)
+}

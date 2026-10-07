@@ -26,6 +26,16 @@ type Auth struct {
 	APIKey secrets.Secret
 }
 
+// Credential field names in the secrets store.
+const (
+	// fieldSalt holds the token's salt.
+	fieldSalt = "salt"
+	// fieldToken holds the salted token.
+	fieldToken = "token"
+	// fieldAPIKey holds an API key.
+	fieldAPIKey = "apikey"
+)
+
 // saltBytes is the size of a new salt before hex encoding.
 const saltBytes = 12
 
@@ -69,6 +79,40 @@ func TokenAuth(user string, password secrets.Secret) (Auth, error) {
 //   - Auth: the key alone.
 func APIKeyAuth(key secrets.Secret) Auth {
 	return Auth{User: "", Salt: secrets.Secret{}, Token: secrets.Secret{}, APIKey: key}
+}
+
+// AuthFromFields rebuilds credentials from the fields [Auth.Fields] stored.
+//
+// Parameters:
+//   - user: the account name, unused with an API key.
+//   - fields: the stored credential fields.
+//
+// Returns:
+//   - Auth: the credentials.
+//   - error: [ErrNoCredentials] when the fields hold neither an API key nor a token and salt.
+func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
+	if key, ok := fields[fieldAPIKey]; ok && !key.Empty() {
+		return APIKeyAuth(key), nil
+	}
+
+	salt, token := fields[fieldSalt], fields[fieldToken]
+	if user == "" || salt.Empty() || token.Empty() {
+		return Auth{}, ErrNoCredentials
+	}
+
+	return Auth{User: user, Salt: salt, Token: token, APIKey: secrets.Secret{}}, nil
+}
+
+// Fields returns the credentials as fields for the secrets store.
+//
+// Returns:
+//   - map[string]secrets.Secret: the API key, or the salt and token.
+func (a *Auth) Fields() map[string]secrets.Secret {
+	if !a.APIKey.Empty() {
+		return map[string]secrets.Secret{fieldAPIKey: a.APIKey}
+	}
+
+	return map[string]secrets.Secret{fieldSalt: a.Salt, fieldToken: a.Token}
 }
 
 // apply adds the credentials to a request's query.
