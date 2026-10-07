@@ -120,7 +120,7 @@ The oto context is opened once per process. Tracks with a different sample rate 
 - Track IDs are opaque. Auth is attached only when a stream is opened. Signed URLs are never
   stored or sent over IPC. `*url.Error` is redacted before it is logged or returned.
 - Prefer the least-powerful credential: Subsonic salt+token or apiKey, Jellyfin access token,
-  Plex JWT. Never store a password when a token will do.
+  Plex account token from the PIN flow. Never store a password when a token will do.
 - Fail closed: if no store is available, refuse. Never fall back to plaintext.
 - Keyring calls have timeouts. Store one item per credential field (OS size limits).
 
