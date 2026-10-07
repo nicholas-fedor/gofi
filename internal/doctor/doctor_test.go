@@ -107,6 +107,34 @@ func TestReport(t *testing.T) {
 	assert.Equal(t, "ok    audio output  44100 Hz\nFAIL  keyring       device busy\n", buf.String())
 }
 
+// TestReportWarn covers a warning showing as warn without failing the report.
+func TestReportWarn(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+
+	err := Report(&buf, []Check{{Name: "ffmpeg", Warn: "not installed"}})
+	require.NoError(t, err)
+	assert.Equal(t, "warn  ffmpeg  not installed\n", buf.String())
+}
+
+// TestCheckFFmpeg covers ffmpeg found on the PATH, and a warning when it is missing. It sets the
+// environment, so it does not run in parallel.
+func TestCheckFFmpeg(t *testing.T) {
+	if _, err := audio.FindFFmpeg(audio.DefaultSampleRate); err == nil {
+		check := CheckFFmpeg()
+		require.NoError(t, check.Err)
+		assert.NotEmpty(t, check.Detail)
+		assert.Empty(t, check.Warn)
+	}
+
+	t.Setenv("PATH", t.TempDir())
+
+	check := CheckFFmpeg()
+	require.NoError(t, check.Err)
+	assert.Contains(t, check.Warn, "not installed")
+}
+
 // TestSilence covers that the silent frame source writes zeros.
 func TestSilence(t *testing.T) {
 	t.Parallel()

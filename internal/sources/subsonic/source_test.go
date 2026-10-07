@@ -19,7 +19,7 @@ func TestSourceOpen(t *testing.T) {
 
 	types := map[string]string{
 		"flac": "audio/flac", "mp3": "audio/mpeg; charset=binary", "ogg": "application/ogg",
-		"wav": "audio/x-wav", "aac": "audio/aac", "bad": "%%%",
+		"wav": "audio/x-wav", "aac": "audio/midi", "bad": "%%%",
 	}
 
 	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {

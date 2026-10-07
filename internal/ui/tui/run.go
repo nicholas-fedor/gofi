@@ -161,6 +161,13 @@ func newController(
 
 	engine := audio.NewEngine(rate)
 
+	// ffmpeg decodes straight to the output rate, so nothing needs resampling after it. Without
+	// it, the formats only ffmpeg reads fail to open, and gofi doctor says why.
+	ff, err := audio.FindFFmpeg(rate)
+	if err == nil {
+		registry.UseFFmpeg(ff)
+	}
+
 	sink, err := audio.Open(ctx, audio.Options{
 		AppName:      appName,
 		SampleRate:   rate,

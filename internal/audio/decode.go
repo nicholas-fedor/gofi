@@ -41,13 +41,15 @@ type Decoded struct {
 	Seekable bool
 }
 
-// Native codecs. CodecUnknown is the zero value.
+// Codecs. CodecUnknown is the zero value.
 const (
 	CodecUnknown Codec = iota
 	CodecMP3
 	CodecFLAC
 	CodecVorbis
 	CodecWAV
+	// CodecFFmpeg is any format gofi decodes through ffmpeg, such as AAC, ALAC and Opus.
+	CodecFFmpeg
 )
 
 // Decode warnings.
@@ -60,6 +62,9 @@ const (
 
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
 var ErrUnsupportedCodec = errors.New("unsupported codec")
+
+// ErrNeedsFFmpeg is returned for a format only ffmpeg decodes when it is not used.
+var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run gofi doctor)")
 
 // errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate.
 var errInvalidSampleRate = errors.New("invalid sample rate")
@@ -75,6 +80,8 @@ func (c Codec) String() string {
 		return "vorbis"
 	case CodecWAV:
 		return "wav"
+	case CodecFFmpeg:
+		return "ffmpeg"
 	case CodecUnknown:
 		return "unknown"
 	default:
@@ -110,6 +117,8 @@ func CodecForName(name string) Codec {
 		return CodecVorbis
 	case ".wav":
 		return CodecWAV
+	case ".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka", ".wma", ".aif", ".aiff", ".ape", ".wv":
+		return CodecFFmpeg
 	default:
 		return CodecUnknown
 	}
@@ -193,6 +202,8 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 		stream, format, err = vorbis.Decode(src)
 	case CodecWAV:
 		stream, format, err = wav.Decode(src)
+	case CodecFFmpeg:
+		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrNeedsFFmpeg)
 	case CodecUnknown:
 		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrUnsupportedCodec)
 	default:

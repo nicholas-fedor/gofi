@@ -30,6 +30,8 @@ type Source interface {
 // Registry maps source names to sources and opens queue items for playback.
 type Registry struct {
 	sources map[string]Source
+	// ffmpeg decodes the formats gofi has no native decoder for, or nil.
+	ffmpeg *audio.FFmpeg
 }
 
 // ErrUnknownSource is returned for an item whose source is not registered.
@@ -39,7 +41,7 @@ var _ playback.Opener = (*Registry)(nil)
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
-	return &Registry{sources: make(map[string]Source)}
+	return &Registry{sources: make(map[string]Source), ffmpeg: nil}
 }
 
 // Open opens item through its source and decodes it.
@@ -54,7 +56,16 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	decoded, err := audio.Decode(ctx, stream.Body, audio.CodecForName(stream.Name))
+	codec := audio.CodecForName(stream.Name)
+
+	var decoded *audio.Decoded
+
+	if codec == audio.CodecFFmpeg && r.ffmpeg != nil {
+		decoded, err = r.ffmpeg.Decode(ctx, stream.Body)
+	} else {
+		decoded, err = audio.Decode(ctx, stream.Body, codec)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("decode: %w", err)
 	}
@@ -65,4 +76,10 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 // Register adds src under name, replacing any source with the same name.
 func (r *Registry) Register(name string, src Source) {
 	r.sources[name] = src
+}
+
+// UseFFmpeg decodes the formats gofi has no native decoder for, such as AAC and Opus, through
+// ffmpeg. Without it, those items fail with [audio.ErrNeedsFFmpeg].
+func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
+	r.ffmpeg = ff
 }

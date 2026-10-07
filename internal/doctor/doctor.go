@@ -27,6 +27,9 @@ type Check struct {
 	Name string
 	// Detail describes a passing result.
 	Detail string
+	// Warn describes a result that works with limits, such as a missing optional tool. It does
+	// not fail the report.
+	Warn string
 }
 
 // silence is a frame source that produces silence.
@@ -59,7 +62,7 @@ func (silence) Stream(dst [][2]float64) {
 // Returns:
 //   - The check result.
 func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
-	check := Check{Err: nil, Name: "audio output", Detail: ""}
+	check := Check{Err: nil, Name: "audio output", Detail: "", Warn: ""}
 
 	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
 	defer cancel()
@@ -94,6 +97,23 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	return check
 }
 
+// CheckFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder
+// for. Without it gofi still plays MP3, FLAC, Vorbis and WAV, so its absence is a warning.
+//
+// Returns:
+//   - Check: the result.
+func CheckFFmpeg() Check {
+	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	if err != nil {
+		return Check{
+			Err: nil, Name: "ffmpeg", Detail: "",
+			Warn: "not installed, so AAC, M4A, Opus and some radio stations will not play",
+		}
+	}
+
+	return Check{Err: nil, Name: "ffmpeg", Detail: ff.Path(), Warn: ""}
+}
+
 // Report writes one line per check and returns [ErrChecksFailed] when any failed.
 func Report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
@@ -101,9 +121,15 @@ func Report(w io.Writer, checks []Check) error {
 
 	for _, check := range checks {
 		status, detail := "ok", check.Detail
-		if check.Err != nil {
+
+		switch {
+		case check.Err != nil:
 			status, detail = "FAIL", check.Err.Error()
 			failed = true
+		case check.Warn != "":
+			status, detail = "warn", check.Warn
+		default:
+			// A pass shows its detail.
 		}
 
 		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, detail)

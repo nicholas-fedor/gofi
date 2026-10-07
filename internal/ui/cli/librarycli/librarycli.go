@@ -11,6 +11,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -31,7 +32,15 @@ func Scan(ctx context.Context, out io.Writer, sess *session.Session) error {
 
 	start := time.Now()
 
-	res, err := library.NewScanner(sess.Store).Scan(ctx, roots)
+	scanner := library.NewScanner(sess.Store)
+
+	// ffmpeg only reads lengths for the scan, so its output rate does not matter here.
+	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	if err == nil {
+		scanner.UseFFmpeg(ff)
+	}
+
+	res, err := scanner.Scan(ctx, roots)
 	if err != nil {
 		return fmt.Errorf("scan library: %w", err)
 	}

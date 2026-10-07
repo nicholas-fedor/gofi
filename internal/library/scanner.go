@@ -34,7 +34,9 @@ type Result struct {
 
 // Scanner indexes music folders into the store.
 type Scanner struct {
-	db      *store.Store
+	db *store.Store
+	// ffmpeg reads the formats only it decodes, or nil to skip those files.
+	ffmpeg  *audio.FFmpeg
 	workers int
 }
 
@@ -60,7 +62,9 @@ type outcome struct {
 
 // walker visits the files of one folder and queues the ones that changed.
 type walker struct {
-	known      map[string]stamp
+	known map[string]stamp
+	// playable reports whether a file name is one the scanner reads.
+	playable   func(name string) bool
 	seen       map[string]bool
 	jobs       chan<- job
 	root       string
@@ -80,7 +84,7 @@ const (
 
 // NewScanner returns a scanner writing to db.
 func NewScanner(db *store.Store) *Scanner {
-	return &Scanner{db: db, workers: min(runtime.NumCPU(), maxWorkers)}
+	return &Scanner{db: db, ffmpeg: nil, workers: min(runtime.NumCPU(), maxWorkers)}
 }
 
 // Scan indexes every folder in roots. Unchanged files are skipped. Tracks under a folder that
@@ -104,6 +108,12 @@ func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
 	res.Removed += removed
 
 	return res, nil
+}
+
+// UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus.
+// Without it, those files are skipped.
+func (s *Scanner) UseFFmpeg(ff *audio.FFmpeg) {
+	s.ffmpeg = ff
 }
 
 // collect writes read tracks in batches and counts the outcomes.
@@ -146,6 +156,18 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Res
 	return writeErr
 }
 
+// playable reports whether the scanner can read a file, judged by its name.
+func (s *Scanner) playable(name string) bool {
+	switch audio.CodecForName(name) {
+	case audio.CodecUnknown:
+		return false
+	case audio.CodecFFmpeg:
+		return s.ffmpeg != nil
+	default:
+		return true
+	}
+}
+
 // scanRoot indexes one folder.
 func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error {
 	dir, err := os.OpenRoot(root)
@@ -175,7 +197,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error 
 
 	writer.Go(func() { writeErr = s.collect(ctx, outcomes, res) })
 
-	walk := newWalker(root, known, jobs)
+	walk := newWalker(root, known, jobs, s.playable)
 	walkErr := fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
 		return walk.visit(ctx, dir, rel, entry, err)
 	})
@@ -210,7 +232,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error 
 // work reads queued files.
 func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-chan job, outcomes chan<- outcome) {
 	for queued := range jobs {
-		track, err := readFile(ctx, dir, queued)
+		track, err := readFile(ctx, dir, queued, s.ffmpeg)
 
 		track.Root = root
 
@@ -231,9 +253,12 @@ func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-ch
 //
 // Returns:
 //   - *walker: a walker that has seen nothing yet.
-func newWalker(root string, known map[string]stamp, jobs chan<- job) *walker {
+func newWalker(
+	root string, known map[string]stamp, jobs chan<- job, playable func(name string) bool,
+) *walker {
 	return &walker{
 		known:      known,
+		playable:   playable,
 		seen:       make(map[string]bool),
 		jobs:       jobs,
 		root:       root,
@@ -287,7 +312,7 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 		return fmt.Errorf("walk: %w", err)
 	}
 
-	stop, result := skip(rel, entry)
+	stop, result := skip(rel, entry, w.playable)
 	if stop {
 		return result
 	}
@@ -317,13 +342,13 @@ func (w *walker) walkFailed(rel string, walkErr error) error {
 // Returns:
 //   - bool: true when entry is not read.
 //   - error: [fs.SkipDir] for a hidden folder, otherwise nil.
-func skip(rel string, entry fs.DirEntry) (bool, error) {
+func skip(rel string, entry fs.DirEntry, playable func(name string) bool) (bool, error) {
 	hidden := rel != "." && strings.HasPrefix(entry.Name(), ".")
 
 	switch {
 	case entry.IsDir() && hidden:
 		return true, fs.SkipDir
-	case entry.IsDir(), hidden, audio.CodecForName(entry.Name()) == audio.CodecUnknown:
+	case entry.IsDir(), hidden, !playable(entry.Name()):
 		return true, nil
 	default:
 		return false, nil
@@ -331,7 +356,7 @@ func skip(rel string, entry fs.DirEntry) (bool, error) {
 }
 
 // readFile opens and reads one queued file.
-func readFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
+func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (Track, error) {
 	file, err := dir.Open(queued.rel)
 	if err != nil {
 		return Track{}, readError(queued.path, err)
@@ -344,7 +369,7 @@ func readFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
 		return Track{}, readError(queued.path, err)
 	}
 
-	return readTrack(ctx, file, queued.path, info)
+	return readTrack(ctx, file, queued.path, info, ff)
 }
 
 // appendCapped appends errs to list, keeping at most maxErrors.

@@ -45,6 +45,9 @@ ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 	-c:a libvorbis -q:a 2 vorbis-44k.ogg
 ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 	-c:a pcm_s24le s24-44k.wav
+# AAC in an M4A file, which only ffmpeg decodes.
+ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
+	-c:a aac -b:a 64k aac-44k.m4a
 ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 	-c:a pcm_f32le f32-44k.wav
 

@@ -22,6 +22,7 @@ func NewCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			checks := []doctor.Check{
 				doctor.CheckAudio(cmd.Context(), openAudio, audio.DefaultSampleRate),
+				doctor.CheckFFmpeg(),
 			}
 
 			return doctor.Report(cmd.OutOrStdout(), checks)

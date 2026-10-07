@@ -106,8 +106,8 @@ func TestSourceOpen(t *testing.T) {
 			w.Header().Set("Content-Type", "audio/flac")
 			_, _ = w.Write([]byte("fLaC"))
 		case "/Audio/s2/universal":
-			w.Header().Set("Content-Type", "audio/aac")
-			_, _ = w.Write([]byte("aac"))
+			w.Header().Set("Content-Type", "audio/midi")
+			_, _ = w.Write([]byte("midi"))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

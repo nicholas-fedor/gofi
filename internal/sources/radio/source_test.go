@@ -30,8 +30,8 @@ func station(t *testing.T, audio []byte) *httptest.Server {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/aac":
-			w.Header().Set("Content-Type", "audio/aacp")
+		case "/midi":
+			w.Header().Set("Content-Type", "audio/midi")
 		case "/gone":
 			w.WriteHeader(http.StatusNotFound)
 
@@ -94,7 +94,7 @@ func TestOpenRefusals(t *testing.T) {
 	_, err = source.Open(ctx, server.URL+"/gone")
 	require.ErrorIs(t, err, ErrStation)
 
-	_, err = source.Open(ctx, server.URL+"/aac")
+	_, err = source.Open(ctx, server.URL+"/midi")
 	require.ErrorIs(t, err, ErrUnknownFormat)
 
 	stream, err := source.Open(ctx, server.URL+"/live")

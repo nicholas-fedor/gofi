@@ -268,7 +268,7 @@ func TestCodecForName(t *testing.T) {
 		"c.ogg":            CodecVorbis,
 		"d.oga":            CodecVorbis,
 		"e.wav":            CodecWAV,
-		"f.m4a":            CodecUnknown,
+		"f.m4a":            CodecFFmpeg,
 		"no-extension":     CodecUnknown,
 		"dir.flac/song.xx": CodecUnknown,
 	}

@@ -88,3 +88,30 @@ func TestRegistryOpen(t *testing.T) {
 		require.ErrorIs(t, err, audio.ErrUnsupportedCodec)
 	})
 }
+
+// TestRegistryOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the
+// registry has it, and failing with a clear error before.
+func TestRegistryOpenFFmpeg(t *testing.T) {
+	t.Parallel()
+
+	item := local.Item(fixture(t, "aac-44k.m4a"))
+
+	registry := sources.NewRegistry()
+	registry.Register(local.Name, &local.Source{})
+
+	_, err := registry.Open(t.Context(), &item)
+	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
+
+	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	if err != nil {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	registry.UseFFmpeg(ff)
+
+	decoded, err := registry.Open(t.Context(), &item)
+	require.NoError(t, err)
+	assert.Equal(t, audio.CodecFFmpeg, decoded.Codec)
+	assert.True(t, decoded.Seekable)
+	require.NoError(t, decoded.Stream.Close())
+}

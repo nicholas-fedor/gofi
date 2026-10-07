@@ -44,7 +44,7 @@ type Track struct {
 // readTrack reads the tags and duration of the open file at path. It closes file.
 //
 // Tags are optional. A file that cannot be decoded is an error, because it cannot be played.
-func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo) (Track, error) {
+func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo, ff *audio.FFmpeg) (Track, error) {
 	codec := audio.CodecForName(path)
 	track := Track{
 		ModTime:     info.ModTime(),
@@ -72,6 +72,11 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		applyTags(&track, meta)
 	}
 
+	// ffmpeg reports the length from the file's header, so nothing is decoded.
+	if codec == audio.CodecFFmpeg {
+		return ffmpegLength(ctx, file, track, ff)
+	}
+
 	_, err = file.Seek(0, io.SeekStart)
 	if err != nil {
 		_ = file.Close()
@@ -90,6 +95,35 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 	err = dec.Stream.Close()
 	if err != nil {
 		return Track{}, readError(path, err)
+	}
+
+	return track, nil
+}
+
+// ffmpegLength fills in a track's length from ffmpeg and closes its file.
+//
+// Parameters:
+//   - ctx: bounds ffmpeg.
+//   - file: the open file, closed here.
+//   - track: the track so far, with its tags.
+//   - ff: ffmpeg, or nil when it is not installed.
+//
+// Returns:
+//   - Track: the track with its length.
+//   - error: [audio.ErrNeedsFFmpeg], or the length failure.
+func ffmpegLength(ctx context.Context, file *os.File, track Track, ff *audio.FFmpeg) (Track, error) {
+	err := file.Close()
+	if err != nil {
+		return Track{}, readError(track.Path, err)
+	}
+
+	if ff == nil {
+		return Track{}, readError(track.Path, audio.ErrNeedsFFmpeg)
+	}
+
+	track.Duration, err = ff.Length(ctx, track.Path)
+	if err != nil {
+		return Track{}, readError(track.Path, err)
 	}
 
 	return track, nil

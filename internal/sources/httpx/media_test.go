@@ -22,7 +22,7 @@ func TestAudioExtension(t *testing.T) {
 		assert.Equal(t, want, ext, contentType)
 	}
 
-	for _, contentType := range []string{"audio/aac", "%%%", ""} {
+	for _, contentType := range []string{"audio/midi", "%%%", ""} {
 		_, ok := AudioExtension(contentType)
 		assert.False(t, ok, contentType)
 	}
