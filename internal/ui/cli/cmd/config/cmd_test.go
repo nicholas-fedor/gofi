@@ -1,0 +1,33 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package config
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// TestFirstOr covers the fallback for empty arguments and the first argument otherwise.
+func TestFirstOr(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "nil", args: nil, want: "fallback"},
+		{name: "empty", args: []string{}, want: "fallback"},
+		{name: "first", args: []string{"a", "b"}, want: "a"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, firstOr(tt.args, "fallback"))
+		})
+	}
+}

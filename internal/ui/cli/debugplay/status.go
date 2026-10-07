@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package debugplay
@@ -6,7 +6,6 @@ package debugplay
 import (
 	"fmt"
 	"math"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -17,10 +16,7 @@ const percent = 100
 
 // statusLine describes the transport state on one line.
 func statusLine(state *playback.State) string {
-	var b strings.Builder
-
-	fmt.Fprintf(
-		&b,
+	line := fmt.Sprintf(
 		"%-7s %s / %s  vol %d%%",
 		state.Status,
 		clock(state.Position),
@@ -29,14 +25,14 @@ func statusLine(state *playback.State) string {
 	)
 
 	if state.Repeat != playback.RepeatOff {
-		fmt.Fprintf(&b, "  repeat %s", state.Repeat)
+		line += fmt.Sprintf("  repeat %s", state.Repeat)
 	}
 
 	if state.Shuffle {
-		b.WriteString("  shuffle")
+		line += "  shuffle"
 	}
 
-	return b.String()
+	return line
 }
 
 // clock formats d as m:ss, or h:mm:ss from one hour.

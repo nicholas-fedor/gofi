@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package metadata
@@ -10,6 +10,17 @@ import (
 	"sync"
 	"time"
 )
+
+// VersionInfo holds complete version data for display/export.
+type VersionInfo struct {
+	Name      string `json:"name"`
+	Version   string `json:"version"`
+	CommitSHA string `json:"commitSha,omitempty"`
+	BuildTime string `json:"buildTime,omitempty"`
+	GoVersion string `json:"goVersion,omitempty"`
+	OS        string `json:"os"`
+	Arch      string `json:"arch"`
+}
 
 const (
 	// Name is the application name.
@@ -31,17 +42,6 @@ var (
 	// VersionOnce ensures version is initialized only once.
 	versionOnce sync.Once
 )
-
-// VersionInfo holds complete version data for display/export.
-type VersionInfo struct {
-	Name      string `json:"name"`
-	Version   string `json:"version"`
-	CommitSHA string `json:"commitSha,omitempty"`
-	BuildTime string `json:"buildTime,omitempty"`
-	GoVersion string `json:"goVersion,omitempty"`
-	OS        string `json:"os"`
-	Arch      string `json:"arch"`
-}
 
 // initVersion populates Version from Go build info when no version was injected
 // via -ldflags, so `go install` builds still report their module version.

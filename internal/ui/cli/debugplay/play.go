@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package debugplay plays files from the command line with keyboard controls. It exercises the
@@ -24,6 +24,30 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
+// Options configures [Run].
+type Options struct {
+	// Out receives status output.
+	Out io.Writer
+	// Settings supplies the output rate when SampleRate is zero.
+	Settings *settings.Settings
+	// Paths are the files to play, in order.
+	Paths []string
+	// SampleRate is the output rate. Zero means the audio.sample_rate setting.
+	SampleRate int
+}
+
+// player is one debug play session.
+type player struct {
+	// out receives status output.
+	out io.Writer
+	// ctrl is the playback controller.
+	ctrl *playback.Controller
+	// state is the last state shown.
+	state playback.State
+	// started is whether playback has reached the playing status.
+	started bool
+}
+
 const (
 	// streamBuffer is how far the sink reads ahead of the device.
 	streamBuffer = 150 * time.Millisecond
@@ -42,46 +66,19 @@ var (
 	ErrNothingPlayable = errors.New("none of the files can be played")
 )
 
-// Options configures [Run].
-type Options struct {
-	// Out receives status output.
-	Out io.Writer
-	// Paths are the files to play, in order.
-	Paths []string
-	// Settings supplies the output rate when SampleRate is zero.
-	Settings *settings.Settings
-	// SampleRate is the output rate. Zero means the audio.sample_rate setting.
-	SampleRate int
-}
-
-// player is one debug play session.
-type player struct {
-	out   io.Writer
-	ctrl  *playback.Controller
-	state playback.State
-}
-
 // Run plays the files in opts until the queue ends, q is pressed, or ctx is canceled.
 func Run(ctx context.Context, opts Options) error {
 	if len(opts.Paths) == 0 {
 		return ErrNoFiles
 	}
 
-	items := make([]playback.Item, 0, len(opts.Paths))
-
-	for _, path := range opts.Paths {
-		abs, err := filepath.Abs(path)
-		if err != nil {
-			return fmt.Errorf("resolve %q: %w", path, err)
-		}
-
-		items = append(items, local.Item(abs))
+	items, err := resolveItems(opts.Paths)
+	if err != nil {
+		return err
 	}
 
 	rate := opts.SampleRate
 	if rate <= 0 {
-		var err error
-
 		rate, err = opts.Settings.Int(ctx, "audio.sample_rate")
 		if err != nil {
 			return fmt.Errorf("debug play: %w", err)
@@ -93,6 +90,7 @@ func Run(ctx context.Context, opts Options) error {
 	sink, err := audio.Open(ctx, audio.Options{
 		AppName:      "gofi",
 		SampleRate:   rate,
+		DeviceBuffer: 0,
 		StreamBuffer: streamBuffer,
 	}, engine)
 	if err != nil {
@@ -103,21 +101,89 @@ func Run(ctx context.Context, opts Options) error {
 	registry.Register(local.Name, &local.Source{})
 
 	ctx, cancel := context.WithCancel(ctx)
-
-	var wg sync.WaitGroup
-
-	defer wg.Wait()
 	defer cancel()
 
 	ctrl := playback.New(sink, engine, registry, playback.Options{})
 
+	var (
+		wg     sync.WaitGroup
+		runErr error
+	)
+
 	wg.Go(func() {
-		_ = ctrl.Run(ctx) // Run only returns nil.
+		runErr = ctrl.Run(ctx)
 	})
 
-	p := &player{out: opts.Out, ctrl: ctrl}
+	p := &player{out: opts.Out, ctrl: ctrl, state: playback.State{}, started: false}
 
-	return p.loop(ctx, items)
+	loopErr := p.loop(ctx, items)
+
+	cancel()
+	wg.Wait()
+
+	return errors.Join(loopErr, runErr)
+}
+
+// applySetting applies a volume, repeat, or shuffle control. Other controls do nothing.
+func (p *player) applySetting(ctx context.Context, pressed key) error {
+	var err error
+
+	switch pressed {
+	case keyVolumeUp:
+		err = p.ctrl.SetVolume(ctx, p.state.Volume+volumeStep)
+	case keyVolumeDown:
+		err = p.ctrl.SetVolume(ctx, p.state.Volume-volumeStep)
+	case keyRepeat:
+		err = p.ctrl.SetRepeat(ctx, nextRepeat(p.state.Repeat))
+	case keyShuffle:
+		err = p.ctrl.SetShuffle(ctx, !p.state.Shuffle)
+	default:
+	}
+
+	if err != nil {
+		return fmt.Errorf("apply setting: %w", err)
+	}
+
+	return nil
+}
+
+// applyTransport applies a transport control, or passes any other control to applySetting.
+func (p *player) applyTransport(ctx context.Context, pressed key) error {
+	var err error
+
+	switch pressed {
+	case keyToggle:
+		err = p.ctrl.Toggle(ctx)
+	case keyNext:
+		err = p.ctrl.Next(ctx)
+	case keyPrev:
+		err = p.ctrl.Prev(ctx)
+	case keySeekBack:
+		err = p.ctrl.Seek(ctx, p.state.Position-seekStep)
+	case keySeekForward:
+		err = p.ctrl.Seek(ctx, p.state.Position+seekStep)
+	default:
+		return p.applySetting(ctx, pressed)
+	}
+
+	if err != nil {
+		return fmt.Errorf("apply control: %w", err)
+	}
+
+	return nil
+}
+
+// handle applies one control and prints any error.
+func (p *player) handle(ctx context.Context, pressed key) {
+	err := p.applyTransport(ctx, pressed)
+	if err != nil {
+		p.linef("error: %v", err)
+	}
+}
+
+// linef prints a full line above the status line.
+func (p *player) linef(format string, args ...any) {
+	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K"+format+"\r\n", args...)
 }
 
 // loop plays items and handles state changes and keys until playback ends.
@@ -137,35 +203,68 @@ func (p *player) loop(ctx context.Context, items []playback.Item) error {
 		return err
 	}
 
-	started := false
-
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case state, ok := <-states:
-			if !ok {
-				return nil
-			}
-
-			p.show(&state)
-			started = started || state.Status == playback.StatusPlaying
-
-			if started && state.Status == playback.StatusStopped && state.Current == 0 {
-				p.linef("")
-
+			if !ok || p.onState(&state) {
 				return nil
 			}
 		case pressed := <-keys:
-			if pressed == keyQuit {
-				p.linef("")
-
+			if p.onKey(ctx, pressed) {
 				return nil
 			}
-
-			p.handle(ctx, pressed)
 		}
 	}
+}
+
+// onKey handles one pressed control and reports whether it ends playback.
+func (p *player) onKey(ctx context.Context, pressed key) bool {
+	if pressed == keyQuit {
+		p.linef("")
+
+		return true
+	}
+
+	p.handle(ctx, pressed)
+
+	return false
+}
+
+// onState shows a new state and reports whether playback has reached the end of the queue.
+func (p *player) onState(state *playback.State) bool {
+	p.show(state)
+
+	p.started = p.started || state.Status == playback.StatusPlaying
+
+	if p.started && state.Status == playback.StatusStopped && state.Current == 0 {
+		p.linef("")
+
+		return true
+	}
+
+	return false
+}
+
+// show prints track changes and errors on their own lines and keeps a live status line.
+func (p *player) show(state *playback.State) {
+	prev := p.state
+
+	p.state = *state
+
+	if state.Current != prev.Current && state.Current != 0 {
+		if idx := state.Index(); idx >= 0 {
+			p.linef("%d/%d  %s", idx+1, len(state.Queue), state.Queue[idx].Item.Title)
+		}
+	}
+
+	if state.Err != nil && !errors.Is(state.Err, prev.Err) {
+		p.linef("error: %v", state.Err)
+	}
+
+	// Carriage returns keep the status on one line, and raw mode needs \r before \n.
+	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K%s", statusLine(state))
 }
 
 // start plays the first item that opens, reporting the ones that do not.
@@ -209,7 +308,8 @@ func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
 	var readers sync.WaitGroup
 
 	readers.Go(func() {
-		_ = readKeys(readerCtx, tty, keys) // A failed tty only disables the keys.
+		//nolint:errcheck // A failed tty only disables the keys.
+		_ = readKeys(readerCtx, tty, keys)
 	})
 
 	p.linef("%s", keyHelp)
@@ -218,6 +318,7 @@ func (p *player) startKeys(ctx context.Context, keys chan<- key) func() {
 		stopReader()
 		readers.Wait()
 
+		//nolint:errcheck // Restoring the terminal is best effort while playback ends.
 		_, _ = withFD(tty, func(fd int) (*term.State, error) {
 			return nil, term.Restore(fd, saved)
 		})
@@ -252,57 +353,25 @@ func withFD(f *os.File, apply func(fd int) (*term.State, error)) (*term.State, e
 	return state, nil
 }
 
-// handle applies one control and prints any error.
-func (p *player) handle(ctx context.Context, k key) {
-	var err error
+// resolveItems makes a playback item for each path, with the path made absolute.
+//
+// Parameters:
+//   - paths: the files to play, in order.
+//
+// Returns:
+//   - []playback.Item: one local item per path.
+//   - error: a failure to make a path absolute.
+func resolveItems(paths []string) ([]playback.Item, error) {
+	items := make([]playback.Item, 0, len(paths))
 
-	switch k {
-	case keyToggle:
-		err = p.ctrl.Toggle(ctx)
-	case keyNext:
-		err = p.ctrl.Next(ctx)
-	case keyPrev:
-		err = p.ctrl.Prev(ctx)
-	case keySeekBack:
-		err = p.ctrl.Seek(ctx, p.state.Position-seekStep)
-	case keySeekForward:
-		err = p.ctrl.Seek(ctx, p.state.Position+seekStep)
-	case keyVolumeUp:
-		err = p.ctrl.SetVolume(ctx, p.state.Volume+volumeStep)
-	case keyVolumeDown:
-		err = p.ctrl.SetVolume(ctx, p.state.Volume-volumeStep)
-	case keyRepeat:
-		err = p.ctrl.SetRepeat(ctx, nextRepeat(p.state.Repeat))
-	case keyShuffle:
-		err = p.ctrl.SetShuffle(ctx, !p.state.Shuffle)
-	case keyQuit:
-	}
-
-	if err != nil {
-		p.linef("error: %v", err)
-	}
-}
-
-// show prints track changes and errors on their own lines and keeps a live status line.
-func (p *player) show(state *playback.State) {
-	prev := p.state
-	p.state = *state
-
-	if state.Current != prev.Current && state.Current != 0 {
-		if idx := state.Index(); idx >= 0 {
-			p.linef("%d/%d  %s", idx+1, len(state.Queue), state.Queue[idx].Item.Title)
+	for _, path := range paths {
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			return nil, fmt.Errorf("resolve %q: %w", path, err)
 		}
+
+		items = append(items, local.Item(abs))
 	}
 
-	if state.Err != nil && !errors.Is(state.Err, prev.Err) {
-		p.linef("error: %v", state.Err)
-	}
-
-	// Carriage returns keep the status on one line, and raw mode needs \r before \n.
-	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K%s", statusLine(state))
-}
-
-// line prints a full line above the status line.
-func (p *player) linef(format string, args ...any) {
-	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K"+format+"\r\n", args...)
+	return items, nil
 }

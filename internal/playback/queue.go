@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package playback
@@ -22,7 +22,150 @@ type queue struct {
 
 // newQueue returns an empty queue that shuffles with rng.
 func newQueue(rng *rand.Rand) *queue {
-	return &queue{rng: rng}
+	return &queue{rng: rng, entries: nil, order: nil, nextID: 0, shuffle: false}
+}
+
+// add appends items and returns their entry IDs.
+func (q *queue) add(items []Item) []uint64 {
+	ids := make([]uint64, 0, len(items))
+
+	for _, item := range items {
+		q.nextID++
+
+		q.entries = append(q.entries, Entry{ID: q.nextID, Item: item})
+		ids = append(ids, q.nextID)
+	}
+
+	// New entries play after everything already queued, in shuffled order when shuffling.
+	added := make([]int, 0, len(items))
+	for i := range items {
+		added = append(added, len(q.entries)-len(items)+i)
+	}
+
+	if q.shuffle {
+		q.rng.Shuffle(len(added), func(i, j int) { added[i], added[j] = added[j], added[i] })
+	}
+
+	q.order = append(q.order, added...)
+
+	return ids
+}
+
+// entry returns the entry with id.
+func (q *queue) entry(id uint64) (Entry, bool) {
+	idx := q.index(id)
+	if idx < 0 {
+		return Entry{}, false
+	}
+
+	return q.entries[idx], true
+}
+
+// following returns the ID of the entry that plays after from, or 0 when playback ends.
+//
+// Params:
+//   - from: the entry to advance from, or 0 to start at the beginning.
+//   - repeat: the repeat mode.
+//   - auto: true when the track ended by itself. Repeat one only applies then.
+//
+// Returns:
+//   - The next entry ID, or 0.
+func (q *queue) following(from uint64, repeat Repeat, auto bool) uint64 {
+	if len(q.order) == 0 {
+		return 0
+	}
+
+	pos := q.position(from)
+
+	switch {
+	case auto && repeat == RepeatOne && pos >= 0:
+		return from
+	case pos+1 < len(q.order):
+		return q.entries[q.order[pos+1]].ID
+	case repeat != RepeatOff:
+		return q.entries[q.order[0]].ID
+	default:
+		return 0
+	}
+}
+
+// index returns the entries index of id, or -1.
+func (q *queue) index(id uint64) int {
+	return slices.IndexFunc(q.entries, func(e Entry) bool { return e.ID == id })
+}
+
+// ordered returns a copy of the entries in play order.
+func (q *queue) ordered() []Entry {
+	out := make([]Entry, 0, len(q.order))
+	for _, i := range q.order {
+		out = append(out, q.entries[i])
+	}
+
+	return out
+}
+
+// position returns the play order position of id, or -1.
+func (q *queue) position(id uint64) int {
+	idx := q.index(id)
+	if idx < 0 {
+		return -1
+	}
+
+	return slices.Index(q.order, idx)
+}
+
+// preceding returns the ID of the entry that plays before from, or 0 when there is none.
+func (q *queue) preceding(from uint64, repeat Repeat) uint64 {
+	pos := q.position(from)
+
+	switch {
+	case pos > 0:
+		return q.entries[q.order[pos-1]].ID
+	case pos == 0 && repeat != RepeatOff:
+		return q.entries[q.order[len(q.order)-1]].ID
+	default:
+		return 0
+	}
+}
+
+// remove deletes the entry with id. It reports whether the entry existed.
+func (q *queue) remove(id uint64) bool {
+	idx := q.index(id)
+	if idx < 0 {
+		return false
+	}
+
+	q.entries = slices.Delete(q.entries, idx, idx+1)
+	q.order = slices.DeleteFunc(q.order, func(i int) bool { return i == idx })
+
+	for i, e := range q.order {
+		if e > idx {
+			q.order[i] = e - 1
+		}
+	}
+
+	return true
+}
+
+// reorder rebuilds the play order. With shuffle on, current plays first and the rest follow in
+// random order.
+func (q *queue) reorder(current uint64) {
+	q.order = q.order[:0]
+	for i := range q.entries {
+		q.order = append(q.order, i)
+	}
+
+	if !q.shuffle {
+		return
+	}
+
+	q.rng.Shuffle(len(q.order), func(i, j int) { q.order[i], q.order[j] = q.order[j], q.order[i] })
+
+	if idx := q.index(current); idx >= 0 {
+		pos := slices.Index(q.order, idx)
+
+		q.order[0], q.order[pos] = q.order[pos], q.order[0]
+	}
 }
 
 // replace sets the queue to items and returns the ID of the entry at start.
@@ -60,168 +203,24 @@ func (q *queue) restore(items []Item, order []int, shuffle bool) []uint64 {
 	return ids
 }
 
-// isPermutation reports whether order holds each of 0 to n-1 exactly once.
-func isPermutation(order []int, n int) bool {
-	if len(order) != n {
-		return false
-	}
-
-	seen := make([]bool, n)
-
-	for _, i := range order {
-		if i < 0 || i >= n || seen[i] {
-			return false
-		}
-
-		seen[i] = true
-	}
-
-	return true
-}
-
-// add appends items and returns their entry IDs.
-func (q *queue) add(items []Item) []uint64 {
-	ids := make([]uint64, 0, len(items))
-
-	for _, item := range items {
-		q.nextID++
-		q.entries = append(q.entries, Entry{ID: q.nextID, Item: item})
-		ids = append(ids, q.nextID)
-	}
-
-	// New entries play after everything already queued, in shuffled order when shuffling.
-	added := make([]int, len(items))
-	for i := range added {
-		added[i] = len(q.entries) - len(items) + i
-	}
-
-	if q.shuffle {
-		q.rng.Shuffle(len(added), func(i, j int) { added[i], added[j] = added[j], added[i] })
-	}
-
-	q.order = append(q.order, added...)
-
-	return ids
-}
-
-// remove deletes the entry with id. It reports whether the entry existed.
-func (q *queue) remove(id uint64) bool {
-	idx := q.index(id)
-	if idx < 0 {
-		return false
-	}
-
-	q.entries = slices.Delete(q.entries, idx, idx+1)
-	q.order = slices.DeleteFunc(q.order, func(i int) bool { return i == idx })
-
-	for i, e := range q.order {
-		if e > idx {
-			q.order[i] = e - 1
-		}
-	}
-
-	return true
-}
-
 // setShuffle turns shuffle on or off, keeping current first in the new order.
 func (q *queue) setShuffle(on bool, current uint64) {
 	q.shuffle = on
 	q.reorder(current)
 }
 
-// reorder rebuilds the play order. With shuffle on, current plays first and the rest follow in
-// random order.
-func (q *queue) reorder(current uint64) {
-	q.order = q.order[:0]
-	for i := range q.entries {
-		q.order = append(q.order, i)
+// isPermutation reports whether order holds each of 0 to count-1 exactly once.
+func isPermutation(order []int, count int) bool {
+	if len(order) != count {
+		return false
 	}
 
-	if !q.shuffle {
-		return
+	// Sorted, a permutation of 0 to count-1 is exactly the identity.
+	for i, idx := range slices.Sorted(slices.Values(order)) {
+		if idx != i {
+			return false
+		}
 	}
 
-	q.rng.Shuffle(len(q.order), func(i, j int) { q.order[i], q.order[j] = q.order[j], q.order[i] })
-
-	if idx := q.index(current); idx >= 0 {
-		pos := slices.Index(q.order, idx)
-		q.order[0], q.order[pos] = q.order[pos], q.order[0]
-	}
-}
-
-// following returns the ID of the entry that plays after from, or 0 when playback ends.
-//
-// Params:
-//   - from: the entry to advance from, or 0 to start at the beginning.
-//   - repeat: the repeat mode.
-//   - auto: true when the track ended by itself. Repeat one only applies then.
-//
-// Returns:
-//   - The next entry ID, or 0.
-func (q *queue) following(from uint64, repeat Repeat, auto bool) uint64 {
-	if len(q.order) == 0 {
-		return 0
-	}
-
-	pos := q.position(from)
-
-	switch {
-	case auto && repeat == RepeatOne && pos >= 0:
-		return from
-	case pos+1 < len(q.order):
-		return q.entries[q.order[pos+1]].ID
-	case repeat != RepeatOff:
-		return q.entries[q.order[0]].ID
-	default:
-		return 0
-	}
-}
-
-// preceding returns the ID of the entry that plays before from, or 0 when there is none.
-func (q *queue) preceding(from uint64, repeat Repeat) uint64 {
-	pos := q.position(from)
-
-	switch {
-	case pos > 0:
-		return q.entries[q.order[pos-1]].ID
-	case pos == 0 && repeat != RepeatOff:
-		return q.entries[q.order[len(q.order)-1]].ID
-	default:
-		return 0
-	}
-}
-
-// entry returns the entry with id.
-func (q *queue) entry(id uint64) (Entry, bool) {
-	idx := q.index(id)
-	if idx < 0 {
-		return Entry{}, false
-	}
-
-	return q.entries[idx], true
-}
-
-// ordered returns a copy of the entries in play order.
-func (q *queue) ordered() []Entry {
-	out := make([]Entry, 0, len(q.order))
-	for _, i := range q.order {
-		out = append(out, q.entries[i])
-	}
-
-	return out
-}
-
-// index returns the entries index of id, or -1.
-func (q *queue) index(id uint64) int {
-	return slices.IndexFunc(q.entries, func(e Entry) bool { return e.ID == id })
-}
-
-// position returns the play order position of id, or -1.
-func (q *queue) position(id uint64) int {
-	idx := q.index(id)
-	if idx < 0 {
-		return -1
-	}
-
-	return slices.Index(q.order, idx)
+	return true
 }

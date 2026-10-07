@@ -1,174 +1,185 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 
-version: '3'
+version: "3"
 
+silent: true
+
+# LDFLAGS is shared by the build and install tasks so both stamp identical version metadata.
+# VERSION, COMMIT_SHA, and BUILD_TIME are dynamic, so every invocation reads fresh values.
 vars:
-  BINARY_NAME: gofi
-  BINARY_PATH: ./bin/{{.BINARY_NAME}}{{exeExt}}
-  METADATA_PKG: github.com/nicholas-fedor/gofi/internal/app/metadata
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
-  COMMIT:
-    sh: git rev-parse --short HEAD 2>/dev/null || true
-  BUILD_TIME: '{{dateInZone "2006-01-02T15:04:05Z" now "UTC"}}'
+  COMMIT_SHA:
+    sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  BUILD_TIME:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ
+  METADATA: github.com/nicholas-fedor/gofi/internal/app/metadata
   LDFLAGS: >-
     -s -w
-    -X {{.METADATA_PKG}}.Version={{.VERSION}}
-    -X {{.METADATA_PKG}}.CommitSHA={{.COMMIT}}
-    -X {{.METADATA_PKG}}.BuildTime={{.BUILD_TIME}}
-  GOLANGCI_LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
-  MOCKERY_CONFIG: build/mockery/mockery.yaml
-  GORELEASER_CONFIG: build/goreleaser/goreleaser.yaml
-  TEST_TIMEOUT: 2m
-  COVERAGE_PROFILE: coverage.out
-  COVERAGE_HTML: coverage.html
+    -X '{{.METADATA}}.Version={{.VERSION}}'
+    -X '{{.METADATA}}.CommitSHA={{.COMMIT_SHA}}'
+    -X '{{.METADATA}}.BuildTime={{.BUILD_TIME}}'
+  LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
+  BETTERALIGN:
+    sh: echo "$(go env GOPATH)/bin/betteralign"
+  PKGS:
+    sh: go list ./... | grep -v /mocks$ | tr '\n' ' '
 
 tasks:
   default:
-    desc: List available tasks
+    desc: "Show available tasks"
     cmds:
-      - task --list
-    silent: true
-
-  # Verification
-
-  verify:
-    desc: The gate for every change (tidy-check, lint, vet, vet-cross, test, vulncheck)
-    cmds:
-      - task: tidy-check
-      - task: lint
-      - task: vet
-      - task: vet-cross
-      - task: test
-      - task: vulncheck
-      - echo "All verification checks passed!"
-
-  check:
-    desc: Quick local loop (fmt, lint, vet)
-    cmds:
-      - task: fmt
-      - task: lint
-      - task: vet
-
-  # Code quality
-
-  lint:
-    desc: Run golangci-lint (never modifies files)
-    cmds:
-      - golangci-lint run --config {{.GOLANGCI_LINT_CONFIG}} ./...
-
-  fmt:
-    desc: Format code with golangci-lint
-    cmds:
-      - golangci-lint fmt --config {{.GOLANGCI_LINT_CONFIG}} ./...
-
-  vet:
-    desc: Run go vet for the host platform
-    cmds:
-      - go vet ./...
-
-  vet-cross:
-    desc: Run go vet for every release OS without cgo
-    cmds:
-      - GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go vet ./...
-      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go vet ./...
-      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
-
-  tidy-check:
-    desc: Fail if go.mod or go.sum need tidying
-    cmds:
-      - go mod tidy -diff
-
-  vulncheck:
-    desc: Scan dependencies with govulncheck
-    cmds:
-      - go tool govulncheck ./...
-
-  # Testing
-
-  test:
-    desc: Run all tests with race detection
-    cmds:
-      - go test -race -timeout {{.TEST_TIMEOUT}} ./... {{.CLI_ARGS}}
-
-  coverage:
-    desc: Generate a test coverage report
-    cmds:
-      - go test -race -coverprofile={{.COVERAGE_PROFILE}} -covermode=atomic ./...
-      - go tool cover -func={{.COVERAGE_PROFILE}}
-
-  coverage-html:
-    desc: Generate an HTML coverage report
-    deps: [coverage]
-    cmds:
-      - go tool cover -html={{.COVERAGE_PROFILE}} -o {{.COVERAGE_HTML}}
-
-  benchmark:
-    desc: Run benchmark tests
-    cmds:
-      - go test -bench=. -benchmem ./...
-
-  fixtures:
-    desc: Regenerate the audio decode fixtures (needs ffmpeg, flac and metaflac)
-    cmds:
-      - ./internal/audio/testdata/generate.sh
-
-  # Build
+      - task --list-all
 
   build:
-    desc: Build the binary with version metadata
+    desc: "Build ./bin/gofi without cgo, with version info injected"
+    env:
+      CGO_ENABLED: "0"
     cmds:
-      - go build -ldflags="{{.LDFLAGS}}" -o {{.BINARY_PATH}} .
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: Install the binary to the Go bin directory
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin)"
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go install -trimpath -ldflags "{{.LDFLAGS}}" .
+
+  uninstall:
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin)"
     vars:
-      GOBIN:
+      BIN:
         sh: go env GOBIN
       GOPATH:
         sh: go env GOPATH
     cmds:
-      - go build -ldflags="{{.LDFLAGS}}" -o {{if .GOBIN}}{{.GOBIN}}{{else}}{{.GOPATH}}/bin{{end}}/{{.BINARY_NAME}}{{exeExt}} .
+      - rm -f "{{if .BIN}}{{.BIN}}{{else}}{{.GOPATH}}/bin{{end}}/gofi{{exeExt}}"
+
+  update:
+    desc: "Update every dependency to its latest release and tidy go.mod"
+    cmds:
+      - go get -u ./...
+      - go get -u tool
+      - go mod tidy
 
   run:
-    desc: Build and run gofi (pass arguments after --)
+    desc: "Build and run gofi (pass arguments after --)"
     deps: [build]
     cmds:
-      - '{{.BINARY_PATH}} {{.CLI_ARGS}}'
-
-  # Code generation
+      - ./bin/gofi{{exeExt}} {{.CLI_ARGS}}
 
   generate:
-    desc: Run go generate
+    desc: "Regenerate the built-in themes from docs/design/tokens.json"
     cmds:
       - go generate ./...
 
+  fixtures:
+    desc: "Regenerate the audio and library test fixtures (needs ffmpeg, flac and metaflac)"
+    cmds:
+      - ./internal/audio/testdata/generate.sh
+      - ./internal/library/testdata/generate.sh
+
+  fmt:
+    desc: "Format code with golangci-lint fmt and align structs with betteralign"
+    cmds:
+      - golangci-lint fmt --config {{.LINT_CONFIG}} ./...
+      - "{{.BETTERALIGN}} -apply ./..."
+
+  vet:
+    desc: "Run go vet for the host and for every release OS without cgo"
+    cmds:
+      - go vet ./...
+      - GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go vet ./...
+      - GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go vet ./...
+      - GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
+
+  modernize:
+    desc: "Fail when go fix suggests modernizations, or apply them with FIX=true"
+    cmds:
+      - |
+        if [ "{{.FIX}}" = "true" ]; then
+          go fix ./...
+        else
+          out="$(go fix -diff ./...)"
+          if [ -n "$out" ]; then
+            echo "$out"
+            echo "go fix suggests changes, run FIX=true task modernize"
+            exit 1
+          fi
+        fi
+
+  test:
+    desc: "Run tests with race detection and a coverage gate"
+    vars:
+      COVERAGE_MIN: "80"
+    cmds:
+      - go test -race -count=1 -coverprofile=coverage.out {{.PKGS}}
+      - |
+        go tool cover -func=coverage.out \
+          | awk -v min={{.COVERAGE_MIN}} '/^total:/ { gsub(/%/, "", $3);
+              if ($3 + 0 < min + 0) {
+                printf "coverage %.1f%% is below the %s%% gate\n", $3, min
+                exit 1
+              }
+              printf "coverage %.1f%% meets the %s%% gate\n", $3, min }'
+
+  lint:
+    desc: "Check go.mod is tidy, then run golangci-lint and betteralign"
+    cmds:
+      - go mod tidy -diff
+      - golangci-lint run --config {{.LINT_CONFIG}} ./...
+      - "{{.BETTERALIGN}} ./..."
+
+  bench:
+    desc: "Run benchmarks"
+    cmds:
+      - go test -bench=. -benchmem -run='^$' {{.PKGS}}
+
+  fuzz:
+    desc: "Run fuzz targets for 30s each, or FUZZTIME=<duration> to override"
+    # go test fuzzes one target in one package per run, so the loop lists each package's fuzz
+    # targets and runs them one at a time, anchored so that one name cannot match another.
+    cmds:
+      - |
+        set -eu
+        for pkg in {{.PKGS}}; do
+          for target in $(go test -list '^Fuzz' "$pkg" | grep '^Fuzz' || true); do
+            echo "fuzzing $pkg $target"
+            go test -run='^$' -fuzz="^${target}\$" -fuzztime={{.FUZZTIME | default "30s"}} "$pkg"
+          done
+        done
+
   mocks:
-    desc: Generate mocks for the interfaces named in the mockery config
+    desc: "Generate mocks with mockery"
     cmds:
-      - mockery --config={{.MOCKERY_CONFIG}}
+      - mockery --config=build/mockery/mockery.yaml
 
-  # Maintenance
-
-  deps:
-    desc: Download and verify dependencies
+  vuln:
+    desc: "Report known vulnerabilities in the dependency graph"
     cmds:
-      - go mod download
-      - go mod verify
+      - go tool govulncheck ./...
 
-  tidy:
-    desc: Run go mod tidy
+  check:
+    desc: "Run fmt, vet, modernize, test, lint, then vuln"
     cmds:
-      - go mod tidy
+      - task: fmt
+      - task: vet
+      - task: modernize
+      - task: test
+      - task: lint
+      - task: vuln
+
+  release:
+    desc: "Publish a release from the current tag"
+    cmds:
+      - goreleaser release --clean --config build/goreleaser/goreleaser.yaml
+
+  release:snapshot:
+    desc: "Build every target locally without publishing or signing"
+    cmds:
+      - goreleaser release --snapshot --clean --skip=sign --config build/goreleaser/goreleaser.yaml
 
   clean:
-    desc: Remove build artifacts and coverage files
+    desc: "Remove build artifacts and coverage files"
     cmds:
-      - rm -f {{.BINARY_PATH}} {{.COVERAGE_PROFILE}} {{.COVERAGE_HTML}}
-
-  # Release
-
-  release-snapshot:
-    desc: Build a release snapshot with goreleaser
-    cmds:
-      - goreleaser release --config {{.GORELEASER_CONFIG}} --snapshot --clean --skip=sign,sbom
+      - rm -rf bin/ dist/ coverage.out

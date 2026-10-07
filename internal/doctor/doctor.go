@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package doctor checks that gofi can run on this system.
@@ -14,18 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
-
-const (
-	// audioTimeout bounds how long opening the audio device may take.
-	audioTimeout = 5 * time.Second
-	// audioProbe is how long silence is played to confirm the device accepts audio.
-	audioProbe = 200 * time.Millisecond
-	// columnGap is the space between report columns.
-	columnGap = 2
-)
-
-// ErrChecksFailed is returned by [Report] when any check failed.
-var ErrChecksFailed = errors.New("some checks failed")
 
 // AudioOpener opens an audio sink. [audio.Open] is the production implementation.
 type AudioOpener func(ctx context.Context, opts audio.Options, src audio.FrameSource) (
@@ -45,6 +33,18 @@ type Check struct {
 // silence is a frame source that produces silence.
 type silence struct{}
 
+const (
+	// audioTimeout bounds how long opening the audio device may take.
+	audioTimeout = 5 * time.Second
+	// audioProbe is how long silence is played to confirm the device accepts audio.
+	audioProbe = 200 * time.Millisecond
+	// columnGap is the space between report columns.
+	columnGap = 2
+)
+
+// ErrChecksFailed is returned by [Report] when any check failed.
+var ErrChecksFailed = errors.New("some checks failed")
+
 // Stream fills dst with silence.
 func (silence) Stream(dst [][2]float64) {
 	clear(dst)
@@ -60,12 +60,14 @@ func (silence) Stream(dst [][2]float64) {
 // Returns:
 //   - The check result.
 func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
-	check := Check{Name: "audio output"}
+	check := Check{Err: nil, Name: "audio output", Detail: ""}
 
 	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
 	defer cancel()
 
-	sink, err := open(ctx, audio.Options{AppName: "gofi", SampleRate: rate}, silence{})
+	opts := audio.Options{AppName: "gofi", SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 0}
+
+	sink, err := open(ctx, opts, silence{})
 	if err != nil {
 		check.Err = err
 

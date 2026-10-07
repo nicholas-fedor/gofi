@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package settingscli prints and changes settings for the config commands.
@@ -23,13 +23,13 @@ const (
 )
 
 // List prints every setting as a table of key, value and notes.
-func List(ctx context.Context, w io.Writer, cfg *settings.Settings) error {
+func List(ctx context.Context, out io.Writer, cfg *settings.Settings) error {
 	values, err := cfg.List(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("list settings: %w", err)
 	}
 
-	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
+	table := tabwriter.NewWriter(out, 0, 0, columnGap, ' ', 0)
 
 	for _, value := range values {
 		shown := strings.ReplaceAll(value.Display(), "\n", ", ")
@@ -57,10 +57,10 @@ func List(ctx context.Context, w io.Writer, cfg *settings.Settings) error {
 }
 
 // Get prints the value of key. Path lists print one path per line.
-func Get(ctx context.Context, w io.Writer, cfg *settings.Settings, key string) error {
+func Get(ctx context.Context, out io.Writer, cfg *settings.Settings, key string) error {
 	value, err := cfg.Get(ctx, key)
 	if err != nil {
-		return err
+		return fmt.Errorf("get setting: %w", err)
 	}
 
 	shown := value.Display()
@@ -68,7 +68,7 @@ func Get(ctx context.Context, w io.Writer, cfg *settings.Settings, key string) e
 		return nil
 	}
 
-	_, err = fmt.Fprintln(w, shown)
+	_, err = fmt.Fprintln(out, shown)
 	if err != nil {
 		return fmt.Errorf("print setting: %w", err)
 	}
@@ -79,14 +79,15 @@ func Get(ctx context.Context, w io.Writer, cfg *settings.Settings, key string) e
 // Set changes key and confirms the new value.
 func Set(
 	ctx context.Context,
-	w io.Writer,
+	out io.Writer,
 	cfg *settings.Settings,
 	key string,
 	args []string,
 ) error {
+	// Path lists take one value per argument.
 	value, err := cfg.Set(ctx, key, args)
 	if err != nil {
-		return err
+		return fmt.Errorf("set setting: %w", err)
 	}
 
 	shown := strings.ReplaceAll(value.Display(), "\n", ", ")
@@ -94,7 +95,7 @@ func Set(
 		shown += " (applies after restart)"
 	}
 
-	_, err = fmt.Fprintf(w, "%s = %s\n", key, shown)
+	_, err = fmt.Fprintf(out, "%s = %s\n", key, shown)
 	if err != nil {
 		return fmt.Errorf("print setting: %w", err)
 	}
@@ -102,10 +103,15 @@ func Set(
 	return nil
 }
 
-// Export writes the settings as TOML to path, or to w when path is empty.
-func Export(ctx context.Context, w io.Writer, cfg *settings.Settings, path string) error {
+// Export writes the settings as TOML to path, or to out when path is empty.
+func Export(ctx context.Context, out io.Writer, cfg *settings.Settings, path string) error {
 	if path == "" {
-		return cfg.Export(ctx, w)
+		err := cfg.Export(ctx, out)
+		if err != nil {
+			return fmt.Errorf("write settings: %w", err)
+		}
+
+		return nil
 	}
 
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, exportMode)
@@ -117,7 +123,7 @@ func Export(ctx context.Context, w io.Writer, cfg *settings.Settings, path strin
 	if err != nil {
 		_ = file.Close()
 
-		return err
+		return fmt.Errorf("write settings: %w", err)
 	}
 
 	err = file.Close()
@@ -129,7 +135,7 @@ func Export(ctx context.Context, w io.Writer, cfg *settings.Settings, path strin
 }
 
 // Import applies the TOML settings file at path and reports how many settings it set.
-func Import(ctx context.Context, w io.Writer, cfg *settings.Settings, path string) error {
+func Import(ctx context.Context, out io.Writer, cfg *settings.Settings, path string) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("import settings: %w", err)
@@ -139,10 +145,10 @@ func Import(ctx context.Context, w io.Writer, cfg *settings.Settings, path strin
 
 	keys, err := cfg.Import(ctx, file)
 	if err != nil {
-		return err
+		return fmt.Errorf("read settings file: %w", err)
 	}
 
-	_, err = fmt.Fprintf(w, "imported %d settings\n", len(keys))
+	_, err = fmt.Fprintf(out, "imported %d settings\n", len(keys))
 	if err != nil {
 		return fmt.Errorf("print result: %w", err)
 	}

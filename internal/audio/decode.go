@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package audio
@@ -22,31 +22,8 @@ import (
 // Codec identifies an audio format that gofi decodes natively.
 type Codec int
 
-// Native codecs. CodecUnknown is the zero value.
-const (
-	CodecUnknown Codec = iota
-	CodecMP3
-	CodecFLAC
-	CodecVorbis
-	CodecWAV
-)
-
 // Warning flags a format quirk that still plays, but not exactly as mastered.
 type Warning int
-
-// Decode warnings.
-const (
-	// WarnFrontChannelsOnly means a surround file plays its front left and right channels only.
-	WarnFrontChannelsOnly Warning = iota + 1
-	// WarnUnknownLength means the stream does not declare its length, so it cannot be sought.
-	WarnUnknownLength
-)
-
-// ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
-var ErrUnsupportedCodec = errors.New("unsupported codec")
-
-// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate.
-var errInvalidSampleRate = errors.New("invalid sample rate")
 
 // Decoded is an open decoder for one track.
 type Decoded struct {
@@ -63,6 +40,29 @@ type Decoded struct {
 	// Seekable reports whether Stream.Seek can be used.
 	Seekable bool
 }
+
+// Native codecs. CodecUnknown is the zero value.
+const (
+	CodecUnknown Codec = iota
+	CodecMP3
+	CodecFLAC
+	CodecVorbis
+	CodecWAV
+)
+
+// Decode warnings.
+const (
+	// WarnFrontChannelsOnly means a surround file plays its front left and right channels only.
+	WarnFrontChannelsOnly Warning = iota + 1
+	// WarnUnknownLength means the stream does not declare its length, so it cannot be sought.
+	WarnUnknownLength
+)
+
+// ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
+var ErrUnsupportedCodec = errors.New("unsupported codec")
+
+// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate.
+var errInvalidSampleRate = errors.New("invalid sample rate")
 
 // String returns the codec's short name.
 func (c Codec) String() string {
@@ -94,6 +94,11 @@ func (w Warning) String() string {
 	}
 }
 
+// Duration returns the track length, or 0 when unknown.
+func (d *Decoded) Duration() time.Duration {
+	return d.Format.SampleRate.D(d.Frames)
+}
+
 // CodecForName returns the codec for a file name or path, based on its extension.
 func CodecForName(name string) Codec {
 	switch strings.ToLower(path.Ext(name)) {
@@ -110,15 +115,10 @@ func CodecForName(name string) Codec {
 	}
 }
 
-// Duration returns the track length, or 0 when unknown.
-func (d *Decoded) Duration() time.Duration {
-	return d.Format.SampleRate.D(d.Frames)
-}
-
 // Decode opens a decoder for src.
 //
 // Decode takes ownership of src. On success, closing the returned stream closes src. On error,
-// src is closed before Decode returns. Seeking needs src to implement io.Seeker.
+// src is closed before Decode returns. Seeking needs src to implement [io.Seeker].
 //
 // Params:
 //   - ctx: checked before any data is read.
@@ -151,13 +151,16 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 	}
 
 	dec := &Decoded{
-		Stream: stream,
-		Format: format,
-		Codec:  codec,
-		Frames: max(stream.Len(), 0),
+		Stream:   stream,
+		Warnings: nil,
+		Format:   format,
+		Codec:    codec,
+		Frames:   max(stream.Len(), 0),
+		Seekable: false,
 	}
 
 	_, isSeeker := src.(io.Seeker)
+
 	dec.Seekable = isSeeker && dec.Frames > 0
 
 	if format.NumChannels > channels {
@@ -172,6 +175,8 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 }
 
 // decodeWith runs the beep decoder for codec.
+//
+//nolint:ireturn // Each beep decoder returns its own concrete type behind this interface.
 func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.Format, error) {
 	var (
 		stream beep.StreamSeekCloser

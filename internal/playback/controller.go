@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package playback
@@ -12,18 +12,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-)
-
-// defaultTick is how often the position is refreshed while playing.
-const defaultTick = 250 * time.Millisecond
-
-var (
-	// ErrClosed is returned by controller methods after [Controller.Run] has returned.
-	ErrClosed = errors.New("playback controller closed")
-	// ErrNothingPlaying is returned by operations that need a current track.
-	ErrNothingPlaying = errors.New("nothing is playing")
-	// ErrNotFound is returned for a queue entry that does not exist.
-	ErrNotFound = errors.New("queue entry not found")
 )
 
 // Opener opens a queue item for decoding.
@@ -76,6 +64,18 @@ type Controller struct {
 	resumeAt time.Duration
 }
 
+// defaultTick is how often the position is refreshed while playing.
+const defaultTick = 250 * time.Millisecond
+
+var (
+	// ErrClosed is returned by controller methods after [Controller.Run] has returned.
+	ErrClosed = errors.New("playback controller closed")
+	// ErrNothingPlaying is returned by operations that need a current track.
+	ErrNothingPlaying = errors.New("nothing is playing")
+	// ErrNotFound is returned for a queue entry that does not exist.
+	ErrNotFound = errors.New("queue entry not found")
+)
+
 // New returns a controller. Call [Controller.Run] to start it.
 //
 // Params:
@@ -107,8 +107,21 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		done:    make(chan struct{}),
 		loaded:  make(map[*audio.Track]uint64),
 		retired: make(map[*audio.Track]bool),
-		state:   State{Volume: 1},
-		tick:    tick,
+		subs:    nil,
+		state: State{
+			Err:      nil,
+			Queue:    nil,
+			Version:  0,
+			Current:  0,
+			Position: 0,
+			Duration: 0,
+			Volume:   1,
+			Status:   StatusStopped,
+			Repeat:   RepeatOff,
+			Shuffle:  false,
+		},
+		tick:     tick,
+		resumeAt: 0,
 	}
 }
 
@@ -151,15 +164,73 @@ func (c *Controller) Run(ctx context.Context) error {
 	}
 }
 
+// State returns the current snapshot.
+func (c *Controller) State(ctx context.Context) (State, error) {
+	var snap State
+
+	err := c.view(ctx, func(context.Context) error {
+		snap = c.snapshot()
+
+		return nil
+	})
+	if err != nil {
+		return State{}, err
+	}
+
+	return snap, nil
+}
+
+// Subscribe returns a channel that always holds the latest snapshot. Intermediate snapshots are
+// dropped for slow readers. The channel is closed after ctx is canceled or the controller stops.
+func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
+	states := make(chan State, 1)
+
+	err := c.view(ctx, func(context.Context) error {
+		states <- c.snapshot()
+
+		sub := &subscriber{ch: states, stop: nil}
+
+		c.subs = append(c.subs, sub)
+
+		// When ctx ends, hand the subscription back to this goroutine to close at once, even if
+		// nothing is published. The handoff gives up when the controller stops.
+		sub.stop = context.AfterFunc(ctx, func() {
+			select {
+			case c.unsubs <- sub:
+			case <-c.done:
+			}
+		})
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return states, nil
+}
+
 // do runs fn on the controller goroutine, then publishes a snapshot. It returns the error from
 // fn. ctx bounds only the wait. fn receives the controller's own context.
 func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error) error {
-	return c.send(ctx, command{fn: fn, reply: make(chan error, 1)})
+	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
 
-// view runs fn on the controller goroutine without publishing a snapshot.
-func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
-	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
+// publish sends a new snapshot to every subscriber.
+func (c *Controller) publish() {
+	c.state.Version++
+
+	snap := c.snapshot()
+
+	for _, sub := range c.subs {
+		// Only this goroutine sends, so after draining there is room for the new value.
+		select {
+		case <-sub.ch:
+		default:
+		}
+
+		sub.ch <- snap
+	}
 }
 
 // send hands cmd to the controller goroutine and waits for its result.
@@ -188,74 +259,28 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 	}
 }
 
-// Subscribe returns a channel that always holds the latest snapshot. Intermediate snapshots are
-// dropped for slow readers. The channel is closed after ctx is canceled or the controller stops.
-func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
-	states := make(chan State, 1)
+// shutdown stops playback, closes every track, and closes subscriber channels.
+func (c *Controller) shutdown() {
+	c.sink.Pause()
+	c.sink.Flush(func() { c.engine.Load(nil, 0) })
+	c.collect()
 
-	err := c.view(ctx, func(context.Context) error {
-		states <- c.snapshot()
-
-		sub := &subscriber{ch: states}
-		c.subs = append(c.subs, sub)
-
-		// When ctx ends, hand the subscription back to this goroutine to close at once, even if
-		// nothing is published. The handoff gives up when the controller stops.
-		sub.stop = context.AfterFunc(ctx, func() {
-			select {
-			case c.unsubs <- sub:
-			case <-c.done:
-			}
-		})
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
+	for _, sub := range c.subs {
+		sub.stop()
+		close(sub.ch)
 	}
 
-	return states, nil
-}
-
-// State returns the current snapshot.
-func (c *Controller) State(ctx context.Context) (State, error) {
-	var snap State
-
-	err := c.view(ctx, func(context.Context) error {
-		snap = c.snapshot()
-
-		return nil
-	})
-	if err != nil {
-		return State{}, err
-	}
-
-	return snap, nil
+	c.subs = nil
 }
 
 // snapshot returns a copy of the state that callers cannot mutate.
 func (c *Controller) snapshot() State {
 	st := c.state
+
 	st.Queue = c.queue.ordered()
 	st.Shuffle = c.queue.shuffle
 
 	return st
-}
-
-// publish sends a new snapshot to every subscriber.
-func (c *Controller) publish() {
-	c.state.Version++
-	snap := c.snapshot()
-
-	for _, sub := range c.subs {
-		// Only this goroutine sends, so after draining there is room for the new value.
-		select {
-		case <-sub.ch:
-		default:
-		}
-
-		sub.ch <- snap
-	}
 }
 
 // unsubscribe closes and forgets sub.
@@ -270,16 +295,7 @@ func (c *Controller) unsubscribe(sub *subscriber) {
 	close(sub.ch)
 }
 
-// shutdown stops playback, closes every track, and closes subscriber channels.
-func (c *Controller) shutdown() {
-	c.sink.Pause()
-	c.sink.Flush(func() { c.engine.Load(nil, 0) })
-	c.collect()
-
-	for _, sub := range c.subs {
-		sub.stop()
-		close(sub.ch)
-	}
-
-	c.subs = nil
+// view runs fn on the controller goroutine without publishing a snapshot.
+func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
+	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
 }

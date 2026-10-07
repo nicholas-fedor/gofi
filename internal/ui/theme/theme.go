@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package theme maps gofi's semantic color tokens to colors. The TUI draws only with tokens, so
@@ -22,6 +22,24 @@ import (
 
 // Token is a semantic color name from the design.
 type Token string
+
+// Appearance is whether a theme has a dark or a light background.
+type Appearance int
+
+// Theme assigns a color to every token.
+type Theme struct {
+	colors     map[Token]color.RGBA
+	ID         string
+	Name       string
+	Appearance Appearance
+}
+
+// file is the TOML form of a theme.
+type file struct {
+	Colors     map[string]string `toml:"colors"`
+	Name       string            `toml:"name"`
+	Appearance string            `toml:"appearance"`
+}
 
 // Semantic tokens, in design order.
 const (
@@ -47,9 +65,6 @@ const (
 	ArtPlaceholder Token = "art-placeholder"
 )
 
-// Appearance is whether a theme has a dark or a light background.
-type Appearance int
-
 // Appearances.
 const (
 	Dark Appearance = iota + 1
@@ -71,21 +86,6 @@ var (
 	// errBadColor is returned for a color that is not "#RRGGBB".
 	errBadColor = errors.New("color is not #RRGGBB")
 )
-
-// Theme assigns a color to every token.
-type Theme struct {
-	colors     map[Token]color.RGBA
-	ID         string
-	Name       string
-	Appearance Appearance
-}
-
-// file is the TOML form of a theme.
-type file struct {
-	Colors     map[string]string `toml:"colors"`
-	Name       string            `toml:"name"`
-	Appearance string            `toml:"appearance"`
-}
 
 // Tokens returns every token in design order.
 func Tokens() []Token {
@@ -191,23 +191,23 @@ func Parse(id string, data []byte) (*Theme, error) {
 	return New(id, parsed.Name, appearance, colors)
 }
 
-// Encode writes the theme as gofi TOML, with tokens in design order.
-func (t *Theme) Encode() []byte {
-	var b strings.Builder
-
-	b.WriteString("name = " + strconv.Quote(t.Name) + "\n")
-	b.WriteString("appearance = " + strconv.Quote(t.Appearance.String()) + "\n\n[colors]\n")
-
-	for _, tok := range Tokens() {
-		b.WriteString(string(tok) + " = " + strconv.Quote(Hex(t.colors[tok])) + "\n")
-	}
-
-	return []byte(b.String())
-}
-
 // Color returns the color of tok.
 func (t *Theme) Color(tok Token) color.RGBA {
 	return t.colors[tok]
+}
+
+// Encode writes the theme as gofi TOML, with tokens in design order.
+func (t *Theme) Encode() []byte {
+	tokens := Tokens()
+	lines := make([]string, 0, len(tokens))
+
+	for _, tok := range tokens {
+		lines = append(lines, string(tok)+" = "+strconv.Quote(Hex(t.colors[tok]))+"\n")
+	}
+
+	return []byte("name = " + strconv.Quote(t.Name) + "\n" +
+		"appearance = " + strconv.Quote(t.Appearance.String()) + "\n\n[colors]\n" +
+		strings.Join(lines, ""))
 }
 
 // ParseHex parses "#RRGGBB".

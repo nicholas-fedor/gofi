@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package tui
@@ -11,38 +11,62 @@ import (
 // palette holds the cell styles the TUI draws with. Every style comes from a semantic token, so
 // a theme change restyles everything.
 type palette struct {
-	base       canvas.Style
-	text       canvas.Style
-	title      canvas.Style
-	muted      canvas.Style
-	mutedBold  canvas.Style
-	dim        canvas.Style
-	dimBold    canvas.Style
-	accent     canvas.Style
+	// base is the window background.
+	base canvas.Style
+	// text is body text.
+	text canvas.Style
+	// title is the track title.
+	title canvas.Style
+	// muted is secondary text.
+	muted canvas.Style
+	// mutedBold is bold secondary text.
+	mutedBold canvas.Style
+	// dim is tertiary text.
+	dim canvas.Style
+	// dimBold is bold tertiary text.
+	dimBold canvas.Style
+	// accent marks active controls.
+	accent canvas.Style
+	// accentBold is the bold accent, used for the app name.
 	accentBold canvas.Style
-	border     canvas.Style
-	success    canvas.Style
-	fill       canvas.Style
-	track      canvas.Style
-	cursor     canvas.Style
+	// border draws rules.
+	border canvas.Style
+	// success marks the source dot.
+	success canvas.Style
+	// fill is the played part of the progress bar.
+	fill canvas.Style
+	// track is the unplayed part of the progress bar and unlit volume steps.
+	track canvas.Style
+	// cursor highlights the cursor row of the queue.
+	cursor canvas.Style
+	// cursorBold is the title on the cursor row.
 	cursorBold canvas.Style
-	art        canvas.Style
+	// art is the cover art placeholder.
+	art canvas.Style
 }
 
-// newPalette builds the styles for t. Every cell is painted with the theme background, so a
+// newPalette builds the styles for th. Every cell is painted with the theme background, so a
 // light theme stays light on a dark terminal.
-func newPalette(t *theme.Theme) palette {
-	bg := t.Color(theme.Background)
+//
+// Parameters:
+//   - th: the theme to take the colors from.
+//
+// Returns:
+//   - palette: the styles of th.
+func newPalette(th *theme.Theme) palette {
+	bg := th.Color(theme.Background)
 
 	styled := func(tok theme.Token, bold bool) canvas.Style {
-		return canvas.Style{FG: t.Color(tok), BG: bg, Bold: bold}
+		return canvas.Style{FG: th.Color(tok), BG: bg, Bold: bold, Italic: false, Underline: false}
 	}
 
 	selected := func(bold bool) canvas.Style {
 		return canvas.Style{
-			FG:   t.Color(theme.SelectionFg),
-			BG:   t.Color(theme.SelectionBg),
-			Bold: bold,
+			FG:        th.Color(theme.SelectionFg),
+			BG:        th.Color(theme.SelectionBg),
+			Bold:      bold,
+			Italic:    false,
+			Underline: false,
 		}
 	}
 
@@ -62,6 +86,12 @@ func newPalette(t *theme.Theme) palette {
 		track:      styled(theme.ProgressTrack, false),
 		cursor:     selected(false),
 		cursorBold: selected(true),
-		art:        canvas.Style{BG: t.Color(theme.ArtPlaceholder)},
+		art: canvas.Style{
+			FG:        nil,
+			BG:        th.Color(theme.ArtPlaceholder),
+			Bold:      false,
+			Italic:    false,
+			Underline: false,
+		},
 	}
 }

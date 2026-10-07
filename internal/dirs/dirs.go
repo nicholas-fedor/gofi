@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package dirs resolves where gofi keeps its files, following the XDG base directory layout on
@@ -14,16 +14,6 @@ import (
 	"github.com/adrg/xdg"
 )
 
-const (
-	// appName names gofi's subdirectory in each base directory.
-	appName = "gofi"
-	// privateMode keeps gofi's directories readable by the owner only.
-	privateMode = 0o700
-)
-
-// ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
-var ErrNoBaseDir = errors.New("no base directory")
-
 // Dirs are gofi's directories.
 type Dirs struct {
 	// Data holds the database and the opt-in secrets file.
@@ -35,6 +25,16 @@ type Dirs struct {
 	// State holds logs.
 	State string
 }
+
+const (
+	// appName names gofi's subdirectory in each base directory.
+	appName = "gofi"
+	// privateMode keeps gofi's directories readable by the owner only.
+	privateMode = 0o700
+)
+
+// ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
+var ErrNoBaseDir = errors.New("no base directory")
 
 // Resolve returns gofi's directories. dataOverride, when not empty, replaces the data directory.
 // The directories are not created. Call [Dirs.Ensure] for that.
@@ -62,6 +62,11 @@ func Resolve(dataOverride string) (Dirs, error) {
 	return resolved, nil
 }
 
+// Database returns the database file path.
+func (d *Dirs) Database() string {
+	return filepath.Join(d.Data, "gofi.db")
+}
+
 // Ensure creates any missing directories with owner-only permissions. Existing directories keep
 // their permissions.
 func (d *Dirs) Ensure() error {
@@ -73,11 +78,6 @@ func (d *Dirs) Ensure() error {
 	}
 
 	return nil
-}
-
-// Database returns the database file path.
-func (d *Dirs) Database() string {
-	return filepath.Join(d.Data, "gofi.db")
 }
 
 // Lock returns the single-instance lock file path. It sits next to the database it protects.

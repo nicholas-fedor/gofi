@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package instance ensures that one gofi owns a data directory at a time.
@@ -15,16 +15,16 @@ import (
 	"github.com/gofrs/flock"
 )
 
+// Lock is a held single-instance lock.
+type Lock struct {
+	lock *flock.Flock
+}
+
 // lockMode keeps the lock file private to the owner.
 const lockMode = 0o600
 
 // ErrAlreadyRunning is returned by [Acquire] when another gofi holds the lock.
 var ErrAlreadyRunning = errors.New("already running")
-
-// Lock is a held single-instance lock.
-type Lock struct {
-	lock *flock.Flock
-}
 
 // Acquire takes the lock at path without waiting.
 //

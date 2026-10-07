@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package debugplay
@@ -44,24 +44,7 @@ func parseKeys(input []byte) []key {
 	var keys []key
 
 	for i := 0; i < len(input); i++ {
-		switch input[i] {
-		case ' ':
-			keys = append(keys, keyToggle)
-		case 'n':
-			keys = append(keys, keyNext)
-		case 'b':
-			keys = append(keys, keyPrev)
-		case '+', '=':
-			keys = append(keys, keyVolumeUp)
-		case '-':
-			keys = append(keys, keyVolumeDown)
-		case 'r':
-			keys = append(keys, keyRepeat)
-		case 's':
-			keys = append(keys, keyShuffle)
-		case 'q', ctrlC:
-			keys = append(keys, keyQuit)
-		case escape:
+		if input[i] == escape {
 			if i+2 < len(input) && input[i+1] == '[' {
 				if k, ok := arrowKey(input[i+2]); ok {
 					keys = append(keys, k)
@@ -69,10 +52,40 @@ func parseKeys(input []byte) []key {
 
 				i += 2
 			}
+
+			continue
+		}
+
+		if k, ok := byteKey(input[i]); ok {
+			keys = append(keys, k)
 		}
 	}
 
 	return keys
+}
+
+// byteKey maps a single input byte to a control.
+func byteKey(b byte) (key, bool) {
+	switch b {
+	case ' ':
+		return keyToggle, true
+	case 'n':
+		return keyNext, true
+	case 'b':
+		return keyPrev, true
+	case '+', '=':
+		return keyVolumeUp, true
+	case '-':
+		return keyVolumeDown, true
+	case 'r':
+		return keyRepeat, true
+	case 's':
+		return keyShuffle, true
+	case 'q', ctrlC:
+		return keyQuit, true
+	default:
+		return 0, false
+	}
 }
 
 // arrowKey maps the final byte of an arrow key sequence to a control.
@@ -94,7 +107,7 @@ func arrowKey(b byte) (key, bool) {
 // readKeys sends decoded controls from tty until ctx is canceled or the read fails. tty must
 // support read deadlines so that the reader can notice cancellation.
 func readKeys(ctx context.Context, tty *os.File, out chan<- key) error {
-	buf := make([]byte, readSize)
+	var buf [readSize]byte
 
 	for ctx.Err() == nil {
 		err := tty.SetReadDeadline(time.Now().Add(pollInterval))
@@ -102,7 +115,7 @@ func readKeys(ctx context.Context, tty *os.File, out chan<- key) error {
 			return fmt.Errorf("read keys: %w", err)
 		}
 
-		n, err := tty.Read(buf)
+		n, err := tty.Read(buf[:])
 		for _, k := range parseKeys(buf[:n]) {
 			select {
 			case out <- k:

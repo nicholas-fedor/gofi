@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package sources defines where music comes from. A [Source] opens a reference into a byte
@@ -14,11 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
-
-// ErrUnknownSource is returned for an item whose source is not registered.
-var ErrUnknownSource = errors.New("unknown source")
-
-var _ playback.Opener = (*Registry)(nil)
 
 // Stream is an open media stream.
 type Stream struct {
@@ -39,14 +34,14 @@ type Registry struct {
 	sources map[string]Source
 }
 
+// ErrUnknownSource is returned for an item whose source is not registered.
+var ErrUnknownSource = errors.New("unknown source")
+
+var _ playback.Opener = (*Registry)(nil)
+
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
 	return &Registry{sources: make(map[string]Source)}
-}
-
-// Register adds src under name, replacing any source with the same name.
-func (r *Registry) Register(name string, src Source) {
-	r.sources[name] = src
 }
 
 // Open opens item through its source and decodes it.
@@ -61,5 +56,15 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	return audio.Decode(ctx, stream.Body, audio.CodecForName(stream.Name))
+	decoded, err := audio.Decode(ctx, stream.Body, audio.CodecForName(stream.Name))
+	if err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
+
+	return decoded, nil
+}
+
+// Register adds src under name, replacing any source with the same name.
+func (r *Registry) Register(name string, src Source) {
+	r.sources[name] = src
 }

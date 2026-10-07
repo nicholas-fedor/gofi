@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package tui
@@ -9,16 +9,26 @@ import (
 )
 
 // render draws one frame of the given size.
-func render(width, height int, st *playback.State, v *view, p *palette) *canvas.Canvas {
-	c := canvas.New(width, height, p.base)
+//
+// Parameters:
+//   - width: the window width in cells.
+//   - height: the window height in cells.
+//   - st: the playback state to show.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - *canvas.Canvas: the frame.
+func render(width, height int, st *playback.State, vw *view, pal *palette) *canvas.Canvas {
+	cv := canvas.New(width, height, pal.base)
 
 	if width < minWidth || height < minHeight {
-		drawTooSmall(c, p)
+		drawTooSmall(cv, pal)
 
-		return c
+		return cv
 	}
 
-	drawMini(c, st, v, p)
+	drawMini(cv, st, vw, pal)
 
-	return c
+	return cv
 }

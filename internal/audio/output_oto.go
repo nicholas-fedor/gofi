@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package audio
@@ -14,16 +14,16 @@ import (
 	"github.com/ebitengine/oto/v3"
 )
 
-var _ Sink = (*otoSink)(nil)
-
-// otoSink is a [Sink] backed by an oto context and a single oto player.
-type otoSink struct {
+// Output is the [Sink] for the audio device, backed by an oto context and one oto player.
+type Output struct {
 	ctx    *oto.Context
 	player *oto.Player
 	reader *pcmReader
 	rate   int
 	mu     sync.Mutex
 }
+
+var _ Sink = (*Output)(nil)
 
 // Open opens the audio device and returns a paused sink that pulls frames from src.
 //
@@ -37,7 +37,7 @@ type otoSink struct {
 //
 // Returns:
 //   - The opened sink, or an error if the device is unavailable.
-func Open(ctx context.Context, opts Options, src FrameSource) (Sink, error) {
+func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
 	rate := opts.sampleRate()
 
 	otoCtx, ready, err := oto.NewContext(&oto.NewContextOptions{
@@ -70,26 +70,26 @@ func Open(ctx context.Context, opts Options, src FrameSource) (Sink, error) {
 		player.SetBufferSize(frames * bytesPerFrame)
 	}
 
-	return &otoSink{ctx: otoCtx, player: player, reader: reader, rate: rate}, nil
+	return &Output{ctx: otoCtx, player: player, reader: reader, rate: rate, mu: sync.Mutex{}}, nil
 }
 
-// Play starts or resumes output.
-func (s *otoSink) Play() {
-	s.player.Play()
+// Buffered returns the frames read from the source but not yet sent to the device.
+func (s *Output) Buffered() int {
+	return s.player.BufferedSize() / bytesPerFrame
 }
 
-// Pause stops output immediately.
-func (s *otoSink) Pause() {
-	s.player.Pause()
-}
+// Err returns a fatal device or stream error, if any.
+func (s *Output) Err() error {
+	err := errors.Join(s.ctx.Err(), s.player.Err())
+	if err != nil {
+		return fmt.Errorf("audio output: %w", err)
+	}
 
-// SetVolume sets the output gain.
-func (s *otoSink) SetVolume(volume float64) {
-	s.player.SetVolume(volume)
+	return nil
 }
 
 // Flush discards buffered frames and runs fn while no read is in flight.
-func (s *otoSink) Flush(fn func()) {
+func (s *Output) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -97,27 +97,27 @@ func (s *otoSink) Flush(fn func()) {
 
 	// The player clears its buffer, waits for any in-flight Read, then calls reader.Seek, which
 	// runs fn. The reader always implements io.Seeker, so Seek cannot fail.
-	_, _ = s.player.Seek(0, io.SeekStart)
+	_, _ = s.player.Seek(0, io.SeekStart) //nolint:errcheck // pcmReader.Seek never fails.
 
 	s.reader.onFlush = nil
 }
 
-// Buffered returns the frames read from the source but not yet sent to the device.
-func (s *otoSink) Buffered() int {
-	return s.player.BufferedSize() / bytesPerFrame
+// Pause stops output immediately.
+func (s *Output) Pause() {
+	s.player.Pause()
+}
+
+// Play starts or resumes output.
+func (s *Output) Play() {
+	s.player.Play()
 }
 
 // SampleRate returns the output sample rate.
-func (s *otoSink) SampleRate() int {
+func (s *Output) SampleRate() int {
 	return s.rate
 }
 
-// Err returns a fatal device or stream error, if any.
-func (s *otoSink) Err() error {
-	err := errors.Join(s.ctx.Err(), s.player.Err())
-	if err != nil {
-		return fmt.Errorf("audio output: %w", err)
-	}
-
-	return nil
+// SetVolume sets the output gain.
+func (s *Output) SetVolume(volume float64) {
+	s.player.SetVolume(volume)
 }

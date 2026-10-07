@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package librarycli scans and searches the library for the library commands.
@@ -24,7 +24,7 @@ const searchLimit = 50
 var ErrNoFolders = errors.New("no music folders, set library.paths with gofi config set")
 
 // Scan indexes the configured folders and prints a summary.
-func Scan(ctx context.Context, w io.Writer, sess *session.Session) error {
+func Scan(ctx context.Context, out io.Writer, sess *session.Session) error {
 	roots, err := folders(ctx, sess)
 	if err != nil {
 		return err
@@ -34,17 +34,17 @@ func Scan(ctx context.Context, w io.Writer, sess *session.Session) error {
 
 	res, err := library.NewScanner(sess.Store).Scan(ctx, roots)
 	if err != nil {
-		return err
+		return fmt.Errorf("scan library: %w", err)
 	}
 
-	return printResult(w, &res, time.Since(start))
+	return printResult(out, &res, time.Since(start))
 }
 
 // folders returns library.paths, or the OS music folder when none are set.
 func folders(ctx context.Context, sess *session.Session) ([]string, error) {
 	roots, err := sess.Settings.Paths(ctx, "library.paths")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read library folders: %w", err)
 	}
 
 	if len(roots) > 0 {
@@ -56,7 +56,8 @@ func folders(ctx context.Context, sess *session.Session) ([]string, error) {
 		return nil, ErrNoFolders
 	}
 
-	if _, statErr := os.Stat(music); statErr != nil {
+	_, err = os.Stat(music)
+	if err != nil {
 		return nil, ErrNoFolders
 	}
 
@@ -64,12 +65,13 @@ func folders(ctx context.Context, sess *session.Session) ([]string, error) {
 }
 
 // printResult writes the scan summary, missing folders and the first errors.
-func printResult(w io.Writer, res *library.Result, elapsed time.Duration) error {
+func printResult(out io.Writer, res *library.Result, elapsed time.Duration) error {
 	total := res.Added + res.Updated + res.Unchanged
 
 	lines := []string{fmt.Sprintf(
 		"%d tracks in %s: %d added, %d updated, %d removed, %d failed",
-		total, elapsed.Round(time.Millisecond), res.Added, res.Updated, res.Removed, res.Failed)}
+		total, elapsed.Round(time.Millisecond), res.Added, res.Updated, res.Removed, res.Failed,
+	)}
 
 	for _, root := range res.Missing {
 		lines = append(lines, "not found, tracks kept: "+root)
@@ -84,7 +86,7 @@ func printResult(w io.Writer, res *library.Result, elapsed time.Duration) error 
 	}
 
 	for _, line := range lines {
-		_, err := fmt.Fprintln(w, line)
+		_, err := fmt.Fprintln(out, line)
 		if err != nil {
 			return fmt.Errorf("print scan result: %w", err)
 		}
@@ -94,14 +96,14 @@ func printResult(w io.Writer, res *library.Result, elapsed time.Duration) error 
 }
 
 // Search prints the tracks matching query.
-func Search(ctx context.Context, w io.Writer, sess *session.Session, query string) error {
+func Search(ctx context.Context, out io.Writer, sess *session.Session, query string) error {
 	tracks, err := library.Search(ctx, sess.Store, query, searchLimit)
 	if err != nil {
-		return err
+		return fmt.Errorf("search library: %w", err)
 	}
 
 	for i := range tracks {
-		_, err = fmt.Fprintln(w, describe(&tracks[i]))
+		_, err = fmt.Fprintln(out, describe(&tracks[i]))
 		if err != nil {
 			return fmt.Errorf("print results: %w", err)
 		}

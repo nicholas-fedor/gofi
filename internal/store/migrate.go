@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package store
@@ -16,6 +16,13 @@ import (
 	"time"
 )
 
+// migration is one numbered schema step.
+type migration struct {
+	name    string
+	sql     string
+	version int
+}
+
 var (
 	// ErrNewerSchema is returned when the database was written by a newer gofi.
 	ErrNewerSchema = errors.New("database was created by a newer gofi")
@@ -23,11 +30,36 @@ var (
 	ErrBadMigration = errors.New("invalid migration set")
 )
 
-// migration is one numbered schema step.
-type migration struct {
-	name    string
-	sql     string
-	version int
+// apply runs steps in order, each in its own transaction that also bumps PRAGMA user_version.
+//
+// Parameters:
+//   - ctx: cancellation for the transactions.
+//   - steps: the migrations not yet applied, in version order.
+//
+// Returns:
+//   - error: the first step that failed.
+func (s *Store) apply(ctx context.Context, steps []migration) error {
+	for _, step := range steps {
+		err := s.Write(ctx, func(tx *sql.Tx) error {
+			_, execErr := tx.ExecContext(ctx, step.sql)
+			if execErr != nil {
+				return fmt.Errorf("apply %s: %w", step.name, execErr)
+			}
+
+			// PRAGMA does not accept bound parameters. version is an int from a file name.
+			_, execErr = tx.ExecContext(ctx, "PRAGMA user_version = "+strconv.Itoa(step.version))
+			if execErr != nil {
+				return fmt.Errorf("apply %s: %w", step.name, execErr)
+			}
+
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("migrate database: %w", err)
+		}
+	}
+
+	return nil
 }
 
 // migrate brings the schema to the latest version. Each step runs in its own transaction and
@@ -62,29 +94,10 @@ func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 		if err != nil {
 			return fmt.Errorf("migrate database: %w", err)
 		}
+	default:
 	}
 
-	for _, step := range steps[current:] {
-		err = s.Write(ctx, func(tx *sql.Tx) error {
-			_, execErr := tx.ExecContext(ctx, step.sql)
-			if execErr != nil {
-				return fmt.Errorf("apply %s: %w", step.name, execErr)
-			}
-
-			// PRAGMA does not accept bound parameters. version is an int from a file name.
-			_, execErr = tx.ExecContext(ctx, "PRAGMA user_version = "+strconv.Itoa(step.version))
-			if execErr != nil {
-				return fmt.Errorf("apply %s: %w", step.name, execErr)
-			}
-
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("migrate database: %w", err)
-		}
-	}
-
-	return nil
+	return s.apply(ctx, steps[current:])
 }
 
 // version returns the schema version recorded in the database.

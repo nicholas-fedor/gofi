@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package library
@@ -12,7 +12,7 @@ import (
 
 // upsert inserts or updates tracks in one transaction.
 func (s *Scanner) upsert(ctx context.Context, tracks []Track) error {
-	return s.db.Write(ctx, func(tx *sql.Tx) error {
+	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		stmt, err := tx.PrepareContext(ctx, `
 			INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album,
 				album_artist, genre, track_no, disc_no, year, duration_ms)
@@ -25,7 +25,7 @@ func (s *Scanner) upsert(ctx context.Context, tracks []Track) error {
 				disc_no = excluded.disc_no, year = excluded.year,
 				duration_ms = excluded.duration_ms`)
 		if err != nil {
-			return fmt.Errorf("save tracks: %w", err)
+			return fmt.Errorf("prepare: %w", err)
 		}
 
 		defer stmt.Close()
@@ -44,6 +44,11 @@ func (s *Scanner) upsert(ctx context.Context, tracks []Track) error {
 
 		return nil
 	})
+	if err != nil {
+		return fmt.Errorf("save tracks: %w", err)
+	}
+
+	return nil
 }
 
 // known returns the stored version of every track under root.
@@ -81,9 +86,7 @@ func (s *Scanner) known(ctx context.Context, root string) (map[string]stamp, err
 }
 
 // prune removes known tracks that were not seen.
-func (s *Scanner) prune(ctx context.Context, known map[string]stamp, seen map[string]bool) (
-	int, error,
-) {
+func (s *Scanner) prune(ctx context.Context, known map[string]stamp, seen map[string]bool) (int, error) {
 	var gone []string
 
 	for path := range known {
@@ -107,7 +110,7 @@ func (s *Scanner) prune(ctx context.Context, known map[string]stamp, seen map[st
 		return nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("prune index: %w", err)
 	}
 
 	return len(gone), nil
@@ -120,27 +123,28 @@ func (s *Scanner) dropOtherRoots(ctx context.Context, roots []string) (int, erro
 		roots = []string{}
 	}
 
-	list, err := json.Marshal(roots)
-	if err != nil {
-		return 0, fmt.Errorf("remove old folders: %w", err)
-	}
+	// A string slice always encodes, so Marshal cannot fail.
+	list, _ := json.Marshal(roots)
 
 	var removed int64
 
-	err = s.db.Write(ctx, func(tx *sql.Tx) error {
+	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		result, execErr := tx.ExecContext(ctx,
 			"DELETE FROM tracks WHERE root NOT IN (SELECT value FROM json_each(?))", string(list))
 		if execErr != nil {
-			return fmt.Errorf("remove old folders: %w", execErr)
+			return fmt.Errorf("delete: %w", execErr)
 		}
 
 		removed, execErr = result.RowsAffected()
 		if execErr != nil {
-			return fmt.Errorf("remove old folders: %w", execErr)
+			return fmt.Errorf("count: %w", execErr)
 		}
 
 		return nil
 	})
+	if err != nil {
+		return 0, fmt.Errorf("remove old folders: %w", err)
+	}
 
-	return int(removed), err
+	return int(removed), nil
 }

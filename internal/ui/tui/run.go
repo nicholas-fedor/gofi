@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package tui
@@ -24,9 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// streamBuffer is how far the audio output reads ahead of the device.
-const streamBuffer = 150 * time.Millisecond
-
 // RunOptions configures [Run].
 type RunOptions struct {
 	// DataDir replaces the data directory when not empty.
@@ -35,12 +32,22 @@ type RunOptions struct {
 	LogLevel string
 }
 
+// streamBuffer is how far the audio output reads ahead of the device.
+const streamBuffer = 150 * time.Millisecond
+
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored paused, and saved again on the way out.
+//
+// Parameters:
+//   - ctx: cancellation for the whole run.
+//   - opts: the data directory override and the log level.
+//
+// Returns:
+//   - error: the failures of the run and of closing the log and the session, joined.
 func Run(ctx context.Context, opts RunOptions) error {
 	sess, err := session.Open(ctx, opts.DataDir)
 	if err != nil {
-		return err
+		return fmt.Errorf("start player: %w", err)
 	}
 
 	log, logFile, err := logging.Open(filepath.Join(sess.Dirs.State, "gofi.log"), opts.LogLevel)
@@ -59,27 +66,19 @@ func Run(ctx context.Context, opts RunOptions) error {
 }
 
 // runPlayer opens the audio device and runs the controller, the saver and the TUI together.
+//
+// Parameters:
+//   - ctx: cancellation for the player.
+//   - sess: the open session with the settings and the store.
+//   - log: the logger for background failures.
+//
+// Returns:
+//   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) error {
-	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
+	ctrl, err := newController(ctx, sess)
 	if err != nil {
 		return err
 	}
-
-	engine := audio.NewEngine(rate)
-
-	sink, err := audio.Open(ctx, audio.Options{
-		AppName:      appName,
-		SampleRate:   rate,
-		StreamBuffer: streamBuffer,
-	}, engine)
-	if err != nil {
-		return fmt.Errorf("%w (run gofi doctor)", err)
-	}
-
-	registry := sources.NewRegistry()
-	registry.Register(local.Name, &local.Source{})
-
-	ctrl := playback.New(sink, engine, registry, playback.Options{})
 
 	ctx, cancel := context.WithCancel(ctx)
 
@@ -89,7 +88,12 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	defer wg.Wait()
 	defer cancel()
 
-	wg.Go(func() { _ = ctrl.Run(ctx) }) // Run only returns nil.
+	wg.Go(func() {
+		runErr := ctrl.Run(ctx)
+		if runErr != nil {
+			log.Error().Err(runErr).Msg("controller stopped")
+		}
+	})
 
 	err = restore(ctx, ctrl, sess)
 	if err != nil {
@@ -103,7 +107,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 		}
 	})
 
-	model, err := newModel(ctx, ctrl, sess, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, log)
 	if err != nil {
 		return err
 	}
@@ -120,33 +124,91 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	return nil
 }
 
+// newController opens the audio device at the configured sample rate and builds the playback
+// controller on it, with the local source registered.
+//
+// Parameters:
+//   - ctx: cancellation for the settings read and the device open.
+//   - sess: the session with the settings.
+//
+// Returns:
+//   - *playback.Controller: the controller, not yet running.
+//   - error: the settings or audio device failure.
+func newController(ctx context.Context, sess *session.Session) (*playback.Controller, error) {
+	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
+	if err != nil {
+		return nil, fmt.Errorf("read sample rate: %w", err)
+	}
+
+	engine := audio.NewEngine(rate)
+
+	sink, err := audio.Open(ctx, audio.Options{
+		AppName:      appName,
+		SampleRate:   rate,
+		DeviceBuffer: 0,
+		StreamBuffer: streamBuffer,
+	}, engine)
+	if err != nil {
+		return nil, fmt.Errorf("%w (run gofi doctor)", err)
+	}
+
+	registry := sources.NewRegistry()
+	registry.Register(local.Name, &local.Source{})
+
+	return playback.New(sink, engine, registry, playback.Options{}), nil
+}
+
 // restore loads the saved queue into the controller.
+//
+// Parameters:
+//   - ctx: cancellation for the load and the restore.
+//   - ctrl: the controller to restore into.
+//   - sess: the session whose store holds the saved queue.
+//
+// Returns:
+//   - error: the load or restore failure.
 func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Session) error {
 	saved, err := resume.Load(ctx, sess.Store)
 	if err != nil {
-		return err
+		return fmt.Errorf("load queue: %w", err)
 	}
 
-	return ctrl.Restore(ctx, &saved)
+	err = ctrl.Restore(ctx, &saved)
+	if err != nil {
+		return fmt.Errorf("restore queue: %w", err)
+	}
+
+	return nil
 }
 
-// newModel builds the root model from the settings.
-func newModel(
+// modelFromSettings builds the root model from the settings.
+//
+// Parameters:
+//   - ctx: cancellation for the settings reads and the model's controller calls.
+//   - ctrl: the controller the model drives.
+//   - sess: the session with the settings.
+//   - log: the logger the model writes to.
+//
+// Returns:
+//   - *Model: the root model.
+//   - error: the theme or settings failure.
+func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger,
 ) (*Model, error) {
+	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("load themes: %w", err)
 	}
 
 	name, err := sess.Settings.Get(ctx, "ui.theme")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read theme: %w", err)
 	}
 
 	appearance, err := sess.Settings.Get(ctx, "ui.appearance")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read appearance: %w", err)
 	}
 
 	return NewModel(ctx, ctrl, &Options{
@@ -158,6 +220,11 @@ func newModel(
 }
 
 // bridge forwards the latest playback state to the program until ctx is canceled.
+//
+// Parameters:
+//   - ctx: cancellation for the subscription.
+//   - ctrl: the controller whose state is forwarded.
+//   - program: the program that receives the state.
 func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program) {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {

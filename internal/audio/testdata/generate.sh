@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+# Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Regenerates the audio decode fixtures in this directory.

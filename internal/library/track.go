@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package library indexes local music folders and searches the index.
@@ -44,11 +44,21 @@ type Track struct {
 func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo) (Track, error) {
 	codec := audio.CodecForName(path)
 	track := Track{
-		Path:    path,
-		Size:    info.Size(),
-		ModTime: info.ModTime(),
-		Codec:   codec.String(),
-		Title:   strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+		ModTime:     info.ModTime(),
+		Path:        path,
+		Root:        "",
+		Title:       strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+		Artist:      "",
+		Album:       "",
+		AlbumArtist: "",
+		Genre:       "",
+		Codec:       codec.String(),
+		ID:          0,
+		Size:        info.Size(),
+		Duration:    0,
+		TrackNo:     0,
+		DiscNo:      0,
+		Year:        0,
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.

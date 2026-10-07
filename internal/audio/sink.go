@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package audio
@@ -6,10 +6,6 @@ package audio
 import (
 	"time"
 )
-
-// DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
-// at 44.1 kHz, so this avoids resampling in the common case.
-const DefaultSampleRate = 44100
 
 // FrameSource produces interleaved stereo frames for a [Sink].
 //
@@ -53,6 +49,10 @@ type Options struct {
 	// default.
 	StreamBuffer time.Duration
 }
+
+// DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
+// at 44.1 kHz, so this avoids resampling in the common case.
+const DefaultSampleRate = 44100
 
 // sampleRate returns the configured output rate, or the default.
 func (o *Options) sampleRate() int {

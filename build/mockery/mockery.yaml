@@ -18,9 +18,8 @@
 # mockery                                                                                            #
 #                                                                                                    #
 # Expected Result:                                                                                   #
-# Mockery generates mocks only for the interfaces named under packages below,                        #
-# writing them to 'mocks' subdirectories next to each interface.                                     #
-# Behavioural doubles (fake audio sink, in-memory secrets store) are hand-written, not generated.    #
+# Mockery generates testify mocks for every interface under internal, writing them to 'mocks'       #
+# subdirectories next to each interface.                                                             #
 ######################################################################################################
 
 ######################################################################################################
@@ -77,16 +76,14 @@
 
 # Defines the scope of packages to process for mock generation
 # Default: null
-# Name each interface explicitly, for example:
-#   github.com/nicholas-fedor/gofi/internal/secrets:
-#     interfaces:
-#       Store: {}
-packages: {}
+packages:
+  # Every interface under internal, recursively.
+  github.com/nicholas-fedor/gofi/internal: {}
 
 # Generate mocks for all exported interfaces within specified packages or directories.
 # When true with packages section, processes all interfaces in listed packages.
 # Default: false
-all: false
+all: true
 
 # Limit mock generation to interfaces matching this regex.
 # Ignored if all: true; use with exclude-regex for finer control when all: false.
@@ -101,7 +98,7 @@ all: false
 # Scan subdirectories recursively for interfaces within specified packages or directories.
 # Requires all: true or specific interface targeting to generate mocks.
 # Default: false
-recursive: false
+recursive: true
 
 # Exclude specific subpackages from recursive discovery.
 # Applies when recursive: true; uses package import paths (e.g., "pkg/subpkg").

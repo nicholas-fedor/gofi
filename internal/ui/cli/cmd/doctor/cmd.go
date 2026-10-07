@@ -1,10 +1,13 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package doctor provides the CLI command that checks the system.
 package doctor
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -19,10 +22,22 @@ func NewCommand() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			checks := []doctor.Check{
-				doctor.CheckAudio(cmd.Context(), audio.Open, audio.DefaultSampleRate),
+				doctor.CheckAudio(cmd.Context(), openAudio, audio.DefaultSampleRate),
 			}
 
 			return doctor.Report(cmd.OutOrStdout(), checks)
 		},
 	}
+}
+
+// openAudio opens the audio device as a [audio.Sink] for the doctor check.
+//
+//nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [audio.Sink] interface.
+func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+	out, err := audio.Open(ctx, opts, src)
+	if err != nil {
+		return nil, fmt.Errorf("probe audio: %w", err)
+	}
+
+	return out, nil
 }

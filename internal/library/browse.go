@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package library
@@ -10,9 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
-
-// albumArtist groups a track under its album artist, or its artist when that is not set.
-const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
 
 // Album is a group of tracks sharing an album artist and album name.
 type Album struct {
@@ -31,6 +28,9 @@ type Artist struct {
 	Albums int
 	Tracks int
 }
+
+// albumArtist groups a track under its album artist, or its artist when that is not set.
+const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
 
 // Albums returns every album, most recently added first.
 func Albums(ctx context.Context, db *store.Store) ([]Album, error) {

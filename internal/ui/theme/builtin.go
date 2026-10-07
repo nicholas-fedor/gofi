@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package theme
@@ -11,12 +11,6 @@ import (
 	"strings"
 )
 
-// The directory is embedded, rather than builtin/*.toml, so the package still compiles for the
-// generator when no themes have been generated.
-//
-//go:embed builtin
-var builtinFiles embed.FS
-
 // Family groups a theme's dark and light variants under one name.
 type Family struct {
 	// ID is the name used in the ui.theme setting.
@@ -28,6 +22,12 @@ type Family struct {
 	// Light is the theme used with a light background, or "" when the family has none.
 	Light string
 }
+
+// The directory is embedded, rather than builtin/*.toml, so the package still compiles for the
+// generator when no themes have been generated.
+//
+//go:embed builtin
+var builtinFiles embed.FS
 
 // Builtin returns the built-in themes in design order.
 func Builtin() ([]*Theme, error) {
@@ -65,8 +65,8 @@ func Families() []Family {
 		{ID: "catppuccin", Name: "Catppuccin", Dark: "catppuccin-mocha", Light: "catppuccin-latte"},
 		{ID: "tokyo-night", Name: "Tokyo Night", Dark: "tokyo-night", Light: "tokyo-night-day"},
 		{ID: "gruvbox", Name: "Gruvbox", Dark: "gruvbox-dark", Light: "gruvbox-light"},
-		{ID: "nord", Name: "Nord", Dark: "nord"},
-		{ID: "dracula", Name: "Dracula", Dark: "dracula"},
+		{ID: "nord", Name: "Nord", Dark: "nord", Light: ""},
+		{ID: "dracula", Name: "Dracula", Dark: "dracula", Light: ""},
 		{ID: "rose-pine", Name: "Rosé Pine", Dark: "rose-pine", Light: "rose-pine-dawn"},
 		{ID: "everforest", Name: "Everforest", Dark: "everforest-dark", Light: "everforest-light"},
 		{ID: "kanagawa", Name: "Kanagawa", Dark: "kanagawa-wave", Light: "kanagawa-lotus"},

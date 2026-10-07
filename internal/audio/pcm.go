@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package audio
@@ -8,6 +8,15 @@ import (
 	"io"
 	"math"
 )
+
+// pcmReader adapts a [FrameSource] to the little-endian float32 byte stream that the device
+// backend reads. Its Seek method is the flush hook: the backend calls it after discarding
+// buffered audio and while no Read is in flight.
+type pcmReader struct {
+	src     FrameSource
+	onFlush func()
+	frames  [][2]float64
+}
 
 const (
 	// channels is the number of output channels.
@@ -20,42 +29,33 @@ const (
 
 var _ io.ReadSeeker = (*pcmReader)(nil)
 
-// pcmReader adapts a [FrameSource] to the little-endian float32 byte stream that the device
-// backend reads. Its Seek method is the flush hook: the backend calls it after discarding
-// buffered audio and while no Read is in flight.
-type pcmReader struct {
-	src     FrameSource
-	onFlush func()
-	frames  [][2]float64
-}
-
 // newPCMReader returns a reader that pulls frames from src.
 func newPCMReader(src FrameSource) *pcmReader {
-	return &pcmReader{src: src}
+	return &pcmReader{src: src, onFlush: nil, frames: nil}
 }
 
-// Read fills p with whole frames from the source. It never returns an error, because the backend
-// closes a stream permanently on any error other than io.EOF.
-func (r *pcmReader) Read(p []byte) (int, error) {
-	n := len(p) / bytesPerFrame
-	if n == 0 {
+// Read fills buf with whole frames from the source. It never returns an error, because the
+// backend closes a stream permanently on any error other than [io.EOF].
+func (r *pcmReader) Read(buf []byte) (int, error) {
+	count := len(buf) / bytesPerFrame
+	if count == 0 {
 		return 0, nil
 	}
 
-	if cap(r.frames) < n {
-		r.frames = make([][2]float64, n)
+	if cap(r.frames) < count {
+		r.frames = make([][2]float64, 0, count)[:count]
 	}
 
-	frames := r.frames[:n]
+	frames := r.frames[:count]
 	r.src.Stream(frames)
 
 	for i, frame := range frames {
 		off := i * bytesPerFrame
-		binary.LittleEndian.PutUint32(p[off:], math.Float32bits(float32(frame[0])))
-		binary.LittleEndian.PutUint32(p[off+bytesPerSample:], math.Float32bits(float32(frame[1])))
+		binary.LittleEndian.PutUint32(buf[off:], math.Float32bits(float32(frame[0])))
+		binary.LittleEndian.PutUint32(buf[off+bytesPerSample:], math.Float32bits(float32(frame[1])))
 	}
 
-	return n * bytesPerFrame, nil
+	return count * bytesPerFrame, nil
 }
 
 // Seek runs the pending flush callback. The offset is ignored because positions are tracked by

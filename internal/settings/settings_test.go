@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package settings
@@ -211,8 +211,6 @@ func TestExportImportRoundTrip(t *testing.T) {
 func TestImportIsAllOrNothing(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-
 	tests := []struct {
 		name string
 		doc  string
@@ -228,6 +226,7 @@ func TestImportIsAllOrNothing(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			ctx := t.Context()
 			s, _ := newSettings(t)
 
 			_, err := s.Import(ctx, strings.NewReader(tt.doc))

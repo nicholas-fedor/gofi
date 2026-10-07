@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package canvas is a fixed grid of terminal cells. The TUI draws every frame onto a canvas,
@@ -7,38 +7,55 @@ package canvas
 
 import (
 	"image/color"
-	"strings"
 
 	"github.com/charmbracelet/x/ansi"
 )
 
-// ellipsis marks truncated text.
-const ellipsis = "…"
-
 // Style is how a cell is drawn. Nil colors use the terminal default.
 type Style struct {
-	FG        color.Color
-	BG        color.Color
-	Bold      bool
-	Italic    bool
+	// FG is the foreground color.
+	FG color.Color
+	// BG is the background color.
+	BG color.Color
+	// Bold draws the text bold.
+	Bold bool
+	// Italic draws the text italic.
+	Italic bool
+	// Underline draws the text underlined.
 	Underline bool
 }
 
 // cell is one grid position. A wide grapheme fills its first cell and leaves the next one as a
 // continuation with an empty text.
 type cell struct {
+	// style is how the cell is drawn.
 	style Style
-	text  string
+	// text is the grapheme in the cell, or empty for a continuation.
+	text string
 }
 
 // Canvas is a grid of cells.
 type Canvas struct {
-	cells  []cell
-	width  int
+	// cells holds the grid row by row.
+	cells []cell
+	// width is the number of columns.
+	width int
+	// height is the number of rows.
 	height int
 }
 
+// ellipsis marks truncated text.
+const ellipsis = "…"
+
 // New returns a canvas of spaces in style.
+//
+// Parameters:
+//   - width: the number of columns. Negative values mean zero.
+//   - height: the number of rows. Negative values mean zero.
+//   - style: the style of every cell.
+//
+// Returns:
+//   - *Canvas: the new canvas.
 func New(width, height int, style Style) *Canvas {
 	width, height = max(width, 0), max(height, 0)
 
@@ -48,17 +65,14 @@ func New(width, height int, style Style) *Canvas {
 	return c
 }
 
-// Width returns the canvas width in cells.
-func (c *Canvas) Width() int {
-	return c.width
-}
-
-// Height returns the canvas height in cells.
-func (c *Canvas) Height() int {
-	return c.height
-}
-
 // Fill sets a rectangle to spaces in style. Parts outside the canvas are ignored.
+//
+// Parameters:
+//   - x: the left column.
+//   - y: the top row.
+//   - w: the width in cells.
+//   - h: the height in cells.
+//   - style: the style of the filled cells.
 func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	for row := max(y, 0); row < min(y+h, c.height); row++ {
 		for col := max(x, 0); col < min(x+w, c.width); col++ {
@@ -67,101 +81,45 @@ func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	}
 }
 
-// Text writes text at x, y without wrapping and returns the width written. Text past maxWidth or
-// the canvas edge is cut. A negative maxWidth means no limit other than the edge.
-func (c *Canvas) Text(x, y int, text string, style Style, maxWidth int) int {
-	if y < 0 || y >= c.height {
-		return 0
-	}
-
-	limit := c.width - x
-	if maxWidth >= 0 {
-		limit = min(limit, maxWidth)
-	}
-
-	written := 0
-
-	for text != "" && written < limit {
-		cluster, width := ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
-		text = text[len(cluster):]
-
-		if width == 0 {
-			continue
-		}
-
-		col := x + written
-
-		// A wide grapheme that does not fit becomes a space.
-		if written+width > limit {
-			if col >= 0 {
-				c.put(col, y, cell{text: " ", style: style})
-			}
-
-			written++
-
-			break
-		}
-
-		if col >= 0 {
-			c.put(col, y, cell{text: cluster, style: style})
-
-			for i := 1; i < width; i++ {
-				c.put(col+i, y, cell{style: style})
-			}
-		}
-
-		written += width
-	}
-
-	return written
-}
-
-// put sets one cell, clearing the other half of any wide grapheme it overwrites.
-func (c *Canvas) put(x, y int, value cell) {
-	if x < 0 || x >= c.width || y < 0 || y >= c.height {
-		return
-	}
-
-	i := y*c.width + x
-
-	// Overwriting a continuation cell breaks the wide grapheme to its left.
-	if c.cells[i].text == "" && x > 0 {
-		c.cells[i-1] = cell{text: " ", style: c.cells[i-1].style}
-	}
-
-	// Overwriting the start of a wide grapheme leaves its continuation orphaned.
-	if x+1 < c.width && c.cells[i+1].text == "" && value.text != "" {
-		c.cells[i+1] = cell{text: " ", style: c.cells[i+1].style}
-	}
-
-	c.cells[i] = value
+// Height returns the canvas height in cells.
+//
+// Returns:
+//   - int: the number of rows.
+func (c *Canvas) Height() int {
+	return c.height
 }
 
 // Plain returns the canvas as text without styles, one line per row. Trailing spaces are kept so
 // that every line has the canvas width.
+//
+// Returns:
+//   - string: the rows joined by newlines.
 func (c *Canvas) Plain() string {
-	var b strings.Builder
+	var out []byte
 
 	for row := range c.height {
 		if row > 0 {
-			b.WriteByte('\n')
+			out = append(out, '\n')
 		}
 
 		for _, current := range c.cells[row*c.width : (row+1)*c.width] {
-			b.WriteString(current.text)
+			out = append(out, current.text...)
 		}
 	}
 
-	return b.String()
+	return string(out)
 }
 
 // Render returns the canvas as ANSI text, emitting a new style only where it changes.
+//
+// Returns:
+//   - string: the rows joined by newlines, each ending with a style reset.
 func (c *Canvas) Render() string {
-	var b strings.Builder
+	var out []byte
 
 	for row := range c.height {
 		if row > 0 {
-			b.WriteByte('\n')
+			out = append(out, '\n')
 		}
 
 		var active *Style
@@ -172,19 +130,124 @@ func (c *Canvas) Render() string {
 			}
 
 			if active == nil || *active != current.style {
-				b.WriteString(sgr(current.style))
+				out = append(out, sgr(current.style)...)
 
 				style := current.style
+
 				active = &style
 			}
 
-			b.WriteString(current.text)
+			out = append(out, current.text...)
 		}
 
-		b.WriteString(ansi.ResetStyle)
+		out = append(out, ansi.ResetStyle...)
 	}
 
-	return b.String()
+	return string(out)
+}
+
+// Text writes text at col, row without wrapping and returns the width written. Text past
+// maxWidth or the canvas edge is cut. A negative maxWidth means no limit other than the edge.
+//
+// Parameters:
+//   - col: the column of the first cell.
+//   - row: the row to write on.
+//   - text: the text to write.
+//   - style: the style of the written cells.
+//   - maxWidth: the most cells to write, or negative for no limit.
+//
+// Returns:
+//   - int: the width written in cells, including cells cut off the left edge.
+func (c *Canvas) Text(col, row int, text string, style Style, maxWidth int) int {
+	if row < 0 || row >= c.height {
+		return 0
+	}
+
+	limit := c.width - col
+	if maxWidth >= 0 {
+		limit = min(limit, maxWidth)
+	}
+
+	written := 0
+
+	for text != "" && written < limit {
+		cluster, width := ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
+
+		text = text[len(cluster):]
+
+		if width == 0 {
+			continue
+		}
+
+		// A wide grapheme that does not fit becomes a space.
+		if written+width > limit {
+			c.put(col+written, row, cell{text: " ", style: style})
+
+			return written + 1
+		}
+
+		c.putCluster(col+written, row, cluster, width, style)
+
+		written += width
+	}
+
+	return written
+}
+
+// Width returns the canvas width in cells.
+//
+// Returns:
+//   - int: the number of columns.
+func (c *Canvas) Width() int {
+	return c.width
+}
+
+// put sets one cell, clearing the other half of any wide grapheme it overwrites. Cells outside
+// the canvas are ignored.
+//
+// Parameters:
+//   - col: the column of the cell.
+//   - row: the row of the cell.
+//   - value: the new cell.
+func (c *Canvas) put(col, row int, value cell) {
+	if col < 0 || col >= c.width || row < 0 || row >= c.height {
+		return
+	}
+
+	i := row*c.width + col
+
+	// Overwriting a continuation cell breaks the wide grapheme to its left.
+	if c.cells[i].text == "" && col > 0 {
+		c.cells[i-1] = cell{text: " ", style: c.cells[i-1].style}
+	}
+
+	// Overwriting the start of a wide grapheme leaves its continuation orphaned.
+	if col+1 < c.width && c.cells[i+1].text == "" && value.text != "" {
+		c.cells[i+1] = cell{text: " ", style: c.cells[i+1].style}
+	}
+
+	c.cells[i] = value
+}
+
+// putCluster writes one grapheme cluster and its continuation cells. A cluster that starts left
+// of the canvas is skipped whole, so no orphaned continuation cells appear at the left edge.
+//
+// Parameters:
+//   - col: the column of the first cell.
+//   - row: the row to write on.
+//   - cluster: the grapheme cluster.
+//   - width: the display width of cluster in cells.
+//   - style: the style of the written cells.
+func (c *Canvas) putCluster(col, row int, cluster string, width int, style Style) {
+	if col < 0 {
+		return
+	}
+
+	c.put(col, row, cell{text: cluster, style: style})
+
+	for i := 1; i < width; i++ {
+		c.put(col+i, row, cell{text: "", style: style})
+	}
 }
 
 // sgr returns the escape sequence that switches to style from any previous style.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package local plays files from the local file system.
@@ -15,6 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
+// Source opens local files. References are absolute paths.
+type Source struct{}
+
 // Name is the source name used in queue items.
 const Name = "local"
 
@@ -27,12 +30,17 @@ var (
 
 var _ sources.Source = (*Source)(nil)
 
-// Source opens local files. References are absolute paths.
-type Source struct{}
-
 // Item returns a queue item for the file at path, which must be absolute.
 func Item(path string) playback.Item {
-	return playback.Item{Source: Name, Ref: path, Title: filepath.Base(path)}
+	return playback.Item{
+		Source:   Name,
+		Ref:      path,
+		Title:    filepath.Base(path),
+		Artist:   "",
+		Album:    "",
+		Year:     0,
+		Duration: 0,
+	}
 }
 
 // Open opens the file at ref.

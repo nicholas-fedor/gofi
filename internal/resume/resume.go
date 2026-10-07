@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package resume saves the queue and position so the next gofi continues where the last one
@@ -17,6 +17,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// saver saves the states of a subscription, holding back saves of the position alone.
+type saver struct {
+	// lastSaved is when a state was last saved.
+	lastSaved time.Time
+	// db is the store to write.
+	db *store.Store
+	// last is the latest state received.
+	last playback.State
+	// interval is the least time between saves of the position alone.
+	interval time.Duration
+	// have reports whether any state was received.
+	have bool
+}
+
 const (
 	// DefaultInterval is how often the position is saved while playing.
 	DefaultInterval = 5 * time.Second
@@ -26,14 +40,14 @@ const (
 
 // Save writes saved to the store, replacing what was there.
 func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
-	return db.Write(ctx, func(tx *sql.Tx) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "DELETE FROM queue")
 		if err != nil {
 			return fmt.Errorf("save queue: %w", err)
 		}
 
 		// Rows are written by added order. play_pos records where each plays.
-		playPos := make([]int, len(saved.Items))
+		playPos := make([]int, len(saved.Items)) //nolint:makezero // Filled by index, not append.
 		for pos, i := range saved.Order {
 			playPos[i] = pos
 		}
@@ -64,11 +78,24 @@ func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 
 		return nil
 	})
+	if err != nil {
+		return fmt.Errorf("save resume state: %w", err)
+	}
+
+	return nil
 }
 
 // Load reads the saved state. With nothing saved it returns an empty queue at full volume.
 func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
-	saved := playback.Saved{Current: -1, Volume: 1}
+	saved := playback.Saved{
+		Items:    nil,
+		Order:    nil,
+		Current:  -1,
+		Position: 0,
+		Volume:   1,
+		Repeat:   playback.RepeatOff,
+		Shuffle:  false,
+	}
 
 	rows, err := db.Read().QueryContext(ctx,
 		`SELECT play_pos, source, ref, title, artist, album, year, duration_ms
@@ -108,21 +135,41 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	saved.Order = playOrder(playPos)
 
+	err = loadPlayerState(ctx, db, &saved)
+	if err != nil {
+		return playback.Saved{}, err
+	}
+
+	return saved, nil
+}
+
+// loadPlayerState reads the current entry, position, volume, and modes into saved. With no
+// saved player state, saved is left unchanged.
+//
+// Parameters:
+//   - ctx: cancellation for the query.
+//   - db: the store to read.
+//   - saved: the state to fill.
+//
+// Returns:
+//   - error: a failed query.
+func loadPlayerState(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 	var (
 		current, positionMS, repeat int64
 		shuffle                     bool
 	)
 
-	err = db.Read().QueryRowContext(ctx, `
+	err := db.Read().QueryRowContext(ctx, `
 		SELECT current_seq, position_ms, volume, repeat_mode, shuffle
 		FROM player_state WHERE id = 1`).Scan(&current, &positionMS, &saved.Volume, &repeat,
 		&shuffle)
 
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return saved, nil
+		return nil
 	case err != nil:
-		return playback.Saved{}, fmt.Errorf("load player state: %w", err)
+		return fmt.Errorf("load player state: %w", err)
+	default:
 	}
 
 	saved.Current = int(current) - 1
@@ -130,14 +177,14 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 	saved.Repeat = playback.Repeat(repeat)
 	saved.Shuffle = shuffle
 
-	return saved, nil
+	return nil
 }
 
 // playOrder turns each item's play position into the list of item indexes in play order.
 func playOrder(playPos []int) []int {
-	order := make([]int, len(playPos))
-	for i := range order {
-		order[i] = i
+	order := make([]int, 0, len(playPos))
+	for i := range playPos {
+		order = append(order, i)
 	}
 
 	slices.SortStableFunc(order, func(a, b int) int { return playPos[a] - playPos[b] })
@@ -148,54 +195,31 @@ func playOrder(playPos []int) []int {
 // Run saves the controller's state until ctx is canceled, then saves once more. Changes to the
 // queue, the current entry or the transport are saved at once. The position is saved at most
 // once per interval while playing.
-func Run(
-	ctx context.Context,
-	ctrl *playback.Controller,
-	db *store.Store,
-	interval time.Duration,
-) error {
+func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interval time.Duration) error {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
-			return err
+			return fmt.Errorf("subscribe: %w", err)
 		}
 
 		// Canceled before subscribing: still save the current state once.
 		return saveCurrent(ctx, ctrl, db)
 	}
 
-	var (
-		last      playback.State
-		lastSaved time.Time
-		have      bool
-	)
-
-	for state := range states {
-		// After cancellation the final save below writes the latest state.
-		if ctx.Err() != nil {
-			last, have = state, true
-
-			continue
-		}
-
-		if have && !changed(&last, &state) && time.Since(lastSaved) < interval {
-			last = state
-
-			continue
-		}
-
-		saved := state.Saved()
-
-		err = Save(ctx, db, &saved)
-		if err != nil && ctx.Err() == nil {
-			return err
-		}
-
-		// A save cut short by cancellation is repeated by the final save.
-		last, lastSaved, have = state, time.Now(), true
+	follower := saver{
+		last:      playback.State{},
+		lastSaved: time.Time{},
+		db:        db,
+		interval:  interval,
+		have:      false,
 	}
 
-	if !have {
+	err = follower.follow(ctx, states)
+	if err != nil {
+		return err
+	}
+
+	if !follower.have {
 		return nil
 	}
 
@@ -203,9 +227,48 @@ func Run(
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalSaveTimeout)
 	defer cancel()
 
-	saved := last.Saved()
+	saved := follower.last.Saved()
 
 	return Save(final, db, &saved)
+}
+
+// follow saves each state from states until the subscription closes. Changes other than the
+// position are saved at once, and the position at most once per interval. States that arrive
+// after ctx is canceled are only remembered.
+//
+// Parameters:
+//   - ctx: cancellation for the saves.
+//   - states: the controller's state subscription.
+//
+// Returns:
+//   - error: a save that failed before ctx was canceled.
+func (s *saver) follow(ctx context.Context, states <-chan playback.State) error {
+	for state := range states {
+		// After cancellation the final save writes the latest state.
+		if ctx.Err() != nil {
+			s.last, s.have = state, true
+
+			continue
+		}
+
+		if s.have && !changed(&s.last, &state) && time.Since(s.lastSaved) < s.interval {
+			s.last = state
+
+			continue
+		}
+
+		saved := state.Saved()
+
+		err := Save(ctx, s.db, &saved)
+		if err != nil && ctx.Err() == nil {
+			return err
+		}
+
+		// A save cut short by cancellation is repeated by the final save.
+		s.last, s.lastSaved, s.have = state, time.Now(), true
+	}
+
+	return nil
 }
 
 // saveCurrent saves the controller's current state with a deadline of its own, for use after
@@ -216,7 +279,7 @@ func saveCurrent(ctx context.Context, ctrl *playback.Controller, db *store.Store
 
 	state, err := ctrl.State(final)
 	if err != nil {
-		return err
+		return fmt.Errorf("read state: %w", err)
 	}
 
 	saved := state.Saved()

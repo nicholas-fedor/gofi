@@ -21,6 +21,7 @@ calls `app.Run()`.
 | Status and next steps  | `TODO/ROADMAP.md`                                          |
 | UI design and tokens   | `docs/design/README.md`                                    |
 | Old plans (superseded) | `TODO/archive/`                                            |
+| Go house style         | the Code Style section                                     |
 | Uber style guide       | `https://github.com/uber-go/guide/blob/master/style.md`    |
 | AdGuard Go rules       | `https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md` |
 
@@ -30,11 +31,12 @@ calls `app.Run()`.
 
 1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and
    no stubs: delete rather than stub.
-2. **Done means proven.** A step is done only when `task verify` passes and the user has run the
+2. **Done means proven.** A step is done only when `task check` passes and the user has run the
    demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
 3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser
    and theme parsing.
-4. **No commits** without the user's explicit approval of that specific commit.
+4. **Commits.** During greenfield development on the private remote, commit verified slices to
+   `main`. Never force-push, tag, rewrite history or publish without the user's approval.
 
 ---
 
@@ -52,12 +54,13 @@ Registration (commands, sources, decoders) uses explicit calls wired from `inter
 ### 3. Validation Gate
 
 ```bash
-task verify   # tidy-check, lint (never --fix), vet, cross-OS vet, test -race, govulncheck
-task fmt      # the only task that rewrites files
+task check    # fmt, vet (host and every release OS), modernize, test (race, 80% coverage), lint, vuln
+task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), betteralign
 ```
 
-Every `//nolint` needs a one-line justification. `go build` and `task build` are fine for demos,
-but they never replace `task verify`.
+`task lint` must report 0 issues before every commit. Every `//nolint` names the linter and gives a
+reason: `//nolint:gosec // The path is the user's own settings file.` `go build` and `task build`
+are fine for demos, but they never replace `task check`.
 
 ### 4. Context Everywhere
 
@@ -162,14 +165,19 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 
 ---
 
-## Code Style (Uber + AdGuard)
+## Code Style
+
+gofi follows its Go house style, which wins over the table below where they
+differ. gofi keeps three deliberate exceptions to it: settings live in SQLite rather than a YAML
+file, logging uses zerolog rather than slog, and the package layout stays as it is
+(`internal/ui/cli/cmd`, `internal/ui/cli/flags`, `internal/app/metadata`).
 
 | Rule                              | Detail                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| **Line length**                   | ≤100 columns (lll and golines enforce it)                                                                                                  |
+| **Line length**                   | ≤120 columns (lll enforces it)                                                                                                             |
 | **Indentation**                   | Tabs, max 4 levels deep                                                                                                                    |
 | **Naming**                        | Packages named for their domain (`library.Track`, `playback.State`). No `models`, `utils`, `helpers` or `common`. Interfaces end in `-er`. |
-| **License header**                | Every file starts with the copyright and SPDX lines (goheader enforces it)                                                                 |
+| **License header**                | `// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>` then the SPDX line (goheader enforces it)                                      |
 | **Comments**                      | Go doc style above the code. No quotes around identifiers.                                                                                 |
 | **Receivers**                     | Pointer for mutating methods, value for read-only. One style per type.                                                                     |
 | **Defer cleanup**                 | `defer f.Close()` right after a successful open, in the same function that owns `f`.                                                       |
@@ -189,13 +197,15 @@ cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket unde
 
 ## Testing
 
-- Table-driven tests with `t.Run` subtests. White-box tests in the same package. Black-box
-  integration tests in `<pkg>_test` with filename `<pkg>_integration_test.go`.
-- `require` for fatal checks, `assert` for non-fatal. A subtest for every error path.
-- Coverage ≥80% for logic packages.
-- **Doubles:** behavioural fakes are hand-written (fake audio sink, in-memory secrets store,
-  `httptest` servers). Mockery (`task mocks`) generates mocks only for interfaces named in
-  `build/mockery/mockery.yaml`. Never edit generated mocks.
+- One `<file>_test.go` per production file, white-box in the same package. Black-box integration
+  tests live in `<pkg>_integration_test.go` in package `<pkg>_test`.
+- Table-driven tests with `t.Run` subtests, `t.Parallel()` everywhere it is safe, and a doc comment
+  on every test and helper. `require` for fatal checks, `assert` for the rest.
+- `task test` fails below 80% total coverage. Aim for 90% or more per package.
+- **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into
+  `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations
+  would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
+- Packages that resolve real paths isolate `HOME` and the XDG variables in a `TestMain`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `docs/design/`.
 - Benchmarks for hot paths (decode, resample, queue streamer).

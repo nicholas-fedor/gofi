@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package settings holds gofi's user settings. Each setting is defined in code with its type,
@@ -18,25 +18,6 @@ import (
 
 // Kind is a setting's value type.
 type Kind int
-
-// Setting kinds.
-const (
-	// KindInt is an integer.
-	KindInt Kind = iota + 1
-	// KindBool is true or false.
-	KindBool
-	// KindString is free text, or one of Choices when they are set.
-	KindString
-	// KindPaths is a list of absolute paths. "~" and relative paths are expanded when set.
-	KindPaths
-)
-
-var (
-	// ErrUnknownKey is returned for a key that is not a setting.
-	ErrUnknownKey = errors.New("unknown setting")
-	// ErrInvalidValue is returned for a value the setting does not accept.
-	ErrInvalidValue = errors.New("invalid value")
-)
 
 // Def defines one setting.
 type Def struct {
@@ -60,6 +41,25 @@ type Registry struct {
 	defs  []Def
 }
 
+// Setting kinds.
+const (
+	// KindInt is an integer.
+	KindInt Kind = iota + 1
+	// KindBool is true or false.
+	KindBool
+	// KindString is free text, or one of Choices when they are set.
+	KindString
+	// KindPaths is a list of absolute paths. "~" and relative paths are expanded when set.
+	KindPaths
+)
+
+var (
+	// ErrUnknownKey is returned for a key that is not a setting.
+	ErrUnknownKey = errors.New("unknown setting")
+	// ErrInvalidValue is returned for a value the setting does not accept.
+	ErrInvalidValue = errors.New("invalid value")
+)
+
 // Builtin returns gofi's settings.
 func Builtin() *Registry {
 	return NewRegistry([]Def{
@@ -76,12 +76,16 @@ func Builtin() *Registry {
 			Doc:     "Folders scanned for music",
 			Kind:    KindPaths,
 			Default: "[]",
+			Choices: nil,
+			Restart: false,
 		},
 		{
 			Key:     "ui.theme",
 			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
 			Kind:    KindString,
 			Default: "gofi",
+			Choices: nil,
+			Restart: false,
 		},
 		{
 			Key:     "ui.appearance",
@@ -89,6 +93,7 @@ func Builtin() *Registry {
 			Kind:    KindString,
 			Default: "auto",
 			Choices: []string{"auto", "dark", "light"},
+			Restart: false,
 		},
 	})
 }
@@ -116,6 +121,39 @@ func (r *Registry) Lookup(key string) (Def, error) {
 	}
 
 	return d, nil
+}
+
+// Decode converts canonical text to a typed value: int, bool, string or []string.
+func (d *Def) Decode(text string) (any, error) {
+	switch d.Kind {
+	case KindInt:
+		n, err := strconv.Atoi(text)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a number", ErrInvalidValue, d.Key)
+		}
+
+		return n, nil
+	case KindBool:
+		b, err := strconv.ParseBool(text)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a boolean", ErrInvalidValue, d.Key)
+		}
+
+		return b, nil
+	case KindString:
+		return text, nil
+	case KindPaths:
+		var paths []string
+
+		err := json.Unmarshal([]byte(text), &paths)
+		if err != nil {
+			return nil, fmt.Errorf("%w: stored %s is not a path list", ErrInvalidValue, d.Key)
+		}
+
+		return paths, nil
+	default:
+		return nil, fmt.Errorf("%w: %s has an unknown kind", ErrInvalidValue, d.Key)
+	}
 }
 
 // Parse validates user input for the setting and returns its canonical text. Lists take one
@@ -181,10 +219,8 @@ func parsePaths(args []string) (string, error) {
 		}
 	}
 
-	encoded, err := json.Marshal(paths)
-	if err != nil {
-		return "", fmt.Errorf("encode paths: %w", err)
-	}
+	// A string slice always encodes, so Marshal cannot fail.
+	encoded, _ := json.Marshal(paths)
 
 	return string(encoded), nil
 }
@@ -210,37 +246,4 @@ func expandPath(path string) (string, error) {
 	}
 
 	return abs, nil
-}
-
-// Decode converts canonical text to a typed value: int, bool, string or []string.
-func (d *Def) Decode(text string) (any, error) {
-	switch d.Kind {
-	case KindInt:
-		n, err := strconv.Atoi(text)
-		if err != nil {
-			return nil, fmt.Errorf("%w: stored %s is not a number", ErrInvalidValue, d.Key)
-		}
-
-		return n, nil
-	case KindBool:
-		b, err := strconv.ParseBool(text)
-		if err != nil {
-			return nil, fmt.Errorf("%w: stored %s is not a boolean", ErrInvalidValue, d.Key)
-		}
-
-		return b, nil
-	case KindString:
-		return text, nil
-	case KindPaths:
-		var paths []string
-
-		err := json.Unmarshal([]byte(text), &paths)
-		if err != nil {
-			return nil, fmt.Errorf("%w: stored %s is not a path list", ErrInvalidValue, d.Key)
-		}
-
-		return paths, nil
-	default:
-		return nil, fmt.Errorf("%w: %s has an unknown kind", ErrInvalidValue, d.Key)
-	}
 }

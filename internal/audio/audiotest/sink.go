@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package audiotest provides a deterministic fake audio sink for tests.
@@ -9,8 +9,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
-
-var _ audio.Sink = (*Sink)(nil)
 
 // Sink is a fake [audio.Sink] driven by the test instead of a device clock.
 //
@@ -30,6 +28,8 @@ type Sink struct {
 	playing bool
 }
 
+var _ audio.Sink = (*Sink)(nil)
+
 // NewSink returns a paused fake sink.
 //
 // Params:
@@ -40,12 +40,23 @@ type Sink struct {
 // Returns:
 //   - The fake sink.
 func NewSink(src audio.FrameSource, rate, ahead int) *Sink {
-	return &Sink{src: src, rate: rate, ahead: ahead, volume: 1}
+	return &Sink{
+		src:     src,
+		err:     nil,
+		buf:     nil,
+		scratch: nil,
+		rate:    rate,
+		ahead:   ahead,
+		volume:  1,
+		flushes: 0,
+		mu:      sync.Mutex{},
+		playing: false,
+	}
 }
 
-// Advance plays n frames and returns them with the volume applied. A paused sink plays nothing
+// Advance plays count frames and returns them with the volume applied. A paused sink plays nothing
 // and returns nil.
-func (s *Sink) Advance(n int) [][2]float64 {
+func (s *Sink) Advance(count int) [][2]float64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -53,12 +64,12 @@ func (s *Sink) Advance(n int) [][2]float64 {
 		return nil
 	}
 
-	out := make([][2]float64, 0, n)
+	out := make([][2]float64, 0, count)
 
-	for len(out) < n {
+	for len(out) < count {
 		s.fill()
 
-		take := min(n-len(out), len(s.buf))
+		take := min(count-len(out), len(s.buf))
 		for _, frame := range s.buf[:take] {
 			out = append(out, [2]float64{frame[0] * s.volume, frame[1] * s.volume})
 		}
@@ -71,44 +82,20 @@ func (s *Sink) Advance(n int) [][2]float64 {
 	return out
 }
 
-// fill tops up the read-ahead buffer from the source.
-func (s *Sink) fill() {
-	missing := s.ahead - len(s.buf)
-	if missing <= 0 {
-		return
-	}
-
-	if cap(s.scratch) < missing {
-		s.scratch = make([][2]float64, missing)
-	}
-
-	frames := s.scratch[:missing]
-	s.src.Stream(frames)
-	s.buf = append(s.buf, frames...)
-}
-
-// Play starts output.
-func (s *Sink) Play() {
+// Buffered returns the frames read ahead but not yet played.
+func (s *Sink) Buffered() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.playing = true
+	return len(s.buf)
 }
 
-// Pause stops output, keeping the read-ahead buffer.
-func (s *Sink) Pause() {
+// Err returns the error set by SetErr.
+func (s *Sink) Err() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.playing = false
-}
-
-// SetVolume sets the gain applied by Advance.
-func (s *Sink) SetVolume(volume float64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.volume = volume
+	return s.err
 }
 
 // Flush drops the read-ahead buffer and runs fn.
@@ -122,33 +109,28 @@ func (s *Sink) Flush(fn func()) {
 	fn()
 }
 
-// Buffered returns the frames read ahead but not yet played.
-func (s *Sink) Buffered() int {
+// Flushes returns how many times Flush was called.
+func (s *Sink) Flushes() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return len(s.buf)
+	return s.flushes
 }
 
-// SampleRate returns the configured sample rate.
-func (s *Sink) SampleRate() int {
-	return s.rate
-}
-
-// Err returns the error set by SetErr.
-func (s *Sink) Err() error {
+// Pause stops output, keeping the read-ahead buffer.
+func (s *Sink) Pause() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.err
+	s.playing = false
 }
 
-// SetErr makes Err report err, simulating a device failure.
-func (s *Sink) SetErr(err error) {
+// Play starts output.
+func (s *Sink) Play() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.err = err
+	s.playing = true
 }
 
 // Playing reports whether the sink is playing.
@@ -159,6 +141,27 @@ func (s *Sink) Playing() bool {
 	return s.playing
 }
 
+// SampleRate returns the configured sample rate.
+func (s *Sink) SampleRate() int {
+	return s.rate
+}
+
+// SetErr makes Err report err, simulating a device failure.
+func (s *Sink) SetErr(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.err = err
+}
+
+// SetVolume sets the gain applied by Advance.
+func (s *Sink) SetVolume(volume float64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.volume = volume
+}
+
 // Volume returns the current gain.
 func (s *Sink) Volume() float64 {
 	s.mu.Lock()
@@ -167,10 +170,19 @@ func (s *Sink) Volume() float64 {
 	return s.volume
 }
 
-// Flushes returns how many times Flush was called.
-func (s *Sink) Flushes() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// fill tops up the read-ahead buffer from the source.
+func (s *Sink) fill() {
+	missing := s.ahead - len(s.buf)
+	if missing <= 0 {
+		return
+	}
 
-	return s.flushes
+	if cap(s.scratch) < missing {
+		s.scratch = make([][2]float64, 0, missing)[:missing]
+	}
+
+	frames := s.scratch[:missing]
+	s.src.Stream(frames)
+
+	s.buf = append(s.buf, frames...)
 }

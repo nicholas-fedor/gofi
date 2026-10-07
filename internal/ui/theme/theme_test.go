@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package theme
@@ -14,8 +14,8 @@ import (
 
 // contrastRule is one pair of the design's contrast policy.
 type contrastRule struct {
-	fg, bg Token
-	min    float64
+	fg, bg   Token
+	minRatio float64
 }
 
 // policy is the contrast policy from docs/design/screens/00-foundations-layout-spec.png.
@@ -24,21 +24,21 @@ func policy() []contrastRule {
 
 	for _, bg := range []Token{Background, Surface, SurfaceAlt} {
 		rules = append(rules,
-			contrastRule{fg: Text, bg: bg, min: 7},
-			contrastRule{fg: TextMuted, bg: bg, min: 6},
-			contrastRule{fg: TextDim, bg: bg, min: 4.5},
+			contrastRule{fg: Text, bg: bg, minRatio: 7},
+			contrastRule{fg: TextMuted, bg: bg, minRatio: 6},
+			contrastRule{fg: TextDim, bg: bg, minRatio: 4.5},
 		)
 	}
 
 	for _, fg := range []Token{Accent, AccentAlt, Playing, Success, Warning, Error} {
-		rules = append(rules, contrastRule{fg: fg, bg: Background, min: 4.5})
+		rules = append(rules, contrastRule{fg: fg, bg: Background, minRatio: 4.5})
 	}
 
 	return append(rules,
-		contrastRule{fg: SelectionFg, bg: SelectionBg, min: 7},
-		contrastRule{fg: BorderFocus, bg: Background, min: 3},
-		contrastRule{fg: ProgressFill, bg: Background, min: 3},
-		contrastRule{fg: SelectionBg, bg: Background, min: 1.5},
+		contrastRule{fg: SelectionFg, bg: SelectionBg, minRatio: 7},
+		contrastRule{fg: BorderFocus, bg: Background, minRatio: 3},
+		contrastRule{fg: ProgressFill, bg: Background, minRatio: 3},
+		contrastRule{fg: SelectionBg, bg: Background, minRatio: 1.5},
 	)
 }
 
@@ -75,7 +75,7 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	for _, th := range builtins(t) {
 		for _, rule := range policy() {
 			ratio := Contrast(th.Color(rule.fg), th.Color(rule.bg))
-			assert.GreaterOrEqual(t, ratio, rule.min,
+			assert.GreaterOrEqual(t, ratio, rule.minRatio,
 				"%s: %s on %s is %.2f:1", th.ID, rule.fg, rule.bg, ratio)
 		}
 	}

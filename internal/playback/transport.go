@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package playback
@@ -15,20 +15,6 @@ import (
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
-// Play replaces the queue with items and plays the item at start.
-func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		id := c.queue.replace(items, start)
-		if id == 0 {
-			c.stop()
-
-			return ErrNotFound
-		}
-
-		return c.start(ctx, id, 0, true)
-	})
-}
-
 // Add appends items to the queue.
 func (c *Controller) Add(ctx context.Context, items []Item) error {
 	return c.do(ctx, func(ctx context.Context) error {
@@ -36,6 +22,71 @@ func (c *Controller) Add(ctx context.Context, items []Item) error {
 		c.syncNext(ctx)
 
 		return nil
+	})
+}
+
+// Jump plays the queue entry with id without changing the queue.
+func (c *Controller) Jump(ctx context.Context, id uint64) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		return c.startPlaying(ctx, id, 0)
+	})
+}
+
+// Next plays the following entry, or stops at the end of the queue.
+func (c *Controller) Next(ctx context.Context) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		next := c.queue.following(c.state.Current, c.state.Repeat, false)
+		if next == 0 {
+			c.stopPlayback()
+
+			return nil
+		}
+
+		return c.startPlaying(ctx, next, 0)
+	})
+}
+
+// Pause pauses output.
+func (c *Controller) Pause(ctx context.Context) error {
+	return c.do(ctx, func(context.Context) error {
+		if c.state.Status == StatusPlaying {
+			c.sink.Pause()
+
+			c.state.Status = StatusPaused
+		}
+
+		return nil
+	})
+}
+
+// Play replaces the queue with items and plays the item at start.
+func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		id := c.queue.replace(items, start)
+		if id == 0 {
+			c.stopPlayback()
+
+			return ErrNotFound
+		}
+
+		return c.startPlaying(ctx, id, 0)
+	})
+}
+
+// Prev restarts the current entry when past the first few seconds. Otherwise it plays the
+// preceding entry.
+func (c *Controller) Prev(ctx context.Context) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		prev := c.queue.preceding(c.state.Current, c.state.Repeat)
+		if c.state.Position > restartThreshold || prev == 0 {
+			if c.state.Current == 0 {
+				return ErrNothingPlaying
+			}
+
+			return c.seekHeard(ctx, 0)
+		}
+
+		return c.startPlaying(ctx, prev, 0)
 	})
 }
 
@@ -56,30 +107,43 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 		c.queue.remove(id)
 
 		if next == 0 || next == id {
-			c.stop()
+			c.stopPlayback()
+
 			c.state.Current = 0
 
 			return nil
 		}
 
-		return c.start(ctx, next, 0, c.state.Status != StatusPaused)
-	})
-}
-
-// Jump plays the queue entry with id without changing the queue.
-func (c *Controller) Jump(ctx context.Context, id uint64) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		return c.start(ctx, id, 0, true)
-	})
-}
-
-// Pause pauses output.
-func (c *Controller) Pause(ctx context.Context) error {
-	return c.do(ctx, func(context.Context) error {
-		if c.state.Status == StatusPlaying {
-			c.sink.Pause()
-			c.state.Status = StatusPaused
+		if c.state.Status == StatusPaused {
+			return c.startPaused(ctx, next, 0)
 		}
+
+		return c.startPlaying(ctx, next, 0)
+	})
+}
+
+// Restore replaces playback with saved state, stopped. Resume then continues the current entry
+// from the saved position.
+func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
+	return c.do(ctx, func(context.Context) error {
+		c.stopPlayback()
+
+		ids := c.queue.restore(saved.Items, saved.Order, saved.Shuffle)
+
+		c.state.Current = 0
+		c.state.Position = 0
+		c.resumeAt = 0
+
+		if saved.Current >= 0 && saved.Current < len(ids) {
+			c.state.Current = ids[saved.Current]
+			c.state.Position = max(saved.Position, 0)
+			c.resumeAt = c.state.Position
+		}
+
+		c.state.Volume = min(max(saved.Volume, 0), 1)
+		c.sink.SetVolume(c.state.Volume)
+
+		c.state.Repeat = saved.Repeat
 
 		return nil
 	})
@@ -87,77 +151,13 @@ func (c *Controller) Pause(ctx context.Context) error {
 
 // Resume resumes output. When stopped, it starts the current entry, or the first one.
 func (c *Controller) Resume(ctx context.Context) error {
-	return c.do(ctx, c.resume)
-}
-
-// Toggle pauses when playing and resumes otherwise.
-func (c *Controller) Toggle(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		if c.state.Status == StatusPlaying {
-			c.sink.Pause()
-			c.state.Status = StatusPaused
-
-			return nil
-		}
-
-		return c.resume(ctx)
-	})
-}
-
-// Stop stops output and releases the current track. The queue is kept.
-func (c *Controller) Stop(ctx context.Context) error {
-	return c.do(ctx, func(context.Context) error {
-		c.stop()
-
-		return nil
-	})
-}
-
-// Next plays the following entry, or stops at the end of the queue.
-func (c *Controller) Next(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		next := c.queue.following(c.state.Current, c.state.Repeat, false)
-		if next == 0 {
-			c.stop()
-
-			return nil
-		}
-
-		return c.start(ctx, next, 0, true)
-	})
-}
-
-// Prev restarts the current entry when past the first few seconds. Otherwise it plays the
-// preceding entry.
-func (c *Controller) Prev(ctx context.Context) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		prev := c.queue.preceding(c.state.Current, c.state.Repeat)
-		if c.state.Position > restartThreshold || prev == 0 {
-			if c.state.Current == 0 {
-				return ErrNothingPlaying
-			}
-
-			return c.seek(ctx, 0)
-		}
-
-		return c.start(ctx, prev, 0, true)
-	})
+	return c.do(ctx, c.resumePlayback)
 }
 
 // Seek moves the current entry to pos.
 func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		return c.seek(ctx, max(pos, 0))
-	})
-}
-
-// SetVolume sets the output gain, clamped to the range 0 to 1.
-func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
-	return c.do(ctx, func(context.Context) error {
-		c.state.Volume = min(max(volume, 0), 1)
-		c.sink.SetVolume(c.state.Volume)
-
-		return nil
+		return c.seekHeard(ctx, max(pos, 0))
 	})
 }
 
@@ -181,60 +181,77 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
-// Restore replaces playback with saved state, stopped. Resume then continues the current entry
-// from the saved position.
-func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
+// SetVolume sets the output gain, clamped to the range 0 to 1.
+func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	return c.do(ctx, func(context.Context) error {
-		c.stop()
-
-		ids := c.queue.restore(saved.Items, saved.Order, saved.Shuffle)
-
-		c.state.Current = 0
-		c.state.Position = 0
-		c.resumeAt = 0
-
-		if saved.Current >= 0 && saved.Current < len(ids) {
-			c.state.Current = ids[saved.Current]
-			c.state.Position = max(saved.Position, 0)
-			c.resumeAt = c.state.Position
-		}
-
-		c.state.Volume = min(max(saved.Volume, 0), 1)
+		c.state.Volume = min(max(volume, 0), 1)
 		c.sink.SetVolume(c.state.Volume)
-		c.state.Repeat = saved.Repeat
 
 		return nil
 	})
 }
 
-// resume implements Resume on the controller goroutine.
-func (c *Controller) resume(ctx context.Context) error {
-	switch c.state.Status {
-	case StatusPaused:
-		c.sink.Play()
-		c.state.Status = StatusPlaying
+// Stop stops output and releases the current track. The queue is kept.
+func (c *Controller) Stop(ctx context.Context) error {
+	return c.do(ctx, func(context.Context) error {
+		c.stopPlayback()
 
 		return nil
-	case StatusPlaying:
-		return nil
-	case StatusStopped:
-		id, offset := c.state.Current, c.resumeAt
-		if _, ok := c.queue.entry(id); !ok {
-			id, offset = c.queue.following(0, RepeatOff, false), 0
+	})
+}
+
+// Toggle pauses when playing and resumes otherwise.
+func (c *Controller) Toggle(ctx context.Context) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		if c.state.Status == StatusPlaying {
+			c.sink.Pause()
+
+			c.state.Status = StatusPaused
+
+			return nil
 		}
 
-		if id == 0 {
-			return ErrNothingPlaying
+		return c.resumePlayback(ctx)
+	})
+}
+
+// collect closes tracks the engine finished with and records decode errors.
+func (c *Controller) collect() {
+	for _, done := range c.engine.TakeFinished() {
+		if done.Err != nil {
+			entry, _ := c.queue.entry(c.loaded[done.Track])
+
+			c.state.Err = fmt.Errorf("play %q: %w", entry.Item.Title, done.Err)
 		}
 
-		return c.start(ctx, id, offset, true)
-	default:
-		return nil
+		// Close errors on a finished decoder leave nothing to recover.
+		_ = done.Track.Close()
+
+		c.retired[done.Track] = true
 	}
 }
 
-// start opens entry id at offset and makes it the only loaded track.
-func (c *Controller) start(ctx context.Context, id uint64, offset time.Duration, play bool) error {
+// follow updates the current entry and position from what is being heard.
+func (c *Controller) follow(pos audio.Position) {
+	switch {
+	case pos.Track != nil:
+		c.state.Current = c.loaded[pos.Track]
+		c.state.Position = pos.Elapsed
+		c.state.Duration = pos.Track.Decoded().Duration()
+	case c.state.Status == StatusPlaying:
+		if cur, _ := c.engine.Tracks(); cur == nil {
+			// The queue ran out and its last audio has been heard. Resume starts over.
+			c.stopPlayback()
+
+			c.state.Current = 0
+		}
+	default:
+	}
+}
+
+// load opens entry id at offset and makes it the only loaded track. The caller sets the
+// transport status.
+func (c *Controller) load(ctx context.Context, id uint64, offset time.Duration) error {
 	track, err := c.open(ctx, id, offset)
 	if err != nil {
 		c.state.Err = err
@@ -251,59 +268,11 @@ func (c *Controller) start(ctx context.Context, id uint64, offset time.Duration,
 	c.state.Position = offset
 	c.state.Duration = track.Decoded().Duration()
 
-	if play {
-		c.sink.Play()
-		c.state.Status = StatusPlaying
-	} else {
-		c.sink.Pause()
-		c.state.Status = StatusPaused
-	}
-
-	c.syncNext(ctx)
-
 	return nil
 }
 
-// stop unloads every track and pauses output.
-func (c *Controller) stop() {
-	c.sink.Pause()
-	c.sink.Flush(func() { c.engine.Load(nil, 0) })
-	c.collect()
-
-	c.state.Status = StatusStopped
-	c.state.Position = 0
-}
-
-// seek moves the track being heard to pos.
-func (c *Controller) seek(ctx context.Context, pos time.Duration) error {
-	heard := c.engine.Position(c.sink.Buffered()).Track
-	if heard == nil {
-		return ErrNothingPlaying
-	}
-
-	var err error
-
-	c.sink.Flush(func() { err = c.engine.Seek(heard, pos) })
-
-	switch {
-	case err == nil:
-		c.state.Position = pos
-
-		return nil
-	case errors.Is(err, audio.ErrNotCurrent):
-		// The engine already moved on to the next track, so reopen the heard one.
-		return c.start(ctx, c.loaded[heard], pos, c.state.Status == StatusPlaying)
-	default:
-		return fmt.Errorf("seek: %w", err)
-	}
-}
-
 // open opens entry id and seeks it to offset.
-func (c *Controller) open(
-	ctx context.Context,
-	id uint64,
-	offset time.Duration,
-) (*audio.Track, error) {
+func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) (*audio.Track, error) {
 	entry, ok := c.queue.entry(id)
 	if !ok {
 		return nil, ErrNotFound
@@ -324,25 +293,139 @@ func (c *Controller) open(
 	}
 
 	track := audio.NewTrack(dec)
+
 	c.loaded[track] = id
 
 	return track, nil
 }
 
-// seekDecoded moves a decoder that is not yet playing to offset.
-func seekDecoded(dec *audio.Decoded, offset time.Duration) error {
-	if !dec.Seekable {
-		return audio.ErrNotSeekable
+// pruneRetired forgets retired tracks other than heard. Retired tracks stay mapped while their
+// buffered tail can still be heard.
+func (c *Controller) pruneRetired(heard *audio.Track) {
+	for track := range c.retired {
+		if track != heard {
+			delete(c.retired, track)
+			delete(c.loaded, track)
+		}
+	}
+}
+
+// refresh updates the state from the engine and sink. It reports whether anything changed.
+func (c *Controller) refresh() bool {
+	before := c.state
+
+	err := c.sink.Err()
+	if err != nil && c.state.Status != StatusStopped {
+		c.stopPlayback()
+
+		c.state.Err = err
 	}
 
-	frame := min(dec.Format.SampleRate.N(offset), dec.Frames)
+	pos := c.engine.Position(c.sink.Buffered())
 
-	err := dec.Stream.Seek(frame)
-	if err != nil {
+	c.follow(pos)
+	c.pruneRetired(pos.Track)
+
+	return c.state.Current != before.Current || c.state.Position != before.Position ||
+		c.state.Status != before.Status || !errors.Is(c.state.Err, before.Err)
+}
+
+// resumePlayback implements Resume on the controller goroutine.
+func (c *Controller) resumePlayback(ctx context.Context) error {
+	switch c.state.Status {
+	case StatusPaused:
+		c.sink.Play()
+
+		c.state.Status = StatusPlaying
+
+		return nil
+	case StatusPlaying:
+		return nil
+	case StatusStopped:
+		id, offset := c.state.Current, c.resumeAt
+		if _, ok := c.queue.entry(id); !ok {
+			id, offset = c.queue.following(0, RepeatOff, false), 0
+		}
+
+		if id == 0 {
+			return ErrNothingPlaying
+		}
+
+		return c.startPlaying(ctx, id, offset)
+	default:
+		return nil
+	}
+}
+
+// seekHeard moves the track being heard to pos.
+func (c *Controller) seekHeard(ctx context.Context, pos time.Duration) error {
+	heard := c.engine.Position(c.sink.Buffered()).Track
+	if heard == nil {
+		return ErrNothingPlaying
+	}
+
+	var err error
+
+	c.sink.Flush(func() { err = c.engine.Seek(heard, pos) })
+
+	switch {
+	case err == nil:
+		c.state.Position = pos
+
+		return nil
+	case errors.Is(err, audio.ErrNotCurrent):
+		// The engine already moved on to the next track, so reopen the heard one.
+		if c.state.Status == StatusPlaying {
+			return c.startPlaying(ctx, c.loaded[heard], pos)
+		}
+
+		return c.startPaused(ctx, c.loaded[heard], pos)
+	default:
 		return fmt.Errorf("seek: %w", err)
 	}
+}
+
+// startPaused opens entry id at offset, makes it the only loaded track, and leaves output
+// paused.
+func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Duration) error {
+	err := c.load(ctx, id, offset)
+	if err != nil {
+		return err
+	}
+
+	c.sink.Pause()
+
+	c.state.Status = StatusPaused
+
+	c.syncNext(ctx)
 
 	return nil
+}
+
+// startPlaying opens entry id at offset, makes it the only loaded track, and plays it.
+func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Duration) error {
+	err := c.load(ctx, id, offset)
+	if err != nil {
+		return err
+	}
+
+	c.sink.Play()
+
+	c.state.Status = StatusPlaying
+
+	c.syncNext(ctx)
+
+	return nil
+}
+
+// stopPlayback unloads every track and pauses output.
+func (c *Controller) stopPlayback() {
+	c.sink.Pause()
+	c.sink.Flush(func() { c.engine.Load(nil, 0) })
+	c.collect()
+
+	c.state.Status = StatusStopped
+	c.state.Position = 0
 }
 
 // syncNext makes sure the engine has the right track queued after the one being decoded.
@@ -380,54 +463,18 @@ func (c *Controller) syncNext(ctx context.Context) {
 	}
 }
 
-// collect closes tracks the engine finished with and records decode errors.
-func (c *Controller) collect() {
-	for _, done := range c.engine.TakeFinished() {
-		if done.Err != nil {
-			entry, _ := c.queue.entry(c.loaded[done.Track])
-			c.state.Err = fmt.Errorf("play %q: %w", entry.Item.Title, done.Err)
-		}
-
-		// Close errors on a finished decoder leave nothing to recover.
-		_ = done.Track.Close()
-
-		c.retired[done.Track] = true
-	}
-}
-
-// refresh updates the state from the engine and sink. It reports whether anything changed.
-func (c *Controller) refresh() bool {
-	before := c.state
-
-	err := c.sink.Err()
-	if err != nil && c.state.Status != StatusStopped {
-		c.stop()
-		c.state.Err = err
+// seekDecoded moves a decoder that is not yet playing to offset.
+func seekDecoded(dec *audio.Decoded, offset time.Duration) error {
+	if !dec.Seekable {
+		return audio.ErrNotSeekable
 	}
 
-	pos := c.engine.Position(c.sink.Buffered())
+	frame := min(dec.Format.SampleRate.N(offset), dec.Frames)
 
-	switch {
-	case pos.Track != nil:
-		c.state.Current = c.loaded[pos.Track]
-		c.state.Position = pos.Elapsed
-		c.state.Duration = pos.Track.Decoded().Duration()
-	case c.state.Status == StatusPlaying:
-		if cur, _ := c.engine.Tracks(); cur == nil {
-			// The queue ran out and its last audio has been heard. Resume starts over.
-			c.stop()
-			c.state.Current = 0
-		}
+	err := dec.Stream.Seek(frame)
+	if err != nil {
+		return fmt.Errorf("seek: %w", err)
 	}
 
-	// Retired tracks stay mapped while their buffered tail can still be heard.
-	for track := range c.retired {
-		if track != pos.Track {
-			delete(c.retired, track)
-			delete(c.loaded, track)
-		}
-	}
-
-	return c.state.Current != before.Current || c.state.Position != before.Position ||
-		c.state.Status != before.Status || !errors.Is(c.state.Err, before.Err)
+	return nil
 }

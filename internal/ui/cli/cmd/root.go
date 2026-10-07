@@ -1,4 +1,4 @@
-// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package cmd provides the root command and CLI command registration.
@@ -7,7 +7,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
-	rootFlags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
@@ -25,7 +25,7 @@ func NewRootCmd() *cobra.Command {
 		SilenceErrors: true,
 	}
 
-	flags := &rootFlags.RootFlags{}
+	flags := &root.Flags{}
 	flags.Bind(rootCmd.PersistentFlags())
 
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
