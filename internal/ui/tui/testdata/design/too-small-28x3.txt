@@ -1,0 +1,3 @@
+ gofi                       
+ Window too small           
+ needs at least 30×5        

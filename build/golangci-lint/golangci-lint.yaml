@@ -198,6 +198,11 @@ linters:
     misspell:
       locale: US
 
+    mnd:
+      # Halving and pairs are not magic.
+      ignored-numbers:
+        - '2'
+
     revive:
       rules:
         - name: var-naming
@@ -256,6 +261,11 @@ linters:
         - r io.Reader
         - m tea.Model
         - fs fs.FS
+        - c *canvas.Canvas
+        - p *palette
+        - st *playback.State
+        - v *view
+        - t *theme.Theme
         - fn func()
         - n int
         - p []byte
