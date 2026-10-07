@@ -140,3 +140,20 @@ func TestStatusError(t *testing.T) {
 	require.ErrorIs(t, statusError(404), ErrNotFound)
 	require.ErrorIs(t, statusError(500), ErrBadResponse)
 }
+
+// TestTransient covers trading a token for a transient one that carries the same server.
+func TestTransient(t *testing.T) {
+	t.Parallel()
+
+	fake := newFakePlex(t)
+	server := newTestServer(t, fake, testServerToken)
+
+	transient, err := server.Transient(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "transient-1", transient.token.Reveal())
+	assert.Equal(t, server.base, transient.base)
+	assert.Equal(t, testServerToken, server.token.Reveal(), "the original keeps its token")
+
+	_, err = newTestServer(t, fake, "old").Transient(t.Context())
+	require.ErrorIs(t, err, ErrExpired)
+}

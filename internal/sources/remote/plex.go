@@ -5,6 +5,7 @@ package remote
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -32,14 +33,18 @@ type plexServer struct {
 	tv *plex.TV
 	// http sends the requests.
 	http *http.Client
-	// server is the server with the token in use.
+	// stored is the server with the stored token, which is traded for a transient one.
+	stored *plex.Server
+	// server is the server with the token in use, a transient one once traded, or nil before.
 	server *plex.Server
 	// layout is where each music section's tracks start, built on first use.
 	layout []plexSection
 	// acct is the source.
 	acct accounts.Account
-	// mu guards server, layout and refreshedAt.
+	// mu guards stored, server, layout and refreshedAt.
 	mu sync.Mutex
+	// layoutMu makes one caller build the layout while the others wait for it.
+	layoutMu sync.Mutex
 }
 
 // plexSection is one music library and its place in the source's track list.
@@ -71,6 +76,9 @@ const (
 	// refreshCooldown is how soon after a renewal another one reuses it, so parallel syncs that
 	// all see an expired token renew it once. plex.tv rate-limits renewals.
 	refreshCooldown = 30 * time.Second
+	// listTimeout bounds one track listing. A large library's first listing can take tens of
+	// seconds while the server builds it.
+	listTimeout = 2 * time.Minute
 )
 
 var (
@@ -118,24 +126,42 @@ func newPlexServer(
 	}
 
 	return &plexServer{
-		tv: tv, creds: creds, http: client, server: pms, acct: *acct, layout: nil, refreshedAt: time.Time{},
-		mu: sync.Mutex{},
+		tv: tv, creds: creds, http: client, stored: pms, server: nil, acct: *acct, layout: nil,
+		refreshedAt: time.Time{}, mu: sync.Mutex{}, layoutMu: sync.Mutex{},
 	}, nil
 }
 
-// Current returns the server with the token in use.
+// Current returns the server with the token in use, trading the stored token for a transient
+// one first, so the server does not ask plex.tv about every request.
 //
 // Parameters:
-//   - _: unused.
+//   - ctx: bounds the trade.
 //
 // Returns:
 //   - *plex.Server: the server.
-//   - error: always nil.
-func (s *plexServer) Current(_ context.Context) (*plex.Server, error) {
+//   - error: the trade failure other than an expired stored token, which Refresh handles.
+func (s *plexServer) Current(ctx context.Context) (*plex.Server, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.server, nil
+	if s.server != nil {
+		return s.server, nil
+	}
+
+	transient, err := tradeToken(ctx, s.stored)
+	if errors.Is(err, plex.ErrExpired) {
+		// The stored token is refused. Using it makes the call fail the same way, and WithRefresh
+		// then renews it.
+		return s.stored, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	s.server = transient
+
+	return transient, nil
 }
 
 // Describe checks the server and its token.
@@ -213,35 +239,34 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if !s.refreshedAt.IsZero() && time.Since(s.refreshedAt) < refreshCooldown {
+	if !s.refreshedAt.IsZero() && time.Since(s.refreshedAt) < refreshCooldown && s.server != nil {
 		return s.server, nil
 	}
 
-	account, err := s.tv.Refresh(ctx)
+	// A transient token ends when the server restarts. The stored token may still trade for a
+	// new one, which needs no trip to plex.tv.
+	transient, err := tradeToken(ctx, s.stored)
+	if err == nil {
+		s.server, s.refreshedAt = transient, time.Now()
+
+		return transient, nil
+	}
+
+	pms, err := s.renew(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
+		return nil, err
 	}
 
-	token, err := s.serverToken(ctx, account)
+	s.stored = pms
+
+	transient, err = tradeToken(ctx, pms)
 	if err != nil {
-		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
+		transient = pms
 	}
 
-	pms, err := plex.NewServer(s.http, s.acct.URL, s.acct.Extra[ExtraPlexClient], token)
-	if err != nil {
-		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
-	}
+	s.server, s.refreshedAt = transient, time.Now()
 
-	for field, value := range map[string]secrets.Secret{FieldPlexAccount: account, FieldPlexToken: token} {
-		err = s.creds.Set(ctx, secrets.Item(s.acct.ID, field), value)
-		if err != nil {
-			return nil, fmt.Errorf("keep renewed Plex token: %w", err)
-		}
-	}
-
-	s.server, s.refreshedAt = pms, time.Now()
-
-	return pms, nil
+	return transient, nil
 }
 
 // Scan reports when the music libraries last changed, from their scan and change times.
@@ -282,6 +307,41 @@ func (s *plexServer) Source() sources.Source { //nolint:ireturn // The Server in
 	return plex.NewSource(s)
 }
 
+// renew gets a new account token from plex.tv with the device key, finds the server's new
+// token, and keeps both in the secrets store. The caller holds mu.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//
+// Returns:
+//   - *plex.Server: the server with the new stored token.
+//   - error: the renewal failure, such as a revoked device.
+func (s *plexServer) renew(ctx context.Context) (*plex.Server, error) {
+	account, err := s.tv.Refresh(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
+	}
+
+	token, err := s.serverToken(ctx, account)
+	if err != nil {
+		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
+	}
+
+	pms, err := plex.NewServer(s.http, s.acct.URL, s.acct.Extra[ExtraPlexClient], token)
+	if err != nil {
+		return nil, fmt.Errorf("renew Plex sign-in: %w", err)
+	}
+
+	for field, value := range map[string]secrets.Secret{FieldPlexAccount: account, FieldPlexToken: token} {
+		err = s.creds.Set(ctx, secrets.Item(s.acct.ID, field), value)
+		if err != nil {
+			return nil, fmt.Errorf("keep renewed Plex token: %w", err)
+		}
+	}
+
+	return pms, nil
+}
+
 // sectionLayout lists the music libraries with their track counts, once per sync.
 //
 // Parameters:
@@ -291,6 +351,11 @@ func (s *plexServer) Source() sources.Source { //nolint:ireturn // The Server in
 //   - []plexSection: the libraries in order, with their offsets.
 //   - error: the call failure.
 func (s *plexServer) sectionLayout(ctx context.Context) ([]plexSection, error) {
+	// Parallel pages all need the layout. One builds it, and the rest wait instead of sending
+	// the same slow listing again.
+	s.layoutMu.Lock()
+	defer s.layoutMu.Unlock()
+
 	s.mu.Lock()
 
 	layout := s.layout
@@ -317,7 +382,7 @@ func (s *plexServer) sectionLayout(ctx context.Context) ([]plexSection, error) {
 	for _, section := range sections {
 		total, countErr := plex.WithRefresh(ctx, s, func(server *plex.Server) (int, error) {
 			// A page of one is enough to read the total. A page of none can mean no limit.
-			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			callCtx, cancel := context.WithTimeout(ctx, listTimeout)
 			defer cancel()
 
 			_, count, tracksErr := server.Tracks(callCtx, section.Key, 0, 1)
@@ -364,7 +429,7 @@ func (s *plexServer) sectionPage(ctx context.Context, section plexSection, offse
 		local, count := offset-section.start, min(want-len(tracks), section.start+section.total-offset)
 
 		page, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Track, error) {
-			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			callCtx, cancel := context.WithTimeout(ctx, listTimeout)
 			defer cancel()
 
 			items, _, tracksErr := server.Tracks(callCtx, section.key, local, count)
@@ -414,6 +479,27 @@ func (s *plexServer) serverToken(ctx context.Context, account secrets.Secret) (s
 	}
 
 	return secrets.Secret{}, plex.ErrUnreachable
+}
+
+// tradeToken trades a server's token for a transient one, within the API timeout.
+//
+// Parameters:
+//   - ctx: the parent context.
+//   - server: the server with the token to trade.
+//
+// Returns:
+//   - *plex.Server: the server with the transient token.
+//   - error: [plex.ErrExpired] when the token is refused, or the call failure.
+func tradeToken(ctx context.Context, server *plex.Server) (*plex.Server, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	transient, err := server.Transient(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get a transient Plex token: %w", err)
+	}
+
+	return transient, nil
 }
 
 // plexTrack turns a Plex track into a library track. A track without a file keeps its rating

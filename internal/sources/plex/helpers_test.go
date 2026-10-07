@@ -179,6 +179,8 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch r.URL.Path {
+	case "/security/token":
+		_, _ = w.Write([]byte(`{"MediaContainer":{"token":"transient-1"}}`))
 	case "/identity":
 		_, _ = w.Write([]byte(`{"MediaContainer":{"machineIdentifier":"` + testMachine + `","version":"1.41"}}`))
 	case "/library/sections/all":

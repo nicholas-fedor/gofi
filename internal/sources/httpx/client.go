@@ -18,8 +18,9 @@ const (
 	dialTimeout = 10 * time.Second
 	// tlsTimeout bounds the TLS handshake.
 	tlsTimeout = 10 * time.Second
-	// headerTimeout bounds waiting for response headers.
-	headerTimeout = 30 * time.Second
+	// headerTimeout bounds waiting for response headers. It is a safety net behind each call's
+	// own timeout, long enough for a large library's first listing.
+	headerTimeout = 2 * time.Minute
 	// idleTimeout closes idle keep-alive connections.
 	idleTimeout = 90 * time.Second
 	// keepAlive is the TCP keep-alive interval.

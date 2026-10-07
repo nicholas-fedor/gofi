@@ -104,6 +104,8 @@ type mediaContainer struct {
 	MachineIdentifier string `json:"machineIdentifier"`
 	// Version is the server version.
 	Version string `json:"version"`
+	// Token is a transient token, in a security/token response.
+	Token string `json:"token"`
 	// Directory lists sections.
 	Directory []Section `json:"Directory"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Metadata lists items.
@@ -243,6 +245,39 @@ func (s *Server) Tracks(ctx context.Context, sectionKey string, start, size int)
 	}
 
 	return result.MediaContainer.Metadata, result.MediaContainer.TotalSize, nil
+}
+
+// Transient returns a server that uses a transient token instead of this one. The server issues
+// it and knows it locally, so it never asks plex.tv about it the way it does about account
+// tokens. It has the same access, lasts up to 48 hours and ends when the server restarts.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - *Server: the same server with the transient token.
+//   - error: [ErrExpired] when this token is refused, or the call failure.
+func (s *Server) Transient(ctx context.Context) (*Server, error) {
+	target := s.base.JoinPath("security", "token")
+
+	target.RawQuery = url.Values{"type": {"delegation"}, "scope": {"all"}}.Encode()
+
+	var result container
+
+	err := getJSON(ctx, s.http, s.id, http.MethodPost, target, s.token, nil, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	if result.MediaContainer.Token == "" {
+		return nil, fmt.Errorf("transient token: %w", ErrBadResponse)
+	}
+
+	transient := *s
+
+	transient.token = secrets.New(result.MediaContainer.Token)
+
+	return &transient, nil
 }
 
 // Added returns when the server added the track.

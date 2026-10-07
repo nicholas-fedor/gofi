@@ -68,6 +68,8 @@ func TestPlexSync(t *testing.T) {
 	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.NoError(t, err)
 	assert.Equal(t, pageSize+5, report.Result.Added)
+	assert.Equal(t, 1, fake.StoredUses(), "only the trade uses the stored token, the rest a transient one")
+	assert.Equal(t, 2, fake.Counts(), "each library is counted once, however many pages run at once")
 
 	tracks, err := library.AlbumTracks(ctx, db, acct.ID, "Band", "Album 4")
 	require.NoError(t, err)
@@ -84,6 +86,31 @@ func TestPlexSync(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, "fLaC", string(body))
+}
+
+// TestPlexTransientEndsWithRestart covers a server restart ending the transient token, which
+// trades the stored token again without renewing through plex.tv.
+func TestPlexTransientEndsWithRestart(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{2, 0})
+	db, creds, acct := plexFixture(t, fake)
+	ctx := t.Context()
+
+	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	require.NoError(t, err)
+
+	_, err = server.Describe(ctx)
+	require.NoError(t, err)
+
+	fake.Restart()
+
+	_, err = server.Page(ctx, 0, 2)
+	require.NoError(t, err)
+	assert.Zero(t, fake.Refreshes(), "a new transient token needs no renewal")
+	assert.Equal(t, 2, fake.StoredUses(), "one trade before the restart and one after")
+
+	_ = db
 }
 
 // TestPlexRenewsExpiredTokens covers a server refusing the stored token, which renews the

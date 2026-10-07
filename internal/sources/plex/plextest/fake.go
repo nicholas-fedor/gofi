@@ -25,12 +25,20 @@ type Fake struct {
 	accountJWT string
 	// serverToken is the token the server accepts now.
 	serverToken string
-	// mu guards the fields below and the tokens above.
-	mu sync.Mutex
+	// transient is the transient token the server accepts, or "" before one is issued.
+	transient string
 	// pollsLeft is how many claims stay pending before approval.
 	pollsLeft int
 	// refreshes counts token renewals.
 	refreshes int
+	// storedUses counts server requests made with the stored token rather than a transient one.
+	storedUses int
+	// issued counts transient tokens issued.
+	issued int
+	// counts counts the one-track listings that read a library's total.
+	counts int
+	// mu guards the fields below and the tokens above.
+	mu sync.Mutex
 }
 
 // fakeTrack is one generated track as the server lists it.
@@ -100,12 +108,24 @@ func New(t *testing.T, pending int, tracks [2]int) *Fake {
 	fake := &Fake{
 		server: nil, sections: map[string]int{"3": tracks[0], "4": tracks[1]}, accountJWT: "account-jwt-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, refreshes: 0,
+		transient: "", storedUses: 0, issued: 0, counts: 0,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
 
 	return fake
+}
+
+// Counts returns how many one-track listings read a library's total.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) Counts() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.counts
 }
 
 // Expire makes the server and plex.tv refuse the current tokens, as after seven days.
@@ -128,6 +148,14 @@ func (f *Fake) Refreshes() int {
 	return f.refreshes
 }
 
+// Restart forgets the transient tokens, as a server restart does.
+func (f *Fake) Restart() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.transient = ""
+}
+
 // ServerToken returns the token the server accepts now.
 //
 // Returns:
@@ -137,6 +165,18 @@ func (f *Fake) ServerToken() string {
 	defer f.mu.Unlock()
 
 	return f.serverToken
+}
+
+// StoredUses returns how many server requests used the stored token instead of a transient
+// one. Each such request makes a real server ask plex.tv about the token.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) StoredUses() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.storedUses
 }
 
 // URL returns the fake's address, for plex.tv and the server alike.
@@ -216,13 +256,17 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if req.Header.Get("X-Plex-Token") != f.serverToken {
+	token := req.Header.Get("X-Plex-Token")
+
+	switch {
+	case token != "" && token == f.transient:
+		f.serveServer(resp, req)
+	case token == f.serverToken:
+		f.storedUses++
+		f.serveServer(resp, req)
+	default:
 		resp.WriteHeader(statusExpired)
-
-		return
 	}
-
-	f.serveServer(resp, req)
 }
 
 // serveServer answers Plex Media Server requests. The caller holds mu.
@@ -234,6 +278,11 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 	path := req.URL.Path
 
 	switch {
+	case path == "/security/token" && req.Method == http.MethodPost:
+		f.issued++
+
+		f.transient = "transient-" + strconv.Itoa(f.issued)
+		reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
 	case path == "/identity":
 		reply(resp, fmt.Sprintf(`{"MediaContainer":{"machineIdentifier":%q}}`, Machine))
 	case path == "/library/sections/all":
@@ -296,6 +345,10 @@ func (f *Fake) serveTracks(resp http.ResponseWriter, req *http.Request, key stri
 		http.Error(resp, "bad paging", http.StatusBadRequest)
 
 		return
+	}
+
+	if size == 1 && start == 0 {
+		f.counts++
 	}
 
 	tracks := make([]fakeTrack, 0, max(min(size, total-start), 0))
