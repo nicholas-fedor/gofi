@@ -14,9 +14,11 @@ import (
 // Album is a group of tracks sharing an album artist and album name.
 type Album struct {
 	// Added is when the newest of its files changed, which orders "recently added".
-	Added    time.Time
-	Artist   string
-	Title    string
+	Added  time.Time
+	Artist string
+	Title  string
+	// Source names the source the album comes from, such as "local".
+	Source   string
 	Year     int
 	Tracks   int
 	Duration time.Duration
@@ -28,6 +30,9 @@ type Artist struct {
 	Albums int
 	Tracks int
 }
+
+// localSource names the source of every album in the local index.
+const localSource = "local"
 
 // albumArtist groups a track under its album artist, or its artist when that is not set.
 const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
@@ -63,6 +68,7 @@ func Albums(ctx context.Context, db *store.Store) ([]Album, error) {
 
 		album.Duration = time.Duration(durationMS) * time.Millisecond
 		album.Added = time.Unix(0, added)
+		album.Source = localSource
 		albums = append(albums, album)
 	}
 

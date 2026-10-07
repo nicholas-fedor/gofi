@@ -22,13 +22,16 @@ import (
 func render(width, height int, st *playback.State, vw *view, pal *palette) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.base)
 
-	if width < minWidth || height < minHeight {
+	switch modeFor(width, height) {
+	case modeTooSmall:
 		drawTooSmall(cv, pal)
-
-		return cv
+	case modeCompact:
+		drawCompact(cv, st, vw, pal)
+	case modeMini:
+		drawMini(cv, st, vw, pal)
+	default:
+		// modeFor returns only the modes above.
 	}
-
-	drawMini(cv, st, vw, pal)
 
 	return cv
 }

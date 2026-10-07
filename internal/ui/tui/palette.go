@@ -11,6 +11,8 @@ import (
 // palette holds the cell styles the TUI draws with. Every style comes from a semantic token, so
 // a theme change restyles everything.
 type palette struct {
+	// theme is the theme the styles come from, used by style for other token pairs.
+	theme *theme.Theme
 	// base is the window background.
 	base canvas.Style
 	// text is body text.
@@ -45,8 +47,8 @@ type palette struct {
 	art canvas.Style
 }
 
-// newPalette builds the styles for th. Every cell is painted with the theme background, so a
-// light theme stays light on a dark terminal.
+// newPalette builds the styles for th on the theme background. Every cell is painted with a
+// theme background, so a light theme stays light on a dark terminal.
 //
 // Parameters:
 //   - th: the theme to take the colors from.
@@ -54,7 +56,20 @@ type palette struct {
 // Returns:
 //   - palette: the styles of th.
 func newPalette(th *theme.Theme) palette {
-	bg := th.Color(theme.Background)
+	return paletteOn(th, theme.Background)
+}
+
+// paletteOn builds the styles for th with every cell on the bg color, such as the surface of
+// the player area.
+//
+// Parameters:
+//   - th: the theme to take the colors from.
+//   - background: the background token of every style.
+//
+// Returns:
+//   - palette: the styles of th on background.
+func paletteOn(th *theme.Theme, background theme.Token) palette {
+	bg := th.Color(background)
 
 	styled := func(tok theme.Token, bold bool) canvas.Style {
 		return canvas.Style{FG: th.Color(tok), BG: bg, Bold: bold, Italic: false, Underline: false}
@@ -71,6 +86,7 @@ func newPalette(th *theme.Theme) palette {
 	}
 
 	return palette{
+		theme:      th,
 		base:       styled(theme.Text, false),
 		text:       styled(theme.Text, false),
 		title:      styled(theme.Text, true),
@@ -93,5 +109,24 @@ func newPalette(th *theme.Theme) palette {
 			Italic:    false,
 			Underline: false,
 		},
+	}
+}
+
+// style returns fg text on a bg background from the palette's theme.
+//
+// Parameters:
+//   - fg: the text color token.
+//   - bg: the background color token.
+//   - bold: whether the text is bold.
+//
+// Returns:
+//   - canvas.Style: the cell style.
+func (pal *palette) style(fg, bg theme.Token, bold bool) canvas.Style {
+	return canvas.Style{
+		FG:        pal.theme.Color(fg),
+		BG:        pal.theme.Color(bg),
+		Bold:      bold,
+		Italic:    false,
+		Underline: false,
 	}
 }

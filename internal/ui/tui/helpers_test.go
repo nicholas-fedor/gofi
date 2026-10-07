@@ -4,11 +4,14 @@
 package tui
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -74,4 +77,62 @@ func gofiPalette(t *testing.T) *palette {
 	p := newPalette(themes[0])
 
 	return &p
+}
+
+// designAlbumCount is the number of albums the design boards report.
+const designAlbumCount = 1284
+
+// designAlbums returns the albums the design boards list, padded with untitled albums up to
+// the total the boards report.
+func designAlbums() []library.Album {
+	named := []struct {
+		title, artist, source string
+		year                  int
+		length                time.Duration
+	}{
+		{"Mezzanine", "Massive Attack", "navidrome", 1998, mmss(63, 23)},
+		{"Dummy", "Portishead", "local", 1994, mmss(49, 16)},
+		{"Moon Safari", "Air", "local", 1998, mmss(43, 46)},
+		{"Endtroducing.....", "DJ Shadow", "navidrome", 1996, mmss(63, 3)},
+		{"In Rainbows", "Radiohead", "jellyfin", 2007, mmss(42, 39)},
+		{"Kid A", "Radiohead", "jellyfin", 2000, mmss(49, 56)},
+		{"Donuts", "J Dilla", "local", 2006, mmss(43, 16)},
+		{"Since I Left You", "The Avalanches", "plex", 2000, mmss(60, 5)},
+		{"Selected Ambient Works 85–92", "Aphex Twin", "local", 1992, mmss(74, 26)},
+		{"Music Has the Right to Children", "Boards of Canada", "navidrome", 1998, mmss(70, 44)},
+		{"Blue Lines", "Massive Attack", "navidrome", 1991, mmss(45, 1)},
+		{"Homogenic", "Björk", "jellyfin", 1997, mmss(43, 35)},
+		{"Ágætis byrjun", "Sigur Rós", "local", 1999, mmss(71, 50)},
+		{"Mm..Food", "MF DOOM", "plex", 2004, mmss(48, 51)},
+	}
+
+	albums := make([]library.Album, 0, designAlbumCount)
+	for _, a := range named {
+		albums = append(albums, library.Album{
+			Added: time.Time{}, Artist: a.artist, Title: a.title, Source: a.source,
+			Year: a.year, Tracks: 0, Duration: a.length,
+		})
+	}
+
+	for len(albums) < designAlbumCount {
+		albums = append(albums, library.Album{
+			Added: time.Time{}, Artist: "Artist", Title: "Album", Source: "local",
+			Year: 2000, Tracks: 0, Duration: time.Hour,
+		})
+	}
+
+	return albums
+}
+
+// designView returns the TUI state each design board shows, chosen by its file name.
+func designView(file string) view {
+	vw := view{albums: nil, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0}
+
+	if strings.HasPrefix(filepath.Base(file), "compact-albums") {
+		vw.albums = designAlbums()
+		// The boards highlight Moon Safari, the third album.
+		vw.albumList.cursor = 2
+	}
+
+	return vw
 }

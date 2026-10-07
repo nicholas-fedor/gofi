@@ -1,0 +1,221 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// column is one column of a table.
+type column struct {
+	// title is the header text.
+	title string
+	// col is the first cell of the column.
+	col int
+	// width is the width of the values.
+	width int
+	// alignRight right-aligns the values within width.
+	alignRight bool
+}
+
+// tableRow is one row of a table.
+type tableRow struct {
+	// pill is shown in a rounded-off box after the last column, such as the source.
+	pill string
+	// cells are the values, one per column. The first is the primary column.
+	cells []string
+	// playing marks the row that holds what is being heard.
+	playing bool
+}
+
+// rowStyles are the styles of one table row.
+type rowStyles struct {
+	// primary styles the first column.
+	primary canvas.Style
+	// secondary styles the second column.
+	secondary canvas.Style
+	// other styles the remaining columns.
+	other canvas.Style
+	// pill styles the pill box.
+	pill canvas.Style
+	// marker styles the playing marker.
+	marker canvas.Style
+}
+
+// table is everything drawTable needs for one list.
+type table struct {
+	// columns are the columns, left to right.
+	columns []column
+	// rows are every row, of which a window is visible.
+	rows []tableRow
+	// markerCol is the cell holding the playing marker.
+	markerCol int
+	// pillCol is the first cell of the pill box.
+	pillCol int
+	// offset is the first visible row.
+	offset int
+	// cursor is the highlighted row.
+	cursor int
+}
+
+// Table layout inside a panel.
+const (
+	// headerRows is the header and the rule below it.
+	headerRows = 2
+	// glyphPlaying marks the playing row.
+	glyphPlaying = "▶"
+)
+
+// drawTable draws the header, the rule and the visible rows of tbl inside area.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the inside of the panel.
+//   - tbl: the table to draw.
+//   - pal: the styles to draw with.
+func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
+	header := pal.style(theme.TextMuted, theme.Background, true)
+	for _, col := range tbl.columns {
+		cv.Text(col.col, area.row, col.title, header, -1)
+	}
+
+	if tbl.pillCol > 0 {
+		cv.Text(tbl.pillCol+1, area.row, "Source", header, -1)
+	}
+
+	// The rule leaves the last inside cell free, as the design does.
+	drawRule(cv, area.col, area.row+1, area.width-1, pal.style(theme.Border, theme.Background, false))
+
+	visible := area.height - headerRows
+	for i := 0; i < visible && tbl.offset+i < len(tbl.rows); i++ {
+		index := tbl.offset + i
+		row := area.row + headerRows + i
+		data := &tbl.rows[index]
+
+		styles := plainStyles(data, pal)
+		if index == tbl.cursor {
+			styles = cursorStyles(pal)
+			cv.Fill(area.col, row, area.width-1, 1, styles.secondary)
+		}
+
+		drawTableRow(cv, row, tbl, data, &styles)
+	}
+}
+
+// drawTableRow draws one row with styles.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the canvas row to draw on.
+//   - tbl: the table the row belongs to.
+//   - data: the row.
+//   - styles: the styles of the row.
+func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles *rowStyles) {
+	if data.playing {
+		cv.Text(tbl.markerCol, row, glyphPlaying, styles.marker, 1)
+	}
+
+	for i, col := range tbl.columns {
+		if i >= len(data.cells) {
+			break
+		}
+
+		text := canvas.Fit(data.cells[i], col.width)
+
+		start := col.col
+		if col.alignRight {
+			start = col.col + col.width - canvas.Width(text)
+		}
+
+		cv.Text(start, row, text, styles.cell(i), col.width)
+	}
+
+	if tbl.pillCol > 0 && data.pill != "" {
+		cv.Text(tbl.pillCol, row, " "+data.pill+" ", styles.pill, -1)
+	}
+}
+
+// plainStyles returns the styles of a row away from the cursor.
+//
+// Parameters:
+//   - data: the row, whose playing flag brightens the primary column.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - rowStyles: the row's styles.
+func plainStyles(data *tableRow, pal *palette) rowStyles {
+	primary := pal.style(theme.Text, theme.Background, false)
+	if data.playing {
+		primary = pal.style(theme.Playing, theme.Background, true)
+	}
+
+	return rowStyles{
+		primary:   primary,
+		secondary: pal.style(theme.Text, theme.Background, false),
+		other:     pal.style(theme.TextMuted, theme.Background, false),
+		pill:      pal.style(theme.TextMuted, theme.SurfaceAlt, false),
+		marker:    pal.style(theme.Playing, theme.Background, false),
+	}
+}
+
+// cursorStyles returns the styles of the row under the cursor.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - rowStyles: the row's styles.
+func cursorStyles(pal *palette) rowStyles {
+	selected := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+
+	return rowStyles{
+		primary:   pal.style(theme.SelectionFg, theme.SelectionBg, true),
+		secondary: selected,
+		other:     selected,
+		pill:      pal.style(theme.TextMuted, theme.Surface, false),
+		marker:    selected,
+	}
+}
+
+// cell returns the style of column i.
+//
+// Parameters:
+//   - i: the column index.
+//
+// Returns:
+//   - canvas.Style: the primary style for the first column, the secondary for the second and
+//     the muted style for the rest.
+func (r *rowStyles) cell(i int) canvas.Style {
+	switch i {
+	case 0:
+		return r.primary
+	case 1:
+		return r.secondary
+	default:
+		return r.other
+	}
+}
+
+// scrolled returns the first visible row that keeps cursor in view.
+//
+// Parameters:
+//   - offset: the current first visible row.
+//   - cursor: the highlighted row.
+//   - visible: how many rows fit.
+//
+// Returns:
+//   - int: the new first visible row.
+func scrolled(offset, cursor, visible int) int {
+	switch {
+	case visible <= 0:
+		return 0
+	case cursor < offset:
+		return cursor
+	case cursor >= offset+visible:
+		return cursor - visible + 1
+	default:
+		return offset
+	}
+}

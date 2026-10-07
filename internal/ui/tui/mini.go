@@ -12,12 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// view is the TUI state that is not playback state.
-type view struct {
-	// cursor is the highlighted row of the up next list.
-	cursor int
-}
-
 // Layout constants from the design's layout spec.
 const (
 	// margin is the empty space at the left and right edges, in cells.

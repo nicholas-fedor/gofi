@@ -34,7 +34,8 @@ func TestRenderMatchesDesign(t *testing.T) {
 			width, height := len([]rune(lines[0])), len(lines)
 
 			st := designState()
-			got := render(width, height, &st, &view{}, gofiPalette(t)).Plain()
+			vw := designView(file)
+			got := render(width, height, &st, &vw, gofiPalette(t)).Plain()
 
 			assert.Equal(t, want, got)
 		})

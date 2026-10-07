@@ -15,12 +15,14 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -32,8 +34,16 @@ type RunOptions struct {
 	LogLevel string
 }
 
+// storeLibrary is the [Library] kept in the session's store.
+type storeLibrary struct {
+	// db is the open store.
+	db *store.Store
+}
+
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
+
+var _ Library = storeLibrary{db: nil}
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored paused, and saved again on the way out.
@@ -212,6 +222,7 @@ func modelFromSettings(
 	}
 
 	return NewModel(ctx, ctrl, &Options{
+		Library:    storeLibrary{db: sess.Store},
 		Themes:     themes,
 		Theme:      name.Text,
 		Appearance: appearance.Text,
@@ -234,4 +245,40 @@ func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program
 	for st := range states {
 		program.Send(stateMsg(st))
 	}
+}
+
+// AlbumTracks returns the tracks of one album in disc and track order.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - artist: the album artist.
+//   - album: the album title.
+//
+// Returns:
+//   - []library.Track: the tracks.
+//   - error: the query failure.
+func (l storeLibrary) AlbumTracks(ctx context.Context, artist, album string) ([]library.Track, error) {
+	tracks, err := library.AlbumTracks(ctx, l.db, artist, album)
+	if err != nil {
+		return nil, fmt.Errorf("list album tracks: %w", err)
+	}
+
+	return tracks, nil
+}
+
+// Albums returns every album, most recently added first.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []library.Album: the albums.
+//   - error: the query failure.
+func (l storeLibrary) Albums(ctx context.Context) ([]library.Album, error) {
+	albums, err := library.Albums(ctx, l.db)
+	if err != nil {
+		return nil, fmt.Errorf("list albums: %w", err)
+	}
+
+	return albums, nil
 }

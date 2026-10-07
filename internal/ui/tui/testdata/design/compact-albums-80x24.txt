@@ -1,0 +1,24 @@
+  gofi › Albums      / Search artists, albums, tracks…                  ? help  
+   1 Artists   2 Albums   3 Tracks   4 Queue   5 Radio   6 Sources              
+╭─ Albums 1,284 ──  ≡ List  ▦ Grid  ─────────────────── sort Recently added ▾ ─╮
+│  Album                       Artist                Year  Length   Source     │
+│───────────────────────────────────────────────────────────────────────────── │
+│▶ Mezzanine                   Massive Attack        1998   63:23   Navidrome  │
+│  Dummy                       Portishead            1994   49:16   Local      │
+│  Moon Safari                 Air                   1998   43:46   Local      │
+│  Endtroducing.....           DJ Shadow             1996   63:03   Navidrome  │
+│  In Rainbows                 Radiohead             2007   42:39   Jellyfin   │
+│  Kid A                       Radiohead             2000   49:56   Jellyfin   │
+│  Donuts                      J Dilla               2006   43:16   Local      │
+│  Since I Left You            The Avalanches        2000   60:05   Plex       │
+│  Selected Ambient Works 85…  Aphex Twin            1992   74:26   Local      │
+│  Music Has the Right to Ch…  Boards of Canada      1998   70:44   Navidrome  │
+│  Blue Lines                  Massive Attack        1991   45:01   Navidrome  │
+│  Homogenic                   Björk                 1997   43:35   Jellyfin   │
+│  Ágætis byrjun               Sigur Rós             1999   71:50   Local      │
+│  Mm..Food                    MF DOOM               2004   48:51   Plex       │
+╰────────────────────────────────────────────────────────────── 1–14 of 1,284 ─╯
+── Now playing ─────────────────────────────────────────────────────────────────
+  ▐ ▌ Dissolved Girl · Massive Attack       ⇄   ▏◀   ▶▕   ↻      ♪ ▁▂▃▄▅   72%  
+   2:07 ━━━━━━━━━━━━━━━━━━━━━━●─────────────────────────────────────────  6:05  
+  Mezzanine · 1998  ● Navidrome                             next Man Next Door  

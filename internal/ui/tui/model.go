@@ -17,6 +17,8 @@ import (
 
 // Controls is the part of the playback controller the TUI drives.
 type Controls interface {
+	Play(ctx context.Context, items []playback.Item, start int) error
+	Add(ctx context.Context, items []playback.Item) error
 	Toggle(ctx context.Context) error
 	Next(ctx context.Context) error
 	Prev(ctx context.Context) error
@@ -38,6 +40,8 @@ type errMsg struct {
 
 // Options configures [NewModel].
 type Options struct {
+	// Library is the library the TUI browses, or nil to browse nothing.
+	Library Library
 	// Log receives errors.
 	Log zerolog.Logger
 	// Theme is the ui.theme setting.
@@ -50,20 +54,20 @@ type Options struct {
 
 // Model is the root Bubble Tea model.
 type Model struct {
-	// ctrl receives the playback commands.
-	ctrl Controls
-	// call turns a controller call into a command that runs outside the update loop.
-	call func(fn func(ctx context.Context) error) tea.Cmd
 	// log receives errors.
 	log zerolog.Logger
-	// opts holds the settings the model was built with.
-	opts Options
+	// ctrl receives the playback commands.
+	ctrl Controls
+	// run turns work into a command that runs outside the update loop.
+	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// palette holds the styles of the current theme.
 	palette palette
-	// state is the latest playback snapshot.
-	state playback.State
+	// opts holds the settings the model was built with.
+	opts Options
 	// view is the state of the TUI itself.
 	view view
+	// state is the latest playback snapshot.
+	state playback.State
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
 	// unmuted is the volume to restore when mute ends, or zero when not muted.
@@ -100,27 +104,20 @@ const (
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model := &Model{
 		ctrl:     ctrl,
-		call:     nil,
+		run:      nil,
 		log:      opts.Log,
 		opts:     *opts,
 		palette:  palette{},
 		state:    playback.State{},
-		view:     view{cursor: 0},
+		view:     view{albums: nil, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0},
 		detected: theme.Dark,
 		unmuted:  0,
 		width:    0,
 		height:   0,
 	}
 
-	model.call = func(fn func(ctx context.Context) error) tea.Cmd {
-		return func() tea.Msg {
-			err := fn(ctx)
-			if err != nil {
-				return errMsg{err: err}
-			}
-
-			return nil
-		}
+	model.run = func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+		return func() tea.Msg { return fn(ctx) }
 	}
 
 	model.repaint()
@@ -128,16 +125,23 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	return model
 }
 
-// Init asks the terminal for its background color when the appearance follows it.
+// Init loads the albums, and asks the terminal for its background color when the appearance
+// follows it.
 //
 // Returns:
-//   - tea.Cmd: the background color request, or nil.
+//   - tea.Cmd: the album load and the background color request, either of which may be absent.
 func (m *Model) Init() tea.Cmd {
-	if m.opts.Appearance == "auto" {
-		return tea.RequestBackgroundColor
+	var cmds []tea.Cmd
+
+	if m.opts.Library != nil {
+		cmds = append(cmds, m.run(loadAlbums(m.opts.Library)))
 	}
 
-	return nil
+	if m.opts.Appearance == "auto" {
+		cmds = append(cmds, tea.RequestBackgroundColor)
+	}
+
+	return tea.Batch(cmds...)
 }
 
 // Update handles one message.
@@ -164,6 +168,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case stateMsg:
 		st := playback.State(msg)
 		m.setState(&st)
+	case albumsMsg:
+		m.setAlbums(&msg)
 	case errMsg:
 		m.log.Warn().Err(msg.err).Msg("playback command failed")
 	case tea.KeyPressMsg:
@@ -197,112 +203,6 @@ func (m *Model) View() tea.View {
 	return out
 }
 
-// adjust handles the keys that seek, change the volume, play from the list or move the cursor.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (m *Model) adjust(key string) tea.Cmd {
-	switch key {
-	case "left", "right", "shift+left", "shift+right":
-		return m.seek(key)
-	case "+", "=", "-":
-		return m.volume(key)
-	case "m":
-		return m.mute()
-	case "enter":
-		return m.jump()
-	default:
-		m.moveCursor(key)
-
-		return nil
-	}
-}
-
-// jump plays the up next entry under the cursor.
-//
-// Returns:
-//   - tea.Cmd: the jump command, or nil when the list is empty.
-func (m *Model) jump() tea.Cmd {
-	next := upNext(&m.state)
-	if m.view.cursor >= len(next) {
-		return nil
-	}
-
-	id := next[m.view.cursor].ID
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.Jump(ctx, id) })
-}
-
-// key handles a key press and returns the command it starts, if any.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (m *Model) key(key string) tea.Cmd {
-	switch key {
-	case "q", "ctrl+c":
-		return tea.Quit
-	case "space":
-		return m.call(m.ctrl.Toggle)
-	case "n":
-		return m.call(m.ctrl.Next)
-	case "p":
-		return m.call(m.ctrl.Prev)
-	case "s":
-		return m.call(func(ctx context.Context) error {
-			return m.ctrl.SetShuffle(ctx, !m.state.Shuffle)
-		})
-	case "r":
-		next := nextRepeat(m.state.Repeat)
-
-		return m.call(func(ctx context.Context) error { return m.ctrl.SetRepeat(ctx, next) })
-	default:
-		return m.adjust(key)
-	}
-}
-
-// moveCursor handles the list movement keys.
-//
-// Parameters:
-//   - key: the key press. Keys that do not move the cursor are ignored.
-func (m *Model) moveCursor(key string) {
-	last := max(len(upNext(&m.state))-1, 0)
-
-	switch key {
-	case "j", "down":
-		m.view.cursor = min(m.view.cursor+1, last)
-	case "k", "up":
-		m.view.cursor = max(m.view.cursor-1, 0)
-	case "g", "home":
-		m.view.cursor = 0
-	case "G", "end":
-		m.view.cursor = last
-	default:
-		// Other keys leave the cursor where it is.
-	}
-}
-
-// mute silences output, or restores the volume from before the mute.
-//
-// Returns:
-//   - tea.Cmd: the volume command.
-func (m *Model) mute() tea.Cmd {
-	target := 0.0
-
-	if m.unmuted > 0 {
-		target, m.unmuted = m.unmuted, 0
-	} else if m.state.Volume > 0 {
-		m.unmuted = m.state.Volume
-	}
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.SetVolume(ctx, target) })
-}
-
 // repaint picks the theme for the setting and appearance.
 func (m *Model) repaint() {
 	appearance := m.detected
@@ -329,22 +229,6 @@ func (m *Model) repaint() {
 	m.palette = newPalette(chosen)
 }
 
-// seek moves the position for an arrow key.
-//
-// Parameters:
-//   - key: the arrow key press.
-//
-// Returns:
-//   - tea.Cmd: the seek command.
-func (m *Model) seek(key string) tea.Cmd {
-	step := map[string]time.Duration{
-		"left": -seekStep, "right": seekStep, "shift+left": -seekJump, "shift+right": seekJump,
-	}[key]
-	target := max(m.state.Position+step, 0)
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.Seek(ctx, target) })
-}
-
 // setState stores a snapshot, keeps the cursor in range and logs new playback errors.
 //
 // Parameters:
@@ -356,44 +240,4 @@ func (m *Model) setState(st *playback.State) {
 
 	m.state = *st
 	m.view.cursor = min(m.view.cursor, max(len(upNext(&m.state))-1, 0))
-}
-
-// volume changes the volume for a volume key, and ends mute.
-//
-// Parameters:
-//   - key: the volume key press.
-//
-// Returns:
-//   - tea.Cmd: the volume command.
-func (m *Model) volume(key string) tea.Cmd {
-	step := volumeStep
-	if key == "-" {
-		step = -volumeStep
-	}
-
-	target := min(max(m.state.Volume+step, 0), 1)
-
-	m.unmuted = 0
-
-	return m.call(func(ctx context.Context) error { return m.ctrl.SetVolume(ctx, target) })
-}
-
-// nextRepeat cycles off, all, one.
-//
-// Parameters:
-//   - mode: the current repeat mode.
-//
-// Returns:
-//   - playback.Repeat: the mode after mode.
-func nextRepeat(mode playback.Repeat) playback.Repeat {
-	switch mode {
-	case playback.RepeatOff:
-		return playback.RepeatAll
-	case playback.RepeatAll:
-		return playback.RepeatOne
-	case playback.RepeatOne:
-		return playback.RepeatOff
-	default:
-		return playback.RepeatOff
-	}
 }

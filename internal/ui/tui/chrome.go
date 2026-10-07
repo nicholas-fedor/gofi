@@ -1,0 +1,145 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// tab is one of the library sections in the tab strip.
+type tab int
+
+// Tabs, in tab strip order. Their number is the key that opens them.
+const (
+	// tabArtists browses artists.
+	tabArtists tab = iota + 1
+	// tabAlbums lists albums.
+	tabAlbums
+	// tabTracks lists tracks.
+	tabTracks
+	// tabQueue shows the play queue.
+	tabQueue
+	// tabRadio lists radio stations.
+	tabRadio
+	// tabSources lists music sources.
+	tabSources
+)
+
+// Header layout, from the compact design board.
+const (
+	// searchInset is how far the search box starts from each side of the header.
+	searchInset = 20
+	// helpOffset is how far left of the right edge the help hint starts.
+	helpOffset = 8
+	// tabsCol is the first column of the tab strip.
+	tabsCol = 2
+	// searchTextCol is where the placeholder starts within the search box, after the slash.
+	searchTextCol = 3
+	// searchPadding is the search box width not available to the placeholder.
+	searchPadding = 4
+	// helpTextGap is the space from the question mark to the help label.
+	helpTextGap = 2
+	// tabGap is the space between tabs.
+	tabGap = 1
+	// crumbSeparator separates the parts of the header breadcrumb.
+	crumbSeparator = " › "
+	// searchPlaceholder is the hint in the empty search box.
+	searchPlaceholder = "Search artists, albums, tracks…"
+)
+
+// key returns the key that opens the tab.
+//
+// Returns:
+//   - string: the tab's number.
+func (t tab) key() string {
+	return strconv.Itoa(int(t))
+}
+
+// title returns the tab's name.
+//
+// Returns:
+//   - string: the name shown in the tab strip and the breadcrumb.
+func (t tab) title() string {
+	switch t {
+	case tabArtists:
+		return "Artists"
+	case tabAlbums:
+		return "Albums"
+	case tabTracks:
+		return "Tracks"
+	case tabQueue:
+		return "Queue"
+	case tabRadio:
+		return "Radio"
+	case tabSources:
+		return "Sources"
+	default:
+		return ""
+	}
+}
+
+// tabs returns every tab in strip order.
+//
+// Returns:
+//   - []tab: the tabs.
+func tabs() []tab {
+	return []tab{tabArtists, tabAlbums, tabTracks, tabQueue, tabRadio, tabSources}
+}
+
+// drawHeader draws the top row: the breadcrumb, the search box and the help hint.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - crumbs: the breadcrumb after the app name, the last one being the current place.
+//   - pal: the styles to draw with.
+func drawHeader(cv *canvas.Canvas, crumbs []string, pal *palette) {
+	width := cv.Width()
+
+	cv.Fill(0, 0, width, 1, pal.style(theme.Text, theme.Surface, false))
+	cv.Fill(searchInset, 0, width-2*searchInset, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
+
+	col := margin + cv.Text(margin, 0, appName, pal.style(theme.Accent, theme.Surface, true), -1)
+
+	for i, crumb := range crumbs {
+		col += cv.Text(col, 0, crumbSeparator, pal.style(theme.TextDim, theme.Surface, false), -1)
+		col += cv.Text(col, 0, crumb, pal.style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
+	}
+
+	cv.Text(searchInset+1, 0, "/", pal.style(theme.Accent, theme.SurfaceAlt, true), 1)
+	cv.Text(searchInset+searchTextCol, 0, canvas.Fit(searchPlaceholder, width-2*searchInset-searchPadding),
+		pal.style(theme.TextDim, theme.SurfaceAlt, false), -1)
+
+	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
+	cv.Text(width-helpOffset+helpTextGap, 0, "help", pal.style(theme.TextDim, theme.Surface, false), -1)
+}
+
+// drawTabs draws the tab strip on row, highlighting active.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the row to draw on.
+//   - active: the open tab.
+//   - pal: the styles to draw with.
+func drawTabs(cv *canvas.Canvas, row int, active tab, pal *palette) {
+	cv.Fill(0, row, cv.Width(), 1, pal.style(theme.Text, theme.Surface, false))
+
+	col := tabsCol
+
+	for _, each := range tabs() {
+		numberStyle := pal.style(theme.TextDim, theme.Surface, false)
+		nameStyle := pal.style(theme.Text, theme.Surface, false)
+
+		if each == active {
+			numberStyle = pal.style(theme.SelectionFg, theme.SelectionBg, false)
+			nameStyle = pal.style(theme.SelectionFg, theme.SelectionBg, true)
+		}
+
+		// Each tab is " N Name " with one cell between tabs.
+		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)
+		col += cv.Text(col, row, each.title()+" ", nameStyle, -1) + tabGap
+	}
+}

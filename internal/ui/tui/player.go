@@ -154,23 +154,40 @@ func drawAlbumRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	}
 }
 
-// drawProgressRow draws "elapsed ━━━●─── total".
+// drawProgressRow draws "elapsed ━━━●─── total" with one cell before the total.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - col: the left column of the row.
+//   - col: the first column.
 //   - row: the row to draw on.
 //   - width: the width of the row in cells.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
 func drawProgressRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+	drawProgressBar(cv, col, row, width, 1, st, pal)
+}
+
+// drawProgressBar draws "elapsed ━━━●─── total".
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first column.
+//   - row: the row to draw on.
+//   - width: the width of the row in cells.
+//   - rightGap: the empty cells between the bar and the total time.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with.
+func drawProgressBar(
+	cv *canvas.Canvas, col, row, width, rightGap int, st *playback.State, pal *palette,
+) {
+	// The bar sits between the elapsed and total times, rightGap cells before the total.
 	left, right := clock(st.Position), clock(st.Duration)
 	lw, rw := canvas.Width(left), canvas.Width(right)
 
 	cv.Text(col, row, left, pal.muted, width)
 	cv.Text(col+width-rw, row, right, pal.muted, rw)
 
-	start, end := col+lw+1, col+width-rw-1
+	start, end := col+lw+1, col+width-rw-rightGap
 
 	length := end - start
 	if length <= 0 {
@@ -248,7 +265,7 @@ func drawControlsRow(
 		text := clock(st.Position) + " / " + clock(st.Duration)
 		cv.Text(col+width-canvas.Width(text), row, text, pal.muted, -1)
 	case rightVolume:
-		drawVolume(cv, col+width, row, st.Volume, pal)
+		drawVolume(cv, col+width, row, st.Volume, 1, pal)
 	default:
 		// Other values leave the right end empty.
 	}
@@ -261,13 +278,14 @@ func drawControlsRow(
 //   - end: the column just right of the percentage.
 //   - row: the row to draw on.
 //   - volume: the volume from 0 to 1.
+//   - gap: the empty cells between the steps and the percentage field.
 //   - pal: the styles to draw with.
-func drawVolume(cv *canvas.Canvas, end, row int, volume float64, pal *palette) {
+func drawVolume(cv *canvas.Canvas, end, row int, volume float64, gap int, pal *palette) {
 	pct := fmt.Sprintf("%d%%", int(math.Round(volume*percent)))
 	cv.Text(end-canvas.Width(pct), row, pct, pal.muted, -1)
 
 	steps := []rune(volumeSteps)
-	start := end - percentField - 1 - len(steps)
+	start := end - percentField - gap - len(steps)
 	filled := int(math.Round(volume * float64(len(steps))))
 
 	for i, step := range steps {
