@@ -230,7 +230,8 @@ file, logging uses zerolog rather than slog, and the package layout stays as it 
 
 ## Commit Hygiene
 
-- Never commit, push or tag without the user's explicit approval of that specific commit.
+- Commit and push verified slices to `main` as Working Agreement 4 allows. Never tag, force-push,
+  rewrite history or publish without the user's approval.
 - Conventional Commits with a scope where it helps: `feat(playback):`, `fix(secrets):`.
 - Body: up to 5 imperative bullet points, no prose.
 
