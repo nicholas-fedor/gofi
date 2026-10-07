@@ -158,7 +158,7 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 func (s *Server) Identity(ctx context.Context) (machineID, serverVersion string, err error) {
 	var result container
 
-	err = getJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("identity"), s.token, nil, &result)
+	err = getJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("identity"), s.token, &result)
 	if err != nil {
 		return "", "", err
 	}
@@ -179,7 +179,7 @@ func (s *Server) MusicSections(ctx context.Context) ([]Section, error) {
 
 	target := s.base.JoinPath("library", "sections", "all")
 
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, nil, &result)
+	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +207,7 @@ func (s *Server) MusicSections(ctx context.Context) ([]Section, error) {
 func (s *Server) Stream(ctx context.Context, partKey string) (io.ReadCloser, error) {
 	target := s.base.JoinPath(partKey)
 
-	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token, nil)
+	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +239,7 @@ func (s *Server) Tracks(ctx context.Context, sectionKey string, start, size int)
 
 	var result container
 
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, nil, &result)
+	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -264,7 +264,7 @@ func (s *Server) Transient(ctx context.Context) (*Server, error) {
 
 	var result container
 
-	err := getJSON(ctx, s.http, s.id, http.MethodPost, target, s.token, nil, &result)
+	err := getJSON(ctx, s.http, s.id, http.MethodPost, target, s.token, &result)
 	if err != nil {
 		return nil, err
 	}

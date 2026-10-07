@@ -21,16 +21,16 @@ type Fake struct {
 	server *httptest.Server
 	// sections holds each music library's track count by key.
 	sections map[string]int
-	// accountJWT is the account token plex.tv hands out now.
-	accountJWT string
+	// accountToken is the account token plex.tv hands out and accepts.
+	accountToken string
 	// serverToken is the token the server accepts now.
 	serverToken string
 	// transient is the transient token the server accepts, or "" before one is issued.
 	transient string
 	// pollsLeft is how many claims stay pending before approval.
 	pollsLeft int
-	// refreshes counts token renewals.
-	refreshes int
+	// lookups counts server lists fetched from plex.tv.
+	lookups int
 	// storedUses counts server requests made with the stored token rather than a transient one.
 	storedUses int
 	// issued counts transient tokens issued.
@@ -110,8 +110,8 @@ func New(t *testing.T, pending int, tracks [2]int) *Fake {
 	t.Helper()
 
 	fake := &Fake{
-		server: nil, sections: map[string]int{"3": tracks[0], "4": tracks[1]}, accountJWT: "account-jwt-1",
-		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, refreshes: 0,
+		server: nil, sections: map[string]int{"3": tracks[0], "4": tracks[1]}, accountToken: "account-token-1",
+		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, counts: 0, tradeAttempts: 0, refuseTransient: false,
 	}
 
@@ -132,28 +132,27 @@ func (f *Fake) Counts() int {
 	return f.counts
 }
 
-// Expire makes the server and plex.tv refuse the current tokens, as after seven days.
+// Expire gives the server a new token for gofi, so the stored one is refused until gofi looks
+// the new one up on plex.tv.
 func (f *Fake) Expire() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.accountJWT += "-old"
-	f.serverToken += "-old"
+	f.serverToken += "-new"
 }
 
-// Refreshes returns how many times the tokens were renewed.
+// Lookups returns how many times gofi fetched the account's servers from plex.tv.
 //
 // Returns:
 //   - int: the count.
-func (f *Fake) Refreshes() int {
+func (f *Fake) Lookups() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return f.refreshes
+	return f.lookups
 }
 
-// RefuseTransient makes the server refuse to issue transient tokens, as some servers do for
-// device-key tokens.
+// RefuseTransient makes the server refuse to issue transient tokens, as some servers do.
 func (f *Fake) RefuseTransient() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -167,6 +166,15 @@ func (f *Fake) Restart() {
 	defer f.mu.Unlock()
 
 	f.transient = ""
+}
+
+// Revoke makes plex.tv refuse the account token, as after the user removes gofi from the
+// account's authorized devices.
+func (f *Fake) Revoke() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.accountToken += "-revoked"
 }
 
 // ServerToken returns the token the server accepts now.
@@ -225,7 +233,7 @@ func (f *Fake) claim(resp http.ResponseWriter) {
 		return
 	}
 
-	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountJWT))
+	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountToken))
 }
 
 // issue answers a transient token request, or refuses it when set to. The caller holds mu.
@@ -247,25 +255,15 @@ func (f *Fake) issue(resp http.ResponseWriter) {
 	reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
 }
 
-// renew answers a token renewal, rotating both tokens. The caller holds mu.
-//
-// Parameters:
-//   - resp: the response.
-func (f *Fake) renew(resp http.ResponseWriter) {
-	f.refreshes++
-
-	f.accountJWT = "account-jwt-" + strconv.Itoa(f.refreshes+1)
-	f.serverToken = "server-token-" + strconv.Itoa(f.refreshes+1)
-	reply(resp, fmt.Sprintf(`{"auth_token":%q}`, f.accountJWT))
-}
-
 // resources answers the server list, for the current account token only. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
 func (f *Fake) resources(resp http.ResponseWriter, req *http.Request) {
-	if req.Header.Get("X-Plex-Token") != f.accountJWT {
+	f.lookups++
+
+	if req.Header.Get("X-Plex-Token") != f.accountToken {
 		resp.WriteHeader(http.StatusUnauthorized)
 
 		return
@@ -350,11 +348,13 @@ func (f *Fake) serveTV(resp http.ResponseWriter, req *http.Request) {
 	case "/api/v2/pins":
 		reply(resp, `{"id":42,"code":"abcdefgh"}`)
 	case "/api/v2/pins/42":
+		if req.URL.Query().Get("code") != "abcdefgh" {
+			http.Error(resp, "wrong code", http.StatusBadRequest)
+
+			return
+		}
+
 		f.claim(resp)
-	case "/api/v2/auth/nonce":
-		reply(resp, `{"nonce":"nonce-1"}`)
-	case "/api/v2/auth/token":
-		f.renew(resp)
 	case "/api/v2/resources":
 		f.resources(resp, req)
 	default:

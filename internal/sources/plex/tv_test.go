@@ -14,9 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
-// TestSignIn covers the whole sign-in: a PIN registering the device key, the link for the user,
-// the claim waiting until approval and then returning the account token, a refresh, and the
-// account's servers.
+// TestSignIn covers the whole sign-in: a PIN, the link for the user, the claim waiting until
+// approval and then returning the account token, and the account's servers.
 func TestSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -40,13 +39,9 @@ func TestSignIn(t *testing.T) {
 
 	token, err := tv.Claim(ctx, pin)
 	require.NoError(t, err)
-	assert.Equal(t, testAccountJWT, token.Reveal())
+	assert.Equal(t, testAccountToken, token.Reveal())
 
-	refreshed, err := tv.Refresh(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, testRefreshedJWT, refreshed.Reveal())
-
-	servers, err := tv.Servers(ctx, refreshed)
+	servers, err := tv.Servers(ctx, token)
 	require.NoError(t, err)
 	require.Len(t, servers, 1, "only servers are listed")
 	assert.Equal(t, testMachine, servers[0].ClientIdentifier)
@@ -61,10 +56,7 @@ func TestSignIn(t *testing.T) {
 func TestNewTVBadBase(t *testing.T) {
 	t.Parallel()
 
-	key, err := NewKey()
-	require.NoError(t, err)
-
-	_, err = NewTV(httpx.NewClient(), "::", testClient, key)
+	_, err := NewTV(httpx.NewClient(), "::", testClient)
 	require.ErrorIs(t, err, ErrBadResponse)
 }
 

@@ -39,9 +39,6 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	key, err := plex.NewKey()
-	require.NoError(t, err)
-
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Kind: KindPlex, Name: "den", URL: fake.URL(), Server: KindPlex,
@@ -49,7 +46,7 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 	}
 
 	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
-		FieldPlexToken: secrets.New(fake.ServerToken()), FieldPlexAccount: secrets.New("jwt"), FieldPlexKey: key.Secret(),
+		FieldPlexToken: secrets.New(fake.ServerToken()), FieldPlexAccount: secrets.New("account-token-1"),
 	})
 	require.NoError(t, err)
 
@@ -107,7 +104,7 @@ func TestPlexTransientEndsWithRestart(t *testing.T) {
 
 	_, err = server.Page(ctx, 0, 2)
 	require.NoError(t, err)
-	assert.Zero(t, fake.Refreshes(), "a new transient token needs no renewal")
+	assert.Zero(t, fake.Lookups(), "a new transient token needs no trip to plex.tv")
 	assert.Equal(t, 2, fake.StoredUses(), "one trade before the restart and one after")
 
 	_ = db
@@ -127,15 +124,17 @@ func TestPlexWithoutTransientTokens(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, pageSize+5, report.Result.Added)
 	assert.Equal(t, 1, fake.TradeAttempts(), "a refusal is not asked again")
-	assert.Zero(t, fake.Refreshes())
+	assert.Zero(t, fake.Lookups())
 }
 
-// TestPlexRenewsExpiredTokens covers a server refusing the stored token, which renews the
-// tokens once with the device key and keeps the new ones.
-func TestPlexRenewsExpiredTokens(t *testing.T) {
+// TestPlexRenewsServerToken covers the server refusing the stored token: gofi looks up the
+// server's current token on plex.tv once, keeps it, and carries on.
+func TestPlexRenewsServerToken(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{2, 0})
+	fake.RefuseTransient()
+
 	db, creds, acct := plexFixture(t, fake)
 	ctx := t.Context()
 
@@ -144,35 +143,49 @@ func TestPlexRenewsExpiredTokens(t *testing.T) {
 	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.NoError(t, err)
 	assert.Equal(t, 2, report.Result.Added)
-	assert.Equal(t, 1, fake.Refreshes(), "parallel pages renew once")
+	assert.Equal(t, 1, fake.Lookups(), "parallel pages look the new token up once")
 
 	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldPlexToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }
 
-// TestNewPlexServer covers the refusals for missing details, a bad key and bad addresses.
-func TestNewPlexServer(t *testing.T) {
+// TestPlexRevokedSignIn covers gofi's sign-in being revoked: the sync fails and says to sign in
+// again.
+func TestPlexRevokedSignIn(t *testing.T) {
 	t.Parallel()
 
-	key, err := plex.NewKey()
-	require.NoError(t, err)
+	fake := plextest.New(t, 0, [2]int{2, 0})
+	fake.RefuseTransient()
+
+	db, creds, acct := plexFixture(t, fake)
+
+	fake.Expire()
+	fake.Revoke()
+
+	_, err := Sync(t.Context(), db, creds, &acct, httpx.NewClient(), nil)
+	require.ErrorIs(t, err, ErrSignedOut)
+}
+
+// TestNewPlexServer covers the refusals for missing details and bad addresses.
+func TestNewPlexServer(t *testing.T) {
+	t.Parallel()
 
 	acct := accounts.Account{
 		Kind: KindPlex, Name: "den", URL: "https://den.example:32400",
 		Extra: map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m"},
 	}
-	fields := map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexKey: key.Secret()}
+	fields := map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")}
 	client := httpx.NewClient()
 
-	_, err = newPlexServer(&acct, fields, secretstest.NewMemory(), client)
+	_, err := newPlexServer(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
 	_, err = newPlexServer(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
 	require.ErrorIs(t, err, ErrMissingDetails)
 
 	_, err = newPlexServer(&acct, map[string]secrets.Secret{FieldPlexToken: secrets.New("t")}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, plex.ErrBadKey)
+	require.ErrorIs(t, err, ErrMissingDetails, "no account token")
 
 	bad := acct
 	bad.URL = "den.example"

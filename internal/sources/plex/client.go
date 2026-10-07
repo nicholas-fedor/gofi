@@ -4,7 +4,6 @@
 package plex
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,7 +31,7 @@ const (
 	version = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
-	// statusTokenExpired is Plex's status for an expired JWT.
+	// statusTokenExpired is Plex's status for an expired token.
 	statusTokenExpired = 498
 )
 
@@ -75,36 +74,19 @@ func (id identity) headers(req *http.Request, token secrets.Secret) {
 //   - method: the HTTP method.
 //   - target: the URL, without credentials.
 //   - token: the token, or the zero Secret.
-//   - body: a value to send as JSON, or nil.
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
 //   - error: [ErrExpired], [ErrNotFound], [ErrBadResponse], or the redacted transport failure.
 func do(
 	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
-	body any,
 ) (*http.Response, error) {
-	var reader io.Reader
-
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, fmt.Errorf("encode request: %w", err)
-		}
-
-		reader = bytes.NewReader(raw)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", target.Path, httpx.Redact(err))
 	}
 
 	id.headers(req, token)
-
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -130,16 +112,15 @@ func do(
 //   - method: the HTTP method.
 //   - target: the URL.
 //   - token: the token, or the zero Secret.
-//   - body: a value to send as JSON, or nil.
 //   - result: where the response is decoded.
 //
 // Returns:
 //   - error: the request or decode failure.
 func getJSON(
 	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
-	body, result any,
+	result any,
 ) error {
-	resp, err := do(ctx, client, id, method, target, token, body)
+	resp, err := do(ctx, client, id, method, target, token)
 	if err != nil {
 		return err
 	}

@@ -49,8 +49,9 @@ var (
 	ErrNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 )
 
-// AddPlex signs in to Plex with this gofi's own device key and adds one of the account's
-// servers. The user approves the sign-in on plex.tv, and no password reaches gofi.
+// AddPlex signs in to Plex and adds one of the account's servers. The user approves the
+// sign-in on plex.tv, which lists gofi among the account's authorized devices, and no password
+// reaches gofi.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -76,12 +77,7 @@ func AddPlex(
 		return err
 	}
 
-	key, err := plex.NewKey()
-	if err != nil {
-		return err //nolint:wrapcheck // plex errors already say what failed.
-	}
-
-	tv, err := plex.NewTV(opts.HTTP, cmp.Or(login.TV, plex.DefaultTV), clientID, key)
+	tv, err := plex.NewTV(opts.HTTP, cmp.Or(login.TV, plex.DefaultTV), clientID)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
@@ -109,7 +105,6 @@ func AddPlex(
 	fields := map[string]secrets.Secret{
 		remote.FieldPlexToken:   secrets.New(server.AccessToken),
 		remote.FieldPlexAccount: account,
-		remote.FieldPlexKey:     key.Secret(),
 	}
 
 	_, err = accounts.Add(ctx, sess.Store, store, &acct, fields)
@@ -129,7 +124,7 @@ func AddPlex(
 //   - login: the timing.
 //
 // Returns:
-//   - secrets.Secret: the account JWT.
+//   - secrets.Secret: the account token.
 //   - error: [ErrNotApproved], or the call failure.
 func signIn(ctx context.Context, out io.Writer, tv *plex.TV, login *PlexLogin) (secrets.Secret, error) {
 	pin, err := tv.CreatePIN(ctx)
@@ -170,11 +165,11 @@ func signIn(ctx context.Context, out io.Writer, tv *plex.TV, login *PlexLogin) (
 // Parameters:
 //   - ctx: the caller's context.
 //   - waitCtx: the wait's context.
-//   - account: the account JWT, when the claim succeeded.
+//   - account: the account token, when the claim succeeded.
 //   - err: the claim's error.
 //
 // Returns:
-//   - secrets.Secret: the account JWT.
+//   - secrets.Secret: the account token.
 //   - error: [ErrNotApproved], the caller's cancellation, or the claim failure.
 func claimResult(ctx, waitCtx context.Context, account secrets.Secret, err error) (secrets.Secret, error) {
 	switch {
@@ -194,7 +189,7 @@ func claimResult(ctx, waitCtx context.Context, account secrets.Secret, err error
 // Parameters:
 //   - ctx: bounds the calls.
 //   - tv: the plex.tv client.
-//   - account: the account JWT.
+//   - account: the account token.
 //   - login: the server name, if any.
 //   - opts: the HTTP client.
 //   - clientID: the client identifier.

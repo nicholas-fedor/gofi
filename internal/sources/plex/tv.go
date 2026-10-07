@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -21,12 +20,10 @@ import (
 type TV struct {
 	// http sends the requests.
 	http *http.Client
-	// base is plex.tv's client API, https://clients.plex.tv.
+	// base is plex.tv, https://plex.tv.
 	base *url.URL
 	// id introduces gofi.
 	id identity
-	// key signs device JWTs.
-	key Key
 }
 
 // PIN is a sign-in code waiting for the user to approve it.
@@ -70,18 +67,16 @@ type flexBool bool
 
 // pinResult is a PIN poll response.
 type pinResult struct {
-	// AuthToken is the account JWT once the user approves, or empty before.
+	// AuthToken is the account token once the user approves, or empty before.
 	AuthToken *string `json:"authToken"`
 }
 
 // The plex.tv base address and the user's sign-in page.
 const (
-	// DefaultTV is plex.tv's client API.
-	DefaultTV = "https://clients.plex.tv"
+	// DefaultTV is plex.tv.
+	DefaultTV = "https://plex.tv"
 	// authPage is where the user approves a PIN.
 	authPage = "https://app.plex.tv/auth#?"
-	// refreshScope is what a refreshed token may read about the user.
-	refreshScope = "username"
 )
 
 // ErrPending is returned by [TV.Claim] while the user has not approved the PIN yet.
@@ -91,20 +86,19 @@ var ErrPending = errors.New("waiting for the sign-in to be approved on plex.tv")
 //
 // Parameters:
 //   - client: the HTTP client.
-//   - base: plex.tv's client API, usually [DefaultTV].
-//   - clientID: the stable client identifier.
-//   - key: the device key.
+//   - base: plex.tv's address, usually [DefaultTV].
+//   - clientID: the stable client identifier, which names gofi among the account's devices.
 //
 // Returns:
 //   - *TV: the client.
 //   - error: a base address that does not parse.
-func NewTV(client *http.Client, base, clientID string, key Key) (*TV, error) {
+func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 	parsed, err := url.Parse(strings.TrimRight(base, "/"))
 	if err != nil || parsed.Host == "" {
 		return nil, fmt.Errorf("plex.tv address %q: %w", base, ErrBadResponse)
 	}
 
-	return &TV{http: client, base: parsed, key: key, id: identity{clientID: clientID}}, nil
+	return &TV{http: client, base: parsed, id: identity{clientID: clientID}}, nil
 }
 
 // AuthURL returns the page where the user approves a PIN.
@@ -124,24 +118,23 @@ func (t *TV) AuthURL(pin PIN) string {
 	return authPage + query.Encode()
 }
 
-// Claim checks whether the user approved a PIN, proving with the device key that this gofi
-// created it.
+// Claim checks whether the user approved a PIN.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - pin: the PIN.
 //
 // Returns:
-//   - secrets.Secret: the account JWT.
+//   - secrets.Secret: the account token.
 //   - error: [ErrPending] before approval, or the call failure.
 func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
 
-	target.RawQuery = url.Values{"deviceJWT": {t.key.sign(t.id.clientID, nil, time.Now())}}.Encode()
+	target.RawQuery = url.Values{"code": {pin.Code}}.Encode()
 
 	var result pinResult
 
-	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, nil, &result)
+	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, secrets.Secret{}, &result)
 	if err != nil {
 		return secrets.Secret{}, err
 	}
@@ -153,7 +146,7 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// CreatePIN starts a sign-in, registering the device key with it.
+// CreatePIN starts a sign-in with a long code the user approves through a link.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -162,13 +155,13 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 //   - PIN: the PIN to show the user.
 //   - error: the call failure.
 func (t *TV) CreatePIN(ctx context.Context) (PIN, error) {
-	body := map[string]any{"jwk": t.key.publicJWK(), "strong": true}
+	target := t.base.JoinPath("api", "v2", "pins")
+
+	target.RawQuery = url.Values{"strong": {"true"}}.Encode()
 
 	var pin PIN
 
-	target := t.base.JoinPath("api", "v2", "pins")
-
-	err := getJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, body, &pin)
+	err := getJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
 	if err != nil {
 		return PIN{}, err
 	}
@@ -180,56 +173,15 @@ func (t *TV) CreatePIN(ctx context.Context) (PIN, error) {
 	return pin, nil
 }
 
-// Refresh gets a new account JWT by signing a fresh nonce with the device key. It works even
-// after the old token expired.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//
-// Returns:
-//   - secrets.Secret: the new account JWT.
-//   - error: the call failure.
-func (t *TV) Refresh(ctx context.Context) (secrets.Secret, error) {
-	var nonce struct {
-		// Nonce is the one-time value to sign.
-		Nonce string `json:"nonce"`
-	}
-
-	err := getJSON(ctx, t.http, t.id, http.MethodGet, t.base.JoinPath("api", "v2", "auth", "nonce"),
-		secrets.Secret{}, nil, &nonce)
-	if err != nil {
-		return secrets.Secret{}, err
-	}
-
-	signed := t.key.sign(t.id.clientID, map[string]string{"nonce": nonce.Nonce, "scope": refreshScope}, time.Now())
-
-	var result struct {
-		// AuthToken is the new account JWT.
-		AuthToken string `json:"auth_token"` //nolint:tagliatelle // The plex.tv wire format uses snake_case here.
-	}
-
-	err = getJSON(ctx, t.http, t.id, http.MethodPost, t.base.JoinPath("api", "v2", "auth", "token"),
-		secrets.Secret{}, map[string]string{"jwt": signed}, &result)
-	if err != nil {
-		return secrets.Secret{}, err
-	}
-
-	if result.AuthToken == "" {
-		return secrets.Secret{}, fmt.Errorf("refresh token: %w", ErrBadResponse)
-	}
-
-	return secrets.New(result.AuthToken), nil
-}
-
 // Servers lists the Plex Media Servers the account can reach.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - token: the account JWT.
+//   - token: the account token.
 //
 // Returns:
 //   - []Resource: the servers, each with its own access token.
-//   - error: [ErrExpired], or the call failure.
+//   - error: [ErrExpired] when the account token was revoked, or the call failure.
 func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, error) {
 	target := t.base.JoinPath("api", "v2", "resources")
 
@@ -237,7 +189,7 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 
 	var all []Resource
 
-	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, token, nil, &all)
+	err := getJSON(ctx, t.http, t.id, http.MethodGet, target, token, &all)
 	if err != nil {
 		return nil, err
 	}

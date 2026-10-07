@@ -30,7 +30,7 @@ func plexLogin(fake *plextest.Fake, server string) PlexLogin {
 }
 
 // TestPlexLifecycle covers signing in through a PIN approved after two polls, adding the only
-// server with its tokens and key kept in the secrets store, then testing and syncing it across
+// server with its tokens kept in the secrets store, then testing and syncing it across
 // both of its music libraries.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
@@ -48,7 +48,7 @@ func TestPlexLifecycle(t *testing.T) {
 	acct, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
 	assert.Equal(t, plextest.Machine, acct.Extra[remote.ExtraPlexMachine])
-	assert.ElementsMatch(t, []string{remote.FieldPlexToken, remote.FieldPlexAccount, remote.FieldPlexKey}, acct.Fields)
+	assert.ElementsMatch(t, []string{remote.FieldPlexToken, remote.FieldPlexAccount}, acct.Fields)
 
 	token, err := store.Get(ctx, secrets.Item(acct.ID, remote.FieldPlexToken))
 	require.NoError(t, err)
