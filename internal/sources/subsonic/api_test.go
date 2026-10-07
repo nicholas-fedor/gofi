@@ -6,6 +6,7 @@ package subsonic
 import (
 	"io"
 	"net/http"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -100,4 +101,35 @@ func TestSongAdded(t *testing.T) {
 	song := Song{Created: "2024-05-01T10:00:00.123Z"}
 	assert.Equal(t, time.Date(2024, time.May, 1, 10, 0, 0, 123_000_000, time.UTC), song.Added())
 	assert.True(t, (&Song{Created: "yesterday"}).Added().IsZero())
+}
+
+// TestScan covers reading the scan state, and a server that sends none.
+func TestScan(t *testing.T) {
+	t.Parallel()
+
+	var reported atomic.Bool
+
+	reported.Store(true)
+
+	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		if !reported.Load() {
+			writeJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+
+			return
+		}
+
+		writeJSON(w, `{"subsonic-response":{"status":"ok","scanStatus":{"scanning":false,"count":6,
+			"folderCount":3,"lastScan":"2026-10-07T10:00:00Z"}}}`)
+	})
+	client := newClient(t, server, testPassword)
+
+	got, err := client.Scan(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, ScanStatus{LastScan: "2026-10-07T10:00:00Z", Count: 6, Scanning: false}, got)
+
+	reported.Store(false)
+
+	got, err = client.Scan(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, ScanStatus{}, got)
 }

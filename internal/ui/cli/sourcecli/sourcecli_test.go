@@ -18,10 +18,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -276,12 +278,17 @@ func TestSync(t *testing.T) {
 	require.NoError(t, AddSubsonic(ctx, &out, sess, "home", server.URL, SubsonicLogin{User: "nick"}, opts))
 
 	out.Reset()
+	var progress bytes.Buffer
+
+	opts.Progress = &progress
+
 	require.NoError(t, Sync(ctx, &out, sess, "", opts))
-	assert.Equal(t, "home: 0 songs\n", out.String())
+	assert.Equal(t, "home: 0 songs (0 added, 0 updated, 0 removed)\n", out.String())
+	assert.Equal(t, "\r\x1b[K", progress.String(), "the progress line is cleared")
 
 	out.Reset()
 	require.NoError(t, Sync(ctx, &out, sess, "home", opts))
-	assert.Equal(t, "home: 0 songs\n", out.String())
+	assert.Equal(t, "home: 0 songs (0 added, 0 updated, 0 removed)\n", out.String())
 
 	require.ErrorIs(t, Sync(ctx, &out, sess, "nope", opts), accounts.ErrNoAccount)
 
@@ -291,4 +298,28 @@ func TestSync(t *testing.T) {
 	store.SetDown(false)
 	server.Close()
 	require.Error(t, Sync(ctx, &out, sess, "home", opts))
+}
+
+// TestSummary covers the sync summary for a fetch and for an unchanged server, the progress
+// line, and the count format.
+func TestSummary(t *testing.T) {
+	t.Parallel()
+
+	fetched := remote.SyncReport{
+		Result: library.SyncResult{Added: 1200, Updated: 3, Removed: 0, Total: 98765}, UpToDate: false,
+	}
+	assert.Equal(t, "home: 98,765 songs (1,200 added, 3 updated, 0 removed)", summary("home", &fetched))
+
+	same := remote.SyncReport{Result: library.SyncResult{Total: 1000000}, UpToDate: true}
+	assert.Equal(t, "home: up to date, 1,000,000 songs", summary("home", &same))
+
+	var out bytes.Buffer
+
+	progressLine(&out, "home")(12500)
+	assert.Equal(t, "\rhome: fetched 12,500 songs", out.String())
+	assert.Nil(t, progressLine(nil, "home"))
+
+	for n, want := range map[int]string{0: "0", 999: "999", 1000: "1,000"} {
+		assert.Equal(t, want, thousands(n))
+	}
 }

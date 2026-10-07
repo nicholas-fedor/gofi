@@ -74,10 +74,12 @@ func TestAccountLifecycle(t *testing.T) {
 	assert.Equal(t, "t0k3n-v4lu3", values["token"].Reveal())
 
 	require.NoError(t, SetServer(ctx, db, found.ID, "gonic"))
+	require.NoError(t, SetSyncedScan(ctx, db, found.ID, "2026-10-07T10:00:00Z"))
 
 	found, err = Find(ctx, db, "home")
 	require.NoError(t, err)
 	assert.Equal(t, "gonic", found.Server)
+	assert.Equal(t, "2026-10-07T10:00:00Z", found.SyncedScan)
 
 	require.NoError(t, Remove(ctx, db, creds, &found))
 	assert.Empty(t, creds.Items())
@@ -158,5 +160,6 @@ func TestClosedStore(t *testing.T) {
 
 	require.Error(t, Remove(ctx, db, creds, navidrome()))
 	require.Error(t, SetServer(ctx, db, 1, "x"))
+	require.Error(t, SetSyncedScan(ctx, db, 1, "x"))
 	require.Error(t, rollback(ctx, db, creds, navidrome()))
 }

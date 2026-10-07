@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -39,7 +40,46 @@ func (r recorder) Register(name string, src sources.Source) {
 	r[name] = src
 }
 
-// navidrome is a fake server with songCount songs, paged like search3.
+// fakeLibrary is what the fake server holds. Tests change it between syncs.
+type fakeLibrary struct {
+	// lastScan is the scan time getScanStatus reports, or "" to report none.
+	lastScan string
+	// songs is how many songs the server holds.
+	songs int
+	// scanning reports a scan in progress.
+	scanning bool
+	// mu guards the fields.
+	mu sync.Mutex
+}
+
+// set changes what the server holds.
+//
+// Parameters:
+//   - songs: the song count.
+//   - lastScan: the scan time.
+//   - scanning: whether a scan is running.
+func (l *fakeLibrary) set(songs int, lastScan string, scanning bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.songs, l.lastScan, l.scanning = songs, lastScan, scanning
+}
+
+// get returns what the server holds.
+//
+// Returns:
+//   - int: the song count.
+//   - string: the scan time.
+//   - bool: whether a scan is running.
+func (l *fakeLibrary) get() (int, string, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.songs, l.lastScan, l.scanning
+}
+
+// navidrome is a fake server with songCount songs, paged like search3, that reports no scan
+// state.
 //
 // Parameters:
 //   - t: the test.
@@ -48,6 +88,22 @@ func (r recorder) Register(name string, src sources.Source) {
 // Returns:
 //   - *httptest.Server: the server.
 func navidrome(t *testing.T, songCount int) *httptest.Server {
+	t.Helper()
+
+	lib := &fakeLibrary{lastScan: "", songs: songCount, scanning: false, mu: sync.Mutex{}}
+
+	return scanningServer(t, lib)
+}
+
+// scanningServer is a fake server serving lib, including its scan state.
+//
+// Parameters:
+//   - t: the test.
+//   - lib: what the server holds.
+//
+// Returns:
+//   - *httptest.Server: the server.
+func scanningServer(t *testing.T, lib *fakeLibrary) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -60,7 +116,18 @@ func navidrome(t *testing.T, songCount int) *httptest.Server {
 			return
 		}
 
+		songCount, lastScan, scanning := lib.get()
+
 		switch r.URL.Path {
+		case "/rest/getScanStatus":
+			if lastScan == "" {
+				_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":0,"message":"no"}}}`))
+
+				return
+			}
+
+			_, _ = fmt.Fprintf(w, `{"subsonic-response":{"status":"ok","scanStatus":{"lastScan":%q,"scanning":%t}}}`,
+				lastScan, scanning)
 		case "/rest/ping":
 			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"ok","type":"navidrome","serverVersion":"0.53"}}`))
 		case "/rest/search3":
@@ -126,9 +193,10 @@ func TestSync(t *testing.T) {
 	db, creds, acct := fixture(t, server.URL)
 	ctx := t.Context()
 
-	count, err := Sync(ctx, db, creds, &acct, httpx.NewClient())
+	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.NoError(t, err)
-	assert.Equal(t, pageSize+3, count)
+	assert.Equal(t, pageSize+3, report.Result.Added)
+	assert.False(t, report.UpToDate, "a server without a scan state is always fetched")
 
 	acct, err = accounts.Find(ctx, db, "home")
 	require.NoError(t, err)
@@ -157,19 +225,19 @@ func TestSyncFailures(t *testing.T) {
 
 	require.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, "apikey"), secrets.New("wrong")))
 
-	_, err := Sync(ctx, db, creds, &acct, httpx.NewClient())
+	_, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.Error(t, err)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "apikey")))
 
-	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient())
+	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 	require.Error(t, Register(ctx, db, creds, recorder{}, httpx.NewClient()))
 
 	other := acct
 	other.Kind = "jukebox"
 
-	_, err = Sync(ctx, db, creds, &other, httpx.NewClient())
+	_, err = Sync(ctx, db, creds, &other, httpx.NewClient(), nil)
 	require.ErrorIs(t, err, ErrUnknownKind)
 
 	_, err = Connect(ctx, creds, &other, httpx.NewClient())
@@ -179,13 +247,13 @@ func TestSyncFailures(t *testing.T) {
 	bad.URL = "music.example"
 	require.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, "apikey"), secrets.New(testKey)))
 
-	_, err = Sync(ctx, db, creds, &bad, httpx.NewClient())
+	_, err = Sync(ctx, db, creds, &bad, httpx.NewClient(), nil)
 	require.Error(t, err)
 
 	keyless := acct
 	keyless.Fields = []string{}
 
-	_, err = Sync(ctx, db, creds, &keyless, httpx.NewClient())
+	_, err = Sync(ctx, db, creds, &keyless, httpx.NewClient(), nil)
 	require.Error(t, err, "no credential fields")
 
 	albums, err := library.Albums(ctx, db)
@@ -194,7 +262,7 @@ func TestSyncFailures(t *testing.T) {
 
 	server.Close()
 
-	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient())
+	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.Error(t, err)
 }
 

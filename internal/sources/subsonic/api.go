@@ -57,6 +57,17 @@ type Song struct {
 	Year int `json:"year"`
 }
 
+// ScanStatus is the state of the server's library scan.
+type ScanStatus struct {
+	// LastScan is when the last scan finished, in RFC 3339 form, or "" when the server does not
+	// say. Navidrome reports it.
+	LastScan string `json:"lastScan"`
+	// Count is how many items the server has scanned.
+	Count int `json:"count"`
+	// Scanning reports whether a scan is running.
+	Scanning bool `json:"scanning"`
+}
+
 // Stream is an open song stream.
 type Stream struct {
 	// Body is the audio, which the caller closes.
@@ -101,6 +112,28 @@ func (c *Client) Ping(ctx context.Context) (Server, error) {
 	}
 
 	return Server{Type: resp.Type, Version: resp.ServerVersion, API: resp.Version, OpenSubsonic: resp.OpenSubsonic}, nil
+}
+
+// Scan returns the state of the server's library scan, which tells a sync whether anything
+// could have changed since the last one.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - ScanStatus: the scan state, empty when the server sends none.
+//   - error: the call failure.
+func (c *Client) Scan(ctx context.Context) (ScanStatus, error) {
+	resp, err := c.call(ctx, "getScanStatus", nil)
+	if err != nil {
+		return ScanStatus{}, err
+	}
+
+	if resp.ScanStatus == nil {
+		return ScanStatus{}, nil
+	}
+
+	return *resp.ScanStatus, nil
 }
 
 // Songs returns one page of every song on the server, through a search3 call with an empty

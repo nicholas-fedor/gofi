@@ -51,9 +51,9 @@ func addSource(t *testing.T, db *store.Store) int64 {
 	return id
 }
 
-// TestReplaceSource covers remote songs joining the library under their source, a resync
-// replacing them, a local rescan leaving them alone, and dropping them.
-func TestReplaceSource(t *testing.T) {
+// TestSyncSource covers remote songs joining the library under their source, a resync writing
+// only what changed, a local rescan leaving them alone, and dropping them.
+func TestSyncSource(t *testing.T) {
 	t.Parallel()
 
 	db, root := newLibrary(t)
@@ -62,9 +62,19 @@ func TestReplaceSource(t *testing.T) {
 	id := addSource(t, db)
 	ctx := t.Context()
 
-	require.NoError(t, ReplaceSource(ctx, db, id, []Track{
-		remoteTrack("a1", "Angel", "Mezzanine"), remoteTrack("b1", "Safe from Harm", "Blue Lines"),
-	}))
+	first := []Track{remoteTrack("a1", "Angel", "Mezzanine"), remoteTrack("b1", "Safe from Harm", "Blue Lines")}
+
+	res, err := SyncSource(ctx, db, id, first)
+	require.NoError(t, err)
+	assert.Equal(t, SyncResult{Added: 2, Updated: 0, Removed: 0, Total: 2}, res)
+
+	res, err = SyncSource(ctx, db, id, first)
+	require.NoError(t, err)
+	assert.Equal(t, SyncResult{Added: 0, Updated: 0, Removed: 0, Total: 2}, res, "nothing changed, nothing written")
+
+	count, err := SourceCount(ctx, db, id)
+	require.NoError(t, err)
+	assert.Equal(t, 2, count)
 
 	albums, err := Albums(ctx, db)
 	require.NoError(t, err)
@@ -85,7 +95,11 @@ func TestReplaceSource(t *testing.T) {
 	assert.Equal(t, id, tracks[0].SourceID)
 	assert.Equal(t, RemotePath(id, "a1"), tracks[0].Path)
 
-	require.NoError(t, ReplaceSource(ctx, db, id, []Track{remoteTrack("b1", "Safe from Harm", "Blue Lines")}))
+	renamed := remoteTrack("b1", "Safe From Harm", "Blue Lines")
+
+	res, err = SyncSource(ctx, db, id, []Track{renamed})
+	require.NoError(t, err)
+	assert.Equal(t, SyncResult{Added: 0, Updated: 1, Removed: 1, Total: 1}, res)
 
 	tracks, err = AlbumTracks(ctx, db, id, "Massive Attack", "Mezzanine")
 	require.NoError(t, err)
@@ -104,7 +118,11 @@ func TestReplaceSource(t *testing.T) {
 	assert.Empty(t, tracks)
 
 	require.NoError(t, db.Close())
-	require.Error(t, ReplaceSource(ctx, db, id, nil))
+	_, err = SyncSource(ctx, db, id, nil)
+	require.Error(t, err)
+
+	_, err = SourceCount(ctx, db, id)
+	require.Error(t, err)
 }
 
 // TestSourceKey covers the key of local files and of a remote source.

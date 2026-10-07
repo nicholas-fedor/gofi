@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"text/tabwriter"
 	"time"
 
@@ -29,6 +30,9 @@ type Options struct {
 	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
+	// Progress shows a running count during long operations, or nil for none. It should be a
+	// terminal, since each update overwrites the line.
+	Progress io.Writer
 }
 
 // SubsonicLogin is how a Subsonic source logs in.
@@ -42,8 +46,13 @@ type SubsonicLogin struct {
 // KindSubsonic names Subsonic-compatible sources, such as Navidrome.
 const KindSubsonic = "subsonic"
 
-// columnGap is the space between columns of the source list.
-const columnGap = 2
+// Output layout.
+const (
+	// columnGap is the space between columns of the source list.
+	columnGap = 2
+	// digitGroup is how many digits sit between the commas of a count.
+	digitGroup = 3
+)
 
 // ErrNoUser is returned when a password login has no user name.
 var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
@@ -107,7 +116,7 @@ func AddSubsonic(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: server.Type,
-		Fields: nil, ID: 0,
+		SyncedScan: "", Fields: nil, ID: 0,
 	}
 
 	_, err = accounts.Add(ctx, sess.Store, store, &acct, auth.Fields())
@@ -218,14 +227,18 @@ func Sync(ctx context.Context, out io.Writer, sess *session.Session, name string
 	var errs []error
 
 	for i := range targets {
-		count, syncErr := remote.Sync(ctx, sess.Store, store, &targets[i], opts.HTTP)
+		acct := &targets[i]
+
+		report, syncErr := remote.Sync(ctx, sess.Store, store, acct, opts.HTTP, progressLine(opts.Progress, acct.Name))
+		clearLine(opts.Progress)
+
 		if syncErr != nil {
 			errs = append(errs, syncErr)
 
 			continue
 		}
 
-		err = write(out, "%s: %d songs\n", targets[i].Name, count)
+		err = write(out, "%s\n", summary(acct.Name, &report))
 		if err != nil {
 			return err
 		}
@@ -277,6 +290,74 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 	}
 
 	return write(out, "%s works (%s).\n", name, describe(&server))
+}
+
+// summary describes a finished sync.
+//
+// Parameters:
+//   - name: the source name.
+//   - report: what the sync did.
+//
+// Returns:
+//   - string: such as "home: 98,765 songs (12 added, 3 updated, 0 removed)".
+func summary(name string, report *remote.SyncReport) string {
+	res := &report.Result
+	if report.UpToDate {
+		return fmt.Sprintf("%s: up to date, %s songs", name, thousands(res.Total))
+	}
+
+	return fmt.Sprintf("%s: %s songs (%s added, %s updated, %s removed)", name, thousands(res.Total),
+		thousands(res.Added), thousands(res.Updated), thousands(res.Removed))
+}
+
+// progressLine returns a progress callback that rewrites one line of out with the count.
+//
+// Parameters:
+//   - out: the terminal, or nil for no progress.
+//   - name: the source name.
+//
+// Returns:
+//   - remote.Progress: the callback, or nil when out is nil.
+func progressLine(out io.Writer, name string) remote.Progress {
+	if out == nil {
+		return nil
+	}
+
+	return func(fetched int) {
+		_, _ = fmt.Fprintf(out, "\r%s: fetched %s songs", name, thousands(fetched))
+	}
+}
+
+// clearLine erases the progress line.
+//
+// Parameters:
+//   - out: the terminal, or nil.
+func clearLine(out io.Writer) {
+	if out != nil {
+		_, _ = io.WriteString(out, "\r\x1b[K") //nolint:errcheck // Progress output is best effort.
+	}
+}
+
+// thousands formats n with commas between groups of three digits.
+//
+// Parameters:
+//   - n: a count, zero or more.
+//
+// Returns:
+//   - string: such as "98,765".
+func thousands(n int) string {
+	digits := strconv.Itoa(n)
+	out := make([]byte, 0, len(digits)+len(digits)/digitGroup)
+
+	for i := range len(digits) {
+		if i > 0 && (len(digits)-i)%digitGroup == 0 {
+			out = append(out, ',')
+		}
+
+		out = append(out, digits[i])
+	}
+
+	return string(out)
 }
 
 // chosen returns the named source, or every source when name is "".

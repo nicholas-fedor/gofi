@@ -6,9 +6,11 @@ package source
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -138,7 +140,15 @@ func syncCommand(rootFlags *root.Flags) *cobra.Command {
 func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 
-	return &sourcecli.Options{Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient()}
+	var progress io.Writer
+
+	if stderr, ok := cmd.ErrOrStderr().(*os.File); ok && term.IsTerminal(int(stderr.Fd())) {
+		progress = stderr
+	}
+
+	return &sourcecli.Options{
+		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Progress: progress,
+	}
 }
 
 // withSession opens the session for the length of one command.

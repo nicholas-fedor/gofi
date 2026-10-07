@@ -27,9 +27,6 @@ type Registrar interface {
 // KindSubsonic names Subsonic-compatible sources, such as Navidrome.
 const KindSubsonic = "subsonic"
 
-// pageSize is how many songs one sync request asks for.
-const pageSize = 500
-
 // ErrUnknownKind is returned for a source kind gofi cannot connect to.
 var ErrUnknownKind = errors.New("unknown source kind")
 
@@ -107,72 +104,6 @@ func Register(
 	return errors.Join(errs...)
 }
 
-// Sync copies every song of an account into the library, replacing what an earlier sync left.
-//
-// Parameters:
-//   - ctx: bounds the requests and the write.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the account.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - int: how many songs the library now holds for the account.
-//   - error: the credentials, request or write failure.
-func Sync(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, client *http.Client,
-) (int, error) {
-	sub, err := subsonicClient(ctx, creds, acct, client)
-	if err != nil {
-		return 0, err
-	}
-
-	err = recordServer(ctx, db, sub, acct)
-	if err != nil {
-		return 0, fmt.Errorf("sync %s: %w", acct.Name, err)
-	}
-
-	tracks, err := allTracks(ctx, sub)
-	if err != nil {
-		return 0, fmt.Errorf("sync %s: %w", acct.Name, err)
-	}
-
-	err = library.ReplaceSource(ctx, db, acct.ID, tracks)
-	if err != nil {
-		return 0, fmt.Errorf("sync %s: %w", acct.Name, err)
-	}
-
-	return len(tracks), nil
-}
-
-// allTracks fetches every song of a server, page by page.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - sub: the server's client.
-//
-// Returns:
-//   - []library.Track: the songs as tracks.
-//   - error: the request failure.
-func allTracks(ctx context.Context, sub *subsonic.Client) ([]library.Track, error) {
-	var tracks []library.Track
-
-	for offset := 0; ; offset += pageSize {
-		page, err := songs(ctx, sub, offset)
-		if err != nil {
-			return nil, err
-		}
-
-		for i := range page {
-			tracks = append(tracks, trackOf(&page[i]))
-		}
-
-		if len(page) < pageSize {
-			return tracks, nil
-		}
-	}
-}
-
 // recordServer pings the server and records the software it reports when that changed, such
 // as for a source added before gofi recorded it.
 //
@@ -216,28 +147,6 @@ func ping(ctx context.Context, sub *subsonic.Client) (subsonic.Server, error) {
 	}
 
 	return server, nil
-}
-
-// songs fetches one page of songs within the API timeout.
-//
-// Parameters:
-//   - ctx: the parent context.
-//   - sub: the server's client.
-//   - offset: how many songs to skip.
-//
-// Returns:
-//   - []subsonic.Song: the page.
-//   - error: the request failure.
-func songs(ctx context.Context, sub *subsonic.Client, offset int) ([]subsonic.Song, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	page, err := sub.Songs(ctx, offset, pageSize)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return page, nil
 }
 
 // subsonicClient builds a client for a Subsonic account from its stored credentials.

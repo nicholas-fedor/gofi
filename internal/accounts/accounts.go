@@ -32,6 +32,8 @@ type Account struct {
 	User string
 	// Server is the server software the source reported when added, such as navidrome, or "".
 	Server string
+	// SyncedScan is when the server last finished scanning as of the last sync, or "".
+	SyncedScan string
 	// Fields lists the credential fields kept in the secrets store.
 	Fields []string
 	// ID identifies the source in gofi, and names its secret items.
@@ -39,7 +41,7 @@ type Account struct {
 }
 
 // columns lists the account columns scanAccounts reads, in order.
-const columns = `id, kind, name, url, username, fields, added, server`
+const columns = `id, kind, name, url, username, fields, added, server, synced_scan`
 
 var (
 	// ErrExists is returned by [Add] for a name already in use.
@@ -277,6 +279,32 @@ func SetServer(ctx context.Context, db *store.Store, id int64, server string) er
 	return nil
 }
 
+// SetSyncedScan records the server's last scan time as of a finished sync.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - id: the source ID.
+//   - scan: the scan time the server reported.
+//
+// Returns:
+//   - error: the write failure.
+func SetSyncedScan(ctx context.Context, db *store.Store, id int64, scan string) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `UPDATE sources SET synced_scan = ? WHERE id = ?`, scan, id)
+		if execErr != nil {
+			return fmt.Errorf("update source: %w", execErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("record sync: %w", err)
+	}
+
+	return nil
+}
+
 // scanAccounts reads account rows and closes them.
 //
 // Parameters:
@@ -297,7 +325,8 @@ func scanAccounts(rows *sql.Rows) ([]Account, error) {
 			added  int64
 		)
 
-		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server)
+		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
+			&acct.SyncedScan)
 		if err != nil {
 			return nil, fmt.Errorf("read source: %w", err)
 		}
