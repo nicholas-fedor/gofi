@@ -1,0 +1,151 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package remote
+
+import (
+	"io"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// plexFixture adds a Plex source for the fake, as gofi source add plex would after sign-in.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake Plex.
+//
+// Returns:
+//   - *store.Store: the database.
+//   - *secretstest.Memory: the secrets store.
+//   - accounts.Account: the source.
+func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memory, accounts.Account) {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	key, err := plex.NewKey()
+	require.NoError(t, err)
+
+	creds := secretstest.NewMemory()
+	acct := accounts.Account{
+		Kind: KindPlex, Name: "den", URL: fake.URL(), Server: KindPlex,
+		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine, ExtraPlexTV: fake.URL()},
+	}
+
+	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
+		FieldPlexToken: secrets.New(fake.ServerToken()), FieldPlexAccount: secrets.New("jwt"), FieldPlexKey: key.Secret(),
+	})
+	require.NoError(t, err)
+
+	return db, creds, added
+}
+
+// TestPlexSync covers a sync spanning two music libraries with pages that cross from one to the
+// next, and the tracks playing from their part keys.
+func TestPlexSync(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{pageSize + 2, 3})
+	db, creds, acct := plexFixture(t, fake)
+	ctx := t.Context()
+
+	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
+	require.NoError(t, err)
+	assert.Equal(t, pageSize+5, report.Result.Added)
+
+	tracks, err := library.AlbumTracks(ctx, db, acct.ID, "Band", "Album 4")
+	require.NoError(t, err)
+	require.Len(t, tracks, 3)
+	assert.Equal(t, "/library/parts/4-0/1/file.flac", tracks[0].Ref)
+
+	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	require.NoError(t, err)
+
+	stream, err := server.Source().Open(ctx, tracks[0].Ref)
+	require.NoError(t, err)
+
+	body, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, "fLaC", string(body))
+}
+
+// TestPlexRenewsExpiredTokens covers a server refusing the stored token, which renews the
+// tokens once with the device key and keeps the new ones.
+func TestPlexRenewsExpiredTokens(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{2, 0})
+	db, creds, acct := plexFixture(t, fake)
+	ctx := t.Context()
+
+	fake.Expire()
+
+	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
+	require.NoError(t, err)
+	assert.Equal(t, 2, report.Result.Added)
+	assert.Equal(t, 1, fake.Refreshes(), "parallel pages renew once")
+
+	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldPlexToken))
+	require.NoError(t, err)
+	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
+}
+
+// TestNewPlexServer covers the refusals for missing details, a bad key and bad addresses.
+func TestNewPlexServer(t *testing.T) {
+	t.Parallel()
+
+	key, err := plex.NewKey()
+	require.NoError(t, err)
+
+	acct := accounts.Account{
+		Kind: KindPlex, Name: "den", URL: "https://den.example:32400",
+		Extra: map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m"},
+	}
+	fields := map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexKey: key.Secret()}
+	client := httpx.NewClient()
+
+	_, err = newPlexServer(&acct, fields, secretstest.NewMemory(), client)
+	require.NoError(t, err)
+
+	_, err = newPlexServer(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, ErrMissingDetails)
+
+	_, err = newPlexServer(&acct, map[string]secrets.Secret{FieldPlexToken: secrets.New("t")}, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, plex.ErrBadKey)
+
+	bad := acct
+	bad.URL = "den.example"
+	_, err = newPlexServer(&bad, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, plex.ErrBadResponse)
+
+	badTV := acct
+	badTV.Extra = map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m", ExtraPlexTV: "::"}
+	_, err = newPlexServer(&badTV, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, plex.ErrBadResponse)
+}
+
+// TestPlexTrack covers a track without a file being listed under its rating key.
+func TestPlexTrack(t *testing.T) {
+	t.Parallel()
+
+	track := plexTrack(&plex.Track{RatingKey: "9", Title: "Exchange", GrandparentTitle: "Massive Attack"})
+	assert.Equal(t, "item:9", track.Ref)
+	assert.Equal(t, "Massive Attack", track.Artist)
+}

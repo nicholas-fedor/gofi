@@ -43,7 +43,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	add.AddCommand(addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags))
+	add.AddCommand(addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags), addPlexCommand(rootFlags))
 
 	cmd.AddCommand(
 		add,
@@ -127,6 +127,33 @@ func addJellyfinCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	addFlags.BindUser(cmd.Flags())
+
+	return cmd
+}
+
+// addPlexCommand returns source add plex.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
+	var plexFlags source.PlexFlags
+
+	cmd := &cobra.Command{
+		Use:     "plex NAME",
+		Short:   "Add a Plex Media Server, approving gofi on plex.tv",
+		Example: "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
+		Args:    cobra.ExactArgs(1),
+		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			login := sourcecli.PlexLogin{Server: plexFlags.Server, TV: "", Poll: 0, Wait: 0}
+
+			return sourcecli.AddPlex(cmd.Context(), cmd.OutOrStdout(), sess, args[0], login, options(cmd, sess))
+		}),
+	}
+
+	plexFlags.Bind(cmd.Flags())
 
 	return cmd
 }

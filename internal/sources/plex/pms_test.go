@@ -1,0 +1,142 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package plex
+
+import (
+	"io"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// newTestServer returns a server client against the fake.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake.
+//   - token: the server token.
+//
+// Returns:
+//   - *Server: the client.
+func newTestServer(t *testing.T, fake *fakePlex, token string) *Server {
+	t.Helper()
+
+	server, err := NewServer(httpx.NewClient(), fake.server.URL+"/", testClient, secrets.New(token))
+	require.NoError(t, err)
+
+	return server
+}
+
+// TestServer covers the server's identity, its music sections, two pages of tracks with their
+// fields, and a stream, with the server token in the header.
+func TestServer(t *testing.T) {
+	t.Parallel()
+
+	fake := newFakePlex(t)
+	server := newTestServer(t, fake, testServerToken)
+	ctx := t.Context()
+
+	machine, serverVersion, err := server.Identity(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, testMachine, machine)
+	assert.Equal(t, "1.41", serverVersion)
+
+	sections, err := server.MusicSections(ctx)
+	require.NoError(t, err)
+	require.Len(t, sections, 1)
+	assert.Equal(t, "3", sections[0].Key)
+	assert.Equal(t, int64(1700000500), sections[0].ContentChangedAt)
+
+	tracks, total, err := server.Tracks(ctx, "3", 0, 2)
+	require.NoError(t, err)
+	assert.Equal(t, 3, total)
+	require.Len(t, tracks, 2)
+
+	angel := tracks[0]
+	assert.Equal(t, flexString("7"), angel.RatingKey, "a numeric ID decodes as text")
+	assert.Equal(t, "Massive Attack", angel.Artist())
+	assert.Equal(t, 1998, angel.ReleaseYear())
+	assert.Equal(t, 379*time.Second, angel.Length())
+	assert.Equal(t, time.Unix(1700000000, 0), angel.Added())
+
+	part, ok := angel.File()
+	require.True(t, ok)
+	assert.Equal(t, "/library/parts/7/1700000000/file.flac", part.Key)
+
+	teardrop := tracks[1]
+	assert.Equal(t, "Massive Attack feat. Elizabeth Fraser", teardrop.Artist(), "the track artist wins")
+	assert.Equal(t, 1998, teardrop.ReleaseYear(), "the album year fills in")
+	assert.True(t, teardrop.Added().IsZero())
+
+	_, ok = teardrop.File()
+	assert.False(t, ok)
+
+	body, err := server.Stream(ctx, part.Key)
+	require.NoError(t, err)
+
+	audio, err := io.ReadAll(body)
+	require.NoError(t, err)
+	require.NoError(t, body.Close())
+	assert.Equal(t, "fLaC", string(audio))
+}
+
+// TestServerErrors covers an expired token, a missing item, a bad address and a dead server.
+func TestServerErrors(t *testing.T) {
+	t.Parallel()
+
+	fake := newFakePlex(t)
+	ctx := t.Context()
+
+	_, _, err := newTestServer(t, fake, "old").Identity(ctx)
+	require.ErrorIs(t, err, ErrExpired)
+
+	_, err = newTestServer(t, fake, testServerToken).Stream(ctx, "/library/parts/1/1/missing.flac")
+	require.ErrorIs(t, err, ErrNotFound)
+
+	_, err = NewServer(httpx.NewClient(), "ftp://den", testClient, secrets.Secret{})
+	require.ErrorIs(t, err, ErrBadResponse)
+
+	server := newTestServer(t, fake, testServerToken)
+
+	fake.server.Close()
+
+	_, err = server.MusicSections(ctx)
+	require.Error(t, err)
+
+	_, _, err = server.Tracks(ctx, "3", 0, 1)
+	require.Error(t, err)
+}
+
+// TestFlexString covers IDs sent as numbers, strings or nothing, and other values refused.
+func TestFlexString(t *testing.T) {
+	t.Parallel()
+
+	for raw, want := range map[string]string{`7`: "7", `"8"`: "8", `null`: ""} {
+		var id flexString
+
+		require.NoError(t, id.UnmarshalJSON([]byte(raw)), raw)
+		assert.Equal(t, want, string(id), raw)
+	}
+
+	var id flexString
+
+	require.Error(t, id.UnmarshalJSON([]byte(`true`)))
+	require.Error(t, id.UnmarshalJSON([]byte(`nope`)))
+}
+
+// TestStatusError covers the statuses gofi tells apart.
+func TestStatusError(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, statusError(204))
+	require.ErrorIs(t, statusError(401), ErrExpired)
+	require.ErrorIs(t, statusError(statusTokenExpired), ErrExpired)
+	require.ErrorIs(t, statusError(404), ErrNotFound)
+	require.ErrorIs(t, statusError(500), ErrBadResponse)
+}

@@ -15,6 +15,12 @@ type AddFlags struct {
 	APIKey bool
 }
 
+// PlexFlags contains the flags of source add plex.
+type PlexFlags struct {
+	// Server names the server to add when the account has several.
+	Server string
+}
+
 // Bind attaches the source add flags to the provided flag set.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 	af.BindUser(flags)
@@ -26,4 +32,10 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 func (af *AddFlags) BindUser(flags *pflag.FlagSet) {
 	// --user, -u: The account name on the server.
 	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server")
+}
+
+// Bind attaches the source add plex flags to the provided flag set.
+func (pf *PlexFlags) Bind(flags *pflag.FlagSet) {
+	// --server: The server to add when the account has several.
+	flags.StringVarP(&pf.Server, "server", "", "", "Server to add when the Plex account has several")
 }

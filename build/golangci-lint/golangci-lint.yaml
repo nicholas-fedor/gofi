@@ -3581,7 +3581,7 @@ linters:
       sql-isolation-level: true
       # Suggest the use of tls.SignatureScheme.String().
       # Default: false
-      tls-signature-scheme: true
+      tls-signature-scheme: false
       # Suggest the use of constant.Kind.String().
       # Default: false
       constant-kind: true

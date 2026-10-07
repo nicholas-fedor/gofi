@@ -58,7 +58,7 @@ var ErrUnknownKind = errors.New("unknown source kind")
 // Returns:
 //   - []string: the kinds.
 func Kinds() []string {
-	return []string{KindSubsonic, KindJellyfin}
+	return []string{KindSubsonic, KindJellyfin, KindPlex}
 }
 
 // Key names an account's songs in queue items and the interface, such as "navidrome:3".
@@ -109,6 +109,8 @@ func Connect(
 		server, err = newSubsonicServer(acct, fields, client)
 	case KindJellyfin:
 		server, err = newJellyfinServer(acct, fields, client)
+	case KindPlex:
+		server, err = newPlexServer(acct, fields, creds, client)
 	default:
 		err = fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
