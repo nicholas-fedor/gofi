@@ -18,11 +18,11 @@ type contrastRule struct {
 	min    float64
 }
 
-// policy is the contrast policy the design was checked against in Penpot.
+// policy is the contrast policy from docs/design/screens/00-foundations-layout-spec.png.
 func policy() []contrastRule {
 	var rules []contrastRule
 
-	for _, bg := range []Token{Background, Surface} {
+	for _, bg := range []Token{Background, Surface, SurfaceAlt} {
 		rules = append(rules,
 			contrastRule{fg: Text, bg: bg, min: 7},
 			contrastRule{fg: TextMuted, bg: bg, min: 6},
@@ -30,10 +30,15 @@ func policy() []contrastRule {
 		)
 	}
 
+	for _, fg := range []Token{Accent, AccentAlt, Playing, Success, Warning, Error} {
+		rules = append(rules, contrastRule{fg: fg, bg: Background, min: 4.5})
+	}
+
 	return append(rules,
 		contrastRule{fg: SelectionFg, bg: SelectionBg, min: 7},
 		contrastRule{fg: BorderFocus, bg: Background, min: 3},
 		contrastRule{fg: ProgressFill, bg: Background, min: 3},
+		contrastRule{fg: SelectionBg, bg: Background, min: 1.5},
 	)
 }
 
