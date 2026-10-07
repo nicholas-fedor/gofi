@@ -66,6 +66,13 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	})
 }
 
+// Jump plays the queue entry with id without changing the queue.
+func (c *Controller) Jump(ctx context.Context, id uint64) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		return c.start(ctx, id, 0, true)
+	})
+}
+
 // Pause pauses output.
 func (c *Controller) Pause(ctx context.Context) error {
 	return c.do(ctx, func(context.Context) error {

@@ -11,13 +11,21 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// DataDirEnv overrides the data directory when --data-dir is not given.
-const DataDirEnv = "GOFI_DATA_DIR"
+const (
+	// DataDirEnv overrides the data directory when --data-dir is not given.
+	DataDirEnv = "GOFI_DATA_DIR"
+	// LogLevelEnv sets the log level when --log-level is not given.
+	LogLevelEnv = "GOFI_LOG_LEVEL"
+	// defaultLogLevel is the log level when neither the flag nor the variable is set.
+	defaultLogLevel = "info"
+)
 
 // RootFlags contains the persistent flags of the root command.
 type RootFlags struct {
 	// DataDir replaces the data directory when not empty.
 	DataDir string
+	// LogLevel is the lowest level written to the log file.
+	LogLevel string
 }
 
 // Bind attaches the root flags to the provided persistent flag set.
@@ -28,5 +36,18 @@ func (rf *RootFlags) Bind(flags *pflag.FlagSet) {
 		"data-dir",
 		os.Getenv(DataDirEnv),
 		"Directory for the database and other data (env "+DataDirEnv+")",
+	)
+
+	logLevel := os.Getenv(LogLevelEnv)
+	if logLevel == "" {
+		logLevel = defaultLogLevel
+	}
+
+	// --log-level: Lowest level written to the log file
+	flags.StringVar(
+		&rf.LogLevel,
+		"log-level",
+		logLevel,
+		"Log level: debug, info, warn or error (env "+LogLevelEnv+")",
 	)
 }

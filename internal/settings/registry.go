@@ -77,6 +77,19 @@ func Builtin() *Registry {
 			Kind:    KindPaths,
 			Default: "[]",
 		},
+		{
+			Key:     "ui.theme",
+			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
+			Kind:    KindString,
+			Default: "gofi",
+		},
+		{
+			Key:     "ui.appearance",
+			Doc:     "Dark or light variant, or auto to follow the terminal",
+			Kind:    KindString,
+			Default: "auto",
+			Choices: []string{"auto", "dark", "light"},
+		},
 	})
 }
 

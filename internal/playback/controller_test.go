@@ -391,6 +391,22 @@ func TestRemove(t *testing.T) {
 	})
 }
 
+func TestJump(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, map[string]int{"a": 1000, "b": 1000, "c": 1000})
+	require.NoError(t, h.c.Play(ctx, items("a", "b", "c"), 0))
+
+	st := h.settle(t)
+	require.NoError(t, h.c.Jump(ctx, st.Queue[2].ID))
+
+	st = h.settle(t)
+	assert.Equal(t, "c", current(&st))
+	assert.Equal(t, []string{"a", "b", "c"}, refs(&st), "jumping keeps the queue")
+	require.ErrorIs(t, h.c.Jump(ctx, 999), ErrNotFound)
+}
+
 func TestSeek(t *testing.T) {
 	t.Parallel()
 

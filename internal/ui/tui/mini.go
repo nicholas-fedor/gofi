@@ -112,7 +112,7 @@ func drawQueueArea(c *canvas.Canvas, st *playback.State, v *view, p *palette) {
 	top := 1
 
 	if height >= titleBarMinHeight {
-		c.Text(margin, 0, "gofi", p.accentBold, -1)
+		c.Text(margin, 0, appName, p.accentBold, -1)
 		c.Text(width-margin-1, 0, "?", p.mutedBold, 1)
 	}
 
@@ -190,7 +190,7 @@ func drawDivider(c *canvas.Canvas, y int, p *palette) {
 
 // drawTooSmall draws the message shown below the minimum window size.
 func drawTooSmall(c *canvas.Canvas, p *palette) {
-	c.Text(1, 0, "gofi", p.accentBold, -1)
+	c.Text(1, 0, appName, p.accentBold, -1)
 	c.Text(1, 1, "Window too small", p.title, -1)
 	c.Text(1, 2, fmt.Sprintf("needs at least %d×%d", minWidth, minHeight), p.muted, -1)
 }

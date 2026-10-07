@@ -5,11 +5,10 @@
 package cmd
 
 import (
-	"fmt"
-
 	"github.com/spf13/cobra"
 
 	rootFlags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
 // NewRootCmd creates the gofi root command with all subcommands registered.
@@ -24,23 +23,19 @@ func NewRootCmd() *cobra.Command {
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		RunE:          runRoot,
 	}
 
-	rf := &rootFlags.RootFlags{}
-	rf.Bind(rootCmd.PersistentFlags())
+	flags := &rootFlags.RootFlags{}
+	flags.Bind(rootCmd.PersistentFlags())
 
-	registerCmds(rootCmd, rf)
+	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		return tui.Run(
+			cmd.Context(),
+			tui.RunOptions{DataDir: flags.DataDir, LogLevel: flags.LogLevel},
+		)
+	}
+
+	registerCmds(rootCmd, flags)
 
 	return rootCmd
-}
-
-// runRoot shows help until the TUI exists.
-func runRoot(cmd *cobra.Command, _ []string) error {
-	err := cmd.Help()
-	if err != nil {
-		return fmt.Errorf("show help: %w", err)
-	}
-
-	return nil
 }
