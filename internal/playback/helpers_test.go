@@ -38,9 +38,11 @@ var (
 // fakeOpener opens synthetic tracks by ref and counts opens and closes.
 type fakeOpener struct {
 	frames map[string]int
-	opened int
-	closed int
-	mu     sync.Mutex
+	// lengthless names refs whose decoded stream reports no length.
+	lengthless map[string]bool
+	opened     int
+	closed     int
+	mu         sync.Mutex
 }
 
 // seqStream yields frames whose left channel is the frame index.
@@ -104,12 +106,18 @@ func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error)
 
 	f.opened++
 
+	// A lengthless ref plays its frames but reports no length, like a remote MP3 stream.
+	length := frames
+	if f.lengthless[item.Ref] {
+		length = 0
+	}
+
 	return &audio.Decoded{
 		Stream:   &seqStream{opener: f, frames: frames},
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Codec:    audio.CodecFLAC,
-		Frames:   frames,
-		Seekable: true,
+		Frames:   length,
+		Seekable: length > 0,
 	}, nil
 }
 

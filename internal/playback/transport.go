@@ -237,7 +237,7 @@ func (c *Controller) follow(pos audio.Position) {
 	case pos.Track != nil:
 		c.state.Current = c.loaded[pos.Track]
 		c.state.Position = pos.Elapsed
-		c.state.Duration = pos.Track.Decoded().Duration()
+		c.state.Duration = c.length(c.state.Current, pos.Track)
 	case c.state.Status == StatusPlaying:
 		if cur, _ := c.engine.Tracks(); cur == nil {
 			// The queue ran out and its last audio has been heard. Resume starts over.
@@ -266,9 +266,25 @@ func (c *Controller) load(ctx context.Context, id uint64, offset time.Duration) 
 	c.state.Err = nil
 	c.state.Current = id
 	c.state.Position = offset
-	c.state.Duration = track.Decoded().Duration()
+	c.state.Duration = c.length(id, track)
 
 	return nil
+}
+
+// length returns how long entry id plays: the decoded length, or the length its metadata gives
+// when the stream does not say, as with many remote MP3 streams.
+func (c *Controller) length(id uint64, track *audio.Track) time.Duration {
+	decoded := track.Decoded().Duration()
+	if decoded > 0 {
+		return decoded
+	}
+
+	entry, ok := c.queue.entry(id)
+	if !ok {
+		return 0
+	}
+
+	return entry.Item.Duration
 }
 
 // open opens entry id and seeks it to offset.

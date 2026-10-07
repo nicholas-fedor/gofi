@@ -32,6 +32,13 @@ const (
 	albumShareNum = 4
 	// albumShareDen is the denominator of the album column's share.
 	albumShareDen = 7
+	// albumMaxWidth caps the album column on wide windows, as the 200x50 board does, so the
+	// artist stays next to the album.
+	albumMaxWidth = 38
+	// artistMaxWidth caps the artist column on wide windows.
+	artistMaxWidth = 30
+	// firstYear is the earliest year shown. Earlier years come from broken tags.
+	firstYear = 1000
 	// yearWidth is the width of the year column.
 	yearWidth = 4
 	// lengthWidth is the width of the length column.
@@ -58,12 +65,16 @@ const (
 //   - table: the table to draw.
 func albumTable(area *rect, albums []library.Album, st *playback.State, pos *list) table {
 	flex := area.width + borderCells - albumFixed
-	albumWidth := (flex - albumGaps) * albumShareNum / albumShareDen
-	artistWidth := flex - albumGaps - albumWidth
+	albumSpan := (flex - albumGaps) * albumShareNum / albumShareDen
+	artistSpan := flex - albumGaps - albumSpan
+
+	// The album and artist keep together on the left, and the right columns keep to the right
+	// edge, so extra width on wide windows goes between the artist and the year.
+	albumWidth, artistWidth := min(albumSpan, albumMaxWidth), min(artistSpan, artistMaxWidth)
 
 	albumCol := area.col + margin
 	artistCol := albumCol + albumWidth + margin
-	yearCol := artistCol + artistWidth + margin
+	yearCol := albumCol + albumSpan + margin + artistSpan + margin
 	lengthCol := yearCol + yearWidth + lengthGap
 
 	playing, _ := current(st)
@@ -121,7 +132,7 @@ func albumsPanel(total, first, visible int, pal *palette) panelSpec {
 	}
 }
 
-// yearText formats a year, or nothing when it is unknown.
+// yearText formats a year, or nothing when it is unknown or comes from a broken tag.
 //
 // Parameters:
 //   - year: the year, or 0.
@@ -129,7 +140,7 @@ func albumsPanel(total, first, visible int, pal *palette) panelSpec {
 // Returns:
 //   - string: the year, or "".
 func yearText(year int) string {
-	if year <= 0 {
+	if year < firstYear {
 		return ""
 	}
 

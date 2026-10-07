@@ -387,3 +387,26 @@ func TestOpenSeekErrors(t *testing.T) {
 	}
 	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }
+
+// TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,
+// taking its length from the queue item so the player can show the total and the bar.
+func TestUnknownLengthUsesMetadata(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"remote": testRate * 4, "silent": testRate})
+	h.opener.lengthless = map[string]bool{"remote": true, "silent": true}
+
+	queued := items("remote", "silent")
+	queued[0].Duration = 4 * time.Second
+
+	require.NoError(t, h.c.Play(t.Context(), queued, 0))
+
+	st := h.settle(t)
+	assert.Equal(t, 4*time.Second, st.Duration, "the item's length fills in")
+
+	require.NoError(t, h.c.Next(t.Context()))
+
+	st = h.settle(t)
+	assert.Equal(t, "silent", current(&st))
+	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
+}
