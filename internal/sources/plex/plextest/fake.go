@@ -290,7 +290,9 @@ func (f *Fake) serveTracks(resp http.ResponseWriter, req *http.Request, key stri
 	start, startErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Start"))
 	size, sizeErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Size"))
 
-	if startErr != nil || sizeErr != nil {
+	// Some servers read a page of none as no limit, which is slow on a large library, so the
+	// fake refuses it to keep callers from relying on it.
+	if startErr != nil || sizeErr != nil || size <= 0 {
 		http.Error(resp, "bad paging", http.StatusBadRequest)
 
 		return

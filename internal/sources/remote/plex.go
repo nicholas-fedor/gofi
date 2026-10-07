@@ -168,7 +168,7 @@ func (s *plexServer) Describe(ctx context.Context) (string, error) {
 // Page returns up to size tracks from offset on, across every music library.
 //
 // Parameters:
-//   - ctx: bounds the calls, within the API timeout.
+//   - ctx: bounds the calls, each within the API timeout.
 //   - offset: how many tracks to skip.
 //   - size: the page size.
 //
@@ -176,9 +176,6 @@ func (s *plexServer) Describe(ctx context.Context) (string, error) {
 //   - []library.Track: the tracks.
 //   - error: the request failure.
 func (s *plexServer) Page(ctx context.Context, offset, size int) ([]library.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
 	layout, err := s.sectionLayout(ctx)
 	if err != nil {
 		return nil, err
@@ -304,7 +301,10 @@ func (s *plexServer) sectionLayout(ctx context.Context) ([]plexSection, error) {
 	}
 
 	sections, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Section, error) {
-		return server.MusicSections(ctx)
+		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+		defer cancel()
+
+		return server.MusicSections(callCtx)
 	})
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The caller names the source.
@@ -316,7 +316,11 @@ func (s *plexServer) sectionLayout(ctx context.Context) ([]plexSection, error) {
 
 	for _, section := range sections {
 		total, countErr := plex.WithRefresh(ctx, s, func(server *plex.Server) (int, error) {
-			_, count, tracksErr := server.Tracks(ctx, section.Key, 0, 0)
+			// A page of one is enough to read the total. A page of none can mean no limit.
+			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			defer cancel()
+
+			_, count, tracksErr := server.Tracks(callCtx, section.Key, 0, 1)
 			if tracksErr != nil {
 				return 0, fmt.Errorf("count tracks: %w", tracksErr)
 			}
@@ -360,7 +364,10 @@ func (s *plexServer) sectionPage(ctx context.Context, section plexSection, offse
 		local, count := offset-section.start, min(want-len(tracks), section.start+section.total-offset)
 
 		page, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Track, error) {
-			items, _, tracksErr := server.Tracks(ctx, section.key, local, count)
+			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			defer cancel()
+
+			items, _, tracksErr := server.Tracks(callCtx, section.key, local, count)
 			if tracksErr != nil {
 				return nil, fmt.Errorf("list tracks: %w", tracksErr)
 			}
