@@ -17,8 +17,13 @@ type AddFlags struct {
 
 // Bind attaches the source add flags to the provided flag set.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
-	// --user, -u: The account name on the server.
-	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server")
+	af.BindUser(flags)
 	// --api-key: Log in with an API key.
 	flags.BoolVarP(&af.APIKey, "api-key", "", false, "Log in with an API key instead of a password")
+}
+
+// BindUser attaches only the user flag, for servers that log in with a password alone.
+func (af *AddFlags) BindUser(flags *pflag.FlagSet) {
+	// --user, -u: The account name on the server.
+	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server")
 }

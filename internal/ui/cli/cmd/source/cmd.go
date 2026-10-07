@@ -43,7 +43,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	add.AddCommand(addSubsonicCommand(rootFlags))
+	add.AddCommand(addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags))
 
 	cmd.AddCommand(
 		add,
@@ -101,6 +101,32 @@ func addSubsonicCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	addFlags.Bind(cmd.Flags())
+
+	return cmd
+}
+
+// addJellyfinCommand returns source add jellyfin.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addJellyfinCommand(rootFlags *root.Flags) *cobra.Command {
+	var addFlags source.AddFlags
+
+	cmd := &cobra.Command{
+		Use:     "jellyfin NAME URL",
+		Short:   "Add a Jellyfin server",
+		Example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick",
+		Args:    cobra.ExactArgs(addArgs),
+		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			return sourcecli.AddJellyfin(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], addFlags.User,
+				options(cmd, sess))
+		}),
+	}
+
+	addFlags.BindUser(cmd.Flags())
 
 	return cmd
 }

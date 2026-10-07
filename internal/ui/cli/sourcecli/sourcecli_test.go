@@ -151,7 +151,7 @@ func TestSourceLifecycle(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, Test(ctx, &out, sess, "home", opts))
-	assert.Equal(t, "home works (navidrome 0.53.3).\n", out.String())
+	assert.Equal(t, "home works (navidrome).\n", out.String())
 
 	out.Reset()
 	require.NoError(t, Remove(ctx, &out, sess, "home", opts))

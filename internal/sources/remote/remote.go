@@ -46,6 +46,8 @@ type ScanState struct {
 const (
 	// KindSubsonic names Subsonic-compatible sources, such as Navidrome.
 	KindSubsonic = "subsonic"
+	// KindJellyfin names Jellyfin servers.
+	KindJellyfin = "jellyfin"
 )
 
 // ErrUnknownKind is returned for a source kind gofi cannot connect to.
@@ -56,7 +58,7 @@ var ErrUnknownKind = errors.New("unknown source kind")
 // Returns:
 //   - []string: the kinds.
 func Kinds() []string {
-	return []string{KindSubsonic}
+	return []string{KindSubsonic, KindJellyfin}
 }
 
 // Key names an account's songs in queue items and the interface, such as "navidrome:3".
@@ -105,6 +107,8 @@ func Connect(
 	switch acct.Kind {
 	case KindSubsonic:
 		server, err = newSubsonicServer(acct, fields, client)
+	case KindJellyfin:
+		server, err = newJellyfinServer(acct, fields, client)
 	default:
 		err = fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}

@@ -7,8 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"mime"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
@@ -23,20 +21,6 @@ type Source struct {
 
 // ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
 var ErrUnknownFormat = errors.New("unknown audio format")
-
-// extensions maps the media types servers send to the file extension gofi decodes by.
-var extensions = map[string]string{
-	"audio/flac":      ".flac",
-	"audio/x-flac":    ".flac",
-	"audio/mpeg":      ".mp3",
-	"audio/mp3":       ".mp3",
-	"audio/ogg":       ".ogg",
-	"audio/vorbis":    ".ogg",
-	"application/ogg": ".ogg",
-	"audio/wav":       ".wav",
-	"audio/x-wav":     ".wav",
-	"audio/wave":      ".wav",
-}
 
 var _ sources.Source = (*Source)(nil)
 
@@ -66,12 +50,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, err
 	}
 
-	mediaType, _, err := mime.ParseMediaType(stream.ContentType)
-	if err != nil {
-		mediaType = ""
-	}
-
-	ext, ok := extensions[strings.ToLower(mediaType)]
+	ext, ok := httpx.AudioExtension(stream.ContentType)
 	if !ok {
 		_ = stream.Body.Close()
 
