@@ -6,6 +6,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/debug"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/doctor"
@@ -18,6 +19,7 @@ import (
 // registerCmds registers all subcommands on the root command.
 func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
 	rootCmd.AddCommand(
+		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
 		debug.NewCommand(rootFlags),
 		doctor.NewCommand(),

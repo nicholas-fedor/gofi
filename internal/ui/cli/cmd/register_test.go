@@ -25,7 +25,7 @@ func TestRegisterCmds(t *testing.T) {
 	}
 
 	assert.ElementsMatch(t, []string{
-		"config", "debug", "doctor", "library", "version",
+		"auth", "config", "debug", "doctor", "library", "version",
 		"play", "pause", "resume", "toggle", "stop", "next", "prev", "seek", "volume", "repeat",
 		"shuffle", "status", "queue",
 	}, names)

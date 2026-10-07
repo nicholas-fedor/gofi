@@ -91,6 +91,12 @@ func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
 
+// SecretsFile returns the path of the encrypted secrets file, used when the user chose it over
+// the OS keyring.
+func (d *Dirs) SecretsFile() string {
+	return filepath.Join(d.Data, "secrets.age")
+}
+
 // Socket returns the control socket path of the data directory. Each data directory gets its
 // own socket, named after a hash of its path, so instances with different data directories do
 // not collide and the path stays short enough to bind.

@@ -1,0 +1,245 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package secrets
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/zalando/go-keyring"
+)
+
+// Keyring keeps credentials in the OS keyring: Secret Service on Linux, the Keychain on macOS
+// and Credential Manager on Windows.
+type Keyring struct {
+	// os is the keyring the calls go to.
+	os Provider
+	// timeout bounds each call, since an unlock prompt can wait forever.
+	timeout time.Duration
+}
+
+// Provider is the OS keyring interface the store calls.
+type Provider interface {
+	Get(service, user string) (string, error)
+	Set(service, user, password string) error
+	Delete(service, user string) error
+}
+
+// osKeyring calls the OS keyring through go-keyring.
+type osKeyring struct{}
+
+// Keyring constants.
+const (
+	// service names gofi's entries in the keyring.
+	service = "gofi"
+	// probeItem is read by Check. It is never written, so reading it finds nothing.
+	probeItem = "probe"
+	// DefaultTimeout bounds each keyring call.
+	DefaultTimeout = 10 * time.Second
+)
+
+var (
+	_ Store    = (*Keyring)(nil)
+	_ Provider = osKeyring{}
+)
+
+// NewKeyring returns a store in the OS keyring.
+//
+// Parameters:
+//   - timeout: bounds each call, or 0 for [DefaultTimeout].
+//
+// Returns:
+//   - *Keyring: the store.
+func NewKeyring(timeout time.Duration) *Keyring {
+	return keyringWith(osKeyring{}, timeout)
+}
+
+// Check reads an item that is never written, to learn whether the keyring answers.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - error: [ErrUnavailable] when the keyring cannot be reached.
+func (k *Keyring) Check(ctx context.Context) error {
+	_, err := k.Get(ctx, probeItem)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+
+	return err
+}
+
+// Delete removes an item. Removing a missing item is not an error.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - item: the item name.
+//
+// Returns:
+//   - error: [ErrBadItem], [ErrUnavailable] or the keyring failure.
+func (k *Keyring) Delete(ctx context.Context, item string) error {
+	err := checkItem(item, Secret{})
+	if err != nil {
+		return err
+	}
+
+	err = k.call(ctx, func() error { return k.os.Delete(service, item) })
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+
+	return err
+}
+
+// Get returns an item.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - item: the item name.
+//
+// Returns:
+//   - Secret: the value.
+//   - error: [ErrNotFound], [ErrBadItem], [ErrUnavailable] or the keyring failure.
+func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
+	err := checkItem(item, Secret{})
+	if err != nil {
+		return Secret{}, err
+	}
+
+	var value string
+
+	err = k.call(ctx, func() error {
+		var getErr error
+
+		value, getErr = k.os.Get(service, item)
+
+		return getErr //nolint:wrapcheck // call maps the error.
+	})
+	if err != nil {
+		return Secret{}, err
+	}
+
+	return New(value), nil
+}
+
+// Set stores an item.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - item: the item name.
+//   - value: the credential.
+//
+// Returns:
+//   - error: [ErrBadItem], [ErrTooLarge], [ErrUnavailable] or the keyring failure.
+func (k *Keyring) Set(ctx context.Context, item string, value Secret) error {
+	err := checkItem(item, value)
+	if err != nil {
+		return err
+	}
+
+	return k.call(ctx, func() error { return k.os.Set(service, item, value.value) })
+}
+
+// call runs one keyring call within the timeout and maps its error.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - fn: the call.
+//
+// Returns:
+//   - error: [ErrNotFound], [ErrTooLarge], or [ErrUnavailable] wrapping the cause.
+func (k *Keyring) call(ctx context.Context, fn func() error) error {
+	ctx, cancel := context.WithTimeout(ctx, k.timeout)
+	defer cancel()
+
+	// The OS call cannot be canceled. The one-slot channel lets it finish and exit on its own
+	// after a timeout, with its result dropped.
+	done := make(chan error, 1)
+
+	go func() { done <- fn() }()
+
+	select {
+	case err := <-done:
+		return keyringError(err)
+	case <-ctx.Done():
+		return fmt.Errorf("%w: keyring did not answer: %w", ErrUnavailable, context.Cause(ctx))
+	}
+}
+
+// Delete removes an entry from the OS keyring.
+//
+// Parameters:
+//   - svc: the service name.
+//   - user: the entry name.
+//
+// Returns:
+//   - error: the keyring failure.
+func (osKeyring) Delete(svc, user string) error {
+	return keyring.Delete(svc, user) //nolint:wrapcheck // keyringError maps the error.
+}
+
+// Get reads an entry from the OS keyring.
+//
+// Parameters:
+//   - svc: the service name.
+//   - user: the entry name.
+//
+// Returns:
+//   - string: the value.
+//   - error: the keyring failure.
+func (osKeyring) Get(svc, user string) (string, error) {
+	return keyring.Get(svc, user) //nolint:wrapcheck // keyringError maps the error.
+}
+
+// Set writes an entry to the OS keyring.
+//
+// Parameters:
+//   - svc: the service name.
+//   - user: the entry name.
+//   - password: the value.
+//
+// Returns:
+//   - error: the keyring failure.
+func (osKeyring) Set(svc, user, password string) error {
+	return keyring.Set(svc, user, password) //nolint:wrapcheck // keyringError maps the error.
+}
+
+// keyringWith returns a store that calls provider.
+//
+// Parameters:
+//   - provider: the keyring to call.
+//   - timeout: bounds each call, or 0 for [DefaultTimeout].
+//
+// Returns:
+//   - *Keyring: the store.
+func keyringWith(provider Provider, timeout time.Duration) *Keyring {
+	if timeout <= 0 {
+		timeout = DefaultTimeout
+	}
+
+	return &Keyring{os: provider, timeout: timeout}
+}
+
+// keyringError maps a go-keyring error to the package errors.
+//
+// Parameters:
+//   - err: the go-keyring error, or nil.
+//
+// Returns:
+//   - error: nil, [ErrNotFound], [ErrTooLarge], or [ErrUnavailable] wrapping err.
+func keyringError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, keyring.ErrNotFound):
+		return ErrNotFound
+	case errors.Is(err, keyring.ErrSetDataTooBig):
+		return ErrTooLarge
+	default:
+		return fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+}

@@ -1,0 +1,140 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package authcli
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/session"
+)
+
+// answers returns an asker that gives each answer in turn.
+//
+// Parameters:
+//   - replies: the answers.
+//
+// Returns:
+//   - Asker: the asker.
+func answers(replies ...string) Asker {
+	next := 0
+
+	return func(string) secrets.Prompter {
+		return func(context.Context) (secrets.Secret, error) {
+			if next >= len(replies) {
+				return secrets.Secret{}, errNoAnswer
+			}
+
+			next++
+
+			return secrets.New(replies[next-1]), nil
+		}
+	}
+}
+
+// openSession opens a session in a fresh data directory, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *session.Session: the session.
+func openSession(t *testing.T) *session.Session {
+	t.Helper()
+
+	sess, err := session.Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = sess.Close() })
+
+	return sess
+}
+
+// options returns Init options with keyring, answers and a cheap work factor.
+//
+// Parameters:
+//   - keyring: the keyring store.
+//   - replies: the passphrase answers.
+//
+// Returns:
+//   - *Options: the options.
+func options(keyring secrets.Store, replies ...string) *Options {
+	return &Options{Keyring: keyring, Ask: answers(replies...), File: secrets.FileOptions{WorkFactor: 10}}
+}
+
+// TestInitKeyring covers choosing a keyring that answers, and refusing one that does not while
+// pointing at the file backend.
+func TestInitKeyring(t *testing.T) {
+	t.Parallel()
+
+	sess := openSession(t)
+	keyring := secretstest.NewMemory()
+
+	var out bytes.Buffer
+	require.NoError(t, Init(t.Context(), &out, sess, secrets.BackendKeyring, options(keyring)))
+	assert.Equal(t, "Credentials are stored in the OS keyring.\n", out.String())
+
+	keyring.SetDown(true)
+
+	err := Init(t.Context(), &out, sess, secrets.BackendKeyring, options(keyring))
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+	assert.Contains(t, err.Error(), "--backend file")
+}
+
+// TestInitFile covers creating the secrets file, which Status then reports, and the refusals
+// for a mismatched passphrase, an existing file and an unknown backend.
+func TestInitFile(t *testing.T) {
+	t.Parallel()
+
+	sess := openSession(t)
+	keyring := secretstest.NewMemory()
+
+	var out bytes.Buffer
+
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a", "b")), ErrMismatch)
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring)), errNoAnswer)
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a")), errNoAnswer)
+
+	out.Reset()
+	require.NoError(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "pw", "pw")))
+	assert.Equal(t, "Credentials are stored in "+sess.Dirs.SecretsFile()+".\n", out.String())
+
+	err := Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "pw", "pw"))
+	require.ErrorIs(t, err, secrets.ErrFileExists)
+
+	require.ErrorIs(t, Init(t.Context(), &out, sess, "paper", options(keyring)), secrets.ErrUnknownBackend)
+
+	out.Reset()
+	require.NoError(t, Status(t.Context(), &out, sess, keyring))
+	assert.Equal(t, "backend  file\nstore    "+sess.Dirs.SecretsFile()+" (mode 0600)\n", out.String())
+
+	require.NoError(t, os.Remove(sess.Dirs.SecretsFile()))
+
+	out.Reset()
+	require.ErrorIs(t, Status(t.Context(), &out, sess, keyring), secrets.ErrNoFile)
+	assert.Contains(t, out.String(), "(missing)")
+}
+
+// TestStatusKeyring covers Status reporting the default keyring backend, and failing when the
+// keyring does not answer.
+func TestStatusKeyring(t *testing.T) {
+	t.Parallel()
+
+	sess := openSession(t)
+	keyring := secretstest.NewMemory()
+
+	var out bytes.Buffer
+	require.NoError(t, Status(t.Context(), &out, sess, keyring))
+	assert.Equal(t, "backend  keyring\nstore    OS keyring\n", out.String())
+
+	keyring.SetDown(true)
+	require.ErrorIs(t, Status(t.Context(), &out, sess, keyring), secrets.ErrUnavailable)
+}

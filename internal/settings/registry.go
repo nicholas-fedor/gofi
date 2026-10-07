@@ -93,6 +93,14 @@ func Builtin() *Registry {
 			Choices: []string{"auto", "dark", "light"},
 			Restart: false,
 		},
+		{
+			Key:     "secrets.backend",
+			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
+			Kind:    KindString,
+			Default: "keyring",
+			Choices: []string{"keyring", "file"},
+			Restart: true,
+		},
 	})
 }
 
