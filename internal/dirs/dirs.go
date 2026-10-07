@@ -4,10 +4,13 @@
 package dirs
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/adrg/xdg"
 )
@@ -22,6 +25,8 @@ type Dirs struct {
 	Cache string
 	// State holds logs.
 	State string
+	// Runtime holds the control socket.
+	Runtime string
 }
 
 const (
@@ -29,6 +34,8 @@ const (
 	appName = "gofi"
 	// privateMode keeps gofi's directories readable by the owner only.
 	privateMode = 0o700
+	// socketIDBytes is how many bytes of the data directory hash name its socket.
+	socketIDBytes = 8
 )
 
 // ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
@@ -37,15 +44,16 @@ var ErrNoBaseDir = errors.New("no base directory")
 // Resolve returns gofi's directories. dataOverride, when not empty, replaces the data directory.
 // The directories are not created. Call [Dirs.Ensure] for that.
 func Resolve(dataOverride string) (Dirs, error) {
-	if xdg.DataHome == "" || xdg.ConfigHome == "" || xdg.CacheHome == "" || xdg.StateHome == "" {
+	if slices.Contains([]string{xdg.DataHome, xdg.ConfigHome, xdg.CacheHome, xdg.StateHome, xdg.RuntimeDir}, "") {
 		return Dirs{}, ErrNoBaseDir
 	}
 
 	resolved := Dirs{
-		Data:   filepath.Join(xdg.DataHome, appName),
-		Config: filepath.Join(xdg.ConfigHome, appName),
-		Cache:  filepath.Join(xdg.CacheHome, appName),
-		State:  filepath.Join(xdg.StateHome, appName),
+		Data:    filepath.Join(xdg.DataHome, appName),
+		Config:  filepath.Join(xdg.ConfigHome, appName),
+		Cache:   filepath.Join(xdg.CacheHome, appName),
+		State:   filepath.Join(xdg.StateHome, appName),
+		Runtime: filepath.Join(xdg.RuntimeDir, appName),
 	}
 
 	if dataOverride != "" {
@@ -68,7 +76,7 @@ func (d *Dirs) Database() string {
 // Ensure creates any missing directories with owner-only permissions. Existing directories keep
 // their permissions.
 func (d *Dirs) Ensure() error {
-	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State} {
+	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State, d.Runtime} {
 		err := os.MkdirAll(dir, privateMode)
 		if err != nil {
 			return fmt.Errorf("create directory: %w", err)
@@ -81,6 +89,15 @@ func (d *Dirs) Ensure() error {
 // Lock returns the single-instance lock file path. It sits next to the database it protects.
 func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
+}
+
+// Socket returns the control socket path of the data directory. Each data directory gets its
+// own socket, named after a hash of its path, so instances with different data directories do
+// not collide and the path stays short enough to bind.
+func (d *Dirs) Socket() string {
+	sum := sha256.Sum256([]byte(d.Data))
+
+	return filepath.Join(d.Runtime, hex.EncodeToString(sum[:socketIDBytes])+".sock")
 }
 
 // Music returns the user's music folder as the OS reports it, or "" when there is none.

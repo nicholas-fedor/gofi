@@ -68,3 +68,23 @@ func TestBrowse(t *testing.T) {
 	assert.Len(t, all, 5)
 	assert.Equal(t, "untagged demo", all[0].Title)
 }
+
+// TestTrackAt covers finding an indexed track by its path and reporting a path the index does
+// not hold.
+func TestTrackAt(t *testing.T) {
+	t.Parallel()
+
+	db, root := newLibrary(t)
+	scan(t, db, root)
+
+	all, err := Tracks(t.Context(), db)
+	require.NoError(t, err)
+	require.NotEmpty(t, all)
+
+	found, err := TrackAt(t.Context(), db, all[0].Path)
+	require.NoError(t, err)
+	assert.Equal(t, all[0], found)
+
+	_, err = TrackAt(t.Context(), db, filepath.Join(root, "missing.flac"))
+	require.ErrorIs(t, err, ErrNoTrack)
+}

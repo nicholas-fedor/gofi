@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestErrorText covers an error response reading as its message and code.
+// TestErrorText covers an error response reading as its message alone.
 func TestErrorText(t *testing.T) {
 	t.Parallel()
 
 	err := &Error{Message: "expected hello", Code: CodeProtocol}
-	assert.EqualError(t, err, "expected hello (code 2)")
+	assert.EqualError(t, err, "expected hello")
 }

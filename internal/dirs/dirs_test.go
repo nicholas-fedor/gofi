@@ -22,6 +22,7 @@ func setXDG(t *testing.T, root string) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(root, "state"))
+	t.Setenv("XDG_RUNTIME_DIR", filepath.Join(root, "run"))
 	xdg.Reload()
 	t.Cleanup(xdg.Reload)
 }
@@ -37,10 +38,11 @@ func TestResolve(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, Dirs{
-		Data:   filepath.Join(root, "data", "gofi"),
-		Config: filepath.Join(root, "config", "gofi"),
-		Cache:  filepath.Join(root, "cache", "gofi"),
-		State:  filepath.Join(root, "state", "gofi"),
+		Data:    filepath.Join(root, "data", "gofi"),
+		Config:  filepath.Join(root, "config", "gofi"),
+		Cache:   filepath.Join(root, "cache", "gofi"),
+		State:   filepath.Join(root, "state", "gofi"),
+		Runtime: filepath.Join(root, "run", "gofi"),
 	}, d)
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.db"), d.Database())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
@@ -61,6 +63,21 @@ func TestResolveDataOverride(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "config", "gofi"), d.Config, "only data is overridden")
 }
 
+// TestSocket covers each data directory getting its own short socket name in the runtime
+// directory, the same every time.
+func TestSocket(t *testing.T) {
+	t.Parallel()
+
+	first := Dirs{Data: "/a", Config: "", Cache: "", State: "", Runtime: "/run/gofi"}
+	second := Dirs{Data: "/b", Config: "", Cache: "", State: "", Runtime: "/run/gofi"}
+
+	assert.Equal(t, "/run/gofi", filepath.Dir(first.Socket()))
+	assert.Regexp(t, `^[0-9a-f]{16}\.sock$`, filepath.Base(first.Socket()))
+	again := first
+	assert.Equal(t, first.Socket(), again.Socket(), "the name is stable")
+	assert.NotEqual(t, first.Socket(), second.Socket())
+}
+
 // TestEnsure covers that Ensure creates every directory with private permissions and can run
 // twice. It sets the environment through setXDG, so it does not run in parallel.
 func TestEnsure(t *testing.T) {
@@ -72,7 +89,7 @@ func TestEnsure(t *testing.T) {
 	require.NoError(t, d.Ensure())
 	require.NoError(t, d.Ensure(), "ensuring twice is fine")
 
-	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State} {
+	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State, d.Runtime} {
 		info, statErr := os.Stat(dir)
 		require.NoError(t, statErr)
 		assert.True(t, info.IsDir())

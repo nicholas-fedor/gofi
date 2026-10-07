@@ -5,6 +5,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -36,6 +37,9 @@ const localSource = "local"
 
 // albumArtist groups a track under its album artist, or its artist when that is not set.
 const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
+
+// ErrNoTrack is returned by [TrackAt] for a path the index does not hold.
+var ErrNoTrack = errors.New("track not in the library")
 
 // Albums returns every album, most recently added first.
 func Albums(ctx context.Context, db *store.Store) ([]Album, error) {
@@ -138,4 +142,24 @@ func AlbumTracks(ctx context.Context, db *store.Store, artist, album string) ([]
 	}
 
 	return collectTracks(rows)
+}
+
+// TrackAt returns the indexed track at path.
+func TrackAt(ctx context.Context, db *store.Store, path string) (Track, error) {
+	rows, err := db.Read().QueryContext(ctx, `
+		SELECT `+trackColumns+` FROM tracks t WHERE t.path = ?`, []byte(path))
+	if err != nil {
+		return Track{}, fmt.Errorf("find track: %w", err)
+	}
+
+	tracks, err := collectTracks(rows)
+	if err != nil {
+		return Track{}, err
+	}
+
+	if len(tracks) == 0 {
+		return Track{}, fmt.Errorf("%w: %s", ErrNoTrack, path)
+	}
+
+	return tracks[0], nil
 }

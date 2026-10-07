@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/debug"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/library"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/version"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
@@ -23,4 +24,6 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
 		library.NewCommand(rootFlags),
 		version.NewCommand(),
 	)
+
+	rootCmd.AddCommand(remote.NewCommands(rootFlags)...)
 }

@@ -5,7 +5,6 @@ package ipc
 
 import (
 	"encoding/json"
-	"fmt"
 )
 
 // Error is an error response from the server.
@@ -144,10 +143,10 @@ const (
 	methodQueueJump = "queue.jump"
 )
 
-// Error returns the message with its code.
+// Error returns the message. The code is for programs, so it is left out.
 //
 // Returns:
 //   - string: the error text.
 func (e *Error) Error() string {
-	return fmt.Sprintf("%s (code %d)", e.Message, e.Code)
+	return e.Message
 }

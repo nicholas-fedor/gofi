@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -43,7 +44,10 @@ type storeLibrary struct {
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
 
-var _ Library = storeLibrary{db: nil}
+var (
+	_ Library      = storeLibrary{db: nil}
+	_ ipc.Resolver = storeLibrary{db: nil}
+)
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored paused, and saved again on the way out.
@@ -116,6 +120,8 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 			log.Error().Err(saveErr).Msg("could not save the queue")
 		}
 	})
+
+	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 
 	model, err := modelFromSettings(ctx, ctrl, sess, log)
 	if err != nil {
@@ -230,6 +236,28 @@ func modelFromSettings(
 	}), nil
 }
 
+// serveRemote answers gofi commands on the session's socket until ctx is canceled. Playback
+// carries on without remote control when the socket cannot be bound.
+//
+// Parameters:
+//   - ctx: cancellation for the server.
+//   - ctrl: the controller the commands drive.
+//   - sess: the session whose directories name the socket and whose store resolves paths.
+//   - log: the logger for server failures.
+func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger) {
+	ln, err := ipc.Listen(ctx, sess.Dirs.Socket())
+	if err != nil {
+		log.Warn().Err(err).Msg("remote control is off")
+
+		return
+	}
+
+	err = ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, log).Serve(ctx, ln)
+	if err != nil {
+		log.Error().Err(err).Msg("remote control stopped")
+	}
+}
+
 // bridge forwards the latest playback state to the program until ctx is canceled.
 //
 // Parameters:
@@ -281,4 +309,33 @@ func (l storeLibrary) Albums(ctx context.Context) ([]library.Album, error) {
 	}
 
 	return albums, nil
+}
+
+// Items returns a queue item for each path, with the indexed tags when the library holds the
+// file and the file name as its title when it does not.
+//
+// Parameters:
+//   - ctx: bounds the lookups.
+//   - paths: the file paths.
+//
+// Returns:
+//   - []playback.Item: the items, in the order of paths.
+//   - error: a lookup failure other than a file missing from the index.
+func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Item, error) {
+	items := make([]playback.Item, 0, len(paths))
+
+	for _, path := range paths {
+		track, err := library.TrackAt(ctx, l.db, path)
+
+		switch {
+		case errors.Is(err, library.ErrNoTrack):
+			items = append(items, local.Item(path))
+		case err != nil:
+			return nil, fmt.Errorf("look up %s: %w", path, err)
+		default:
+			items = append(items, trackItem(&track))
+		}
+	}
+
+	return items, nil
 }

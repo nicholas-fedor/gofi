@@ -28,6 +28,7 @@ func TestMain(m *testing.M) {
 		"XDG_CONFIG_HOME": filepath.Join(home, "config"),
 		"XDG_CACHE_HOME":  filepath.Join(home, "cache"),
 		"XDG_STATE_HOME":  filepath.Join(home, "state"),
+		"XDG_RUNTIME_DIR": filepath.Join(home, "run"),
 		"XDG_MUSIC_DIR":   filepath.Join(home, "Music"),
 	} {
 		_ = os.Setenv(key, dir)

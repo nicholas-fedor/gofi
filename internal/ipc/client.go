@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -49,13 +51,24 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, or the connect or hello failure.
+//   - error: [ErrNotRunning] when nothing listens at path, [ErrPathTooLong], or the connect or
+//     hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
+	if len(path) > maxSocketPath {
+		return nil, fmt.Errorf("%w: %s", ErrPathTooLong, path)
+	}
+
 	var dialer net.Dialer
 
 	conn, err := dialer.DialContext(ctx, "unix", path)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNotRunning, err)
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ECONNREFUSED):
+		return nil, ErrNotRunning
+	case err != nil:
+		return nil, fmt.Errorf("connect: %w", err)
+	default:
+		// Connected.
 	}
 
 	return greet(ctx, conn)

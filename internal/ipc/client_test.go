@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -119,12 +120,31 @@ func TestClientStatus(t *testing.T) {
 	assert.Equal(t, "read state: refused", rpcErr.Message)
 }
 
-// TestDialNotRunning covers dialing a path where nothing listens.
+// TestDialNotRunning covers dialing a path where nothing listens, a socket left behind by an
+// instance that is gone, and a path too long to connect to.
 func TestDialNotRunning(t *testing.T) {
 	t.Parallel()
 
 	_, err := Dial(t.Context(), socketPath(t))
-	require.ErrorIs(t, err, ErrNotRunning)
+	require.ErrorIs(t, err, ErrNotRunning, "no socket")
+
+	path := socketPath(t)
+
+	var config net.ListenConfig
+
+	stale, err := config.Listen(t.Context(), "unix", path)
+	require.NoError(t, err)
+
+	unix, ok := stale.(*net.UnixListener)
+	require.True(t, ok)
+	unix.SetUnlinkOnClose(false)
+	require.NoError(t, stale.Close())
+
+	_, err = Dial(t.Context(), path)
+	require.ErrorIs(t, err, ErrNotRunning, "stale socket")
+
+	_, err = Dial(t.Context(), "/"+strings.Repeat("s", maxSocketPath))
+	require.ErrorIs(t, err, ErrPathTooLong)
 }
 
 // TestDialRefused covers a server that refuses the hello: the client gets the protocol error.

@@ -1,0 +1,65 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// fixtureMusic is the library package's tagged fixture folder.
+const fixtureMusic = "../../library/testdata/music"
+
+// TestStoreLibrary covers the store-backed library listing albums and their tracks, and
+// resolving paths with indexed tags or, for files the index lacks, the file name.
+func TestStoreLibrary(t *testing.T) {
+	t.Parallel()
+
+	music := filepath.Join(t.TempDir(), "music")
+	require.NoError(t, os.CopyFS(music, os.DirFS(fixtureMusic)))
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	_, err = library.NewScanner(db).Scan(t.Context(), []string{music})
+	require.NoError(t, err)
+
+	lib := storeLibrary{db: db}
+
+	albums, err := lib.Albums(t.Context())
+	require.NoError(t, err)
+	require.NotEmpty(t, albums)
+
+	tracks, err := lib.AlbumTracks(t.Context(), "Massive Attack", "Mezzanine")
+	require.NoError(t, err)
+	require.Len(t, tracks, 2)
+
+	unindexed := filepath.Join(music, "elsewhere.flac")
+
+	items, err := lib.Items(t.Context(), []string{tracks[0].Path, unindexed})
+	require.NoError(t, err)
+	assert.Equal(t, trackItem(&tracks[0]), items[0], "an indexed file keeps its tags")
+	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
+
+	require.NoError(t, db.Close())
+
+	_, err = lib.Items(t.Context(), []string{unindexed})
+	require.Error(t, err, "a closed store fails the lookup")
+
+	_, err = lib.Albums(t.Context())
+	require.Error(t, err)
+
+	_, err = lib.AlbumTracks(t.Context(), "Massive Attack", "Mezzanine")
+	require.Error(t, err)
+}
