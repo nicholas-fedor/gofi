@@ -1,0 +1,101 @@
+// Copyright (c) 2026 - Nicholas Fedor <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package canvas
+
+import (
+	"image/color"
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestTextAndClipping(t *testing.T) {
+	t.Parallel()
+
+	c := New(8, 2, Style{})
+	assert.Equal(t, 5, c.Text(1, 0, "hello", Style{}, -1))
+	assert.Equal(t, 3, c.Text(5, 1, "worlds", Style{}, -1), "cut at the canvas edge")
+	assert.Equal(t, 2, c.Text(0, 1, "abc", Style{}, 2), "cut at maxWidth")
+	assert.Zero(t, c.Text(0, 5, "x", Style{}, -1), "rows outside are ignored")
+
+	assert.Equal(t, " hello  \nab   wor", c.Plain())
+}
+
+func TestWideGraphemes(t *testing.T) {
+	t.Parallel()
+
+	c := New(6, 1, Style{})
+	assert.Equal(t, 6, c.Text(0, 0, "夜に駆", Style{}, -1))
+	assert.Equal(t, "夜に駆", c.Plain())
+
+	c = New(5, 1, Style{})
+	assert.Equal(t, 5, c.Text(0, 0, "夜に駆", Style{}, -1), "a half-fitting wide char is a space")
+	assert.Equal(t, "夜に ", c.Plain())
+
+	c = New(4, 1, Style{})
+	c.Text(0, 0, "夜に", Style{}, -1)
+	c.Text(1, 0, "x", Style{}, -1)
+	assert.Equal(t, " xに", c.Plain(), "overwriting half of a wide char clears it")
+
+	c = New(4, 1, Style{})
+	c.Text(0, 0, "夜に", Style{}, -1)
+	c.Text(2, 0, "y", Style{}, -1)
+	assert.Equal(t, "夜y ", c.Plain())
+
+	c = New(3, 1, Style{})
+	assert.Equal(t, 3, c.Text(0, 0, "éab", Style{}, -1), "combining marks join their base")
+	assert.Equal(t, "éab", c.Plain())
+}
+
+func TestNegativeX(t *testing.T) {
+	t.Parallel()
+
+	c := New(4, 1, Style{})
+	c.Text(-2, 0, "abcdef", Style{}, -1)
+	assert.Equal(t, "cdef", c.Plain())
+}
+
+func TestFill(t *testing.T) {
+	t.Parallel()
+
+	red := color.RGBA{R: 0xFF, A: 0xFF}
+
+	c := New(4, 2, Style{})
+	c.Text(0, 0, "abcd", Style{}, -1)
+	c.Fill(1, 0, 2, 5, Style{BG: red})
+	assert.Equal(t, "a  d\n    ", c.Plain())
+}
+
+func TestRenderEmitsStyleChanges(t *testing.T) {
+	t.Parallel()
+
+	red := color.RGBA{R: 0xFF, A: 0xFF}
+	blue := color.RGBA{B: 0xFF, A: 0xFF}
+
+	c := New(4, 1, Style{BG: blue})
+	c.Text(0, 0, "ab", Style{FG: red, Bold: true}, -1)
+
+	out := c.Render()
+	assert.Equal(t, "ab  ", ansi.Strip(out))
+	assert.Equal(t, 2, strings.Count(out, "\x1b[0;"), "one style for ab and one for the spaces")
+	assert.Contains(t, out, "38;2;255;0;0", "truecolor foreground")
+	assert.True(t, strings.HasSuffix(out, ansi.ResetStyle))
+
+	styled := New(1, 1, Style{Italic: true, Underline: true})
+	assert.Contains(t, styled.Render(), ";3;4m")
+}
+
+func TestFitAndWidth(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Massi…", Fit("Massive Attack", 6))
+	assert.Equal(t, "Air", Fit("Air", 6))
+	assert.Empty(t, Fit("Air", 0))
+	assert.Equal(t, 4, Width("夜に"))
+	assert.Equal(t, 8, New(8, 3, Style{}).Width())
+	assert.Equal(t, 3, New(8, 3, Style{}).Height())
+	assert.Equal(t, 0, New(-1, -1, Style{}).Width())
+}

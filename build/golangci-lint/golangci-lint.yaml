@@ -244,6 +244,8 @@ linters:
         - ok
         - tx
         - wg
+        - x
+        - y
       ignore-decls:
         - b strings.Builder
         - b *strings.Builder
