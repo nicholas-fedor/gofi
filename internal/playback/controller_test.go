@@ -541,11 +541,23 @@ func TestSubscribe(t *testing.T) {
 	assert.Equal(t, latest.Version, got.Version, "slow subscribers get only the latest state")
 	assert.InDelta(t, 0.5, got.Volume, 0)
 
+	// Nothing is published after the cancel, and the channel still closes.
 	cancelSub()
-	require.NoError(t, h.c.SetVolume(ctx, 0.6))
 
-	_, open := <-states
-	assert.False(t, open, "a canceled subscription is closed")
+	closed := make(chan struct{})
+
+	go func() {
+		for range states {
+		}
+
+		close(closed)
+	}()
+
+	select {
+	case <-closed:
+	case <-time.After(time.Second):
+		t.Fatal("a canceled subscription is not closed")
+	}
 }
 
 func TestClosedController(t *testing.T) {

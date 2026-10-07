@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -47,10 +48,11 @@ type command struct {
 	readOnly bool
 }
 
-// subscriber receives the latest snapshot. done is the subscriber context's Done channel.
+// subscriber receives the latest snapshot. stop cancels the close scheduled for when the
+// subscriber's context ends.
 type subscriber struct {
-	done <-chan struct{}
 	ch   chan State
+	stop func() bool
 }
 
 // Controller is the single owner of playback state.
@@ -66,9 +68,12 @@ type Controller struct {
 	done    chan struct{}
 	loaded  map[*audio.Track]uint64
 	retired map[*audio.Track]bool
-	subs    []subscriber
+	subs    []*subscriber
+	unsubs  chan *subscriber
 	state   State
 	tick    time.Duration
+	// resumeAt is where Resume starts the current entry after a Restore.
+	resumeAt time.Duration
 }
 
 // New returns a controller. Call [Controller.Run] to start it.
@@ -98,6 +103,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		engine:  engine,
 		queue:   newQueue(rng),
 		cmds:    make(chan command),
+		unsubs:  make(chan *subscriber),
 		done:    make(chan struct{}),
 		loaded:  make(map[*audio.Track]uint64),
 		retired: make(map[*audio.Track]bool),
@@ -130,6 +136,8 @@ func (c *Controller) Run(ctx context.Context) error {
 				c.refresh()
 				c.publish()
 			}
+		case sub := <-c.unsubs:
+			c.unsubscribe(sub)
 		case <-c.engine.Events():
 			c.collect()
 			c.syncNext(ctx)
@@ -188,7 +196,17 @@ func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
 	err := c.view(ctx, func(context.Context) error {
 		states <- c.snapshot()
 
-		c.subs = append(c.subs, subscriber{done: ctx.Done(), ch: states})
+		sub := &subscriber{ch: states}
+		c.subs = append(c.subs, sub)
+
+		// When ctx ends, hand the subscription back to this goroutine to close at once, even if
+		// nothing is published. The handoff gives up when the controller stops.
+		sub.stop = context.AfterFunc(ctx, func() {
+			select {
+			case c.unsubs <- sub:
+			case <-c.done:
+			}
+		})
 
 		return nil
 	})
@@ -224,22 +242,12 @@ func (c *Controller) snapshot() State {
 	return st
 }
 
-// publish sends a new snapshot to every subscriber and drops finished subscribers.
+// publish sends a new snapshot to every subscriber.
 func (c *Controller) publish() {
 	c.state.Version++
 	snap := c.snapshot()
 
-	live := c.subs[:0]
-
 	for _, sub := range c.subs {
-		select {
-		case <-sub.done:
-			close(sub.ch)
-
-			continue
-		default:
-		}
-
 		// Only this goroutine sends, so after draining there is room for the new value.
 		select {
 		case <-sub.ch:
@@ -247,11 +255,19 @@ func (c *Controller) publish() {
 		}
 
 		sub.ch <- snap
+	}
+}
 
-		live = append(live, sub)
+// unsubscribe closes and forgets sub.
+func (c *Controller) unsubscribe(sub *subscriber) {
+	idx := slices.Index(c.subs, sub)
+	if idx < 0 {
+		return
 	}
 
-	c.subs = live
+	c.subs = slices.Delete(c.subs, idx, idx+1)
+
+	close(sub.ch)
 }
 
 // shutdown stops playback, closes every track, and closes subscriber channels.
@@ -261,6 +277,7 @@ func (c *Controller) shutdown() {
 	c.collect()
 
 	for _, sub := range c.subs {
+		sub.stop()
 		close(sub.ch)
 	}
 

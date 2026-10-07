@@ -41,6 +41,44 @@ func (q *queue) replace(items []Item, start int) uint64 {
 	return id
 }
 
+// restore replaces the queue with items in added order and order as the play order. An order
+// that is not a permutation of the items is replaced by the added order. It returns the new
+// entry IDs, indexed like items.
+func (q *queue) restore(items []Item, order []int, shuffle bool) []uint64 {
+	q.entries = q.entries[:0]
+	q.order = q.order[:0]
+	q.shuffle = false
+
+	ids := q.add(items)
+
+	if isPermutation(order, len(items)) {
+		q.order = append(q.order[:0], order...)
+	}
+
+	q.shuffle = shuffle
+
+	return ids
+}
+
+// isPermutation reports whether order holds each of 0 to n-1 exactly once.
+func isPermutation(order []int, n int) bool {
+	if len(order) != n {
+		return false
+	}
+
+	seen := make([]bool, n)
+
+	for _, i := range order {
+		if i < 0 || i >= n || seen[i] {
+			return false
+		}
+
+		seen[i] = true
+	}
+
+	return true
+}
+
 // add appends items and returns their entry IDs.
 func (q *queue) add(items []Item) []uint64 {
 	ids := make([]uint64, 0, len(items))

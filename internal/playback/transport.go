@@ -174,6 +174,32 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
+// Restore replaces playback with saved state, stopped. Resume then continues the current entry
+// from the saved position.
+func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
+	return c.do(ctx, func(context.Context) error {
+		c.stop()
+
+		ids := c.queue.restore(saved.Items, saved.Order, saved.Shuffle)
+
+		c.state.Current = 0
+		c.state.Position = 0
+		c.resumeAt = 0
+
+		if saved.Current >= 0 && saved.Current < len(ids) {
+			c.state.Current = ids[saved.Current]
+			c.state.Position = max(saved.Position, 0)
+			c.resumeAt = c.state.Position
+		}
+
+		c.state.Volume = min(max(saved.Volume, 0), 1)
+		c.sink.SetVolume(c.state.Volume)
+		c.state.Repeat = saved.Repeat
+
+		return nil
+	})
+}
+
 // resume implements Resume on the controller goroutine.
 func (c *Controller) resume(ctx context.Context) error {
 	switch c.state.Status {
@@ -185,16 +211,16 @@ func (c *Controller) resume(ctx context.Context) error {
 	case StatusPlaying:
 		return nil
 	case StatusStopped:
-		id := c.state.Current
+		id, offset := c.state.Current, c.resumeAt
 		if _, ok := c.queue.entry(id); !ok {
-			id = c.queue.following(0, RepeatOff, false)
+			id, offset = c.queue.following(0, RepeatOff, false), 0
 		}
 
 		if id == 0 {
 			return ErrNothingPlaying
 		}
 
-		return c.start(ctx, id, 0, true)
+		return c.start(ctx, id, offset, true)
 	default:
 		return nil
 	}
@@ -212,6 +238,7 @@ func (c *Controller) start(ctx context.Context, id uint64, offset time.Duration,
 	c.sink.Flush(func() { c.engine.Load(track, offset) })
 	c.collect()
 
+	c.resumeAt = 0
 	c.state.Err = nil
 	c.state.Current = id
 	c.state.Position = offset
