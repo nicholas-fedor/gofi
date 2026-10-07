@@ -45,7 +45,7 @@ func TestRegistryOpen(t *testing.T) {
 	t.Run("decodes a local file", func(t *testing.T) {
 		t.Parallel()
 
-		dec, err := reg.Open(t.Context(), local.Item(fixture(t, "s16-44k-stereo.flac")))
+		dec, err := reg.Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
 		require.NoError(t, err)
 
 		defer dec.Stream.Close()
@@ -57,28 +57,28 @@ func TestRegistryOpen(t *testing.T) {
 	t.Run("unknown source", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), playback.Item{Source: "nowhere", Ref: "x"})
+		_, err := reg.Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
 		require.ErrorIs(t, err, sources.ErrUnknownSource)
 	})
 
 	t.Run("source error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), playback.Item{Source: "remote", Ref: "x"})
+		_, err := reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 		require.ErrorIs(t, err, errOffline)
 	})
 
 	t.Run("decode error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), local.Item(fixture(t, "not-audio.mp3")))
+		_, err := reg.Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
 		require.Error(t, err)
 	})
 
 	t.Run("unsupported codec", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), local.Item(fixture(t, "generate.sh")))
+		_, err := reg.Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
 		require.ErrorIs(t, err, audio.ErrUnsupportedCodec)
 	})
 }

@@ -103,7 +103,15 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	db := openStore(t)
 	saved := playback.Saved{
 		Items: []playback.Item{
-			{Source: "local", Ref: "/music/a.flac", Title: "a"},
+			{
+				Source:   "local",
+				Ref:      "/music/a.flac",
+				Title:    "a",
+				Artist:   "Air",
+				Album:    "Moon Safari",
+				Year:     1998,
+				Duration: 5*time.Minute + 7*time.Second,
+			},
 			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
 			{Source: "radio", Ref: "station-7", Title: "c"},
 		},

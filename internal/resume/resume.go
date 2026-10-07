@@ -39,9 +39,12 @@ func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 		}
 
 		for i, item := range saved.Items {
-			_, err = tx.ExecContext(ctx,
-				"INSERT INTO queue (seq, play_pos, source, ref, title) VALUES (?, ?, ?, ?, ?)",
-				i+1, playPos[i], item.Source, []byte(item.Ref), item.Title)
+			_, err = tx.ExecContext(ctx, `
+				INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
+					duration_ms)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
+				item.Album, item.Year, item.Duration.Milliseconds())
 			if err != nil {
 				return fmt.Errorf("save queue: %w", err)
 			}
@@ -68,7 +71,8 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 	saved := playback.Saved{Current: -1, Volume: 1}
 
 	rows, err := db.Read().QueryContext(ctx,
-		"SELECT play_pos, source, ref, title FROM queue ORDER BY seq")
+		`SELECT play_pos, source, ref, title, artist, album, year, duration_ms
+		 FROM queue ORDER BY seq`)
 	if err != nil {
 		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
 	}
@@ -79,17 +83,20 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	for rows.Next() {
 		var (
-			item playback.Item
-			ref  []byte
-			pos  int
+			item       playback.Item
+			ref        []byte
+			pos        int
+			durationMS int64
 		)
 
-		err = rows.Scan(&pos, &item.Source, &ref, &item.Title)
+		err = rows.Scan(&pos, &item.Source, &ref, &item.Title, &item.Artist, &item.Album,
+			&item.Year, &durationMS)
 		if err != nil {
 			return playback.Saved{}, fmt.Errorf("load queue: %w", err)
 		}
 
 		item.Ref = string(ref)
+		item.Duration = time.Duration(durationMS) * time.Millisecond
 		saved.Items = append(saved.Items, item)
 		playPos = append(playPos, pos)
 	}

@@ -29,7 +29,7 @@ var (
 // Opener opens a queue item for decoding.
 type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done.
-	Open(ctx context.Context, item Item) (*audio.Decoded, error)
+	Open(ctx context.Context, item *Item) (*audio.Decoded, error)
 }
 
 // Options configures a [Controller].

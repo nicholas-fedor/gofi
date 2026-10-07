@@ -33,8 +33,8 @@ const (
 	RepeatOne
 )
 
-// Item is something that can be played. Its fields are opaque to playback and interpreted by
-// the [Opener].
+// Item is something that can be played. Source and Ref are opaque to playback and interpreted
+// by the [Opener]. The rest is display metadata.
 type Item struct {
 	// Source names the source that can open the item.
 	Source string
@@ -42,6 +42,14 @@ type Item struct {
 	Ref string
 	// Title is a display name.
 	Title string
+	// Artist is the track artist, or "" when unknown.
+	Artist string
+	// Album is the album name, or "" when unknown.
+	Album string
+	// Year is the release year, or 0 when unknown.
+	Year int
+	// Duration is the track length, or 0 when unknown.
+	Duration time.Duration
 }
 
 // Entry is an item in the queue. Its ID is unique for the controller's lifetime, so it stays

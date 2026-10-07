@@ -302,7 +302,7 @@ func (c *Controller) open(
 		return nil, ErrNotFound
 	}
 
-	dec, err := c.opener.Open(ctx, entry.Item)
+	dec, err := c.opener.Open(ctx, &entry.Item)
 	if err != nil {
 		return nil, fmt.Errorf("open %q: %w", entry.Item.Title, err)
 	}

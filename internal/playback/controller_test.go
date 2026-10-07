@@ -80,7 +80,7 @@ func (s *seqStream) Close() error {
 	return nil
 }
 
-func (f *fakeOpener) Open(_ context.Context, item Item) (*audio.Decoded, error) {
+func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 

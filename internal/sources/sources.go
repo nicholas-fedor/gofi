@@ -50,7 +50,7 @@ func (r *Registry) Register(name string, src Source) {
 }
 
 // Open opens item through its source and decodes it.
-func (r *Registry) Open(ctx context.Context, item playback.Item) (*audio.Decoded, error) {
+func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decoded, error) {
 	src, ok := r.sources[item.Source]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, item.Source)
