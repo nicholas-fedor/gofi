@@ -39,6 +39,9 @@ const (
 var (
 	// ErrExpired is returned when Plex refuses a token, which a refresh may fix.
 	ErrExpired = errors.New("the Plex token was refused or has expired")
+	// ErrForbidden is returned when Plex refuses the request for this token, such as a server
+	// that will not issue transient tokens to it.
+	ErrForbidden = errors.New("the Plex server refused the request for this token")
 	// ErrNotFound is returned for an item Plex does not have.
 	ErrNotFound = errors.New("not found on Plex")
 	// ErrBadResponse is returned for a response that is not what Plex sends.
@@ -157,13 +160,15 @@ func getJSON(
 //   - status: the HTTP status code.
 //
 // Returns:
-//   - error: nil for 2xx, [ErrExpired], [ErrNotFound], or [ErrBadResponse].
+//   - error: nil for 2xx, [ErrExpired], [ErrForbidden], [ErrNotFound], or [ErrBadResponse].
 func statusError(status int) error {
 	switch {
 	case status >= http.StatusOK && status < http.StatusMultipleChoices:
 		return nil
 	case status == http.StatusUnauthorized || status == statusTokenExpired:
 		return ErrExpired
+	case status == http.StatusForbidden:
+		return ErrForbidden
 	case status == http.StatusNotFound:
 		return ErrNotFound
 	default:

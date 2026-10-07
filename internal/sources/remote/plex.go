@@ -41,10 +41,13 @@ type plexServer struct {
 	layout []plexSection
 	// acct is the source.
 	acct accounts.Account
-	// mu guards stored, server, layout and refreshedAt.
+	// mu guards stored, server, layout, refreshedAt and noTransient.
 	mu sync.Mutex
 	// layoutMu makes one caller build the layout while the others wait for it.
 	layoutMu sync.Mutex
+	// noTransient records that the server will not issue transient tokens, so none is asked for
+	// again and the stored token serves every request.
+	noTransient bool
 }
 
 // plexSection is one music library and its place in the source's track list.
@@ -127,7 +130,7 @@ func newPlexServer(
 
 	return &plexServer{
 		tv: tv, creds: creds, http: client, stored: pms, server: nil, acct: *acct, layout: nil,
-		refreshedAt: time.Time{}, mu: sync.Mutex{}, layoutMu: sync.Mutex{},
+		refreshedAt: time.Time{}, mu: sync.Mutex{}, layoutMu: sync.Mutex{}, noTransient: false,
 	}, nil
 }
 
@@ -148,20 +151,20 @@ func (s *plexServer) Current(ctx context.Context) (*plex.Server, error) {
 		return s.server, nil
 	}
 
-	transient, err := tradeToken(ctx, s.stored)
-	if errors.Is(err, plex.ErrExpired) {
+	transient, err := s.trade(ctx, s.stored)
+
+	switch {
+	case errors.Is(err, plex.ErrExpired):
 		// The stored token is refused. Using it makes the call fail the same way, and WithRefresh
 		// then renews it.
 		return s.stored, nil
-	}
-
-	if err != nil {
+	case err != nil:
 		return nil, err
+	default:
+		s.server = transient
+
+		return transient, nil
 	}
-
-	s.server = transient
-
-	return transient, nil
 }
 
 // Describe checks the server and its token.
@@ -245,7 +248,7 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 
 	// A transient token ends when the server restarts. The stored token may still trade for a
 	// new one, which needs no trip to plex.tv.
-	transient, err := tradeToken(ctx, s.stored)
+	transient, err := s.trade(ctx, s.stored)
 	if err == nil {
 		s.server, s.refreshedAt = transient, time.Now()
 
@@ -259,7 +262,7 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 
 	s.stored = pms
 
-	transient, err = tradeToken(ctx, pms)
+	transient, err = s.trade(ctx, pms)
 	if err != nil {
 		transient = pms
 	}
@@ -479,6 +482,36 @@ func (s *plexServer) serverToken(ctx context.Context, account secrets.Secret) (s
 	}
 
 	return secrets.Secret{}, plex.ErrUnreachable
+}
+
+// trade trades a server's token for a transient one. A server that refuses to issue one gets
+// the token itself back, and is not asked again. The caller holds mu.
+//
+// Parameters:
+//   - ctx: bounds the trade.
+//   - server: the server with the token to trade.
+//
+// Returns:
+//   - *plex.Server: the server with a transient token, or server itself when the server will
+//     not issue one.
+//   - error: [plex.ErrExpired] when the token is refused, or the call failure.
+func (s *plexServer) trade(ctx context.Context, server *plex.Server) (*plex.Server, error) {
+	if s.noTransient {
+		return server, nil
+	}
+
+	transient, err := tradeToken(ctx, server)
+	if errors.Is(err, plex.ErrForbidden) {
+		s.noTransient = true
+
+		return server, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return transient, nil
 }
 
 // tradeToken trades a server's token for a transient one, within the API timeout.

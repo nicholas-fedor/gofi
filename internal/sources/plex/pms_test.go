@@ -137,6 +137,7 @@ func TestStatusError(t *testing.T) {
 	require.NoError(t, statusError(204))
 	require.ErrorIs(t, statusError(401), ErrExpired)
 	require.ErrorIs(t, statusError(statusTokenExpired), ErrExpired)
+	require.ErrorIs(t, statusError(403), ErrForbidden)
 	require.ErrorIs(t, statusError(404), ErrNotFound)
 	require.ErrorIs(t, statusError(500), ErrBadResponse)
 }

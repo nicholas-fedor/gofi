@@ -37,7 +37,11 @@ type Fake struct {
 	issued int
 	// counts counts the one-track listings that read a library's total.
 	counts int
-	// mu guards the fields below and the tokens above.
+	// tradeAttempts counts transient token requests.
+	tradeAttempts int
+	// refuseTransient makes the server answer transient token requests with 403.
+	refuseTransient bool
+	// mu guards every field but server.
 	mu sync.Mutex
 }
 
@@ -108,7 +112,7 @@ func New(t *testing.T, pending int, tracks [2]int) *Fake {
 	fake := &Fake{
 		server: nil, sections: map[string]int{"3": tracks[0], "4": tracks[1]}, accountJWT: "account-jwt-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, refreshes: 0,
-		transient: "", storedUses: 0, issued: 0, counts: 0,
+		transient: "", storedUses: 0, issued: 0, counts: 0, tradeAttempts: 0, refuseTransient: false,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -148,6 +152,15 @@ func (f *Fake) Refreshes() int {
 	return f.refreshes
 }
 
+// RefuseTransient makes the server refuse to issue transient tokens, as some servers do for
+// device-key tokens.
+func (f *Fake) RefuseTransient() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.refuseTransient = true
+}
+
 // Restart forgets the transient tokens, as a server restart does.
 func (f *Fake) Restart() {
 	f.mu.Lock()
@@ -179,6 +192,17 @@ func (f *Fake) StoredUses() int {
 	return f.storedUses
 }
 
+// TradeAttempts returns how many transient tokens were asked for.
+//
+// Returns:
+//   - int: the count.
+func (f *Fake) TradeAttempts() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.tradeAttempts
+}
+
 // URL returns the fake's address, for plex.tv and the server alike.
 //
 // Returns:
@@ -202,6 +226,25 @@ func (f *Fake) claim(resp http.ResponseWriter) {
 	}
 
 	reply(resp, fmt.Sprintf(`{"id":42,"authToken":%q}`, f.accountJWT))
+}
+
+// issue answers a transient token request, or refuses it when set to. The caller holds mu.
+//
+// Parameters:
+//   - resp: the response.
+func (f *Fake) issue(resp http.ResponseWriter) {
+	f.tradeAttempts++
+
+	if f.refuseTransient {
+		resp.WriteHeader(http.StatusForbidden)
+
+		return
+	}
+
+	f.issued++
+
+	f.transient = "transient-" + strconv.Itoa(f.issued)
+	reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
 }
 
 // renew answers a token renewal, rotating both tokens. The caller holds mu.
@@ -279,10 +322,7 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 
 	switch {
 	case path == "/security/token" && req.Method == http.MethodPost:
-		f.issued++
-
-		f.transient = "transient-" + strconv.Itoa(f.issued)
-		reply(resp, fmt.Sprintf(`{"MediaContainer":{"token":%q}}`, f.transient))
+		f.issue(resp)
 	case path == "/identity":
 		reply(resp, fmt.Sprintf(`{"MediaContainer":{"machineIdentifier":%q}}`, Machine))
 	case path == "/library/sections/all":

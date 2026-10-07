@@ -113,6 +113,23 @@ func TestPlexTransientEndsWithRestart(t *testing.T) {
 	_ = db
 }
 
+// TestPlexWithoutTransientTokens covers a server that refuses to issue transient tokens: the
+// sync uses the stored token and asks for a transient one only once.
+func TestPlexWithoutTransientTokens(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{pageSize + 2, 3})
+	fake.RefuseTransient()
+
+	db, creds, acct := plexFixture(t, fake)
+
+	report, err := Sync(t.Context(), db, creds, &acct, httpx.NewClient(), nil)
+	require.NoError(t, err)
+	assert.Equal(t, pageSize+5, report.Result.Added)
+	assert.Equal(t, 1, fake.TradeAttempts(), "a refusal is not asked again")
+	assert.Zero(t, fake.Refreshes())
+}
+
 // TestPlexRenewsExpiredTokens covers a server refusing the stored token, which renews the
 // tokens once with the device key and keeps the new ones.
 func TestPlexRenewsExpiredTokens(t *testing.T) {
