@@ -183,7 +183,7 @@ func TestCallAfterHangup(t *testing.T) {
 	require.NoError(t, err)
 
 	err = client.Next(t.Context())
-	require.ErrorIs(t, err, errClosed)
+	require.ErrorIs(t, err, ErrClosed)
 }
 
 // TestCallCanceled covers canceling a call that the server never answers, and a call made

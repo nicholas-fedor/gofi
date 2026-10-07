@@ -26,6 +26,8 @@ var (
 	ErrPathTooLong = errors.New("socket path too long")
 	// ErrNotSocket is returned by [Listen] when something other than a socket is at the path.
 	ErrNotSocket = errors.New("not a socket")
+	// ErrForeignPeer is reported when another user connects to the socket.
+	ErrForeignPeer = errors.New("connection from another user")
 )
 
 // Listen binds the socket at path, replacing a socket left behind by an instance that exited

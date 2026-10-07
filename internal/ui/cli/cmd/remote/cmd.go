@@ -122,17 +122,30 @@ func queueCommand(rootFlags *root.Flags) *cobra.Command {
 func statusCommand(rootFlags *root.Flags) *cobra.Command {
 	var flags status.Flags
 
+	show := withRemote(rootFlags, func(cmd *cobra.Command, _ []string, remote remotecli.Remote) error {
+		if flags.JSON {
+			return remotecli.StatusJSON(cmd.Context(), remote, cmd.OutOrStdout())
+		}
+
+		return remotecli.Status(cmd.Context(), remote, cmd.OutOrStdout())
+	})
+
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show what is playing",
 		Args:  cobra.NoArgs,
-		RunE: withRemote(rootFlags, func(cmd *cobra.Command, _ []string, remote remotecli.Remote) error {
-			if flags.JSON {
-				return remotecli.StatusJSON(cmd.Context(), remote, cmd.OutOrStdout())
-			}
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx, data, out := cmd.Context(), rootFlags.DataDir, cmd.OutOrStdout()
 
-			return remotecli.Status(cmd.Context(), remote, cmd.OutOrStdout())
-		}),
+			switch {
+			case flags.Follow && flags.JSON:
+				return remotecli.FollowJSON(ctx, data, remotecli.RetryInterval, out)
+			case flags.Follow:
+				return remotecli.FollowText(ctx, data, remotecli.RetryInterval, out)
+			default:
+				return show(cmd, args)
+			}
+		},
 	}
 
 	flags.Bind(cmd.Flags())

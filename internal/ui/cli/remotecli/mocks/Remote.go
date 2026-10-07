@@ -109,6 +109,63 @@ func (_c *MockRemote_Add_Call) RunAndReturn(run func(ctx context.Context, paths 
 	return _c
 }
 
+// Follow provides a mock function for the type MockRemote
+func (_mock *MockRemote) Follow(ctx context.Context, fn func(st *ipc.Status) error) error {
+	ret := _mock.Called(ctx, fn)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Follow")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(st *ipc.Status) error) error); ok {
+		r0 = returnFunc(ctx, fn)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRemote_Follow_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Follow'
+type MockRemote_Follow_Call struct {
+	*mock.Call
+}
+
+// Follow is a helper method to define mock.On call
+//   - ctx context.Context
+//   - fn func(st *ipc.Status) error
+func (_e *MockRemote_Expecter) Follow(ctx any, fn any) *MockRemote_Follow_Call {
+	return &MockRemote_Follow_Call{Call: _e.mock.On("Follow", ctx, fn)}
+}
+
+func (_c *MockRemote_Follow_Call) Run(run func(ctx context.Context, fn func(st *ipc.Status) error)) *MockRemote_Follow_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 func(st *ipc.Status) error
+		if args[1] != nil {
+			arg1 = args[1].(func(st *ipc.Status) error)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRemote_Follow_Call) Return(err error) *MockRemote_Follow_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRemote_Follow_Call) RunAndReturn(run func(ctx context.Context, fn func(st *ipc.Status) error) error) *MockRemote_Follow_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Jump provides a mock function for the type MockRemote
 func (_mock *MockRemote) Jump(ctx context.Context, id uint64) error {
 	ret := _mock.Called(ctx, id)

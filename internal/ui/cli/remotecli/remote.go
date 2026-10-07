@@ -20,6 +20,7 @@ type Remote interface {
 	Add(ctx context.Context, paths []string) error
 	Remove(ctx context.Context, id uint64) error
 	Jump(ctx context.Context, id uint64) error
+	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
 }
 
 var _ Remote = (*ipc.Client)(nil)

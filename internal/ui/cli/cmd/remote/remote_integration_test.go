@@ -162,3 +162,21 @@ func TestCommands(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "▶ 1  Angel · Massive Attack · Mezzanine  6:19\n", out)
 }
+
+// TestStatusFollowStops covers status --follow, in text and JSON, ending without an error when
+// it is canceled.
+func TestStatusFollowStops(t *testing.T) {
+	t.Parallel()
+
+	for _, args := range [][]string{{"status", "--follow"}, {"status", "-f", "--json"}} {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		root := cmd.NewRootCmd()
+		root.SetArgs(append([]string{"--data-dir", t.TempDir()}, args...))
+		root.SetOut(io.Discard)
+		root.SetErr(io.Discard)
+
+		require.NoError(t, root.ExecuteContext(ctx), "gofi %v", args)
+	}
+}

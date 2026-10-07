@@ -14,44 +14,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
-
-// Controller is the part of the playback controller the server drives.
-type Controller interface {
-	Player
-	Queuer
-}
-
-// Player is the transport part of the playback controller.
-type Player interface {
-	Toggle(ctx context.Context) error
-	Pause(ctx context.Context) error
-	Resume(ctx context.Context) error
-	Stop(ctx context.Context) error
-	Next(ctx context.Context) error
-	Prev(ctx context.Context) error
-	Seek(ctx context.Context, pos time.Duration) error
-	SetVolume(ctx context.Context, volume float64) error
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
-	SetShuffle(ctx context.Context, on bool) error
-}
-
-// Queuer is the queue part of the playback controller.
-type Queuer interface {
-	State(ctx context.Context) (playback.State, error)
-	Play(ctx context.Context, items []playback.Item, start int) error
-	Add(ctx context.Context, items []playback.Item) error
-	Remove(ctx context.Context, id uint64) error
-	Jump(ctx context.Context, id uint64) error
-}
-
-// Resolver turns file paths into queue items.
-type Resolver interface {
-	// Items returns an item for each path, in order.
-	Items(ctx context.Context, paths []string) ([]playback.Item, error)
-}
 
 // Server answers clients on a listener.
 type Server struct {
@@ -65,6 +28,9 @@ type Server struct {
 	methods map[string]handler
 }
 
+// connState is what happens to a connection after a response.
+type connState int
+
 // handler runs one method with its raw params.
 type handler func(ctx context.Context, params json.RawMessage) (any, error)
 
@@ -74,6 +40,16 @@ const (
 	idleTimeout = time.Minute
 	// writeTimeout bounds writing one response.
 	writeTimeout = 5 * time.Second
+)
+
+// Connection states.
+const (
+	// connOpen keeps answering requests.
+	connOpen connState = iota + 1
+	// connClosed closes the connection.
+	connClosed
+	// connStreaming turns the connection into a stream of state notifications.
+	connStreaming
 )
 
 // errHangup is returned by readLine when the client closed the connection.
@@ -135,24 +111,28 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 //
 // Returns:
 //   - *response: the response to send.
-//   - bool: whether the connection stays open.
-func (s *Server) answer(ctx context.Context, line []byte) (*response, bool) {
+//   - connState: what happens to the connection next.
+func (s *Server) answer(ctx context.Context, line []byte) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
-		return refused, false
+		return refused, connClosed
+	}
+
+	if req.Method == methodSubscribe {
+		return success(req.ID, nil), connStreaming
 	}
 
 	run, ok := s.methods[req.Method]
 	if !ok {
-		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), true
+		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
 	}
 
 	result, err := run(ctx, req.Params)
 	if err != nil {
-		return failure(req.ID, errorOf(err)), true
+		return failure(req.ID, errorOf(err)), connOpen
 	}
 
-	return success(req.ID, result), true
+	return success(req.ID, result), connOpen
 }
 
 // hello checks the opening request of a connection.
@@ -163,26 +143,26 @@ func (s *Server) answer(ctx context.Context, line []byte) (*response, bool) {
 //
 // Returns:
 //   - *response: the hello reply, or the reason the connection is refused.
-//   - bool: whether the connection stays open.
-func (s *Server) hello(_ context.Context, line []byte) (*response, bool) {
+//   - connState: connOpen after a good hello, or connClosed.
+func (s *Server) hello(_ context.Context, line []byte) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
-		return refused, false
+		return refused, connClosed
 	}
 
 	var params helloParams
 
 	if req.Method != methodHello || json.Unmarshal(req.Params, &params) != nil {
-		return failure(req.ID, &Error{Message: "expected hello", Code: CodeProtocol}), false
+		return failure(req.ID, &Error{Message: "expected hello", Code: CodeProtocol}), connClosed
 	}
 
 	if params.Proto != ProtoVersion {
 		message := fmt.Sprintf("protocol %d not supported, this gofi speaks %d", params.Proto, ProtoVersion)
 
-		return failure(req.ID, &Error{Message: message, Code: CodeProtocol}), false
+		return failure(req.ID, &Error{Message: message, Code: CodeProtocol}), connClosed
 	}
 
-	return success(req.ID, helloParams{Proto: ProtoVersion}), true
+	return success(req.ID, helloParams{Proto: ProtoVersion}), connOpen
 }
 
 // serveConn answers one client until it hangs up, breaks the protocol or ctx is canceled.
@@ -196,6 +176,13 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 
 	defer func() { _ = conn.Close() }()
 
+	err := checkPeer(conn)
+	if err != nil {
+		s.log.Warn().Err(err).Msg("refused an ipc connection")
+
+		return
+	}
+
 	lines := bufio.NewScanner(conn)
 	lines.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxMessage)
 
@@ -205,14 +192,16 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	handle := s.hello
 
 	for {
-		line, err := readLine(conn, lines)
+		var line []byte
+
+		line, err = readLine(conn, lines)
 		if err != nil {
 			s.log.Debug().Err(err).Msg("ipc connection ended")
 
 			return
 		}
 
-		resp, open := handle(ctx, line)
+		resp, next := handle(ctx, line)
 
 		handle = s.answer
 
@@ -223,7 +212,16 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 			return
 		}
 
-		if !open {
+		switch next {
+		case connStreaming:
+			s.stream(ctx, conn, out)
+
+			return
+		case connOpen:
+			// Wait for the next request.
+		case connClosed:
+			return
+		default:
 			return
 		}
 	}

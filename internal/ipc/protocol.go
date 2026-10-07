@@ -39,6 +39,16 @@ type response struct {
 	ID int64 `json:"id"`
 }
 
+// notification is a message the server sends without a request.
+type notification struct {
+	// Params holds the state.
+	Params *Status `json:"params"`
+	// JSONRPC is always "2.0".
+	JSONRPC string `json:"jsonrpc"`
+	// Method names the notification.
+	Method string `json:"method"`
+}
+
 // helloParams opens a connection.
 type helloParams struct {
 	// Proto is the protocol version the client speaks.
@@ -141,6 +151,10 @@ const (
 	methodQueueRemove = "queue.remove"
 	// methodQueueJump plays a queue entry.
 	methodQueueJump = "queue.jump"
+	// methodSubscribe turns the connection into a stream of state notifications.
+	methodSubscribe = "subscribe"
+	// methodState is the notification that carries a new state.
+	methodState = "state"
 )
 
 // Error returns the message. The code is for programs, so it is left out.

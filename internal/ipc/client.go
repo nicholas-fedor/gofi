@@ -37,8 +37,8 @@ type Client struct {
 var (
 	// ErrNotRunning is returned by [Dial] when no instance is listening.
 	ErrNotRunning = errors.New("gofi is not running")
-	// errClosed is returned when the server hangs up mid-call.
-	errClosed = errors.New("connection closed")
+	// ErrClosed is returned when the instance hangs up, such as when it quits.
+	ErrClosed = errors.New("connection closed")
 	// errMismatch is returned for a response to another request.
 	errMismatch = errors.New("response does not match the request")
 )
@@ -120,6 +120,60 @@ func (c *Client) Close() error {
 	}
 
 	return nil
+}
+
+// Follow calls fn with the playback state now and after every change, until ctx is canceled,
+// fn fails or the instance hangs up. A change of position alone arrives at most once a second.
+// The connection serves nothing else afterwards.
+//
+// Parameters:
+//   - ctx: bounds the stream. Canceling it closes the connection.
+//   - fn: receives each state.
+//
+// Returns:
+//   - error: nil when ctx was canceled, the failure of fn, [ErrClosed] when the instance hung
+//     up, or the transport failure.
+func (c *Client) Follow(ctx context.Context, fn func(st *Status) error) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
+	defer stop()
+
+	err := c.conn.SetDeadline(time.Time{})
+	if err != nil {
+		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
+	}
+
+	resp, err := c.roundTrip(methodSubscribe, nil)
+	if err != nil {
+		return ignoreCanceled(ctx, err)
+	}
+
+	if resp.Error != nil {
+		return resp.Error
+	}
+
+	for c.lines.Scan() {
+		var note notification
+
+		err = json.Unmarshal(c.lines.Bytes(), &note)
+		if err != nil || note.Method != methodState || note.Params == nil {
+			return fmt.Errorf("follow: %w", errMismatch)
+		}
+
+		err = fn(note.Params)
+		if err != nil {
+			return err
+		}
+	}
+
+	scanErr := c.lines.Err()
+	if scanErr == nil {
+		return ignoreCanceled(ctx, fmt.Errorf("follow: %w", ErrClosed))
+	}
+
+	return ignoreCanceled(ctx, fmt.Errorf("follow: %w: %w", ErrClosed, scanErr))
 }
 
 // Jump plays the queue entry with id.
@@ -373,7 +427,7 @@ func (c *Client) roundTrip(method string, params any) (*response, error) {
 			err = io.ErrUnexpectedEOF
 		}
 
-		return nil, fmt.Errorf("read %s: %w: %w", method, errClosed, err)
+		return nil, fmt.Errorf("read %s: %w: %w", method, ErrClosed, err)
 	}
 
 	var resp response
@@ -388,4 +442,20 @@ func (c *Client) roundTrip(method string, params any) (*response, error) {
 	}
 
 	return &resp, nil
+}
+
+// ignoreCanceled drops a failure caused by canceling ctx.
+//
+// Parameters:
+//   - ctx: the context of the call.
+//   - err: the failure.
+//
+// Returns:
+//   - error: nil when ctx was canceled, or err.
+func ignoreCanceled(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return nil //nolint:nilerr // Canceling ctx is how a caller ends the call, so its failure is expected.
+	}
+
+	return err
 }

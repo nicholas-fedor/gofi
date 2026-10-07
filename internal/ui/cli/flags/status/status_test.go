@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers --json defaulting to off and turning on when given.
+// TestBind covers --json and --follow defaulting to off and turning on when given.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -20,7 +20,9 @@ func TestBind(t *testing.T) {
 	set := pflag.NewFlagSet("status", pflag.ContinueOnError)
 	flags.Bind(set)
 	assert.False(t, flags.JSON)
+	assert.False(t, flags.Follow)
 
-	require.NoError(t, set.Parse([]string{"--json"}))
+	require.NoError(t, set.Parse([]string{"--json", "-f"}))
 	assert.True(t, flags.JSON)
+	assert.True(t, flags.Follow)
 }
