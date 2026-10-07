@@ -8,14 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -24,11 +22,42 @@ type Registrar interface {
 	Register(name string, src sources.Source)
 }
 
-// KindSubsonic names Subsonic-compatible sources, such as Navidrome.
-const KindSubsonic = "subsonic"
+// Server is a library server gofi syncs and plays from, whatever its kind.
+type Server interface {
+	// Describe checks the server and returns the software it runs, such as navidrome, or "".
+	Describe(ctx context.Context) (string, error)
+	// Scan reports the state of the server's library scan, empty when the server cannot say.
+	Scan(ctx context.Context) (ScanState, error)
+	// Page returns up to size songs from offset on, as tracks with Ref set.
+	Page(ctx context.Context, offset, size int) ([]library.Track, error)
+	// Source returns the playback source for the server's songs.
+	Source() sources.Source
+}
+
+// ScanState is the state of a server's library scan.
+type ScanState struct {
+	// LastScan is when the last scan finished, or "" when the server cannot say.
+	LastScan string
+	// Scanning reports whether a scan is running.
+	Scanning bool
+}
+
+// Source kinds.
+const (
+	// KindSubsonic names Subsonic-compatible sources, such as Navidrome.
+	KindSubsonic = "subsonic"
+)
 
 // ErrUnknownKind is returned for a source kind gofi cannot connect to.
 var ErrUnknownKind = errors.New("unknown source kind")
+
+// Kinds returns every source kind gofi can connect to.
+//
+// Returns:
+//   - []string: the kinds.
+func Kinds() []string {
+	return []string{KindSubsonic}
+}
 
 // Key names an account's songs in queue items and the interface, such as "navidrome:3".
 //
@@ -46,7 +75,7 @@ func Key(acct *accounts.Account) string {
 	return library.SourceKey(label, acct.ID)
 }
 
-// Connect builds the playback source of an account from its stored credentials.
+// Connect builds the server of an account from its stored credentials.
 //
 // Parameters:
 //   - ctx: bounds reading the credentials.
@@ -55,17 +84,26 @@ func Key(acct *accounts.Account) string {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - sources.Source: the playback source.
+//   - Server: the server.
 //   - error: [ErrUnknownKind], or the credentials failure.
-func Connect( //nolint:ireturn // Each kind has its own source type.
+func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
-) (sources.Source, error) {
-	sub, err := subsonicClient(ctx, creds, acct, client)
-	if err != nil {
-		return nil, err
+) (*subsonicServer, error) {
+	if !slices.Contains(Kinds(), acct.Kind) {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
 
-	return subsonic.NewSource(sub), nil
+	fields, err := accounts.Credentials(ctx, creds, acct)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	switch acct.Kind {
+	case KindSubsonic:
+		return newSubsonicServer(acct, fields, client)
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
+	}
 }
 
 // Register adds the playback source of every account to registrar. An account that cannot be
@@ -91,125 +129,15 @@ func Register(
 	var errs []error
 
 	for i := range all {
-		src, connectErr := Connect(ctx, creds, &all[i], client)
+		server, connectErr := Connect(ctx, creds, &all[i], client)
 		if connectErr != nil {
 			errs = append(errs, fmt.Errorf("connect %s: %w", all[i].Name, connectErr))
 
 			continue
 		}
 
-		registrar.Register(Key(&all[i]), src)
+		registrar.Register(Key(&all[i]), server.Source())
 	}
 
 	return errors.Join(errs...)
-}
-
-// recordServer pings the server and records the software it reports when that changed, such
-// as for a source added before gofi recorded it.
-//
-// Parameters:
-//   - ctx: bounds the ping and the write.
-//   - db: the database.
-//   - sub: the server's client.
-//   - acct: the source.
-//
-// Returns:
-//   - error: the ping or write failure.
-func recordServer(ctx context.Context, db *store.Store, sub *subsonic.Client, acct *accounts.Account) error {
-	server, err := ping(ctx, sub)
-	if err != nil {
-		return err
-	}
-
-	if server.Type == "" || server.Type == acct.Server {
-		return nil
-	}
-
-	return accounts.SetServer(ctx, db, acct.ID, server.Type) //nolint:wrapcheck // The caller names the source.
-}
-
-// ping checks the server within the API timeout.
-//
-// Parameters:
-//   - ctx: the parent context.
-//   - sub: the server's client.
-//
-// Returns:
-//   - subsonic.Server: what the server reports.
-//   - error: the request failure.
-func ping(ctx context.Context, sub *subsonic.Client) (subsonic.Server, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	server, err := sub.Ping(ctx)
-	if err != nil {
-		return subsonic.Server{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return server, nil
-}
-
-// subsonicClient builds a client for a Subsonic account from its stored credentials.
-//
-// Parameters:
-//   - ctx: bounds reading the credentials.
-//   - creds: the secrets store.
-//   - acct: the account.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - *subsonic.Client: the client.
-//   - error: [ErrUnknownKind], or the credentials failure.
-func subsonicClient(
-	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
-) (*subsonic.Client, error) {
-	if acct.Kind != KindSubsonic {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
-	}
-
-	fields, err := accounts.Credentials(ctx, creds, acct)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	auth, err := subsonic.AuthFromFields(acct.User, fields)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", acct.Name, err)
-	}
-
-	sub, err := subsonic.New(acct.URL, auth, client)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", acct.Name, err)
-	}
-
-	return sub, nil
-}
-
-// trackOf turns a song into a library track.
-//
-// Parameters:
-//   - song: the song.
-//
-// Returns:
-//   - library.Track: the track, without the source fields that ReplaceSource sets.
-func trackOf(song *subsonic.Song) library.Track {
-	return library.Track{
-		ModTime:     song.Added(),
-		Path:        "",
-		Root:        "",
-		Ref:         song.ID,
-		Title:       song.Title,
-		Artist:      song.Artist,
-		Album:       song.Album,
-		AlbumArtist: song.DisplayAlbumArtist,
-		Genre:       song.Genre,
-		Codec:       audio.CodecForName("." + song.Suffix).String(),
-		ID:          0,
-		SourceID:    0,
-		Size:        song.Size,
-		Duration:    song.Length(),
-		TrackNo:     song.Track,
-		DiscNo:      song.DiscNumber,
-		Year:        song.Year,
-	}
 }

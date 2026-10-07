@@ -6,6 +6,7 @@ package accounts
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -34,6 +35,8 @@ type Account struct {
 	Server string
 	// SyncedScan is when the server last finished scanning as of the last sync, or "".
 	SyncedScan string
+	// Extra holds details the source needs that are not credentials, such as a user ID.
+	Extra map[string]string
 	// Fields lists the credential fields kept in the secrets store.
 	Fields []string
 	// ID identifies the source in gofi, and names its secret items.
@@ -41,7 +44,7 @@ type Account struct {
 }
 
 // columns lists the account columns scanAccounts reads, in order.
-const columns = `id, kind, name, url, username, fields, added, server, synced_scan`
+const columns = `id, kind, name, url, username, fields, added, server, synced_scan, extra`
 
 var (
 	// ErrExists is returned by [Add] for a name already in use.
@@ -93,10 +96,10 @@ func Add(
 		}
 
 		return tx.QueryRowContext(ctx, `
-			INSERT INTO sources (kind, name, url, username, fields, added, server)
-			VALUES (?, ?, ?, ?, ?, ?, ?)
+			INSERT INTO sources (kind, name, url, username, fields, added, server, extra)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 			RETURNING id`, added.Kind, added.Name, added.URL, added.User,
-			strings.Join(added.Fields, ","), added.Added.Unix(), added.Server).Scan(&added.ID)
+			strings.Join(added.Fields, ","), added.Added.Unix(), added.Server, extraJSON(added.Extra)).Scan(&added.ID)
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("add source: %w", err)
@@ -305,6 +308,24 @@ func SetSyncedScan(ctx context.Context, db *store.Store, id int64, scan string) 
 	return nil
 }
 
+// extraJSON encodes a source's extra details.
+//
+// Parameters:
+//   - extra: the details, or nil.
+//
+// Returns:
+//   - string: the JSON object.
+func extraJSON(extra map[string]string) string {
+	if extra == nil {
+		extra = map[string]string{}
+	}
+
+	// A map of strings always encodes.
+	raw, _ := json.Marshal(extra)
+
+	return string(raw)
+}
+
 // scanAccounts reads account rows and closes them.
 //
 // Parameters:
@@ -322,16 +343,23 @@ func scanAccounts(rows *sql.Rows) ([]Account, error) {
 		var (
 			acct   Account
 			fields string
+			extra  string
 			added  int64
 		)
 
 		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-			&acct.SyncedScan)
+			&acct.SyncedScan, &extra)
 		if err != nil {
 			return nil, fmt.Errorf("read source: %w", err)
 		}
 
 		acct.Added = time.Unix(added, 0)
+		acct.Extra = map[string]string{}
+
+		err = json.Unmarshal([]byte(extra), &acct.Extra)
+		if err != nil {
+			return nil, fmt.Errorf("read source %s details: %w", acct.Name, err)
+		}
 
 		if fields != "" {
 			acct.Fields = strings.Split(fields, ",")

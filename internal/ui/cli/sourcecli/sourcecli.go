@@ -116,7 +116,7 @@ func AddSubsonic(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: server.Type,
-		SyncedScan: "", Fields: nil, ID: 0,
+		SyncedScan: "", Extra: nil, Fields: nil, ID: 0,
 	}
 
 	_, err = accounts.Add(ctx, sess.Store, store, &acct, auth.Fields())

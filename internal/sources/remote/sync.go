@@ -14,8 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -33,12 +31,12 @@ type Progress func(fetched int)
 
 // fetcher pulls a server's song pages on several goroutines.
 type fetcher struct {
-	// sub is the server's client.
-	sub *subsonic.Client
+	// server is the server being fetched.
+	server Server
 	// progress receives the running count, or nil.
 	progress Progress
 	// pages holds each fetched page by its index.
-	pages map[int][]subsonic.Song
+	pages map[int][]library.Track
 	// next is the index of the next page to fetch.
 	next atomic.Int64
 	// last is the index of the first short page found, which ends the fetch.
@@ -75,38 +73,61 @@ func Sync(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, client *http.Client,
 	progress Progress,
 ) (SyncReport, error) {
-	sub, err := subsonicClient(ctx, creds, acct, client)
+	server, err := Connect(ctx, creds, acct, client)
 	if err != nil {
 		return SyncReport{}, err
 	}
 
-	err = recordServer(ctx, db, sub, acct)
+	report, err := syncServer(ctx, db, server, acct, progress)
 	if err != nil {
 		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
 	}
 
-	scan, err := scanStatus(ctx, sub)
+	return report, nil
+}
+
+// syncServer copies a connected server's songs into the library.
+//
+// Parameters:
+//   - ctx: bounds the requests and the write.
+//   - db: the database.
+//   - server: the server.
+//   - acct: the account.
+//   - progress: receives the running song count, or nil.
+//
+// Returns:
+//   - SyncReport: what changed, or that the source was up to date.
+//   - error: the request or write failure.
+func syncServer(
+	ctx context.Context, db *store.Store, server Server, acct *accounts.Account, progress Progress,
+) (SyncReport, error) {
+	err := recordServer(ctx, db, server, acct)
 	if err != nil {
-		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
+		return SyncReport{}, err
+	}
+
+	scan, err := server.Scan(ctx)
+	if err != nil {
+		return SyncReport{}, err //nolint:wrapcheck // Sync names the source.
 	}
 
 	if scan.LastScan != "" && scan.LastScan == acct.SyncedScan {
 		return upToDate(ctx, db, acct)
 	}
 
-	tracks, err := fetchAll(ctx, sub, progress)
+	tracks, err := fetchAll(ctx, server, progress)
 	if err != nil {
-		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
+		return SyncReport{}, err
 	}
 
 	res, err := library.SyncSource(ctx, db, acct.ID, tracks)
 	if err != nil {
-		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
+		return SyncReport{}, err //nolint:wrapcheck // Sync names the source.
 	}
 
 	err = recordScan(ctx, db, acct, &scan)
 	if err != nil {
-		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
+		return SyncReport{}, err
 	}
 
 	return SyncReport{Result: res, UpToDate: false}, nil
@@ -117,18 +138,18 @@ func Sync(
 //
 // Parameters:
 //   - ctx: bounds the requests.
-//   - sub: the server's client.
+//   - server: the server.
 //   - progress: receives the running song count, or nil.
 //
 // Returns:
 //   - []library.Track: the songs as tracks, in page order.
 //   - error: the first request failure.
-func fetchAll(ctx context.Context, sub *subsonic.Client, progress Progress) ([]library.Track, error) {
+func fetchAll(ctx context.Context, server Server, progress Progress) ([]library.Track, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 
 	work := &fetcher{
-		sub: sub, progress: progress, pages: map[int][]subsonic.Song{}, next: atomic.Int64{},
+		server: server, progress: progress, pages: map[int][]library.Track{}, next: atomic.Int64{},
 		last: atomic.Int64{}, mu: sync.Mutex{}, fetched: 0,
 	}
 	work.last.Store(math.MaxInt64)
@@ -172,7 +193,7 @@ func (f *fetcher) endAt(index int64) {
 // Parameters:
 //   - index: the page index.
 //   - page: the songs.
-func (f *fetcher) keep(index int, page []subsonic.Song) {
+func (f *fetcher) keep(index int, page []library.Track) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -205,9 +226,9 @@ func (f *fetcher) run(ctx context.Context) error {
 			return nil
 		}
 
-		page, err := songs(ctx, f.sub, int(index)*pageSize)
+		page, err := f.server.Page(ctx, int(index)*pageSize, pageSize)
 		if err != nil {
-			return err
+			return err //nolint:wrapcheck // Sync names the source.
 		}
 
 		f.keep(int(index), page)
@@ -236,13 +257,13 @@ func (f *fetcher) tracks() []library.Track {
 		}
 
 		for i := range page {
-			if seen[page[i].ID] {
+			if seen[page[i].Ref] {
 				continue
 			}
 
-			seen[page[i].ID] = true
+			seen[page[i].Ref] = true
 
-			tracks = append(tracks, trackOf(&page[i]))
+			tracks = append(tracks, page[i])
 		}
 	}
 
@@ -261,56 +282,36 @@ func (f *fetcher) tracks() []library.Track {
 //
 // Returns:
 //   - error: the write failure.
-func recordScan(ctx context.Context, db *store.Store, acct *accounts.Account, scan *subsonic.ScanStatus) error {
+func recordScan(ctx context.Context, db *store.Store, acct *accounts.Account, scan *ScanState) error {
 	if scan.LastScan == "" || scan.Scanning {
 		return nil
 	}
 
-	return accounts.SetSyncedScan(ctx, db, acct.ID, scan.LastScan) //nolint:wrapcheck // The caller names the source.
+	return accounts.SetSyncedScan(ctx, db, acct.ID, scan.LastScan) //nolint:wrapcheck // Sync names the source.
 }
 
-// scanStatus asks the server about its library scan within the API timeout.
+// recordServer checks the server and records the software it reports when that changed, such
+// as for a source added before gofi recorded it.
 //
 // Parameters:
-//   - ctx: the parent context.
-//   - sub: the server's client.
+//   - ctx: bounds the check and the write.
+//   - db: the database.
+//   - server: the server.
+//   - acct: the source.
 //
 // Returns:
-//   - subsonic.ScanStatus: the scan state, empty when the server does not support the call.
-//   - error: a transport failure. A server that refuses the call reports no scan state.
-func scanStatus(ctx context.Context, sub *subsonic.Client) (subsonic.ScanStatus, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	scan, err := sub.Scan(ctx)
+//   - error: the check or write failure.
+func recordServer(ctx context.Context, db *store.Store, server Server, acct *accounts.Account) error {
+	software, err := server.Describe(ctx)
 	if err != nil {
-		// Not every server offers getScanStatus. Without it, every sync fetches everything.
-		return subsonic.ScanStatus{}, nil
+		return err //nolint:wrapcheck // Sync names the source.
 	}
 
-	return scan, nil
-}
-
-// songs fetches one page of songs within the API timeout.
-//
-// Parameters:
-//   - ctx: the parent context.
-//   - sub: the server's client.
-//   - offset: how many songs to skip.
-//
-// Returns:
-//   - []subsonic.Song: the page.
-//   - error: the request failure.
-func songs(ctx context.Context, sub *subsonic.Client, offset int) ([]subsonic.Song, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	page, err := sub.Songs(ctx, offset, pageSize)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
+	if software == "" || software == acct.Server {
+		return nil
 	}
 
-	return page, nil
+	return accounts.SetServer(ctx, db, acct.ID, software) //nolint:wrapcheck // Sync names the source.
 }
 
 // upToDate reports a source whose server has not rescanned since the last sync.
@@ -326,7 +327,7 @@ func songs(ctx context.Context, sub *subsonic.Client, offset int) ([]subsonic.So
 func upToDate(ctx context.Context, db *store.Store, acct *accounts.Account) (SyncReport, error) {
 	count, err := library.SourceCount(ctx, db, acct.ID)
 	if err != nil {
-		return SyncReport{}, fmt.Errorf("sync %s: %w", acct.Name, err)
+		return SyncReport{}, err //nolint:wrapcheck // Sync names the source.
 	}
 
 	return SyncReport{

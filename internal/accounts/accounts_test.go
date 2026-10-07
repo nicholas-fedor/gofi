@@ -38,7 +38,10 @@ func openStore(t *testing.T) *store.Store {
 // Returns:
 //   - *Account: the source.
 func navidrome() *Account {
-	return &Account{Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick", Server: "navidrome"}
+	return &Account{
+		Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick", Server: "navidrome",
+		Extra: map[string]string{"userId": "u1"},
+	}
 }
 
 // TestAccountLifecycle covers adding a source with its credentials kept only in the secrets
