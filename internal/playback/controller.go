@@ -56,10 +56,14 @@ type Controller struct {
 	done    chan struct{}
 	loaded  map[*audio.Track]uint64
 	retired map[*audio.Track]bool
-	subs    []*subscriber
 	unsubs  chan *subscriber
-	state   State
-	tick    time.Duration
+	// liveKey names the stream liveTitle came from, as streamKey builds it.
+	liveKey string
+	// liveTitle is the latest title a live stream reported.
+	liveTitle string
+	subs      []*subscriber
+	state     State
+	tick      time.Duration
 	// resumeAt is where Resume starts the current entry after a Restore.
 	resumeAt time.Duration
 }
@@ -98,27 +102,30 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 	}
 
 	return &Controller{
-		sink:    sink,
-		opener:  opener,
-		engine:  engine,
-		queue:   newQueue(rng),
-		cmds:    make(chan command),
-		unsubs:  make(chan *subscriber),
-		done:    make(chan struct{}),
-		loaded:  make(map[*audio.Track]uint64),
-		retired: make(map[*audio.Track]bool),
-		subs:    nil,
+		sink:      sink,
+		opener:    opener,
+		engine:    engine,
+		queue:     newQueue(rng),
+		cmds:      make(chan command),
+		unsubs:    make(chan *subscriber),
+		done:      make(chan struct{}),
+		loaded:    make(map[*audio.Track]uint64),
+		retired:   make(map[*audio.Track]bool),
+		subs:      nil,
+		liveKey:   "",
+		liveTitle: "",
 		state: State{
-			Err:      nil,
-			Queue:    nil,
-			Version:  0,
-			Current:  0,
-			Position: 0,
-			Duration: 0,
-			Volume:   1,
-			Status:   StatusStopped,
-			Repeat:   RepeatOff,
-			Shuffle:  false,
+			Err:         nil,
+			StreamTitle: "",
+			Queue:       nil,
+			Version:     0,
+			Current:     0,
+			Position:    0,
+			Duration:    0,
+			Volume:      1,
+			Status:      StatusStopped,
+			Repeat:      RepeatOff,
+			Shuffle:     false,
 		},
 		tick:     tick,
 		resumeAt: 0,
@@ -279,6 +286,11 @@ func (c *Controller) snapshot() State {
 
 	st.Queue = c.queue.ordered()
 	st.Shuffle = c.queue.shuffle
+	st.StreamTitle = ""
+
+	if entry, ok := c.queue.entry(st.Current); ok && streamKey(entry.Item.Source, entry.Item.Ref) == c.liveKey {
+		st.StreamTitle = c.liveTitle
+	}
 
 	return st
 }

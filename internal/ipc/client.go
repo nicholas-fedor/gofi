@@ -223,6 +223,18 @@ func (c *Client) Play(ctx context.Context, paths []string, start int) error {
 	return c.call(ctx, methodPlay, pathsParams{Paths: paths, Start: start}, nil)
 }
 
+// PlayStation replaces the queue with a radio station and plays it.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - name: the station name.
+//
+// Returns:
+//   - error: the call failure.
+func (c *Client) PlayStation(ctx context.Context, name string) error {
+	return c.call(ctx, methodRadioPlay, stationParams{Name: name}, nil)
+}
+
 // Prev restarts the current entry or goes back one.
 //
 // Parameters:

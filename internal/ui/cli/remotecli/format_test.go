@@ -6,6 +6,7 @@ package remotecli
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -65,6 +66,13 @@ func TestWriteStatus(t *testing.T) {
 		"error  decode failed\n", out.String())
 
 	require.ErrorIs(t, WriteStatus(failWriter{}, &st), errWrite)
+
+	radio := designStatus()
+	radio.StreamTitle = "Air - La femme d'argent"
+
+	out.Reset()
+	require.NoError(t, WriteStatus(&out, &radio))
+	assert.True(t, strings.HasPrefix(out.String(), "paused  Air - La femme d'argent · untitled\n"))
 }
 
 // TestWriteStatusJSON covers the state written as one JSON line.

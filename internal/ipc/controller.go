@@ -46,8 +46,10 @@ type Queuer interface {
 	Jump(ctx context.Context, id uint64) error
 }
 
-// Resolver turns file paths into queue items.
+// Resolver turns what clients name into queue items.
 type Resolver interface {
 	// Items returns an item for each path, in order.
 	Items(ctx context.Context, paths []string) ([]playback.Item, error)
+	// Station returns the item for the radio station with name.
+	Station(ctx context.Context, name string) (playback.Item, error)
 }

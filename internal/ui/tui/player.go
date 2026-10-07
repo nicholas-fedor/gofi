@@ -83,7 +83,14 @@ func current(st *playback.State) (playback.Item, bool) {
 		return playback.Item{}, false
 	}
 
-	return st.Queue[idx].Item, true
+	item := st.Queue[idx].Item
+
+	// A radio station shows what is on air as the title, with the station in the artist's place.
+	if st.StreamTitle != "" {
+		item.Title, item.Artist = st.StreamTitle, item.Title
+	}
+
+	return item, true
 }
 
 // drawTitleRow draws "Title · Artist", dropping the artist first when space runs out.

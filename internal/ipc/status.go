@@ -18,6 +18,8 @@ type Status struct {
 	Repeat string `json:"repeat"`
 	// Error is the most recent playback error, or "".
 	Error string `json:"error,omitempty"`
+	// StreamTitle is what a radio station says is on air, or "".
+	StreamTitle string `json:"streamTitle,omitempty"`
 	// Queue lists the entries in play order.
 	Queue []Entry `json:"queue"`
 	// Version increases with every change.
@@ -83,16 +85,17 @@ func statusOf(st *playback.State) Status {
 	}
 
 	return Status{
-		Status:     st.Status.String(),
-		Repeat:     st.Repeat.String(),
-		Error:      message,
-		Queue:      queue,
-		Version:    st.Version,
-		Current:    st.Current,
-		PositionMs: st.Position.Milliseconds(),
-		DurationMs: st.Duration.Milliseconds(),
-		Volume:     st.Volume,
-		Shuffle:    st.Shuffle,
+		Status:      st.Status.String(),
+		Repeat:      st.Repeat.String(),
+		Error:       message,
+		StreamTitle: st.StreamTitle,
+		Queue:       queue,
+		Version:     st.Version,
+		Current:     st.Current,
+		PositionMs:  st.Position.Milliseconds(),
+		DurationMs:  st.Duration.Milliseconds(),
+		Volume:      st.Volume,
+		Shuffle:     st.Shuffle,
 	}
 }
 

@@ -410,3 +410,28 @@ func TestUnknownLengthUsesMetadata(t *testing.T) {
 	assert.Equal(t, "silent", current(&st))
 	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
 }
+
+// TestStreamTitle covers a live stream's title showing while its entry is current, a title for
+// another stream being kept until that stream plays, and the title going with its entry.
+func TestStreamTitle(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"station": testRate * 4, "next": testRate * 4})
+	ctx := t.Context()
+
+	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
+	require.NoError(t, h.c.SetStreamTitle(ctx, "test", "station", "Massive Attack - Teardrop"))
+
+	st := h.settle(t)
+	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle)
+
+	require.NoError(t, h.c.SetStreamTitle(ctx, "test", "next", "Up next"))
+
+	st = h.settle(t)
+	assert.Empty(t, st.StreamTitle, "another stream's title waits for its entry")
+
+	require.NoError(t, h.c.Next(ctx))
+
+	st = h.settle(t)
+	assert.Equal(t, "Up next", st.StreamTitle)
+}

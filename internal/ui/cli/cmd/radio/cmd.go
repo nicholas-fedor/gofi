@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package radio
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/radiocli"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"
+)
+
+// addArgs is how many arguments radio add takes: the name and the URL.
+const addArgs = 2
+
+// NewCommand returns the radio command.
+//
+// Parameters:
+//   - rootFlags: the root flags, whose data directory names the session.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func NewCommand(rootFlags *root.Flags) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "radio",
+		Short: "Add, list, import, play and remove internet radio stations",
+		Args:  cobra.NoArgs,
+	}
+
+	cmd.AddCommand(
+		&cobra.Command{
+			Use:     "add NAME URL",
+			Short:   "Add a station by its stream URL",
+			Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3`,
+			Args:    cobra.ExactArgs(addArgs),
+			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+				return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1])
+			}),
+		},
+		&cobra.Command{
+			Use:   "import PLAYLIST",
+			Short: "Add every station of an M3U or PLS playlist",
+			Args:  cobra.ExactArgs(1),
+			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+				return radiocli.Import(cmd.Context(), cmd.OutOrStdout(), sess, args[0])
+			}),
+		},
+		&cobra.Command{
+			Use:   "list",
+			Short: "List the stations",
+			Args:  cobra.NoArgs,
+			RunE: withSession(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
+				return radiocli.List(cmd.Context(), cmd.OutOrStdout(), sess)
+			}),
+		},
+		&cobra.Command{
+			Use:   "play NAME...",
+			Short: "Play a station in the running gofi",
+			Args:  cobra.MinimumNArgs(1),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				name := strings.Join(args, " ")
+
+				play := func(ctx context.Context, remote remotecli.Remote) error {
+					return remotecli.PlayStation(ctx, remote, name)
+				}
+
+				return remotecli.Run(cmd.Context(), rootFlags.DataDir, play)
+			},
+		},
+		&cobra.Command{
+			Use:   "remove NAME...",
+			Short: "Remove a station",
+			Args:  cobra.MinimumNArgs(1),
+			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+				return radiocli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, strings.Join(args, " "))
+			}),
+		},
+	)
+
+	return cmd
+}
+
+// withSession opens the session for the length of one command.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func withSession(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		sess, err := session.Open(cmd.Context(), rootFlags.DataDir)
+		if err != nil {
+			return fmt.Errorf("radio: %w", err)
+		}
+
+		return errors.Join(run(cmd, args, sess), sess.Close())
+	}
+}

@@ -21,6 +21,7 @@ type Remote interface {
 	Remove(ctx context.Context, id uint64) error
 	Jump(ctx context.Context, id uint64) error
 	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
+	PlayStation(ctx context.Context, name string) error
 }
 
 var _ Remote = (*ipc.Client)(nil)

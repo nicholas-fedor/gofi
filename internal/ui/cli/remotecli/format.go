@@ -36,6 +36,11 @@ func WriteStatus(out io.Writer, st *ipc.Status) error {
 	now := "nothing queued"
 	if entry, ok := current(st); ok {
 		now = describe(&entry)
+
+		// A radio station shows what is on air before the station's name.
+		if st.StreamTitle != "" {
+			now = st.StreamTitle + separator + entry.Title
+		}
 	}
 
 	shuffle := "off"

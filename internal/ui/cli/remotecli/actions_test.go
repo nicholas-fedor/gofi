@@ -43,6 +43,7 @@ func TestActionsCallTheRemote(t *testing.T) {
 	})).Return(nil).Once()
 	remote.EXPECT().SetShuffle(mock.Anything, false).Return(nil).Twice()
 	remote.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+	remote.EXPECT().PlayStation(mock.Anything, "Groove Salad").Return(nil).Once()
 
 	require.NoError(t, Play(ctx, remote, nil))
 	require.NoError(t, Play(ctx, remote, []string{track}))
@@ -55,6 +56,7 @@ func TestActionsCallTheRemote(t *testing.T) {
 	require.NoError(t, Shuffle(ctx, remote, nil), "no argument flips shuffle, which is on")
 	require.NoError(t, Shuffle(ctx, remote, []string{"off"}))
 	require.NoError(t, Shuffle(ctx, remote, []string{"on"}))
+	require.NoError(t, PlayStation(ctx, remote, "Groove Salad"))
 }
 
 // TestActionsRejectArguments covers arguments that fail before any call is made.

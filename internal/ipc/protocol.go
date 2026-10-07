@@ -87,6 +87,12 @@ type pathsParams struct {
 	Start int `json:"start"`
 }
 
+// stationParams names a radio station.
+type stationParams struct {
+	// Name is the station name.
+	Name string `json:"name"`
+}
+
 // idParams names a queue entry.
 type idParams struct {
 	// ID is the queue entry ID.
@@ -151,6 +157,8 @@ const (
 	methodQueueRemove = "queue.remove"
 	// methodQueueJump plays a queue entry.
 	methodQueueJump = "queue.jump"
+	// methodRadioPlay replaces the queue with a radio station and plays it.
+	methodRadioPlay = "radio.play"
 	// methodSubscribe turns the connection into a stream of state notifications.
 	methodSubscribe = "subscribe"
 	// methodState is the notification that carries a new state.

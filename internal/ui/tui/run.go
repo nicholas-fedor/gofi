@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
@@ -27,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -40,19 +39,8 @@ type RunOptions struct {
 	LogLevel string
 }
 
-// storeLibrary is the [Library] kept in the session's store.
-type storeLibrary struct {
-	// db is the open store.
-	db *store.Store
-}
-
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
-
-var (
-	_ Library      = storeLibrary{db: nil}
-	_ ipc.Resolver = storeLibrary{db: nil}
-)
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored paused, and saved again on the way out.
@@ -95,7 +83,10 @@ func Run(ctx context.Context, opts RunOptions) error {
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) error {
 	registry := sources.NewRegistry()
+	titles := radio.NewTitles()
+
 	registry.Register(local.Name, &local.Source{})
+	registry.Register(radio.Name, radio.NewSource(httpx.NewClient(), titles))
 	registerRemote(ctx, sess, registry, log)
 
 	ctrl, err := newController(ctx, sess, registry)
@@ -131,6 +122,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	})
 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
+	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 
 	model, err := modelFromSettings(ctx, ctrl, sess, log)
 	if err != nil {
@@ -294,6 +286,27 @@ func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.S
 	}
 }
 
+// forwardTitles hands what radio stations say is on air to the controller until ctx ends.
+//
+// Parameters:
+//   - ctx: cancellation for the forwarding.
+//   - titles: the title box the radio source fills.
+//   - ctrl: the controller that shows the titles.
+func forwardTitles(ctx context.Context, titles *radio.Titles, ctrl *playback.Controller) {
+	for {
+		ref, title, ok := titles.Next(ctx)
+		if !ok {
+			return
+		}
+
+		// A controller that takes no more commands has stopped, and the run is ending.
+		err := ctrl.SetStreamTitle(ctx, radio.Name, ref, title)
+		if err != nil {
+			return
+		}
+	}
+}
+
 // bridge forwards the latest playback state to the program until ctx is canceled.
 //
 // Parameters:
@@ -309,72 +322,4 @@ func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program
 	for st := range states {
 		program.Send(stateMsg(st))
 	}
-}
-
-// AlbumTracks returns the tracks of one album from one source in disc and track order.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - sourceID: the album's source, or 0 for local files.
-//   - artist: the album artist.
-//   - album: the album title.
-//
-// Returns:
-//   - []library.Track: the tracks.
-//   - error: the query failure.
-func (l storeLibrary) AlbumTracks(
-	ctx context.Context, sourceID int64, artist, album string,
-) ([]library.Track, error) {
-	tracks, err := library.AlbumTracks(ctx, l.db, sourceID, artist, album)
-	if err != nil {
-		return nil, fmt.Errorf("list album tracks: %w", err)
-	}
-
-	return tracks, nil
-}
-
-// Albums returns every album, most recently added first.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - []library.Album: the albums.
-//   - error: the query failure.
-func (l storeLibrary) Albums(ctx context.Context) ([]library.Album, error) {
-	albums, err := library.Albums(ctx, l.db)
-	if err != nil {
-		return nil, fmt.Errorf("list albums: %w", err)
-	}
-
-	return albums, nil
-}
-
-// Items returns a queue item for each path, with the indexed tags when the library holds the
-// file and the file name as its title when it does not.
-//
-// Parameters:
-//   - ctx: bounds the lookups.
-//   - paths: the file paths.
-//
-// Returns:
-//   - []playback.Item: the items, in the order of paths.
-//   - error: a lookup failure other than a file missing from the index.
-func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Item, error) {
-	items := make([]playback.Item, 0, len(paths))
-
-	for _, path := range paths {
-		track, err := library.TrackAt(ctx, l.db, path)
-
-		switch {
-		case errors.Is(err, library.ErrNoTrack):
-			items = append(items, local.Item(path))
-		case err != nil:
-			return nil, fmt.Errorf("look up %s: %w", path, err)
-		default:
-			items = append(items, trackItem(&track, library.LocalSource))
-		}
-	}
-
-	return items, nil
 }

@@ -73,6 +73,19 @@ func Play(ctx context.Context, remote Remote, args []string) error {
 	return wrap("play", remote.Play(ctx, paths, 0))
 }
 
+// PlayStation replaces the queue with a radio station and plays it.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - remote: the running instance.
+//   - name: the station name.
+//
+// Returns:
+//   - error: the call failure, such as no station with that name.
+func PlayStation(ctx context.Context, remote Remote, name string) error {
+	return wrap("play station", remote.PlayStation(ctx, name))
+}
+
 // Remove deletes the queue entry an argument names.
 //
 // Parameters:

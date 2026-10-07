@@ -33,6 +33,7 @@ func (s *Server) handlers() map[string]handler {
 		methodQueueAdd:    withParams(s.add),
 		methodQueueRemove: withParams(s.remove),
 		methodQueueJump:   withParams(s.jump),
+		methodRadioPlay:   withParams(s.playStation),
 	}
 }
 
@@ -84,6 +85,23 @@ func (s *Server) play(ctx context.Context, params pathsParams) error {
 //   - error: the controller failure.
 func (s *Server) jump(ctx context.Context, params idParams) error {
 	return failed("jump", s.ctrl.Jump(ctx, params.ID))
+}
+
+// playStation replaces the queue with a radio station and plays it.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the station name.
+//
+// Returns:
+//   - error: the lookup or controller failure.
+func (s *Server) playStation(ctx context.Context, params stationParams) error {
+	item, err := s.items.Station(ctx, params.Name)
+	if err != nil {
+		return fmt.Errorf("find station: %w", err)
+	}
+
+	return failed("play", s.ctrl.Play(ctx, []playback.Item{item}, 0))
 }
 
 // remove deletes a queue entry.

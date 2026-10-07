@@ -33,7 +33,7 @@ const offlineStatus = "offline"
 //   - error: nil when ctx was canceled, or the failure that ended the follow.
 func FollowJSON(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	offline := ipc.Status{
-		Status: offlineStatus, Repeat: "", Error: "", Queue: []ipc.Entry{}, Version: 0, Current: 0,
+		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", Queue: []ipc.Entry{}, Version: 0, Current: 0,
 		PositionMs: 0, DurationMs: 0, Volume: 0, Shuffle: false,
 	}
 

@@ -44,6 +44,8 @@ type Entry struct {
 type State struct {
 	// Err is the most recent playback error, cleared when a track starts successfully.
 	Err error
+	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
+	StreamTitle string
 	// Queue lists the entries in play order. Callers must not modify it.
 	Queue []Entry
 	// Version increases with every published snapshot.

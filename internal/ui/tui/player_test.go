@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -69,4 +70,21 @@ func TestSourceLabel(t *testing.T) {
 	assert.Equal(t, "Funkwhale", sourceLabel("funkwhale"))
 	assert.Equal(t, "1:02:03", clock(time.Hour+2*time.Minute+3*time.Second))
 	assert.Equal(t, "0:00", clock(-time.Second))
+}
+
+// TestCurrentStreamTitle covers a radio station showing what is on air as the title and the
+// station in the artist's place.
+func TestCurrentStreamTitle(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{
+		StreamTitle: "Air - La femme d'argent",
+		Queue:       []playback.Entry{{Item: playback.Item{Source: "radio", Ref: "http://x", Title: "Groove Salad"}, ID: 1}},
+		Current:     1,
+	}
+
+	item, ok := current(&st)
+	require.True(t, ok)
+	assert.Equal(t, "Air - La femme d'argent", item.Title)
+	assert.Equal(t, "Groove Salad", item.Artist)
 }

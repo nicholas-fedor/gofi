@@ -24,8 +24,9 @@ import (
 func TestClientDrivesTheController(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, _ := newPipeClient(t)
+	client, ctrl, items := newPipeClient(t)
 	ctx := t.Context()
+	station := playback.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Groove Salad"}
 
 	ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 	ctrl.EXPECT().Pause(mock.Anything).Return(nil).Once()
@@ -38,6 +39,9 @@ func TestClientDrivesTheController(t *testing.T) {
 	ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(7)).Return(nil).Once()
+	items.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
+	items.EXPECT().Station(mock.Anything, "Nope").Return(playback.Item{}, errRefused).Once()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
 	ctrl.EXPECT().Jump(mock.Anything, uint64(8)).Return(nil).Once()
 
 	require.NoError(t, client.Toggle(ctx))
@@ -52,6 +56,8 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.NoError(t, client.SetShuffle(ctx, true))
 	require.NoError(t, client.Remove(ctx, 7))
 	require.NoError(t, client.Jump(ctx, 8))
+	require.NoError(t, client.PlayStation(ctx, "Groove Salad"))
+	require.Error(t, client.PlayStation(ctx, "Nope"))
 }
 
 // TestClientPlayAndAdd covers paths being resolved on the server before they are played or
