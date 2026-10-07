@@ -1,0 +1,167 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ipc
+
+import (
+	"context"
+	"net"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+)
+
+// TestHandshake covers the server refusing a connection that skips hello, sends an invalid
+// message, or speaks another protocol version, and accepting one that greets correctly.
+func TestHandshake(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		lines []string
+		want  []string
+	}{
+		{
+			name:  "hello",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
+			want:  []string{`{"jsonrpc":"2.0","result":{"proto":1},"id":1}`},
+		},
+		{
+			name: "no hello",
+			lines: []string{
+				`{"jsonrpc":"2.0","id":1,"method":"next"}`,
+				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":1}}`,
+			},
+			want: []string{`{"error":{"message":"expected hello","code":2},"jsonrpc":"2.0","id":1}`},
+		},
+		{
+			name:  "other version",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":9}}`},
+			want: []string{
+				`{"error":{"message":"protocol 9 not supported, this gofi speaks 1","code":2},"jsonrpc":"2.0","id":1}`,
+			},
+		},
+		{
+			name:  "not json",
+			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
+			want:  []string{`{"error":{"message":"invalid message","code":-32700},"jsonrpc":"2.0","id":0}`},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+			assert.Equal(t, tt.want, exchange(t, conn, tt.lines...))
+		})
+	}
+}
+
+// TestRequestErrors covers an unknown method and params of the wrong shape getting error
+// responses without closing the connection.
+func TestRequestErrors(t *testing.T) {
+	t.Parallel()
+
+	conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+
+	got := exchange(t, conn,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"dance"}`,
+		`{"jsonrpc":"2.0","id":3,"method":"seek","params":{"positionMs":"soon"}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"repeat","params":{"mode":"twice"}}`,
+	)
+
+	assert.Equal(t, []string{
+		`{"jsonrpc":"2.0","result":{"proto":1},"id":1}`,
+		`{"error":{"message":"unknown method dance","code":-32601},"jsonrpc":"2.0","id":2}`,
+		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
+		`{"error":{"message":"unknown repeat mode: \"twice\"","code":-32602},"jsonrpc":"2.0","id":4}`,
+	}, got)
+}
+
+// TestServeOverSocket covers a client reaching the server through a real socket, and canceling
+// the server closing the listener and removing the socket.
+func TestServeOverSocket(t *testing.T) {
+	t.Parallel()
+
+	path := socketPath(t)
+	ctrl := mocks.NewMockController(t)
+	ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+
+	ln, err := Listen(t.Context(), path)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	log := zerolog.Nop()
+
+	var (
+		wg       sync.WaitGroup
+		serveErr error
+	)
+
+	wg.Go(func() { serveErr = NewServer(ctrl, mocks.NewMockResolver(t), &log).Serve(ctx, ln) })
+
+	client, err := Dial(t.Context(), path)
+	require.NoError(t, err)
+	require.NoError(t, client.Next(t.Context()))
+	require.NoError(t, client.Close())
+
+	cancel()
+	wg.Wait()
+	require.NoError(t, serveErr)
+
+	_, err = os.Stat(path)
+	assert.ErrorIs(t, err, os.ErrNotExist, "closing the listener removes the socket")
+}
+
+// TestServeAcceptFailure covers Serve reporting a listener that fails while the server runs.
+func TestServeAcceptFailure(t *testing.T) {
+	t.Parallel()
+
+	ln, err := Listen(t.Context(), socketPath(t))
+	require.NoError(t, err)
+	require.NoError(t, ln.Close())
+
+	log := zerolog.Nop()
+	err = NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), &log).Serve(t.Context(), ln)
+	require.ErrorIs(t, err, net.ErrClosed)
+}
+
+// TestIdleConnectionCloses covers the server closing a connection whose client goes quiet.
+func TestIdleConnectionCloses(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+
+		time.Sleep(idleTimeout + time.Second)
+
+		_, err := conn.Write([]byte("{}\n"))
+		assert.Error(t, err, "the server hung up")
+	})
+}
+
+// socketPath returns a socket path short enough for every OS, in a directory removed when the
+// test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the path.
+func socketPath(t *testing.T) string {
+	t.Helper()
+
+	return filepath.Join(t.TempDir(), "s")
+}

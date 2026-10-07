@@ -1,0 +1,153 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ipc
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// Error is an error response from the server.
+type Error struct {
+	// Message describes the failure.
+	Message string `json:"message"`
+	// Code classifies the failure, using the JSON-RPC codes where they apply.
+	Code int `json:"code"`
+}
+
+// request is one call from the client.
+type request struct {
+	// JSONRPC is always "2.0".
+	JSONRPC string `json:"jsonrpc"`
+	// Method names the call.
+	Method string `json:"method"`
+	// Params holds the arguments, or nothing.
+	Params json.RawMessage `json:"params,omitempty"`
+	// ID matches the response to the request.
+	ID int64 `json:"id"`
+}
+
+// response is the server's answer to one request.
+type response struct {
+	// Error is set when the call failed.
+	Error *Error `json:"error,omitempty"`
+	// JSONRPC is always "2.0".
+	JSONRPC string `json:"jsonrpc"`
+	// Result holds the return value, or nothing.
+	Result json.RawMessage `json:"result,omitempty"`
+	// ID is the ID of the request.
+	ID int64 `json:"id"`
+}
+
+// helloParams opens a connection.
+type helloParams struct {
+	// Proto is the protocol version the client speaks.
+	Proto int `json:"proto"`
+}
+
+// seekParams moves the position.
+type seekParams struct {
+	// PositionMs is the target position in milliseconds.
+	PositionMs int64 `json:"positionMs"`
+}
+
+// volumeParams sets the volume.
+type volumeParams struct {
+	// Volume is the gain from 0 to 1.
+	Volume float64 `json:"volume"`
+}
+
+// repeatParams sets the repeat mode.
+type repeatParams struct {
+	// Mode is off, all or one.
+	Mode string `json:"mode"`
+}
+
+// shuffleParams turns shuffle on or off.
+type shuffleParams struct {
+	// On turns shuffle on.
+	On bool `json:"on"`
+}
+
+// pathsParams names files to play or queue.
+type pathsParams struct {
+	// Paths are absolute file paths.
+	Paths []string `json:"paths"`
+	// Start is the index of the path to play first.
+	Start int `json:"start"`
+}
+
+// idParams names a queue entry.
+type idParams struct {
+	// ID is the queue entry ID.
+	ID uint64 `json:"id"`
+}
+
+// Protocol limits and version.
+const (
+	// ProtoVersion is the protocol version this build speaks.
+	ProtoVersion = 1
+	// jsonrpcVersion is the JSON-RPC version every message carries.
+	jsonrpcVersion = "2.0"
+	// maxMessage is the longest message either side accepts, in bytes.
+	maxMessage = 1 << 20
+)
+
+// Error codes.
+const (
+	// CodeParse means the message was not valid JSON.
+	CodeParse = -32700
+	// CodeMethodNotFound means the server has no such method.
+	CodeMethodNotFound = -32601
+	// CodeInvalidParams means the arguments were missing or wrong.
+	CodeInvalidParams = -32602
+	// CodeFailed means the call was valid but did not succeed.
+	CodeFailed = 1
+	// CodeProtocol means the connection skipped the hello or speaks another version.
+	CodeProtocol = 2
+)
+
+// Method names.
+const (
+	// methodHello opens a connection.
+	methodHello = "hello"
+	// methodStatus returns the playback state.
+	methodStatus = "status"
+	// methodToggle pauses or resumes.
+	methodToggle = "toggle"
+	// methodPause pauses.
+	methodPause = "pause"
+	// methodResume resumes, or starts the queue when stopped.
+	methodResume = "resume"
+	// methodStop stops and keeps the queue.
+	methodStop = "stop"
+	// methodNext skips to the next entry.
+	methodNext = "next"
+	// methodPrev restarts the entry or goes back one.
+	methodPrev = "prev"
+	// methodSeek moves the position.
+	methodSeek = "seek"
+	// methodVolume sets the volume.
+	methodVolume = "volume"
+	// methodRepeat sets the repeat mode.
+	methodRepeat = "repeat"
+	// methodShuffle turns shuffle on or off.
+	methodShuffle = "shuffle"
+	// methodPlay replaces the queue and plays it.
+	methodPlay = "play"
+	// methodQueueAdd appends to the queue.
+	methodQueueAdd = "queue.add"
+	// methodQueueRemove deletes a queue entry.
+	methodQueueRemove = "queue.remove"
+	// methodQueueJump plays a queue entry.
+	methodQueueJump = "queue.jump"
+)
+
+// Error returns the message with its code.
+//
+// Returns:
+//   - string: the error text.
+func (e *Error) Error() string {
+	return fmt.Sprintf("%s (code %d)", e.Message, e.Code)
+}
