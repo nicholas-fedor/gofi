@@ -86,9 +86,11 @@ func Key(acct *accounts.Account) string {
 // Returns:
 //   - Server: the server.
 //   - error: [ErrUnknownKind], or the credentials failure.
+//
+//nolint:ireturn // Each kind has its own server type.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
-) (*subsonicServer, error) {
+) (Server, error) {
 	if !slices.Contains(Kinds(), acct.Kind) {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
@@ -98,12 +100,20 @@ func Connect(
 		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
+	var server Server
+
 	switch acct.Kind {
 	case KindSubsonic:
-		return newSubsonicServer(acct, fields, client)
+		server, err = newSubsonicServer(acct, fields, client)
 	default:
-		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
+		err = fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
 }
 
 // Register adds the playback source of every account to registrar. An account that cannot be
