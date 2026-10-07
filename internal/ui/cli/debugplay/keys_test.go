@@ -4,7 +4,6 @@
 package debugplay
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"testing"
@@ -12,14 +11,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/term"
-
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
+// TestParseKeys covers the mapping from raw terminal bytes to player keys, including
+// arrow escape sequences, ctrl-c, and the bytes the parser skips.
 func TestParseKeys(t *testing.T) {
 	t.Parallel()
 
+	// tests lists raw inputs and the keys parseKeys yields for each, in order.
 	tests := []struct {
 		name  string
 		input string
@@ -43,6 +42,8 @@ func TestParseKeys(t *testing.T) {
 	}
 }
 
+// TestReadKeys covers readKeys forwarding a key read from its input and returning an error
+// once the input is closed.
 func TestReadKeys(t *testing.T) {
 	t.Parallel()
 
@@ -65,6 +66,8 @@ func TestReadKeys(t *testing.T) {
 	require.Error(t, <-done, "a closed input stops the reader")
 }
 
+// TestReadKeysStopsOnCancel covers readKeys returning nil soon after its context is canceled
+// while no input arrives.
 func TestReadKeysStopsOnCancel(t *testing.T) {
 	t.Parallel()
 
@@ -87,70 +90,5 @@ func TestReadKeysStopsOnCancel(t *testing.T) {
 		require.NoError(t, err)
 	case <-time.After(time.Second):
 		t.Fatal("the reader did not notice cancellation")
-	}
-}
-
-func TestStatusLine(t *testing.T) {
-	t.Parallel()
-
-	st := playback.State{
-		Status:   playback.StatusPlaying,
-		Position: 83 * time.Second,
-		Duration: 296 * time.Second,
-		Volume:   0.7,
-	}
-	assert.Equal(t, "playing 1:23 / 4:56  vol 70%", statusLine(&st))
-
-	st.Status = playback.StatusPaused
-	st.Repeat = playback.RepeatOne
-	st.Shuffle = true
-	st.Duration = 2*time.Hour + 5*time.Second
-	assert.Equal(t, "paused  1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
-}
-
-func TestNextRepeat(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, playback.RepeatAll, nextRepeat(playback.RepeatOff))
-	assert.Equal(t, playback.RepeatOne, nextRepeat(playback.RepeatAll))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.RepeatOne))
-	assert.Equal(t, playback.RepeatOff, nextRepeat(playback.Repeat(9)))
-}
-
-func TestRunWithoutFiles(t *testing.T) {
-	t.Parallel()
-
-	err := Run(t.Context(), Options{Out: &bytes.Buffer{}})
-	require.ErrorIs(t, err, ErrNoFiles)
-}
-
-// TestWithFDKeepsDeadlines guards against File.Fd, which switches a descriptor to blocking mode
-// and leaves the key reader stuck in read until the next key press.
-func TestWithFDKeepsDeadlines(t *testing.T) {
-	t.Parallel()
-
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-
-	defer r.Close()
-	defer w.Close()
-
-	_, err = withFD(r, func(int) (*term.State, error) { return &term.State{}, nil })
-	require.NoError(t, err)
-
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
-
-	go func() { done <- readKeys(ctx, r, make(chan key)) }()
-
-	// Let the reader block in Read before canceling.
-	time.Sleep(3 * pollInterval)
-	cancel()
-
-	select {
-	case err := <-done:
-		require.NoError(t, err)
-	case <-time.After(time.Second):
-		t.Fatal("the reader is blocked in read")
 	}
 }

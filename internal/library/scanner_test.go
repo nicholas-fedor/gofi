@@ -5,7 +5,6 @@ package library
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -20,29 +19,7 @@ import (
 // fixtureDuration is the length of every fixture track.
 const fixtureDuration = 250 * time.Millisecond
 
-// newLibrary copies the fixture tree to a temporary folder and opens an empty store.
-func newLibrary(t *testing.T) (*store.Store, string) {
-	t.Helper()
-
-	root := filepath.Join(t.TempDir(), "music")
-	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("testdata", "music"))))
-
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
-
-	return db, root
-}
-
-func scan(t *testing.T, db *store.Store, roots ...string) Result {
-	t.Helper()
-
-	res, err := NewScanner(db).Scan(t.Context(), roots)
-	require.NoError(t, err)
-
-	return res
-}
-
+// trackCount returns the number of rows in the tracks table.
 func trackCount(t *testing.T, db *store.Store) int {
 	t.Helper()
 
@@ -53,6 +30,8 @@ func trackCount(t *testing.T, db *store.Store) int {
 	return n
 }
 
+// byTitle returns the one indexed track with the given title and fails the test
+// unless exactly one matches.
 func byTitle(t *testing.T, db *store.Store, title string) Track {
 	t.Helper()
 
@@ -67,6 +46,9 @@ func byTitle(t *testing.T, db *store.Store, title string) Track {
 	return tracks[0]
 }
 
+// TestScanReadsTags covers a first scan of the fixture tree: the added and failed
+// counts, the error for the broken file, and the tags and durations read from flac,
+// mp3, ogg and untagged wav files.
 func TestScanReadsTags(t *testing.T) {
 	t.Parallel()
 
@@ -106,6 +88,8 @@ func TestScanReadsTags(t *testing.T) {
 	assert.Equal(t, fixtureDuration, wav.Duration)
 }
 
+// TestRescanIsIncremental covers a rescan that skips unchanged files, re-reads a
+// file whose modification time moved, and removes a deleted file.
 func TestRescanIsIncremental(t *testing.T) {
 	t.Parallel()
 
@@ -128,6 +112,8 @@ func TestRescanIsIncremental(t *testing.T) {
 	assert.Equal(t, 3, trackCount(t, db))
 }
 
+// TestMissingRootKeepsTracks covers a root that disappears, as when a drive is
+// unmounted: it is reported missing and its tracks stay in the library.
 func TestMissingRootKeepsTracks(t *testing.T) {
 	t.Parallel()
 
@@ -143,6 +129,8 @@ func TestMissingRootKeepsTracks(t *testing.T) {
 	assert.Equal(t, 4, trackCount(t, db), "an unmounted drive does not empty the library")
 }
 
+// TestUnreadableSubfolderBlocksPruning covers a subfolder the scanner cannot read:
+// the failure is counted and the tracks it hides are not pruned.
 func TestUnreadableSubfolderBlocksPruning(t *testing.T) {
 	t.Parallel()
 
@@ -163,6 +151,8 @@ func TestUnreadableSubfolderBlocksPruning(t *testing.T) {
 	assert.Equal(t, 4, trackCount(t, db))
 }
 
+// TestRemovedRootIsDropped covers scanning a different set of roots, which drops
+// the tracks of roots no longer configured, including scanning with no roots.
 func TestRemovedRootIsDropped(t *testing.T) {
 	t.Parallel()
 
@@ -181,6 +171,8 @@ func TestRemovedRootIsDropped(t *testing.T) {
 	assert.Equal(t, 4, res.Removed, "no folders means no tracks")
 }
 
+// TestScanCanceled covers a scan whose context is already canceled, which returns
+// [context.Canceled].
 func TestScanCanceled(t *testing.T) {
 	t.Parallel()
 
@@ -191,127 +183,4 @@ func TestScanCanceled(t *testing.T) {
 
 	_, err := NewScanner(db).Scan(ctx, []string{root})
 	require.ErrorIs(t, err, context.Canceled)
-}
-
-func TestSearch(t *testing.T) {
-	t.Parallel()
-
-	db, root := newLibrary(t)
-	scan(t, db, root)
-
-	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), `INSERT INTO tracks
-			(root, path, size, mtime, codec, title, artist, album)
-			VALUES (?, ?, 1, 1, 'flac', '夜に駆ける', 'YOASOBI', 'THE BOOK')`,
-			root, []byte(filepath.Join(root, "yoru.flac")))
-
-		return err
-	}))
-
-	tests := []struct {
-		query string
-		want  []string
-	}{
-		{query: "bjork", want: []string{"Jóga"}},
-		{query: "joga", want: []string{"Jóga"}},
-		{query: "mezz", want: []string{"Angel", "Teardrop"}},
-		{query: "massive tear", want: []string{"Teardrop"}},
-		{query: "trip", want: []string{"Angel", "Teardrop"}},
-		{query: "夜に", want: []string{"夜に駆ける"}},
-		{query: "駆け yoasobi", want: []string{"夜に駆ける"}},
-		{query: `"angel`, want: []string{"Angel"}},
-		{query: "50%", want: nil},
-		{query: "nothing matches", want: nil},
-		{query: "   ", want: nil},
-	}
-
-	for _, tt := range tests {
-		tracks, err := Search(t.Context(), db, tt.query, 10)
-		require.NoError(t, err, tt.query)
-
-		var titles []string
-		for _, track := range tracks {
-			titles = append(titles, track.Title)
-		}
-
-		assert.ElementsMatch(t, tt.want, titles, tt.query)
-	}
-
-	tracks, err := Search(t.Context(), db, "mezz", 1)
-	require.NoError(t, err)
-	assert.Len(t, tracks, 1, "limit")
-}
-
-func TestLeadingNumber(t *testing.T) {
-	t.Parallel()
-
-	tests := map[any]int{
-		"3":       3,
-		"3/11":    3,
-		" 07 / 9": 7,
-		"/11":     0,
-		"x":       0,
-		"-2":      0,
-		5:         0,
-		nil:       0,
-	}
-
-	for raw, want := range tests {
-		assert.Equal(t, want, leadingNumber(raw), "%v", raw)
-	}
-}
-
-func TestBrowse(t *testing.T) {
-	t.Parallel()
-
-	db, root := newLibrary(t)
-	scan(t, db, root)
-
-	// A second Mezzanine track by a guest artist still groups under the album artist.
-	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), `INSERT INTO tracks
-			(root, path, size, mtime, codec, title, artist, album, album_artist, disc_no, track_no,
-			 duration_ms)
-			VALUES (?, ?, 1, 9e18, 'flac', 'Black Milk', 'Massive Attack feat. Liz Fraser',
-			 'Mezzanine', 'Massive Attack', 1, 2, 1000)`,
-			root, []byte(filepath.Join(root, "black-milk.flac")))
-
-		return err
-	}))
-
-	albums, err := Albums(t.Context(), db)
-	require.NoError(t, err)
-	require.Len(t, albums, 2, "the untagged wav has no album")
-	assert.Equal(t, "Massive Attack", albums[0].Artist, "the newest album comes first")
-	assert.Equal(t, "Mezzanine", albums[0].Title)
-	assert.Equal(t, 3, albums[0].Tracks)
-	assert.Equal(t, 1998, albums[0].Year)
-	assert.Equal(t, "Björk", albums[1].Artist)
-
-	tracks, err := AlbumTracks(t.Context(), db, "Massive Attack", "Mezzanine")
-	require.NoError(t, err)
-
-	titles := make([]string, 0, len(tracks))
-	for _, track := range tracks {
-		titles = append(titles, track.Title)
-	}
-
-	assert.Equal(t, []string{"Angel", "Black Milk", "Teardrop"}, titles, "track number order")
-
-	artists, err := Artists(t.Context(), db)
-	require.NoError(t, err)
-	require.Len(t, artists, 3)
-	assert.Equal(
-		t,
-		Artist{Name: "", Albums: 0, Tracks: 1},
-		artists[0],
-		"untagged tracks group first",
-	)
-	assert.Equal(t, Artist{Name: "Björk", Albums: 1, Tracks: 1}, artists[1])
-	assert.Equal(t, Artist{Name: "Massive Attack", Albums: 1, Tracks: 3}, artists[2])
-
-	all, err := Tracks(t.Context(), db)
-	require.NoError(t, err)
-	assert.Len(t, all, 5)
-	assert.Equal(t, "untagged demo", all[0].Title)
 }

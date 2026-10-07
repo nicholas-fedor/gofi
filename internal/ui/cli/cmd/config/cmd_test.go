@@ -13,6 +13,8 @@ import (
 func TestFirstOr(t *testing.T) {
 	t.Parallel()
 
+	// tests lists argument slices and what firstOr returns for each with a fallback of
+	// "fallback".
 	tests := []struct {
 		name string
 		args []string

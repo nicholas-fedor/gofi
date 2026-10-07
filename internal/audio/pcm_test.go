@@ -18,6 +18,7 @@ type rampSource struct {
 	next float64
 }
 
+// Stream fills dst with the next frames of the ramp.
 func (r *rampSource) Stream(dst [][2]float64) {
 	for i := range dst {
 		dst[i] = [2]float64{r.next, -r.next}
@@ -25,9 +26,12 @@ func (r *rampSource) Stream(dst [][2]float64) {
 	}
 }
 
+// TestPCMReaderRead covers that Read writes whole float32 frames only, in little-endian
+// order and with the source's values.
 func TestPCMReaderRead(t *testing.T) {
 	t.Parallel()
 
+	// tests lists buffer sizes and the bytes Read fills for each.
 	tests := []struct {
 		name      string
 		size      int
@@ -66,6 +70,8 @@ func TestPCMReaderRead(t *testing.T) {
 	}
 }
 
+// TestPCMReaderReusesScratch covers that Read pulls only the frames it returns and keeps its
+// largest scratch buffer for later reads.
 func TestPCMReaderReusesScratch(t *testing.T) {
 	t.Parallel()
 
@@ -81,6 +87,8 @@ func TestPCMReaderReusesScratch(t *testing.T) {
 	assert.Len(t, reader.frames, 8)
 }
 
+// TestPCMReaderSeekRunsFlush covers that Seek runs the flush callback when one is set and
+// always reports position zero.
 func TestPCMReaderSeekRunsFlush(t *testing.T) {
 	t.Parallel()
 

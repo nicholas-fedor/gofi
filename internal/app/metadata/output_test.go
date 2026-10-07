@@ -43,6 +43,7 @@ func TestPrintVerbose(t *testing.T) {
 		"os:        " + runtime.GOOS + "\n" +
 		"arch:      " + runtime.GOARCH + "\n"
 
+	// tests lists the optional build fields for each case and the full verbose output.
 	tests := []struct {
 		name      string
 		commitSHA string
@@ -91,6 +92,7 @@ func TestPrintJSON(t *testing.T) {
 func TestPrintWriteErrors(t *testing.T) {
 	t.Parallel()
 
+	// tests lists each printer and the context its write error is wrapped with.
 	tests := []struct {
 		printer func(io.Writer) error
 		name    string

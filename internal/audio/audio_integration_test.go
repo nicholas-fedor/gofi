@@ -17,7 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 )
 
+// Output settings and fixture lengths shared by the integration tests.
 const (
+	// outRate is the device sample rate the engine plays at.
 	outRate = 44100
 	// readAhead matches a 150 ms sink buffer at outRate.
 	readAhead = 6615
@@ -25,6 +27,7 @@ const (
 	fixtureFrames = 22050
 )
 
+// openTrack decodes the named testdata file into a track, failing the test on error.
 func openTrack(t *testing.T, name string) *audio.Track {
 	t.Helper()
 
@@ -37,6 +40,7 @@ func openTrack(t *testing.T, name string) *audio.Track {
 	return audio.NewTrack(dec)
 }
 
+// closeFinished closes every track the engine has finished and returns how many it closed.
 func closeFinished(t *testing.T, engine *audio.Engine) int {
 	t.Helper()
 
@@ -53,6 +57,8 @@ func elapsedFrames(p audio.Position) int {
 	return int((p.Elapsed*outRate + time.Second/2) / time.Second)
 }
 
+// TestGaplessFLAC covers that two queued FLAC tracks play through the sink with no silent gap
+// and that the reported track changes when the second one reaches the device.
 func TestGaplessFLAC(t *testing.T) {
 	t.Parallel()
 
@@ -89,6 +95,7 @@ func TestGaplessFLAC(t *testing.T) {
 	assert.Equal(t, 2, closeFinished(t, engine))
 }
 
+// TestResampledPlayback covers that a 96 kHz track played at 44.1 kHz keeps its duration.
 func TestResampledPlayback(t *testing.T) {
 	t.Parallel()
 
@@ -113,6 +120,8 @@ func TestResampledPlayback(t *testing.T) {
 	assert.Equal(t, 1, closeFinished(t, engine))
 }
 
+// TestSeekThroughFlush covers that a seek made inside a sink flush moves the heard position at
+// once and that playback continues from there.
 func TestSeekThroughFlush(t *testing.T) {
 	t.Parallel()
 

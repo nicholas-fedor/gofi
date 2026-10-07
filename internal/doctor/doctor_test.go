@@ -16,14 +16,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 )
 
+// Device errors the fake audio openers return.
 var (
+	// errBusy is the error from a device that does not open.
 	errBusy = errors.New("device busy")
+	// errLost is the error from a device that fails while playing.
 	errLost = errors.New("device lost")
 )
 
+// TestCheckAudio covers the audio check's result for a working device, one that does not open,
+// and one that fails while playing.
 func TestCheckAudio(t *testing.T) {
 	t.Parallel()
 
+	// tests lists audio openers that simulate each device behavior and the detail or error the
+	// check reports for it.
 	tests := []struct {
 		wantErr    error
 		open       AudioOpener
@@ -79,6 +86,8 @@ func TestCheckAudio(t *testing.T) {
 	}
 }
 
+// TestReport covers the aligned report for passing and failing checks, and that any failure
+// returns ErrChecksFailed.
 func TestReport(t *testing.T) {
 	t.Parallel()
 
@@ -98,6 +107,7 @@ func TestReport(t *testing.T) {
 	assert.Equal(t, "ok    audio output  44100 Hz\nFAIL  keyring       device busy\n", buf.String())
 }
 
+// TestSilence covers that the silent frame source writes zeros.
 func TestSilence(t *testing.T) {
 	t.Parallel()
 

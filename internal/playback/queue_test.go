@@ -4,21 +4,19 @@
 package playback
 
 import (
-	"context"
 	"math/rand/v2"
 	"testing"
 
-	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
+// newTestQueue returns an empty queue with a fixed random seed.
 func newTestQueue() *queue {
 	return newQueue(rand.New(rand.NewPCG(7, 7)))
 }
 
+// queueRefs returns the refs of the queue entries in play order.
 func queueRefs(q *queue) []string {
 	entries := q.ordered()
 	out := make([]string, 0, len(entries))
@@ -30,6 +28,8 @@ func queueRefs(q *queue) []string {
 	return out
 }
 
+// TestQueueReplace covers that replace swaps the queue contents, never reuses entry IDs, and
+// returns zero for an out-of-range start or no items.
 func TestQueueReplace(t *testing.T) {
 	t.Parallel()
 
@@ -46,12 +46,16 @@ func TestQueueReplace(t *testing.T) {
 	assert.Zero(t, q.replace(nil, 0))
 }
 
+// TestQueueFollowingAndPreceding covers the next and previous entry for each repeat mode, for
+// auto advance and manual skips, and for unknown IDs and an empty queue.
 func TestQueueFollowingAndPreceding(t *testing.T) {
 	t.Parallel()
 
 	q := newTestQueue()
 	ids := q.add(items("a", "b", "c"))
 
+	// tests lists the start entry, repeat mode and advance kind for following, and the entry
+	// each should yield.
 	tests := []struct {
 		name   string
 		from   uint64
@@ -79,6 +83,9 @@ func TestQueueFollowingAndPreceding(t *testing.T) {
 	assert.Zero(t, newTestQueue().following(0, RepeatAll, false))
 }
 
+// TestQueueShuffleKeepsEveryEntry covers that shuffling puts the current entry first and keeps
+// every entry, that added entries play last, that remove reports unknown IDs, and that
+// unshuffling restores the added order.
 func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 	t.Parallel()
 
@@ -98,28 +105,4 @@ func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 
 	q.setShuffle(false, 0)
 	assert.Equal(t, []string{"b", "c", "d", "e", "f"}, queueRefs(q))
-}
-
-func TestOpenSeekErrors(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t, map[string]int{"a": 1000})
-	ctrl := h.c
-
-	err := ctrl.view(t.Context(), func(ctx context.Context) error {
-		ctrl.queue.replace(items("a"), 0)
-
-		_, openErr := ctrl.open(ctx, 999, 0)
-		require.ErrorIs(t, openErr, ErrNotFound)
-
-		return nil
-	})
-	require.NoError(t, err)
-
-	dec := &audio.Decoded{
-		Stream: &seqStream{opener: h.opener, frames: 10},
-		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-		Frames: 10,
-	}
-	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }

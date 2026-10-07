@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/instance"
 )
 
+// TestOpen covers that a session creates its database in the data directory, holds the
+// instance lock until closed, and loads settings with their defaults.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -41,6 +43,8 @@ func TestOpen(t *testing.T) {
 	require.NoError(t, again.Close())
 }
 
+// TestOpenReleasesLockWhenStoreFails covers that a store that fails to open releases the
+// instance lock, so a later Open succeeds.
 func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	t.Parallel()
 

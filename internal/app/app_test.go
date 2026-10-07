@@ -37,6 +37,8 @@ func readFile(t *testing.T, file *os.File) string {
 // line on standard error. Every case runs a subcommand or fails before the root command would
 // start the TUI. It replaces os.Args, os.Stdout and os.Stderr, so it does not run in parallel.
 func TestRun(t *testing.T) {
+	// tests lists each command line with its exit code, a fragment of standard output, and
+	// the exact standard error.
 	tests := []struct {
 		name     string
 		wantOut  string

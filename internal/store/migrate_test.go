@@ -1,0 +1,145 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package store
+
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// migrationsFS returns an in-memory migrations folder with one numbered file per step,
+// in order.
+func migrationsFS(steps ...string) fstest.MapFS {
+	files := fstest.MapFS{}
+	for i, body := range steps {
+		files[fmt.Sprintf("%04d_step.sql", i+1)] = &fstest.MapFile{Data: []byte(body)}
+	}
+
+	return files
+}
+
+// TestMigrationUpgradeBacksUp covers upgrading an existing database: a fresh database
+// is not backed up, the upgrade keeps existing rows, and the old schema is saved to a
+// backup that still opens at its version.
+func TestMigrationUpgradeBacksUp(t *testing.T) {
+	t.Parallel()
+
+	path := awkwardPath(t)
+	v1 := "CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT NOT NULL) STRICT;"
+	v2 := "ALTER TABLE things ADD COLUMN note TEXT;"
+
+	s, err := Open(t.Context(), path, Options{Migrations: migrationsFS(v1)})
+	require.NoError(t, err)
+	require.NoError(t, s.Write(t.Context(), func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(t.Context(), "INSERT INTO things (name) VALUES ('kept')")
+
+		return execErr
+	}))
+	require.NoError(t, s.Close())
+
+	backups, err := filepath.Glob(path + ".v*.bak")
+	require.NoError(t, err)
+	assert.Empty(t, backups, "a fresh database is not backed up")
+
+	s, err = Open(t.Context(), path, Options{Migrations: migrationsFS(v1, v2)})
+	require.NoError(t, err)
+
+	defer s.Close()
+
+	assert.Equal(t, "2", pragma(t, s.writer, "user_version"))
+
+	var name string
+	require.NoError(t, s.Read().QueryRowContext(t.Context(),
+		"SELECT name FROM things WHERE note IS NULL").Scan(&name))
+	assert.Equal(t, "kept", name)
+
+	backups, err = filepath.Glob(path + ".v1-*.bak")
+	require.NoError(t, err)
+	require.Len(t, backups, 1, "the old schema is backed up before upgrading")
+
+	old, err := Open(t.Context(), backups[0], Options{Migrations: migrationsFS(v1)})
+	require.NoError(t, err)
+	require.NoError(t, old.Close())
+}
+
+// TestMigrationErrors covers the migrations Open refuses: a database newer than the
+// known steps, a failing step that rolls back, and badly numbered migration files.
+func TestMigrationErrors(t *testing.T) {
+	t.Parallel()
+
+	good := "CREATE TABLE a (id INTEGER PRIMARY KEY) STRICT;"
+
+	t.Run("newer schema is refused", func(t *testing.T) {
+		t.Parallel()
+
+		path := awkwardPath(t)
+
+		s, err := Open(t.Context(), path, Options{Migrations: migrationsFS(
+			good, "CREATE TABLE b (id INTEGER PRIMARY KEY) STRICT;",
+		)})
+		require.NoError(t, err)
+		require.NoError(t, s.Close())
+
+		_, err = Open(t.Context(), path, Options{Migrations: migrationsFS(good)})
+		require.ErrorIs(t, err, ErrNewerSchema)
+	})
+
+	t.Run("failed step rolls back", func(t *testing.T) {
+		t.Parallel()
+
+		path := awkwardPath(t)
+
+		_, err := Open(t.Context(), path, Options{Migrations: migrationsFS(good, "NOT SQL")})
+		require.Error(t, err)
+
+		s, err := Open(t.Context(), path, Options{Migrations: migrationsFS(good)})
+		require.NoError(t, err)
+
+		defer s.Close()
+
+		assert.Equal(t, "1", pragma(t, s.writer, "user_version"))
+	})
+
+	// tests lists migration folders with misnumbered files, which wrap ErrBadMigration.
+	tests := []struct {
+		files fstest.MapFS
+		name  string
+	}{
+		{name: "gap", files: fstest.MapFS{
+			"0001_a.sql": {Data: []byte(good)},
+			"0003_c.sql": {Data: []byte(good)},
+		}},
+		{name: "no prefix", files: fstest.MapFS{"init.sql": {Data: []byte(good)}}},
+		{name: "bad prefix", files: fstest.MapFS{"first_a.sql": {Data: []byte(good)}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := Open(t.Context(), awkwardPath(t), Options{Migrations: tt.files})
+			require.ErrorIs(t, err, ErrBadMigration)
+		})
+	}
+}
+
+// TestEmbeddedMigrationsAreValid covers loading the shipped migrations folder, which
+// yields one step per file.
+func TestEmbeddedMigrationsAreValid(t *testing.T) {
+	t.Parallel()
+
+	sub, err := os.ReadDir("migrations")
+	require.NoError(t, err)
+
+	steps, err := loadMigrations(os.DirFS("migrations"))
+	require.NoError(t, err)
+	assert.Len(t, steps, len(sub))
+}

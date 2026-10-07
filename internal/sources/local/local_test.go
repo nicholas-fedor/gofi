@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestOpen covers opening a local file as a seekable stream and the paths Open rejects.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -24,6 +25,7 @@ func TestOpen(t *testing.T) {
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 
+	// tests lists the paths given to Open and the error each wraps, if any.
 	tests := []struct {
 		ctx     context.Context //nolint:containedctx // Test input.
 		wantErr error
@@ -70,6 +72,7 @@ func TestOpen(t *testing.T) {
 	}
 }
 
+// TestItem covers building a playback item from a path, titled by its base name.
 func TestItem(t *testing.T) {
 	t.Parallel()
 

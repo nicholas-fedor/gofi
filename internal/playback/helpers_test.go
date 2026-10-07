@@ -1,0 +1,227 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playback
+
+import (
+	"context"
+	"errors"
+	"math/rand/v2"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/gopxl/beep/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+)
+
+// Timing of the fake device.
+const (
+	// testRate makes one frame one millisecond.
+	testRate = 1000
+	// testAhead is the fake sink read-ahead in frames.
+	testAhead = 50
+)
+
+// Errors the fakes return.
+var (
+	// errMissing is returned by fakeOpener for a ref it does not know.
+	errMissing = errors.New("missing")
+	// errDevice is the sink failure injected by TestDeviceErrorStops.
+	errDevice = errors.New("device lost")
+)
+
+// fakeOpener opens synthetic tracks by ref and counts opens and closes.
+type fakeOpener struct {
+	frames map[string]int
+	opened int
+	closed int
+	mu     sync.Mutex
+}
+
+// seqStream yields frames whose left channel is the frame index.
+type seqStream struct {
+	opener *fakeOpener
+	frames int
+	pos    int
+}
+
+// Stream fills samples with the next frames and reports false once the track is exhausted.
+func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
+	if s.pos >= s.frames {
+		return 0, false
+	}
+
+	n := min(len(samples), s.frames-s.pos)
+	for i := range n {
+		samples[i] = [2]float64{float64(s.pos + i), 1}
+	}
+
+	s.pos += n
+
+	return n, true
+}
+
+// Err reports no error because a synthetic stream cannot fail.
+func (s *seqStream) Err() error { return nil }
+
+// Len returns the track length in frames.
+func (s *seqStream) Len() int { return s.frames }
+
+// Position returns the current read position in frames.
+func (s *seqStream) Position() int { return s.pos }
+
+// Seek moves the read position to frame p.
+func (s *seqStream) Seek(p int) error {
+	s.pos = p
+
+	return nil
+}
+
+// Close counts the close on the opener that produced the stream.
+func (s *seqStream) Close() error {
+	s.opener.mu.Lock()
+	defer s.opener.mu.Unlock()
+
+	s.opener.closed++
+
+	return nil
+}
+
+// Open returns a seekable seqStream for the item's ref, or errMissing for an unknown ref.
+func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	frames, ok := f.frames[item.Ref]
+	if !ok {
+		return nil, errMissing
+	}
+
+	f.opened++
+
+	return &audio.Decoded{
+		Stream:   &seqStream{opener: f, frames: frames},
+		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
+		Codec:    audio.CodecFLAC,
+		Frames:   frames,
+		Seekable: true,
+	}, nil
+}
+
+// counts returns how many tracks were opened and closed.
+func (f *fakeOpener) counts() (int, int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.opened, f.closed
+}
+
+// harness runs a controller against a fake sink driven by the test.
+type harness struct {
+	c      *Controller
+	sink   *audiotest.Sink
+	opener *fakeOpener
+	stop   func()
+}
+
+// newHarness starts a controller on a fake sink and an opener serving the given track lengths in
+// frames. On cleanup it stops the controller and checks that every opened track was closed.
+func newHarness(t *testing.T, frames map[string]int) *harness {
+	t.Helper()
+
+	engine := audio.NewEngine(testRate)
+	sink := audiotest.NewSink(engine, testRate, testAhead)
+	opener := &fakeOpener{frames: frames}
+	ctrl := New(sink, engine, opener, Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour})
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		assert.NoError(t, ctrl.Run(ctx))
+	})
+
+	h := &harness{c: ctrl, sink: sink, opener: opener}
+	h.stop = sync.OnceFunc(func() {
+		cancel()
+		wg.Wait()
+	})
+
+	t.Cleanup(func() {
+		h.stop()
+
+		opened, closed := opener.counts()
+		assert.Equal(t, opened, closed, "every opened track is closed")
+	})
+
+	return h
+}
+
+// play advances the fake device by n frames and returns the settled state. It advances in steps
+// smaller than the read-ahead and lets the controller react after each, as it would in real time.
+func (h *harness) play(t *testing.T, n int) State {
+	t.Helper()
+
+	for n > 0 {
+		step := min(n, testAhead/2)
+		h.sink.Advance(step)
+		h.settle(t)
+
+		n -= step
+	}
+
+	return h.settle(t)
+}
+
+// settle processes finished tracks synchronously and returns the state.
+func (h *harness) settle(t *testing.T) State {
+	t.Helper()
+
+	err := h.c.do(t.Context(), func(ctx context.Context) error {
+		h.c.collect()
+		h.c.syncNext(ctx)
+
+		return nil
+	})
+	require.NoError(t, err)
+
+	st, err := h.c.State(t.Context())
+	require.NoError(t, err)
+
+	return st
+}
+
+// items returns queue items from the test source for the given refs.
+func items(refs ...string) []Item {
+	out := make([]Item, 0, len(refs))
+	for _, ref := range refs {
+		out = append(out, Item{Source: "test", Ref: ref, Title: ref})
+	}
+
+	return out
+}
+
+// current returns the ref of the entry being heard, or "" when none.
+func current(st *State) string {
+	if idx := st.Index(); idx >= 0 {
+		return st.Queue[idx].Item.Ref
+	}
+
+	return ""
+}
+
+// refs returns the refs of the queue entries in play order.
+func refs(st *State) []string {
+	out := make([]string, 0, len(st.Queue))
+	for _, e := range st.Queue {
+		out = append(out, e.Item.Ref)
+	}
+
+	return out
+}

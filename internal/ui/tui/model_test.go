@@ -4,10 +4,9 @@
 package tui
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -16,57 +15,46 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
+// errRefused is the error the mock controller returns to test error handling.
 var errRefused = errors.New("refused")
 
-// fakeControls records controller calls as strings.
-type fakeControls struct {
-	err   error
-	calls []string
+// volumeNear matches a volume within floating-point rounding of want, since the model adds and
+// subtracts volume steps.
+//
+// Parameters:
+//   - want: the expected volume.
+//
+// Returns:
+//   - any: a mock argument matcher.
+func volumeNear(want float64) any {
+	return mock.MatchedBy(func(v float64) bool { return math.Abs(v-want) < 1e-9 })
 }
 
-func (f *fakeControls) record(call string) error {
-	f.calls = append(f.calls, call)
-
-	return f.err
-}
-
-func (f *fakeControls) Toggle(context.Context) error { return f.record("toggle") }
-func (f *fakeControls) Next(context.Context) error   { return f.record("next") }
-func (f *fakeControls) Prev(context.Context) error   { return f.record("prev") }
-
-func (f *fakeControls) Seek(_ context.Context, pos time.Duration) error {
-	return f.record("seek " + pos.String())
-}
-
-func (f *fakeControls) SetVolume(_ context.Context, volume float64) error {
-	return f.record(fmt.Sprintf("volume %.2f", volume))
-}
-
-func (f *fakeControls) SetRepeat(_ context.Context, mode playback.Repeat) error {
-	return f.record("repeat " + mode.String())
-}
-
-func (f *fakeControls) SetShuffle(_ context.Context, on bool) error {
-	return f.record(fmt.Sprintf("shuffle %t", on))
-}
-
-func (f *fakeControls) Jump(_ context.Context, id uint64) error {
-	return f.record(fmt.Sprintf("jump %d", id))
-}
-
-func newTestModel(t *testing.T, appearance string) (*Model, *fakeControls) {
+// newTestModel builds a 37x12 model showing the design state, driven by a mock controller with
+// no expectations set.
+//
+// Parameters:
+//   - t: the test.
+//   - appearance: the appearance setting: auto, dark or light.
+//
+// Returns:
+//   - *Model: the model.
+//   - *mocks.MockControls: the controller mock, for setting expectations.
+func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	ctrl := &fakeControls{}
+	ctrl := mocks.NewMockControls(t)
 	m := NewModel(t.Context(), ctrl, &Options{
 		Themes:     themes,
 		Theme:      "gofi",
@@ -94,14 +82,29 @@ func press(t *testing.T, m *Model, key tea.KeyPressMsg) tea.Msg {
 	return cmd()
 }
 
+// keyRune builds the key press for a printable rune.
 func keyRune(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: string(r)}
 }
 
+// TestKeysDriveTheController covers each playback key calling the controller, in order, with
+// the argument the design state implies.
 func TestKeysDriveTheController(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl := newTestModel(t, "dark")
+
+	mock.InOrder(
+		ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once(),
+		ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
+		ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once(),
+		ctrl.EXPECT().Seek(mock.Anything, mmss(2, 12)).Return(nil).Once(),
+		ctrl.EXPECT().Seek(mock.Anything, mmss(1, 37)).Return(nil).Once(),
+		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once(),
+		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.67)).Return(nil).Once(),
+		ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once(),
+		ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once(),
+	)
 
 	keys := []tea.KeyPressMsg{
 		{Code: tea.KeySpace},
@@ -118,35 +121,40 @@ func TestKeysDriveTheController(t *testing.T) {
 	for _, k := range keys {
 		press(t, m, k)
 	}
-
-	assert.Equal(t, []string{
-		"toggle", "next", "prev", "seek 2m12s", "seek 1m37s",
-		"volume 0.77", "volume 0.67", "shuffle true", "repeat one",
-	}, ctrl.calls)
 }
 
+// TestSeekDoesNotGoBelowZero covers a backward seek near the start clamping to zero.
 func TestSeekDoesNotGoBelowZero(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl := newTestModel(t, "dark")
 	m.state.Position = 2 * time.Second
 
+	ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()
+
 	press(t, m, tea.KeyPressMsg{Code: tea.KeyLeft})
-	assert.Equal(t, []string{"seek 0s"}, ctrl.calls)
 }
 
+// TestMuteRestoresVolume covers mute silencing output and a second mute restoring the volume
+// from before it.
 func TestMuteRestoresVolume(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl := newTestModel(t, "dark")
 
+	mock.InOrder(
+		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0)).Return(nil).Once(),
+		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.72)).Return(nil).Once(),
+	)
+
 	press(t, m, keyRune('m'))
 	m.state.Volume = 0
 	press(t, m, keyRune('m'))
-
-	assert.Equal(t, []string{"volume 0.00", "volume 0.72"}, ctrl.calls)
 }
 
+// TestCursorAndJump covers the list movement keys and their bounds, enter jumping to the
+// entry under the cursor, a shorter queue clamping the cursor, and enter doing nothing on an
+// empty queue.
 func TestCursorAndJump(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +175,9 @@ func TestCursorAndJump(t *testing.T) {
 	press(t, m, tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 0, m.view.cursor)
 
+	// Enter plays the first up next entry.
+	ctrl.EXPECT().Jump(mock.Anything, uint64(2)).Return(nil).Once()
 	press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
-	assert.Equal(t, []string{"jump 2"}, ctrl.calls, "enter plays the first up next entry")
 
 	short := designState()
 	short.Queue = short.Queue[:3]
@@ -182,11 +191,13 @@ func TestCursorAndJump(t *testing.T) {
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 }
 
+// TestQuitAndErrors covers a controller error coming back as an errMsg the model absorbs, and
+// q and ctrl+c quitting.
 func TestQuitAndErrors(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl := newTestModel(t, "dark")
-	ctrl.err = errRefused
+	ctrl.EXPECT().Next(mock.Anything).Return(errRefused).Once()
 
 	msg := press(t, m, keyRune('n'))
 	assert.Equal(t, errMsg{err: errRefused}, msg)
@@ -198,6 +209,8 @@ func TestQuitAndErrors(t *testing.T) {
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl}))
 }
 
+// TestViewDrawsTheFrame covers View using the alternate screen, titling the window after the
+// current track or gofi when idle, and filling the window height.
 func TestViewDrawsTheFrame(t *testing.T) {
 	t.Parallel()
 
@@ -213,6 +226,8 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	assert.Equal(t, "gofi", m.View().WindowTitle)
 }
 
+// TestAppearance covers auto following the terminal background, a forced appearance ignoring
+// it, and an unknown theme falling back to gofi.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
@@ -228,7 +243,7 @@ func TestAppearance(t *testing.T) {
 	forced.Update(tea.BackgroundColorMsg{Color: color.Black})
 	assert.NotEqual(t, dark, forced.palette.base.BG, "a forced appearance ignores the terminal")
 
-	unknown := NewModel(t.Context(), &fakeControls{}, &Options{
+	unknown := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Themes:     auto.opts.Themes,
 		Theme:      "vaporwave",
 		Appearance: "dark",
@@ -237,6 +252,7 @@ func TestAppearance(t *testing.T) {
 	assert.Equal(t, dark, unknown.palette.base.BG, "an unknown theme falls back to gofi")
 }
 
+// TestNextRepeat covers the repeat cycle off, all, one and an unknown mode resetting to off.
 func TestNextRepeat(t *testing.T) {
 	t.Parallel()
 

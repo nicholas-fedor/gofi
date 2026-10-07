@@ -23,6 +23,7 @@ type trackingCloser struct {
 	closed int
 }
 
+// Close counts the call and always succeeds.
 func (t *trackingCloser) Close() error {
 	t.closed++
 
@@ -34,8 +35,10 @@ type streamOnly struct {
 	io.Reader
 }
 
+// Close always succeeds.
 func (streamOnly) Close() error { return nil }
 
+// fixture reads the named file from testdata, failing the test when it cannot.
 func fixture(t *testing.T, name string) []byte {
 	t.Helper()
 
@@ -70,9 +73,14 @@ func drain(t *testing.T, dec *Decoded) (int, float64) {
 	return total, peak
 }
 
+// TestDecodeFixtures covers decoding every supported codec and layout from testdata: the
+// reported format, length, warnings and seekability, that the decoded audio is not silent, and
+// that closing the stream closes the source.
 func TestDecodeFixtures(t *testing.T) {
 	t.Parallel()
 
+	// tests lists each fixture with the codec, format and length Decode reports for it.
+	// Tolerance allows for codecs that pad or trim frames.
 	tests := []struct {
 		file      string
 		codec     Codec
@@ -142,9 +150,11 @@ func TestDecodeFixtures(t *testing.T) {
 	}
 }
 
+// TestDecodeSeek covers seeking each seekable fixture to its midpoint and streaming the rest.
 func TestDecodeSeek(t *testing.T) {
 	t.Parallel()
 
+	// files lists one fixture per codec, plus a FLAC file without a seek table.
 	files := []string{
 		"s16-44k-stereo.flac",
 		"no-seektable.flac",
@@ -174,6 +184,7 @@ func TestDecodeSeek(t *testing.T) {
 	}
 }
 
+// TestDecodeNonSeekableSource covers that a source without io.Seeker decodes as not seekable.
 func TestDecodeNonSeekableSource(t *testing.T) {
 	t.Parallel()
 
@@ -187,12 +198,15 @@ func TestDecodeNonSeekableSource(t *testing.T) {
 	assert.False(t, dec.Seekable)
 }
 
+// TestDecodeErrors covers the inputs Decode rejects and that it closes the source on every
+// failure.
 func TestDecodeErrors(t *testing.T) {
 	t.Parallel()
 
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 
+	// tests lists the inputs Decode rejects and, where it is matchable, the error each wraps.
 	tests := []struct {
 		ctx     context.Context //nolint:containedctx // Test input.
 		wantErr error
@@ -242,9 +256,12 @@ func TestDecodeErrors(t *testing.T) {
 	}
 }
 
+// TestCodecForName covers mapping file names to codecs by their extension, ignoring case and
+// directory names.
 func TestCodecForName(t *testing.T) {
 	t.Parallel()
 
+	// tests maps each file name to the codec CodecForName picks for it.
 	tests := map[string]Codec{
 		"a.mp3":            CodecMP3,
 		"/x/y/B.FLAC":      CodecFLAC,
@@ -261,6 +278,8 @@ func TestCodecForName(t *testing.T) {
 	}
 }
 
+// TestCodecAndWarningStrings covers the String methods of Codec and Warning, including values
+// out of range.
 func TestCodecAndWarningStrings(t *testing.T) {
 	t.Parallel()
 

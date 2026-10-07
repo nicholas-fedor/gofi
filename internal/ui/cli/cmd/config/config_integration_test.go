@@ -6,13 +6,11 @@ package config_test
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -30,34 +28,6 @@ type failWriter struct{}
 // Write fails with errWrite.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
-}
-
-// TestMain points HOME and the XDG base directories at a temporary directory, so opening a
-// session never creates directories inside the real home directory.
-func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "gofi-config-")
-	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-
-	for key, dir := range map[string]string{
-		"HOME":            home,
-		"XDG_DATA_HOME":   filepath.Join(home, "data"),
-		"XDG_CONFIG_HOME": filepath.Join(home, "config"),
-		"XDG_CACHE_HOME":  filepath.Join(home, "cache"),
-		"XDG_STATE_HOME":  filepath.Join(home, "state"),
-	} {
-		_ = os.Setenv(key, dir)
-	}
-
-	xdg.Reload()
-
-	code := m.Run()
-
-	_ = os.RemoveAll(home)
-
-	os.Exit(code)
 }
 
 // runTo runs the config command with args against dataDir, writing its output to out.
@@ -147,6 +117,8 @@ func TestConfigErrors(t *testing.T) {
 	blocker := filepath.Join(dir, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 
+	// tests lists config invocations that fail, with the sentinel each wraps when there is one
+	// and a fragment of the error.
 	tests := []struct {
 		wantIs   error
 		name     string

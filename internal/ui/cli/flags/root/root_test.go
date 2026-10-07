@@ -14,6 +14,8 @@ import (
 // TestBind covers the defaults taken from the environment and parsing explicit flags. It sets
 // environment variables, so it does not run in parallel.
 func TestBind(t *testing.T) {
+	// tests lists environment values and arguments with the data directory and log level
+	// they resolve to.
 	tests := []struct {
 		env          map[string]string
 		name         string

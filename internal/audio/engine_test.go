@@ -16,6 +16,7 @@ import (
 // testRate makes one frame one millisecond.
 const testRate = 1000
 
+// errBroken is the error seqStream reports when it fails mid-track.
 var errBroken = errors.New("broken stream")
 
 // seqStream yields frames whose left channel is the frame index and right channel is the id.
@@ -29,6 +30,8 @@ type seqStream struct {
 	closed  bool
 }
 
+// Stream writes the next frames, stops at the end or failure point, and writes nothing
+// while stalled.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	if s.stalled {
 		return 0, true
@@ -57,15 +60,23 @@ func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	return n, true
 }
 
-func (s *seqStream) Err() error    { return s.err }
-func (s *seqStream) Len() int      { return s.frames }
+// Err returns the error set when the stream failed.
+func (s *seqStream) Err() error { return s.err }
+
+// Len returns the stream length in frames.
+func (s *seqStream) Len() int { return s.frames }
+
+// Position returns the next frame index.
 func (s *seqStream) Position() int { return s.pos }
+
+// Close records that the stream was closed.
 func (s *seqStream) Close() error {
 	s.closed = true
 
 	return nil
 }
 
+// Seek moves to frame p.
 func (s *seqStream) Seek(p int) error {
 	s.pos = p
 
@@ -105,6 +116,8 @@ func ms(frames int) time.Duration {
 	return time.Duration(frames) * time.Millisecond
 }
 
+// TestEngineIdleIsSilent covers that an engine with no track writes silence and reports no
+// position or tracks.
 func TestEngineIdleIsSilent(t *testing.T) {
 	t.Parallel()
 
@@ -121,6 +134,8 @@ func TestEngineIdleIsSilent(t *testing.T) {
 	assert.Nil(t, next)
 }
 
+// TestEngineGapless covers that a queued track starts on the frame after the current one ends,
+// that finishing signals an event, and that finished tracks are handed back in order.
 func TestEngineGapless(t *testing.T) {
 	t.Parallel()
 
@@ -167,6 +182,8 @@ func TestEngineGapless(t *testing.T) {
 	assert.Empty(t, e.TakeFinished())
 }
 
+// TestEnginePosition covers mapping the device's buffered frame count back to the track and
+// elapsed time being heard, across a track boundary.
 func TestEnginePosition(t *testing.T) {
 	t.Parallel()
 
@@ -179,6 +196,7 @@ func TestEnginePosition(t *testing.T) {
 	pull(e, 2000)
 
 	// Positions are queried in playback order, as the controller does.
+	// tests lists buffered frame counts in playback order and the position each maps to.
 	tests := []struct {
 		want     Position
 		name     string
@@ -198,6 +216,8 @@ func TestEnginePosition(t *testing.T) {
 	assert.Equal(t, Position{}, e.Position(0), "nothing is heard after the last track")
 }
 
+// TestEngineLoadReplaces covers that Load finishes the current and queued tracks, starts the
+// new track at its offset, and that loading nil stops playback.
 func TestEngineLoadReplaces(t *testing.T) {
 	t.Parallel()
 
@@ -228,6 +248,7 @@ func TestEngineLoadReplaces(t *testing.T) {
 	assert.Equal(t, Position{}, e.Position(0))
 }
 
+// TestEngineEnqueue covers Enqueue when idle, when a track is already queued, and with nil.
 func TestEngineEnqueue(t *testing.T) {
 	t.Parallel()
 
@@ -298,6 +319,8 @@ func TestEngineEnqueue(t *testing.T) {
 	})
 }
 
+// TestEngineSeek covers seeking the current track, clamping to its length, and rejecting
+// tracks that are not current or cannot seek.
 func TestEngineSeek(t *testing.T) {
 	t.Parallel()
 
@@ -355,6 +378,8 @@ func TestEngineSeek(t *testing.T) {
 	})
 }
 
+// TestEngineResamples covers that a track at half the output rate plays for twice as many
+// frames.
 func TestEngineResamples(t *testing.T) {
 	t.Parallel()
 
@@ -377,6 +402,8 @@ func TestEngineResamples(t *testing.T) {
 	assert.Equal(t, Position{}, e.Position(0))
 }
 
+// TestEngineDecodeErrorEndsTrack covers that a stream error ends the track, starts the next
+// one immediately, and reports the error with the finished track.
 func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -396,6 +423,8 @@ func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	require.ErrorIs(t, done[0].Err, errBroken)
 }
 
+// TestEngineStalledStreamDoesNotSpin covers that a stream returning no frames without ending
+// is treated as finished rather than looping forever.
 func TestEngineStalledStreamDoesNotSpin(t *testing.T) {
 	t.Parallel()
 
@@ -410,6 +439,8 @@ func TestEngineStalledStreamDoesNotSpin(t *testing.T) {
 	assert.Len(t, e.TakeFinished(), 1)
 }
 
+// TestEngineEventsNeverBlock covers that finish events coalesce in the one-slot channel when
+// nobody reads them, so the audio callback never blocks.
 func TestEngineEventsNeverBlock(t *testing.T) {
 	t.Parallel()
 
@@ -424,6 +455,7 @@ func TestEngineEventsNeverBlock(t *testing.T) {
 	assert.Len(t, e.TakeFinished(), 5)
 }
 
+// TestTrackClose covers that closing a track closes its stream and that Decoded returns it.
 func TestTrackClose(t *testing.T) {
 	t.Parallel()
 

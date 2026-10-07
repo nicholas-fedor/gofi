@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// newSettings returns settings with the builtin registry, backed by a store in a temporary
+// directory that is closed when the test ends.
 func newSettings(t *testing.T) *settings.Settings {
 	t.Helper()
 
@@ -26,6 +28,8 @@ func newSettings(t *testing.T) *settings.Settings {
 	return settings.New(st, settings.Builtin())
 }
 
+// TestListGetSet covers listing the defaults, setting scalar and list values, getting a list
+// back, clearing it, and rejecting unknown keys.
 func TestListGetSet(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +65,8 @@ func TestListGetSet(t *testing.T) {
 	require.ErrorIs(t, Set(ctx, &out, s, "nope", []string{"1"}), settings.ErrUnknownKey)
 }
 
+// TestExportImportFiles covers exporting to a file with exportMode permissions and to the
+// writer, importing the file into fresh settings, and failing on missing paths.
 func TestExportImportFiles(t *testing.T) {
 	t.Parallel()
 

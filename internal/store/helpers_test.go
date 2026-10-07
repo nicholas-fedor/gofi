@@ -1,0 +1,29 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package store
+
+import (
+	"database/sql"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// awkwardPath returns a database path whose directory needs URI escaping.
+func awkwardPath(t *testing.T) string {
+	t.Helper()
+
+	return filepath.Join(t.TempDir(), "Application Support #1 %20 ?x", "gofi.db")
+}
+
+// pragma returns the value of the named SQLite pragma on db.
+func pragma(t *testing.T, db *sql.DB, name string) string {
+	t.Helper()
+
+	var value string
+	require.NoError(t, db.QueryRowContext(t.Context(), "PRAGMA "+name).Scan(&value))
+
+	return value
+}

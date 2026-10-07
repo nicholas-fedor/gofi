@@ -22,6 +22,7 @@ func TestVersionCommand(t *testing.T) {
 	var verbose bytes.Buffer
 	require.NoError(t, metadata.PrintVerbose(&verbose))
 
+	// tests lists version arguments with a check of the output, or whether the command fails.
 	tests := []struct {
 		check   func(t *testing.T, out string)
 		name    string

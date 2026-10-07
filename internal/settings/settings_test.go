@@ -6,7 +6,6 @@ package settings
 import (
 	"bytes"
 	"database/sql"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,16 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-func testRegistry() *Registry {
-	return NewRegistry([]Def{
-		{Key: "audio.rate", Kind: KindInt, Default: "44100", Choices: []string{"44100", "48000"}},
-		{Key: "audio.level", Kind: KindInt, Default: "5"},
-		{Key: "ui.mouse", Kind: KindBool, Default: "true"},
-		{Key: "ui.theme", Kind: KindString, Default: "gofi"},
-		{Key: "library.paths", Kind: KindPaths, Default: "[]"},
-	})
-}
-
+// newSettings opens an empty store in a temporary folder and returns Settings over
+// testRegistry along with the store, which is closed when the test ends.
 func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 
@@ -37,63 +28,9 @@ func newSettings(t *testing.T) (*Settings, *store.Store) {
 	return New(st, testRegistry()), st
 }
 
-func TestParse(t *testing.T) {
-	t.Parallel()
-
-	home, err := os.UserHomeDir()
-	require.NoError(t, err)
-
-	cwd, err := os.Getwd()
-	require.NoError(t, err)
-
-	reg := testRegistry()
-
-	tests := []struct {
-		key  string
-		want string
-		args []string
-		ok   bool
-	}{
-		{key: "audio.rate", args: []string{"48000"}, want: "48000", ok: true},
-		{key: "audio.rate", args: []string{" 44100 "}, want: "44100", ok: true},
-		{key: "audio.rate", args: []string{"22050"}},
-		{key: "audio.rate", args: []string{"fast"}},
-		{key: "audio.rate", args: []string{"44100", "48000"}},
-		{key: "audio.rate"},
-		{key: "audio.level", args: []string{"007"}, want: "7", ok: true},
-		{key: "ui.mouse", args: []string{"FALSE"}, want: "false", ok: true},
-		{key: "ui.mouse", args: []string{"yes"}},
-		{key: "ui.theme", args: []string{"Nord"}, want: "Nord", ok: true},
-		{
-			key:  "library.paths",
-			args: []string{"~/Music", "~/Music", "rel/dir", "/mnt/a b"},
-			want: `["` + filepath.Join(home, "Music") + `","` + filepath.Join(cwd, "rel", "dir") +
-				`","/mnt/a b"]`,
-			ok: true,
-		},
-		{key: "library.paths", want: "[]", ok: true},
-		{key: "library.paths", args: []string{" "}},
-	}
-
-	for _, tt := range tests {
-		def, lookupErr := reg.Lookup(tt.key)
-		require.NoError(t, lookupErr)
-
-		got, parseErr := def.Parse(tt.args)
-		if !tt.ok {
-			require.ErrorIs(t, parseErr, ErrInvalidValue, "%s %q", tt.key, tt.args)
-
-			continue
-		}
-
-		require.NoError(t, parseErr, "%s %q", tt.key, tt.args)
-		assert.Equal(t, tt.want, got, "%s %q", tt.key, tt.args)
-	}
-
-	_, err = reg.Lookup("nope")
-	require.ErrorIs(t, err, ErrUnknownKey)
-}
-
+// TestSetGetReset covers Get, Set, Int and Reset on one key: defaults, stored values,
+// setting the default storing nothing, and the errors for invalid values, unknown keys
+// and a typed read of the wrong kind.
 func TestSetGetReset(t *testing.T) {
 	t.Parallel()
 
@@ -140,6 +77,9 @@ func TestSetGetReset(t *testing.T) {
 	require.ErrorIs(t, err, ErrWrongKind)
 }
 
+// TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
+// a key this registry does not know, as written by a newer gofi. The unknown key is
+// neither listed nor removed.
 func TestResetAllKeepsUnknownKeys(t *testing.T) {
 	t.Parallel()
 
@@ -172,6 +112,8 @@ func TestResetAllKeepsUnknownKeys(t *testing.T) {
 	assert.Equal(t, "x", kept, "a newer gofi's settings survive a reset")
 }
 
+// TestExportImportRoundTrip covers exporting settings to TOML and importing them into
+// a fresh store, which reports every key and reproduces the same values.
 func TestExportImportRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -208,9 +150,12 @@ func TestExportImportRoundTrip(t *testing.T) {
 	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
 }
 
+// TestImportIsAllOrNothing covers Import of documents with one bad entry, which fails
+// without writing the valid entries either.
 func TestImportIsAllOrNothing(t *testing.T) {
 	t.Parallel()
 
+	// tests lists import documents that each pair a valid theme with one bad entry.
 	tests := []struct {
 		name string
 		doc  string
@@ -239,6 +184,8 @@ func TestImportIsAllOrNothing(t *testing.T) {
 	}
 }
 
+// TestDisplay covers Value.Display, which lists paths one per line, shows unparsable
+// paths text as is, and shows other kinds unchanged.
 func TestDisplay(t *testing.T) {
 	t.Parallel()
 
@@ -250,17 +197,4 @@ func TestDisplay(t *testing.T) {
 
 	plain := Value{Def: Def{Kind: KindInt}, Text: "5"}
 	assert.Equal(t, "5", plain.Display())
-}
-
-func TestBuiltinDefaultsAreValid(t *testing.T) {
-	t.Parallel()
-
-	for _, def := range Builtin().Defs() {
-		_, err := def.Decode(def.Default)
-		require.NoError(t, err, def.Key)
-
-		if len(def.Choices) > 0 {
-			assert.Contains(t, def.Choices, def.Default, def.Key)
-		}
-	}
 }

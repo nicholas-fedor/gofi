@@ -16,6 +16,7 @@ type counter struct {
 	next float64
 }
 
+// Stream fills dst with the next indexes.
 func (c *counter) Stream(dst [][2]float64) {
 	for i := range dst {
 		dst[i] = [2]float64{c.next, c.next}
@@ -23,6 +24,7 @@ func (c *counter) Stream(dst [][2]float64) {
 	}
 }
 
+// TestSinkPausedPlaysNothing covers that a paused sink neither plays nor reads from its source.
 func TestSinkPausedPlaysNothing(t *testing.T) {
 	t.Parallel()
 
@@ -34,9 +36,12 @@ func TestSinkPausedPlaysNothing(t *testing.T) {
 	assert.InDelta(t, 0.0, src.next, 0)
 }
 
+// TestSinkAdvance covers that Advance plays frames in source order and keeps the read-ahead
+// buffer full, whatever the step size relative to the read-ahead.
 func TestSinkAdvance(t *testing.T) {
 	t.Parallel()
 
+	// tests lists read-ahead sizes, the Advance steps taken, and the frames played in total.
 	tests := []struct {
 		name  string
 		ahead int
@@ -69,6 +74,7 @@ func TestSinkAdvance(t *testing.T) {
 	}
 }
 
+// TestSinkVolume covers that Advance scales frames by the volume and Volume reports it.
 func TestSinkVolume(t *testing.T) {
 	t.Parallel()
 
@@ -82,6 +88,8 @@ func TestSinkVolume(t *testing.T) {
 	assert.InDelta(t, 0.5, sink.Volume(), 0)
 }
 
+// TestSinkFlush covers that Flush runs its callback, drops the read-ahead, counts the call,
+// and that later frames come from the source as the callback left it.
 func TestSinkFlush(t *testing.T) {
 	t.Parallel()
 
@@ -107,6 +115,8 @@ func TestSinkFlush(t *testing.T) {
 	assert.InDelta(t, 100.0, out[0][0], 0, "frames read before the flush are discarded")
 }
 
+// TestSinkStateAccessors covers SampleRate, Playing across Play and Pause, and Err after
+// SetErr.
 func TestSinkStateAccessors(t *testing.T) {
 	t.Parallel()
 

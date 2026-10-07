@@ -16,6 +16,7 @@ import (
 func TestPlayFlagsBind(t *testing.T) {
 	t.Parallel()
 
+	// tests lists play arguments and the sample rate they bind, or whether parsing fails.
 	tests := []struct {
 		name    string
 		args    []string

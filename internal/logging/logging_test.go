@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestOpenWritesAtLevel covers that the logger writes JSON at or above its level only, to a
+// file with private permissions.
 func TestOpenWritesAtLevel(t *testing.T) {
 	t.Parallel()
 
@@ -35,6 +37,8 @@ func TestOpenWritesAtLevel(t *testing.T) {
 	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
 }
 
+// TestOpenRotatesLargeLogs covers that Open moves a log over the size limit aside and starts a
+// fresh one.
 func TestOpenRotatesLargeLogs(t *testing.T) {
 	t.Parallel()
 
@@ -54,6 +58,7 @@ func TestOpenRotatesLargeLogs(t *testing.T) {
 	assert.Zero(t, fresh.Size())
 }
 
+// TestOpenErrors covers that Open rejects an unknown level and a missing directory.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 

@@ -15,6 +15,7 @@ import (
 func TestBind(t *testing.T) {
 	t.Parallel()
 
+	// tests lists version arguments and the flags they bind.
 	tests := []struct {
 		name string
 		args []string

@@ -4,46 +4,16 @@
 package debug
 
 import (
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
-
-// TestMain points HOME and the XDG base directories at a temporary directory, so resolving
-// gofi's directories never reaches the real home directory.
-func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "gofi-debug-")
-	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-
-	for key, dir := range map[string]string{
-		"HOME":            home,
-		"XDG_DATA_HOME":   filepath.Join(home, "data"),
-		"XDG_CONFIG_HOME": filepath.Join(home, "config"),
-		"XDG_CACHE_HOME":  filepath.Join(home, "cache"),
-		"XDG_STATE_HOME":  filepath.Join(home, "state"),
-	} {
-		_ = os.Setenv(key, dir)
-	}
-
-	xdg.Reload()
-
-	code := m.Run()
-
-	_ = os.RemoveAll(home)
-
-	os.Exit(code)
-}
 
 // TestNewCommand covers the hidden debug command and its play subcommand.
 func TestNewCommand(t *testing.T) {
@@ -67,6 +37,7 @@ func TestPlayRejects(t *testing.T) {
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 
+	// tests lists debug play invocations that fail and a fragment of each error.
 	tests := []struct {
 		name    string
 		dataDir string

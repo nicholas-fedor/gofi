@@ -34,6 +34,7 @@ func TestNewRootCmd(t *testing.T) {
 func TestRootRejects(t *testing.T) {
 	t.Parallel()
 
+	// tests lists root arguments that fail and a fragment of each error.
 	tests := []struct {
 		name string
 		want string

@@ -18,14 +18,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
+// errOffline is the error failingSource returns.
 var errOffline = errors.New("offline")
 
+// failingSource is a source whose every Open fails, like a remote server that is down.
 type failingSource struct{}
 
+// Open always fails with errOffline.
 func (failingSource) Open(context.Context, string) (*sources.Stream, error) {
 	return nil, errOffline
 }
 
+// fixture returns the absolute path of the named file in the audio package's testdata.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 
@@ -35,6 +39,8 @@ func fixture(t *testing.T, name string) string {
 	return path
 }
 
+// TestRegistryOpen covers resolving an item to its registered source and decoding it, and the
+// errors for an unknown source, a failing source, undecodable data and an unsupported codec.
 func TestRegistryOpen(t *testing.T) {
 	t.Parallel()
 

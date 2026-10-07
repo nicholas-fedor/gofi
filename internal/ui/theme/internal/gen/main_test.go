@@ -12,8 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Paths the tests read, relative to this package directory.
 const (
-	tokensPath  = "../../../../../docs/design/tokens.json"
+	// tokensPath is the design tokens file exported from Penpot.
+	tokensPath = "../../../../../docs/design/tokens.json"
+	// builtinPath is the directory of committed built-in theme files.
 	builtinPath = "../../builtin"
 )
 
@@ -43,6 +46,8 @@ func TestBuiltinThemesMatchTokens(t *testing.T) {
 	}
 }
 
+// TestRunErrors covers run rejecting too few arguments with errUsage, a tokens file that does
+// not exist, and a theme with no color tokens.
 func TestRunErrors(t *testing.T) {
 	t.Parallel()
 

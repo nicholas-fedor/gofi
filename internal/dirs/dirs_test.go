@@ -13,7 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// setXDG points the XDG base directories at root. Tests using it cannot run in parallel.
+// setXDG points the XDG base directories at root and reloads the xdg package. It sets
+// environment variables and package globals, so tests using it cannot run in parallel.
 func setXDG(t *testing.T, root string) {
 	t.Helper()
 
@@ -25,6 +26,9 @@ func setXDG(t *testing.T, root string) {
 	t.Cleanup(xdg.Reload)
 }
 
+// TestResolve covers that the directories default to gofi folders under the XDG base
+// directories and that the database and lock live in the data directory. It sets the
+// environment through setXDG, so it does not run in parallel.
 func TestResolve(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -42,6 +46,9 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
 }
 
+// TestResolveDataOverride covers that a relative data override is made absolute and leaves the
+// other directories alone. It sets the environment and working directory, so it does not run
+// in parallel.
 func TestResolveDataOverride(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -54,6 +61,8 @@ func TestResolveDataOverride(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "config", "gofi"), d.Config, "only data is overridden")
 }
 
+// TestEnsure covers that Ensure creates every directory with private permissions and can run
+// twice. It sets the environment through setXDG, so it does not run in parallel.
 func TestEnsure(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -71,7 +80,10 @@ func TestEnsure(t *testing.T) {
 	}
 }
 
+// TestEnsureFails covers that Ensure reports an error when a directory cannot be created.
 func TestEnsureFails(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	blocker := filepath.Join(root, "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))

@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// TestTextAndClipping covers Text cutting writes at the canvas edge and at maxWidth, ignoring
+// rows outside the canvas, and returning the number of columns written.
 func TestTextAndClipping(t *testing.T) {
 	t.Parallel()
 
@@ -24,6 +26,9 @@ func TestTextAndClipping(t *testing.T) {
 	assert.Equal(t, " hello  \nab   wor", c.Plain())
 }
 
+// TestWideGraphemes covers double-width characters: a wide character that only half fits
+// becomes a space, overwriting either half clears the whole character, and combining marks
+// join their base.
 func TestWideGraphemes(t *testing.T) {
 	t.Parallel()
 
@@ -50,6 +55,8 @@ func TestWideGraphemes(t *testing.T) {
 	assert.Equal(t, "éab", c.Plain())
 }
 
+// TestNegativeX covers text that starts left of the canvas, which is clipped to the part
+// that falls inside.
 func TestNegativeX(t *testing.T) {
 	t.Parallel()
 
@@ -58,6 +65,7 @@ func TestNegativeX(t *testing.T) {
 	assert.Equal(t, "cdef", c.Plain())
 }
 
+// TestFill covers Fill blanking a rectangle and clipping it to the canvas.
 func TestFill(t *testing.T) {
 	t.Parallel()
 
@@ -69,6 +77,8 @@ func TestFill(t *testing.T) {
 	assert.Equal(t, "a  d\n    ", c.Plain())
 }
 
+// TestRenderEmitsStyleChanges covers Render emitting one SGR sequence per run of equal
+// style, truecolor foregrounds, italic and underline attributes, and a trailing reset.
 func TestRenderEmitsStyleChanges(t *testing.T) {
 	t.Parallel()
 
@@ -88,6 +98,8 @@ func TestRenderEmitsStyleChanges(t *testing.T) {
 	assert.Contains(t, styled.Render(), ";3;4m")
 }
 
+// TestFitAndWidth covers Fit truncating with an ellipsis, Width counting display columns,
+// and the canvas dimensions, including negative sizes clamped to zero.
 func TestFitAndWidth(t *testing.T) {
 	t.Parallel()
 

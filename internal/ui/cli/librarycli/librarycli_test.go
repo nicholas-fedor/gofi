@@ -6,7 +6,6 @@ package librarycli
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,36 +33,6 @@ type failWriter struct{}
 // Write fails with errWrite.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
-}
-
-// TestMain points HOME and the XDG base directories at a temporary directory, so sessions and
-// the OS music folder never resolve inside the real home directory. The music folder it implies
-// does not exist.
-func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "gofi-librarycli-")
-	if err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-
-	for key, dir := range map[string]string{
-		"HOME":            home,
-		"XDG_DATA_HOME":   filepath.Join(home, "data"),
-		"XDG_CONFIG_HOME": filepath.Join(home, "config"),
-		"XDG_CACHE_HOME":  filepath.Join(home, "cache"),
-		"XDG_STATE_HOME":  filepath.Join(home, "state"),
-		"XDG_MUSIC_DIR":   filepath.Join(home, "Music"),
-	} {
-		_ = os.Setenv(key, dir)
-	}
-
-	xdg.Reload()
-
-	code := m.Run()
-
-	_ = os.RemoveAll(home)
-
-	os.Exit(code)
 }
 
 // openSession opens a session on a fresh data directory and closes it when the test ends.
@@ -194,6 +163,7 @@ func TestFoldersNoMusicDir(t *testing.T) {
 func TestPrintResult(t *testing.T) {
 	t.Parallel()
 
+	// tests lists scan results and the lines printResult writes for each after 2ms.
 	tests := []struct {
 		name string
 		res  library.Result
@@ -279,6 +249,7 @@ func TestSearchClosedStore(t *testing.T) {
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
+	// tests lists tracks and the line describe renders for each.
 	tests := []struct {
 		name  string
 		track library.Track

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// openStore opens a store in a temporary directory and closes it when the test ends.
 func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
@@ -38,6 +39,8 @@ type player struct {
 	sink *audiotest.Sink
 }
 
+// newPlayer starts a controller backed by the local source and a fake sink, and stops it when
+// the test ends.
 func newPlayer(t *testing.T) *player {
 	t.Helper()
 
@@ -65,6 +68,7 @@ func newPlayer(t *testing.T) *player {
 	return &player{ctrl: ctrl, sink: sink}
 }
 
+// fixtures returns local queue items for the named files in the audio package testdata.
 func fixtures(t *testing.T, names ...string) []playback.Item {
 	t.Helper()
 
@@ -80,6 +84,7 @@ func fixtures(t *testing.T, names ...string) []playback.Item {
 	return items
 }
 
+// refs returns the base names of the queue entries in play order.
 func refs(st *playback.State) []string {
 	out := make([]string, 0, len(st.Queue))
 	for _, e := range st.Queue {
@@ -89,6 +94,7 @@ func refs(st *playback.State) []string {
 	return out
 }
 
+// current returns the base name of the entry being heard, or "" when none.
 func current(st *playback.State) string {
 	if i := st.Index(); i >= 0 {
 		return filepath.Base(st.Queue[i].Item.Ref)
@@ -97,6 +103,8 @@ func current(st *playback.State) string {
 	return ""
 }
 
+// TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including non-UTF-8
+// refs and every player setting, and that a second Save replaces the first queue.
 func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -137,6 +145,8 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	assert.Equal(t, saved, loaded)
 }
 
+// TestLoadEmpty covers that Load on an empty store returns an empty queue with no current entry
+// and full volume.
 func TestLoadEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -145,6 +155,9 @@ func TestLoadEmpty(t *testing.T) {
 	assert.Equal(t, playback.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
 }
 
+// TestRestoreContinuesWhereSaved covers a full save and restore across two controllers: the
+// shuffled order, current entry, position, repeat, shuffle and volume survive, and playback
+// resumes at the saved spot.
 func TestRestoreContinuesWhereSaved(t *testing.T) {
 	t.Parallel()
 
@@ -198,6 +211,8 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	}, refs(&unshuffled), "turning shuffle off returns to the added order")
 }
 
+// TestRestoreRejectsBadOrder covers that Restore falls back to the added order for an invalid
+// play order, drops an out-of-range current entry and clamps the volume.
 func TestRestoreRejectsBadOrder(t *testing.T) {
 	t.Parallel()
 
@@ -224,6 +239,8 @@ func TestRestoreRejectsBadOrder(t *testing.T) {
 	assert.InDelta(t, 1.0, st.Volume, 0, "volume is clamped")
 }
 
+// TestRunSavesOnExit covers that Run saves the queue when its context is canceled, even though
+// the save interval has not elapsed.
 func TestRunSavesOnExit(t *testing.T) {
 	t.Parallel()
 

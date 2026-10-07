@@ -42,6 +42,7 @@ func render(t *testing.T, printer func(io.Writer) error) string {
 func TestSelectPrinter(t *testing.T) {
 	t.Parallel()
 
+	// tests lists flag combinations and the printer selectPrinter must choose for each.
 	tests := []struct {
 		want  func(io.Writer) error
 		name  string

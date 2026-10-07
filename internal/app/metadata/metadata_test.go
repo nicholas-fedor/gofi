@@ -46,6 +46,7 @@ func TestInitVersion(t *testing.T) {
 // TestString covers the version with and without a commit. It changes package globals, so it
 // does not run in parallel.
 func TestString(t *testing.T) {
+	// tests lists the commit SHA for each case and the string String returns.
 	tests := []struct {
 		name      string
 		commitSHA string
@@ -80,6 +81,7 @@ func TestConvertToLocal(t *testing.T) {
 	parsed, err := time.Parse(time.RFC3339, stamp)
 	require.NoError(t, err)
 
+	// tests lists each input timestamp and the text ConvertToLocal returns.
 	tests := []struct {
 		name string
 		in   string
@@ -102,6 +104,8 @@ func TestConvertToLocal(t *testing.T) {
 // TestGetInfo covers the structured info with and without the optional build fields. It
 // changes package globals, so it does not run in parallel.
 func TestGetInfo(t *testing.T) {
+	// tests lists the optional build fields for each case and the build time GetInfo
+	// reports.
 	tests := []struct {
 		name      string
 		commitSHA string
