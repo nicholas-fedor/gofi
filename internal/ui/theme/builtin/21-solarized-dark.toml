@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Solarized Dark"
+appearance = "dark"
+
+[colors]
+bg = "#002B36"
+surface = "#00212B"
+surface-alt = "#073642"
+border = "#0E4452"
+border-focus = "#268BD2"
+text = "#BDBFBF"
+text-muted = "#ADB1B2"
+text-dim = "#8A9CA4"
+accent = "#3294DA"
+accent-alt = "#B58900"
+accent-fg = "#002B36"
+selection-bg = "#104C5A"
+selection-fg = "#EEE8D5"
+playing = "#E96630"
+success = "#859900"
+warning = "#B58900"
+error = "#E8625F"
+progress-fill = "#278ED6"
+progress-track = "#0E4452"
+art-placeholder = "#073642"

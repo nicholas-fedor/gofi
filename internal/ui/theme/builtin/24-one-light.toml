@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "One Light"
+appearance = "light"
+
+[colors]
+bg = "#FAFAFA"
+surface = "#F0F0F0"
+surface-alt = "#DFDFE2"
+border = "#D3D3D5"
+border-focus = "#4078F2"
+text = "#383A42"
+text-muted = "#4D505B"
+text-dim = "#5F6268"
+accent = "#1860F2"
+accent-alt = "#A626A4"
+accent-fg = "#FAFAFA"
+selection-bg = "#0D4CD0"
+selection-fg = "#FFFFFF"
+playing = "#8F6301"
+success = "#387A37"
+warning = "#8F6301"
+error = "#CF2E22"
+progress-fill = "#2C6CF2"
+progress-track = "#D3D3D5"
+art-placeholder = "#DFDFE2"

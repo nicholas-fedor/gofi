@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Rosé Pine"
+appearance = "dark"
+
+[colors]
+bg = "#191724"
+surface = "#1F1D2E"
+surface-alt = "#2C2943"
+border = "#403D52"
+border-focus = "#C4A7E7"
+text = "#E0DEF4"
+text-muted = "#C5C2DD"
+text-dim = "#9692AE"
+accent = "#C4A7E7"
+accent-alt = "#EBBCBA"
+accent-fg = "#191724"
+selection-bg = "#403D52"
+selection-fg = "#E0DEF4"
+playing = "#F6C177"
+success = "#9CCFD8"
+warning = "#F6C177"
+error = "#EB6F92"
+progress-fill = "#C4A7E7"
+progress-track = "#403D52"
+art-placeholder = "#2C2943"

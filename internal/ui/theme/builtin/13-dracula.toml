@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Dracula"
+appearance = "dark"
+
+[colors]
+bg = "#282A36"
+surface = "#21222C"
+surface-alt = "#343746"
+border = "#44475A"
+border-focus = "#BD93F9"
+text = "#F8F8F2"
+text-muted = "#E2E2DC"
+text-dim = "#9FA6C9"
+accent = "#BD93F9"
+accent-alt = "#FF79C6"
+accent-fg = "#21222C"
+selection-bg = "#44475A"
+selection-fg = "#F8F8F2"
+playing = "#FFB86C"
+success = "#50FA7B"
+warning = "#F1FA8C"
+error = "#FF5555"
+progress-fill = "#BD93F9"
+progress-track = "#44475A"
+art-placeholder = "#343746"

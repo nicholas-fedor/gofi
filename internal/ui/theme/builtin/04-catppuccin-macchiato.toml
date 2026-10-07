@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Catppuccin Macchiato"
+appearance = "dark"
+
+[colors]
+bg = "#24273A"
+surface = "#1E2030"
+surface-alt = "#363A4F"
+border = "#494D64"
+border-focus = "#8AADF4"
+text = "#CAD3F5"
+text-muted = "#B8C0E0"
+text-dim = "#9FA6BF"
+accent = "#8AADF4"
+accent-alt = "#F5BDE6"
+accent-fg = "#181926"
+selection-bg = "#494D64"
+selection-fg = "#E6ECFC"
+playing = "#F5A97F"
+success = "#A6DA95"
+warning = "#EED49F"
+error = "#ED8796"
+progress-fill = "#8AADF4"
+progress-track = "#494D64"
+art-placeholder = "#363A4F"

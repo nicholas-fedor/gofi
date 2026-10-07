@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Rosé Pine Moon"
+appearance = "dark"
+
+[colors]
+bg = "#232136"
+surface = "#2A273F"
+surface-alt = "#393552"
+border = "#44415A"
+border-focus = "#C4A7E7"
+text = "#E0DEF4"
+text-muted = "#C5C2DD"
+text-dim = "#A5A1B8"
+accent = "#C4A7E7"
+accent-alt = "#EA9A97"
+accent-fg = "#232136"
+selection-bg = "#44415A"
+selection-fg = "#E0DEF4"
+playing = "#F6C177"
+success = "#9CCFD8"
+warning = "#F6C177"
+error = "#EB6F92"
+progress-fill = "#C4A7E7"
+progress-track = "#44415A"
+art-placeholder = "#393552"

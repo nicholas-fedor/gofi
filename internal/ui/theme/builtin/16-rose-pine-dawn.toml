@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Rosé Pine Dawn"
+appearance = "light"
+
+[colors]
+bg = "#FAF4ED"
+surface = "#FFFAF3"
+surface-alt = "#F2E9E1"
+border = "#DFDAD9"
+border-focus = "#286983"
+text = "#4D486A"
+text-muted = "#585465"
+text-dim = "#696580"
+accent = "#286983"
+accent-alt = "#C63E3A"
+accent-fg = "#FAF4ED"
+selection-bg = "#245D73"
+selection-fg = "#FFFFFF"
+playing = "#AA546B"
+success = "#427681"
+warning = "#9B6111"
+error = "#AA546B"
+progress-fill = "#286983"
+progress-track = "#DFDAD9"
+art-placeholder = "#F2E9E1"

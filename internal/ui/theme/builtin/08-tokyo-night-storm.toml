@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Tokyo Night Storm"
+appearance = "dark"
+
+[colors]
+bg = "#24283B"
+surface = "#1F2335"
+surface-alt = "#292E42"
+border = "#3B4261"
+border-focus = "#7AA2F7"
+text = "#C0CAF5"
+text-muted = "#A9B1D6"
+text-dim = "#8E95B4"
+accent = "#7AA2F7"
+accent-alt = "#BB9AF7"
+accent-fg = "#1F2335"
+selection-bg = "#364470"
+selection-fg = "#D5DEFA"
+playing = "#FF9E64"
+success = "#9ECE6A"
+warning = "#E0AF68"
+error = "#F7768E"
+progress-fill = "#7AA2F7"
+progress-track = "#3B4261"
+art-placeholder = "#292E42"

@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Gruvbox Light"
+appearance = "light"
+
+[colors]
+bg = "#FBF1C7"
+surface = "#F2E5BC"
+surface-alt = "#E8D5A6"
+border = "#D5C4A1"
+border-focus = "#076678"
+text = "#3C3836"
+text-muted = "#504945"
+text-dim = "#635952"
+accent = "#076678"
+accent-alt = "#AF3A03"
+accent-fg = "#FBF1C7"
+selection-bg = "#075E6E"
+selection-fg = "#FFFFFF"
+playing = "#8F3F71"
+success = "#6A680C"
+warning = "#885B0F"
+error = "#9D0006"
+progress-fill = "#076678"
+progress-track = "#D5C4A1"
+art-placeholder = "#E8D5A6"

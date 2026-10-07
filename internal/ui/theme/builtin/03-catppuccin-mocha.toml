@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Catppuccin Mocha"
+appearance = "dark"
+
+[colors]
+bg = "#1E1E2E"
+surface = "#181825"
+surface-alt = "#313244"
+border = "#45475A"
+border-focus = "#89B4FA"
+text = "#CDD6F4"
+text-muted = "#BAC2DE"
+text-dim = "#969CB4"
+accent = "#89B4FA"
+accent-alt = "#F5C2E7"
+accent-fg = "#11111B"
+selection-bg = "#45475A"
+selection-fg = "#DDE3F8"
+playing = "#FAB387"
+success = "#A6E3A1"
+warning = "#F9E2AF"
+error = "#F38BA8"
+progress-fill = "#89B4FA"
+progress-track = "#45475A"
+art-placeholder = "#313244"

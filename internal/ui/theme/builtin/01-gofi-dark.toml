@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "gofi Dark"
+appearance = "dark"
+
+[colors]
+bg = "#0E1416"
+surface = "#141C1F"
+surface-alt = "#1E2A2F"
+border = "#2A3A40"
+border-focus = "#61E0EE"
+text = "#E6F3F5"
+text-muted = "#A9BFC4"
+text-dim = "#7D949A"
+accent = "#61E0EE"
+accent-alt = "#D6C295"
+accent-fg = "#0E1416"
+selection-bg = "#1F4A53"
+selection-fg = "#D8FBFF"
+playing = "#D6C295"
+success = "#7BD88F"
+warning = "#E5C07B"
+error = "#F2868C"
+progress-fill = "#61E0EE"
+progress-track = "#33464D"
+art-placeholder = "#1A2529"

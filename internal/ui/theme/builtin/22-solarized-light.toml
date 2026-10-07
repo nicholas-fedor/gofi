@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Solarized Light"
+appearance = "light"
+
+[colors]
+bg = "#FDF6E3"
+surface = "#EEE8D5"
+surface-alt = "#E0D9C2"
+border = "#D3CBB7"
+border-focus = "#268BD2"
+text = "#3C444B"
+text-muted = "#454B53"
+text-dim = "#586062"
+accent = "#1B6AA6"
+accent-alt = "#B24113"
+accent-fg = "#FDF6E3"
+selection-bg = "#165B92"
+selection-fg = "#FFFFFF"
+playing = "#BD2971"
+success = "#5F6C00"
+warning = "#836100"
+error = "#C72421"
+progress-fill = "#1F76B6"
+progress-track = "#D3CBB7"
+art-placeholder = "#E0D9C2"

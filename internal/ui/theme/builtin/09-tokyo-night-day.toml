@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Tokyo Night Day"
+appearance = "light"
+
+[colors]
+bg = "#E1E2E7"
+surface = "#D0D5E3"
+surface-alt = "#C1C5D8"
+border = "#A8AECB"
+border-focus = "#1F74E9"
+text = "#203263"
+text-muted = "#2D3E66"
+text-dim = "#485079"
+accent = "#145AB6"
+accent-alt = "#7418F1"
+accent-fg = "#E1E2E7"
+selection-bg = "#1356AC"
+selection-fg = "#FFFFFF"
+playing = "#8E4700"
+success = "#47632D"
+warning = "#705730"
+error = "#B60A38"
+progress-fill = "#145AB6"
+progress-track = "#A8AECB"
+art-placeholder = "#C1C5D8"

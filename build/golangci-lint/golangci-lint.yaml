@@ -288,6 +288,10 @@ linters:
       - path: internal/app/metadata/
         linters:
           - gochecknoglobals
+      # The theme generator is a build tool that reads and writes the paths it is given.
+      - path: internal/ui/theme/internal/gen/
+        linters:
+          - gosec
       - path: ".*_test.go$"
         linters:
           - contextcheck

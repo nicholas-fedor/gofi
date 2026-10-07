@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Catppuccin Latte"
+appearance = "light"
+
+[colors]
+bg = "#EFF1F5"
+surface = "#E6E9EF"
+surface-alt = "#CCD0DA"
+border = "#BCC0CC"
+border-focus = "#1E66F5"
+text = "#383B4B"
+text-muted = "#424550"
+text-dim = "#565964"
+accent = "#0A5AF5"
+accent-alt = "#BC2290"
+accent-fg = "#EFF1F5"
+selection-bg = "#0A4CD2"
+selection-fg = "#FFFFFF"
+playing = "#B84201"
+success = "#2D7821"
+warning = "#8F5E10"
+error = "#CD0F38"
+progress-fill = "#0A5AF5"
+progress-track = "#BCC0CC"
+art-placeholder = "#CCD0DA"

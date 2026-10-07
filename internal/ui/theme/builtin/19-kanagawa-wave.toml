@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Kanagawa Wave"
+appearance = "dark"
+
+[colors]
+bg = "#1F1F28"
+surface = "#16161D"
+surface-alt = "#2A2A37"
+border = "#363646"
+border-focus = "#7E9CD8"
+text = "#DCD7BA"
+text-muted = "#C8C093"
+text-dim = "#939289"
+accent = "#7E9CD8"
+accent-alt = "#E6C384"
+accent-fg = "#16161D"
+selection-bg = "#2D4F67"
+selection-fg = "#EEE9D8"
+playing = "#FFA066"
+success = "#98BB6C"
+warning = "#E6C384"
+error = "#E46876"
+progress-fill = "#7E9CD8"
+progress-track = "#363646"
+art-placeholder = "#2A2A37"

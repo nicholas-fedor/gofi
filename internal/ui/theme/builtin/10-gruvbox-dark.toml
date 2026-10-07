@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Gruvbox Dark"
+appearance = "dark"
+
+[colors]
+bg = "#282828"
+surface = "#1D2021"
+surface-alt = "#3C3836"
+border = "#504945"
+border-focus = "#FABD2F"
+text = "#EBDBB2"
+text-muted = "#D5C4A1"
+text-dim = "#B0A290"
+accent = "#FABD2F"
+accent-alt = "#FE8019"
+accent-fg = "#1D2021"
+selection-bg = "#504945"
+selection-fg = "#FBF1C7"
+playing = "#8EC07C"
+success = "#B8BB26"
+warning = "#FABD2F"
+error = "#FB5643"
+progress-fill = "#FABD2F"
+progress-track = "#504945"
+art-placeholder = "#3C3836"

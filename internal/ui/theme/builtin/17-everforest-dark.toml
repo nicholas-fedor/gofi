@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Everforest Dark"
+appearance = "dark"
+
+[colors]
+bg = "#2D353B"
+surface = "#232A2E"
+surface-alt = "#343F44"
+border = "#475258"
+border-focus = "#A7C080"
+text = "#DDD0B9"
+text-muted = "#CDC1A3"
+text-dim = "#A0ABA3"
+accent = "#A7C080"
+accent-alt = "#E69875"
+accent-fg = "#232A2E"
+selection-bg = "#475258"
+selection-fg = "#F6EFE9"
+playing = "#DBBC7F"
+success = "#A7C080"
+warning = "#DBBC7F"
+error = "#E67E80"
+progress-fill = "#A7C080"
+progress-track = "#475258"
+art-placeholder = "#343F44"

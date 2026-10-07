@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "gofi Light"
+appearance = "light"
+
+[colors]
+bg = "#FAFBFC"
+surface = "#F0F3F5"
+surface-alt = "#D9E1E6"
+border = "#C2CCD3"
+border-focus = "#00606E"
+text = "#0B1A20"
+text-muted = "#2E434B"
+text-dim = "#4F626A"
+accent = "#00606E"
+accent-alt = "#6E5210"
+accent-fg = "#FFFFFF"
+selection-bg = "#00606E"
+selection-fg = "#FFFFFF"
+playing = "#6E5210"
+success = "#1A6A38"
+warning = "#734A00"
+error = "#A12219"
+progress-fill = "#00606E"
+progress-track = "#C2CCD3"
+art-placeholder = "#D9E1E6"

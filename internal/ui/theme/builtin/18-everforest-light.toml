@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Everforest Light"
+appearance = "light"
+
+[colors]
+bg = "#FDF6E3"
+surface = "#F4F0D9"
+surface-alt = "#E9DFBC"
+border = "#E0DCC7"
+border-focus = "#3991C1"
+text = "#42454B"
+text-muted = "#4E4F54"
+text-dim = "#5E655D"
+accent = "#2F7399"
+accent-alt = "#AD4F0A"
+accent-fg = "#FDF6E3"
+selection-bg = "#285E7D"
+selection-fg = "#FFFFFF"
+playing = "#BF2A90"
+success = "#636F01"
+warning = "#8F6200"
+error = "#DA0A07"
+progress-fill = "#3482AD"
+progress-track = "#E0DCC7"
+art-placeholder = "#E9DFBC"

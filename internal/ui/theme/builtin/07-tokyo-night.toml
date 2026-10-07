@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Tokyo Night"
+appearance = "dark"
+
+[colors]
+bg = "#1A1B26"
+surface = "#16161E"
+surface-alt = "#292E42"
+border = "#3B4261"
+border-focus = "#7AA2F7"
+text = "#C0CAF5"
+text-muted = "#A9B1D6"
+text-dim = "#8E95B4"
+accent = "#7AA2F7"
+accent-alt = "#BB9AF7"
+accent-fg = "#16161E"
+selection-bg = "#2E3A60"
+selection-fg = "#C4CEF6"
+playing = "#FF9E64"
+success = "#9ECE6A"
+warning = "#E0AF68"
+error = "#F7768E"
+progress-fill = "#7AA2F7"
+progress-track = "#3B4261"
+art-placeholder = "#292E42"

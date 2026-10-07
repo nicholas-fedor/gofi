@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Kanagawa Lotus"
+appearance = "light"
+
+[colors]
+bg = "#F2ECBC"
+surface = "#E7DBA0"
+surface-alt = "#DECB7C"
+border = "#D5CEA3"
+border-focus = "#4D699B"
+text = "#38383A"
+text-muted = "#3F3F66"
+text-dim = "#595651"
+accent = "#435F8C"
+accent-alt = "#954C00"
+accent-fg = "#F2ECBC"
+selection-bg = "#3D5983"
+selection-fg = "#FFFFFF"
+playing = "#964462"
+success = "#4C6536"
+warning = "#655F33"
+error = "#AD3342"
+progress-fill = "#4D699B"
+progress-track = "#D5CEA3"
+art-placeholder = "#DECB7C"

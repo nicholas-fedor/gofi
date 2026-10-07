@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "Catppuccin Frappé"
+appearance = "dark"
+
+[colors]
+bg = "#303446"
+surface = "#292C3C"
+surface-alt = "#414559"
+border = "#51576D"
+border-focus = "#8CAAEE"
+text = "#D6DFF9"
+text-muted = "#C9CEE8"
+text-dim = "#ACB4CB"
+accent = "#8CAAEE"
+accent-alt = "#F4B8E4"
+accent-fg = "#232634"
+selection-bg = "#51576D"
+selection-fg = "#FFFFFF"
+playing = "#EF9F76"
+success = "#A6D189"
+warning = "#E5C890"
+error = "#E78284"
+progress-fill = "#8CAAEE"
+progress-track = "#51576D"
+art-placeholder = "#414559"

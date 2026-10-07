@@ -1,0 +1,26 @@
+# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+
+name = "One Dark"
+appearance = "dark"
+
+[colors]
+bg = "#282C34"
+surface = "#21252B"
+surface-alt = "#2C313A"
+border = "#3E4451"
+border-focus = "#61AFEF"
+text = "#BAC1C9"
+text-muted = "#A9B1BC"
+text-dim = "#94999C"
+accent = "#61AFEF"
+accent-alt = "#C678DD"
+accent-fg = "#21252B"
+selection-bg = "#424857"
+selection-fg = "#DFE2E6"
+playing = "#E5C07B"
+success = "#98C379"
+warning = "#E5C07B"
+error = "#E17079"
+progress-fill = "#61AFEF"
+progress-track = "#3E4451"
+art-placeholder = "#2C313A"
