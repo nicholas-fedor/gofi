@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/authcli"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
@@ -29,8 +29,6 @@ const addArgs = 2
 // Returns:
 //   - *cobra.Command: the command.
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
-	var addFlags source.AddFlags
-
 	cmd := &cobra.Command{
 		Use:   "source",
 		Short: "Add, list, test and remove music servers",
@@ -43,21 +41,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	subsonicCmd := &cobra.Command{
-		Use:     "subsonic NAME URL",
-		Short:   "Add a Navidrome or other Subsonic-compatible server",
-		Example: "  gofi source add subsonic home https://music.example.com --user nick",
-		Args:    cobra.ExactArgs(addArgs),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-			login := sourcecli.SubsonicLogin{User: addFlags.User, APIKey: addFlags.APIKey}
-
-			return sourcecli.AddSubsonic(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], login,
-				options(cmd, sess))
-		}),
-	}
-
-	addFlags.Bind(subsonicCmd.Flags())
-	add.AddCommand(subsonicCmd)
+	add.AddCommand(addSubsonicCommand(rootFlags))
 
 	cmd.AddCommand(
 		add,
@@ -77,9 +61,10 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 				return sourcecli.Test(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
 			}),
 		},
+		syncCommand(rootFlags),
 		&cobra.Command{
 			Use:   "remove NAME",
-			Short: "Remove a music server and its credentials",
+			Short: "Remove a music server, its credentials and its songs",
 			Args:  cobra.ExactArgs(1),
 			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return sourcecli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
@@ -88,6 +73,57 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	)
 
 	return cmd
+}
+
+// addSubsonicCommand returns source add subsonic.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addSubsonicCommand(rootFlags *root.Flags) *cobra.Command {
+	var addFlags source.AddFlags
+
+	cmd := &cobra.Command{
+		Use:     "subsonic NAME URL",
+		Short:   "Add a Navidrome or other Subsonic-compatible server",
+		Example: "  gofi source add subsonic home https://music.example.com --user nick",
+		Args:    cobra.ExactArgs(addArgs),
+		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			login := sourcecli.SubsonicLogin{User: addFlags.User, APIKey: addFlags.APIKey}
+
+			return sourcecli.AddSubsonic(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], login,
+				options(cmd, sess))
+		}),
+	}
+
+	addFlags.Bind(cmd.Flags())
+
+	return cmd
+}
+
+// syncCommand returns source sync.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func syncCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "sync [NAME]",
+		Short: "Copy the song list of one music server, or all of them, into the library",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			name := ""
+			if len(args) > 0 {
+				name = args[0]
+			}
+
+			return sourcecli.Sync(cmd.Context(), cmd.OutOrStdout(), sess, name, options(cmd, sess))
+		}),
+	}
 }
 
 // options returns the outside world the source commands use: the terminal for questions, the
@@ -100,7 +136,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *sourcecli.Options: the options.
 func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
-	ask := authcli.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
+	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 
 	return &sourcecli.Options{Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient()}
 }

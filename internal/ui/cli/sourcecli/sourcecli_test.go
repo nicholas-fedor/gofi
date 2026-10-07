@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/authcli"
 )
 
 // The fake server's account.
@@ -74,8 +73,8 @@ func navidrome(t *testing.T) *httptest.Server {
 //   - replies: the answers.
 //
 // Returns:
-//   - authcli.Asker: the asker.
-func answers(replies ...string) authcli.Asker {
+//   - secrets.Asker: the asker.
+func answers(replies ...string) secrets.Asker {
 	next := 0
 
 	return func(string) secrets.Prompter {
@@ -234,7 +233,7 @@ func TestOpenSecrets(t *testing.T) {
 	sess, _, _ := fixture(t)
 	ctx := t.Context()
 
-	_, err := sess.Settings.Set(ctx, backendKey, []string{secrets.BackendFile})
+	_, err := sess.Settings.Set(ctx, "secrets.backend", []string{secrets.BackendFile})
 	require.NoError(t, err)
 
 	_, err = OpenSecrets(sess, answers("pw"))(ctx)
@@ -258,4 +257,38 @@ func TestDescribe(t *testing.T) {
 	assert.Equal(t, "gonic", describe(&subsonic.Server{Type: "gonic"}))
 	assert.Equal(t, "Subsonic API 1.16.1", describe(&subsonic.Server{API: "1.16.1"}))
 	assert.True(t, strings.HasPrefix(describe(&subsonic.Server{}), "Subsonic API"))
+}
+
+// TestSync covers syncing every source, one by name, a name that does not exist, no sources at
+// all, and a server that has gone away.
+func TestSync(t *testing.T) {
+	t.Parallel()
+
+	server := navidrome(t)
+	sess, store, opts := fixture(t, password)
+	ctx := t.Context()
+
+	var out bytes.Buffer
+
+	require.NoError(t, Sync(ctx, &out, sess, "", opts))
+	assert.Contains(t, out.String(), "No sources yet")
+
+	require.NoError(t, AddSubsonic(ctx, &out, sess, "home", server.URL, SubsonicLogin{User: "nick"}, opts))
+
+	out.Reset()
+	require.NoError(t, Sync(ctx, &out, sess, "", opts))
+	assert.Equal(t, "home: 0 songs\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Sync(ctx, &out, sess, "home", opts))
+	assert.Equal(t, "home: 0 songs\n", out.String())
+
+	require.ErrorIs(t, Sync(ctx, &out, sess, "nope", opts), accounts.ErrNoAccount)
+
+	store.SetDown(true)
+	require.ErrorIs(t, Sync(ctx, &out, sess, "home", opts), secrets.ErrUnavailable)
+
+	store.SetDown(false)
+	server.Close()
+	require.Error(t, Sync(ctx, &out, sess, "home", opts))
 }

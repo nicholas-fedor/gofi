@@ -13,11 +13,12 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/authcli"
 )
 
 // Options holds what the source commands reach the outside world through.
@@ -25,7 +26,7 @@ type Options struct {
 	// Secrets opens the credential store the user chose.
 	Secrets func(ctx context.Context) (secrets.Store, error)
 	// Ask asks for passwords and keys.
-	Ask authcli.Asker
+	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
 }
@@ -41,13 +42,8 @@ type SubsonicLogin struct {
 // KindSubsonic names Subsonic-compatible sources, such as Navidrome.
 const KindSubsonic = "subsonic"
 
-// Source command constants.
-const (
-	// backendKey is the setting that names the credential store.
-	backendKey = "secrets.backend"
-	// columnGap is the space between columns of the source list.
-	columnGap = 2
-)
+// columnGap is the space between columns of the source list.
+const columnGap = 2
 
 // ErrNoUser is returned when a password login has no user name.
 var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
@@ -61,24 +57,9 @@ var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to 
 //
 // Returns:
 //   - func(context.Context) (secrets.Store, error): opens the store.
-func OpenSecrets(sess *session.Session, ask authcli.Asker) func(ctx context.Context) (secrets.Store, error) {
+func OpenSecrets(sess *session.Session, ask secrets.Asker) func(ctx context.Context) (secrets.Store, error) {
 	return func(ctx context.Context) (secrets.Store, error) {
-		backend, err := sess.Settings.Get(ctx, backendKey)
-		if err != nil {
-			return nil, fmt.Errorf("read secrets backend: %w", err)
-		}
-
-		store, err := secrets.Open(backend.Text, sess.Dirs.SecretsFile(), ask("Secrets passphrase: "))
-		if err != nil {
-			return nil, fmt.Errorf("open secrets: %w", err)
-		}
-
-		err = store.Check(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("open secrets: %w", err)
-		}
-
-		return store, nil
+		return sess.Secrets(ctx, ask)
 	}
 }
 
@@ -125,7 +106,8 @@ func AddSubsonic(
 	}
 
 	acct := accounts.Account{
-		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Fields: nil, ID: 0,
+		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: server.Type,
+		Fields: nil, ID: 0,
 	}
 
 	_, err = accounts.Add(ctx, sess.Store, store, &acct, auth.Fields())
@@ -199,7 +181,57 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
+	err = library.DropSource(ctx, sess.Store, acct.ID)
+	if err != nil {
+		return fmt.Errorf("remove %s songs: %w", name, err)
+	}
+
 	return write(out, "Removed %s.\n", name)
+}
+
+// Sync copies the songs of one source, or of every source when name is "", into the library.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - out: where each source's song count is reported.
+//   - sess: the session.
+//   - name: the source name, or "" for all.
+//   - opts: the secrets store and the HTTP client.
+//
+// Returns:
+//   - error: [accounts.ErrNoAccount], or the failures of the sources that did not sync, joined.
+func Sync(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *Options) error {
+	targets, err := chosen(ctx, sess, name)
+	if err != nil {
+		return err
+	}
+
+	if len(targets) == 0 {
+		return write(out, "No sources yet. Add one with gofi source add.\n")
+	}
+
+	store, err := opts.Secrets(ctx)
+	if err != nil {
+		return err
+	}
+
+	var errs []error
+
+	for i := range targets {
+		count, syncErr := remote.Sync(ctx, sess.Store, store, &targets[i], opts.HTTP)
+		if syncErr != nil {
+			errs = append(errs, syncErr)
+
+			continue
+		}
+
+		err = write(out, "%s: %d songs\n", targets[i].Name, count)
+		if err != nil {
+			return err
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 // Test logs in to a source with its stored credentials.
@@ -247,6 +279,29 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 	return write(out, "%s works (%s).\n", name, describe(&server))
 }
 
+// chosen returns the named source, or every source when name is "".
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - sess: the session.
+//   - name: the source name, or "".
+//
+// Returns:
+//   - []accounts.Account: the sources.
+//   - error: [accounts.ErrNoAccount], or the query failure.
+func chosen(ctx context.Context, sess *session.Session, name string) ([]accounts.Account, error) {
+	if name == "" {
+		return accounts.List(ctx, sess.Store) //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	acct, err := accounts.Find(ctx, sess.Store, name)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	return []accounts.Account{acct}, nil
+}
+
 // subsonicAuth asks for the password or API key and builds the credentials.
 //
 // Parameters:
@@ -257,7 +312,7 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 // Returns:
 //   - subsonic.Auth: the credentials.
 //   - error: the prompt failure.
-func subsonicAuth(ctx context.Context, login SubsonicLogin, ask authcli.Asker) (subsonic.Auth, error) {
+func subsonicAuth(ctx context.Context, login SubsonicLogin, ask secrets.Asker) (subsonic.Auth, error) {
 	if login.APIKey {
 		key, err := ask("API key: ")(ctx)
 		if err != nil {

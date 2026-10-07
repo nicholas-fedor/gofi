@@ -20,7 +20,7 @@ type Options struct {
 	// Keyring is the OS keyring store.
 	Keyring secrets.Store
 	// Ask asks for the passphrase of a new file.
-	Ask Asker
+	Ask secrets.Asker
 	// File sets the scrypt work factor of a new file.
 	File secrets.FileOptions
 }
@@ -125,7 +125,7 @@ func Status(ctx context.Context, out io.Writer, sess *session.Session, keyring s
 //
 // Returns:
 //   - error: [ErrMismatch], [secrets.ErrFileExists], or the failure.
-func createFile(ctx context.Context, path string, ask Asker, opts secrets.FileOptions) error {
+func createFile(ctx context.Context, path string, ask secrets.Asker, opts secrets.FileOptions) error {
 	first, err := ask("New passphrase: ")(ctx)
 	if err != nil {
 		return fmt.Errorf("ask for passphrase: %w", err)

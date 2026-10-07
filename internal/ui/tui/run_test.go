@@ -41,7 +41,7 @@ func TestStoreLibrary(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, albums)
 
-	tracks, err := lib.AlbumTracks(t.Context(), "Massive Attack", "Mezzanine")
+	tracks, err := lib.AlbumTracks(t.Context(), 0, "Massive Attack", "Mezzanine")
 	require.NoError(t, err)
 	require.Len(t, tracks, 2)
 
@@ -49,7 +49,7 @@ func TestStoreLibrary(t *testing.T) {
 
 	items, err := lib.Items(t.Context(), []string{tracks[0].Path, unindexed})
 	require.NoError(t, err)
-	assert.Equal(t, trackItem(&tracks[0]), items[0], "an indexed file keeps its tags")
+	assert.Equal(t, trackItem(&tracks[0], library.LocalSource), items[0], "an indexed file keeps its tags")
 	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
 
 	require.NoError(t, db.Close())
@@ -60,6 +60,6 @@ func TestStoreLibrary(t *testing.T) {
 	_, err = lib.Albums(t.Context())
 	require.Error(t, err)
 
-	_, err = lib.AlbumTracks(t.Context(), "Massive Attack", "Mezzanine")
+	_, err = lib.AlbumTracks(t.Context(), 0, "Massive Attack", "Mezzanine")
 	require.Error(t, err)
 }

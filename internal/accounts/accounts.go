@@ -30,6 +30,8 @@ type Account struct {
 	URL string
 	// User is the account name on the server, or "".
 	User string
+	// Server is the server software the source reported when added, such as navidrome, or "".
+	Server string
 	// Fields lists the credential fields kept in the secrets store.
 	Fields []string
 	// ID identifies the source in gofi, and names its secret items.
@@ -37,7 +39,7 @@ type Account struct {
 }
 
 // columns lists the account columns scanAccounts reads, in order.
-const columns = `id, kind, name, url, username, fields, added`
+const columns = `id, kind, name, url, username, fields, added, server`
 
 var (
 	// ErrExists is returned by [Add] for a name already in use.
@@ -89,9 +91,10 @@ func Add(
 		}
 
 		return tx.QueryRowContext(ctx, `
-			INSERT INTO sources (kind, name, url, username, fields, added) VALUES (?, ?, ?, ?, ?, ?)
+			INSERT INTO sources (kind, name, url, username, fields, added, server)
+			VALUES (?, ?, ?, ?, ?, ?, ?)
 			RETURNING id`, added.Kind, added.Name, added.URL, added.User,
-			strings.Join(added.Fields, ","), added.Added.Unix()).Scan(&added.ID)
+			strings.Join(added.Fields, ","), added.Added.Unix(), added.Server).Scan(&added.ID)
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("add source: %w", err)
@@ -248,6 +251,32 @@ func rollback(ctx context.Context, db *store.Store, creds secrets.Store, acct *A
 	return errors.Join(errs...)
 }
 
+// SetServer records the server software a source reports, such as after an upgrade.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - id: the source ID.
+//   - server: the server software, such as navidrome.
+//
+// Returns:
+//   - error: the write failure.
+func SetServer(ctx context.Context, db *store.Store, id int64, server string) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `UPDATE sources SET server = ? WHERE id = ?`, server, id)
+		if execErr != nil {
+			return fmt.Errorf("update source: %w", execErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("record server: %w", err)
+	}
+
+	return nil
+}
+
 // scanAccounts reads account rows and closes them.
 //
 // Parameters:
@@ -268,7 +297,7 @@ func scanAccounts(rows *sql.Rows) ([]Account, error) {
 			added  int64
 		)
 
-		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added)
+		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server)
 		if err != nil {
 			return nil, fmt.Errorf("read source: %w", err)
 		}

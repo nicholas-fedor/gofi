@@ -118,18 +118,18 @@ func TestAlbumActions(t *testing.T) {
 
 	m, ctrl, lib := newCompactModel(t)
 	tracks := []library.Track{testTrack("/m/1.flac", "La femme d'argent")}
-	items := []playback.Item{trackItem(&tracks[0])}
+	items := []playback.Item{trackItem(&tracks[0], "local")}
 
 	m.view.albumList.cursor = 2
 
-	lib.EXPECT().AlbumTracks(mock.Anything, "Air", "Moon Safari").Return(tracks, nil).Twice()
+	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(tracks, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 
 	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
 	assert.Nil(t, press(t, m, keyRune('a')))
 
-	lib.EXPECT().AlbumTracks(mock.Anything, "Air", "Moon Safari").Return(nil, errRefused).Once()
+	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(nil, errRefused).Once()
 
 	msg, ok := press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}).(errMsg)
 	require.True(t, ok)

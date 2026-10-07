@@ -6,6 +6,7 @@ package authcli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"testing"
 
@@ -17,20 +18,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
+// errTestNoAnswer is what the test asker returns when it runs out of answers.
+var errTestNoAnswer = errors.New("no answer")
+
 // answers returns an asker that gives each answer in turn.
 //
 // Parameters:
 //   - replies: the answers.
 //
 // Returns:
-//   - Asker: the asker.
-func answers(replies ...string) Asker {
+//   - secrets.Asker: the asker.
+func answers(replies ...string) secrets.Asker {
 	next := 0
 
 	return func(string) secrets.Prompter {
 		return func(context.Context) (secrets.Secret, error) {
 			if next >= len(replies) {
-				return secrets.Secret{}, errNoAnswer
+				return secrets.Secret{}, errTestNoAnswer
 			}
 
 			next++
@@ -100,8 +104,8 @@ func TestInitFile(t *testing.T) {
 	var out bytes.Buffer
 
 	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a", "b")), ErrMismatch)
-	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring)), errNoAnswer)
-	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a")), errNoAnswer)
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring)), errTestNoAnswer)
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a")), errTestNoAnswer)
 
 	out.Reset()
 	require.NoError(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "pw", "pw")))

@@ -40,7 +40,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		RunE: withSession(rootFlags, func(cmd *cobra.Command, sess *session.Session) error {
 			return authcli.Init(cmd.Context(), cmd.OutOrStdout(), sess, initFlags.Backend, &authcli.Options{
 				Keyring: secrets.NewKeyring(secrets.DefaultTimeout),
-				Ask:     authcli.TerminalAsker(os.Stdin, cmd.ErrOrStderr()),
+				Ask:     secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr()),
 				File:    secrets.FileOptions{WorkFactor: 0},
 			})
 		}),

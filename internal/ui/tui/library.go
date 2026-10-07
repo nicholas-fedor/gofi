@@ -18,8 +18,8 @@ import (
 type Library interface {
 	// Albums returns every album, most recently added first.
 	Albums(ctx context.Context) ([]library.Album, error)
-	// AlbumTracks returns the tracks of one album in disc and track order.
-	AlbumTracks(ctx context.Context, artist, album string) ([]library.Track, error)
+	// AlbumTracks returns the tracks of one album from one source in disc and track order.
+	AlbumTracks(ctx context.Context, sourceID int64, artist, album string) ([]library.Track, error)
 }
 
 // albumsMsg delivers the albums loaded from the library.
@@ -48,15 +48,20 @@ func loadAlbums(lib Library) func(ctx context.Context) tea.Msg {
 	}
 }
 
-// trackItem turns a library track into a queue item for the local source.
+// trackItem turns a library track into a queue item. A local file plays from its path, and a
+// remote song plays from its source by its server ID.
 //
 // Parameters:
 //   - track: the indexed track.
+//   - source: the key of the track's source, such as "local" or "navidrome:3".
 //
 // Returns:
 //   - playback.Item: the item, with the track's display metadata.
-func trackItem(track *library.Track) playback.Item {
+func trackItem(track *library.Track, source string) playback.Item {
 	item := local.Item(track.Path)
+	if track.SourceID != 0 {
+		item.Source, item.Ref = source, track.Ref
+	}
 
 	item.Title = track.Title
 	item.Artist = track.Artist
@@ -78,14 +83,14 @@ func trackItem(track *library.Track) playback.Item {
 //   - []playback.Item: the album's tracks in order.
 //   - error: a failure to read the library.
 func albumItems(ctx context.Context, lib Library, album *library.Album) ([]playback.Item, error) {
-	tracks, err := lib.AlbumTracks(ctx, album.Artist, album.Title)
+	tracks, err := lib.AlbumTracks(ctx, album.SourceID, album.Artist, album.Title)
 	if err != nil {
 		return nil, fmt.Errorf("load album: %w", err)
 	}
 
 	items := make([]playback.Item, 0, len(tracks))
 	for i := range tracks {
-		items = append(items, trackItem(&tracks[i]))
+		items = append(items, trackItem(&tracks[i], album.Source))
 	}
 
 	return items, nil

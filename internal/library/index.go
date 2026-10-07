@@ -130,7 +130,8 @@ func (s *Scanner) dropOtherRoots(ctx context.Context, roots []string) (int, erro
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		result, execErr := tx.ExecContext(ctx,
-			"DELETE FROM tracks WHERE root NOT IN (SELECT value FROM json_each(?))", string(list))
+			"DELETE FROM tracks WHERE source_id = 0 AND root NOT IN (SELECT value FROM json_each(?))",
+			string(list))
 		if execErr != nil {
 			return fmt.Errorf("delete: %w", execErr)
 		}

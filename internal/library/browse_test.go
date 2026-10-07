@@ -41,7 +41,7 @@ func TestBrowse(t *testing.T) {
 	assert.Equal(t, 1998, albums[0].Year)
 	assert.Equal(t, "Björk", albums[1].Artist)
 
-	tracks, err := AlbumTracks(t.Context(), db, "Massive Attack", "Mezzanine")
+	tracks, err := AlbumTracks(t.Context(), db, 0, "Massive Attack", "Mezzanine")
 	require.NoError(t, err)
 
 	titles := make([]string, 0, len(tracks))

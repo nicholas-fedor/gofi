@@ -64,7 +64,7 @@ func TestAlbumItems(t *testing.T) {
 	tracks := []library.Track{testTrack("/m/1.flac", "La femme d'argent"), testTrack("/m/2.flac", "Sexy Boy")}
 
 	lib := mocks.NewMockLibrary(t)
-	lib.EXPECT().AlbumTracks(mock.Anything, "Air", "Moon Safari").Return(tracks, nil).Once()
+	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(tracks, nil).Once()
 
 	items, err := albumItems(t.Context(), lib, &album)
 	require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestAlbumItems(t *testing.T) {
 		},
 	}, items)
 
-	lib.EXPECT().AlbumTracks(mock.Anything, "Air", "Moon Safari").Return(nil, errRefused).Once()
+	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(nil, errRefused).Once()
 
 	_, err = albumItems(t.Context(), lib, &album)
 	require.ErrorIs(t, err, errRefused)

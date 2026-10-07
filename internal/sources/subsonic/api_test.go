@@ -92,3 +92,12 @@ func TestStream(t *testing.T) {
 	_, err = (&Client{http: client.http, base: client.base, auth: Auth{}}).Stream(t.Context(), "s1")
 	require.ErrorIs(t, err, ErrNoCredentials)
 }
+
+// TestSongAdded covers reading when the server added a song, and a missing or bad time.
+func TestSongAdded(t *testing.T) {
+	t.Parallel()
+
+	song := Song{Created: "2024-05-01T10:00:00.123Z"}
+	assert.Equal(t, time.Date(2024, time.May, 1, 10, 0, 0, 123_000_000, time.UTC), song.Added())
+	assert.True(t, (&Song{Created: "yesterday"}).Added().IsZero())
+}

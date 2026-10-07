@@ -4,6 +4,7 @@
 package session
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/instance"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // TestOpen covers that a session creates its database in the data directory, holds the
@@ -59,4 +61,37 @@ func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	sess, err := Open(t.Context(), data)
 	require.NoError(t, err, "a failed open does not leave the lock held")
 	require.NoError(t, sess.Close())
+}
+
+// TestSecrets covers opening the store the settings name: the file store asks for its
+// passphrase and fails closed when the file is missing or the passphrase is wrong.
+func TestSecrets(t *testing.T) {
+	t.Parallel()
+
+	sess, err := Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = sess.Close() })
+
+	ctx := t.Context()
+	answer := func(reply string) secrets.Asker {
+		return func(string) secrets.Prompter {
+			return func(context.Context) (secrets.Secret, error) { return secrets.New(reply), nil }
+		}
+	}
+
+	_, err = sess.Settings.Set(ctx, "secrets.backend", []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	_, err = sess.Secrets(ctx, answer("pw"))
+	require.ErrorIs(t, err, secrets.ErrNoFile)
+
+	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
+
+	store, err := sess.Secrets(ctx, answer("pw"))
+	require.NoError(t, err)
+	require.NoError(t, store.Check(ctx))
+
+	_, err = sess.Secrets(ctx, answer("nope"))
+	require.ErrorIs(t, err, secrets.ErrWrongPassphrase)
 }

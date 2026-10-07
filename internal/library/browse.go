@@ -12,14 +12,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Album is a group of tracks sharing an album artist and album name.
+// Album is a group of tracks from one source sharing an album artist and album name.
 type Album struct {
 	// Added is when the newest of its files changed, which orders "recently added".
 	Added  time.Time
 	Artist string
 	Title  string
-	// Source names the source the album comes from, such as "local".
-	Source   string
+	// Source names the source the album comes from: "local", or the server software and the
+	// source ID, such as "navidrome:3".
+	Source string
+	// SourceID is the remote source, or 0 for local files.
+	SourceID int64
 	Year     int
 	Tracks   int
 	Duration time.Duration
@@ -32,8 +35,10 @@ type Artist struct {
 	Tracks int
 }
 
-// localSource names the source of every album in the local index.
-const localSource = "local"
+// sourceKey names a track's source in SQL, as [SourceKey] does: "local", or the server
+// software, or the source kind when the server did not say, then a colon and the source ID.
+const sourceKey = `CASE WHEN t.source_id = 0 THEN 'local'
+	ELSE COALESCE(NULLIF(s.server, ''), s.kind, 'remote') || ':' || t.source_id END`
 
 // albumArtist groups a track under its album artist, or its artist when that is not set.
 const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
@@ -45,10 +50,11 @@ var ErrNoTrack = errors.New("track not in the library")
 func Albums(ctx context.Context, db *store.Store) ([]Album, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+albumArtist+` AS who, t.album, MAX(t.year), COUNT(*), SUM(t.duration_ms),
-			MAX(t.mtime)
-		FROM tracks t WHERE t.album != ''
-		GROUP BY who, t.album
-		ORDER BY MAX(t.mtime) DESC, who COLLATE NOCASE, t.album COLLATE NOCASE`)
+			MAX(t.mtime), t.source_id, `+sourceKey+`
+		FROM tracks t LEFT JOIN sources s ON s.id = t.source_id
+		WHERE t.album != ''
+		GROUP BY t.source_id, who, t.album
+		ORDER BY MAX(t.mtime) DESC, who COLLATE NOCASE, t.album COLLATE NOCASE, t.source_id`)
 	if err != nil {
 		return nil, fmt.Errorf("list albums: %w", err)
 	}
@@ -65,14 +71,13 @@ func Albums(ctx context.Context, db *store.Store) ([]Album, error) {
 		)
 
 		err = rows.Scan(&album.Artist, &album.Title, &album.Year, &album.Tracks, &durationMS,
-			&added)
+			&added, &album.SourceID, &album.Source)
 		if err != nil {
 			return nil, fmt.Errorf("list albums: %w", err)
 		}
 
 		album.Duration = time.Duration(durationMS) * time.Millisecond
 		album.Added = time.Unix(0, added)
-		album.Source = localSource
 		albums = append(albums, album)
 	}
 
@@ -131,12 +136,12 @@ func Tracks(ctx context.Context, db *store.Store) ([]Track, error) {
 	return collectTracks(rows)
 }
 
-// AlbumTracks returns the tracks of one album in disc and track order.
-func AlbumTracks(ctx context.Context, db *store.Store, artist, album string) ([]Track, error) {
+// AlbumTracks returns the tracks of one album from one source in disc and track order.
+func AlbumTracks(ctx context.Context, db *store.Store, sourceID int64, artist, album string) ([]Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t
-		WHERE `+albumArtist+` = ? AND t.album = ?
-		ORDER BY t.disc_no, t.track_no, t.title COLLATE NOCASE`, artist, album)
+		WHERE t.source_id = ? AND `+albumArtist+` = ? AND t.album = ?
+		ORDER BY t.disc_no, t.track_no, t.title COLLATE NOCASE`, sourceID, artist, album)
 	if err != nil {
 		return nil, fmt.Errorf("list album tracks: %w", err)
 	}

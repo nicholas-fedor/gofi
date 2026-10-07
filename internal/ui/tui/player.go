@@ -340,6 +340,9 @@ func clock(d time.Duration) string {
 // Returns:
 //   - string: the display name, or the name capitalized when the source is not known.
 func sourceLabel(source string) string {
+	// Remote sources are keyed as the server software and the source ID, such as navidrome:3.
+	source, _, _ = strings.Cut(source, ":")
+
 	switch source {
 	case "local":
 		return "Local"

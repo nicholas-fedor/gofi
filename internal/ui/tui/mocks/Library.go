@@ -51,8 +51,8 @@ func (_m *MockLibrary) EXPECT() *MockLibrary_Expecter {
 }
 
 // AlbumTracks provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) AlbumTracks(ctx context.Context, artist string, album string) ([]library.Track, error) {
-	ret := _mock.Called(ctx, artist, album)
+func (_mock *MockLibrary) AlbumTracks(ctx context.Context, sourceID int64, artist string, album string) ([]library.Track, error) {
+	ret := _mock.Called(ctx, sourceID, artist, album)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AlbumTracks")
@@ -60,18 +60,18 @@ func (_mock *MockLibrary) AlbumTracks(ctx context.Context, artist string, album 
 
 	var r0 []library.Track
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) ([]library.Track, error)); ok {
-		return returnFunc(ctx, artist, album)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, string, string) ([]library.Track, error)); ok {
+		return returnFunc(ctx, sourceID, artist, album)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) []library.Track); ok {
-		r0 = returnFunc(ctx, artist, album)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, string, string) []library.Track); ok {
+		r0 = returnFunc(ctx, sourceID, artist, album)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]library.Track)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
-		r1 = returnFunc(ctx, artist, album)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int64, string, string) error); ok {
+		r1 = returnFunc(ctx, sourceID, artist, album)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -85,30 +85,36 @@ type MockLibrary_AlbumTracks_Call struct {
 
 // AlbumTracks is a helper method to define mock.On call
 //   - ctx context.Context
+//   - sourceID int64
 //   - artist string
 //   - album string
-func (_e *MockLibrary_Expecter) AlbumTracks(ctx any, artist any, album any) *MockLibrary_AlbumTracks_Call {
-	return &MockLibrary_AlbumTracks_Call{Call: _e.mock.On("AlbumTracks", ctx, artist, album)}
+func (_e *MockLibrary_Expecter) AlbumTracks(ctx any, sourceID any, artist any, album any) *MockLibrary_AlbumTracks_Call {
+	return &MockLibrary_AlbumTracks_Call{Call: _e.mock.On("AlbumTracks", ctx, sourceID, artist, album)}
 }
 
-func (_c *MockLibrary_AlbumTracks_Call) Run(run func(ctx context.Context, artist string, album string)) *MockLibrary_AlbumTracks_Call {
+func (_c *MockLibrary_AlbumTracks_Call) Run(run func(ctx context.Context, sourceID int64, artist string, album string)) *MockLibrary_AlbumTracks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
+		var arg1 int64
 		if args[1] != nil {
-			arg1 = args[1].(string)
+			arg1 = args[1].(int64)
 		}
 		var arg2 string
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -119,7 +125,7 @@ func (_c *MockLibrary_AlbumTracks_Call) Return(tracks []library.Track, err error
 	return _c
 }
 
-func (_c *MockLibrary_AlbumTracks_Call) RunAndReturn(run func(ctx context.Context, artist string, album string) ([]library.Track, error)) *MockLibrary_AlbumTracks_Call {
+func (_c *MockLibrary_AlbumTracks_Call) RunAndReturn(run func(ctx context.Context, sourceID int64, artist string, album string) ([]library.Track, error)) *MockLibrary_AlbumTracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

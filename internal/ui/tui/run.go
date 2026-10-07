@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -14,15 +15,19 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -89,7 +94,11 @@ func Run(ctx context.Context, opts RunOptions) error {
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) error {
-	ctrl, err := newController(ctx, sess)
+	registry := sources.NewRegistry()
+	registry.Register(local.Name, &local.Source{})
+	registerRemote(ctx, sess, registry, log)
+
+	ctrl, err := newController(ctx, sess, registry)
 	if err != nil {
 		return err
 	}
@@ -141,7 +150,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 }
 
 // newController opens the audio device at the configured sample rate and builds the playback
-// controller on it, with the local source registered.
+// controller on it, playing from registry.
 //
 // Parameters:
 //   - ctx: cancellation for the settings read and the device open.
@@ -150,7 +159,9 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
 //   - error: the settings or audio device failure.
-func newController(ctx context.Context, sess *session.Session) (*playback.Controller, error) {
+func newController(
+	ctx context.Context, sess *session.Session, registry *sources.Registry,
+) (*playback.Controller, error) {
 	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
 	if err != nil {
 		return nil, fmt.Errorf("read sample rate: %w", err)
@@ -168,10 +179,35 @@ func newController(ctx context.Context, sess *session.Session) (*playback.Contro
 		return nil, fmt.Errorf("%w (run gofi doctor)", err)
 	}
 
-	registry := sources.NewRegistry()
-	registry.Register(local.Name, &local.Source{})
-
 	return playback.New(sink, engine, registry, playback.Options{}), nil
+}
+
+// registerRemote registers the playback source of every server the user added. It runs before
+// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
+// Playback carries on with local files when the secrets store or a server is unavailable.
+//
+// Parameters:
+//   - ctx: bounds the queries and credential reads.
+//   - sess: the session with the sources and the secrets settings.
+//   - registry: receives the sources.
+//   - log: the logger for failures.
+func registerRemote(ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger) {
+	all, err := accounts.List(ctx, sess.Store)
+	if err != nil || len(all) == 0 {
+		return
+	}
+
+	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
+
+		return
+	}
+
+	err = remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+	if err != nil {
+		log.Warn().Err(err).Msg("some music servers are off")
+	}
 }
 
 // restore loads the saved queue into the controller.
@@ -275,18 +311,21 @@ func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program
 	}
 }
 
-// AlbumTracks returns the tracks of one album in disc and track order.
+// AlbumTracks returns the tracks of one album from one source in disc and track order.
 //
 // Parameters:
 //   - ctx: bounds the query.
+//   - sourceID: the album's source, or 0 for local files.
 //   - artist: the album artist.
 //   - album: the album title.
 //
 // Returns:
 //   - []library.Track: the tracks.
 //   - error: the query failure.
-func (l storeLibrary) AlbumTracks(ctx context.Context, artist, album string) ([]library.Track, error) {
-	tracks, err := library.AlbumTracks(ctx, l.db, artist, album)
+func (l storeLibrary) AlbumTracks(
+	ctx context.Context, sourceID int64, artist, album string,
+) ([]library.Track, error) {
+	tracks, err := library.AlbumTracks(ctx, l.db, sourceID, artist, album)
 	if err != nil {
 		return nil, fmt.Errorf("list album tracks: %w", err)
 	}
@@ -333,7 +372,7 @@ func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Ite
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
 		default:
-			items = append(items, trackItem(&track))
+			items = append(items, trackItem(&track, library.LocalSource))
 		}
 	}
 

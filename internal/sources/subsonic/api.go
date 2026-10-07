@@ -43,6 +43,8 @@ type Song struct {
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
+	// Created is when the server added the song, in RFC 3339 form.
+	Created string `json:"created"`
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
 	// Duration is the length in seconds.
@@ -61,6 +63,19 @@ type Stream struct {
 	Body io.ReadCloser
 	// ContentType is the media type the server sent.
 	ContentType string
+}
+
+// Added returns when the server added the song.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say.
+func (s *Song) Added() time.Time {
+	added, err := time.Parse(time.RFC3339, s.Created)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return added
 }
 
 // Length returns the song's length.

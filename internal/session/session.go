@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/instance"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -65,4 +66,36 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 // Close closes the database and releases the lock.
 func (s *Session) Close() error {
 	return errors.Join(s.Store.Close(), s.lock.Release())
+}
+
+// Secrets opens the credential store the settings name and checks that it can be used. The
+// file store asks for its passphrase through ask.
+//
+// Parameters:
+//   - ctx: bounds the settings read and the check.
+//   - ask: asks for the secrets file's passphrase.
+//
+// Returns:
+//   - secrets.Store: the store.
+//   - error: [secrets.ErrUnavailable], [secrets.ErrNoFile], [secrets.ErrWrongPassphrase], or the
+//     settings failure.
+//
+//nolint:ireturn // The backend is chosen at run time.
+func (s *Session) Secrets(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
+	backend, err := s.Settings.Get(ctx, "secrets.backend")
+	if err != nil {
+		return nil, fmt.Errorf("read secrets backend: %w", err)
+	}
+
+	creds, err := secrets.Open(backend.Text, s.Dirs.SecretsFile(), ask("Secrets passphrase: "))
+	if err != nil {
+		return nil, fmt.Errorf("open secrets: %w", err)
+	}
+
+	err = creds.Check(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open secrets: %w", err)
+	}
+
+	return creds, nil
 }

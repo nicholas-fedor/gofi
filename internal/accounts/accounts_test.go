@@ -38,7 +38,7 @@ func openStore(t *testing.T) *store.Store {
 // Returns:
 //   - *Account: the source.
 func navidrome() *Account {
-	return &Account{Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick"}
+	return &Account{Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick", Server: "navidrome"}
 }
 
 // TestAccountLifecycle covers adding a source with its credentials kept only in the secrets
@@ -72,6 +72,12 @@ func TestAccountLifecycle(t *testing.T) {
 	values, err := Credentials(ctx, creds, &found)
 	require.NoError(t, err)
 	assert.Equal(t, "t0k3n-v4lu3", values["token"].Reveal())
+
+	require.NoError(t, SetServer(ctx, db, found.ID, "gonic"))
+
+	found, err = Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, "gonic", found.Server)
 
 	require.NoError(t, Remove(ctx, db, creds, &found))
 	assert.Empty(t, creds.Items())
@@ -151,5 +157,6 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, err)
 
 	require.Error(t, Remove(ctx, db, creds, navidrome()))
+	require.Error(t, SetServer(ctx, db, 1, "x"))
 	require.Error(t, rollback(ctx, db, creds, navidrome()))
 }
