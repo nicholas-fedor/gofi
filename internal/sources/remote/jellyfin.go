@@ -117,6 +117,14 @@ func (s *jellyfinServer) Page(ctx context.Context, offset, size int) ([]library.
 	return tracks, nil
 }
 
+// Paging returns the default paging, since the server answers page requests in parallel.
+//
+// Returns:
+//   - Paging: the paging.
+func (s *jellyfinServer) Paging() Paging {
+	return Paging{Size: pageSize, Workers: workers}
+}
+
 // Scan reports nothing: Jellyfin offers no scan time to ordinary users, so every sync fetches
 // the whole library and writes only what changed.
 //

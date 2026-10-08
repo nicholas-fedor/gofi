@@ -30,8 +30,18 @@ type Server interface {
 	Scan(ctx context.Context) (ScanState, error)
 	// Page returns up to size songs from offset on, as tracks with Ref set.
 	Page(ctx context.Context, offset, size int) ([]library.Track, error)
+	// Paging returns how a sync pages through the server's songs.
+	Paging() Paging
 	// Source returns the playback source for the server's songs.
 	Source() sources.Source
+}
+
+// Paging is how a sync pages through a server's songs.
+type Paging struct {
+	// Size is how many songs one request asks for.
+	Size int
+	// Workers is how many page requests are in flight at once.
+	Workers int
 }
 
 // ScanState is the state of a server's library scan.

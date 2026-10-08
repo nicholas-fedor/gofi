@@ -58,13 +58,13 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 func TestPlexSync(t *testing.T) {
 	t.Parallel()
 
-	fake := plextest.New(t, 0, [2]int{pageSize + 2, 3})
+	fake := plextest.New(t, 0, [2]int{plexPageSize + 2, 3})
 	db, creds, acct := plexFixture(t, fake)
 	ctx := t.Context()
 
 	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.NoError(t, err)
-	assert.Equal(t, pageSize+5, report.Result.Added)
+	assert.Equal(t, plexPageSize+5, report.Result.Added)
 	assert.Equal(t, 1, fake.StoredUses(), "only the trade uses the stored token, the rest a transient one")
 	assert.Equal(t, 2, fake.Counts(), "each library is counted once, however many pages run at once")
 
@@ -115,14 +115,14 @@ func TestPlexTransientEndsWithRestart(t *testing.T) {
 func TestPlexWithoutTransientTokens(t *testing.T) {
 	t.Parallel()
 
-	fake := plextest.New(t, 0, [2]int{pageSize + 2, 3})
+	fake := plextest.New(t, 0, [2]int{plexPageSize + 2, 3})
 	fake.RefuseTransient()
 
 	db, creds, acct := plexFixture(t, fake)
 
 	report, err := Sync(t.Context(), db, creds, &acct, httpx.NewClient(), nil)
 	require.NoError(t, err)
-	assert.Equal(t, pageSize+5, report.Result.Added)
+	assert.Equal(t, plexPageSize+5, report.Result.Added)
 	assert.Equal(t, 1, fake.TradeAttempts(), "a refusal is not asked again")
 	assert.Zero(t, fake.Lookups())
 }

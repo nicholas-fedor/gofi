@@ -23,6 +23,16 @@ type plexSection struct {
 	total int
 }
 
+// Plex sync tuning. Plex Media Server answers library listings one at a time, so parallel page
+// requests only queue behind each other: on a 97,000-track library, four 500-track pages in
+// flight fetched 5,000 tracks in 3.3 s, and one 1,000-track page at a time in 2.0 s.
+const (
+	// plexPageSize is how many tracks one request asks for.
+	plexPageSize = 1000
+	// plexWorkers is how many page requests are in flight at once.
+	plexWorkers = 1
+)
+
 // Page returns up to size tracks from offset on, across every music library.
 //
 // Parameters:
@@ -56,6 +66,14 @@ func (s *plexServer) Page(ctx context.Context, offset, size int) ([]library.Trac
 	}
 
 	return tracks, nil
+}
+
+// Paging returns one large page at a time, which Plex Media Server answers fastest.
+//
+// Returns:
+//   - Paging: the paging.
+func (s *plexServer) Paging() Paging {
+	return Paging{Size: plexPageSize, Workers: plexWorkers}
 }
 
 // sectionLayout lists the music libraries with their track counts, once per sync.

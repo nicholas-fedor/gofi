@@ -45,9 +45,11 @@ type fetcher struct {
 	mu sync.Mutex
 	// fetched counts the songs fetched.
 	fetched int
+	// size is how many songs one request asks for.
+	size int
 }
 
-// Sync tuning.
+// Sync tuning for servers that answer page requests in parallel.
 const (
 	// pageSize is how many songs one request asks for.
 	pageSize = 500
@@ -133,8 +135,8 @@ func syncServer(
 	return SyncReport{Result: res, UpToDate: false}, nil
 }
 
-// fetchAll fetches every song of a server, several pages at a time, and drops repeats that a
-// server whose order shifted between pages may send.
+// fetchAll fetches every song of a server, as many pages at a time as the server's paging
+// allows, and drops repeats that a server whose order shifted between pages may send.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -148,15 +150,17 @@ func fetchAll(ctx context.Context, server Server, progress Progress) ([]library.
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 
+	paging := server.Paging()
+
 	work := &fetcher{
 		server: server, progress: progress, pages: map[int][]library.Track{}, next: atomic.Int64{},
-		last: atomic.Int64{}, mu: sync.Mutex{}, fetched: 0,
+		last: atomic.Int64{}, mu: sync.Mutex{}, fetched: 0, size: paging.Size,
 	}
 	work.last.Store(math.MaxInt64)
 
 	var wg sync.WaitGroup
 
-	for range workers {
+	for range paging.Workers {
 		wg.Go(func() {
 			err := work.run(ctx)
 			if err != nil {
@@ -226,14 +230,14 @@ func (f *fetcher) run(ctx context.Context) error {
 			return nil
 		}
 
-		page, err := f.server.Page(ctx, int(index)*pageSize, pageSize)
+		page, err := f.server.Page(ctx, int(index)*f.size, f.size)
 		if err != nil {
 			return err //nolint:wrapcheck // Sync names the source.
 		}
 
 		f.keep(int(index), page)
 
-		if len(page) < pageSize {
+		if len(page) < f.size {
 			f.endAt(index)
 		}
 	}

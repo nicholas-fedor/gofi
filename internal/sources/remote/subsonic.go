@@ -98,6 +98,14 @@ func (s *subsonicServer) Page(ctx context.Context, offset, size int) ([]library.
 	return tracks, nil
 }
 
+// Paging returns the default paging, since the server answers page requests in parallel.
+//
+// Returns:
+//   - Paging: the paging.
+func (s *subsonicServer) Paging() Paging {
+	return Paging{Size: pageSize, Workers: workers}
+}
+
 // Scan reports the server's library scan. Servers without getScanStatus report nothing, which
 // only costs the up-to-date shortcut.
 //
