@@ -1,0 +1,265 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package library
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// Catalog is the [sources.Browser] of the local files in the index. It lists their albums a
+// page at a time and searches their tags.
+//
+// An album groups the tracks that share an album title and an album artist, or a track artist
+// for tracks without one. Its ref is that artist and the title joined by [albumRefSep]. A
+// track's ref is its file path, and an artist's ref is its name. A Catalog is safe for
+// concurrent use.
+type Catalog struct {
+	// db is the index.
+	db *store.Store
+	// key is the source key the catalog's artists, albums and tracks carry, such as "local".
+	key string
+}
+
+const (
+	// albumArtist groups a track under its album artist, or its artist when that is not set.
+	albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
+	// byArtist selects the tracks grouped under one artist, given the artist twice. The IN test
+	// lets SQLite find the rows through the tracks_album index.
+	byArtist = "t.album_artist IN (?, '') AND " + albumArtist + " = ?"
+	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case, and
+	// then by the exact names, so every page of a listing is stable.
+	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
+	// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
+	// separator, a control character that tags do not hold.
+	albumRefSep = "\x1f"
+)
+
+var (
+	// ErrBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.
+	ErrBadAlbumRef = errors.New("malformed album ref")
+	// ErrBadAlbumQuery is returned by [Catalog.Albums] for a negative offset or a limit below 1.
+	ErrBadAlbumQuery = errors.New("invalid album query")
+)
+
+// Catalog serves browsing and search.
+var (
+	_ sources.Browser = (*Catalog)(nil)
+	_ search.Searcher = (*Catalog)(nil)
+)
+
+// NewCatalog returns the catalog of the local files in db.
+//
+// Parameters:
+//   - db: the index.
+//   - key: the source key the local source is registered under, such as "local".
+//
+// Returns:
+//   - *Catalog: the catalog.
+func NewCatalog(db *store.Store, key string) *Catalog {
+	return &Catalog{db: db, key: key}
+}
+
+// AlbumTracks returns the local tracks of the album whose ref [Catalog.Albums] or
+// [Catalog.Search] returned, by disc, track number and path.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - album: the album's ref.
+//
+// Returns:
+//   - []sources.Track: the tracks, or none when the index no longer holds the album.
+//   - error: [ErrBadAlbumRef] for a ref no listing returns, or the query failure.
+func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+	artist, title, ok := strings.Cut(album, albumRefSep)
+	if !ok || title == "" {
+		return nil, fmt.Errorf("%w: %q", ErrBadAlbumRef, album)
+	}
+
+	// The unary plus keeps SQLite from reading the source index, so it reads the album's rows
+	// through the album index instead.
+	rows, err := c.db.Read().QueryContext(ctx, `
+		SELECT `+trackColumns+` FROM tracks t
+		WHERE +t.source_id = 0 AND t.album = ? AND `+byArtist+`
+		ORDER BY t.disc_no, t.track_no, t.path`, title, artist, artist)
+	if err != nil {
+		return nil, fmt.Errorf("list album tracks: %w", err)
+	}
+
+	tracks, err := collectTracks(rows)
+	if err != nil {
+		return nil, fmt.Errorf("list album tracks: %w", err)
+	}
+
+	return c.sourceTracks(tracks), nil
+}
+
+// Albums returns one page of the local albums, newest first by the latest change to any of
+// their files. When query.Artist is set, the page holds only the albums of the artist it
+// names. Tracks without an album title belong to no album.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - query: the page, whose Artist is an artist's name, or "" for every album.
+//
+// Returns:
+//   - sources.Page[sources.Album]: the albums, and how many the listing holds.
+//   - error: [ErrBadAlbumQuery], or the query failure.
+func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+	if query.Offset < 0 || query.Limit < 1 {
+		return sources.Page[sources.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
+			ErrBadAlbumQuery, query.Offset, query.Limit)
+	}
+
+	filter, args := albumFilter(query.Artist)
+
+	// The window count runs over the groups before LIMIT applies, so it counts the listing.
+	rows, err := c.db.Read().QueryContext(ctx, `
+		SELECT `+albumArtist+` AS who, t.album, MAX(t.year), COUNT(*), SUM(t.duration_ms),
+			COUNT(*) OVER ()
+		FROM tracks t
+		WHERE `+filter+`
+		GROUP BY who, t.album
+		ORDER BY MAX(t.mtime) DESC, `+albumOrder+`
+		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
+	if err != nil {
+		return sources.Page[sources.Album]{}, fmt.Errorf("list albums: %w", err)
+	}
+
+	var total int
+
+	albums, err := c.collectAlbums(rows, &total)
+	if err != nil {
+		return sources.Page[sources.Album]{}, fmt.Errorf("list albums: %w", err)
+	}
+
+	// A page past the end has no row to carry the count.
+	if len(albums) == 0 && query.Offset > 0 {
+		total, err = c.countAlbums(ctx, filter, args)
+		if err != nil {
+			return sources.Page[sources.Album]{}, err
+		}
+	}
+
+	return sources.Page[sources.Album]{Items: albums, Total: total}, nil
+}
+
+// collectAlbums reads every album row and closes rows. A row holds an album's artist, title,
+// latest year, track count and length in milliseconds, then the columns extra scans into.
+//
+// Parameters:
+//   - rows: the album rows.
+//   - extra: where to scan the columns that follow the album's own.
+//
+// Returns:
+//   - []sources.Album: the albums, in row order.
+//   - error: the read failure.
+func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, error) {
+	defer rows.Close()
+
+	var (
+		albums     []sources.Album
+		album      sources.Album
+		durationMS int64
+	)
+
+	dest := append([]any{&album.Artist, &album.Title, &album.Year, &album.Tracks, &durationMS}, extra...)
+
+	for rows.Next() {
+		err := rows.Scan(dest...)
+		if err != nil {
+			return nil, fmt.Errorf("read album: %w", err)
+		}
+
+		album.Source = c.key
+		album.Ref = album.Artist + albumRefSep + album.Title
+		album.Duration = time.Duration(durationMS) * time.Millisecond
+		albums = append(albums, album)
+	}
+
+	err := rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("read album: %w", err)
+	}
+
+	return albums, nil
+}
+
+// countAlbums returns how many albums a listing holds.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - filter: the condition that selects the listing's tracks, from [albumFilter].
+//   - args: the arguments of filter.
+//
+// Returns:
+//   - int: the album count.
+//   - error: the query failure.
+func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (int, error) {
+	var total int
+
+	err := c.db.Read().QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM (
+			SELECT 1 FROM tracks t WHERE `+filter+` GROUP BY `+albumArtist+`, t.album
+		)`, args...).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("count albums: %w", err)
+	}
+
+	return total, nil
+}
+
+// sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its
+// ref.
+//
+// Parameters:
+//   - tracks: the indexed tracks.
+//
+// Returns:
+//   - []sources.Track: the tracks, in the same order.
+func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
+	out := make([]sources.Track, 0, len(tracks))
+
+	for i := range tracks {
+		track := &tracks[i]
+
+		out = append(out, sources.Track{
+			Source:   c.key,
+			Ref:      track.Path,
+			Title:    track.Title,
+			Artist:   track.Artist,
+			Album:    track.Album,
+			Year:     track.Year,
+			Duration: track.Duration,
+		})
+	}
+
+	return out
+}
+
+// albumFilter returns the condition that selects the local tracks of an album listing.
+//
+// Parameters:
+//   - artist: the artist whose albums to list, or "" for every album.
+//
+// Returns:
+//   - string: the condition on the tracks table, aliased t.
+//   - []any: the arguments of the condition.
+func albumFilter(artist string) (string, []any) {
+	if artist == "" {
+		return "t.source_id = 0 AND t.album != ''", nil
+	}
+
+	// The unary plus keeps SQLite from reading the source index, so it reads the artist's rows
+	// through the album index instead.
+	return "+t.source_id = 0 AND t.album != '' AND " + byArtist, []any{artist, artist}
+}

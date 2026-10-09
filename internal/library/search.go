@@ -56,31 +56,49 @@ func ftsQuery(words []string) string {
 
 // likeSearch matches every word as a substring of the title, artist or album.
 func likeSearch(ctx context.Context, db *store.Store, words []string, limit int) ([]Track, error) {
-	clauses := make([]string, 0, len(words))
-	args := make([]any, 0, len(words)*3+1)
-
-	const clause = `(t.title LIKE ? ESCAPE '\' OR t.artist LIKE ? ESCAPE '\'
-		OR t.album LIKE ? ESCAPE '\')`
-
-	for _, w := range words {
-		clauses = append(clauses, clause)
-
-		pattern := "%" + escapeLike(w) + "%"
-
-		args = append(args, pattern, pattern, pattern)
-	}
-
-	args = append(args, limit)
+	match, args := likeMatch(words, "t.title", "t.artist", "t.album")
 
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t
-		WHERE `+strings.Join(clauses, " AND ")+`
-		ORDER BY t.album_artist, t.album, t.disc_no, t.track_no LIMIT ?`, args...)
+		WHERE `+match+`
+		ORDER BY t.album_artist, t.album, t.disc_no, t.track_no LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}
 
 	return collectTracks(rows)
+}
+
+// likeMatch builds a condition that holds when every word is a substring of at least one of
+// columns. LIKE wildcards in the words are escaped, so they match literally.
+//
+// Parameters:
+//   - words: the words that must all match.
+//   - columns: the SQL expressions a word may match.
+//
+// Returns:
+//   - string: the condition, with a placeholder for each word in each column.
+//   - []any: the patterns for the placeholders, in order.
+func likeMatch(words []string, columns ...string) (string, []any) {
+	tests := make([]string, 0, len(columns))
+	for _, column := range columns {
+		tests = append(tests, column+` LIKE ? ESCAPE '\'`)
+	}
+
+	clause := "(" + strings.Join(tests, " OR ") + ")"
+	clauses := make([]string, 0, len(words))
+	args := make([]any, 0, len(words)*len(columns))
+
+	for _, word := range words {
+		pattern := "%" + escapeLike(word) + "%"
+
+		clauses = append(clauses, clause)
+		for range columns {
+			args = append(args, pattern)
+		}
+	}
+
+	return strings.Join(clauses, " AND "), args
 }
 
 // escapeLike escapes LIKE wildcards with a backslash.

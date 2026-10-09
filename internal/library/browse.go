@@ -40,9 +40,6 @@ type Artist struct {
 const sourceKey = `CASE WHEN t.source_id = 0 THEN 'local'
 	ELSE COALESCE(NULLIF(s.server, ''), s.kind, 'remote') || ':' || t.source_id END`
 
-// albumArtist groups a track under its album artist, or its artist when that is not set.
-const albumArtist = "CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END"
-
 // ErrNoTrack is returned by [TrackAt] for a path the index does not hold.
 var ErrNoTrack = errors.New("track not in the library")
 
