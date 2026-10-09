@@ -123,9 +123,11 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			search:    newSearchState(ctx, lineup.participants()),
 			artist:    artistFilter{ref: "", name: ""},
 			source:    "",
+			lineup:    nil,
 			menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 			albumList: list{cursor: 0, offset: 0},
 			tab:       tabAlbums,
+			active:    0,
 			cursor:    0,
 			searching: false,
 			typing:    false,
@@ -141,6 +143,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	}
 
 	model.showSource()
+	model.listSources()
 	model.repaint()
 
 	return model
@@ -160,8 +163,8 @@ func (m *Model) Init() tea.Cmd {
 }
 
 // Update handles one message. The Search view takes its own messages first, and every key press
-// and paste while it shows. While the source menu is open, Update lists the sources as they are
-// after the message, so a status or count that changes shows at once.
+// and paste while it shows. Update then lists the sources as they are after the message, in the
+// sidebar and the open source menu, so a status or count that changes shows at once.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -265,8 +268,8 @@ func (m *Model) repaint() {
 
 // resize takes the new window size, keeps the album cursor in view and the search results
 // fitted to their panel, and asks for the albums the larger list may now show. The first size
-// starts loading the active source. A size that leaves the compact layout closes the source
-// menu and stops the search, which only that layout draws.
+// starts loading the active source. A size whose layout has no main panel closes the source
+// menu and stops the search, which only the compact and full layouts draw.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -278,7 +281,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 	m.follow()
 
-	if modeFor(width, height) != modeCompact {
+	if !browses(modeFor(width, height)) {
 		m.view.menu.open = false
 
 		if m.view.searching {

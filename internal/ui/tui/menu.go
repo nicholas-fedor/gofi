@@ -19,8 +19,10 @@ type sourceMenu struct {
 	open bool
 }
 
-// menuEntry is one source as the source menu lists it.
+// menuEntry is one source as the source menu and the sidebar list it.
 type menuEntry struct {
+	// key is the key of the source, such as "local" or "navidrome:3".
+	key string
 	// name is the display name of the source.
 	name string
 	// count is how many albums the source lists, or 0 while it is not known.
@@ -41,11 +43,14 @@ func (m *Model) openMenu() {
 	m.view.menu = sourceMenu{entries: menuEntries(m.lineup), cursor: m.lineup.position(), open: true}
 }
 
-// listSources lists the sources in the source menu as the source set holds them now, while the
-// menu is open.
+// listSources lists the sources as the source set holds them now: in the sidebar always, with
+// the active one marked, and in the source menu while it is open.
 func (m *Model) listSources() {
+	m.view.lineup = menuEntries(m.lineup)
+	m.view.active = m.lineup.position()
+
 	if m.view.menu.open {
-		m.view.menu.entries = menuEntries(m.lineup)
+		m.view.menu.entries = m.view.lineup
 	}
 }
 
@@ -96,7 +101,9 @@ func menuEntries(set *sourceSet) []menuEntry {
 	for i := range all {
 		count, counted := set.total(all[i].Key)
 
-		entries = append(entries, menuEntry{name: all[i].Name, count: count, status: all[i].Status, counted: counted})
+		entries = append(entries, menuEntry{
+			key: all[i].Key, name: all[i].Name, count: count, status: all[i].Status, counted: counted,
+		})
 	}
 
 	return entries

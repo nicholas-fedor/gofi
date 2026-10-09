@@ -15,8 +15,8 @@ import (
 
 // Keys that open the Search view and change its scope.
 const (
-	// searchOpenKey opens the Search view from any tab of the compact layout. In the results it
-	// moves focus back to the input.
+	// searchOpenKey opens the Search view from any view of the compact and full layouts. In the
+	// results it moves focus back to the input.
 	searchOpenKey = "/"
 	// seeAllKey scopes a search of every source to the source of the group under the cursor, as
 	// the group's see all › offers. The arrow points the way the › does.

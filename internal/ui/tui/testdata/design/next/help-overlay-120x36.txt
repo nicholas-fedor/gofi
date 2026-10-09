@@ -1,0 +1,36 @@
+  gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────── source Local ▾ · sort Recently added ▾ ─╮
+│  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
+│▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
+│  ≡ Queue 18        4 ││  Dummy                                   Portishead                        1994   11   49:16 │
+│  ◎ Radio           5 ││  Moon Safari                             Air                               1998   10   43:46 │
+│             ╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────╮  13   63:03 │
+│  SOURCES    │                                                                                          │  10   42:39 │
+│▎ ● Local    │  GLOBAL                        PLAYBACK                      LISTS                       │  10   49:56 │
+│  ● Jellyfin │                                                                                          │  31   43:16 │
+│  ● Navidrome│  ?         this help           space     play / pause        ↑↓ j k    move              │  18   60:05 │
+│  ▲ Plex     │  /         search              n  p      next / prev track   enter     open / play       │  13   74:26 │
+│  + Add sourc│  1–6       library views       ← →       seek ±5 s           a         add to queue      │  18   70:44 │
+│             │  tab       next panel          + −       volume              A         add album         │   9   45:01 │
+│             │  q         quit                s  r      shuffle / repeat    v         list / grid       │  10   43:35 │
+│             │  ctrl+r    refresh source      m         mute                esc       back              │  10   71:50 │
+│             │  ctrl+s    source menu                                       [ ]       change source     │  15   48:51 │
+│             │                                                                                          │  12   55:39 │
+│             │                                                                                          │  23   66:07 │
+│             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │  12   47:36 │
+│             ╰──────────────────────────────────────────────────────────────────────────────────────────╯  11   48:36 │
+│                      ││  Ambient 1: Music for Airports           Brian Eno                         1978    4   48:27 │
+│                      ││  The Low End Theory                      A Tribe Called Quest              1991   14   48:03 │
+│                      ││  Untrue                                  Burial                            2007   13   50:42 │
+│                      ││  Discovery                               Daft Punk                         2001   14   60:50 │
+│                      ││  Heaven or Las Vegas                     Cocteau Twins                     1990   10   37:47 │
+│                      ││  Pink Moon                               Nick Drake                        1972   11   28:22 │
+│  ⚙ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44 │
+╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 1,046 ─╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                               ● Local  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

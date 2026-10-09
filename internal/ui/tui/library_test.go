@@ -366,7 +366,7 @@ func TestPageReports(t *testing.T) {
 
 			require.True(t, m.lineup.next())
 
-			m.view.albums.missing(0, compactListRows(24))
+			m.view.albums.missing(0, listRows(24))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {

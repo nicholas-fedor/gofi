@@ -25,6 +25,8 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 	switch modeFor(width, height) {
 	case modeTooSmall:
 		drawTooSmall(cv, pal)
+	case modeFull:
+		drawFull(cv, st, vw, pal)
 	case modeCompact:
 		drawCompact(cv, st, vw, pal)
 	case modeMini:

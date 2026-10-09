@@ -1,0 +1,245 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// sidebarItem is one row of the sidebar as it is drawn: its texts and their styles.
+type sidebarItem struct {
+	// icon is the glyph before the name, such as a view's icon or a source's status mark.
+	icon string
+	// name is the name of the view or the source.
+	name string
+	// note follows the name, such as the length of the queue, or is "".
+	note string
+	// label sits at the right, such as a view's key or a source's count, or is "".
+	label string
+	// iconStyle is the style of the icon.
+	iconStyle canvas.Style
+	// nameStyle is the style of the name.
+	nameStyle canvas.Style
+	// noteStyle is the style of the note.
+	noteStyle canvas.Style
+	// labelStyle is the style of the label.
+	labelStyle canvas.Style
+}
+
+// Sidebar layout and copy, from the full layout boards.
+const (
+	// sidebarTitle is the name in the sidebar's top border.
+	sidebarTitle = "Library"
+	// sourcesHeader heads the list of sources.
+	sourcesHeader = "SOURCES"
+	// addSourceCopy follows the last source.
+	addSourceCopy = "Add source"
+	// settingsCopy names the settings, on the sidebar's last row.
+	settingsCopy = "Settings"
+	// glyphAdd marks the row that adds a source.
+	glyphAdd = "+"
+	// glyphSettings marks the settings row.
+	glyphSettings = "⚙"
+	// glyphSelected marks the selected rows at the sidebar's left edge.
+	glyphSelected = "▎"
+	// sidebarIconInset is how far the icons start from the inside of the sidebar's border.
+	sidebarIconInset = 2
+	// sidebarNameInset is how far the names start from the inside of the sidebar's border.
+	sidebarNameInset = 4
+	// sidebarEndInset is how far the labels end from the inside of the sidebar's right border.
+	sidebarEndInset = 1
+	// sourcesGap is the blank rows between the views and the SOURCES header.
+	sourcesGap = 1
+)
+
+// drawSidebar draws the sidebar: the Library views with their icons and keys, the sources with
+// their status and album count, and Settings on the last row. The open view and the active
+// source are selected. No view is selected while the Search view shows, and the SOURCES header
+// is selected while the Sources view is open. Sources that do not fit above Settings are left
+// out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the sidebar goes, including its border.
+//   - st: the playback state, whose queue length the Queue view shows.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+	inside := drawPanel(cv, area, &panelSpec{
+		title: sidebarTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Surface,
+		countCells: 0, dashes: 0, focused: false,
+	}, pal)
+	surface := paletteOn(pal.theme, theme.Surface)
+	open := vw.tab
+
+	if vw.searching {
+		open = 0
+	}
+
+	row := inside.row
+
+	for _, each := range tabs() {
+		if each == tabSources {
+			row += sourcesGap
+		}
+
+		item := viewItem(each, st, &surface)
+		if each == open {
+			item = selectRow(cv, &inside, row, &item, pal)
+		}
+
+		drawSidebarItem(cv, &inside, row, &item)
+
+		row++
+	}
+
+	settings := inside.row + inside.height - 1
+	drawSources(cv, &inside, &rect{col: inside.col, row: row, width: inside.width, height: settings - row}, vw, pal)
+
+	gear := sidebarItem{
+		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.muted,
+		nameStyle: surface.text, noteStyle: surface.dim, labelStyle: surface.dim,
+	}
+	drawSidebarItem(cv, &inside, settings, &gear)
+}
+
+// drawSources draws the sources from the top of rows down, the active one selected, then the
+// row that adds a source, as far as rows reaches.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - rows: the rows the sources may take.
+//   - vw: the TUI state, which holds the sources and the active one.
+//   - pal: the styles to draw with.
+func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) {
+	surface := paletteOn(pal.theme, theme.Surface)
+	row, end := rows.row, rows.row+rows.height
+
+	for i := range vw.lineup {
+		if row >= end {
+			return
+		}
+
+		look := lookOf(vw.lineup[i].status)
+		label, tone := menuLabel(&vw.lineup[i], &look)
+		item := sidebarItem{
+			icon: look.mark, name: vw.lineup[i].name, note: "", label: label,
+			iconStyle: surface.style(look.tone, theme.Surface, false), nameStyle: surface.text,
+			noteStyle: surface.dim, labelStyle: surface.style(tone, theme.Surface, false),
+		}
+
+		if i == vw.active {
+			item = selectRow(cv, inside, row, &item, pal)
+		}
+
+		drawSidebarItem(cv, inside, row, &item)
+
+		row++
+	}
+
+	if row < end {
+		add := sidebarItem{
+			icon: glyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: surface.dim, nameStyle: surface.dim,
+			noteStyle: surface.dim, labelStyle: surface.dim,
+		}
+		drawSidebarItem(cv, inside, row, &add)
+	}
+}
+
+// selectRow paints a row of the sidebar selected: the selection colors across the inside of the
+// sidebar, with the accent marker at its left edge.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - row: the canvas row.
+//   - item: the row's texts and styles.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - sidebarItem: the row with every text in the selection colors and the name in bold.
+func selectRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal *palette) sidebarItem {
+	plain := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+
+	cv.Fill(inside.col, row, inside.width, 1, plain)
+	cv.Text(inside.col, row, glyphSelected, pal.style(theme.Accent, theme.SelectionBg, false), 1)
+
+	shown := *item
+
+	shown.iconStyle, shown.noteStyle, shown.labelStyle = plain, plain, plain
+	shown.nameStyle = pal.style(theme.SelectionFg, theme.SelectionBg, true)
+
+	return shown
+}
+
+// drawSidebarItem draws one row of the sidebar: the icon, the name and its note, and the label
+// at the right. A row without an icon, such as the SOURCES header, starts its name where the
+// icons do. A name too long for the row is cut short, and its note is left out when it does not
+// fit.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - row: the canvas row.
+//   - item: the row's texts and styles.
+func drawSidebarItem(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem) {
+	iconCol := inside.col + sidebarIconInset
+	end := inside.col + inside.width - sidebarEndInset
+	labelCol := end - canvas.Width(item.label)
+
+	nameCol := iconCol
+	if item.icon != "" {
+		nameCol = inside.col + sidebarNameInset
+
+		cv.Text(iconCol, row, item.icon, item.iconStyle, 1)
+	}
+
+	nameEnd := end
+	if item.label != "" {
+		nameEnd = labelCol - menuLabelGap
+	}
+
+	col := nameCol + cv.Text(nameCol, row, canvas.Fit(item.name, nameEnd-nameCol), item.nameStyle, -1)
+
+	if note := " " + item.note; item.note != "" && col+canvas.Width(note) <= nameEnd {
+		cv.Text(col, row, note, item.noteStyle, -1)
+	}
+
+	cv.Text(labelCol, row, item.label, item.labelStyle, -1)
+}
+
+// viewItem returns how a view shows in the sidebar: a Library view with its icon, its name, the
+// length of the queue for the Queue view, and its key, or the SOURCES header with the key of the
+// Sources view.
+//
+// Parameters:
+//   - each: the view.
+//   - st: the playback state, whose queue length the Queue view shows.
+//   - pal: the styles on the sidebar's surface.
+//
+// Returns:
+//   - sidebarItem: the row.
+func viewItem(each tab, st *playback.State, pal *palette) sidebarItem {
+	if each == tabSources {
+		return sidebarItem{
+			icon: "", name: sourcesHeader, note: "", label: each.key(), iconStyle: pal.dim, nameStyle: pal.dimBold,
+			noteStyle: pal.dim, labelStyle: pal.dim,
+		}
+	}
+
+	note := ""
+	if each == tabQueue && len(st.Queue) > 0 {
+		note = strconv.Itoa(len(st.Queue))
+	}
+
+	return sidebarItem{
+		icon: each.icon(), name: each.title(), note: note, label: each.key(), iconStyle: pal.muted,
+		nameStyle: pal.text, noteStyle: pal.dim, labelStyle: pal.dim,
+	}
+}

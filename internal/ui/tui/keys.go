@@ -49,7 +49,7 @@ func (m *Model) adjust(key string) tea.Cmd {
 	case "m":
 		return m.mute()
 	default:
-		if modeFor(m.width, m.height) == modeCompact {
+		if browses(modeFor(m.width, m.height)) {
 			return m.browse(key)
 		}
 

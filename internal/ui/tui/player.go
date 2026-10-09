@@ -103,7 +103,7 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	item, ok := current(st)
 	if !ok {
 		text := canvas.Fit(idleTitle, width)
-		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.title, -1)
+		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.mutedBold, -1)
 
 		return
 	}
@@ -121,36 +121,54 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	cv.Text(start+written, row, artist, pal.muted, -1)
 }
 
-// drawBlockPlayer draws the player of the wide layouts: the track info block on the left, the
-// boxed controls around center with the volume after them, and the progress row below.
+// drawBlockPlayer draws the player of the wide layouts: the track info block at the left of
+// area, the boxed controls tr places with the volume after them, and the progress row below the
+// block across area.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - row: the first info row.
-//   - center: the column the play/pause button is centered on.
-//   - inset: the empty cells at each side of the info block and the progress row.
+//   - area: the info area. The block starts at its left column on its first row, and the
+//     progress row spans its width on the row below the block.
+//   - tr: where the controls go, on the block's middle row.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - [blockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
-func drawBlockPlayer(cv *canvas.Canvas, row, center, inset int, st *playback.State, pal *palette) [blockRows]int {
-	tr := transport{center: center, row: row + 1, boxed: true}
+func drawBlockPlayer(cv *canvas.Canvas, area *rect, tr transport, st *playback.State, pal *palette) [blockRows]int {
 	drawTransport(cv, tr, st, pal)
 
 	volumeEnd := tr.end(st.Repeat)
 	if _, ok := current(st); ok {
-		col := volumeEnd + modeGap
+		col := volumeEnd + tr.gap
 
 		volumeEnd = col + cv.Text(col, tr.row, volumeText(st.Volume), pal.muted, -1)
 	}
 
 	ends := [blockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
-	drawInfoBlock(cv, inset, row, ends, st, pal)
-	drawProgress(cv, inset, row+blockRows, cv.Width()-inset-inset, st, pal)
+	drawInfoBlock(cv, area.col, area.row, ends, st, pal)
+	drawProgress(cv, area.col, area.row+blockRows, area.width, st, pal)
 
 	return [blockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+}
+
+// insetBlock returns the info area and the boxed controls of a block player that keeps inset
+// cells free at each side of the window, as the compact and mini layouts do.
+//
+// Parameters:
+//   - width: the window width.
+//   - row: the first info row.
+//   - center: the column the play/pause button is centered on.
+//
+// Returns:
+//   - rect: the info area, from the inset to the inset at the right.
+//   - transport: the controls, on the block's middle row.
+func insetBlock(width, row, center int) (rect, transport) {
+	inset := playerInset(width)
+
+	return rect{col: inset, row: row, width: width - inset - inset, height: blockRows + 1},
+		transport{center: center, row: row + 1, gap: modeGap, boxed: true}
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
@@ -166,7 +184,7 @@ func drawBlockPlayer(cv *canvas.Canvas, row, center, inset int, st *playback.Sta
 func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *playback.State, pal *palette) {
 	item, ok := current(st)
 	if !ok {
-		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.title, -1)
+		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.mutedBold, -1)
 		cv.Text(col, row+blockRows-1, canvas.Fit(idleHint, ends[blockRows-1]-col), pal.dim, -1)
 
 		return
@@ -177,18 +195,17 @@ func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *pla
 	}
 }
 
-// drawNextBlock draws the title, artist and "Album · Year" rows of item right-aligned to end,
-// each starting no further left than its column in starts.
+// drawNextBlock draws lines right-aligned to end from row down, each starting no further left
+// than its column in starts, such as the rows of the next track mirrored against the info block.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - starts: the leftmost column each row may use.
 //   - end: the column just right of the block.
-//   - row: the title row.
-//   - item: the track to show.
-//   - pal: the styles to draw with.
-func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, item *playback.Item, pal *palette) {
-	for i, line := range trackLines(item, pal) {
+//   - row: the first row.
+//   - lines: the rows to draw, at most blockRows of them.
+func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, lines []segment) {
+	for i, line := range lines {
 		text := canvas.Fit(line.text, end-starts[i])
 		cv.Text(end-canvas.Width(text), row+i, text, line.style, -1)
 	}

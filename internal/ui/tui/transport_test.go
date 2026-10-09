@@ -23,11 +23,11 @@ func TestTransportColumns(t *testing.T) {
 		shuffle, prev, start, stop, next, again int
 	}{
 		{
-			name: "plain glyph", tr: transport{center: 18, row: 0, boxed: false},
+			name: "plain glyph", tr: transport{center: 18, row: 0, gap: modeGap, boxed: false},
 			shuffle: 9, prev: 13, start: 17, stop: 20, next: 22, again: 27,
 		},
 		{
-			name: "bordered box", tr: transport{center: 22, row: 0, boxed: true},
+			name: "bordered box", tr: transport{center: 22, row: 0, gap: modeGap, boxed: true},
 			shuffle: 11, prev: 15, start: 19, stop: 26, next: 28, again: 33,
 		},
 	}

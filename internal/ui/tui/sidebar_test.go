@@ -1,0 +1,170 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// sidebarCanvas draws the sidebar alone on a canvas as wide as it, with the sidebar from the
+// canvas's second row down, as the full layout places it below the header.
+func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canvas.Canvas {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(sidebarWidth, height, pal.base)
+
+	drawSidebar(cv, &rect{col: 0, row: fullTop, width: sidebarWidth, height: height - fullTop}, st, vw, pal)
+
+	return cv
+}
+
+// TestSidebarSelection covers the sidebar selecting the open view and the active source: the
+// Albums view and Local as the boards show, another view, the SOURCES header for the Sources
+// view, no view while the Search view shows, and another active source.
+func TestSidebarSelection(t *testing.T) {
+	t.Parallel()
+
+	// tests lists a change to the board's state with the rows the sidebar should draw, keyed by
+	// row.
+	tests := []struct {
+		change func(vw *view)
+		wants  map[int]string
+		name   string
+	}{
+		{
+			name:   "the boards",
+			change: func(*view) {},
+			wants: map[int]string{
+				1:  "╭─ Library ────────────╮",
+				2:  "│  ♫ Artists         1 │",
+				3:  "│▎ ◉ Albums          2 │",
+				5:  "│  ≡ Queue 18        4 │",
+				8:  "│  SOURCES           6 │",
+				9:  "│▎ ● Local       1,046 │",
+				10: "│  ● Jellyfin          │",
+				12: "│  ▲ Plex      sign in │",
+				13: "│  + Add source        │",
+				28: "│  ⚙ Settings          │",
+				29: "╰──────────────────────╯",
+			},
+		},
+		{
+			name:   "another view",
+			change: func(vw *view) { vw.tab = tabTracks },
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 4: "│▎ ♪ Tracks          3 │"},
+		},
+		{
+			name:   "the Sources view selects the SOURCES header",
+			change: func(vw *view) { vw.tab = tabSources },
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 8: "│▎ SOURCES           6 │"},
+		},
+		{
+			name:   "the Search view selects no view",
+			change: func(vw *view) { vw.searching = true },
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ ● Local       1,046 │"},
+		},
+		{
+			name:   "another active source",
+			change: func(vw *view) { vw.active = 2 },
+			wants:  map[int]string{9: "│  ● Local       1,046 │", 11: "│▎ ● Navidrome   2,104 │"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			st := historyState()
+			vw := designView(t, "albums-120x36-playing.txt")
+			tt.change(&vw)
+
+			rows := strings.Split(sidebarCanvas(t, 30, &st, &vw).Plain(), "\n")
+			for row, want := range tt.wants {
+				assert.Equal(t, want, rows[row], "row %d", row)
+			}
+		})
+	}
+}
+
+// TestSidebarFit covers the sidebar cutting long source names before their counts, leaving out
+// the queue length of an empty queue, and keeping the sources that do not fit above Settings
+// out, along with the row that adds a source.
+func TestSidebarFit(t *testing.T) {
+	t.Parallel()
+
+	vw := designView(t, "albums-120x36-playing.txt")
+	vw.lineup[0].name = "a very long server name"
+	vw.lineup[1].name = "another very long server name"
+
+	for i := range 12 {
+		vw.lineup = append(vw.lineup, menuEntry{
+			key: "s" + strconv.Itoa(i), name: "server " + strconv.Itoa(i), count: 0, status: StatusUnchecked,
+			counted: false,
+		})
+	}
+
+	// The lowest full layout's sidebar is 21 rows tall.
+	rows := strings.Split(sidebarCanvas(t, fullMinHeight-nowPlayingRows, &playback.State{}, &vw).Plain(), "\n")
+
+	assert.Equal(t, "│  ≡ Queue           4 │", rows[5], "an empty queue has no length")
+	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[9], "the name keeps two cells before the count")
+	assert.Equal(t, "│  ● another very lon… │", rows[10])
+	assert.Equal(t, "│  ● server 6          │", rows[19], "the last source that fits")
+	assert.Equal(t, "│  ⚙ Settings          │", rows[20])
+	assert.NotContains(t, strings.Join(rows, "\n"), addSourceCopy)
+}
+
+// TestSidebarColors covers the sidebar's styles from the 120x36 board: the surface behind it,
+// muted icons, the dim queue length and counts, the status colors of the sources, and the
+// selected rows in the selection colors with the accent marker and the name in bold.
+func TestSidebarColors(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	st := historyState()
+	vw := designView(t, "albums-120x36-playing.txt")
+	rows := strings.Split(sidebarCanvas(t, 30, &st, &vw).Render(), "\n")
+
+	// tests lists a text of the sidebar, the row it is on and the style it should have.
+	tests := []struct {
+		text  string
+		style canvas.Style
+		row   int
+	}{
+		{text: "Library", row: 1, style: pal.style(theme.TextMuted, theme.Surface, true)},
+		{text: "╭", row: 1, style: pal.style(theme.Border, theme.Surface, false)},
+		{text: "♫", row: 2, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{text: "Artists", row: 2, style: pal.style(theme.Text, theme.Surface, false)},
+		{text: "▎", row: 3, style: pal.style(theme.Accent, theme.SelectionBg, false)},
+		{text: "◉", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "Albums", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "18", row: 5, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "SOURCES", row: 8, style: pal.style(theme.TextDim, theme.Surface, true)},
+		{text: "Local", row: 9, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "●", row: 10, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "●", row: 11, style: pal.style(theme.Success, theme.Surface, false)},
+		{text: "2,104", row: 11, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "sign in", row: 12, style: pal.style(theme.Warning, theme.Surface, false)},
+		{text: "Add source", row: 13, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "⚙", row: 28, style: pal.style(theme.TextMuted, theme.Surface, false)},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+		})
+	}
+}

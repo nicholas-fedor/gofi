@@ -15,8 +15,8 @@ import (
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
-// browse handles the keys of the compact layout: the tab keys, the search key and the keys of
-// the open list.
+// browse handles the keys of the compact and full layouts: the view keys, the search key and
+// the keys of the open list.
 //
 // Parameters:
 //   - key: the key press.
@@ -76,7 +76,7 @@ func (m *Model) albumKey(key string) tea.Cmd {
 	default:
 		length, _ := m.view.albums.length()
 
-		m.view.albumList.cursor = moved(m.view.albumList.cursor, length, compactListRows(m.height), key)
+		m.view.albumList.cursor = moved(m.view.albumList.cursor, length, listRows(m.height), key)
 		m.follow()
 
 		return m.loadAlbums()
@@ -199,7 +199,7 @@ func (m *Model) follow() {
 	pos := &m.view.albumList
 
 	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, compactListRows(m.height))
+	pos.offset = scrolled(pos.offset, pos.cursor, listRows(m.height))
 }
 
 // playAll replaces the queue with items and plays the first.

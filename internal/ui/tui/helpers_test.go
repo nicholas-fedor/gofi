@@ -170,10 +170,10 @@ func failPage(win *window[sources.Album], index int) {
 	win.fail(index, errWindowLoad)
 }
 
-// designAlbums returns the local albums the design boards list, padded with untitled albums up
-// to the total the boards report.
+// designAlbums returns the local albums the design boards list, with the track counts the
+// 120x36 board shows, padded with untitled albums up to the total the boards report.
 func designAlbums() []sources.Album {
-	return boardListing(local.Name, designAlbumCount, 0, []boardAlbum{
+	albums := boardListing(local.Name, designAlbumCount, 0, []boardAlbum{
 		{"Mezzanine", "Massive Attack", mmss(63, 23), 1998},
 		{"Dummy", "Portishead", mmss(49, 16), 1994},
 		{"Moon Safari", "Air", mmss(43, 46), 1998},
@@ -187,7 +187,25 @@ func designAlbums() []sources.Album {
 		{"Blue Lines", "Massive Attack", mmss(45, 1), 1991},
 		{"Homogenic", "Björk", mmss(43, 35), 1997},
 		{"Ágætis byrjun", "Sigur Rós", mmss(71, 50), 1999},
+		{"Mm..Food", "MF DOOM", mmss(48, 51), 2004},
+		{"Vespertine", "Björk", mmss(55, 39), 2001},
+		{"Geogaddi", "Boards of Canada", mmss(66, 7), 2002},
+		{"Hounds of Love", "Kate Bush", mmss(47, 36), 1985},
+		{"Loveless", "My Bloody Valentine", mmss(48, 36), 1991},
+		{"Ambient 1: Music for Airports", "Brian Eno", mmss(48, 27), 1978},
+		{"The Low End Theory", "A Tribe Called Quest", mmss(48, 3), 1991},
+		{"Untrue", "Burial", mmss(50, 42), 2007},
+		{"Discovery", "Daft Punk", mmss(60, 50), 2001},
+		{"Heaven or Las Vegas", "Cocteau Twins", mmss(37, 47), 1990},
+		{"Pink Moon", "Nick Drake", mmss(28, 22), 1972},
+		{"Kind of Blue", "Miles Davis", mmss(45, 44), 1959},
 	})
+
+	for i, tracks := range []int{11, 11, 10, 13, 10, 10, 31, 18, 13, 18, 9, 10, 10, 15, 12, 23, 12, 11, 4, 14, 13, 14, 10, 11, 5} {
+		albums[i].Tracks = tracks
+	}
+
+	return albums
 }
 
 // rowsLoadingAlbums returns the server's first page on the board whose second page is still
@@ -222,10 +240,12 @@ func pageFailedAlbums() []sources.Album {
 	})
 }
 
-// designView returns the TUI state each design board shows, chosen by its file name. The
-// Albums boards at 80x24 list the local files, with or without the source menu open, one
-// artist's local albums, or a Navidrome server in each loading and failure state. The Search
-// board shows the search for "boards". The other boards show no albums.
+// designView returns the TUI state each design board shows, chosen by its file name. Every board
+// lists the sources of the source menu boards, with the local files active. The Albums boards
+// at 80x24 list the local files, with or without the source menu open, one artist's local
+// albums, or a Navidrome server in each loading and failure state. The Albums boards of the
+// full layout list the local files, with or without the source menu open. The Search board
+// shows the search for "boards". The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
@@ -234,9 +254,11 @@ func designView(t *testing.T, file string) view {
 		search:    nil,
 		artist:    artistFilter{ref: "", name: ""},
 		source:    localName,
+		lineup:    designMenu(),
 		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 		albumList: list{cursor: 0, offset: 0},
 		tab:       tabAlbums,
+		active:    0,
 		cursor:    0,
 		searching: false,
 		typing:    false,
@@ -254,12 +276,20 @@ func designView(t *testing.T, file string) view {
 		// The board highlights Moon Safari, the third album, and opens the menu on Local.
 		vw.albumList.cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
+	case "albums-120x36-playing", "albums-200x50-playing":
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		// The boards highlight Moon Safari, the third album.
+		vw.albumList.cursor = 2
+	case "albums-120x36-source-menu", "albums-200x50-source-menu":
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.albumList.cursor = 2
+		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "compact-albums-80x24":
 		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
 		vw.albumList.cursor = 2
 	case "albums-80x24-first-page-loading":
-		vw.albums.missing(0, compactListRows(compactMinHeight))
+		vw.albums.missing(0, listRows(compactMinHeight))
 	case "albums-80x24-rows-loading":
 		deliver(vw.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
 		// The board highlights Tomorrow’s Harvest, the third row shown.
@@ -298,10 +328,10 @@ func designView(t *testing.T, file string) view {
 // signed in to.
 func designMenu() []menuEntry {
 	return []menuEntry{
-		{name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
-		{name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
-		{name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
-		{name: "Plex", count: 0, status: StatusSignIn, counted: false},
+		{key: local.Name, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
+		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
+		{key: boardServerKey, name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
+		{key: "plex:2", name: "Plex", count: 0, status: StatusSignIn, counted: false},
 	}
 }
 

@@ -54,7 +54,7 @@ func (m *Model) loadAlbums() tea.Cmd {
 
 	ctx, gen := m.lineup.generation()
 	win := m.view.albums
-	pages := win.missing(m.view.albumList.cursor, compactListRows(m.height))
+	pages := win.missing(m.view.albumList.cursor, listRows(m.height))
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {

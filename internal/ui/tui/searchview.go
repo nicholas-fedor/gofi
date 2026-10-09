@@ -70,7 +70,9 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 		footer:     state.footer(lines, first, rows),
 		toolbar:    nil,
 		menus:      nil,
+		background: theme.Background,
 		countCells: 0,
+		dashes:     0,
 		focused:    true,
 	}, pal)
 

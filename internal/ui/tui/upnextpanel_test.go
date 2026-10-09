@@ -1,0 +1,142 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// upNextCanvas draws the Up next panel alone on a canvas as wide as it, from the canvas's
+// second row down, as the full layout places it below the header.
+func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(upNextWidth, height, pal.base)
+
+	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: height - fullTop}, st, pal)
+
+	return cv
+}
+
+// TestUpNextPanel covers the panel of the 200x50 board: the count and length of the entries
+// after the current one in the top border, the whole queue with the current entry marked, and
+// blank rows below the last entry.
+func TestUpNextPanel(t *testing.T) {
+	t.Parallel()
+
+	st := historyState()
+	rows := strings.Split(upNextCanvas(t, panelHeight(50)+fullTop, &st).Plain(), "\n")
+
+	// wants lists the rows the panel should draw at 200x50, keyed by row.
+	wants := map[int]string{
+		1:  "╭─ Up next 12 · 65 min ────────────────╮",
+		2:  "│   Angel                         6:18 │",
+		6:  "│   Exchange                      4:11 │",
+		7:  "│ ▶ Dissolved Girl                6:05 │",
+		8:  "│   Man Next Door                 5:55 │",
+		19: "│   All I Need                    4:28 │",
+		20: "│                                      │",
+		43: "╰──────────────────────────────────────╯",
+	}
+
+	for row, want := range wants {
+		assert.Equal(t, want, rows[row], "row %d", row)
+	}
+}
+
+// TestUpNextPanelScrolls covers a queue longer than the panel keeping five played entries above
+// the current one, and cutting a long title before its length.
+func TestUpNextPanelScrolls(t *testing.T) {
+	t.Parallel()
+
+	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
+	for i := range 60 {
+		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
+		}})
+	}
+
+	st.Queue[30].Item.Title = "A track whose title runs past its length"
+	st.Current = st.Queue[30].ID
+
+	rows := strings.Split(upNextCanvas(t, 12, &st).Plain(), "\n")
+
+	assert.Equal(t, "│   Track 26                      3:00 │", rows[2])
+	assert.Equal(t, "│ ▶ A track whose title runs pa…  3:00 │", rows[7])
+	assert.Equal(t, "│   Track 34                      3:00 │", rows[10])
+}
+
+// TestUpNextFirst covers the first entry the panel shows: the top of a queue that fits, five
+// played entries above the current one, the end of the queue staying at the bottom, and the
+// top of a queue with nothing current.
+func TestUpNextFirst(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the current position, the queue length and the rows that fit, with the first
+	// entry shown.
+	tests := []struct {
+		playing, length, rows, want int
+	}{
+		{playing: 5, length: 18, rows: 41, want: 0},
+		{playing: 30, length: 60, rows: 10, want: 25},
+		{playing: 3, length: 60, rows: 10, want: 0},
+		{playing: 58, length: 60, rows: 10, want: 50},
+		{playing: -1, length: 60, rows: 10, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%d of %d in %d rows", tt.playing, tt.length, tt.rows), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, upNextFirst(tt.playing, tt.length, tt.rows))
+		})
+	}
+}
+
+// TestUpNextColors covers the panel's styles from the 200x50 board: the muted title and dim
+// count in the unfocused border, played entries dim, the current one in the playing color with
+// its marker, and the entries after it in the body text with muted lengths.
+func TestUpNextColors(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	st := historyState()
+	rows := strings.Split(upNextCanvas(t, 22, &st).Render(), "\n")
+
+	// tests lists a text of the panel, the row it is on and the style it should have.
+	tests := []struct {
+		text  string
+		style canvas.Style
+		row   int
+	}{
+		{text: "Up next", row: 1, style: pal.style(theme.TextMuted, theme.Surface, true)},
+		{text: "12 · 65 min", row: 1, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "╭", row: 1, style: pal.style(theme.Border, theme.Surface, false)},
+		{text: "Angel", row: 2, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "6:18", row: 2, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "▶", row: 7, style: pal.style(theme.Playing, theme.Surface, false)},
+		{text: "Dissolved Girl", row: 7, style: pal.style(theme.Playing, theme.Surface, true)},
+		{text: "6:05", row: 7, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{text: "Man Next Door", row: 8, style: pal.style(theme.Text, theme.Surface, false)},
+		{text: "5:55", row: 8, style: pal.style(theme.TextMuted, theme.Surface, false)},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+		})
+	}
+}

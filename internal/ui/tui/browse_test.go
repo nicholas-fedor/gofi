@@ -51,7 +51,7 @@ func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := newCompactModel(t)
-	page := compactListRows(24)
+	page := listRows(24)
 
 	// steps lists each key with where the cursor should be after it.
 	steps := []struct {

@@ -21,7 +21,7 @@ type list struct {
 	offset int
 }
 
-// Album table columns at the compact layout, from the design board.
+// Album table columns, from the 80x24, 120x36 and 200x50 design boards.
 const (
 	// albumMaxWidth caps the album column on wide windows, as the 200x50 board does, so the
 	// artist stays next to the album.
@@ -32,6 +32,9 @@ const (
 	firstYear = 1000
 	// yearWidth is the width of the year column.
 	yearWidth = 4
+	// tracksWidth is the width of the track count column, which wide panels add between the year
+	// and the length.
+	tracksWidth = 3
 	// lengthWidth is the width of the length column.
 	lengthWidth = 6
 	// lengthGap is the space between the year and the length.
@@ -67,7 +70,8 @@ const (
 
 // albumTable lays out the visible albums as a table for a panel whose inside is area. The year
 // and length keep to the right edge. The album takes half the width left of the year, and the
-// artist follows it.
+// artist follows it. A wide panel adds the track count between the year and the length, which
+// takes its room from the artist.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -86,17 +90,32 @@ func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palett
 	albumCol := area.col + margin
 	albumWidth := min((yearCol-albumCol)/halves, albumMaxWidth)
 	artistCol := albumCol + albumWidth + margin
+
+	// The cells of a row are in the order of these columns, so the track count, which comes last
+	// in the cells, shows only when its column is added.
+	columns := []column{{title: "Album", col: albumCol, width: albumWidth, alignRight: false}}
+
+	var tracks []column
+
+	if wide(area.width + borderCells) {
+		tracksCol := lengthCol - lengthGap - tracksWidth
+
+		yearCol = tracksCol - lengthGap - yearWidth
+		tracks = []column{{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true}}
+	}
+
 	artistWidth := min(yearCol-margin-artistCol, artistMaxWidth)
+
+	columns = append(columns,
+		column{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
+		column{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
+		column{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
+	)
 
 	playing, _ := current(st)
 
 	return table{
-		columns: []column{
-			{title: "Album", col: albumCol, width: albumWidth, alignRight: false},
-			{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
-			{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-			{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
-		},
+		columns:   append(columns, tracks...),
 		rows:      albumRows(vw, pos.offset, area.height-headerRows, &playing, pal),
 		markerCol: area.col,
 		cursor:    pos.cursor - pos.offset,
@@ -153,7 +172,9 @@ func albumRows(vw *view, first, visible int, playing *playback.Item, pal *palett
 //   - tableRow: the row, marked when the current item plays from the album.
 func albumRow(album *sources.Album, playing *playback.Item) tableRow {
 	return tableRow{
-		cells:   []string{album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration)},
+		cells: []string{
+			album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
+		},
 		note:    nil,
 		playing: isPlaying(playing, album),
 		pending: false,
@@ -203,52 +224,6 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
 }
 
-// albumsPanel describes the Albums panel borders. The source picker takes the accent color while
-// the source menu is open. The sort picker names the order of the listing: recently added for
-// every album, and year for one artist's albums.
-//
-// Parameters:
-//   - vw: the TUI state, which holds the albums and the name of their source.
-//   - first: the first visible row, from zero.
-//   - visible: how many rows fit.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - panelSpec: the panel's title, count, toolbar, menus and footer.
-func albumsPanel(vw *view, first, visible int, pal *palette) panelSpec {
-	picker := pal.style(theme.TextMuted, theme.Background, false)
-
-	source := picker
-	if vw.menu.open {
-		source = pal.style(theme.Accent, theme.Background, false)
-	}
-
-	order := sortLabel
-	if vw.artist.set() {
-		order = yearLabel
-	}
-
-	length, _ := vw.albums.length()
-	count := countText(vw.albums)
-
-	return panelSpec{
-		title:  tabAlbums.title(),
-		count:  count,
-		footer: rangeText(first, visible, length, count),
-		toolbar: []segment{
-			{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + listIcon + " List "},
-			{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + gridIcon + " Grid "},
-		},
-		menus: []segment{
-			{style: source, text: vw.source + menuArrow},
-			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
-			{style: picker, text: order + menuArrow},
-		},
-		countCells: albumCountCells,
-		focused:    true,
-	}
-}
-
 // countText formats how many rows a listing holds, such as "1,046", or "500+" while more rows
 // may follow the 500 loaded so far.
 //
@@ -283,6 +258,21 @@ func yearText(year int) string {
 	}
 
 	return strconv.Itoa(year)
+}
+
+// tracksText formats an album's track count, or nothing when it is unknown.
+//
+// Parameters:
+//   - tracks: the track count, or 0.
+//
+// Returns:
+//   - string: the count, or "".
+func tracksText(tracks int) string {
+	if tracks <= 0 {
+		return ""
+	}
+
+	return strconv.Itoa(tracks)
 }
 
 // albumLength formats an album length as total minutes and seconds, such as "63:23".

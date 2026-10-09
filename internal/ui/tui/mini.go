@@ -74,8 +74,10 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	case width >= blockMinWidth:
 		divider := height - blockPlayerRows
 
+		area, tr := insetBlock(width, divider+1, width/halves)
+
 		drawDivider(cv, divider, pal)
-		drawBlockPlayer(cv, divider+1, width/halves, playerInset(width), st, pal)
+		drawBlockPlayer(cv, &area, tr, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)
 	default:
 		drawLineMini(cv, st, vw, pal)
@@ -97,6 +99,7 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette)
 	tr := transport{
 		center: width / halves,
 		row:    height - 1 - 1,
+		gap:    modeGap,
 		boxed:  width >= boxMinWidth && height >= boxMinHeight,
 	}
 	divider := height - lineRows
@@ -131,7 +134,7 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
-	tr := transport{center: width / halves, row: shortControlsRow, boxed: false}
+	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false}
 	drawTransport(cv, tr, st, pal)
 
 	if height == minHeight {

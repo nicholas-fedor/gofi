@@ -195,9 +195,9 @@ func TestMenuLiveUpdates(t *testing.T) {
 	press(t, m, ctrlKey('s'))
 
 	want := []menuEntry{
-		{name: localName, count: 40, status: StatusConnected, counted: true},
-		{name: "server 1", count: 0, status: StatusSignIn, counted: false},
-		{name: "server 2", count: 0, status: StatusUnchecked, counted: false},
+		{key: "local", name: localName, count: 40, status: StatusConnected, counted: true},
+		{key: "server:1", name: "server 1", count: 0, status: StatusSignIn, counted: false},
+		{key: "server:2", name: "server 2", count: 0, status: StatusUnchecked, counted: false},
 	}
 
 	assert.Equal(t, want, m.view.menu.entries)
@@ -215,7 +215,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "× server 1  offline")
 
 	m.view.albums.reset()
-	m.view.albums.missing(0, compactListRows(24))
+	m.view.albums.missing(0, listRows(24))
 	m.Update(albumPageMsg{
 		err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
 	})
@@ -238,9 +238,9 @@ func TestMenuEntries(t *testing.T) {
 	set.counted("s2", 0)
 
 	assert.Equal(t, []menuEntry{
-		{name: "source 0", count: 1046, status: StatusUnchecked, counted: true},
-		{name: "source 1", count: 0, status: StatusOffline, counted: false},
-		{name: "source 2", count: 0, status: StatusUnchecked, counted: true},
+		{key: "s0", name: "source 0", count: 1046, status: StatusUnchecked, counted: true},
+		{key: "s1", name: "source 1", count: 0, status: StatusOffline, counted: false},
+		{key: "s2", name: "source 2", count: 0, status: StatusUnchecked, counted: true},
 	}, menuEntries(set))
 
 	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil)))

@@ -29,7 +29,7 @@ const (
 	tabSources
 )
 
-// Header layout, from the compact design board.
+// Header layout, from the compact and full design boards.
 const (
 	// searchInset is how far the search box starts from each side of the header.
 	searchInset = 20
@@ -50,6 +50,29 @@ const (
 	// searchPlaceholder is the hint in the empty search box.
 	searchPlaceholder = "Search artists, albums, tracks…"
 )
+
+// icon returns the glyph the sidebar shows before the view's name.
+//
+// Returns:
+//   - string: the icon, or "" for the Sources view, which the sidebar heads its sources with.
+func (t tab) icon() string {
+	switch t {
+	case tabArtists:
+		return "♫"
+	case tabAlbums:
+		return "◉"
+	case tabTracks:
+		return "♪"
+	case tabQueue:
+		return "≡"
+	case tabRadio:
+		return "◎"
+	case tabSources:
+		return ""
+	default:
+		return ""
+	}
+}
 
 // key returns the key that opens the tab.
 //
@@ -90,26 +113,39 @@ func tabs() []tab {
 	return []tab{tabArtists, tabAlbums, tabTracks, tabQueue, tabRadio, tabSources}
 }
 
-// drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box starts
-// searchInset cells in, or further right when the breadcrumb reaches it. The breadcrumb is cut
-// short where it would leave the box too narrow for shortPlaceholder.
+// drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes
+// its place on the row, or starts further right when the breadcrumb reaches it. The breadcrumb is
+// cut short where it would leave the box too narrow for shortPlaceholder.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - crumbs: the breadcrumb after the app name, the last one being the current place.
 //   - box: what the search box shows.
+//   - place: where the search box goes on the top row.
 //   - pal: the styles to draw with.
-func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, pal *palette) {
+func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *rect, pal *palette) {
 	width := cv.Width()
-	boxEnd := width - searchInset
+	boxEnd := place.col + place.width
 
 	cv.Fill(0, 0, width, 1, pal.style(theme.Text, theme.Surface, false))
 
 	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-searchPadding-canvas.Width(shortPlaceholder)-crumbGap, pal)
-	drawSearchBox(cv, max(searchInset, crumbsEnd+crumbGap), boxEnd, box, pal)
+	drawSearchBox(cv, max(place.col, crumbsEnd+crumbGap), boxEnd, box, pal)
 
 	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, "help", pal.style(theme.TextDim, theme.Surface, false), -1)
+}
+
+// compactBoxPlace returns where the compact layout's search box goes: searchInset cells in from
+// each side of the window.
+//
+// Parameters:
+//   - width: the window width.
+//
+// Returns:
+//   - rect: the box's place on the top row.
+func compactBoxPlace(width int) rect {
+	return rect{col: searchInset, row: 0, width: width - searchInset - searchInset, height: 1}
 }
 
 // drawCrumbs draws the app name and the breadcrumb after it, with the last part in bold.

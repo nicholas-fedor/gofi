@@ -33,7 +33,8 @@ func header(t *testing.T, crumbs []string, box *searchBox) *canvas.Canvas {
 	pal := gofiPalette(t)
 	cv := canvas.New(80, 1, pal.base)
 
-	drawHeader(cv, crumbs, box, pal)
+	place := compactBoxPlace(80)
+	drawHeader(cv, crumbs, box, &place, pal)
 
 	return cv
 }

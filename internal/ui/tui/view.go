@@ -18,13 +18,18 @@ type view struct {
 	artist artistFilter
 	// source is the display name of the active source, such as "Local".
 	source string
+	// lineup lists every source as the sidebar shows it, in display order, with its status and
+	// album count. The model lists them again after every message.
+	lineup []menuEntry
 	// menu is the source menu of the Albums tab.
 	menu sourceMenu
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
-	// tab is the open tab of the compact layout. While the Search view shows, it is the tab the
-	// Search view goes back to.
+	// tab is the open view of the compact and full layouts. While the Search view shows, it is
+	// the view the Search view goes back to.
 	tab tab
+	// active is the position of the active source in lineup.
+	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
 	cursor int
 	// searching reports whether the Search view shows in place of the open tab.

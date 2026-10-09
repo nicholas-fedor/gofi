@@ -72,10 +72,3 @@ func TestCompactPlayer(t *testing.T) {
 		})
 	}
 }
-
-// TestCompactListRows covers the 80x24 panel showing the 13 rows the board shows.
-func TestCompactListRows(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, 13, compactListRows(24))
-}

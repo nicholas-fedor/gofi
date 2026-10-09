@@ -83,7 +83,7 @@ func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu
 	box := rect{col: col, row: panel.row + 1, width: width, height: rows + borderCells}
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawMenuBox(cv, &box, edge, fill)
+	drawRoundBox(cv, &box, edge, fill)
 
 	first := min(scrolled(0, menu.cursor, rows), len(menu.entries)-rows)
 	for i := range rows {
@@ -130,31 +130,6 @@ func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow) {
 	cv.Text(nameCol-margin, line, shown.mark, shown.markStyle, 1)
 	cv.Text(nameCol, line, canvas.Fit(shown.name, nameWidth), shown.nameStyle, nameWidth)
 	cv.Text(labelCol, line, shown.label, shown.labelStyle, -1)
-}
-
-// drawMenuBox draws the rounded box of the menu, filled with one style.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - box: where the box goes, including its border.
-//   - edge: the style of the border.
-//   - fill: the style of the cells inside.
-func drawMenuBox(cv *canvas.Canvas, box *rect, edge, fill canvas.Style) {
-	right, bottom := box.col+box.width-1, box.row+box.height-1
-
-	cv.Fill(box.col, box.row, box.width, box.height, fill)
-	drawRule(cv, box.col, box.row, box.width, edge)
-	drawRule(cv, box.col, bottom, box.width, edge)
-
-	for row := box.row + 1; row < bottom; row++ {
-		cv.Text(box.col, row, edgeVertical, edge, 1)
-		cv.Text(right, row, edgeVertical, edge, 1)
-	}
-
-	cv.Text(box.col, box.row, cornerTopLeft, edge, 1)
-	cv.Text(right, box.row, cornerTopRight, edge, 1)
-	cv.Text(box.col, bottom, cornerBottomLeft, edge, 1)
-	cv.Text(right, bottom, cornerBottomRight, edge, 1)
 }
 
 // menuContent returns how many cells the widest entry needs for its name and label.

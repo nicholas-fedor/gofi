@@ -38,6 +38,9 @@ type panelSpec struct {
 	count string
 	// footer is shown at the right of the bottom border, such as the visible range.
 	footer string
+	// background is the token of the panel's background, such as [theme.Background] for the main
+	// panel or [theme.Surface] for the sidebar.
+	background theme.Token
 	// toolbar is shown after the title, such as view toggles.
 	toolbar []segment
 	// menus are shown at the right of the top border, such as the sort order.
@@ -45,6 +48,8 @@ type panelSpec struct {
 	// countCells is how many cells the count and the space before it keep free, even while the
 	// count is shorter or empty, so the toolbar keeps its place as the count changes.
 	countCells int
+	// dashes is the shortest rule between the count and the toolbar, in cells.
+	dashes int
 	// focused draws the border in the focus color.
 	focused bool
 }
@@ -61,8 +66,6 @@ const (
 	cornerBottomRight = "╯"
 	// edgeVertical is a side of the panel.
 	edgeVertical = "│"
-	// toolbarDashes is the shortest rule between the title and the toolbar.
-	toolbarDashes = 2
 	// borderCells is how many cells the border takes across or down a panel.
 	borderCells = 2
 	// menuInset is how far the menus end from the right edge: the corner, one rule cell and a
@@ -87,29 +90,16 @@ func drawPanel(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palette) rec
 		edgeToken = theme.BorderFocus
 	}
 
-	edge := pal.style(edgeToken, theme.Background, false)
+	edge := pal.style(edgeToken, spec.background, false)
 	right := area.col + area.width - 1
 	bottom := area.row + area.height - 1
 
-	cv.Fill(area.col, area.row, area.width, area.height, pal.base)
-	drawRule(cv, area.col, area.row, area.width, edge)
-	drawRule(cv, area.col, bottom, area.width, edge)
-
-	for row := area.row + 1; row < bottom; row++ {
-		cv.Text(area.col, row, edgeVertical, edge, 1)
-		cv.Text(right, row, edgeVertical, edge, 1)
-	}
-
-	cv.Text(area.col, area.row, cornerTopLeft, edge, 1)
-	cv.Text(right, area.row, cornerTopRight, edge, 1)
-	cv.Text(area.col, bottom, cornerBottomLeft, edge, 1)
-	cv.Text(right, bottom, cornerBottomRight, edge, 1)
-
+	drawRoundBox(cv, area, edge, pal.style(theme.Text, spec.background, false))
 	drawPanelTitle(cv, area, spec, edge, pal)
 
 	if spec.footer != "" {
 		footer := " " + spec.footer + " "
-		cv.Text(right-1-canvas.Width(footer), bottom, footer, pal.style(theme.TextDim, theme.Background, false), -1)
+		cv.Text(right-1-canvas.Width(footer), bottom, footer, pal.style(theme.TextDim, spec.background, false), -1)
 	}
 
 	return rect{
@@ -126,27 +116,29 @@ func drawPanel(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palette) rec
 //   - edge: the border style, used for the rule before the toolbar.
 //   - pal: the styles to draw with.
 func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.Style, pal *palette) {
-	titleToken := theme.Text
+	// The focused panel's title takes the accent color, and the others are muted.
+	titleToken := theme.TextMuted
 	if spec.focused {
 		titleToken = theme.Accent
 	}
 
+	blank := pal.style(theme.Text, spec.background, false)
 	col := area.col + margin
 
-	col += cv.Text(col, area.row, " "+spec.title, pal.style(titleToken, theme.Background, true), -1)
+	col += cv.Text(col, area.row, " "+spec.title, pal.style(titleToken, spec.background, true), -1)
 
 	count := ""
 	if spec.count != "" {
 		count = " " + spec.count
 
-		col += cv.Text(col, area.row, count, pal.style(theme.TextDim, theme.Background, false), -1)
+		col += cv.Text(col, area.row, count, pal.style(theme.TextDim, spec.background, false), -1)
 	}
 
-	col += cv.Text(col, area.row, " ", pal.base, 1)
+	col += cv.Text(col, area.row, " ", blank, 1)
 
 	if len(spec.toolbar) > 0 {
 		// The rule grows over the cells the count keeps free and leaves unused.
-		dashes := toolbarDashes + max(spec.countCells-canvas.Width(count), 0)
+		dashes := spec.dashes + max(spec.countCells-canvas.Width(count), 0)
 
 		col += cv.Text(col-1, area.row, " "+strings.Repeat(glyphRule, dashes)+" ", edge, -1) - 1
 
@@ -154,7 +146,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 			col += cv.Text(col, area.row, seg.text, seg.style, -1)
 		}
 
-		cv.Text(col, area.row, " ", pal.base, 1)
+		cv.Text(col, area.row, " ", blank, 1)
 	}
 
 	if len(spec.menus) == 0 {
@@ -163,13 +155,13 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 
 	start := menusCol(area, spec.menus)
 
-	cv.Text(start-1, area.row, " ", pal.base, 1)
+	cv.Text(start-1, area.row, " ", blank, 1)
 
 	for _, seg := range spec.menus {
 		start += cv.Text(start, area.row, seg.text, seg.style, -1)
 	}
 
-	cv.Text(start, area.row, " ", pal.base, 1)
+	cv.Text(start, area.row, " ", blank, 1)
 }
 
 // menusCol returns the column where the menus of a panel start, so they end menuInset cells from
@@ -202,4 +194,29 @@ func drawRule(cv *canvas.Canvas, col, row, width int, style canvas.Style) {
 	for i := range width {
 		cv.Text(col+i, row, glyphRule, style, 1)
 	}
+}
+
+// drawRoundBox draws a rounded box filled with one style, such as a panel or the source menu.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: where the box goes, including its border.
+//   - edge: the style of the border.
+//   - fill: the style of the cells inside.
+func drawRoundBox(cv *canvas.Canvas, box *rect, edge, fill canvas.Style) {
+	right, bottom := box.col+box.width-1, box.row+box.height-1
+
+	cv.Fill(box.col, box.row, box.width, box.height, fill)
+	drawRule(cv, box.col, box.row, box.width, edge)
+	drawRule(cv, box.col, bottom, box.width, edge)
+
+	for row := box.row + 1; row < bottom; row++ {
+		cv.Text(box.col, row, edgeVertical, edge, 1)
+		cv.Text(right, row, edgeVertical, edge, 1)
+	}
+
+	cv.Text(box.col, box.row, cornerTopLeft, edge, 1)
+	cv.Text(right, box.row, cornerTopRight, edge, 1)
+	cv.Text(box.col, bottom, cornerBottomLeft, edge, 1)
+	cv.Text(right, bottom, cornerBottomRight, edge, 1)
 }

@@ -19,6 +19,9 @@ type transport struct {
 	center int
 	// row is the row of the controls.
 	row int
+	// gap is the empty cells between a skip control and shuffle or repeat, and between repeat and
+	// the volume after it.
+	gap int
 	// boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below row.
 	boxed bool
@@ -34,9 +37,11 @@ const (
 	skipGap = 2
 	// skipWidth is the width of a skip control: its bar and its arrow.
 	skipWidth = 2
-	// modeGap is the empty cells between a skip control and shuffle or repeat, and between
-	// repeat and the volume that follows it.
+	// modeGap is the gap of the compact and mini players: the empty cells between a skip control
+	// and shuffle or repeat, and between repeat and the volume that follows it.
 	modeGap = 3
+	// wideModeGap is the gap of the full layout's player, which spreads the controls wider.
+	wideModeGap = 6
 	// gutter is the empty cells kept between track text and the controls beside it.
 	gutter = 2
 	// percent converts a 0 to 1 volume to a percentage.
@@ -103,7 +108,7 @@ func (tr transport) prevCol() int {
 // Returns:
 //   - int: the column.
 func (tr transport) repeatCol() int {
-	return tr.nextCol() + skipWidth + modeGap
+	return tr.nextCol() + skipWidth + tr.gap
 }
 
 // shuffleCol returns the column of the shuffle glyph, the leftmost control.
@@ -111,7 +116,7 @@ func (tr transport) repeatCol() int {
 // Returns:
 //   - int: the column.
 func (tr transport) shuffleCol() int {
-	return tr.prevCol() - modeGap - 1
+	return tr.prevCol() - tr.gap - 1
 }
 
 // drawTransport draws the controls tr places. Without a current track the skip controls are

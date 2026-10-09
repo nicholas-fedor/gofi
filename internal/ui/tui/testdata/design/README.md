@@ -9,3 +9,5 @@ the design in Penpot first, then regenerate these files from the boards.
 
 Frames for views the TUI does not implement yet go in a `next/` folder, which the golden test
 does not read. Move a frame into `design/` once the TUI implements its view.
+
+`next/` holds the 120x36, 200x50 and flow frames for views still being built.

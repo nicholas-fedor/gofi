@@ -14,14 +14,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// TestAlbumText covers the year, length, range and thousands formatting of the Albums panel,
-// including the empty and edge cases the design boards do not show.
+// TestAlbumText covers the year, track count, length, range and thousands formatting of the
+// Albums panel, including the empty and edge cases the design boards do not show.
 func TestAlbumText(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, "1998", yearText(1998))
 	assert.Empty(t, yearText(0), "an unknown year shows nothing")
 	assert.Empty(t, yearText(1), "a broken tag shows nothing")
+
+	assert.Equal(t, "11", tracksText(11))
+	assert.Empty(t, tracksText(0), "an unknown track count shows nothing")
 
 	assert.Equal(t, "63:23", albumLength(mmss(63, 23)))
 	assert.Equal(t, "0:05", albumLength(mmss(0, 5)))
@@ -62,26 +65,35 @@ func TestCountText(t *testing.T) {
 	}
 }
 
-// TestAlbumTableColumns covers the compact table matching the 80x24 board, and a wide window
-// keeping the album and artist together at their capped widths while the year and length stay
-// at the right edge.
+// TestAlbumTableColumns covers the compact table matching the 80x24 board, the full layout's
+// main panel matching the 120x36 board with the track count column between the year and the
+// length, and a wide window keeping the album and artist together at their capped widths while
+// the numbers stay at the right edge.
 func TestAlbumTableColumns(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the inside of the panel at each width, with the columns it should get.
+	// tests lists the inside of the panel at each width, with the first column of each column
+	// by title and the widths of the album and the artist.
 	tests := []struct {
-		name                        string
-		area                        rect
-		album, artist, year, length int
-		albumWidth, artistWidth     int
+		cols                    map[string]int
+		name                    string
+		area                    rect
+		albumWidth, artistWidth int
 	}{
 		{
 			name: "80 columns", area: rect{col: 1, row: 3, width: 78, height: 15},
-			album: 3, artist: 36, year: 66, length: 72, albumWidth: 31, artistWidth: 28,
+			cols:       map[string]int{"Album": 3, "Artist": 36, "Year": 66, "Length": 72},
+			albumWidth: 31, artistWidth: 28,
+		},
+		{
+			name: "120 columns beside the sidebar", area: rect{col: 25, row: 2, width: 94, height: 27},
+			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 101, "Trk": 107, "Length": 112},
+			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
 		},
 		{
 			name: "200 columns", area: rect{col: 1, row: 3, width: 198, height: 20},
-			album: 3, artist: 43, year: 186, length: 192, albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
+			cols:       map[string]int{"Album": 3, "Artist": 43, "Year": 181, "Trk": 187, "Length": 192},
+			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
 		},
 	}
 
@@ -91,13 +103,19 @@ func TestAlbumTableColumns(t *testing.T) {
 
 			vw := designView(t, "compact-albums-80x24.txt")
 			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
-			require.Len(t, tbl.columns, 4)
 
-			cols := []int{tbl.columns[0].col, tbl.columns[1].col, tbl.columns[2].col, tbl.columns[3].col}
-			assert.Equal(t, []int{tt.album, tt.artist, tt.year, tt.length}, cols)
+			cols := map[string]int{}
+			for _, col := range tbl.columns {
+				cols[col.title] = col.col
+			}
+
+			assert.Equal(t, tt.cols, cols)
 			assert.Equal(t, tt.albumWidth, tbl.columns[0].width)
 			assert.Equal(t, tt.artistWidth, tbl.columns[1].width)
-			assert.Equal(t, tt.area.col+tt.area.width-1, tbl.columns[3].col+tbl.columns[3].width,
+
+			length := tbl.columns[3]
+			require.Equal(t, "Length", length.title)
+			assert.Equal(t, tt.area.col+tt.area.width-1, length.col+length.width,
 				"the length ends one cell before the border")
 			assert.Len(t, tbl.rows, tt.area.height-headerRows, "only the visible rows are built")
 		})
@@ -195,21 +213,4 @@ func TestPlayingMarker(t *testing.T) {
 
 	assert.True(t, albumRow(&album, &playing).playing, "the local Mezzanine plays")
 	assert.False(t, albumRow(&copied, &playing).playing, "the Navidrome copy is not the one playing")
-}
-
-// TestAlbumsPanel covers the toolbar naming the listed source before the sort order, the count
-// and counter reading the source's total, and the count keeping its cells for the toolbar.
-func TestAlbumsPanel(t *testing.T) {
-	t.Parallel()
-
-	vw := designView(t, "albums-80x24-rows-loading.txt")
-	spec := albumsPanel(&vw, 94, 13, gofiPalette(t))
-
-	require.Len(t, spec.menus, 3)
-	assert.Equal(t, "Navidrome ▾", spec.menus[0].text)
-	assert.Equal(t, " · ", spec.menus[1].text)
-	assert.Equal(t, "Recently added ▾", spec.menus[2].text)
-	assert.Equal(t, "2,104", spec.count)
-	assert.Equal(t, "95–107 of 2,104", spec.footer)
-	assert.Equal(t, albumCountCells, spec.countCells)
 }

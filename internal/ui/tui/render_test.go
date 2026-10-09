@@ -33,7 +33,7 @@ func TestRenderMatchesDesign(t *testing.T) {
 			lines := strings.Split(want, "\n")
 			width, height := len([]rune(lines[0])), len(lines)
 
-			st := designState()
+			st := stateFor(file)
 			vw := designView(t, file)
 			got := render(width, height, &st, &vw, gofiPalette(t)).Plain()
 

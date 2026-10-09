@@ -200,7 +200,7 @@ func TestPickerAccent(t *testing.T) {
 			vw := designView(t, "compact-albums-80x24.txt")
 			vw.menu.open = open
 
-			spec := albumsPanel(&vw, 0, compactListRows(24), pal)
+			spec := albumsPanel(&vw, compactMinWidth, 0, listRows(24), pal)
 			require.Len(t, spec.menus, 3)
 
 			want := muted
