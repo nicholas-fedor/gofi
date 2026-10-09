@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Artist is one artist on the server, as search3 describes it.
+// Artist is one artist on the server, as search3 and getArtists describe it.
 type Artist struct {
 	// ID identifies the artist on the server.
 	ID string `json:"id"`
