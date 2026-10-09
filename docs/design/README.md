@@ -102,18 +102,18 @@ Each theme is checked against the backgrounds each token is drawn on:
 
 File names are `<page>-<board>.png`:
 
-| Prefix | Page                                                                                       |
-|--------|--------------------------------------------------------------------------------------------|
-| `00`   | Foundations: glyph inventory, layout spec                                                  |
-| `01`   | Tokens and themes: semantic reference, theme gallery, adjustments                          |
-| `02`   | Components: player bar states, controls                                                    |
-| `03`   | Library at 120×36: albums (list and grid), album detail, artists, tracks, search           |
-| `03b`  | Playback at 120×36: queue, now playing, radio                                              |
-| `03c`  | System at 120×36: sources, settings, help, notifications, first run                        |
-| `04`   | Compact 80×24, mini player sizes, too small                                                |
-| `05`   | Wide 200×50                                                                                |
-| `06`   | Flows: add Navidrome, link Plex, Jellyfin Quick Connect, keyring unavailable, import theme |
-| `07`   | Keymap reference, mouse zones                                                              |
-| `99`   | Changelog                                                                                  |
+| Prefix | Page                                                                                                                               |
+|--------|------------------------------------------------------------------------------------------------------------------------------------|
+| `00`   | Foundations: glyph inventory, layout spec                                                                                          |
+| `01`   | Tokens and themes: semantic reference, theme gallery, adjustments                                                                  |
+| `02`   | Components: player bar states, controls                                                                                            |
+| `03`   | Library at 120×36: albums (list, grid, source menu), album detail, artists, tracks, search (all sources, one source)               |
+| `03b`  | Playback at 120×36: queue, now playing, radio                                                                                      |
+| `03c`  | System at 120×36: sources, settings, help, notifications, first run                                                                |
+| `04`   | Compact 80×24: albums (source menu, artist, loading, rows loading, load failed, page failed), search, mini player sizes, too small |
+| `05`   | Wide 200×50: albums, source menu                                                                                                   |
+| `06`   | Flows: add Navidrome, link Plex, Jellyfin Quick Connect, keyring unavailable, import theme                                         |
+| `07`   | Keymap reference, mouse zones                                                                                                      |
+| `99`   | Changelog                                                                                                                          |
 
 The TUI golden tests run at 80×24, 120×36 and 200×50 and are compared against these boards.
