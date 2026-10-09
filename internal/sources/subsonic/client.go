@@ -49,6 +49,15 @@ type response struct {
 	SearchResult3 *searchResult `json:"searchResult3"`
 	// ScanStatus holds getScanStatus results.
 	ScanStatus *ScanStatus `json:"scanStatus"`
+	// AlbumList2 holds getAlbumList2 results.
+	AlbumList2 *albumList `json:"albumList2"`
+	// Album holds a getAlbum result.
+	Album *albumWithSongs `json:"album"`
+	// Artist holds a getArtist result.
+	Artist *artistWithAlbums `json:"artist"`
+	// header holds the HTTP response headers, which [Client.call] adds because they are not part
+	// of the JSON body. Navidrome sends a list's total in one.
+	header http.Header
 	// Status is ok or failed.
 	Status string `json:"status"`
 	// Version is the API version the server speaks.
@@ -61,8 +70,12 @@ type response struct {
 	OpenSubsonic bool `json:"openSubsonic"`
 }
 
-// searchResult holds the songs of a search3 call.
+// searchResult holds what a search3 call found.
 type searchResult struct {
+	// Artist lists the matching artists.
+	Artist []Artist `json:"artist"`
+	// Album lists the matching albums.
+	Album []Album `json:"album"`
 	// Song lists the matching songs.
 	Song []Song `json:"song"`
 }
@@ -162,7 +175,7 @@ func (e *APIError) Is(target error) bool {
 //   - params: the method's parameters, or nil.
 //
 // Returns:
-//   - *response: the decoded response.
+//   - *response: the decoded response, with the HTTP response headers.
 //   - error: an [*APIError], [ErrBadResponse], or the redacted transport failure.
 func (c *Client) call(ctx context.Context, method string, params url.Values) (*response, error) {
 	resp, err := c.get(ctx, method, params)
@@ -172,7 +185,14 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 
 	defer func() { _ = resp.Body.Close() }()
 
-	return decode(resp.Body, method)
+	decoded, err := decode(resp.Body, method)
+	if err != nil {
+		return nil, err
+	}
+
+	decoded.header = resp.Header
+
+	return decoded, nil
 }
 
 // get sends one signed request with JSON responses asked for.
