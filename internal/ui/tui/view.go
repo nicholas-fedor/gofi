@@ -3,18 +3,16 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/library"
+import "github.com/nicholas-fedor/gofi/internal/sources"
 
 // view is the TUI state that is not playback state.
 type view struct {
-	// source is the key of the source the Albums tab lists, such as "local".
+	// albums holds the albums of the active source that have loaded, most recently added first.
+	albums *window[sources.Album]
+	// source is the display name of the active source, such as "Local".
 	source string
-	// albums are the listed albums, most recently added first.
-	albums []library.Album
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
-	// albumTotal is how many albums the listed source holds.
-	albumTotal int
 	// tab is the open tab of the compact layout.
 	tab tab
 	// cursor is the highlighted row of the up next list in the mini layout.

@@ -132,6 +132,26 @@ func scan(t *testing.T, db *store.Store, roots ...string) Result {
 	return res
 }
 
+// indexedTracks returns every track the index holds, local and remote, by path.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//
+// Returns:
+//   - []Track: the tracks.
+func indexedTracks(t *testing.T, db *store.Store) []Track {
+	t.Helper()
+
+	rows, err := db.Read().QueryContext(t.Context(), "SELECT "+trackColumns+" FROM tracks t ORDER BY t.path")
+	require.NoError(t, err)
+
+	tracks, err := collectTracks(rows)
+	require.NoError(t, err)
+
+	return tracks
+}
+
 // catalogRows returns a small index: albums whose change times tie and whose artists come from
 // album artist tags or track artist tags, an album with a guest artist and a bonus disc, an
 // album without an artist, tracks without an album, CJK names, and remote songs that copy local

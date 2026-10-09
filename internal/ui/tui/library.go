@@ -9,88 +9,122 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// Library is the part of the local library the TUI browses.
-type Library interface {
-	// Albums returns every album, most recently added first.
-	Albums(ctx context.Context) ([]library.Album, error)
-	// AlbumTracks returns the tracks of one album from one source in disc and track order.
-	AlbumTracks(ctx context.Context, sourceID int64, artist, album string) ([]library.Track, error)
-}
-
-// albumsMsg delivers the albums loaded from the library.
-type albumsMsg struct {
-	// err is why loading failed, or nil.
+// albumPageMsg delivers one page of a source's albums, or why it could not be loaded.
+type albumPageMsg struct {
+	// err is why the page could not be loaded, or nil.
 	err error
-	// albums are the loaded albums.
-	albums []library.Album
+	// key is the key of the source the page was asked of.
+	key string
+	// page is the page the source returned.
+	page sources.Page[sources.Album]
+	// index is the index of the page in the listing.
+	index int
+	// gen is the generation of the source set the page was asked for in.
+	gen uint64
 }
 
-// loadAlbums returns work that loads the albums.
-//
-// Parameters:
-//   - lib: the library to read.
+// loadAlbums asks the active source for the pages of albums missing around the cursor, under
+// the current generation, so a source switch cancels them.
 //
 // Returns:
-//   - func: the work, which takes a [context.Context] and delivers an albumsMsg.
-func loadAlbums(lib Library) func(ctx context.Context) tea.Msg {
-	return func(ctx context.Context) tea.Msg {
-		albums, err := lib.Albums(ctx)
+//   - tea.Cmd: one command per missing page, or nil when none is missing.
+func (m *Model) loadAlbums() tea.Cmd {
+	src, ok := m.lineup.active()
+	if !ok {
+		return nil
+	}
+
+	ctx, gen := m.lineup.generation()
+	win := m.view.albums
+	pages := win.missing(m.view.albumList.cursor, compactListRows(m.height))
+
+	cmds := make([]tea.Cmd, 0, len(pages))
+	for _, index := range pages {
+		cmds = append(cmds, askAlbums(ctx, gen, &src, index, win.size))
+	}
+
+	return tea.Batch(cmds...)
+}
+
+// landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
+// in an older generation or of another source is stale and dropped. The outcome of a page
+// that counts sets the source's status.
+//
+// Parameters:
+//   - msg: the page, or why it could not be loaded.
+//
+// Returns:
+//   - tea.Cmd: the commands for the pages still missing, or nil.
+func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
+	src, ok := m.lineup.active()
+	_, gen := m.lineup.generation()
+
+	if !ok || msg.gen != gen || msg.key != src.Key {
+		return nil
+	}
+
+	m.lineup.report(msg.gen, msg.key, msg.err)
+
+	if msg.err != nil {
+		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
+		m.view.albums.fail(msg.index, msg.err)
+
+		return nil
+	}
+
+	m.view.albums.store(msg.index, msg.page)
+	m.follow()
+
+	return m.loadAlbums()
+}
+
+// askAlbums returns the command that asks a source for one page of its albums.
+//
+// Parameters:
+//   - ctx: the generation's context, which bounds the request.
+//   - gen: the generation, which the answer carries.
+//   - src: the source to ask.
+//   - index: the index of the page.
+//   - size: how many albums a page holds.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers an albumPageMsg.
+func askAlbums(ctx context.Context, gen uint64, src *Source, index, size int) tea.Cmd {
+	browser, key := src.Browser, src.Key
+
+	return func() tea.Msg {
+		page, err := browser.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: index * size, Limit: size})
 		if err != nil {
-			return albumsMsg{err: fmt.Errorf("load albums: %w", err), albums: nil}
+			err = fmt.Errorf("load albums: %w", err)
 		}
 
-		return albumsMsg{err: nil, albums: albums}
+		return albumPageMsg{err: err, key: key, page: page, index: index, gen: gen}
 	}
-}
-
-// trackItem turns a library track into a queue item. A local file plays from its path, and a
-// remote song plays from its source by its server ID.
-//
-// Parameters:
-//   - track: the indexed track.
-//   - source: the key of the track's source, such as "local" or "navidrome:3".
-//
-// Returns:
-//   - playback.Item: the item, with the track's display metadata.
-func trackItem(track *library.Track, source string) playback.Item {
-	item := local.Item(track.Path)
-	if track.SourceID != 0 {
-		item.Source, item.Ref = source, track.Ref
-	}
-
-	item.Title = track.Title
-	item.Artist = track.Artist
-	item.Album = track.Album
-	item.Year = track.Year
-	item.Duration = track.Duration
-
-	return item
 }
 
 // albumItems loads an album's tracks as queue items.
 //
 // Parameters:
-//   - ctx: bounds the query.
-//   - lib: the library to read.
-//   - album: the album to load.
+//   - ctx: bounds the requests.
+//   - browser: the browser of the album's source.
+//   - album: the Ref of the album.
 //
 // Returns:
 //   - []playback.Item: the album's tracks in order.
-//   - error: a failure to read the library.
-func albumItems(ctx context.Context, lib Library, album *library.Album) ([]playback.Item, error) {
-	tracks, err := lib.AlbumTracks(ctx, album.SourceID, album.Artist, album.Title)
+//   - error: the failure to list the tracks.
+func albumItems(ctx context.Context, browser sources.Browser, album string) ([]playback.Item, error) {
+	tracks, err := browser.AlbumTracks(ctx, album)
 	if err != nil {
 		return nil, fmt.Errorf("load album: %w", err)
 	}
 
 	items := make([]playback.Item, 0, len(tracks))
 	for i := range tracks {
-		items = append(items, trackItem(&tracks[i], album.Source))
+		items = append(items, tracks[i].Item())
 	}
 
 	return items, nil

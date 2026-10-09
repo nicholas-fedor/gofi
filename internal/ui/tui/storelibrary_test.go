@@ -21,8 +21,9 @@ import (
 // fixtureMusic is the library package's tagged fixture folder.
 const fixtureMusic = "../../library/testdata/music"
 
-// TestStoreLibrary covers the store-backed library listing albums and their tracks, and
-// resolving paths with indexed tags or, for files the index lacks, the file name.
+// TestStoreLibrary covers the store-backed resolver turning paths into queue items, with
+// indexed tags or, for files the index lacks, the file name, and a closed store failing the
+// lookup.
 func TestStoreLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -39,31 +40,22 @@ func TestStoreLibrary(t *testing.T) {
 
 	lib := storeLibrary{db: db}
 
-	albums, err := lib.Albums(t.Context())
-	require.NoError(t, err)
-	require.NotEmpty(t, albums)
-
-	tracks, err := lib.AlbumTracks(t.Context(), 0, "Massive Attack", "Mezzanine")
-	require.NoError(t, err)
-	require.Len(t, tracks, 2)
-
+	indexed := filepath.Join(music, "Massive Attack", "Mezzanine", "03 Teardrop.mp3")
 	unindexed := filepath.Join(music, "elsewhere.flac")
 
-	items, err := lib.Items(t.Context(), []string{tracks[0].Path, unindexed})
+	track, err := library.TrackAt(t.Context(), db, indexed)
 	require.NoError(t, err)
-	assert.Equal(t, trackItem(&tracks[0], library.LocalSource), items[0], "an indexed file keeps its tags")
+
+	items, err := lib.Items(t.Context(), []string{indexed, unindexed})
+	require.NoError(t, err)
+	assert.Equal(t, trackItem(&track, library.LocalSource), items[0], "an indexed file keeps its tags")
+	assert.Equal(t, "Teardrop", items[0].Title)
 	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
 
 	require.NoError(t, db.Close())
 
 	_, err = lib.Items(t.Context(), []string{unindexed})
 	require.Error(t, err, "a closed store fails the lookup")
-
-	_, err = lib.Albums(t.Context())
-	require.Error(t, err)
-
-	_, err = lib.AlbumTracks(t.Context(), 0, "Massive Attack", "Mezzanine")
-	require.Error(t, err)
 }
 
 // TestStoreLibraryStation covers a station becoming a radio item played from its stream URL, and

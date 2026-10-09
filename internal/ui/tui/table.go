@@ -24,8 +24,13 @@ type column struct {
 type tableRow struct {
 	// cells are the values, one per column. The first is the primary column.
 	cells []string
+	// note is a message drawn from the first column in place of the cells, such as a loading or
+	// an error row. A row with a note never takes the cursor highlight.
+	note []segment
 	// playing marks the row that holds what is being heard.
 	playing bool
+	// pending marks a row that is still loading, whose cells are drawn dim.
+	pending bool
 }
 
 // rowStyles are the styles of one table row.
@@ -44,13 +49,11 @@ type rowStyles struct {
 type table struct {
 	// columns are the columns, left to right.
 	columns []column
-	// rows are every row, of which a window is visible.
+	// rows are the visible rows, from the top one down.
 	rows []tableRow
 	// markerCol is the cell holding the playing marker.
 	markerCol int
-	// offset is the first visible row.
-	offset int
-	// cursor is the highlighted row.
+	// cursor is the position of the highlighted row in rows, which may fall outside them.
 	cursor int
 }
 
@@ -79,18 +82,36 @@ func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
 	drawRule(cv, area.col, area.row+1, area.width-1, pal.style(theme.Border, theme.Background, false))
 
 	visible := area.height - headerRows
-	for i := 0; i < visible && tbl.offset+i < len(tbl.rows); i++ {
-		index := tbl.offset + i
+	for i := 0; i < visible && i < len(tbl.rows); i++ {
 		row := area.row + headerRows + i
-		data := &tbl.rows[index]
+		data := &tbl.rows[i]
+
+		if len(data.note) > 0 {
+			drawNote(cv, tbl.columns[0].col, row, data.note)
+
+			continue
+		}
 
 		styles := plainStyles(data, pal)
-		if index == tbl.cursor {
+		if i == tbl.cursor {
 			styles = cursorStyles(pal)
 			cv.Fill(area.col, row, area.width-1, 1, styles.secondary)
 		}
 
 		drawTableRow(cv, row, tbl, data, &styles)
+	}
+}
+
+// drawNote draws the segments of a note row one after another.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first cell of the note.
+//   - row: the canvas row to draw on.
+//   - note: the segments of the note.
+func drawNote(cv *canvas.Canvas, col, row int, note []segment) {
+	for _, seg := range note {
+		col += cv.Text(col, row, seg.text, seg.style, -1)
 	}
 }
 
@@ -126,15 +147,22 @@ func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles
 // plainStyles returns the styles of a row away from the cursor.
 //
 // Parameters:
-//   - data: the row, whose playing flag brightens the primary column.
+//   - data: the row, whose playing flag brightens the primary column and whose pending flag
+//     dims it.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - rowStyles: the row's styles.
 func plainStyles(data *tableRow, pal *palette) rowStyles {
 	primary := pal.style(theme.Text, theme.Background, false)
-	if data.playing {
+
+	switch {
+	case data.playing:
 		primary = pal.style(theme.Playing, theme.Background, true)
+	case data.pending:
+		primary = pal.style(theme.TextDim, theme.Background, false)
+	default:
+		// Other rows keep the body text.
 	}
 
 	return rowStyles{

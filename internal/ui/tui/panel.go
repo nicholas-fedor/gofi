@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"strings"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -40,6 +42,9 @@ type panelSpec struct {
 	toolbar []segment
 	// menus are shown at the right of the top border, such as the sort order.
 	menus []segment
+	// countCells is how many cells the count and the space before it keep free, even while the
+	// count is shorter or empty, so the toolbar keeps its place as the count changes.
+	countCells int
 	// focused draws the border in the focus color.
 	focused bool
 }
@@ -56,8 +61,8 @@ const (
 	cornerBottomRight = "╯"
 	// edgeVertical is a side of the panel.
 	edgeVertical = "│"
-	// toolbarRule separates the title from the toolbar.
-	toolbarRule = " ── "
+	// toolbarDashes is the shortest rule between the title and the toolbar.
+	toolbarDashes = 2
 	// borderCells is how many cells the border takes across or down a panel.
 	borderCells = 2
 	// menuInset is how far the menus end from the right edge: the corner, one rule cell and a
@@ -130,14 +135,20 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 
 	col += cv.Text(col, area.row, " "+spec.title, pal.style(titleToken, theme.Background, true), -1)
 
+	count := ""
 	if spec.count != "" {
-		col += cv.Text(col, area.row, " "+spec.count, pal.style(theme.TextDim, theme.Background, false), -1)
+		count = " " + spec.count
+
+		col += cv.Text(col, area.row, count, pal.style(theme.TextDim, theme.Background, false), -1)
 	}
 
 	col += cv.Text(col, area.row, " ", pal.base, 1)
 
 	if len(spec.toolbar) > 0 {
-		col += cv.Text(col-1, area.row, toolbarRule, edge, -1) - 1
+		// The rule grows over the cells the count keeps free and leaves unused.
+		dashes := toolbarDashes + max(spec.countCells-canvas.Width(count), 0)
+
+		col += cv.Text(col-1, area.row, " "+strings.Repeat(glyphRule, dashes)+" ", edge, -1) - 1
 
 		for _, seg := range spec.toolbar {
 			col += cv.Text(col, area.row, seg.text, seg.style, -1)

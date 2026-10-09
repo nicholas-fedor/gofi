@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -41,8 +41,9 @@ type errMsg struct {
 
 // Options configures [NewModel].
 type Options struct {
-	// Library is the library the TUI browses, or nil to browse nothing.
-	Library Library
+	// Sources are the sources the TUI browses, in display order: the local files first, then
+	// the servers by name. The first one is active at startup.
+	Sources []Source
 	// Log receives errors.
 	Log zerolog.Logger
 	// Theme is the ui.theme setting.
@@ -61,6 +62,8 @@ type Model struct {
 	ctrl Controls
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
+	// lineup holds the sources, which one is active, and the generation of its requests.
+	lineup *sourceSet
 	// palette holds the styles of the current theme.
 	palette palette
 	// opts holds the settings the model was built with.
@@ -93,30 +96,32 @@ const (
 	volumeStep = 0.05
 )
 
-// NewModel returns the root model. Controller calls run with ctx, outside the update loop.
+// NewModel returns the root model. Controller calls run with ctx, outside the update loop, and
+// the requests made of the sources run under contexts derived from it.
 //
 // Parameters:
-//   - ctx: the context controller calls run with.
+//   - ctx: the context controller calls run with, and the root of the source requests.
 //   - ctrl: the controller the model drives.
-//   - opts: the theme and appearance settings and the logger.
+//   - opts: the sources, the theme and appearance settings and the logger.
 //
 // Returns:
-//   - *Model: the model, painted with the chosen theme.
+//   - *Model: the model, painted with the chosen theme, with the first source active and none
+//     of its albums loaded.
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model := &Model{
 		ctrl:    ctrl,
 		run:     nil,
+		lineup:  newSourceSet(ctx, opts.Sources),
 		log:     opts.Log,
 		opts:    *opts,
 		palette: palette{},
 		state:   playback.State{},
 		view: view{
-			source:     local.Name,
-			albums:     nil,
-			albumList:  list{cursor: 0, offset: 0},
-			albumTotal: 0,
-			tab:        tabAlbums,
-			cursor:     0,
+			albums:    newWindow[sources.Album](defaultPageSize),
+			source:    "",
+			albumList: list{cursor: 0, offset: 0},
+			tab:       tabAlbums,
+			cursor:    0,
 		},
 		detected: theme.Dark,
 		unmuted:  0,
@@ -128,28 +133,23 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		return func() tea.Msg { return fn(ctx) }
 	}
 
+	model.showSource()
 	model.repaint()
 
 	return model
 }
 
-// Init loads the albums, and asks the terminal for its background color when the appearance
-// follows it.
+// Init asks the terminal for its background color when the appearance follows it. It asks no
+// source for anything: the first window size starts loading the active source's albums.
 //
 // Returns:
-//   - tea.Cmd: the album load and the background color request, either of which may be absent.
+//   - tea.Cmd: the background color request, or nil.
 func (m *Model) Init() tea.Cmd {
-	var cmds []tea.Cmd
-
-	if m.opts.Library != nil {
-		cmds = append(cmds, m.run(loadAlbums(m.opts.Library)))
-	}
-
 	if m.opts.Appearance == "auto" {
-		cmds = append(cmds, tea.RequestBackgroundColor)
+		return tea.RequestBackgroundColor
 	}
 
-	return tea.Batch(cmds...)
+	return nil
 }
 
 // Update handles one message.
@@ -165,7 +165,10 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.width, m.height = msg.Width, msg.Height
+		// resize updates the model, so run it before returning the model.
+		cmd := m.resize(msg.Width, msg.Height)
+
+		return m, cmd
 	case tea.BackgroundColorMsg:
 		m.detected = theme.Light
 		if msg.IsDark() {
@@ -176,8 +179,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case stateMsg:
 		st := playback.State(msg)
 		m.setState(&st)
-	case albumsMsg:
-		m.setAlbums(&msg)
+	case albumPageMsg:
+		// landAlbums updates the model, so run it before returning the model.
+		cmd := m.landAlbums(&msg)
+
+		return m, cmd
 	case errMsg:
 		m.log.Warn().Err(msg.err).Msg("playback command failed")
 	case tea.KeyPressMsg:
@@ -235,6 +241,22 @@ func (m *Model) repaint() {
 	}
 
 	m.palette = newPalette(chosen)
+}
+
+// resize takes the new window size, keeps the album cursor in view, and asks for the albums
+// the larger list may now show. The first size starts loading the active source.
+//
+// Parameters:
+//   - width: the window width in cells.
+//   - height: the window height in cells.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages of albums, or nil.
+func (m *Model) resize(width, height int) tea.Cmd {
+	m.width, m.height = width, height
+	m.follow()
+
+	return m.loadAlbums()
 }
 
 // setState stores a snapshot, keeps the cursor in range and logs new playback errors.

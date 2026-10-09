@@ -1,0 +1,169 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"slices"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/cache"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// unavailable is the browser and searcher of a server that could not be connected. Every call
+// fails with the reason, so its listing shows an error row and its search group an error.
+type unavailable struct {
+	// err is why the server could not be connected.
+	err error
+}
+
+// localName is what the sidebar calls the local files.
+const localName = "Local"
+
+// A server that could not be connected still browses and searches, by failing.
+var (
+	_ sources.Browser = unavailable{err: nil}
+	_ search.Searcher = unavailable{err: nil}
+)
+
+// AlbumTracks fails with the reason the server could not be connected.
+//
+// Returns:
+//   - []sources.Track: nil.
+//   - error: the reason.
+func (u unavailable) AlbumTracks(context.Context, string) ([]sources.Track, error) {
+	return nil, u.err
+}
+
+// Albums fails with the reason the server could not be connected.
+//
+// Returns:
+//   - sources.Page[sources.Album]: an empty page.
+//   - error: the reason.
+func (u unavailable) Albums(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error) {
+	return sources.Page[sources.Album]{Items: nil, Total: 0}, u.err
+}
+
+// Search fails with the reason the server could not be connected.
+//
+// Returns:
+//   - sources.Results: no matches.
+//   - error: the reason.
+func (u unavailable) Search(context.Context, string, int) (sources.Results, error) {
+	return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, u.err
+}
+
+// connectSources returns the sources the TUI lists: the local files first, then every server
+// alphabetically by name, ignoring case. A server that could not be connected stays listed
+// with its error. It sends no request to any server, and no query to db.
+//
+// Parameters:
+//   - db: the index of the local files.
+//   - conns: the servers, as [remote.Register] returns them.
+//
+// Returns:
+//   - []Source: the sources, in display order.
+func connectSources(db *store.Store, conns []remote.Connection) []Source {
+	servers := make([]Source, 0, len(conns))
+	for i := range conns {
+		servers = append(servers, serverSource(&conns[i]))
+	}
+
+	slices.SortFunc(servers, func(a, b Source) int {
+		return cmp.Or(
+			strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+			strings.Compare(a.Name, b.Name),
+			strings.Compare(a.Key, b.Key),
+		)
+	})
+
+	return append([]Source{localSource(db)}, servers...)
+}
+
+// localSource returns the source of the local files, which browses and searches the index.
+//
+// Parameters:
+//   - db: the index.
+//
+// Returns:
+//   - Source: the source, registered under [local.Name].
+func localSource(db *store.Store) Source {
+	catalog := library.NewCatalog(db, local.Name)
+
+	return Source{
+		Browser: catalog, Searcher: catalog, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
+		Status: StatusConnected, InSearch: true,
+	}
+}
+
+// serverSource returns the source of one server. A connected server browses through a cache
+// and searches live, and its status waits for its first call. A server that could not be
+// connected fails every call with its error, and its status says why.
+//
+// Parameters:
+//   - conn: the server's connection.
+//
+// Returns:
+//   - Source: the source, registered under the account's [remote.Key].
+func serverSource(conn *remote.Connection) Source {
+	src := Source{
+		Browser: nil, Searcher: nil, Err: conn.Err, Key: remote.Key(&conn.Acct), Name: conn.Acct.Name,
+		Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: true,
+	}
+
+	if conn.Err != nil {
+		down := unavailable{err: conn.Err}
+
+		src.Browser, src.Searcher, src.Status = down, down, statusOf(conn.Err)
+
+		return src
+	}
+
+	src.Browser = cache.New(conn.Server, cache.DefaultTTL, cache.DefaultSize)
+	src.Searcher = conn.Server
+
+	return src
+}
+
+// statusOf returns the status the outcome of a call gives a source.
+//
+// Parameters:
+//   - err: the call's error, or nil.
+//
+// Returns:
+//   - Status: [StatusConnected] for nil, [StatusSignIn] for refused or missing credentials,
+//     and [StatusOffline] for any other error.
+func statusOf(err error) Status {
+	signIn := []error{
+		secrets.ErrNotFound,
+		subsonic.ErrNoCredentials,
+		subsonic.ErrBadCredentials,
+		subsonic.ErrTokenUnsupported,
+		jellyfin.ErrBadCredentials,
+		plex.ErrExpired,
+		plex.ErrForbidden,
+		remote.ErrSignedOut,
+	}
+
+	switch {
+	case err == nil:
+		return StatusConnected
+	case slices.ContainsFunc(signIn, func(target error) bool { return errors.Is(err, target) }):
+		return StatusSignIn
+	default:
+		return StatusOffline
+	}
+}

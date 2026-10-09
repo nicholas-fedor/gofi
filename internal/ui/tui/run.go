@@ -87,7 +87,8 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 
 	registry.Register(local.Name, &local.Source{})
 	registry.Register(radio.Name, radio.NewSource(httpx.NewClient(), titles))
-	registerRemote(ctx, sess, registry, log)
+
+	conns := registerRemote(ctx, sess, registry, log)
 
 	ctrl, err := newController(ctx, sess, registry)
 	if err != nil {
@@ -124,7 +125,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 
-	model, err := modelFromSettings(ctx, ctrl, sess, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, connectSources(sess.Store, conns), log)
 	if err != nil {
 		return err
 	}
@@ -190,25 +191,40 @@ func newController(
 //   - sess: the session with the sources and the secrets settings.
 //   - registry: receives the sources.
 //   - log: the logger for failures.
-func registerRemote(ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger) {
+//
+// Returns:
+//   - []remote.Connection: one connection for each account. When the secrets store or the
+//     servers cannot be opened, each account still comes back, with the reason as its error.
+//     It is nil when the accounts cannot be listed.
+func registerRemote(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger,
+) []remote.Connection {
 	all, err := accounts.List(ctx, sess.Store)
-	if err != nil || len(all) == 0 {
-		return
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
+
+		return nil
+	}
+
+	if len(all) == 0 {
+		return nil
 	}
 
 	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
-		return
+		return unreachable(all, err)
 	}
 
 	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
 
-	errs := make([]error, 0, len(conns)+1)
+		return unreachable(all, err)
+	}
 
-	errs = append(errs, err)
-
+	errs := make([]error, 0, len(conns))
 	for i := range conns {
 		errs = append(errs, conns[i].Err)
 	}
@@ -217,6 +233,25 @@ func registerRemote(ctx context.Context, sess *session.Session, registry *source
 	if err != nil {
 		log.Warn().Err(err).Msg("some music servers are off")
 	}
+
+	return conns
+}
+
+// unreachable returns a connection for each account that carries err in place of a server.
+//
+// Parameters:
+//   - all: the accounts.
+//   - err: why no server could be built.
+//
+// Returns:
+//   - []remote.Connection: the connections, in the order of all.
+func unreachable(all []accounts.Account, err error) []remote.Connection {
+	conns := make([]remote.Connection, 0, len(all))
+	for i := range all {
+		conns = append(conns, remote.Connection{Server: nil, Err: err, Acct: all[i]})
+	}
+
+	return conns
 }
 
 // restore loads the saved queue into the controller.
@@ -245,16 +280,18 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 // modelFromSettings builds the root model from the settings.
 //
 // Parameters:
-//   - ctx: cancellation for the settings reads and the model's controller calls.
+//   - ctx: cancellation for the settings reads, the model's controller calls and its requests
+//     to the sources.
 //   - ctrl: the controller the model drives.
 //   - sess: the session with the settings.
+//   - lineup: the sources the model browses, in display order.
 //   - log: the logger the model writes to.
 //
 // Returns:
 //   - *Model: the root model.
 //   - error: the theme or settings failure.
 func modelFromSettings(
-	ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger,
+	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
@@ -273,7 +310,7 @@ func modelFromSettings(
 	}
 
 	return NewModel(ctx, ctrl, &Options{
-		Library:    storeLibrary{db: sess.Store},
+		Sources:    lineup,
 		Themes:     themes,
 		Theme:      name.Text,
 		Appearance: appearance.Text,

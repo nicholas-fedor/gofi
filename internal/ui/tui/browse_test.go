@@ -7,81 +7,50 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
-// newCompactModel builds an 80x24 model browsing the design albums, driven by a mock
-// controller and a mock library with no expectations set.
+// newCompactModel builds an 80x24 model browsing the design albums of the local files, with
+// the first page loaded, driven by a mock controller with no expectations set. A second source,
+// a server, follows the local files.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - *Model: the model, with the albums loaded.
+//   - *Model: the model.
 //   - *mocks.MockControls: the controller mock.
-//   - *mocks.MockLibrary: the library mock.
-func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *mocks.MockLibrary) {
+//   - *fakeBrowser: the browser of the local files.
+func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
+	files := listingBrowser(local.Name, 0, designAlbumCount)
+	files.listing = designAlbums()
 
-	ctrl, lib := mocks.NewMockControls(t), mocks.NewMockLibrary(t)
-	m := NewModel(t.Context(), ctrl, &Options{
-		Library:    lib,
-		Themes:     themes,
-		Theme:      "gofi",
-		Appearance: "dark",
-		Log:        zerolog.Nop(),
-	})
+	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
 
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	m.Update(albumsMsg{err: nil, albums: designAlbums()})
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	drain(t, m, cmd)
 
-	return m, ctrl, lib
-}
-
-// TestInitLoadsAlbums covers Init loading the albums and their total when there is a library.
-func TestInitLoadsAlbums(t *testing.T) {
-	t.Parallel()
-
-	m, _, lib := newCompactModel(t)
-	lib.EXPECT().Albums(mock.Anything).Return(designAlbums()[:1], nil).Once()
-
-	cmd := m.Init()
-	require.NotNil(t, cmd)
-
-	m.Update(cmd())
-	assert.Len(t, m.view.albums, 1)
-	assert.Equal(t, 1, m.view.albumTotal, "the total follows the loaded albums")
-}
-
-// TestLoadFailureKeepsAlbums covers a failed load leaving the albums already shown.
-func TestLoadFailureKeepsAlbums(t *testing.T) {
-	t.Parallel()
-
-	m, _, _ := newCompactModel(t)
-	m.Update(albumsMsg{err: errRefused, albums: nil})
-
-	assert.Len(t, m.view.albums, designAlbumCount)
+	return m, ctrl, files
 }
 
 // TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album
-// cursor, page keys included.
+// cursor, page keys included, with the end key reaching the last album of the total.
 func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := newCompactModel(t)
 	page := compactListRows(24)
 
+	// steps lists each key with where the cursor should be after it.
 	steps := []struct {
 		key    tea.KeyPressMsg
 		cursor int
@@ -98,7 +67,7 @@ func TestBrowseKeys(t *testing.T) {
 	}
 
 	for _, step := range steps {
-		press(t, m, step.key)
+		pressAndLoad(t, m, step.key)
 		assert.Equal(t, step.cursor, m.view.albumList.cursor, step.key.String())
 	}
 
@@ -108,45 +77,113 @@ func TestBrowseKeys(t *testing.T) {
 	press(t, m, keyRune('j'))
 	assert.Equal(t, 0, m.view.albumList.cursor, "other tabs leave the album cursor alone")
 
+	assert.Nil(t, press(t, m, keyRune(']')), "other tabs keep the source")
+	assert.Equal(t, localName, m.view.source)
+
 	press(t, m, keyRune('2'))
 	assert.Equal(t, tabAlbums, m.view.tab)
 }
 
-// TestAlbumActions covers enter playing the album under the cursor from its first track, a
-// adding it to the queue, and a library failure being reported.
+// TestEndKeyLoadsLastPage covers G with a known total moving the cursor to the last album and
+// asking for the one page that holds it, skipping the pages between.
+func TestEndKeyLoadsLastPage(t *testing.T) {
+	t.Parallel()
+
+	files := listingBrowser(local.Name, 1090, 1090)
+	m, _ := browsingModel(t, files)
+
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	drain(t, m, cmd)
+
+	last, ok := m.view.albums.lastPage()
+	require.True(t, ok)
+	assert.Equal(t, 10, last)
+
+	pressAndLoad(t, m, keyRune('G'))
+	assert.Equal(t, 1089, m.view.albumList.cursor)
+	assert.Equal(t, []int{0, 1000}, files.offsets(), "one request, at the last offset")
+
+	_, ok = m.view.albums.row(1089)
+	assert.True(t, ok)
+}
+
+// TestSwitchSource covers ] and [ moving between the sources and listing each from its first
+// album, and a single source having nowhere to switch to.
+func TestSwitchSource(t *testing.T) {
+	t.Parallel()
+
+	m, _, _ := newCompactModel(t)
+
+	pressAndLoad(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyRune(']'))
+
+	assert.Equal(t, "server 1", m.view.source)
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+
+	length, _ := m.view.albums.length()
+	assert.Equal(t, 30, length)
+
+	pressAndLoad(t, m, keyRune('['))
+	assert.Equal(t, localName, m.view.source)
+
+	alone, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+	_, gen := alone.lineup.generation()
+
+	assert.Nil(t, alone.browse("]"))
+
+	_, after := alone.lineup.generation()
+	assert.Equal(t, gen, after, "a single source keeps its generation")
+}
+
+// TestAlbumActions covers enter playing the album under the cursor from its first track and a
+// adding it to the queue, both under the root context, so a source switch after the key press
+// does not cancel them. A failure to list the tracks comes back as an errMsg.
 func TestAlbumActions(t *testing.T) {
 	t.Parallel()
 
-	m, ctrl, lib := newCompactModel(t)
-	tracks := []library.Track{testTrack("/m/1.flac", "La femme d'argent")}
-	items := []playback.Item{trackItem(&tracks[0], "local")}
+	m, ctrl, files := newCompactModel(t)
+	files.tracks = []sources.Track{{
+		Source: local.Name, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
+		Year: 1998, Duration: mmss(7, 11),
+	}}
+	items := []playback.Item{files.tracks[0].Item()}
 
 	m.view.albumList.cursor = 2
 
-	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(tracks, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 
-	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
-	assert.Nil(t, press(t, m, keyRune('a')))
+	_, play := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	_, add := m.Update(keyRune('a'))
 
-	lib.EXPECT().AlbumTracks(mock.Anything, int64(0), "Air", "Moon Safari").Return(nil, errRefused).Once()
+	require.NotNil(t, play)
+	require.NotNil(t, add)
+
+	pressAndLoad(t, m, keyRune(']'))
+
+	assert.Nil(t, play())
+	assert.Nil(t, add())
+	assert.Equal(t, []string{"2", "2"}, files.refs, "Moon Safari is the third album")
+	assert.Equal(t, []error{nil, nil}, files.trackCtxErrs, "the switch canceled neither")
+
+	pressAndLoad(t, m, keyRune('['))
+
+	m.view.albumList.cursor = 2
+	files.err = errRefused
 
 	msg, ok := press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}).(errMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused)
 }
 
-// TestAlbumActionsNeedAnAlbum covers enter doing nothing without albums or without a library.
+// TestAlbumActionsNeedAnAlbum covers enter and a doing nothing while the row under the cursor
+// has not loaded.
 func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 	t.Parallel()
 
-	m, _, _ := newCompactModel(t)
-	m.view.albums = nil
-	assert.Nil(t, m.playAlbum())
+	m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
 
-	m.view.albums = designAlbums()
-	m.opts.Library = nil
+	assert.Nil(t, m.playAlbum())
 	assert.Nil(t, m.addAlbum())
 }
 

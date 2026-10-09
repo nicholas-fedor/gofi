@@ -43,8 +43,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.Added)
 
-	tracks, err := Tracks(t.Context(), db)
-	require.NoError(t, err)
+	tracks := indexedTracks(t, db)
 	require.Len(t, tracks, 1)
 	assert.Equal(t, "ffmpeg", tracks[0].Codec)
 	assert.InDelta(t, (500 * time.Millisecond).Seconds(), tracks[0].Duration.Seconds(), 0.1)

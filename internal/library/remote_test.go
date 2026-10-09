@@ -51,6 +51,30 @@ func addSource(t *testing.T, db *store.Store) int64 {
 	return id
 }
 
+// sourceAlbum returns the indexed tracks of one album from one source, by path.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//   - sourceID: the source, or 0 for local files.
+//   - album: the album title.
+//
+// Returns:
+//   - []Track: the tracks.
+func sourceAlbum(t *testing.T, db *store.Store, sourceID int64, album string) []Track {
+	t.Helper()
+
+	var tracks []Track
+
+	for _, track := range indexedTracks(t, db) {
+		if track.SourceID == sourceID && track.Album == album {
+			tracks = append(tracks, track)
+		}
+	}
+
+	return tracks
+}
+
 // TestSyncSource covers remote songs joining the library under their source, a resync writing
 // only what changed, a local rescan leaving them alone, and dropping them.
 func TestSyncSource(t *testing.T) {
@@ -76,24 +100,11 @@ func TestSyncSource(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 2, count)
 
-	albums, err := Albums(ctx, db)
-	require.NoError(t, err)
-
-	keys := map[string]int64{}
-	for _, album := range albums {
-		keys[album.Title+"/"+album.Source] = album.SourceID
-	}
-
-	assert.Equal(t, id, keys["Blue Lines/navidrome:1"])
-	assert.Equal(t, id, keys["Mezzanine/navidrome:1"], "the remote album is its own row")
-	assert.Contains(t, keys, "Mezzanine/local", "the local album stays separate")
-
-	tracks, err := AlbumTracks(ctx, db, id, "Massive Attack", "Mezzanine")
-	require.NoError(t, err)
-	require.Len(t, tracks, 1)
+	tracks := sourceAlbum(t, db, id, "Mezzanine")
+	require.Len(t, tracks, 1, "the remote song is its own row")
 	assert.Equal(t, "a1", tracks[0].Ref)
-	assert.Equal(t, id, tracks[0].SourceID)
 	assert.Equal(t, RemotePath(id, "a1"), tracks[0].Path)
+	assert.NotEmpty(t, sourceAlbum(t, db, 0, "Mezzanine"), "the local album stays separate")
 
 	renamed := remoteTrack("b1", "Safe From Harm", "Blue Lines")
 
@@ -101,21 +112,15 @@ func TestSyncSource(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, SyncResult{Added: 0, Updated: 1, Removed: 1, Total: 1}, res)
 
-	tracks, err = AlbumTracks(ctx, db, id, "Massive Attack", "Mezzanine")
-	require.NoError(t, err)
-	assert.Empty(t, tracks, "a resync drops songs the server no longer has")
+	assert.Empty(t, sourceAlbum(t, db, id, "Mezzanine"), "a resync drops songs the server no longer has")
 
 	scan(t, db, root)
 
-	tracks, err = AlbumTracks(ctx, db, id, "Massive Attack", "Blue Lines")
-	require.NoError(t, err)
-	assert.Len(t, tracks, 1, "a local rescan keeps remote songs")
+	assert.Len(t, sourceAlbum(t, db, id, "Blue Lines"), 1, "a local rescan keeps remote songs")
 
 	require.NoError(t, DropSource(ctx, db, id))
 
-	tracks, err = AlbumTracks(ctx, db, id, "Massive Attack", "Blue Lines")
-	require.NoError(t, err)
-	assert.Empty(t, tracks)
+	assert.Empty(t, sourceAlbum(t, db, id, "Blue Lines"))
 
 	require.NoError(t, db.Close())
 	_, err = SyncSource(ctx, db, id, nil)

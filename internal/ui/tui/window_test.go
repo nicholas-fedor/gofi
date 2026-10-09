@@ -1,0 +1,382 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// testVisible is how many rows the lists in these tests show, so missing covers 80 rows on each
+// side of the cursor.
+const testVisible = 30
+
+// errWindowLoad stands in for a source that cannot be reached.
+var errWindowLoad = errors.New("connection refused")
+
+// sourcePage returns one page of a listing as a source with pages of defaultPageSize rows
+// returns it. Each row holds its own index, so a lookup shows where its value came from.
+//
+// Parameters:
+//   - index: the index of the page.
+//   - length: how many rows the listing holds.
+//   - reported: the total the source reports, or [sources.TotalUnknown].
+//
+// Returns:
+//   - sources.Page[int]: the page.
+func sourcePage(index, length, reported int) sources.Page[int] {
+	first := index * defaultPageSize
+
+	items := make([]int, max(min(defaultPageSize, length-first), 0))
+	for i := range items {
+		items[i] = first + i
+	}
+
+	return sources.Page[int]{Items: items, Total: reported}
+}
+
+// deliver lands a page in win as a fetch that missing asked for would.
+//
+// Parameters:
+//   - win: the window.
+//   - index: the index of the page.
+//   - page: the page the source returned.
+func deliver[T any](win *window[T], index int, page sources.Page[T]) {
+	win.loading[index] = struct{}{}
+	win.store(index, page)
+}
+
+// loadedWindow returns a window of defaultPageSize rows per page with pages of a listing landed
+// in the order given.
+//
+// Parameters:
+//   - length: how many rows the listing holds.
+//   - reported: the total the source reports, or [sources.TotalUnknown].
+//   - loaded: the indexes of the pages to land, in order.
+//
+// Returns:
+//   - *window[int]: the window, with nothing in flight.
+func loadedWindow(length, reported int, loaded ...int) *window[int] {
+	win := newWindow[int](defaultPageSize)
+	for _, index := range loaded {
+		deliver(win, index, sourcePage(index, length, reported))
+	}
+
+	return win
+}
+
+// TestNewWindow covers a new window starting empty with an unknown total, and a size below 1
+// selecting the default page size.
+func TestNewWindow(t *testing.T) {
+	t.Parallel()
+
+	// tests pair the size a window is built with and the page size it uses.
+	tests := []struct {
+		name string
+		size int
+		want int
+	}{
+		{name: "given size", size: 25, want: 25},
+		{name: "zero selects the default", size: 0, want: defaultPageSize},
+		{name: "negative selects the default", size: -1, want: defaultPageSize},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			win := newWindow[int](tt.size)
+			assert.Equal(t, tt.want, win.size)
+			require.NoError(t, win.err)
+
+			rows, more := win.length()
+			assert.Zero(t, rows)
+			assert.True(t, more, "an unknown total may have rows to come")
+
+			_, ok := win.lastPage()
+			assert.False(t, ok)
+		})
+	}
+}
+
+// TestWindowMissing covers the pages missing asks for at the start, the middle and the end of a
+// listing: the visible rows plus prefetchRows on each side of the cursor, up to the last row once
+// the total is known, without the pages loaded or in flight. The pages it asks for go in flight.
+func TestWindowMissing(t *testing.T) {
+	t.Parallel()
+
+	unknown := sources.TotalUnknown
+
+	// tests describe a window over a listing, the pages in flight from it, the cursor, and the pages
+	// missing asks for. Each window has its own listing, so the subtests share nothing.
+	tests := []struct {
+		win    *window[int]
+		name   string
+		flying []int
+		want   []int
+		cursor int
+	}{
+		{win: loadedWindow(1000, unknown), name: "start", flying: nil, want: []int{0}, cursor: 0},
+		{win: loadedWindow(1000, unknown), name: "start reaching page 1", flying: nil, want: []int{0, 1}, cursor: 30},
+		{win: loadedWindow(1000, unknown), name: "page 0 in flight", flying: []int{0}, want: nil, cursor: 0},
+		{win: loadedWindow(1000, unknown), name: "page 0 in flight, 1 reached", flying: []int{0}, want: []int{1}, cursor: 30},
+		{win: loadedWindow(1000, unknown, 0), name: "past the loaded rows", flying: nil, want: []int{1}, cursor: 99},
+		{win: loadedWindow(1000, 1000, 0), name: "middle", flying: nil, want: []int{4, 5}, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0, 4), name: "middle, page 4 loaded", flying: nil, want: []int{5}, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0), name: "middle, page 5 in flight", flying: []int{5}, want: []int{4}, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0), name: "end", flying: nil, want: []int{9}, cursor: 999},
+		{win: loadedWindow(1000, 1000, 0), name: "end spanning two pages", flying: nil, want: []int{8, 9}, cursor: 950},
+		{win: loadedWindow(250, unknown, 0, 2), name: "end of a short listing", flying: nil, want: []int{1}, cursor: 249},
+		{win: loadedWindow(0, unknown, 0), name: "empty listing", flying: nil, want: nil, cursor: 0},
+		{win: loadedWindow(1000, unknown), name: "cursor before the start", flying: nil, want: nil, cursor: -200},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, index := range tt.flying {
+				tt.win.loading[index] = struct{}{}
+			}
+
+			assert.Equal(t, tt.want, tt.win.missing(tt.cursor, testVisible))
+			assert.Len(t, tt.win.loading, len(tt.flying)+len(tt.want))
+
+			for _, index := range tt.want {
+				assert.Contains(t, tt.win.loading, index)
+			}
+		})
+	}
+}
+
+// TestWindowStore covers how landed pages settle the length: an unknown total while full pages
+// land, a short or empty page ending the listing, a reported total, and the smallest total
+// holding when a short page undercuts the reported total or an empty page lands out of order.
+func TestWindowStore(t *testing.T) {
+	t.Parallel()
+
+	unknown := sources.TotalUnknown
+
+	// tests describe a listing, the pages that land from it in order, and the length they leave.
+	tests := []struct {
+		name     string
+		loaded   []int
+		length   int
+		reported int
+		want     int
+		more     bool
+	}{
+		{name: "full page with an unknown total", loaded: []int{0}, length: 1000, reported: unknown, want: 100, more: true},
+		{name: "full pages, unknown total", loaded: []int{0, 1}, length: 1000, reported: unknown, want: 200, more: true},
+		{name: "short page ends the listing", loaded: []int{0, 1}, length: 150, reported: unknown, want: 150, more: false},
+		{name: "empty last page", loaded: []int{0, 1, 2}, length: 200, reported: unknown, want: 200, more: false},
+		{name: "reported total", loaded: []int{0}, length: 1000, reported: 1000, want: 1000, more: false},
+		{name: "short page under a reported total", loaded: []int{0, 9}, length: 995, reported: 1000, want: 995, more: false},
+		{name: "empty page lands first", loaded: []int{0, 2, 1}, length: 150, reported: unknown, want: 150, more: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			win := loadedWindow(tt.length, tt.reported, tt.loaded...)
+
+			length, more := win.length()
+			assert.Equal(t, tt.want, length)
+			assert.Equal(t, tt.more, more)
+			assert.Empty(t, win.loading, "every page that landed is out of flight")
+		})
+	}
+}
+
+// TestWindowStoreRows covers the rows a window keeps of a page: its own copy, so a source that
+// reuses its slice does not change the rows shown, and never more than a page of them.
+func TestWindowStoreRows(t *testing.T) {
+	t.Parallel()
+
+	win := newWindow[int](defaultPageSize)
+	page := sourcePage(0, 1000, sources.TotalUnknown)
+	page.Items = append(page.Items, defaultPageSize)
+	deliver(win, 0, page)
+
+	page.Items[0] = -1
+
+	got, ok := win.row(0)
+	require.True(t, ok)
+	assert.Zero(t, got, "the window keeps its own copy")
+
+	length, more := win.length()
+	assert.Equal(t, defaultPageSize, length, "the row past the page is dropped")
+	assert.True(t, more)
+}
+
+// TestWindowIgnoresStrays covers store and fail ignoring pages that missing has not asked for,
+// such as the late arrivals of a listing a reset dropped.
+func TestWindowIgnoresStrays(t *testing.T) {
+	t.Parallel()
+
+	// tests are the ways a stray page can land.
+	tests := []struct {
+		land func(win *window[int])
+		name string
+	}{
+		{land: func(win *window[int]) { win.store(0, sourcePage(0, 1000, 1000)) }, name: "page"},
+		{land: func(win *window[int]) { win.fail(0, errWindowLoad) }, name: "failure"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			win := newWindow[int](defaultPageSize)
+			require.Equal(t, []int{0}, win.missing(0, testVisible))
+
+			win.reset()
+			tt.land(win)
+			require.NoError(t, win.err)
+
+			length, more := win.length()
+			assert.Zero(t, length)
+			assert.True(t, more)
+			assert.Equal(t, []int{0}, win.missing(0, testVisible), "the page is asked for again")
+		})
+	}
+}
+
+// TestWindowFailure covers an error then a retry. A failed page records the error and leaves
+// flight. Missing then asks for nothing until a reset, so an offline source is not asked again
+// on every arrival or key press. A page already in flight still lands without clearing the
+// error, and the retry after the reset loads the failed page.
+func TestWindowFailure(t *testing.T) {
+	t.Parallel()
+
+	win := newWindow[int](defaultPageSize)
+	require.Equal(t, []int{0, 1}, win.missing(30, testVisible))
+
+	win.fail(0, errWindowLoad)
+	require.ErrorIs(t, win.err, errWindowLoad)
+	assert.NotContains(t, win.loading, 0, "the failed page is out of flight")
+	assert.Nil(t, win.missing(30, testVisible), "the failed page is not asked for again")
+	assert.Nil(t, win.missing(500, testVisible), "nor is any other page")
+
+	win.store(1, sourcePage(1, 1000, sources.TotalUnknown))
+	require.ErrorIs(t, win.err, errWindowLoad, "a later page landing keeps the error")
+
+	_, ok := win.row(0)
+	assert.False(t, ok, "the failed page is not loaded")
+
+	got, ok := win.row(100)
+	require.True(t, ok, "the page in flight landed")
+	assert.Equal(t, 100, got)
+
+	win.reset()
+	require.Equal(t, []int{0, 1}, win.missing(30, testVisible), "the retry asks for the pages again")
+	win.store(0, sourcePage(0, 1000, sources.TotalUnknown))
+	require.NoError(t, win.err)
+
+	got, ok = win.row(0)
+	require.True(t, ok)
+	assert.Zero(t, got)
+}
+
+// TestWindowReset covers a reset dropping the loaded pages, the pages in flight, the total and
+// the error while keeping the page size, so the listing starts over.
+func TestWindowReset(t *testing.T) {
+	t.Parallel()
+
+	win := newWindow[int](25)
+	deliver(win, 0, sources.Page[int]{Items: make([]int, 25), Total: 60})
+	require.Equal(t, []int{1, 2}, win.missing(0, testVisible), "the known total stops at page 2")
+	win.fail(1, errWindowLoad)
+
+	win.reset()
+
+	assert.Equal(t, 25, win.size)
+	assert.Empty(t, win.pages)
+	assert.Empty(t, win.loading)
+	require.NoError(t, win.err)
+
+	length, more := win.length()
+	assert.Zero(t, length)
+	assert.True(t, more)
+
+	_, ok := win.lastPage()
+	assert.False(t, ok)
+
+	assert.Equal(t, []int{0, 1, 2, 3}, win.missing(0, testVisible), "the total is unknown again")
+}
+
+// TestWindowLastPage covers the page G fetches: the page holding the last row once the total is
+// known, and none while the total is unknown or the listing is empty.
+func TestWindowLastPage(t *testing.T) {
+	t.Parallel()
+
+	// tests describe a listing by its first page, and the last page it has.
+	tests := []struct {
+		name     string
+		length   int
+		reported int
+		want     int
+		ok       bool
+	}{
+		{name: "unknown total", length: 1000, reported: sources.TotalUnknown, want: 0, ok: false},
+		{name: "empty listing", length: 0, reported: 0, want: 0, ok: false},
+		{name: "one row", length: 1, reported: 1, want: 0, ok: true},
+		{name: "one full page", length: 100, reported: 100, want: 0, ok: true},
+		{name: "one row past a page", length: 101, reported: 101, want: 1, ok: true},
+		{name: "many pages", length: 1000, reported: 1000, want: 9, ok: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			win := loadedWindow(tt.length, tt.reported, 0)
+
+			got, ok := win.lastPage()
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestWindowRow covers row lookups: rows on loaded pages, including a short last page, and the
+// rows before the start, on a page not loaded yet and past the end, which are not loaded.
+func TestWindowRow(t *testing.T) {
+	t.Parallel()
+
+	win := loadedWindow(950, 950, 0, 2, 9)
+
+	// tests are the rows looked up, and what each lookup returns.
+	tests := []struct {
+		name string
+		row  int
+		want int
+		ok   bool
+	}{
+		{name: "first row", row: 0, want: 0, ok: true},
+		{name: "last row of a page", row: 99, want: 99, ok: true},
+		{name: "page not loaded", row: 100, want: 0, ok: false},
+		{name: "later loaded page", row: 250, want: 250, ok: true},
+		{name: "last row", row: 949, want: 949, ok: true},
+		{name: "past the end of the short last page", row: 950, want: 0, ok: false},
+		{name: "page past the end", row: 1000, want: 0, ok: false},
+		{name: "before the start", row: -1, want: 0, ok: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := win.row(tt.row)
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

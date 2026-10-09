@@ -41,7 +41,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 		drawAlbums(cv, &area, st, vw, pal)
 	case tabArtists, tabTracks, tabQueue, tabRadio, tabSources:
 		drawPanel(cv, &area, &panelSpec{
-			title: vw.tab.title(), count: "", footer: "", toolbar: nil, menus: nil, focused: true,
+			title: vw.tab.title(), count: "", footer: "", toolbar: nil, menus: nil, countCells: 0, focused: true,
 		}, pal)
 	default:
 		// No other tabs exist.
@@ -61,22 +61,22 @@ func compactListRows(height int) int {
 	return height - compactTop - compactPlayerRows - borderCells - headerRows
 }
 
-// drawAlbums draws the Albums panel and its table.
+// drawAlbums draws the Albums panel and its visible rows. It changes nothing in vw: the update
+// loop keeps the scroll position, and drawing only makes sure the cursor row shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
-//   - vw: the TUI state, which holds the albums, their source and total, and the cursor.
+//   - vw: the TUI state, which holds the albums, the name of their source and the cursor.
 //   - pal: the styles to draw with.
 func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	visible := area.height - borderCells - headerRows
+	pos := list{cursor: vw.albumList.cursor, offset: scrolled(vw.albumList.offset, vw.albumList.cursor, visible)}
 
-	vw.albumList.offset = scrolled(vw.albumList.offset, vw.albumList.cursor, visible)
-
-	spec := albumsPanel(vw.albumTotal, vw.albumList.offset, visible, sourceLabel(vw.source), pal)
+	spec := albumsPanel(vw, pos.offset, visible, pal)
 	inside := drawPanel(cv, area, &spec, pal)
-	tbl := albumTable(&inside, vw.albums, st, &vw.albumList)
+	tbl := albumTable(&inside, vw, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
 }

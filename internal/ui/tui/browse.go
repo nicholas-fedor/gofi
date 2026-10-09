@@ -36,10 +36,17 @@ func (m *Model) browse(key string) tea.Cmd {
 		return m.playAlbum()
 	case "a":
 		return m.addAlbum()
+	case "[":
+		return m.switchSource(m.lineup.previous)
+	case "]":
+		return m.switchSource(m.lineup.next)
 	default:
-		m.view.albumList.cursor = moved(m.view.albumList.cursor, len(m.view.albums), compactListRows(m.height), key)
+		length, _ := m.view.albums.length()
 
-		return nil
+		m.view.albumList.cursor = moved(m.view.albumList.cursor, length, compactListRows(m.height), key)
+		m.follow()
+
+		return m.loadAlbums()
 	}
 }
 
@@ -64,23 +71,29 @@ func (m *Model) addAlbum() tea.Cmd {
 }
 
 // withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
-// update loop.
+// update loop. The work runs under the root context rather than the source's generation, so
+// switching source does not cancel it.
 //
 // Parameters:
 //   - fn: what to do with the album's tracks.
 //
 // Returns:
-//   - tea.Cmd: the command, or nil when there is no library or no album.
+//   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
 func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []playback.Item) error) tea.Cmd {
-	cursor := m.view.albumList.cursor
-	if m.opts.Library == nil || cursor >= len(m.view.albums) {
+	src, ok := m.lineup.active()
+	if !ok {
 		return nil
 	}
 
-	lib, ctrl, album := m.opts.Library, m.ctrl, m.view.albums[cursor]
+	album, ok := m.view.albums.row(m.view.albumList.cursor)
+	if !ok {
+		return nil
+	}
+
+	browser, ctrl := src.Browser, m.ctrl
 
 	return m.call(func(ctx context.Context) error {
-		items, err := albumItems(ctx, lib, &album)
+		items, err := albumItems(ctx, browser, album.Ref)
 		if err != nil {
 			return err
 		}
@@ -89,21 +102,43 @@ func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []pl
 	})
 }
 
-// setAlbums stores loaded albums and their total and keeps the cursor in range, or logs why
-// loading failed.
+// switchSource makes another source active and lists it from its first album. The switch
+// starts a new generation, which cancels the requests made for the source before it.
 //
 // Parameters:
-//   - msg: the load result.
-func (m *Model) setAlbums(msg *albumsMsg) {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not load the library")
-
-		return
+//   - step: the move to the other source, such as [sourceSet.next].
+//
+// Returns:
+//   - tea.Cmd: the commands for the new source's first pages, or nil when there is no other
+//     source.
+func (m *Model) switchSource(step func() bool) tea.Cmd {
+	if !step() {
+		return nil
 	}
 
-	m.view.albums = msg.albums
-	m.view.albumTotal = len(msg.albums)
-	m.view.albumList.cursor = moved(m.view.albumList.cursor, len(m.view.albums), 0, "")
+	m.showSource()
+
+	return m.loadAlbums()
+}
+
+// showSource lists the active source: it names it and empties the albums, the cursor and the
+// scroll position.
+func (m *Model) showSource() {
+	src, _ := m.lineup.active()
+
+	m.view.source = src.Name
+	m.view.albums.reset()
+
+	m.view.albumList = list{cursor: 0, offset: 0}
+}
+
+// follow keeps the album cursor within the albums known so far and scrolls the list to show it.
+func (m *Model) follow() {
+	length, _ := m.view.albums.length()
+	pos := &m.view.albumList
+
+	pos.cursor = max(min(pos.cursor, length-1), 0)
+	pos.offset = scrolled(pos.offset, pos.cursor, compactListRows(m.height))
 }
 
 // moved returns where a list cursor goes for a movement key.
