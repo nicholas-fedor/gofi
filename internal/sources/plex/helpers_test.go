@@ -6,6 +6,7 @@ package plex
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -213,6 +214,38 @@ func cannedServer(t *testing.T, status int, body string) *Server {
 	require.NoError(t, err)
 
 	return server
+}
+
+// recordingServer returns a server client for a server that answers one request with an empty
+// listing, and the URL that request asked for.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Server: the client.
+//   - <-chan url.URL: the URL of the request, once it is answered.
+func recordingServer(t *testing.T) (*Server, <-chan url.URL) {
+	t.Helper()
+
+	asked := make(chan url.URL, 1)
+
+	recording := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case asked <- *r.URL:
+		default:
+			t.Errorf("a second request for %s", r.URL.Path)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"MediaContainer":{"size":0,"totalSize":0}}`))
+	}))
+	t.Cleanup(recording.Close)
+
+	server, err := NewServer(httpx.NewClient(), recording.URL, testClient, secrets.New(testServerToken))
+	require.NoError(t, err)
+
+	return server, asked
 }
 
 // refusingServer returns a server client for a server that fails the test when it is asked

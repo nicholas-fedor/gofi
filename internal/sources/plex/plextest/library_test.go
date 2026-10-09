@@ -5,7 +5,6 @@ package plextest
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,16 +28,20 @@ func keysOf(items []item) []string {
 	return keys
 }
 
-// TestNewLibrary covers the library's shape: albums newest first, two to an artist with the
-// last artist holding the odd one, two tracks to an album with a file each, and an empty music
-// library.
+// TestNewLibrary covers the library's shape: artists and tracks in the order they were made,
+// albums newest first, two to an artist with the last artist holding the odd one, two tracks to
+// an album with a file each, and an empty music library.
 func TestNewLibrary(t *testing.T) {
 	t.Parallel()
 
 	lib := newLibrary(map[string]int{"3": 3, "4": 0})
 
+	assert.Equal(t, []string{"310", "311"}, keysOf(itemsOf(lib.artists["3"])))
 	assert.Equal(t, []string{"320", "321", "322"}, keysOf(itemsOf(lib.albums["3"])))
+	assert.Equal(t, []string{"330", "331", "332", "333", "334", "335"}, keysOf(itemsOf(lib.tracks["3"])))
+	assert.Empty(t, lib.artists["4"])
 	assert.Empty(t, lib.albums["4"])
+	assert.Empty(t, lib.tracks["4"])
 	assert.Len(t, lib.all, 2+3+6, "two artists, three albums and six tracks")
 
 	// tests lists each kind of item in the library and how it is built.
@@ -77,51 +80,6 @@ func TestNewLibrary(t *testing.T) {
 
 	assert.Equal(t, "/library/parts/333/1/file.flac", lib.items["333"].item.Media[0].Part[0].Key)
 	assert.Greater(t, lib.items["320"].item.AddedAt, lib.items["321"].item.AddedAt, "newest first")
-}
-
-// TestServeAlbums covers a page of a music library's albums with the library's total, a page
-// past the end, and the listings the fake refuses: no sort, another sort, or no page.
-func TestServeAlbums(t *testing.T) {
-	t.Parallel()
-
-	fake := New(t, 0, [2]int{3, 0})
-	albums := "/library/sections/3/all?type=9&sort=addedAt:desc"
-
-	// tests lists each album listing asked for and how the fake answers it.
-	tests := []struct {
-		// name names the case.
-		name string
-		// target is the path and query asked for.
-		target string
-		// want are the rating keys of the albums listed.
-		want []string
-		// status is the HTTP status of the answer.
-		status int
-	}{
-		{name: "page", target: albums + "&X-Plex-Container-Start=1&X-Plex-Container-Size=5", want: []string{"321", "322"}, status: http.StatusOK},
-		{name: "past the end", target: albums + "&X-Plex-Container-Start=9&X-Plex-Container-Size=5", want: []string{}, status: http.StatusOK},
-		{name: "no sort", target: "/library/sections/3/all?type=9&X-Plex-Container-Start=0&X-Plex-Container-Size=5", want: nil, status: http.StatusBadRequest},
-		{name: "another sort", target: "/library/sections/3/all?type=9&sort=titleSort&X-Plex-Container-Start=0&X-Plex-Container-Size=5", want: nil, status: http.StatusBadRequest},
-		{name: "no page", target: albums, want: nil, status: http.StatusBadRequest},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			status, body := send(t, fake, http.MethodGet, tt.target, fake.ServerToken())
-			require.Equal(t, tt.status, status)
-
-			if tt.status != http.StatusOK {
-				return
-			}
-
-			listed := decode[listing](t, body).MediaContainer
-			assert.Equal(t, tt.want, keysOf(listed.Metadata))
-			assert.Equal(t, 3, listed.TotalSize)
-			assert.Len(t, listed.Metadata, listed.Size)
-		})
-	}
 }
 
 // TestServeChildren covers an artist's albums, an album's tracks with their album, artist and
@@ -220,43 +178,6 @@ func TestLabel(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.want, label(tt.kind, "3", tt.numbers...))
-		})
-	}
-}
-
-// TestPaging covers reading a listing's page, and refusing one that is missing, not a number,
-// starts before the first item, or holds none.
-func TestPaging(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each page query and how paging reads it.
-	tests := []struct {
-		// name names the case.
-		name string
-		// query is the request's query string.
-		query string
-		// start is how many items to skip.
-		start int
-		// size is the most items to list.
-		size int
-		// ok is whether the page is one the fake answers.
-		ok bool
-	}{
-		{name: "page", query: "X-Plex-Container-Start=5&X-Plex-Container-Size=10", start: 5, size: 10, ok: true},
-		{name: "missing", query: "", start: 0, size: 0, ok: false},
-		{name: "not a number", query: "X-Plex-Container-Start=x&X-Plex-Container-Size=10", start: 0, size: 0, ok: false},
-		{name: "before the first", query: "X-Plex-Container-Start=-1&X-Plex-Container-Size=10", start: 0, size: 0, ok: false},
-		{name: "none", query: "X-Plex-Container-Start=0&X-Plex-Container-Size=0", start: 0, size: 0, ok: false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			start, size, ok := paging(httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?"+tt.query, http.NoBody))
-			require.Equal(t, tt.ok, ok)
-			assert.Equal(t, tt.start, start)
-			assert.Equal(t, tt.size, size)
 		})
 	}
 }

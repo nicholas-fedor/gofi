@@ -6,7 +6,6 @@ package plex
 import (
 	"context"
 	"encoding/json"
-	"net/http"
 	"strconv"
 	"testing"
 	"time"
@@ -16,79 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
-
-// TestAlbums covers paging through a music library's albums, newest first: a full page, a short
-// last page, a page past the end and an empty library, each with the library's total.
-func TestAlbums(t *testing.T) {
-	t.Parallel()
-
-	server := newFakeServer(t, plextest.New(t, 0, [2]int{3, 0}))
-
-	// tests lists each page asked for and the library it is asked of.
-	tests := []struct {
-		// name names the case.
-		name string
-		// section is the key of the music library.
-		section string
-		// want are the rating keys of the albums on the page.
-		want []string
-		// start is how many albums come before the page.
-		start int
-		// size is the most albums the page holds.
-		size int
-		// total is how many albums the library holds.
-		total int
-	}{
-		{name: "first page", section: "3", want: []string{"320", "321"}, start: 0, size: 2, total: 3},
-		{name: "short last page", section: "3", want: []string{"322"}, start: 2, size: 2, total: 3},
-		{name: "past the end", section: "3", want: []string{}, start: 5, size: 2, total: 3},
-		{name: "empty library", section: "4", want: []string{}, start: 0, size: 100, total: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			albums, total, err := server.Albums(t.Context(), tt.section, tt.start, tt.size)
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, keysOf(albums))
-			assert.Equal(t, tt.total, total)
-		})
-	}
-}
-
-// TestAlbumFields covers what a listed album carries: its type, title, artist, year, track
-// count, length and when it was added.
-func TestAlbumFields(t *testing.T) {
-	t.Parallel()
-
-	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", 0, 1)
-	require.NoError(t, err)
-	require.Len(t, albums, 1)
-
-	album := albums[0]
-	assert.Equal(t, ItemAlbum, album.Type)
-	assert.Equal(t, "Album 3-0", album.Title)
-	assert.Equal(t, "Artist 3-0", album.Artist())
-	assert.Equal(t, 1998, album.ReleaseYear())
-	assert.Equal(t, 2, album.LeafCount)
-	assert.Equal(t, 2*time.Minute, album.Length())
-	assert.Equal(t, time.Unix(1700000000, 0), album.Added())
-}
-
-// TestAlbumsIgnoredPaging covers a server that ignores the paging and sends more albums than
-// asked for: only as many as asked for are returned.
-func TestAlbumsIgnoredPaging(t *testing.T) {
-	t.Parallel()
-
-	server := cannedServer(t, http.StatusOK, `{"MediaContainer":{"totalSize":3,"Metadata":[
-		{"ratingKey":"1","type":"album"},{"ratingKey":"2","type":"album"},{"ratingKey":"3","type":"album"}]}}`)
-
-	albums, total, err := server.Albums(t.Context(), "3", 0, 2)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"1", "2"}, keysOf(albums))
-	assert.Equal(t, 3, total)
-}
 
 // TestChildren covers an artist's albums, an album's tracks and a track, which has none, each
 // child with its type and parent.
@@ -177,43 +103,17 @@ func TestKeyRefusals(t *testing.T) {
 			_, _, err := server.Albums(t.Context(), key, 0, 1)
 			require.ErrorIs(t, err, ErrBadKey)
 
+			_, _, err = server.Artists(t.Context(), key, 0, 1)
+			require.ErrorIs(t, err, ErrBadKey)
+
+			_, _, err = server.AllTracks(t.Context(), key, 0, 1)
+			require.ErrorIs(t, err, ErrBadKey)
+
 			_, err = server.Children(t.Context(), key)
 			require.ErrorIs(t, err, ErrBadKey)
 
 			_, err = server.Metadata(t.Context(), []string{"330", key})
 			require.ErrorIs(t, err, ErrBadKey)
-		})
-	}
-}
-
-// TestAlbumsPageRefusals covers pages that start before the first album or hold none being
-// refused before any request. Some servers read a page of none as no limit, which is slow on a
-// large library.
-func TestAlbumsPageRefusals(t *testing.T) {
-	t.Parallel()
-
-	server := refusingServer(t)
-
-	// tests lists each page the client refuses.
-	tests := []struct {
-		// name names the case.
-		name string
-		// start is how many albums come before the page.
-		start int
-		// size is the most albums the page holds.
-		size int
-	}{
-		{name: "before the first", start: -1, size: 1},
-		{name: "none", start: 0, size: 0},
-		{name: "negative size", start: 0, size: -1},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			_, _, err := server.Albums(t.Context(), "3", tt.start, tt.size)
-			require.ErrorIs(t, err, ErrBadPage)
 		})
 	}
 }
@@ -237,6 +137,16 @@ func TestExpiredToken(t *testing.T) {
 	}{
 		{name: "albums", call: func(ctx context.Context) error {
 			_, _, err := server.Albums(ctx, "3", 0, 1)
+
+			return err
+		}},
+		{name: "artists", call: func(ctx context.Context) error {
+			_, _, err := server.Artists(ctx, "3", 0, 1)
+
+			return err
+		}},
+		{name: "tracks", call: func(ctx context.Context) error {
+			_, _, err := server.AllTracks(ctx, "3", 0, 1)
 
 			return err
 		}},

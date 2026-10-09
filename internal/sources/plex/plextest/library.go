@@ -17,8 +17,14 @@ import (
 type library struct {
 	// items holds every artist, album and track by rating key.
 	items map[string]*entry
+	// artists lists each music library's artists by the library's key, in the order they were
+	// made.
+	artists map[string][]*entry
 	// albums lists each music library's albums by the library's key, newest first.
 	albums map[string][]*entry
+	// tracks lists each music library's tracks by the library's key, in the order they were
+	// made: by artist, then album, then track number.
+	tracks map[string][]*entry
 	// all lists every item, each artist before its albums and each album before its tracks.
 	all []*entry
 }
@@ -94,8 +100,6 @@ const (
 	albumTracks = 2
 	// albumYear is every album's year.
 	albumYear = 1998
-	// newestFirst is the sort the fake lists albums in, the only one it accepts.
-	newestFirst = "addedAt:desc"
 	// artistDigit marks an artist's rating key.
 	artistDigit = "1"
 	// albumDigit marks an album's rating key.
@@ -112,10 +116,15 @@ const (
 // Returns:
 //   - *library: the library.
 func newLibrary(sizes map[string]int) *library {
-	lib := &library{items: map[string]*entry{}, albums: map[string][]*entry{}, all: nil}
+	lib := &library{
+		items: map[string]*entry{}, artists: map[string][]*entry{}, albums: map[string][]*entry{},
+		tracks: map[string][]*entry{}, all: nil,
+	}
 
 	for _, section := range slices.Sorted(maps.Keys(sizes)) {
+		lib.artists[section] = make([]*entry, 0, (sizes[section]+artistAlbums-1)/artistAlbums)
 		lib.albums[section] = make([]*entry, 0, sizes[section])
+		lib.tracks[section] = make([]*entry, 0, sizes[section]*albumTracks)
 
 		for first := 0; first < sizes[section]; first += artistAlbums {
 			lib.addArtist(section, first, min(first+artistAlbums, sizes[section]))
@@ -170,6 +179,8 @@ func (l *library) addAlbum(section string, number int, artist string) *entry {
 		}))
 	}
 
+	l.tracks[section] = append(l.tracks[section], album.children...)
+
 	return album
 }
 
@@ -187,6 +198,8 @@ func (l *library) addArtist(section string, first, end int) {
 		LeafCount: (end - first) * albumTracks, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0,
 		AddedAt: trackAdded - first,
 	})
+
+	l.artists[section] = append(l.artists[section], artist)
 
 	for album := first; album < end; album++ {
 		artist.children = append(artist.children, l.addAlbum(section, album, artist.item.Title))
@@ -213,30 +226,6 @@ func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 	default:
 		http.NotFound(resp, req)
 	}
-}
-
-// serveAlbums answers one page of a music library's albums, newest first.
-//
-// Parameters:
-//   - resp: the response.
-//   - req: the request.
-//   - key: the music library's key.
-func (l *library) serveAlbums(resp http.ResponseWriter, req *http.Request, key string) {
-	start, size, ok := paging(req)
-	if !ok || req.URL.Query().Get("sort") != newestFirst {
-		http.Error(resp, "bad paging or sort", http.StatusBadRequest)
-
-		return
-	}
-
-	albums := l.albums[key]
-	from := min(start, len(albums))
-	page := albums[from : from+min(size, len(albums)-from)]
-
-	writeListing(resp, &listingBody{
-		ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(page), ParentYear: 0, Size: len(page),
-		TotalSize: len(albums),
-	})
 }
 
 // serveChildren answers an item's children: an artist's albums, or an album's tracks with their
@@ -335,29 +324,6 @@ func label(kind, section string, numbers ...int) string {
 	}
 
 	return strings.Join(parts, "-")
-}
-
-// paging reads a listing's page. Some servers read a page of none as no limit, which is slow on
-// a large library, so the fake refuses one to keep callers from relying on it.
-//
-// Parameters:
-//   - req: the request.
-//
-// Returns:
-//   - start: how many items to skip.
-//   - size: the most items to list.
-//   - ok: whether the page is one the fake answers.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func paging(req *http.Request) (start, size int, ok bool) {
-	start, startErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Start"))
-	size, sizeErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Size"))
-
-	if startErr != nil || sizeErr != nil || start < 0 || size <= 0 {
-		return 0, 0, false
-	}
-
-	return start, size, true
 }
 
 // writeListing writes a response that lists items.

@@ -9,9 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -76,7 +74,7 @@ type listingBody struct {
 	TotalSize int `json:"totalSize"`
 }
 
-// Library item types and queries.
+// Library item types.
 const (
 	// ItemArtist is the type of artists.
 	ItemArtist = "artist"
@@ -84,10 +82,6 @@ const (
 	ItemAlbum = "album"
 	// ItemTrack is the type of tracks.
 	ItemTrack = "track"
-	// albumType is the item type of albums in a library query.
-	albumType = "9"
-	// newestFirst sorts a listing by when the server added each item, newest first.
-	newestFirst = "addedAt:desc"
 )
 
 var (
@@ -96,50 +90,6 @@ var (
 	// ErrBadPage is returned for a page that starts before the first item or holds none.
 	ErrBadPage = errors.New("not a valid page")
 )
-
-// Albums returns one page of a music library's albums, newest first.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - sectionKey: the library's key.
-//   - start: how many albums to skip.
-//   - size: the most albums to return, at least 1.
-//
-// Returns:
-//   - []Metadata: the albums, none past the end.
-//   - int: the number of albums in the library.
-//   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
-func (s *Server) Albums(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
-	err := checkKey(sectionKey)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	if start < 0 || size < 1 {
-		return nil, 0, fmt.Errorf("%d albums from %d: %w", size, start, ErrBadPage)
-	}
-
-	target := s.base.JoinPath("library", "sections", sectionKey, "all")
-
-	target.RawQuery = url.Values{
-		"type":                   {albumType},
-		"sort":                   {newestFirst},
-		"X-Plex-Container-Start": {strconv.Itoa(start)},
-		"X-Plex-Container-Size":  {strconv.Itoa(size)},
-	}.Encode()
-
-	var result listing
-
-	err = getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	albums := result.MediaContainer.items()
-
-	// A server that ignores the paging sends more than asked for, so the page is cut to size.
-	return albums[:min(len(albums), size)], result.MediaContainer.TotalSize, nil
-}
 
 // Children returns an item's children: an artist's albums, or an album's tracks in order.
 //

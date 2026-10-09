@@ -58,8 +58,6 @@ const (
 	trackAdded = 1700000000
 	// trackSize is every generated file's size.
 	trackSize = 42
-	// albumType is the item type of albums in a library query.
-	albumType = "9"
 )
 
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
@@ -71,6 +69,12 @@ const (
 // with tracks 330 and 331. Titles follow the same numbers: Artist 3-0, Album 3-0, and Track
 // 3-0-1 and 3-0-2. A search matches titles in any case and finds tracks without their files, as
 // servers may, so callers fetch those by rating key.
+//
+// Each music library lists its artists by title, its albums newest first and its tracks by
+// artist, album and track number, one page at a time with the listing's total. Each listing
+// accepts only the sort gofi asks for and refuses a page of none. Artists and tracks list in
+// the order they were made, which is title order while a library has at most ten artists, so
+// Artist 3-10 lists after Artist 3-9.
 //
 // Parameters:
 //   - t: the test.
@@ -274,7 +278,8 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveSection answers a music library's album listing. The caller holds mu.
+// serveSection answers a page of a music library's artists, albums or tracks, or 404 for a
+// library the server does not have. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
@@ -287,13 +292,7 @@ func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, key str
 		return
 	}
 
-	if req.URL.Query().Get("type") != albumType {
-		http.Error(resp, "unknown item type", http.StatusBadRequest)
-
-		return
-	}
-
-	f.library.serveAlbums(resp, req, key)
+	f.library.serveListing(resp, req, key)
 }
 
 // serveServer answers Plex Media Server requests. The caller holds mu.
