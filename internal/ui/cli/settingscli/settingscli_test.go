@@ -40,6 +40,7 @@ func TestListGetSet(t *testing.T) {
 	require.NoError(t, List(ctx, &out, s))
 	assert.Equal(t, "audio.sample_rate  44100    default\n"+
 		"library.paths      (none)   default\n"+
+		"search.local       true     default\n"+
 		"ui.theme           gofi     default\n"+
 		"ui.appearance      auto     default\n"+
 		"secrets.backend    keyring  default\n", out.String())
@@ -91,7 +92,7 @@ func TestExportImportFiles(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, Import(ctx, &out, dst, path))
-	assert.Equal(t, "imported 5 settings\n", out.String())
+	assert.Equal(t, "imported 6 settings\n", out.String())
 
 	rate, err := dst.Int(ctx, "audio.sample_rate")
 	require.NoError(t, err)

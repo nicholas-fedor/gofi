@@ -125,7 +125,8 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 
-	model, err := modelFromSettings(ctx, ctrl, sess, connectSources(sess.Store, conns), log)
+	model, err := modelFromSettings(ctx, ctrl, sess,
+		connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log)), log)
 	if err != nil {
 		return err
 	}

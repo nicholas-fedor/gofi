@@ -35,10 +35,16 @@ const deviceIDBytes = 16
 //   - opts: the secrets store, the prompt and the HTTP client.
 //
 // Returns:
-//   - error: [ErrNoUser], a login failure such as [jellyfin.ErrBadCredentials], or the failure.
+//   - error: [accounts.ErrBadName] or [accounts.ErrReservedName] before anything is asked,
+//     [ErrNoUser], a login failure such as [jellyfin.ErrBadCredentials], or the failure.
 func AddJellyfin(
 	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL, user string, opts *Options,
 ) error {
+	err := accounts.CheckName(name)
+	if err != nil {
+		return err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
 	if user == "" {
 		return ErrNoUser
 	}
@@ -70,7 +76,7 @@ func AddJellyfin(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: remote.KindJellyfin, Name: name, URL: rawURL, User: user, Server: "jellyfin",
-		Fields: nil, ID: 0,
+		Fields: nil, ID: 0, InSearch: true,
 		Extra: map[string]string{remote.ExtraJellyfinUser: login.UserID, remote.ExtraJellyfinDevice: deviceID},
 	}
 

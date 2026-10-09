@@ -156,8 +156,8 @@ func TestSourceSetRefresh(t *testing.T) {
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 
 		set := newSourceSet(t.Context(), connectSources(nil, []remote.Connection{{
-			Server: server, Err: nil, Acct: accounts.Account{ID: 3, Name: "attic", Kind: "subsonic"},
-		}}))
+			Server: server, Err: nil, Acct: accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true},
+		}}, true))
 		require.True(t, set.next(), "the server follows the local files")
 
 		// browse asks the active source for the first page, in the current generation.

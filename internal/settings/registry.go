@@ -78,6 +78,14 @@ func Builtin() *Registry {
 			Restart: false,
 		},
 		{
+			Key:     "search.local",
+			Doc:     "Whether a search of every source includes the music folders",
+			Kind:    KindBool,
+			Default: "true",
+			Choices: nil,
+			Restart: true,
+		},
+		{
 			Key:     "ui.theme",
 			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
 			Kind:    KindString,

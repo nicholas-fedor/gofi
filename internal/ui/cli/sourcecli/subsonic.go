@@ -29,11 +29,17 @@ import (
 //   - opts: the secrets store, the prompt and the HTTP client.
 //
 // Returns:
-//   - error: [ErrNoUser], a login failure such as [subsonic.ErrBadCredentials], or the failure.
+//   - error: [accounts.ErrBadName] or [accounts.ErrReservedName] before anything is asked,
+//     [ErrNoUser], a login failure such as [subsonic.ErrBadCredentials], or the failure.
 func AddSubsonic(
 	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, login SubsonicLogin,
 	opts *Options,
 ) error {
+	err := accounts.CheckName(name)
+	if err != nil {
+		return err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
 	if !login.APIKey && login.User == "" {
 		return ErrNoUser
 	}
@@ -60,7 +66,7 @@ func AddSubsonic(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: server.Type,
-		Extra: nil, Fields: nil, ID: 0,
+		Extra: nil, Fields: nil, ID: 0, InSearch: true,
 	}
 
 	_, err = accounts.Add(ctx, sess.Store, store, &acct, auth.Fields())

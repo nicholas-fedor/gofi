@@ -64,6 +64,11 @@ func (v *Value) Display() string {
 	return strings.Join(paths, "\n")
 }
 
+// Bool returns the value of a boolean setting.
+func (s *Settings) Bool(ctx context.Context, key string) (bool, error) {
+	return typed[bool](ctx, s, key, KindBool)
+}
+
 // Export writes every setting as TOML, grouped into tables by the first part of each key.
 func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
 	values, err := s.List(ctx)

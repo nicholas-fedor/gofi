@@ -41,10 +41,17 @@ type Account struct {
 	// ID identifies the source in gofi, and names its secret items. An ID is never given to
 	// another source, even after the source is removed.
 	ID int64
+	// InSearch reports whether a search of every source asks this one. A search scoped to the
+	// source asks it either way. [SetInSearch] changes it.
+	InSearch bool
 }
 
+// LocalName is the name the source commands give the local music folders, so no source may
+// take it, in any case.
+const LocalName = "local"
+
 // columns lists the account columns scanAccounts reads, in order.
-const columns = `id, kind, name, url, username, fields, added, server, extra`
+const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 
 var (
 	// ErrExists is returned by [Add] for a name already in use.
@@ -53,6 +60,8 @@ var (
 	ErrNoAccount = errors.New("no source with that name")
 	// ErrBadName is returned for a source name outside the allowed form.
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
+	// ErrReservedName is returned for [LocalName], which means the local music folders.
+	ErrReservedName = errors.New("the name local is kept for the music folders")
 )
 
 // sourceName is the form of a source name.
@@ -70,12 +79,13 @@ var sourceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 //
 // Returns:
 //   - Account: the recorded source.
-//   - error: [ErrBadName], [ErrExists], or the database or secrets failure.
+//   - error: [ErrBadName], [ErrReservedName], [ErrExists], or the database or secrets failure.
 func Add(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {
-	if !sourceName.MatchString(acct.Name) {
-		return Account{}, fmt.Errorf("%w: %q", ErrBadName, acct.Name)
+	nameErr := CheckName(acct.Name)
+	if nameErr != nil {
+		return Account{}, nameErr
 	}
 
 	added := *acct
@@ -96,10 +106,10 @@ func Add(
 		}
 
 		return tx.QueryRowContext(ctx, `
-			INSERT INTO sources (kind, name, url, username, fields, added, server, extra)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			RETURNING id`, added.Kind, added.Name, added.URL, added.User,
-			strings.Join(added.Fields, ","), added.Added.Unix(), added.Server, extraJSON(added.Extra)).Scan(&added.ID)
+			INSERT INTO sources (kind, name, url, username, fields, added, server, extra, in_search)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			RETURNING id`, added.Kind, added.Name, added.URL, added.User, strings.Join(added.Fields, ","),
+			added.Added.Unix(), added.Server, extraJSON(added.Extra), added.InSearch).Scan(&added.ID)
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("add source: %w", err)
@@ -113,6 +123,27 @@ func Add(
 	}
 
 	return added, nil
+}
+
+// CheckName refuses a name no source may take, so a command can refuse it before it asks for
+// anything.
+//
+// Parameters:
+//   - name: the source name.
+//
+// Returns:
+//   - error: [ErrBadName] for a name outside the allowed form, [ErrReservedName] for
+//     [LocalName] in any case, or nil.
+func CheckName(name string) error {
+	if !sourceName.MatchString(name) {
+		return fmt.Errorf("%w: %q", ErrBadName, name)
+	}
+
+	if strings.EqualFold(name, LocalName) {
+		return fmt.Errorf("%w: %q", ErrReservedName, name)
+	}
+
+	return nil
 }
 
 // Credentials reads a source's credential fields from the secrets store.
@@ -220,6 +251,41 @@ func Remove(ctx context.Context, db *store.Store, creds secrets.Store, acct *Acc
 	return nil
 }
 
+// SetInSearch records whether a search of every source asks the source with id.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - id: the source's ID.
+//   - on: whether the source is in search.
+//
+// Returns:
+//   - error: [ErrNoAccount] when no source has id, or the database failure.
+func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		result, execErr := tx.ExecContext(ctx, `UPDATE sources SET in_search = ? WHERE id = ?`, on, id)
+		if execErr != nil {
+			return fmt.Errorf("update source: %w", execErr)
+		}
+
+		changed, execErr := result.RowsAffected()
+		if execErr != nil {
+			return fmt.Errorf("update source: %w", execErr)
+		}
+
+		if changed == 0 {
+			return fmt.Errorf("%w: ID %d", ErrNoAccount, id)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("set source in search: %w", err)
+	}
+
+	return nil
+}
+
 // rollback undoes a failed Add: it deletes whatever credentials were stored, then the source
 // row, which goes even when a delete fails, so no source is left without credentials.
 //
@@ -296,7 +362,7 @@ func scanAccounts(rows *sql.Rows) ([]Account, error) {
 		)
 
 		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-			&extra)
+			&extra, &acct.InSearch)
 		if err != nil {
 			return nil, fmt.Errorf("read source: %w", err)
 		}

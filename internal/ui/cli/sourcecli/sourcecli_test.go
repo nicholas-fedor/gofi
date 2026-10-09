@@ -182,6 +182,91 @@ func TestSourceLifecycle(t *testing.T) {
 	assert.Contains(t, out.String(), "No sources yet")
 }
 
+// TestListNotInSearch covers the source list marking the sources a search of every source
+// leaves out, after the user and whether or not there is one, and leaving the others as they
+// are.
+func TestListNotInSearch(t *testing.T) {
+	t.Parallel()
+
+	sess, store, _ := fixture(t)
+	ctx := t.Context()
+
+	for _, acct := range []accounts.Account{
+		{Kind: KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true},
+		{Kind: KindSubsonic, Name: "attic", URL: "https://attic.example", User: "nick", InSearch: false},
+		{Kind: remote.KindPlex, Name: "plex", URL: "https://plex.example", User: "", InSearch: false},
+	} {
+		_, err := accounts.Add(ctx, sess.Store, store, &acct, map[string]secrets.Secret{"apikey": secrets.New("k")})
+		require.NoError(t, err)
+	}
+
+	var out bytes.Buffer
+	require.NoError(t, List(ctx, &out, sess))
+	assert.Equal(t, "attic  subsonic  https://attic.example  nick  not in search\n"+
+		"home   subsonic  https://music.example  nick\n"+
+		"plex   plex      https://plex.example     not in search\n", out.String())
+}
+
+// TestAddReservedName covers every add command refusing the name of the local music folders,
+// in any case, before it asks for anything or opens the secrets store, which is down here.
+// Nothing is added.
+func TestAddReservedName(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each add command, run with the given name.
+	tests := []struct {
+		// add runs the command.
+		add func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *Options) error
+		// name names the case.
+		name string
+		// source is the name the source is added under.
+		source string
+	}{
+		{
+			name: "subsonic", source: "local",
+			add: func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *Options) error {
+				t.Helper()
+
+				return AddSubsonic(t.Context(), out, sess, name, "https://music.example",
+					SubsonicLogin{User: "nick", APIKey: false}, opts)
+			},
+		},
+		{
+			name: "jellyfin", source: "Local",
+			add: func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *Options) error {
+				t.Helper()
+
+				return AddJellyfin(t.Context(), out, sess, name, "https://jellyfin.example", "nick", opts)
+			},
+		},
+		{
+			name: "plex", source: "LOCAL",
+			add: func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *Options) error {
+				t.Helper()
+
+				return AddPlex(t.Context(), out, sess, name, PlexLogin{TV: "http://127.0.0.1:1"}, opts)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			sess, store, opts := fixture(t)
+			store.SetDown(true)
+
+			var out bytes.Buffer
+			require.ErrorIs(t, tt.add(t, &out, sess, tt.source, opts), accounts.ErrReservedName)
+			assert.Empty(t, out.String())
+
+			all, err := accounts.List(t.Context(), sess.Store)
+			require.NoError(t, err)
+			assert.Empty(t, all)
+		})
+	}
+}
+
 // TestAddSubsonicAPIKey covers adding a server with an API key.
 func TestAddSubsonicAPIKey(t *testing.T) {
 	t.Parallel()

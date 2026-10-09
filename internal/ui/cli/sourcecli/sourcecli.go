@@ -42,6 +42,14 @@ const KindSubsonic = "subsonic"
 // columnGap is the space between columns of the source list.
 const columnGap = 2
 
+// What the source commands say about a source's place in search.
+const (
+	// inSearch marks a source a search of every source asks.
+	inSearch = "in search"
+	// notInSearch marks a source a search of every source leaves out.
+	notInSearch = "not in search"
+)
+
 // ErrNoUser is returned when a password login has no user name.
 var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
 
@@ -60,7 +68,8 @@ func OpenSecrets(sess *session.Session, ask secrets.Asker) func(ctx context.Cont
 	}
 }
 
-// List writes one line per source: name, kind, address and user.
+// List writes one line per source: name, kind, address and user, then "not in search" for a
+// source a search of every source leaves out.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -82,7 +91,12 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 	table := tabwriter.NewWriter(out, 0, 0, columnGap, ' ', 0)
 
 	for _, acct := range all {
-		_, err = fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", acct.Name, acct.Kind, acct.URL, acct.User)
+		line := acct.Name + "\t" + acct.Kind + "\t" + acct.URL + "\t" + acct.User
+		if !acct.InSearch {
+			line += "\t" + notInSearch
+		}
+
+		_, err = fmt.Fprintln(table, line)
 		if err != nil {
 			return fmt.Errorf("write sources: %w", err)
 		}

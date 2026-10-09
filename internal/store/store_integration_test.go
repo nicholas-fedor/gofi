@@ -244,6 +244,54 @@ func TestLiveSourcesMigration(t *testing.T) {
 	assert.Equal(t, int64(9), addSource(t, db, "after"), "a removed source's ID is not given out again")
 }
 
+// TestSourceInSearchMigration covers migrating a version 10 database: every source already
+// added comes out in search, and a source added later starts in search when the insert does not
+// say.
+func TestSourceInSearchMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 10)})
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), addSource(t, old, "home"))
+	assert.Equal(t, int64(2), addSource(t, old, "den"))
+	require.NoError(t, old.Close())
+
+	// Migration 11 alone is under test, so later migrations stay out.
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 11)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	assert.Equal(t, []string{
+		"id", "kind", "name", "url", "username", "fields", "added", "server", "extra", "in_search",
+	}, columns(t, db, "sources"))
+
+	addSource(t, db, "later")
+
+	inSearch := map[string]int64{}
+	rows, err := db.Read().QueryContext(ctx, "SELECT name, in_search FROM sources")
+	require.NoError(t, err)
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			name string
+			on   int64
+		)
+
+		require.NoError(t, rows.Scan(&name, &on))
+
+		inSearch[name] = on
+	}
+
+	require.NoError(t, rows.Err())
+	assert.Equal(t, map[string]int64{"home": 1, "den": 1, "later": 1}, inSearch)
+}
+
 // addSource adds a source named name.
 //
 // Parameters:

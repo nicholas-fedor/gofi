@@ -10,8 +10,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -64,15 +67,18 @@ func (u unavailable) Search(context.Context, string, int) (sources.Results, erro
 
 // connectSources returns the sources the TUI lists: the local files first, then every server
 // alphabetically by name, ignoring case. A server that could not be connected stays listed
-// with its error. It sends no request to any server, and no query to db.
+// with its error. Each server is in search as its account says. It sends no request to any
+// server, and no query to db.
 //
 // Parameters:
 //   - db: the index of the local files.
 //   - conns: the servers, as [remote.Register] returns them.
+//   - searchLocal: whether a search of every source asks the local files, from
+//     [localInSearch].
 //
 // Returns:
 //   - []Source: the sources, in display order.
-func connectSources(db *store.Store, conns []remote.Connection) []Source {
+func connectSources(db *store.Store, conns []remote.Connection, searchLocal bool) []Source {
 	servers := make([]Source, 0, len(conns))
 	for i := range conns {
 		servers = append(servers, serverSource(&conns[i]))
@@ -86,28 +92,51 @@ func connectSources(db *store.Store, conns []remote.Connection) []Source {
 		)
 	})
 
-	return append([]Source{localSource(db)}, servers...)
+	return append([]Source{localSource(db, searchLocal)}, servers...)
+}
+
+// localInSearch reads whether a search of every source asks the local files. A setting that
+// cannot be read keeps them in search, the default, and the reason goes to the log.
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//   - cfg: the settings.
+//   - log: the logger for a failed read.
+//
+// Returns:
+//   - bool: the search.local setting, or true when it cannot be read.
+func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) bool {
+	on, err := cfg.Bool(ctx, "search.local")
+	if err != nil {
+		log.Warn().Err(err).Msg("the music folders stay in search")
+
+		return true
+	}
+
+	return on
 }
 
 // localSource returns the source of the local files, which browses and searches the index.
 //
 // Parameters:
 //   - db: the index.
+//   - inSearch: whether a search of every source asks the local files.
 //
 // Returns:
 //   - Source: the source, registered under [local.Name].
-func localSource(db *store.Store) Source {
+func localSource(db *store.Store, inSearch bool) Source {
 	catalog := library.NewCatalog(db, local.Name)
 
 	return Source{
 		Browser: catalog, Searcher: catalog, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
-		Status: StatusConnected, InSearch: true,
+		Status: StatusConnected, InSearch: inSearch,
 	}
 }
 
 // serverSource returns the source of one server. A connected server browses through a cache
 // and searches live, and its status waits for its first call. A server that could not be
-// connected fails every call with its error, and its status says why.
+// connected fails every call with its error, and its status says why. Either way it is in
+// search as its account says.
 //
 // Parameters:
 //   - conn: the server's connection.
@@ -117,7 +146,7 @@ func localSource(db *store.Store) Source {
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
 		Browser: nil, Searcher: nil, Err: conn.Err, Key: remote.Key(&conn.Acct), Name: conn.Acct.Name,
-		Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: true,
+		Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: conn.Acct.InSearch,
 	}
 
 	if conn.Err != nil {

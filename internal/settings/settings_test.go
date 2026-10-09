@@ -77,6 +77,64 @@ func TestSetGetReset(t *testing.T) {
 	require.ErrorIs(t, err, ErrWrongKind)
 }
 
+// TestBool covers Bool reading a boolean setting's default, a stored value and the default
+// again after a reset, and refusing a setting of another kind or an unknown key.
+func TestBool(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s, _ := newSettings(t)
+
+	on, err := s.Bool(ctx, "ui.mouse")
+	require.NoError(t, err)
+	assert.True(t, on)
+
+	_, err = s.Set(ctx, "ui.mouse", []string{"false"})
+	require.NoError(t, err)
+
+	on, err = s.Bool(ctx, "ui.mouse")
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	require.NoError(t, s.Reset(ctx, "ui.mouse"))
+
+	on, err = s.Bool(ctx, "ui.mouse")
+	require.NoError(t, err)
+	assert.True(t, on)
+
+	_, err = s.Bool(ctx, "audio.rate")
+	require.ErrorIs(t, err, ErrWrongKind)
+
+	_, err = s.Bool(ctx, "nope")
+	require.ErrorIs(t, err, ErrUnknownKey)
+}
+
+// TestBuiltinSearchLocal covers the built-in search.local setting, which keeps the music
+// folders in search until it is turned off.
+func TestBuiltinSearchLocal(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	_, st := newSettings(t)
+	s := New(st, Builtin())
+
+	def, err := Builtin().Lookup("search.local")
+	require.NoError(t, err)
+	assert.Equal(t, KindBool, def.Kind)
+	assert.NotEmpty(t, def.Doc)
+
+	on, err := s.Bool(ctx, "search.local")
+	require.NoError(t, err)
+	assert.True(t, on, "the music folders start in search")
+
+	_, err = s.Set(ctx, "search.local", []string{"false"})
+	require.NoError(t, err)
+
+	on, err = s.Bool(ctx, "search.local")
+	require.NoError(t, err)
+	assert.False(t, on)
+}
+
 // TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
 // a key this registry does not know, as written by a newer gofi. The unknown key is
 // neither listed nor removed.

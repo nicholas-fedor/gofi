@@ -62,11 +62,17 @@ var (
 //   - opts: the secrets store and the HTTP client.
 //
 // Returns:
-//   - error: [ErrNotApproved], [ErrNoPlexServer], [ErrChooseServer], [plex.ErrUnreachable], or
-//     the failure.
+//   - error: [accounts.ErrBadName] or [accounts.ErrReservedName] before the sign-in starts,
+//     [ErrNotApproved], [ErrNoPlexServer], [ErrChooseServer], [plex.ErrUnreachable], or the
+//     failure.
 func AddPlex(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, login PlexLogin, opts *Options,
 ) error {
+	err := accounts.CheckName(name)
+	if err != nil {
+		return err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
 	store, err := opts.Secrets(ctx)
 	if err != nil {
 		return err
@@ -99,7 +105,7 @@ func AddPlex(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: remote.KindPlex, Name: name, URL: address, User: "", Server: remote.KindPlex,
-		Extra: extra, Fields: nil, ID: 0,
+		Extra: extra, Fields: nil, ID: 0, InSearch: true,
 	}
 
 	fields := map[string]secrets.Secret{

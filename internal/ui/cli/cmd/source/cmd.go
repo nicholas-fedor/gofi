@@ -18,8 +18,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
 )
 
-// addArgs is how many arguments source add subsonic takes: the name and the URL.
-const addArgs = 2
+// Argument counts of the source commands.
+const (
+	// addArgs is how many arguments source add subsonic takes: the name and the URL.
+	addArgs = 2
+	// searchArgs is how many arguments source search takes: the name, and on or off.
+	searchArgs = 2
+)
 
 // NewCommand returns the source command.
 //
@@ -31,7 +36,7 @@ const addArgs = 2
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
-		Short: "Add, list, test and remove music servers",
+		Short: "Add, list, test and remove music servers, and choose what search asks",
 		Args:  cobra.NoArgs,
 	}
 
@@ -67,6 +72,15 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Args:  cobra.ExactArgs(1),
 			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return sourcecli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
+			}),
+		},
+		&cobra.Command{
+			Use:     "search NAME on|off",
+			Short:   "Put a music server, or local for the music folders, in search or leave it out",
+			Example: "  gofi source search plex off\n  gofi source search local on",
+			Args:    cobra.ExactArgs(searchArgs),
+			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+				return sourcecli.Search(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1])
 			}),
 		},
 	)
