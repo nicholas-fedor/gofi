@@ -1,0 +1,399 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package cache
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less, or
+// a size below one, keeps nothing, so every call reaches next.
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the settings each case passes to New.
+	tests := []struct {
+		// name names the case.
+		name string
+		// ttl is the time to live passed to New.
+		ttl time.Duration
+		// size is the size passed to New.
+		size int
+		// want is how many times next is asked for each of two requests asked for three times.
+		want int
+	}{
+		{name: "the defaults keep answers", ttl: DefaultTTL, size: DefaultSize, want: 1},
+		{name: "a zero size keeps nothing", ttl: time.Minute, size: 0, want: 3},
+		{name: "a negative size keeps nothing", ttl: time.Minute, size: -1, want: 3},
+		{name: "a zero ttl keeps nothing", ttl: 0, size: 16, want: 3},
+		{name: "a negative ttl keeps nothing", ttl: -time.Minute, size: 16, want: 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			next := newFakeBrowser()
+			cached := New(next, tt.ttl, tt.size)
+
+			assert.Same(t, next, cached.next)
+			assert.Equal(t, tt.ttl, cached.ttl)
+			assert.Equal(t, tt.size, cached.size)
+
+			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
+			askAll(t, cached, page, tracks, page, tracks, page, tracks)
+
+			assert.Equal(t, map[request]int{page: tt.want, tracks: tt.want}, next.counts())
+			assertBounded(t, cached)
+		})
+	}
+}
+
+// TestBrowserEvicts covers the cache keeping at most size answers by dropping the least
+// recently used one. A hit and a fetch both count as a use, and albums and tracks share the
+// room.
+func TestBrowserEvicts(t *testing.T) {
+	t.Parallel()
+
+	// step is one ask, and whether the cache answers it without asking next.
+	type step struct {
+		// req is the request.
+		req request
+		// hit is whether the cache answers it itself.
+		hit bool
+	}
+
+	first, second, tracks := albumsReq("", 0, 100), albumsReq("", 100, 100), tracksReq("al-1")
+
+	// tests lists the asks of each case in order.
+	tests := []struct {
+		// name names the case.
+		name string
+		// steps are the asks in order.
+		steps []step
+		// size is the cache's size.
+		size int
+	}{
+		{
+			name: "the least recently used answer goes first",
+			size: 2,
+			steps: []step{
+				{first, false},
+				{second, false},
+				{first, true},
+				{tracks, false}, // The second page goes.
+				{first, true},
+				{tracks, true},
+				{second, false}, // The first page goes.
+				{first, false},  // The tracks go.
+				{second, true},
+			},
+		},
+		{
+			name: "a size of one keeps the last answer only",
+			size: 1,
+			steps: []step{
+				{first, false}, {first, true}, {tracks, false}, {tracks, true}, {first, false}, {tracks, false},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			next := newFakeBrowser()
+			cached := New(next, time.Minute, tt.size)
+
+			for i, s := range tt.steps {
+				want := next.count(s.req)
+				if !s.hit {
+					want++
+				}
+
+				askAll(t, cached, s.req)
+				assert.Equal(t, want, next.count(s.req), "calls after step %d", i)
+				assertBounded(t, cached)
+			}
+		})
+	}
+}
+
+// TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged, and
+// the answer to a canceled call reaching the caller as next gave it, with neither kept. The
+// next ask goes to next again, and its answer is kept.
+func TestBrowserDoesNotKeepFailures(t *testing.T) {
+	t.Parallel()
+
+	// tests lists how each case's first asks go wrong.
+	tests := []struct {
+		// fail is what next fails the first asks with, or nil.
+		fail error
+		// name names the case.
+		name string
+		// cancel cancels the first asks' context before they are made.
+		cancel bool
+	}{
+		{name: "an error is not kept", fail: errDown, cancel: false},
+		{name: "a canceled call's error is not kept", fail: context.Canceled, cancel: true},
+		{name: "a canceled call's answer is not kept", fail: nil, cancel: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			next := newFakeBrowser()
+			cached := New(next, time.Minute, 16)
+			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			if tt.cancel {
+				cancel()
+			}
+
+			next.failWith(tt.fail)
+
+			for _, req := range []request{page, tracks} {
+				got, err := ask(ctx, cached, req)
+				if tt.fail == nil {
+					require.NoError(t, err)
+					assert.Equal(t, answerTo(req), got)
+
+					continue
+				}
+
+				require.ErrorIs(t, err, tt.fail)
+				require.EqualError(t, err, tt.fail.Error())
+				assert.Zero(t, got)
+			}
+
+			next.failWith(nil)
+			askAll(t, cached, page, tracks, page, tracks)
+
+			assert.Equal(t, map[request]int{page: 2, tracks: 2}, next.counts())
+			assertBounded(t, cached)
+		})
+	}
+}
+
+// TestBrowserInFlight covers calls still waiting on next. The cache's lock stays free while they
+// wait, an answer is kept once next returns, calls for one request that wait together keep one
+// answer, and an answer that waited across a Refresh or a cancel goes back to its caller without
+// being kept.
+func TestBrowserInFlight(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what happens while each case's calls wait on next.
+	tests := []struct {
+		// during runs while the calls wait.
+		during func(b *Browser, cancel context.CancelFunc)
+		// name names the case.
+		name string
+		// callers is how many calls for each request wait on next together.
+		callers int
+		// want is how many times next is asked for each request once two more asks follow.
+		want int
+	}{
+		{
+			name: "an answer is kept once next returns", callers: 1, want: 1,
+			during: func(*Browser, context.CancelFunc) {},
+		},
+		{
+			name: "calls that wait together keep one answer", callers: 3, want: 3,
+			during: func(*Browser, context.CancelFunc) {},
+		},
+		{
+			name: "an answer that waited across a Refresh is not kept", callers: 1, want: 2,
+			during: func(b *Browser, _ context.CancelFunc) { b.Refresh() },
+		},
+		{
+			name: "an answer that waited across a cancel is not kept", callers: 1, want: 2,
+			during: func(_ *Browser, cancel context.CancelFunc) { cancel() },
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				next := newFakeBrowser()
+				cached := New(next, time.Minute, 16)
+				hold := next.holdCalls()
+				reqs := []request{albumsReq("", 0, 100), tracksReq("al-1")}
+				results := make(chan result)
+
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+
+				for range tt.callers {
+					for _, req := range reqs {
+						go func() {
+							got, err := ask(ctx, cached, req)
+							results <- result{err: err, got: got, req: req}
+						}()
+
+						// Each call starts once the ones before it wait on next, so a lock held across
+						// next fails here at once.
+						synctest.Wait()
+						require.True(t, cached.mu.TryLock(), "lock held while next works for %+v", req)
+						cached.mu.Unlock()
+					}
+				}
+
+				for _, req := range reqs {
+					require.Equal(t, tt.callers, next.count(req), "calls waiting for %+v", req)
+				}
+
+				tt.during(cached, cancel)
+				close(hold)
+
+				for range tt.callers * len(reqs) {
+					res := <-results
+					require.NoError(t, res.err)
+					assert.Equal(t, answerTo(res.req), res.got)
+				}
+
+				for _, req := range reqs {
+					askAll(t, cached, req, req)
+					assert.Equal(t, tt.want, next.count(req), "calls for %+v", req)
+				}
+
+				assertBounded(t, cached)
+			})
+		})
+	}
+}
+
+// TestAnswerClone covers clone keeping nil and empty slices as they are, and sharing no slice
+// with the original.
+func TestAnswerClone(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the answers each case clones.
+	tests := []struct {
+		// in builds the answer to clone, afresh for each call.
+		in func() answer
+		// name names the case.
+		name string
+	}{
+		{
+			name: "nil slices stay nil",
+			in: func() answer {
+				return answer{albums: sources.Page[sources.Album]{Items: nil, Total: sources.TotalUnknown}, tracks: nil}
+			},
+		},
+		{
+			name: "empty slices stay empty",
+			in: func() answer {
+				return answer{albums: sources.Page[sources.Album]{Items: []sources.Album{}, Total: 0}, tracks: []sources.Track{}}
+			},
+		},
+		{
+			name: "albums and tracks are copied",
+			in: func() answer {
+				return answer{albums: answerTo(albumsReq("", 0, 3)).albums, tracks: answerTo(tracksReq("al-1")).tracks}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			orig := tt.in()
+			got := orig.clone()
+
+			assert.Equal(t, tt.in(), got)
+
+			scribble(&got)
+
+			assert.Equal(t, tt.in(), orig)
+		})
+	}
+}
+
+// TestBrowserConcurrent drives one small cache from many goroutines at once, with Refresh mixed
+// in and every caller changing what it gets back, so the race detector checks the locking and
+// the copies. Every answer must still be the right one, and the cache must stay within its size.
+func TestBrowserConcurrent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		// workers is how many goroutines ask at once.
+		workers = 16
+		// asks is how many asks each goroutine makes.
+		asks = 400
+		// size is the cache's size. The hot requests fit in it and the cold ones do not.
+		size = 8
+		// refreshEvery is how many asks of the first goroutine come between refreshes.
+		refreshEvery = 50
+	)
+
+	// hot requests are asked for most, so most of their asks are hits.
+	hot := []request{albumsReq("", 0, 5), albumsReq("", 5, 5), tracksReq("al-0"), tracksReq("al-1")}
+
+	// cold requests are asked for now and then, so they push answers out.
+	cold := make([]request, 0, 24)
+	for i := range 12 {
+		cold = append(cold, albumsReq("ar-"+strconv.Itoa(i%3), 10*i, 5), tracksReq("al-cold-"+strconv.Itoa(i)))
+	}
+
+	next := newFakeBrowser()
+	cached := New(next, time.Minute, size)
+
+	// errs holds each goroutine's failure, checked once they are all done.
+	errs := make([]error, workers)
+
+	var wg sync.WaitGroup
+
+	for w := range workers {
+		wg.Go(func() {
+			for i := range asks {
+				if w == 0 && i%refreshEvery == 0 {
+					cached.Refresh()
+				}
+
+				req := hot[(w+i)%len(hot)]
+				if i%4 == 3 {
+					req = cold[(w*7+i)%len(cold)]
+				}
+
+				got, err := ask(t.Context(), cached, req)
+				if err != nil {
+					errs[w] = err
+
+					return
+				}
+
+				if !assert.Equal(t, answerTo(req), got, "answer to %+v", req) {
+					return
+				}
+
+				scribble(&got)
+			}
+		})
+	}
+
+	wg.Wait()
+
+	require.NoError(t, errors.Join(errs...))
+	assertBounded(t, cached)
+	assert.Equal(t, uint64(asks/refreshEvery), cached.generation)
+	assert.Less(t, next.total(), workers*asks, "some asks should be hits")
+}

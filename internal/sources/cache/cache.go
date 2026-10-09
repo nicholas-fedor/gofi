@@ -1,0 +1,263 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package cache
+
+import (
+	"container/list"
+	"context"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// Browser is a [sources.Browser] that keeps the answers of another one in memory. It keeps one
+// answer per request and at most a fixed number of answers, dropping the least recently used
+// one to make room. An answer older than its time to live is asked for again. Errors and the
+// answers to canceled calls are never kept.
+//
+// Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
+// safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
+type Browser struct {
+	// next answers the requests the cache holds no fresh answer to.
+	next sources.Browser
+	// entries holds the kept answers by request.
+	entries map[request]*entry
+	// order holds the kept requests, most recently used first.
+	order *list.List
+	// ttl is how long a kept answer stays fresh.
+	ttl time.Duration
+	// size is the most answers kept at once.
+	size int
+	// generation counts the calls to Refresh. A call keeps its answer only when no Refresh ran
+	// while it waited on next.
+	generation uint64
+	// mu guards entries, order and generation.
+	mu sync.Mutex
+}
+
+// request identifies one call to a [sources.Browser], and keys the answer kept for it.
+type request struct {
+	// ref is the artist Ref of an Albums call, or the album Ref of an AlbumTracks call.
+	ref string
+	// offset is how many albums come before an Albums page, or 0 for AlbumTracks.
+	offset int
+	// limit is the most albums an Albums page holds, or 0 for AlbumTracks.
+	limit int
+	// kind is the method called.
+	kind kind
+}
+
+// kind says which [sources.Browser] method a request calls.
+type kind int
+
+// entry is one kept answer.
+type entry struct {
+	// expires is when the answer goes stale.
+	expires time.Time
+	// el is the answer's element in the order list of its [Browser]. Its value is the request.
+	el *list.Element
+	// answer is what next returned.
+	answer answer
+}
+
+// answer is what next returned for one request. The slices of a kept answer are never written
+// to, so readers copy them without holding the lock.
+type answer struct {
+	// tracks are the tracks an AlbumTracks call returned.
+	tracks []sources.Track
+	// albums is the page an Albums call returned.
+	albums sources.Page[sources.Album]
+}
+
+// The methods a request can call.
+const (
+	// kindAlbums calls [sources.Browser.Albums].
+	kindAlbums kind = iota + 1
+	// kindAlbumTracks calls [sources.Browser.AlbumTracks].
+	kindAlbumTracks
+)
+
+// The ttl and size callers pass to [New] for a live source.
+const (
+	// DefaultTTL is how long an answer stays fresh.
+	DefaultTTL = 10 * time.Minute
+	// DefaultSize is how many answers a source's cache keeps.
+	DefaultSize = 256
+)
+
+var _ sources.Browser = (*Browser)(nil)
+
+// New returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
+// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next.
+//
+// Parameters:
+//   - next: the browser that answers what the cache does not hold.
+//   - ttl: how long an answer stays fresh, such as [DefaultTTL].
+//   - size: the most answers kept at once, such as [DefaultSize].
+//
+// Returns:
+//   - *Browser: the cache.
+func New(next sources.Browser, ttl time.Duration, size int) *Browser {
+	return &Browser{
+		next: next, entries: make(map[request]*entry), order: list.New(), ttl: ttl, size: size,
+		generation: 0, mu: sync.Mutex{},
+	}
+}
+
+// AlbumTracks returns the tracks of the album whose Ref is album. It answers from the cache
+// when it holds a fresh answer, and asks next otherwise.
+//
+// Parameters:
+//   - ctx: bounds the call to next.
+//   - album: the Ref of the album.
+//
+// Returns:
+//   - []sources.Track: the tracks, which the caller may change.
+//   - error: the failure next returned.
+func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+	req := request{ref: album, offset: 0, limit: 0, kind: kindAlbumTracks}
+
+	held, gen, ok := b.lookup(req)
+	if ok {
+		return held.clone().tracks, nil
+	}
+
+	tracks, err := b.next.AlbumTracks(ctx, album)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The cache passes next's error through unchanged.
+	}
+
+	b.keep(ctx, req, gen, answer{albums: sources.Page[sources.Album]{}, tracks: tracks})
+
+	return tracks, nil
+}
+
+// Albums returns one page of albums. It answers from the cache when it holds a fresh answer to
+// the same query, and asks next otherwise.
+//
+// Parameters:
+//   - ctx: bounds the call to next.
+//   - query: the page to return.
+//
+// Returns:
+//   - sources.Page[sources.Album]: the page, whose albums the caller may change.
+//   - error: the failure next returned.
+func (b *Browser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+	req := request{ref: query.Artist, offset: query.Offset, limit: query.Limit, kind: kindAlbums}
+
+	held, gen, ok := b.lookup(req)
+	if ok {
+		return held.clone().albums, nil
+	}
+
+	page, err := b.next.Albums(ctx, query)
+	if err != nil {
+		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The cache passes next's error through unchanged.
+	}
+
+	b.keep(ctx, req, gen, answer{albums: page, tracks: nil})
+
+	return page, nil
+}
+
+// Refresh drops every kept answer, so each request asks next again. A call that is waiting on
+// next when Refresh runs still returns its answer, but the cache does not keep it.
+func (b *Browser) Refresh() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.generation++
+
+	clear(b.entries)
+	b.order.Init()
+}
+
+// evict drops the least recently used answers until at most size are kept. The caller holds mu.
+func (b *Browser) evict() {
+	for b.order.Len() > b.size {
+		if old, ok := b.order.Remove(b.order.Back()).(request); ok {
+			delete(b.entries, old)
+		}
+	}
+}
+
+// keep holds a copy of ans as the answer to req and marks it as the most recently used. It
+// keeps nothing when the call was canceled, when New turned the cache off, or when Refresh ran
+// after gen was read.
+//
+// Parameters:
+//   - ctx: the context of the call to next.
+//   - req: the request.
+//   - gen: the generation lookup returned before next was asked.
+//   - ans: what next returned.
+func (b *Browser) keep(ctx context.Context, req request, gen uint64, ans answer) {
+	if ctx.Err() != nil || b.ttl <= 0 || b.size <= 0 {
+		return
+	}
+
+	kept := ans.clone()
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if gen != b.generation {
+		return
+	}
+
+	expires := time.Now().Add(b.ttl)
+
+	if held, ok := b.entries[req]; ok {
+		held.answer, held.expires = kept, expires
+		b.order.MoveToFront(held.el)
+
+		return
+	}
+
+	b.entries[req] = &entry{expires: expires, el: b.order.PushFront(req), answer: kept}
+	b.evict()
+}
+
+// lookup finds the fresh answer kept for req and marks it as the most recently used. It drops
+// the answer once it is stale.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - answer: the kept answer, which the caller copies before handing it out.
+//   - uint64: the generation, which the caller passes to keep once next answers.
+//   - bool: whether a fresh answer was found.
+func (b *Browser) lookup(req request) (answer, uint64, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	held, ok := b.entries[req]
+	if !ok {
+		return answer{}, b.generation, false
+	}
+
+	if !time.Now().Before(held.expires) {
+		b.order.Remove(held.el)
+		delete(b.entries, req)
+
+		return answer{}, b.generation, false
+	}
+
+	b.order.MoveToFront(held.el)
+
+	return held.answer, b.generation, true
+}
+
+// clone returns a copy of the answer that shares no slice with it.
+//
+// Returns:
+//   - answer: the copy.
+func (a answer) clone() answer {
+	return answer{
+		albums: sources.Page[sources.Album]{Items: slices.Clone(a.albums.Items), Total: a.albums.Total},
+		tracks: slices.Clone(a.tracks),
+	}
+}
