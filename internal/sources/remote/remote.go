@@ -22,8 +22,11 @@ type Registrar interface {
 	Register(name string, src sources.Source)
 }
 
-// Server is a library server gofi syncs and plays from, whatever its kind.
+// Server is a library server gofi browses, searches, syncs and plays from, whatever its kind.
+// Every artist, album and track it lists carries the server's [Key] as its Source.
 type Server interface {
+	sources.Browser
+
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)
 	// Scan reports the state of the server's library scan, empty when the server cannot say.
@@ -32,6 +35,18 @@ type Server interface {
 	Page(ctx context.Context, offset, size int) ([]library.Track, error)
 	// Paging returns how a sync pages through the server's songs.
 	Paging() Paging
+	// Search finds the artists, albums and tracks that match query, in the server's order of
+	// relevance. A blank query or a limit below 1 finds nothing.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - query: the words to match, as the user typed them.
+	//   - limit: the most artists, the most albums and the most tracks to return.
+	//
+	// Returns:
+	//   - sources.Results: the matches by kind, leaving out tracks the server cannot play.
+	//   - error: the failure to search.
+	Search(ctx context.Context, query string, limit int) (sources.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() sources.Source
 }
@@ -52,6 +67,17 @@ type ScanState struct {
 	Scanning bool
 }
 
+// Connection is an account and the server built from its stored credentials, or the reason the
+// server could not be built.
+type Connection struct {
+	// Server is the account's server, or nil when Err is set.
+	Server Server
+	// Err is why the server could not be built, or nil.
+	Err error
+	// Acct is the account.
+	Acct accounts.Account
+}
+
 // Source kinds.
 const (
 	// KindSubsonic names Subsonic-compatible sources, such as Navidrome.
@@ -60,8 +86,12 @@ const (
 	KindJellyfin = "jellyfin"
 )
 
-// ErrUnknownKind is returned for a source kind gofi cannot connect to.
-var ErrUnknownKind = errors.New("unknown source kind")
+var (
+	// ErrUnknownKind is returned for a source kind gofi cannot connect to.
+	ErrUnknownKind = errors.New("unknown source kind")
+	// ErrBadAlbumQuery is returned by a server's Albums for a negative offset or a limit below 1.
+	ErrBadAlbumQuery = errors.New("invalid album query")
+)
 
 // Kinds returns every source kind gofi can connect to.
 //
@@ -87,7 +117,8 @@ func Key(acct *accounts.Account) string {
 	return library.SourceKey(label, acct.ID)
 }
 
-// Connect builds the server of an account from its stored credentials.
+// Connect builds the server of an account from its stored credentials. It reads the
+// credentials but sends no request to the server.
 //
 // Parameters:
 //   - ctx: bounds reading the credentials.
@@ -96,7 +127,7 @@ func Key(acct *accounts.Account) string {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - Server: the server.
+//   - Server: the server, whose items carry the account's [Key].
 //   - error: [ErrUnknownKind], or the credentials failure.
 //
 //nolint:ireturn // Each kind has its own server type.
@@ -132,8 +163,9 @@ func Connect(
 	return server, nil
 }
 
-// Register adds the playback source of every account to registrar. An account that cannot be
-// connected is skipped and reported, and the others still register.
+// Register builds the server of every account and adds its playback source to registrar under
+// the account's [Key]. Building a server sends it no request. An account whose server cannot be
+// built is still returned, with the reason, and the others still register.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -143,27 +175,102 @@ func Connect(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - error: the failures, joined, or nil.
+//   - []Connection: one connection for each account, in the order [accounts.List] gives.
+//   - error: the failure to list the accounts.
 func Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
-) error {
+) ([]Connection, error) {
 	all, err := accounts.List(ctx, db)
 	if err != nil {
-		return err //nolint:wrapcheck // accounts errors already say what failed.
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	var errs []error
+	conns := make([]Connection, 0, len(all))
 
 	for i := range all {
 		server, connectErr := Connect(ctx, creds, &all[i], client)
 		if connectErr != nil {
-			errs = append(errs, fmt.Errorf("connect %s: %w", all[i].Name, connectErr))
+			conns = append(conns, Connection{
+				Server: nil, Err: fmt.Errorf("connect %s: %w", all[i].Name, connectErr), Acct: all[i],
+			})
 
 			continue
 		}
 
 		registrar.Register(Key(&all[i]), server.Source())
+
+		conns = append(conns, Connection{Server: server, Err: nil, Acct: all[i]})
 	}
 
-	return errors.Join(errs...)
+	return conns, nil
+}
+
+// checkAlbumQuery refuses an album page that starts before the first album or holds none.
+//
+// Parameters:
+//   - query: the page.
+//
+// Returns:
+//   - error: [ErrBadAlbumQuery], or nil.
+func checkAlbumQuery(query sources.AlbumQuery) error {
+	if query.Offset < 0 || query.Limit < 1 {
+		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
+	}
+
+	return nil
+}
+
+// each converts every item, in order.
+//
+// Parameters:
+//   - items: the items as the server sent them.
+//   - convert: turns one item into its counterpart.
+//
+// Returns:
+//   - []To: the converted items, in a new slice.
+func each[From, To any](items []From, convert func(*From) To) []To {
+	converted := make([]To, 0, len(items))
+
+	for i := range items {
+		converted = append(converted, convert(&items[i]))
+	}
+
+	return converted
+}
+
+// playable converts the tracks the server can play, in order, and leaves out the rest.
+//
+// Parameters:
+//   - items: the tracks as the server sent them.
+//   - convert: turns one track into a [sources.Track], and reports whether it can be played.
+//
+// Returns:
+//   - []sources.Track: the playable tracks, in a new slice.
+func playable[From any](items []From, convert func(*From) (sources.Track, bool)) []sources.Track {
+	tracks := make([]sources.Track, 0, len(items))
+
+	for i := range items {
+		track, ok := convert(&items[i])
+		if ok {
+			tracks = append(tracks, track)
+		}
+	}
+
+	return tracks
+}
+
+// window returns the part of a whole listing that one page holds, such as a page of the list a
+// server sends all at once. Callers check the bounds first.
+//
+// Parameters:
+//   - items: the whole listing.
+//   - offset: how many items come before the page, at least 0.
+//   - limit: the most items the page holds, at least 0.
+//
+// Returns:
+//   - []T: the page's items, none when offset lies at or past the end.
+func window[T any](items []T, offset, limit int) []T {
+	from := min(offset, len(items))
+
+	return items[from : from+min(limit, len(items)-from)]
 }

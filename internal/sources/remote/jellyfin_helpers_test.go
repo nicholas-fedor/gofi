@@ -1,0 +1,245 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package remote
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+)
+
+// jellyfinCatalog is what a fake Jellyfin server holds for its one user: albums numbered from
+// 0, the newest first, two to an album artist and two tracks to an album.
+type jellyfinCatalog struct {
+	// albums is how many albums the user has.
+	albums int
+}
+
+// The fake Jellyfin server's user, and the source key of the server the tests connect to.
+const (
+	// jellyfinUser is the user's ID.
+	jellyfinUser = "user-1"
+	// jellyfinToken is the access token the server accepts.
+	jellyfinToken = "tok-1"
+	// jellyfinKey is the source key of the connected server.
+	jellyfinKey = "jellyfin:7"
+)
+
+// jellyfinBrowser starts a fake server holding catalog and connects to it with token, through
+// a client that counts requests.
+//
+// Parameters:
+//   - t: the test.
+//   - catalog: what the server holds.
+//   - token: the access token to connect with.
+//
+// Returns:
+//   - *jellyfinServer: the connected server, keyed [jellyfinKey].
+//   - *counter: the requests sent.
+func jellyfinBrowser(t *testing.T, catalog jellyfinCatalog, token string) (*jellyfinServer, *counter) {
+	t.Helper()
+
+	fake := httptest.NewServer(http.HandlerFunc(catalog.serve))
+	t.Cleanup(fake.Close)
+
+	client, count := countingClient()
+	acct := accounts.Account{
+		Kind: KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
+		Extra: map[string]string{ExtraJellyfinUser: jellyfinUser, ExtraJellyfinDevice: "device-1"},
+	}
+
+	server, err := newJellyfinServer(&acct, map[string]secrets.Secret{FieldJellyfinToken: secrets.New(token)}, client)
+	require.NoError(t, err)
+
+	return server, count
+}
+
+// serve answers one request the way Jellyfin would, for the token in the Authorization header
+// only.
+//
+// Parameters:
+//   - w: the response.
+//   - r: the request.
+func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	switch {
+	case !strings.Contains(r.Header.Get("Authorization"), `Token="`+jellyfinToken+`"`):
+		w.WriteHeader(http.StatusUnauthorized)
+	case r.URL.Path == "/System/Info":
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ServerName":"den","Version":"10.10.3"}`))
+	case query.Get("userId") != jellyfinUser:
+		http.Error(w, "unknown user", http.StatusBadRequest)
+	case r.URL.Path == "/Artists/AlbumArtists":
+		c.reply(w, c.matches(query, c.artistItems()), 0)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum" && query.Has("searchTerm"):
+		c.reply(w, c.matches(query, c.albumItems("")), 0)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum":
+		c.albumPage(w, query)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("searchTerm"):
+		c.reply(w, c.matches(query, c.trackItems(-1)), 0)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("ParentId"):
+		number, err := strconv.Atoi(strings.TrimPrefix(query.Get("ParentId"), "j"))
+		if err != nil || number < 0 || number >= c.albums {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		c.reply(w, c.trackItems(number), 0)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio":
+		start, _ := strconv.Atoi(query.Get("StartIndex"))
+		limit, _ := strconv.Atoi(query.Get("Limit"))
+		tracks := c.trackItems(-1)
+		from := min(max(start, 0), len(tracks))
+
+		c.reply(w, tracks[from:from+min(max(limit, 0), len(tracks)-from)], len(tracks))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// albumItems returns the user's albums, the newest first, or only those of one album artist.
+//
+// Parameters:
+//   - artistID: the album artist's ID, or "" for every album.
+//
+// Returns:
+//   - []jellyfin.Item: the albums.
+func (c jellyfinCatalog) albumItems(artistID string) []jellyfin.Item {
+	albums := make([]jellyfin.Item, 0, c.albums)
+
+	for number := range c.albums {
+		artist := jellyfin.NameID{ID: "r" + strconv.Itoa(number/2), Name: "Artist " + strconv.Itoa(number/2)}
+		if artistID != "" && artist.ID != artistID {
+			continue
+		}
+
+		albums = append(albums, jellyfin.Item{
+			ID: "j" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), AlbumArtist: artist.Name,
+			AlbumArtists: []jellyfin.NameID{artist}, ProductionYear: 2001,
+			RunTimeTicks: int64(2 * time.Minute / 100),
+		})
+	}
+
+	return albums
+}
+
+// albumPage answers one page of the user's albums, with the listing's total.
+//
+// Parameters:
+//   - w: the response.
+//   - query: the request parameters.
+func (c jellyfinCatalog) albumPage(w http.ResponseWriter, query url.Values) {
+	start, startErr := strconv.Atoi(query.Get("StartIndex"))
+	limit, limitErr := strconv.Atoi(query.Get("Limit"))
+
+	if startErr != nil || limitErr != nil || start < 0 || limit < 1 || query.Get("SortBy") != "DateCreated,SortName" {
+		http.Error(w, "bad page", http.StatusBadRequest)
+
+		return
+	}
+
+	albums := c.albumItems(query.Get("AlbumArtistIds"))
+	from := min(start, len(albums))
+
+	c.reply(w, albums[from:from+min(limit, len(albums)-from)], len(albums))
+}
+
+// artistItems returns the user's album artists.
+//
+// Returns:
+//   - []jellyfin.Item: the artists.
+func (c jellyfinCatalog) artistItems() []jellyfin.Item {
+	artists := make([]jellyfin.Item, 0, (c.albums+1)/2)
+
+	for number := range (c.albums + 1) / 2 {
+		artists = append(artists, jellyfin.Item{ID: "r" + strconv.Itoa(number), Name: "Artist " + strconv.Itoa(number)})
+	}
+
+	return artists
+}
+
+// matches returns up to the search's limit of items whose names contain its term in any case.
+//
+// Parameters:
+//   - query: the request parameters, with searchTerm and Limit.
+//   - items: the items to search.
+//
+// Returns:
+//   - []jellyfin.Item: the matches.
+func (c jellyfinCatalog) matches(query url.Values, items []jellyfin.Item) []jellyfin.Item {
+	term := strings.ToLower(query.Get("searchTerm"))
+	limit, _ := strconv.Atoi(query.Get("Limit"))
+
+	found := make([]jellyfin.Item, 0, len(items))
+
+	for i := range items {
+		if len(found) < limit && strings.Contains(strings.ToLower(items[i].Name), term) {
+			found = append(found, items[i])
+		}
+	}
+
+	return found
+}
+
+// reply writes a listing, or a server error when it cannot be encoded.
+//
+// Parameters:
+//   - w: the response.
+//   - items: the listed items.
+//   - total: the listing's total.
+func (c jellyfinCatalog) reply(w http.ResponseWriter, items []jellyfin.Item, total int) {
+	raw, err := json.Marshal(map[string]any{"Items": items, "TotalRecordCount": total})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(raw)
+}
+
+// trackItems returns an album's tracks in order, or every album's.
+//
+// Parameters:
+//   - number: the album's number, or -1 for every album.
+//
+// Returns:
+//   - []jellyfin.Item: the tracks.
+func (c jellyfinCatalog) trackItems(number int) []jellyfin.Item {
+	tracks := make([]jellyfin.Item, 0, 2*c.albums)
+
+	for album := range c.albums {
+		if number >= 0 && album != number {
+			continue
+		}
+
+		for track := 1; track <= 2; track++ {
+			id := strconv.Itoa(album) + "-" + strconv.Itoa(track)
+
+			tracks = append(tracks, jellyfin.Item{
+				ID: "t" + id, Name: "Song " + id, Album: "Album " + strconv.Itoa(album),
+				AlbumArtist: "Artist " + strconv.Itoa(album/2), Artists: []string{"Artist " + strconv.Itoa(album/2)},
+				Container: "flac", RunTimeTicks: int64(time.Minute / 100), IndexNumber: track, ParentIndexNumber: 1,
+				ProductionYear: 2001,
+			})
+		}
+	}
+
+	return tracks
+}

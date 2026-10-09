@@ -203,7 +203,17 @@ func registerRemote(ctx context.Context, sess *session.Session, registry *source
 		return
 	}
 
-	err = remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+
+	errs := make([]error, 0, len(conns)+1)
+
+	errs = append(errs, err)
+
+	for i := range conns {
+		errs = append(errs, conns[i].Err)
+	}
+
+	err = errors.Join(errs...)
 	if err != nil {
 		log.Warn().Err(err).Msg("some music servers are off")
 	}

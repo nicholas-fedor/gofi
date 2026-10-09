@@ -4,13 +4,9 @@
 package remote
 
 import (
-	"fmt"
-	"net/http"
-	"net/http/httptest"
+	"math"
 	"path/filepath"
 	"strconv"
-	"strings"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,167 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// testKey is the API key the fake server accepts.
-const testKey = "key-123"
-
-// recorder collects registered sources.
-type recorder map[string]sources.Source
-
-// Register records a source.
-//
-// Parameters:
-//   - name: the key.
-//   - src: the source.
-func (r recorder) Register(name string, src sources.Source) {
-	r[name] = src
-}
-
-// fakeLibrary is what the fake server holds. Tests change it between syncs.
-type fakeLibrary struct {
-	// lastScan is the scan time getScanStatus reports, or "" to report none.
-	lastScan string
-	// songs is how many songs the server holds.
-	songs int
-	// scanning reports a scan in progress.
-	scanning bool
-	// mu guards the fields.
-	mu sync.Mutex
-}
-
-// set changes what the server holds.
-//
-// Parameters:
-//   - songs: the song count.
-//   - lastScan: the scan time.
-//   - scanning: whether a scan is running.
-func (l *fakeLibrary) set(songs int, lastScan string, scanning bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	l.songs, l.lastScan, l.scanning = songs, lastScan, scanning
-}
-
-// get returns what the server holds.
-//
-// Returns:
-//   - int: the song count.
-//   - string: the scan time.
-//   - bool: whether a scan is running.
-func (l *fakeLibrary) get() (int, string, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	return l.songs, l.lastScan, l.scanning
-}
-
-// navidrome is a fake server with songCount songs, paged like search3, that reports no scan
-// state.
-//
-// Parameters:
-//   - t: the test.
-//   - songCount: how many songs the server holds.
-//
-// Returns:
-//   - *httptest.Server: the server.
-func navidrome(t *testing.T, songCount int) *httptest.Server {
-	t.Helper()
-
-	lib := &fakeLibrary{lastScan: "", songs: songCount, scanning: false, mu: sync.Mutex{}}
-
-	return scanningServer(t, lib)
-}
-
-// scanningServer is a fake server serving lib, including its scan state.
-//
-// Parameters:
-//   - t: the test.
-//   - lib: what the server holds.
-//
-// Returns:
-//   - *httptest.Server: the server.
-func scanningServer(t *testing.T, lib *fakeLibrary) *httptest.Server {
-	t.Helper()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
-		w.Header().Set("Content-Type", "application/json")
-
-		if query.Get("apiKey") != testKey {
-			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":40,"message":"no"}}}`))
-
-			return
-		}
-
-		songCount, lastScan, scanning := lib.get()
-
-		switch r.URL.Path {
-		case "/rest/getScanStatus":
-			if lastScan == "" {
-				_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":0,"message":"no"}}}`))
-
-				return
-			}
-
-			_, _ = fmt.Fprintf(w, `{"subsonic-response":{"status":"ok","scanStatus":{"lastScan":%q,"scanning":%t}}}`,
-				lastScan, scanning)
-		case "/rest/ping":
-			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"ok","type":"navidrome","serverVersion":"0.53"}}`))
-		case "/rest/search3":
-			offset, _ := strconv.Atoi(query.Get("songOffset"))
-			count, _ := strconv.Atoi(query.Get("songCount"))
-
-			body := `{"subsonic-response":{"status":"ok","searchResult3":{"song":[`
-			var bodySb70 strings.Builder
-			for i := offset; i < min(offset+count, songCount); i++ {
-				if i > offset {
-					bodySb70.WriteString(",")
-				}
-
-				fmt.Fprintf(&bodySb70, `{"id":"s%d","title":"Song %d","album":"Album","artist":"Band",`+
-					`"suffix":"flac","duration":60,"created":"2024-05-01T10:00:00Z"}`, i, i)
-			}
-			body += bodySb70.String()
-
-			_, _ = w.Write([]byte(body + `]}}}`))
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-
-	t.Cleanup(server.Close)
-
-	return server
-}
-
-// fixture opens a database and adds one Subsonic source for server, keyed by an API key.
-//
-// Parameters:
-//   - t: the test.
-//   - url: the server address.
-//
-// Returns:
-//   - *store.Store: the database.
-//   - *secretstest.Memory: the secrets store.
-//   - accounts.Account: the source.
-func fixture(t *testing.T, url string) (*store.Store, *secretstest.Memory, accounts.Account) {
-	t.Helper()
-
-	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = db.Close() })
-
-	creds := secretstest.NewMemory()
-	acct := accounts.Account{Kind: KindSubsonic, Name: "home", URL: url}
-
-	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)})
-	require.NoError(t, err)
-
-	return db, creds, added
-}
-
 // TestSync covers syncing every song across pages into the library, recording the server
-// software, and the source's albums then playing from its key.
+// software, and the source then registering under the key that names the software.
 func TestSync(t *testing.T) {
 	t.Parallel()
 
@@ -203,14 +40,16 @@ func TestSync(t *testing.T) {
 	assert.Equal(t, "navidrome", acct.Server)
 	assert.Equal(t, "navidrome:1", Key(&acct))
 
-	albums, err := library.Albums(ctx, db)
+	count, err := library.SourceCount(ctx, db, acct.ID)
 	require.NoError(t, err)
-	require.Len(t, albums, 1)
-	assert.Equal(t, "navidrome:1", albums[0].Source)
-	assert.Equal(t, pageSize+3, albums[0].Tracks)
+	assert.Equal(t, pageSize+3, count)
 
 	registered := recorder{}
-	require.NoError(t, Register(ctx, db, creds, registered, httpx.NewClient()))
+
+	conns, err := Register(ctx, db, creds, registered, httpx.NewClient())
+	require.NoError(t, err)
+	require.Len(t, conns, 1)
+	require.NoError(t, conns[0].Err)
 	assert.Contains(t, registered, "navidrome:1")
 }
 
@@ -232,7 +71,11 @@ func TestSyncFailures(t *testing.T) {
 
 	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
-	require.Error(t, Register(ctx, db, creds, recorder{}, httpx.NewClient()))
+
+	conns, err := Register(ctx, db, creds, recorder{}, httpx.NewClient())
+	require.NoError(t, err)
+	require.Len(t, conns, 1)
+	require.ErrorIs(t, conns[0].Err, secrets.ErrNotFound)
 
 	other := acct
 	other.Kind = "jukebox"
@@ -256,9 +99,9 @@ func TestSyncFailures(t *testing.T) {
 	_, err = Sync(ctx, db, creds, &keyless, httpx.NewClient(), nil)
 	require.Error(t, err, "no credential fields")
 
-	albums, err := library.Albums(ctx, db)
+	count, err := library.SourceCount(ctx, db, acct.ID)
 	require.NoError(t, err)
-	assert.Empty(t, albums)
+	assert.Zero(t, count)
 
 	server.Close()
 
@@ -271,4 +114,156 @@ func TestKey(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, "subsonic:4", Key(&accounts.Account{Kind: "subsonic", ID: 4}))
+}
+
+// TestRegister covers every account coming back in name order with its server or the reason it
+// has none, only the servers that connect registering their playback sources under their keys,
+// no server being contacted, and a database that cannot list the accounts.
+func TestRegister(t *testing.T) {
+	t.Parallel()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	creds := secretstest.NewMemory()
+	ctx := t.Context()
+
+	add := func(acct *accounts.Account, fields map[string]secrets.Secret) accounts.Account {
+		added, addErr := accounts.Add(ctx, db, creds, acct, fields)
+		require.NoError(t, addErr)
+
+		return added
+	}
+
+	home := add(&accounts.Account{Kind: KindSubsonic, Name: "home", URL: "http://music.invalid", Server: "navidrome"},
+		map[string]secrets.Secret{"apikey": secrets.New(testKey)})
+	add(&accounts.Account{
+		Kind: KindJellyfin, Name: "den", URL: "http://jellyfin.invalid",
+		Extra: map[string]string{ExtraJellyfinDevice: "device-1"},
+	}, map[string]secrets.Secret{FieldJellyfinToken: secrets.New("tok")})
+	attic := add(&accounts.Account{
+		Kind: KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: KindPlex,
+		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: "machine-1"},
+	}, map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")})
+
+	client, count := countingClient()
+	registered := recorder{}
+
+	conns, err := Register(ctx, db, creds, registered, client)
+	require.NoError(t, err)
+	require.Len(t, conns, 3)
+
+	assert.Equal(t, []string{"attic", "den", "home"}, []string{conns[0].Acct.Name, conns[1].Acct.Name, conns[2].Acct.Name})
+	require.NoError(t, conns[0].Err)
+	assert.NotNil(t, conns[0].Server)
+	require.ErrorIs(t, conns[1].Err, ErrMissingDetails, "den has no user ID")
+	assert.Nil(t, conns[1].Server)
+	require.NoError(t, conns[2].Err)
+	assert.Equal(t, home.ID, conns[2].Acct.ID)
+
+	assert.Len(t, registered, 2)
+	assert.Contains(t, registered, "plex:"+strconv.FormatInt(attic.ID, 10))
+	assert.Contains(t, registered, "navidrome:"+strconv.FormatInt(home.ID, 10))
+	assert.Zero(t, count.total(), "connecting sends no request")
+
+	require.NoError(t, db.Close())
+
+	conns, err = Register(ctx, db, creds, recorder{}, client)
+	require.Error(t, err)
+	assert.Nil(t, conns)
+}
+
+// TestCheckAlbumQuery covers the album pages every server refuses before sending a request.
+func TestCheckAlbumQuery(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each album page and whether it is refused.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the page to check.
+		query sources.AlbumQuery
+		// wantErr is whether the page is refused with ErrBadAlbumQuery.
+		wantErr bool
+	}{
+		{name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1}},
+		{name: "later page of an artist", query: sources.AlbumQuery{Artist: "ar1", Offset: 200, Limit: 100}},
+		{name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 1}, wantErr: true},
+		{name: "no limit", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0}, wantErr: true},
+		{name: "negative limit", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: -5}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := checkAlbumQuery(tt.query)
+			if tt.wantErr {
+				require.ErrorIs(t, err, ErrBadAlbumQuery)
+
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
+}
+
+// TestWindow covers cutting one page out of a whole listing, including pages that run past its
+// end and a limit too large to add to the offset.
+func TestWindow(t *testing.T) {
+	t.Parallel()
+
+	items := []int{1, 2, 3, 4, 5}
+
+	// tests lists each page cut out of the five items.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want are the items on the page.
+		want []int
+		// offset is how many items come before the page.
+		offset int
+		// limit is the most items the page holds.
+		limit int
+	}{
+		{name: "first page", offset: 0, limit: 2, want: []int{1, 2}},
+		{name: "middle page", offset: 2, limit: 2, want: []int{3, 4}},
+		{name: "short last page", offset: 3, limit: 5, want: []int{4, 5}},
+		{name: "at the end", offset: 5, limit: 1, want: []int{}},
+		{name: "past the end", offset: 9, limit: 1, want: []int{}},
+		{name: "no bound", offset: 1, limit: math.MaxInt, want: []int{2, 3, 4, 5}},
+		{name: "full page", offset: 0, limit: 0, want: []int{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, window(items, tt.offset, tt.limit))
+		})
+	}
+}
+
+// TestConverters covers each keeping every item in order and playable leaving out the tracks
+// its converter rejects.
+func TestConverters(t *testing.T) {
+	t.Parallel()
+
+	double := func(n *int) int { return *n * 2 }
+	assert.Equal(t, []int{2, 4, 6}, each([]int{1, 2, 3}, double))
+	assert.Empty(t, each([]int(nil), double))
+
+	odd := func(n *int) (sources.Track, bool) {
+		return sources.Track{Source: "", Ref: strconv.Itoa(*n), Title: "", Artist: "", Album: "", Year: 0, Duration: 0},
+			*n%2 == 1
+	}
+
+	tracks := playable([]int{1, 2, 3}, odd)
+	require.Len(t, tracks, 2)
+	assert.Equal(t, "1", tracks[0].Ref)
+	assert.Equal(t, "3", tracks[1].Ref)
+	assert.Empty(t, playable([]int(nil), odd))
 }

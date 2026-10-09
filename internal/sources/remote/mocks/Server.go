@@ -52,6 +52,140 @@ func (_m *MockServer) EXPECT() *MockServer_Expecter {
 	return &MockServer_Expecter{mock: &_m.Mock}
 }
 
+// AlbumTracks provides a mock function for the type MockServer
+func (_mock *MockServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+	ret := _mock.Called(ctx, album)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AlbumTracks")
+	}
+
+	var r0 []sources.Track
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]sources.Track, error)); ok {
+		return returnFunc(ctx, album)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []sources.Track); ok {
+		r0 = returnFunc(ctx, album)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]sources.Track)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, album)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_AlbumTracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AlbumTracks'
+type MockServer_AlbumTracks_Call struct {
+	*mock.Call
+}
+
+// AlbumTracks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - album string
+func (_e *MockServer_Expecter) AlbumTracks(ctx any, album any) *MockServer_AlbumTracks_Call {
+	return &MockServer_AlbumTracks_Call{Call: _e.mock.On("AlbumTracks", ctx, album)}
+}
+
+func (_c *MockServer_AlbumTracks_Call) Run(run func(ctx context.Context, album string)) *MockServer_AlbumTracks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_AlbumTracks_Call) Return(tracks []sources.Track, err error) *MockServer_AlbumTracks_Call {
+	_c.Call.Return(tracks, err)
+	return _c
+}
+
+func (_c *MockServer_AlbumTracks_Call) RunAndReturn(run func(ctx context.Context, album string) ([]sources.Track, error)) *MockServer_AlbumTracks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Albums provides a mock function for the type MockServer
+func (_mock *MockServer) Albums(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Albums")
+	}
+
+	var r0 sources.Page[sources.Album]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.AlbumQuery) sources.Page[sources.Album]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(sources.Page[sources.Album])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, sources.AlbumQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Albums_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Albums'
+type MockServer_Albums_Call struct {
+	*mock.Call
+}
+
+// Albums is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q sources.AlbumQuery
+func (_e *MockServer_Expecter) Albums(ctx any, q any) *MockServer_Albums_Call {
+	return &MockServer_Albums_Call{Call: _e.mock.On("Albums", ctx, q)}
+}
+
+func (_c *MockServer_Albums_Call) Run(run func(ctx context.Context, q sources.AlbumQuery)) *MockServer_Albums_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sources.AlbumQuery
+		if args[1] != nil {
+			arg1 = args[1].(sources.AlbumQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Albums_Call) Return(page sources.Page[sources.Album], err error) *MockServer_Albums_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockServer_Albums_Call) RunAndReturn(run func(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error)) *MockServer_Albums_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Describe provides a mock function for the type MockServer
 func (_mock *MockServer) Describe(ctx context.Context) (string, error) {
 	ret := _mock.Called(ctx)
@@ -286,6 +420,78 @@ func (_c *MockServer_Scan_Call) Return(scanState remote.ScanState, err error) *M
 }
 
 func (_c *MockServer_Scan_Call) RunAndReturn(run func(ctx context.Context) (remote.ScanState, error)) *MockServer_Scan_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Search provides a mock function for the type MockServer
+func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+	ret := _mock.Called(ctx, query, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Search")
+	}
+
+	var r0 sources.Results
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (sources.Results, error)); ok {
+		return returnFunc(ctx, query, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) sources.Results); ok {
+		r0 = returnFunc(ctx, query, limit)
+	} else {
+		r0 = ret.Get(0).(sources.Results)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
+		r1 = returnFunc(ctx, query, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Search_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Search'
+type MockServer_Search_Call struct {
+	*mock.Call
+}
+
+// Search is a helper method to define mock.On call
+//   - ctx context.Context
+//   - query string
+//   - limit int
+func (_e *MockServer_Expecter) Search(ctx any, query any, limit any) *MockServer_Search_Call {
+	return &MockServer_Search_Call{Call: _e.mock.On("Search", ctx, query, limit)}
+}
+
+func (_c *MockServer_Search_Call) Run(run func(ctx context.Context, query string, limit int)) *MockServer_Search_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Search_Call) Return(results sources.Results, err error) *MockServer_Search_Call {
+	_c.Call.Return(results, err)
+	return _c
+}
+
+func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (sources.Results, error)) *MockServer_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }
