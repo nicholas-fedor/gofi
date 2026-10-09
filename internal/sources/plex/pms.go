@@ -141,7 +141,7 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 
 	base.RawQuery, base.User = "", nil
 
-	return &Server{http: client, base: base, token: token, id: identity{clientID: clientID}}, nil
+	return &Server{http: guarded(client), base: base, token: token, id: identity{clientID: clientID}}, nil
 }
 
 // Identity returns the server's machine identifier and version.

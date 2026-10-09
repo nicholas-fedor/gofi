@@ -98,7 +98,7 @@ func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 		return nil, fmt.Errorf("plex.tv address %q: %w", base, ErrBadResponse)
 	}
 
-	return &TV{http: client, base: parsed, id: identity{clientID: clientID}}, nil
+	return &TV{http: guarded(client), base: parsed, id: identity{clientID: clientID}}, nil
 }
 
 // AuthURL returns the page where the user approves a PIN.

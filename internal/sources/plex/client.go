@@ -33,6 +33,8 @@ const (
 	maxResponse = 64 << 20
 	// statusTokenExpired is Plex's status for an expired token.
 	statusTokenExpired = 498
+	// maxRedirects is how many redirects a request follows, as net/http does by default.
+	maxRedirects = 10
 )
 
 var (
@@ -46,6 +48,40 @@ var (
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
 )
+
+// guarded returns a copy of client that follows redirects only on the first request's host and
+// never from https to http, because every Plex request carries a token in its headers. Other
+// users of client, such as radio streams, keep following redirects anywhere.
+//
+// Parameters:
+//   - client: the HTTP client.
+//
+// Returns:
+//   - *[http.Client]: the copy.
+func guarded(client *http.Client) *http.Client {
+	copied := *client
+	next := client.CheckRedirect
+
+	copied.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		first := via[0].URL
+
+		if req.URL.Host != first.Host || (first.Scheme == "https" && req.URL.Scheme != "https") {
+			return http.ErrUseLastResponse
+		}
+
+		if next != nil {
+			return next(req, via)
+		}
+
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects: %w", maxRedirects, ErrBadResponse)
+		}
+
+		return nil
+	}
+
+	return &copied
+}
 
 // headers sets gofi's identity and, when given, the token on a request.
 //
@@ -81,6 +117,7 @@ func (id identity) headers(req *http.Request, token secrets.Secret) {
 func do(
 	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Response, error) {
+	// The token goes in a header, so errors that name the path carry no credentials.
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", target.Path, httpx.Redact(err))
@@ -120,6 +157,7 @@ func getJSON(
 	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
 	result any,
 ) error {
+	// do closes the body itself when the status is an error.
 	resp, err := do(ctx, client, id, method, target, token)
 	if err != nil {
 		return err
