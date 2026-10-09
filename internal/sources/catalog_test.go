@@ -1,0 +1,72 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// TestTrackItem covers Item carrying a track's source key, ref and display metadata into the
+// queue item unchanged, whatever form the ref takes, with unknown metadata left at its zero value
+// rather than filled in.
+func TestTrackItem(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each track and the queue item it should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// track is the track Item is called on.
+		track Track
+		// want is the item Item should return.
+		want playback.Item
+	}{
+		{
+			name: "server track with full metadata",
+			track: Track{
+				Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
+				Album: "Kind of Blue", Year: 1959, Duration: 5*time.Minute + 37*time.Second,
+			},
+			want: playback.Item{
+				Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
+				Album: "Kind of Blue", Year: 1959, Duration: 5*time.Minute + 37*time.Second,
+			},
+		},
+		{
+			name: "local file keeps its path as the ref",
+			track: Track{
+				Source: "local", Ref: "/music/Kind of Blue/01 So What.flac", Title: "So What",
+				Artist: "Miles Davis", Album: "", Year: 0, Duration: 9*time.Minute + 22*time.Second,
+			},
+			want: playback.Item{
+				Source: "local", Ref: "/music/Kind of Blue/01 So What.flac", Title: "So What",
+				Artist: "Miles Davis", Album: "", Year: 0, Duration: 9*time.Minute + 22*time.Second,
+			},
+		},
+		{
+			name: "unknown metadata stays empty",
+			track: Track{
+				Source: "plex:7", Ref: "/library/parts/42/1700000000/file.flac", Title: "", Artist: "",
+				Album: "", Year: 0, Duration: 0,
+			},
+			want: playback.Item{
+				Source: "plex:7", Ref: "/library/parts/42/1700000000/file.flac", Title: "", Artist: "",
+				Album: "", Year: 0, Duration: 0,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.track.Item())
+		})
+	}
+}

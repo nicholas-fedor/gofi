@@ -1,0 +1,89 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// Artist is an artist a source lists.
+type Artist struct {
+	// Source is the key of the source that lists the artist, such as "local" or "navidrome:3".
+	Source string
+	// Ref identifies the artist within its source, for [AlbumQuery.Artist]. It is opaque and
+	// never carries credentials.
+	Ref string
+	// Name is the display name.
+	Name string
+	// Albums is how many albums the source holds by the artist, or 0 when unknown.
+	Albums int
+}
+
+// Album is an album a source lists.
+type Album struct {
+	// Source is the key of the source that lists the album, such as "local" or "navidrome:3".
+	Source string
+	// Ref identifies the album within its source, for [Browser.AlbumTracks]. It is opaque and
+	// never carries credentials.
+	Ref string
+	// Title is the album name.
+	Title string
+	// Artist is the album artist, or "" when unknown.
+	Artist string
+	// Year is the release year, or 0 when unknown.
+	Year int
+	// Tracks is how many tracks the album holds, or 0 when unknown.
+	Tracks int
+	// Duration is the total length of the album's tracks, or 0 when unknown.
+	Duration time.Duration
+}
+
+// Track is a playable track a source lists.
+type Track struct {
+	// Source is the key the track's source is registered under in a [Registry], such as "local"
+	// or "navidrome:3".
+	Source string
+	// Ref identifies the track within its source, for [Source.Open]. It is opaque and never
+	// carries credentials.
+	Ref string
+	// Title is the track name.
+	Title string
+	// Artist is the track artist, or "" when unknown.
+	Artist string
+	// Album is the album name, or "" when unknown.
+	Album string
+	// Year is the release year, or 0 when unknown.
+	Year int
+	// Duration is the track length, or 0 when unknown.
+	Duration time.Duration
+}
+
+// Results are the matches a search finds in one source, by kind.
+type Results struct {
+	// Artists are the artists that match.
+	Artists []Artist
+	// Albums are the albums that match.
+	Albums []Album
+	// Tracks are the playable tracks that match.
+	Tracks []Track
+}
+
+// Item returns the queue item that plays the track. It carries the source key and the ref for a
+// [Registry] to open, and the track's display metadata.
+//
+// Returns:
+//   - playback.Item: the item.
+func (t Track) Item() playback.Item {
+	return playback.Item{
+		Source:   t.Source,
+		Ref:      t.Ref,
+		Title:    t.Title,
+		Artist:   t.Artist,
+		Album:    t.Album,
+		Year:     t.Year,
+		Duration: t.Duration,
+	}
+}

@@ -1,0 +1,251 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package search
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// TestAsk covers Ask passing a source's matches through with how long it took, the source's own
+// error passing through with any matches dropped, a source that misses its timeout counting as
+// timed out even when it answers late, the default timeout standing in for none, and a blank
+// query or a limit below 1 asking nothing, all while the caller's context stays alive.
+func TestAsk(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each source behavior and the answer Ask should give for it.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the query to ask.
+		query string
+		// reply scripts the source.
+		reply func(ctx context.Context) (sources.Results, error)
+		// want is the answer and what the source should see.
+		want want
+		// limit is the limit to ask with.
+		limit int
+		// timeout is the timeout to ask with.
+		timeout time.Duration
+	}{
+		{
+			name:    "answers with matches",
+			query:   "kind of blue",
+			limit:   10,
+			timeout: 2 * time.Second,
+			reply:   respond(18*time.Millisecond, kindOfBlue()),
+			want:    want{results: kindOfBlue(), took: 18 * time.Millisecond, budget: 2 * time.Second, asked: 1},
+		},
+		{
+			name:    "answers with no matches",
+			query:   "zzz",
+			limit:   50,
+			timeout: 2 * time.Second,
+			reply:   respond(5*time.Millisecond, sources.Results{}),
+			want:    want{took: 5 * time.Millisecond, budget: 2 * time.Second, asked: 1},
+		},
+		{
+			name:    "source error passes through and drops its matches",
+			query:   "miles",
+			limit:   10,
+			timeout: 2 * time.Second,
+			reply:   fail(40*time.Millisecond, errServer, kindOfBlue()),
+			want: want{
+				err: "search3: server answered 500", is: []error{errServer}, took: 40 * time.Millisecond,
+				budget: 2 * time.Second, asked: 1,
+			},
+		},
+		{
+			name:    "source that hangs times out",
+			query:   "miles",
+			limit:   10,
+			timeout: 2 * time.Second,
+			reply:   hang,
+			want: want{
+				err: "search timed out after 2s: search3: context deadline exceeded",
+				is:  []error{context.DeadlineExceeded}, took: 2 * time.Second, budget: 2 * time.Second, asked: 1,
+				timedOut: true,
+			},
+		},
+		{
+			name:    "late answer that ignored its deadline times out",
+			query:   "miles",
+			limit:   10,
+			timeout: 2 * time.Second,
+			reply:   ignore(3*time.Second, kindOfBlue()),
+			want: want{
+				err: "search timed out after 2s", took: 3 * time.Second, budget: 2 * time.Second, asked: 1,
+				timedOut: true,
+			},
+		},
+		{
+			name:  "no timeout uses the default",
+			query: "miles",
+			limit: 10,
+			reply: hang,
+			want: want{
+				err: "search timed out after 5s: search3: context deadline exceeded", took: DefaultTimeout,
+				budget: DefaultTimeout, asked: 1, timedOut: true,
+			},
+		},
+		{
+			name:    "negative timeout uses the default",
+			query:   "miles",
+			limit:   10,
+			timeout: -time.Second,
+			reply:   respond(time.Millisecond, kindOfBlue()),
+			want:    want{results: kindOfBlue(), took: time.Millisecond, budget: DefaultTimeout, asked: 1},
+		},
+		{
+			name:    "blank query asks nothing",
+			query:   " \t ",
+			limit:   10,
+			timeout: 2 * time.Second,
+			reply:   respond(0, kindOfBlue()),
+			want:    want{},
+		},
+		{
+			name:    "zero limit asks nothing",
+			query:   "miles",
+			timeout: 2 * time.Second,
+			reply:   respond(0, kindOfBlue()),
+			want:    want{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				src := &fakeSource{reply: tt.reply}
+
+				got := Ask(t.Context(), src, tt.query, tt.limit, tt.timeout)
+
+				check(t, &tt.want, src, got)
+
+				if tt.want.asked > 0 {
+					assert.Equal(t, tt.query, src.query)
+					assert.Equal(t, tt.limit, src.limit)
+				}
+			})
+		})
+	}
+}
+
+// TestAskCallerEnds covers Ask when the caller's context ends: a cancel during the search, with
+// or without a cause, reports the cancellation rather than a timeout, a context that is already
+// canceled asks nothing, a sooner deadline of the caller's own is not this source timing out, and
+// whichever of the timeout and the cancel comes first decides an answer that comes after both.
+func TestAskCallerEnds(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each way the caller's context ends and the answer Ask should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// parent derives the caller's context from the test's own and arranges for it to end. The
+		// returned cancel releases it.
+		parent func(ctx context.Context) (context.Context, context.CancelFunc)
+		// reply scripts the source.
+		reply func(ctx context.Context) (sources.Results, error)
+		// want is the answer and what the source should see.
+		want want
+		// timeout is the timeout to ask with.
+		timeout time.Duration
+	}{
+		{
+			name:    "canceled during the search",
+			parent:  cancelAfter(time.Second),
+			timeout: 2 * time.Second,
+			reply:   hang,
+			want: want{
+				err: "search: context canceled", is: []error{context.Canceled}, took: time.Second,
+				budget: 2 * time.Second, asked: 1,
+			},
+		},
+		{
+			name:    "canceled with a cause",
+			parent:  cancelCauseAfter(time.Second, errReplaced),
+			timeout: 2 * time.Second,
+			reply:   hang,
+			want: want{
+				err: "search: context canceled: query replaced", is: []error{context.Canceled, errReplaced},
+				took: time.Second, budget: 2 * time.Second, asked: 1,
+			},
+		},
+		{
+			name:    "canceled with a cause that wraps the cancel",
+			parent:  cancelCauseAfter(time.Second, fmt.Errorf("query replaced: %w", context.Canceled)),
+			timeout: 2 * time.Second,
+			reply:   hang,
+			want: want{
+				err: "search: query replaced: context canceled", is: []error{context.Canceled},
+				took: time.Second, budget: 2 * time.Second, asked: 1,
+			},
+		},
+		{
+			name:    "canceled before the search",
+			parent:  canceled,
+			timeout: 2 * time.Second,
+			reply:   respond(0, kindOfBlue()),
+			want:    want{err: "search: context canceled", is: []error{context.Canceled}},
+		},
+		{
+			name: "caller's deadline comes first",
+			parent: func(ctx context.Context) (context.Context, context.CancelFunc) {
+				return context.WithTimeout(ctx, time.Second)
+			},
+			timeout: 2 * time.Second,
+			reply:   hang,
+			want: want{
+				err: "search: context deadline exceeded", is: []error{context.DeadlineExceeded},
+				took: time.Second, budget: time.Second, asked: 1,
+			},
+		},
+		{
+			name:    "canceled after the timeout passed",
+			parent:  cancelAfter(3 * time.Second),
+			timeout: 2 * time.Second,
+			reply:   ignore(4*time.Second, kindOfBlue()),
+			want: want{
+				err: "search timed out after 2s", took: 4 * time.Second, budget: 2 * time.Second, asked: 1,
+				timedOut: true,
+			},
+		},
+		{
+			name:    "canceled before a late answer",
+			parent:  cancelAfter(time.Second),
+			timeout: 2 * time.Second,
+			reply:   ignore(3*time.Second, kindOfBlue()),
+			want: want{
+				err: "search: context canceled", is: []error{context.Canceled}, took: 3 * time.Second,
+				budget: 2 * time.Second, asked: 1,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := tt.parent(t.Context())
+				defer cancel()
+
+				src := &fakeSource{reply: tt.reply}
+
+				check(t, &tt.want, src, Ask(ctx, src, "miles", 10, tt.timeout))
+			})
+		})
+	}
+}

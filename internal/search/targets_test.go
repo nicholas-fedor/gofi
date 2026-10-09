@@ -1,0 +1,165 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package search
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestTargets covers an empty scope selecting the participants in search in their given order,
+// a scope selecting the one participant whose Key or Name it is even when that participant is
+// out of search, a Key match coming before a Name match, and a scope that matches no
+// participant, or only part of a name, selecting none.
+func TestTargets(t *testing.T) {
+	t.Parallel()
+
+	// lineup is the participants the cases select from, in display order. The second Navidrome
+	// server is named local, a name the local files go by, so a scope of "local" matches both its
+	// Name and the local files' Key.
+	lineup := []Participant{
+		{Searcher: &fakeSource{}, Key: "local", Name: "Local", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "navidrome:3", Name: "attic", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "plex:7", Name: "plex", InSearch: false},
+		{Searcher: &fakeSource{}, Key: "jellyfin:5", Name: "den", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "navidrome:9", Name: "local", InSearch: false},
+	}
+
+	// tests lists each participant list and scope, and the keys Targets should select.
+	tests := []struct {
+		// name names the case.
+		name string
+		// scope is the scope to select with.
+		scope string
+		// all is the participants to select from.
+		all []Participant
+		// want is the Key of each participant Targets should select, in order.
+		want []string
+	}{
+		{
+			name: "empty scope keeps the participants in search in order",
+			all:  lineup,
+			want: []string{"local", "navidrome:3", "jellyfin:5"},
+		},
+		{
+			name: "empty scope with none in search",
+			all:  []Participant{lineup[2], lineup[4]},
+			want: []string{},
+		},
+		{
+			name: "empty scope with no participants",
+			all:  nil,
+			want: []string{},
+		},
+		{
+			name:  "scope by key out of search",
+			scope: "plex:7",
+			all:   lineup,
+			want:  []string{"plex:7"},
+		},
+		{
+			name:  "scope by name",
+			scope: "attic",
+			all:   lineup,
+			want:  []string{"navidrome:3"},
+		},
+		{
+			name:  "scope by name out of search",
+			scope: "plex",
+			all:   lineup,
+			want:  []string{"plex:7"},
+		},
+		{
+			name:  "key match comes before an earlier name match",
+			scope: "local",
+			all:   []Participant{lineup[4], lineup[0]},
+			want:  []string{"local"},
+		},
+		{
+			name:  "unknown scope",
+			scope: "spotify",
+			all:   lineup,
+			want:  []string{},
+		},
+		{
+			name:  "scope matches names exactly",
+			scope: "Attic",
+			all:   lineup,
+			want:  []string{},
+		},
+		{
+			name:  "scope matches whole names only",
+			scope: "pap",
+			all:   lineup,
+			want:  []string{},
+		},
+		{
+			name:  "scope with no participants",
+			scope: "attic",
+			all:   nil,
+			want:  []string{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, keys(Targets(tt.all, tt.scope)))
+		})
+	}
+}
+
+// TestTargetsCopies covers Targets returning the participants themselves in a new slice, so a
+// caller that changes what it was given leaves the full list alone.
+func TestTargetsCopies(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each scope, which selects through a different path.
+	tests := []struct {
+		// name names the case.
+		name string
+		// scope is the scope to select with.
+		scope string
+	}{
+		{name: "every participant in search", scope: ""},
+		{name: "one participant by key", scope: "navidrome:3"},
+		{name: "one participant by name", scope: "attic"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			attic := &fakeSource{}
+			all := []Participant{{Searcher: attic, Key: "navidrome:3", Name: "attic", InSearch: true}}
+
+			got := Targets(all, tt.scope)
+			require.Len(t, got, 1)
+			assert.Same(t, attic, got[0].Searcher)
+
+			got[0].InSearch = false
+
+			assert.True(t, all[0].InSearch)
+		})
+	}
+}
+
+// keys returns the Key of each participant, in order, and an empty list for none.
+//
+// Parameters:
+//   - participants: the participants.
+//
+// Returns:
+//   - []string: the keys.
+func keys(participants []Participant) []string {
+	out := make([]string, 0, len(participants))
+	for _, p := range participants {
+		out = append(out, p.Key)
+	}
+
+	return out
+}
