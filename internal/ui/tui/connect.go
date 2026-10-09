@@ -12,14 +12,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -144,24 +140,13 @@ func serverSource(conn *remote.Connection) Source {
 //   - err: the call's error, or nil.
 //
 // Returns:
-//   - Status: [StatusConnected] for nil, [StatusSignIn] for refused or missing credentials,
-//     and [StatusOffline] for any other error.
+//   - Status: [StatusConnected] for nil, [StatusSignIn] for an error that signing in again fixes
+//     ([remote.ErrSignIn]), and [StatusOffline] for any other error.
 func statusOf(err error) Status {
-	signIn := []error{
-		secrets.ErrNotFound,
-		subsonic.ErrNoCredentials,
-		subsonic.ErrBadCredentials,
-		subsonic.ErrTokenUnsupported,
-		jellyfin.ErrBadCredentials,
-		plex.ErrExpired,
-		plex.ErrForbidden,
-		remote.ErrSignedOut,
-	}
-
 	switch {
 	case err == nil:
 		return StatusConnected
-	case slices.ContainsFunc(signIn, func(target error) bool { return errors.Is(err, target) }):
+	case errors.Is(err, remote.ErrSignIn):
 		return StatusSignIn
 	default:
 		return StatusOffline

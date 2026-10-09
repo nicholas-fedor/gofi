@@ -84,8 +84,10 @@ const (
 )
 
 // ErrSignedOut is returned when plex.tv no longer accepts gofi's sign-in, such as after the
-// user removed gofi from the account's authorized devices.
-var ErrSignedOut = errors.New("the Plex sign-in was revoked (run gofi source remove, then gofi source add plex)")
+// user removed gofi from the account's authorized devices. It matches [ErrSignIn].
+var ErrSignedOut = fmt.Errorf(
+	"%w: the Plex sign-in was revoked (run gofi source remove, then gofi source add plex)", ErrSignIn,
+)
 
 var (
 	_ Server          = (*plexServer)(nil)

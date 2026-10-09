@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
@@ -73,7 +72,7 @@ func shown(list []Source) []listed {
 func TestConnectSources(t *testing.T) {
 	t.Parallel()
 
-	signedOut := fmt.Errorf("connect den: %w", secrets.ErrNotFound)
+	signedOut := fmt.Errorf("connect den: %w: %w", remote.ErrSignIn, secrets.ErrNotFound)
 	unknown := fmt.Errorf("connect attic: %w", remote.ErrUnknownKind)
 
 	// localListed is the local files as the sidebar shows them.
@@ -193,7 +192,7 @@ func TestServerSource(t *testing.T) {
 	t.Run("failed", func(t *testing.T) {
 		t.Parallel()
 
-		refused := fmt.Errorf("connect parlor: %w", subsonic.ErrBadCredentials)
+		refused := fmt.Errorf("connect parlor: %w: %w", remote.ErrSignIn, subsonic.ErrBadCredentials)
 		conn := connection(t, 3, "parlor", "subsonic", refused)
 		src := serverSource(&conn)
 
@@ -229,14 +228,9 @@ func TestStatusOf(t *testing.T) {
 		want Status
 	}{
 		{name: "success", err: nil, want: StatusConnected},
-		{name: "missing credentials", err: fmt.Errorf("connect: %w", secrets.ErrNotFound), want: StatusSignIn},
-		{name: "subsonic without credentials", err: subsonic.ErrNoCredentials, want: StatusSignIn},
-		{name: "subsonic refused", err: fmt.Errorf("albums: %w", subsonic.ErrBadCredentials), want: StatusSignIn},
-		{name: "subsonic without tokens", err: subsonic.ErrTokenUnsupported, want: StatusSignIn},
-		{name: "jellyfin refused", err: fmt.Errorf("albums: %w", jellyfin.ErrBadCredentials), want: StatusSignIn},
-		{name: "plex token expired", err: fmt.Errorf("albums: %w", plex.ErrExpired), want: StatusSignIn},
-		{name: "plex forbidden", err: plex.ErrForbidden, want: StatusSignIn},
+		{name: "sign in again", err: fmt.Errorf("albums: %w", remote.ErrSignIn), want: StatusSignIn},
 		{name: "plex signed out", err: fmt.Errorf("den: %w", remote.ErrSignedOut), want: StatusSignIn},
+		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
 		{name: "unknown kind", err: remote.ErrUnknownKind, want: StatusOffline},

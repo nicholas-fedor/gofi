@@ -72,7 +72,8 @@ type ScanState struct {
 type Connection struct {
 	// Server is the account's server, or nil when Err is set.
 	Server Server
-	// Err is why the server could not be built, or nil.
+	// Err is why the server could not be built, or nil. It matches [ErrSignIn] when signing in
+	// again fixes it.
 	Err error
 	// Acct is the account.
 	Acct accounts.Account
@@ -118,7 +119,8 @@ func Key(acct *accounts.Account) string {
 }
 
 // Connect builds the server of an account from its stored credentials. It reads the
-// credentials but sends no request to the server.
+// credentials but sends no request to the server. The failures of the server and of its
+// playback source that signing in again fixes match [ErrSignIn].
 //
 // Parameters:
 //   - ctx: bounds reading the credentials.
@@ -128,9 +130,10 @@ func Key(acct *accounts.Account) string {
 //
 // Returns:
 //   - Server: the server, whose items carry the account's [Key].
-//   - error: [ErrUnknownKind], or the credentials failure.
+//   - error: [ErrUnknownKind], or the credentials failure, which matches [ErrSignIn] for
+//     credentials missing from the store.
 //
-//nolint:ireturn // Each kind has its own server type.
+//nolint:ireturn,iface // Callers get the Server contract, not the wrapper around each kind's server.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) (Server, error) {
@@ -140,7 +143,7 @@ func Connect(
 
 	fields, err := accounts.Credentials(ctx, creds, acct)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
+		return nil, signIn(err)
 	}
 
 	var server Server
@@ -157,10 +160,10 @@ func Connect(
 	}
 
 	if err != nil {
-		return nil, err
+		return nil, signIn(err)
 	}
 
-	return server, nil
+	return signInServer{server: server}, nil
 }
 
 // Register builds the server of every account and adds its playback source to registrar under
@@ -175,7 +178,8 @@ func Connect(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - []Connection: one connection for each account, in the order [accounts.List] gives.
+//   - []Connection: one connection for each account, in the order [accounts.List] gives, whose
+//     Err matches [ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,

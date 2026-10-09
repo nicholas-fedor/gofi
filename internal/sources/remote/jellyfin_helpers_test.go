@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,7 +18,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // jellyfinCatalog is what a fake Jellyfin server holds for its one user: albums numbered from
@@ -64,6 +67,40 @@ func jellyfinBrowser(t *testing.T, catalog jellyfinCatalog, token string) (*jell
 	require.NoError(t, err)
 
 	return server, count
+}
+
+// jellyfinFixture opens a database and adds one Jellyfin source for the server at url, signed
+// in as [jellyfinUser] with token, as gofi source add jellyfin would.
+//
+// Parameters:
+//   - t: the test.
+//   - url: the server address.
+//   - token: the stored access token.
+//
+// Returns:
+//   - *store.Store: the database.
+//   - *secretstest.Memory: the secrets store.
+//   - accounts.Account: the source.
+func jellyfinFixture(t *testing.T, url, token string) (*store.Store, *secretstest.Memory, accounts.Account) {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	creds := secretstest.NewMemory()
+	acct := accounts.Account{
+		Kind: KindJellyfin, Name: "den", URL: url, Server: KindJellyfin,
+		Extra: map[string]string{ExtraJellyfinUser: jellyfinUser, ExtraJellyfinDevice: "device-1"},
+	}
+
+	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
+		FieldJellyfinToken: secrets.New(token),
+	})
+	require.NoError(t, err)
+
+	return db, creds, added
 }
 
 // serve answers one request the way Jellyfin would, for the token in the Authorization header
