@@ -3,7 +3,7 @@
 ╭─ Search 43 results · 2 of 3 sources ─────────────────────────────────────────╮
 │ Local 43 ───────────────────────────────────────────────── see all › · 18 ms │
 │ ARTISTS 1                                                                    │
-│ Boards of Canada                  6 albums · 61 tracks                       │
+│ Boards of Canada                  6 albums                                   │
 │ ALBUMS 6                                                                     │
 │ Music Has the Right to Children   Boards of Canada · 1998                    │
 │ Geogaddi                          Boards of Canada · 2002                    │

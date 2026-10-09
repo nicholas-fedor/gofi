@@ -97,9 +97,9 @@ const (
 	// pageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
 	pageFailedLoaded = 500
 	// menuLocalCount is the count the source menu boards show for the local files.
-	menuLocalCount = 8412
+	menuLocalCount = 1046
 	// menuServerCount is the count the source menu boards show for the Navidrome server.
-	menuServerCount = 21930
+	menuServerCount = 2104
 )
 
 // boardAlbum is an album as a design board lists it.
