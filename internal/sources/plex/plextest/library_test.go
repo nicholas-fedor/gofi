@@ -5,6 +5,7 @@ package plextest
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -219,6 +220,43 @@ func TestLabel(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.want, label(tt.kind, "3", tt.numbers...))
+		})
+	}
+}
+
+// TestPaging covers reading a listing's page, and refusing one that is missing, not a number,
+// starts before the first item, or holds none.
+func TestPaging(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each page query and how paging reads it.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the request's query string.
+		query string
+		// start is how many items to skip.
+		start int
+		// size is the most items to list.
+		size int
+		// ok is whether the page is one the fake answers.
+		ok bool
+	}{
+		{name: "page", query: "X-Plex-Container-Start=5&X-Plex-Container-Size=10", start: 5, size: 10, ok: true},
+		{name: "missing", query: "", start: 0, size: 0, ok: false},
+		{name: "not a number", query: "X-Plex-Container-Start=x&X-Plex-Container-Size=10", start: 0, size: 0, ok: false},
+		{name: "before the first", query: "X-Plex-Container-Start=-1&X-Plex-Container-Size=10", start: 0, size: 0, ok: false},
+		{name: "none", query: "X-Plex-Container-Start=0&X-Plex-Container-Size=0", start: 0, size: 0, ok: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			start, size, ok := paging(httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?"+tt.query, http.NoBody))
+			require.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.start, start)
+			assert.Equal(t, tt.size, size)
 		})
 	}
 }

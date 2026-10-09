@@ -88,7 +88,7 @@ func TestResponseErrors(t *testing.T) {
 	_, err := client.Ping(ctx)
 	require.ErrorIs(t, err, ErrTokenUnsupported)
 
-	_, err = client.Songs(ctx, 0, 10)
+	_, err = client.Search(ctx, "gone", 1, 1, 1)
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.call(ctx, "getUser", nil)

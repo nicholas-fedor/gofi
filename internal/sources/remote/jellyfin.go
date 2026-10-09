@@ -12,8 +12,6 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -25,7 +23,7 @@ import (
 type jellyfinServer struct {
 	// client calls the server.
 	client *jellyfin.Client
-	// userID is the user whose library is browsed, searched, synced and played.
+	// userID is the user whose library is browsed, searched and played.
 	userID string
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
@@ -147,54 +145,6 @@ func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
 	return KindJellyfin, nil
 }
 
-// Page returns one page of the user's songs.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - offset: how many songs to skip.
-//   - size: the page size.
-//
-// Returns:
-//   - []library.Track: the songs as tracks.
-//   - error: the request failure.
-func (s *jellyfinServer) Page(ctx context.Context, offset, size int) ([]library.Track, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	songs, err := s.client.Songs(ctx, s.userID, offset, size)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	tracks := make([]library.Track, 0, len(songs))
-	for i := range songs {
-		tracks = append(tracks, jellyfinTrack(&songs[i]))
-	}
-
-	return tracks, nil
-}
-
-// Paging returns the default paging, since the server answers page requests in parallel.
-//
-// Returns:
-//   - Paging: the paging.
-func (s *jellyfinServer) Paging() Paging {
-	return Paging{Size: pageSize, Workers: workers}
-}
-
-// Scan reports nothing: Jellyfin offers no scan time to ordinary users, so every sync fetches
-// the whole library and writes only what changed.
-//
-// Parameters:
-//   - _: unused.
-//
-// Returns:
-//   - ScanState: always empty.
-//   - error: always nil.
-func (s *jellyfinServer) Scan(_ context.Context) (ScanState, error) {
-	return ScanState{LastScan: "", Scanning: false}, nil
-}
-
 // Search finds the user's album artists, albums and tracks whose names match query. The client
 // sends its three requests at once.
 //
@@ -277,44 +227,10 @@ func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 // none.
 //
 // Parameters:
-//   - song: the audio item.
+//   - item: the audio item.
 //
 // Returns:
 //   - string: the artist.
-func jellyfinArtist(song *jellyfin.Song) string {
-	return cmp.Or(strings.Join(song.Artists, ", "), song.AlbumArtist)
-}
-
-// jellyfinTrack turns an audio item into a library track.
-//
-// Parameters:
-//   - song: the item.
-//
-// Returns:
-//   - library.Track: the track, without the source fields that SyncSource sets.
-func jellyfinTrack(song *jellyfin.Song) library.Track {
-	genre := ""
-	if len(song.Genres) > 0 {
-		genre = song.Genres[0]
-	}
-
-	return library.Track{
-		ModTime:     song.Added(),
-		Path:        "",
-		Root:        "",
-		Ref:         song.ID,
-		Title:       song.Name,
-		Artist:      jellyfinArtist(song),
-		Album:       song.Album,
-		AlbumArtist: song.AlbumArtist,
-		Genre:       genre,
-		Codec:       audio.CodecForName("." + song.Container).String(),
-		ID:          0,
-		SourceID:    0,
-		Size:        0,
-		Duration:    song.Length(),
-		TrackNo:     song.IndexNumber,
-		DiscNo:      song.ParentIndexNumber,
-		Year:        song.ProductionYear,
-	}
+func jellyfinArtist(item *jellyfin.Item) string {
+	return cmp.Or(strings.Join(item.Artists, ", "), item.AlbumArtist)
 }

@@ -41,8 +41,9 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestSourceCommands covers listing no sources, naming one that does not exist, and adding one
-// without a user. None of them reach a server or the OS keyring.
+// TestSourceCommands covers listing no sources, naming one that does not exist, adding one
+// without a user, and asking for a sync, which only shows the help, since no such command
+// exists. None of them reach a server or the OS keyring.
 func TestSourceCommands(t *testing.T) {
 	t.Parallel()
 
@@ -60,4 +61,9 @@ func TestSourceCommands(t *testing.T) {
 
 	_, err = gofi(t, data, "source", "add", "subsonic", "home", "https://music.example")
 	require.ErrorIs(t, err, sourcecli.ErrNoUser)
+
+	out, err = gofi(t, data, "source", "sync")
+	require.NoError(t, err, "a parent command answers an unknown subcommand with its help")
+	assert.Contains(t, out, "remove")
+	assert.NotContains(t, out, "sync")
 }

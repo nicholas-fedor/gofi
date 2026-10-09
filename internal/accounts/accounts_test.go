@@ -45,7 +45,9 @@ func navidrome() *Account {
 }
 
 // TestAccountLifecycle covers adding a source with its credentials kept only in the secrets
-// store, finding and listing it, reading its credentials and removing everything.
+// store, finding and listing it with the server software recorded on add, reading its
+// credentials, removing everything, and the next source getting a new ID rather than the
+// removed one's.
 func TestAccountLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -67,6 +69,7 @@ func TestAccountLifecycle(t *testing.T) {
 	found, err := Find(ctx, db, "home")
 	require.NoError(t, err)
 	assert.Equal(t, added, found)
+	assert.Equal(t, "navidrome", found.Server)
 
 	all, err := List(ctx, db)
 	require.NoError(t, err)
@@ -76,19 +79,15 @@ func TestAccountLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "t0k3n-v4lu3", values["token"].Reveal())
 
-	require.NoError(t, SetServer(ctx, db, found.ID, "gonic"))
-	require.NoError(t, SetSyncedScan(ctx, db, found.ID, "2026-10-07T10:00:00Z"))
-
-	found, err = Find(ctx, db, "home")
-	require.NoError(t, err)
-	assert.Equal(t, "gonic", found.Server)
-	assert.Equal(t, "2026-10-07T10:00:00Z", found.SyncedScan)
-
 	require.NoError(t, Remove(ctx, db, creds, &found))
 	assert.Empty(t, creds.Items())
 
 	_, err = Find(ctx, db, "home")
 	require.ErrorIs(t, err, ErrNoAccount)
+
+	again, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"apikey": secrets.New("k")})
+	require.NoError(t, err)
+	assert.Greater(t, again.ID, added.ID, "a removed source's ID is never given out again")
 }
 
 // TestAddRefusals covers a duplicate name, a bad name, and a secrets store that is down, which
@@ -162,7 +161,5 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, err)
 
 	require.Error(t, Remove(ctx, db, creds, navidrome()))
-	require.Error(t, SetServer(ctx, db, 1, "x"))
-	require.Error(t, SetSyncedScan(ctx, db, 1, "x"))
 	require.Error(t, rollback(ctx, db, creds, navidrome()))
 }

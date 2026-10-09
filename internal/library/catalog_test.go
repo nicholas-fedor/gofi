@@ -16,8 +16,7 @@ import (
 
 // TestCatalogAlbums covers paging through the local albums: the order by latest change with
 // ties broken by title, the listing's total on every page, short and empty pages at and past
-// the end, one artist's albums whether its tags name it as album artist or track artist, and
-// remote songs, which neither add albums nor count toward local ones.
+// the end, and one artist's albums whether its tags name it as album artist or track artist.
 func TestCatalogAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -108,12 +107,6 @@ func TestCatalogAlbums(t *testing.T) {
 			want:  nil,
 			total: 0,
 		},
-		{
-			name:  "remote artist",
-			query: sources.AlbumQuery{Artist: "Remote Band", Offset: 0, Limit: 10},
-			want:  nil,
-			total: 0,
-		},
 	}
 
 	for _, tt := range tests {
@@ -163,8 +156,8 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 }
 
 // TestCatalogAlbumTracks covers listing an album's tracks by disc, track number and path, for
-// albums filed under an album artist, a track artist or no artist, with remote copies of the
-// album left out, and refs that match no local album.
+// albums filed under an album artist, a track artist or no artist, and refs that match no local
+// album.
 func TestCatalogAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -205,7 +198,6 @@ func TestCatalogAlbumTracks(t *testing.T) {
 		{name: "unknown album", ref: "Nobody\x1fNothing", want: nil},
 		{name: "another artist's title", ref: "YOASOBI\x1fMezzanine", want: nil},
 		{name: "guest artist", ref: "Massive Attack feat. Elizabeth Fraser\x1fMezzanine", want: nil},
-		{name: "remote album", ref: "Remote Band\x1fRemote Album", want: nil},
 	}
 
 	for _, tt := range tests {

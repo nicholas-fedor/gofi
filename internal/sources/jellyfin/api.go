@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strconv"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -48,9 +47,6 @@ type Item struct {
 	AlbumArtist string `json:"AlbumArtist"`
 	// Container is a track's file format, such as flac.
 	Container string `json:"Container"`
-	// DateCreated is when the server added the item, in RFC 3339 form, when the request asks
-	// for it.
-	DateCreated string `json:"DateCreated"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
 	// ArtistItems are a track's artists, with the IDs of their artist items.
@@ -58,8 +54,6 @@ type Item struct {
 	// AlbumArtists are the album artists of a track or an album, with the IDs of their artist
 	// items. An ID selects that artist's albums in [Client.Albums].
 	AlbumArtists []NameID `json:"AlbumArtists"`
-	// Genres names the genres, when the request asks for them.
-	Genres []string `json:"Genres"`
 	// RunTimeTicks is the length in 100 ns ticks. An album's covers all its tracks.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
 	// IndexNumber is a track's number on its disc, or 0.
@@ -69,9 +63,6 @@ type Item struct {
 	// ProductionYear is the release year, or 0.
 	ProductionYear int `json:"ProductionYear"`
 }
-
-// Song is an audio [Item], as [Client.Songs] lists them.
-type Song = Item
 
 // Stream is an open song stream.
 type Stream struct {
@@ -184,40 +175,6 @@ func (c *Client) Info(ctx context.Context) (Server, error) {
 	return Server{Name: info.ServerName, Version: info.Version}, nil
 }
 
-// Songs returns one page of the user's audio items, in a stable order.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - userID: the user whose library is listed.
-//   - offset: how many items to skip.
-//   - count: the page size.
-//
-// Returns:
-//   - []Song: the page, shorter than count at the end.
-//   - error: the call failure.
-func (c *Client) Songs(ctx context.Context, userID string, offset, count int) ([]Song, error) {
-	query := url.Values{
-		"userId":           {userID},
-		"IncludeItemTypes": {"Audio"},
-		"Recursive":        {"true"},
-		"Fields":           {"DateCreated,Genres"},
-		"SortBy":           {"SortName"},
-		"EnableImages":     {"false"},
-		"EnableUserData":   {"false"},
-		"StartIndex":       {strconv.Itoa(offset)},
-		"Limit":            {strconv.Itoa(count)},
-	}
-
-	var result itemsResult
-
-	err := c.getJSON(ctx, "/Items", query, &result)
-	if err != nil {
-		return nil, err
-	}
-
-	return result.Items, nil
-}
-
 // Stream opens a song's audio. Formats gofi decodes come as they are, and the server
 // transcodes the rest to MP3.
 //
@@ -248,19 +205,6 @@ func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error)
 	}
 
 	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
-}
-
-// Added returns when the server added the item.
-//
-// Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say.
-func (it *Item) Added() time.Time {
-	added, err := time.Parse(time.RFC3339, it.DateCreated)
-	if err != nil {
-		return time.Time{}
-	}
-
-	return added
 }
 
 // Length returns the item's length. An album's covers all its tracks.

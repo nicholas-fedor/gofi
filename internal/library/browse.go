@@ -19,7 +19,7 @@ var ErrNoTrack = errors.New("track not in the library")
 // Parameters:
 //   - ctx: bounds the query.
 //   - db: the index.
-//   - path: the file path, or a remote song's path from [RemotePath].
+//   - path: the file path.
 //
 // Returns:
 //   - Track: the track.

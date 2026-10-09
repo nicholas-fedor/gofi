@@ -12,9 +12,10 @@
 gofi is a terminal music player for any music source: local files, media servers, internet radio
 and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through
 the same `sources.Source` contract, so new services are added without touching playback or the
-TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2,
-built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only
-calls `app.Run()`.
+TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files
+are indexed. Every other source is browsed live and searched in parallel. Credentials live only in
+the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design.
+Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
 
 | Need                   | See                                                        |
 |------------------------|------------------------------------------------------------|

@@ -8,9 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -48,14 +45,8 @@ type plexServer struct {
 	account secrets.Secret
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
-	// layout is where each music section's tracks start, built on first use.
-	layout []plexSection
 	// acct is the source.
 	acct accounts.Account
-	// mu guards layout.
-	mu sync.Mutex
-	// layoutMu makes one caller build the layout while the others wait for it.
-	layoutMu sync.Mutex
 	// noTransient records that the server will not issue transient tokens, so none is asked for
 	// again and the stored token serves every request.
 	noTransient bool
@@ -75,11 +66,11 @@ const (
 	ExtraPlexMachine = "machineId"
 	// ExtraPlexTV overrides the plex.tv address, for tests.
 	ExtraPlexTV = "plexTv"
-	// refreshCooldown is how soon after a renewal another one reuses it, so parallel syncs that
+	// refreshCooldown is how soon after a renewal another one reuses it, so parallel calls that
 	// all see an expired token renew it once. plex.tv rate-limits renewals.
 	refreshCooldown = 30 * time.Second
-	// listTimeout bounds one track listing. A large library's first listing can take tens of
-	// seconds while the server builds it.
+	// listTimeout bounds one album listing. A large library's first sorted listing can take tens
+	// of seconds while the server builds it.
 	listTimeout = 2 * time.Minute
 )
 
@@ -131,9 +122,8 @@ func newPlexServer(
 
 	return &plexServer{
 		tv: tv, account: fields[FieldPlexAccount], creds: creds, http: client, stored: pms, server: nil,
-		acct: *acct, key: Key(acct), layout: nil,
-		refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil, tokens: make(chan struct{}, 1),
-		mu: sync.Mutex{}, layoutMu: sync.Mutex{}, noTransient: false,
+		acct: *acct, key: Key(acct), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
+		tokens: make(chan struct{}, 1), noTransient: false,
 	}, nil
 }
 
@@ -254,36 +244,6 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 	s.server, s.refreshedAt, s.failure = transient, time.Now(), nil
 
 	return transient, nil
-}
-
-// Scan reports when the music libraries last changed, from their scan and change times.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//
-// Returns:
-//   - ScanState: the state.
-//   - error: the call failure.
-func (s *plexServer) Scan(ctx context.Context) (ScanState, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	sections, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Section, error) {
-		return server.MusicSections(ctx)
-	})
-	if err != nil {
-		return ScanState{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	stamps := make([]string, 0, len(sections))
-	scanning := false
-
-	for _, section := range sections {
-		stamps = append(stamps, section.Key+":"+strconv.FormatInt(max(section.ScannedAt, section.ContentChangedAt), 10))
-		scanning = scanning || bool(section.Refreshing)
-	}
-
-	return ScanState{LastScan: strings.Join(stamps, ","), Scanning: scanning}, nil
 }
 
 // Source returns the playback source.

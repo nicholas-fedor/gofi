@@ -337,6 +337,29 @@ func label(kind, section string, numbers ...int) string {
 	return strings.Join(parts, "-")
 }
 
+// paging reads a listing's page. Some servers read a page of none as no limit, which is slow on
+// a large library, so the fake refuses one to keep callers from relying on it.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - start: how many items to skip.
+//   - size: the most items to list.
+//   - ok: whether the page is one the fake answers.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func paging(req *http.Request) (start, size int, ok bool) {
+	start, startErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Start"))
+	size, sizeErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Size"))
+
+	if startErr != nil || sizeErr != nil || start < 0 || size <= 0 {
+		return 0, 0, false
+	}
+
+	return start, size, true
+}
+
 // writeListing writes a response that lists items.
 //
 // Parameters:

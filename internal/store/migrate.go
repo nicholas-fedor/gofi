@@ -23,6 +23,10 @@ type migration struct {
 	version int
 }
 
+// compactShare is the share of free pages, as one page in compactShare, at which compact
+// rewrites the database: one page in four.
+const compactShare = 4
+
 var (
 	// ErrNewerSchema is returned when the database was written by a newer gofi.
 	ErrNewerSchema = errors.New("database was created by a newer gofi")
@@ -57,6 +61,46 @@ func (s *Store) apply(ctx context.Context, steps []migration) error {
 		if err != nil {
 			return fmt.Errorf("migrate database: %w", err)
 		}
+	}
+
+	return nil
+}
+
+// compact rewrites the database with VACUUM when at least a quarter of its pages are free, such
+// as after a migration deleted most of its rows, then checkpoints the log so the file shrinks at
+// once. It runs on the writer outside any transaction, before the read pool opens. The backup a
+// migration takes still holds the rows it deleted.
+//
+// Parameters:
+//   - ctx: bounds the checks and the rewrite.
+//
+// Returns:
+//   - error: the check, rewrite or checkpoint failure.
+func (s *Store) compact(ctx context.Context) error {
+	var free, total int64
+
+	err := s.writer.QueryRowContext(ctx, "PRAGMA freelist_count").Scan(&free)
+	if err != nil {
+		return fmt.Errorf("compact database: %w", err)
+	}
+
+	err = s.writer.QueryRowContext(ctx, "PRAGMA page_count").Scan(&total)
+	if err != nil {
+		return fmt.Errorf("compact database: %w", err)
+	}
+
+	if !mostlyFree(free, total) {
+		return nil
+	}
+
+	_, err = s.writer.ExecContext(ctx, "VACUUM")
+	if err != nil {
+		return fmt.Errorf("compact database: %w", err)
+	}
+
+	_, err = s.writer.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+	if err != nil {
+		return fmt.Errorf("compact database: %w", err)
 	}
 
 	return nil
@@ -150,4 +194,17 @@ func loadMigrations(migrations fs.FS) ([]migration, error) {
 	}
 
 	return steps, nil
+}
+
+// mostlyFree reports whether free pages make up at least one page in [compactShare] of a
+// database.
+//
+// Parameters:
+//   - free: the free pages, from PRAGMA freelist_count.
+//   - total: every page, free or not, from PRAGMA page_count.
+//
+// Returns:
+//   - bool: whether the database is worth compacting.
+func mostlyFree(free, total int64) bool {
+	return total > 0 && free*compactShare >= total
 }

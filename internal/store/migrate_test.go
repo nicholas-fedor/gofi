@@ -143,3 +143,114 @@ func TestEmbeddedMigrationsAreValid(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, steps, len(sub))
 }
+
+// TestMostlyFree covers the threshold for compacting: an empty database, exactly a quarter of
+// the pages free, just under a quarter, and every page free.
+func TestMostlyFree(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each page count and whether the database is worth compacting.
+	tests := []struct {
+		// name names the case.
+		name string
+		// free is the number of free pages.
+		free int64
+		// total is the number of pages.
+		total int64
+		// want is whether the database is worth compacting.
+		want bool
+	}{
+		{name: "no pages", free: 0, total: 0, want: false},
+		{name: "none free", free: 0, total: 100, want: false},
+		{name: "just under a quarter", free: 24, total: 100, want: false},
+		{name: "a quarter", free: 25, total: 100, want: true},
+		{name: "every page", free: 100, total: 100, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, mostlyFree(tt.free, tt.total))
+		})
+	}
+}
+
+// TestOpenCompacts covers Open rewriting a database whose deleted rows left at least a quarter
+// of its pages free, which leaves none free and shrinks it, and leaving one with fewer free
+// pages as it is.
+func TestOpenCompacts(t *testing.T) {
+	t.Parallel()
+
+	blobs := migrationsFS("CREATE TABLE blobs (id INTEGER PRIMARY KEY, data BLOB NOT NULL) STRICT;")
+
+	// tests lists how many of the 200 rows each case deletes, and whether Open then compacts.
+	tests := []struct {
+		// name names the case.
+		name string
+		// deleted is how many rows are deleted before reopening.
+		deleted int
+		// compacts is whether reopening rewrites the database.
+		compacts bool
+	}{
+		{name: "most rows deleted", deleted: 200, compacts: true},
+		{name: "few rows deleted", deleted: 10, compacts: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			path := filepath.Join(t.TempDir(), "gofi.db")
+
+			s, err := Open(t.Context(), path, Options{Migrations: blobs})
+			require.NoError(t, err)
+			require.NoError(t, s.Write(t.Context(), func(tx *sql.Tx) error {
+				// Each row fills about a page, so deleting rows frees about as many pages.
+				_, execErr := tx.ExecContext(t.Context(), `
+					WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+					INSERT INTO blobs (id, data) SELECT i, zeroblob(3000) FROM n`)
+				if execErr != nil {
+					return execErr
+				}
+
+				_, execErr = tx.ExecContext(t.Context(), "DELETE FROM blobs WHERE id <= ?", tt.deleted)
+
+				return execErr
+			}))
+
+			free, pages := pragma(t, s.writer, "freelist_count"), pragma(t, s.writer, "page_count")
+			require.NotEqual(t, "0", free)
+			require.NoError(t, s.Close())
+
+			s, err = Open(t.Context(), path, Options{Migrations: blobs})
+			require.NoError(t, err)
+
+			defer s.Close()
+
+			if !tt.compacts {
+				assert.Equal(t, free, pragma(t, s.writer, "freelist_count"), "the free pages stay")
+				assert.Equal(t, pages, pragma(t, s.writer, "page_count"))
+
+				return
+			}
+
+			assert.Equal(t, "0", pragma(t, s.writer, "freelist_count"), "no page stays free")
+
+			info, err := os.Stat(path)
+			require.NoError(t, err)
+			assert.Less(t, info.Size(), int64(50*4096), "the file shrinks at once")
+		})
+	}
+}
+
+// TestCompactClosed covers compact failing on a closed database.
+func TestCompactClosed(t *testing.T) {
+	t.Parallel()
+
+	s, err := Open(t.Context(), awkwardPath(t), Options{Migrations: migrationsFS("SELECT 1;")})
+	require.NoError(t, err)
+	require.NoError(t, s.Close())
+
+	require.Error(t, s.compact(t.Context()))
+}

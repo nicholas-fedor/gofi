@@ -13,106 +13,77 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestSync covers syncing every song across pages into the library, recording the server
-// software, and the source then registering under the key that names the software.
-func TestSync(t *testing.T) {
+// TestConnect covers building a server from stored credentials, which sends no request, then
+// checking it, and the ways it fails: a key the server refuses, credentials missing from the
+// store, an unknown kind, a bad address, an account without credential fields, and a server
+// that went away.
+func TestConnect(t *testing.T) {
 	t.Parallel()
 
-	server := navidrome(t, pageSize+3)
-	db, creds, acct := fixture(t, server.URL)
+	server := navidrome(t)
+	_, creds, acct := fixture(t, server.URL)
 	ctx := t.Context()
 
-	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
+	connected, err := Connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, pageSize+3, report.Result.Added)
-	assert.False(t, report.UpToDate, "a server without a scan state is always fetched")
 
-	acct, err = accounts.Find(ctx, db, "home")
+	software, err := connected.Describe(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, "navidrome", acct.Server)
-	assert.Equal(t, "navidrome:1", Key(&acct))
-
-	count, err := library.SourceCount(ctx, db, acct.ID)
-	require.NoError(t, err)
-	assert.Equal(t, pageSize+3, count)
-
-	registered := recorder{}
-
-	conns, err := Register(ctx, db, creds, registered, httpx.NewClient())
-	require.NoError(t, err)
-	require.Len(t, conns, 1)
-	require.NoError(t, conns[0].Err)
-	assert.Contains(t, registered, "navidrome:1")
-}
-
-// TestSyncFailures covers a server that refuses the key, missing credentials, and an unknown
-// kind, each failing without touching the library.
-func TestSyncFailures(t *testing.T) {
-	t.Parallel()
-
-	server := navidrome(t, 1)
-	db, creds, acct := fixture(t, server.URL)
-	ctx := t.Context()
+	assert.Equal(t, "navidrome", software)
 
 	require.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, "apikey"), secrets.New("wrong")))
 
-	_, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
-	require.Error(t, err)
+	refused, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	require.NoError(t, err)
+
+	_, err = refused.Describe(ctx)
+	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "apikey")))
 
-	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
+	_, err = Connect(ctx, creds, &acct, httpx.NewClient())
 	require.ErrorIs(t, err, secrets.ErrNotFound)
-
-	conns, err := Register(ctx, db, creds, recorder{}, httpx.NewClient())
-	require.NoError(t, err)
-	require.Len(t, conns, 1)
-	require.ErrorIs(t, conns[0].Err, secrets.ErrNotFound)
 
 	other := acct
 	other.Kind = "jukebox"
 
-	_, err = Sync(ctx, db, creds, &other, httpx.NewClient(), nil)
-	require.ErrorIs(t, err, ErrUnknownKind)
-
 	_, err = Connect(ctx, creds, &other, httpx.NewClient())
 	require.ErrorIs(t, err, ErrUnknownKind)
 
-	bad := acct
-	bad.URL = "music.example"
 	require.NoError(t, creds.Set(ctx, secrets.Item(acct.ID, "apikey"), secrets.New(testKey)))
 
-	_, err = Sync(ctx, db, creds, &bad, httpx.NewClient(), nil)
-	require.Error(t, err)
+	bad := acct
+	bad.URL = "music.example"
+
+	_, err = Connect(ctx, creds, &bad, httpx.NewClient())
+	require.ErrorIs(t, err, subsonic.ErrBadURL)
 
 	keyless := acct
 	keyless.Fields = []string{}
 
-	_, err = Sync(ctx, db, creds, &keyless, httpx.NewClient(), nil)
+	_, err = Connect(ctx, creds, &keyless, httpx.NewClient())
 	require.Error(t, err, "no credential fields")
-
-	count, err := library.SourceCount(ctx, db, acct.ID)
-	require.NoError(t, err)
-	assert.Zero(t, count)
 
 	server.Close()
 
-	_, err = Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
+	_, err = connected.Describe(ctx)
 	require.Error(t, err)
 }
 
-// TestKey covers a source keyed by its kind when the server did not say what it runs.
+// TestKey covers a source keyed by the server software recorded when it was added, and by its
+// kind when the server did not say what it runs.
 func TestKey(t *testing.T) {
 	t.Parallel()
 
+	assert.Equal(t, "navidrome:3", Key(&accounts.Account{Kind: "subsonic", Server: "navidrome", ID: 3}))
 	assert.Equal(t, "subsonic:4", Key(&accounts.Account{Kind: "subsonic", ID: 4}))
 }
 

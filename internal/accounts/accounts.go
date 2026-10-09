@@ -32,19 +32,19 @@ type Account struct {
 	// User is the account name on the server, or "".
 	User string
 	// Server is the server software the source reported when added, such as navidrome, or "".
+	// Only [Add] records it.
 	Server string
-	// SyncedScan is when the server last finished scanning as of the last sync, or "".
-	SyncedScan string
 	// Extra holds details the source needs that are not credentials, such as a user ID.
 	Extra map[string]string
 	// Fields lists the credential fields kept in the secrets store.
 	Fields []string
-	// ID identifies the source in gofi, and names its secret items.
+	// ID identifies the source in gofi, and names its secret items. An ID is never given to
+	// another source, even after the source is removed.
 	ID int64
 }
 
 // columns lists the account columns scanAccounts reads, in order.
-const columns = `id, kind, name, url, username, fields, added, server, synced_scan, extra`
+const columns = `id, kind, name, url, username, fields, added, server, extra`
 
 var (
 	// ErrExists is returned by [Add] for a name already in use.
@@ -256,58 +256,6 @@ func rollback(ctx context.Context, db *store.Store, creds secrets.Store, acct *A
 	return errors.Join(errs...)
 }
 
-// SetServer records the server software a source reports, such as after an upgrade.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
-//   - id: the source ID.
-//   - server: the server software, such as navidrome.
-//
-// Returns:
-//   - error: the write failure.
-func SetServer(ctx context.Context, db *store.Store, id int64, server string) error {
-	err := db.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `UPDATE sources SET server = ? WHERE id = ?`, server, id)
-		if execErr != nil {
-			return fmt.Errorf("update source: %w", execErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("record server: %w", err)
-	}
-
-	return nil
-}
-
-// SetSyncedScan records the server's last scan time as of a finished sync.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
-//   - id: the source ID.
-//   - scan: the scan time the server reported.
-//
-// Returns:
-//   - error: the write failure.
-func SetSyncedScan(ctx context.Context, db *store.Store, id int64, scan string) error {
-	err := db.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `UPDATE sources SET synced_scan = ? WHERE id = ?`, scan, id)
-		if execErr != nil {
-			return fmt.Errorf("update source: %w", execErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("record sync: %w", err)
-	}
-
-	return nil
-}
-
 // extraJSON encodes a source's extra details.
 //
 // Parameters:
@@ -348,7 +296,7 @@ func scanAccounts(rows *sql.Rows) ([]Account, error) {
 		)
 
 		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-			&acct.SyncedScan, &extra)
+			&extra)
 		if err != nil {
 			return nil, fmt.Errorf("read source: %w", err)
 		}

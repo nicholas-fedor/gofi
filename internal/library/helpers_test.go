@@ -20,12 +20,10 @@ import (
 // indexRow is a track row a test writes straight into the index, with full control over the
 // tags, numbers and change times that listings group and sort by.
 type indexRow struct {
-	// path is the file path, or the stored path of a remote song.
+	// path is the file path.
 	path string
 	// title, artist, album, albumArtist and genre are the tags.
 	title, artist, album, albumArtist, genre string
-	// sourceID is the remote source, or 0 for a local file.
-	sourceID int64
 	// mtime is the change time in nanoseconds, which orders recently added albums.
 	mtime int64
 	// durationMS is the length in milliseconds.
@@ -85,8 +83,8 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 	require.NoError(tb, db.Write(tb.Context(), func(tx *sql.Tx) error {
 		stmt, err := tx.PrepareContext(tb.Context(), `INSERT INTO tracks
 			(root, path, size, mtime, codec, title, artist, album, album_artist, genre, disc_no,
-			 track_no, year, duration_ms, source_id, ref)
-			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+			 track_no, year, duration_ms)
+			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err
 		}
@@ -96,15 +94,9 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 		for i := range rows {
 			row := &rows[i]
 
-			// A remote song's ref is its ID on the server, the last part of its stored path.
-			ref := ""
-			if row.sourceID != 0 {
-				ref = filepath.Base(row.path)
-			}
-
 			_, err = stmt.ExecContext(tb.Context(), filepath.Dir(row.path), []byte(row.path), row.mtime, row.title,
 				row.artist, row.album, row.albumArtist, row.genre, row.discNo, row.trackNo, row.year,
-				row.durationMS, row.sourceID, ref)
+				row.durationMS)
 			if err != nil {
 				return err
 			}
@@ -132,7 +124,7 @@ func scan(t *testing.T, db *store.Store, roots ...string) Result {
 	return res
 }
 
-// indexedTracks returns every track the index holds, local and remote, by path.
+// indexedTracks returns every track the index holds, by path.
 //
 // Parameters:
 //   - t: the test, failed on a query error.
@@ -154,11 +146,10 @@ func indexedTracks(t *testing.T, db *store.Store) []Track {
 
 // catalogRows returns a small index: albums whose change times tie and whose artists come from
 // album artist tags or track artist tags, an album with a guest artist and a bonus disc, an
-// album without an artist, tracks without an album, CJK names, and remote songs that copy local
-// albums.
+// album without an artist, tracks without an album, and CJK names.
 //
 // Returns:
-//   - []indexRow: the rows, local and remote.
+//   - []indexRow: the rows.
 func catalogRows() []indexRow {
 	return []indexRow{
 		// Mezzanine is filed under its album artist. One track has a guest, and a second disc
@@ -224,24 +215,6 @@ func catalogRows() []indexRow {
 		{
 			path: "/music/Loose/jam.flac", title: "Jam Session", artist: "Session Band", mtime: 40,
 			durationMS: 60_000, year: 2020,
-		},
-		// Remote songs share the index but never reach the catalog, though they are the newest.
-		{
-			path: "source:3/r1", title: "Angel", artist: "Massive Attack", album: "Mezzanine",
-			albumArtist: "Massive Attack", sourceID: 3, mtime: 1_000, durationMS: 380_000,
-			discNo: 1, trackNo: 1, year: 1998,
-		},
-		{
-			path: "source:3/r2", title: "One Love", artist: "Massive Attack", album: "Blue Lines",
-			sourceID: 3, mtime: 1_000, durationMS: 288_000, discNo: 1, trackNo: 2, year: 1991,
-		},
-		{
-			path: "source:3/r3", title: "Remote Song", artist: "Remote Band", album: "Remote Album",
-			albumArtist: "Remote Band", sourceID: 3, mtime: 1_001, durationMS: 1_000,
-		},
-		{
-			path: "source:3/r4", title: "夜に駆ける", artist: "YOASOBI", album: "THE BOOK",
-			albumArtist: "YOASOBI", sourceID: 3, mtime: 1_002, durationMS: 261_000,
 		},
 	}
 }

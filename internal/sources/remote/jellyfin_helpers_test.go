@@ -137,13 +137,6 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		}
 
 		c.reply(w, c.trackItems(number), 0)
-	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio":
-		start, _ := strconv.Atoi(query.Get("StartIndex"))
-		limit, _ := strconv.Atoi(query.Get("Limit"))
-		tracks := c.trackItems(-1)
-		from := min(max(start, 0), len(tracks))
-
-		c.reply(w, tracks[from:from+min(max(limit, 0), len(tracks)-from)], len(tracks))
 	default:
 		http.NotFound(w, r)
 	}

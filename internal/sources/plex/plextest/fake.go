@@ -14,12 +14,11 @@ import (
 )
 
 // Fake plays plex.tv and one Plex Media Server, serving the same address for both. Its server
-// has two music libraries. Each lists generated tracks for the sync, and holds generated
-// artists, albums and tracks to browse and search.
+// has two music libraries, which hold generated artists, albums and tracks to browse and search.
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// sections holds each music library's size by key.
+	// sections holds each music library's album count by key.
 	sections map[string]int
 	// library holds the artists, albums and tracks to browse and search. It never changes.
 	library *library
@@ -37,8 +36,6 @@ type Fake struct {
 	storedUses int
 	// issued counts transient tokens issued.
 	issued int
-	// counts counts the one-track listings that read a library's total.
-	counts int
 	// tradeAttempts counts transient token requests.
 	tradeAttempts int
 	// refuseTransient makes the server answer transient token requests with 403.
@@ -61,27 +58,24 @@ const (
 	trackAdded = 1700000000
 	// trackSize is every generated file's size.
 	trackSize = 42
-	// trackType is the item type of tracks in a library query.
-	trackType = "10"
 	// albumType is the item type of albums in a library query.
 	albumType = "9"
 )
 
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
 //
-// The server's music libraries have the keys 3 and 4, and each is given one size. The track
-// listing has that many tracks, all on one album. The library to browse has that many albums,
-// newest first, two to an artist and two tracks to an album, each track with a file. Its rating
-// keys are the library's key, then 1 for an artist, 2 for an album or 3 for a track, then the
-// item's number in its library: album 0 of library 3 is 320, by artist 310, with tracks 330 and
-// 331. Its titles follow the same numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2.
-// A search matches titles in any case and finds tracks without their files, as servers may, so
-// callers fetch those by rating key.
+// The server's music libraries have the keys 3 and 4, and each is given one size: how many
+// albums it holds, newest first, two to an artist and two tracks to an album, each track with a
+// file. Rating keys are the library's key, then 1 for an artist, 2 for an album or 3 for a
+// track, then the item's number in its library: album 0 of library 3 is 320, by artist 310,
+// with tracks 330 and 331. Titles follow the same numbers: Artist 3-0, Album 3-0, and Track
+// 3-0-1 and 3-0-2. A search matches titles in any case and finds tracks without their files, as
+// servers may, so callers fetch those by rating key.
 //
 // Parameters:
 //   - t: the test.
 //   - pending: how many claims stay pending before approval.
-//   - sizes: the size of each of the two music libraries.
+//   - sizes: the album count of each of the two music libraries.
 //
 // Returns:
 //   - *Fake: the fake.
@@ -93,24 +87,13 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	fake := &Fake{
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
-		transient: "", storedUses: 0, issued: 0, counts: 0, tradeAttempts: 0, refuseTransient: false,
+		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
 
 	return fake
-}
-
-// Counts returns how many one-track listings read a library's total.
-//
-// Returns:
-//   - int: the count.
-func (f *Fake) Counts() int {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return f.counts
 }
 
 // Expire gives the server a new token for gofi, so the stored one is refused until gofi looks
@@ -291,29 +274,26 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveSection answers a music library listing: its tracks for the sync, or its albums. The
-// caller holds mu.
+// serveSection answers a music library's album listing. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
 //   - key: the library's key.
 func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, key string) {
-	total, ok := f.sections[key]
-	if !ok {
+	if _, ok := f.sections[key]; !ok {
 		http.NotFound(resp, req)
 
 		return
 	}
 
-	switch req.URL.Query().Get("type") {
-	case trackType:
-		f.serveTracks(resp, req, key, total)
-	case albumType:
-		f.library.serveAlbums(resp, req, key)
-	default:
+	if req.URL.Query().Get("type") != albumType {
 		http.Error(resp, "unknown item type", http.StatusBadRequest)
+
+		return
 	}
+
+	f.library.serveAlbums(resp, req, key)
 }
 
 // serveServer answers Plex Media Server requests. The caller holds mu.
@@ -331,9 +311,9 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 		reply(resp, fmt.Sprintf(`{"MediaContainer":{"machineIdentifier":%q}}`, Machine))
 	case path == "/library/sections/all":
 		reply(resp, `{"MediaContainer":{"Directory":[
-			{"key":"3","title":"Music","type":"artist","scannedAt":1700000000,"contentChangedAt":1700000500},
+			{"key":"3","title":"Music","type":"artist"},
 			{"key":"2","title":"Films","type":"movie"},
-			{"key":"4","title":"More Music","type":"artist","scannedAt":1700000100}]}}`)
+			{"key":"4","title":"More Music","type":"artist"}]}}`)
 	case strings.HasPrefix(path, "/library/sections/") && strings.HasSuffix(path, "/all"):
 		f.serveSection(resp, req, strings.TrimSuffix(strings.TrimPrefix(path, "/library/sections/"), "/all"))
 	case strings.HasPrefix(path, "/library/parts/"):

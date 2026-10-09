@@ -47,8 +47,6 @@ type response struct {
 	Error *APIError `json:"error"`
 	// SearchResult3 holds search3 results.
 	SearchResult3 *searchResult `json:"searchResult3"`
-	// ScanStatus holds getScanStatus results.
-	ScanStatus *ScanStatus `json:"scanStatus"`
 	// AlbumList2 holds getAlbumList2 results.
 	AlbumList2 *albumList `json:"albumList2"`
 	// Album holds a getAlbum result.

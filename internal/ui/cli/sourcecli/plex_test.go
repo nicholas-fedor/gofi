@@ -30,8 +30,7 @@ func plexLogin(fake *plextest.Fake, server string) PlexLogin {
 }
 
 // TestPlexLifecycle covers signing in through a PIN approved after two polls, adding the only
-// server with its tokens kept in the secrets store, then testing and syncing it across
-// both of its music libraries.
+// server with its tokens kept in the secrets store, then testing it.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -57,14 +56,6 @@ func TestPlexLifecycle(t *testing.T) {
 	out.Reset()
 	require.NoError(t, Test(ctx, &out, sess, "den", opts))
 	assert.Equal(t, "den works (plex).\n", out.String())
-
-	out.Reset()
-	require.NoError(t, Sync(ctx, &out, sess, "den", opts))
-	assert.Equal(t, "den: 5 songs (5 added, 0 updated, 0 removed)\n", out.String())
-
-	out.Reset()
-	require.NoError(t, Sync(ctx, &out, sess, "den", opts))
-	assert.Equal(t, "den: up to date, 5 songs\n", out.String(), "unchanged libraries are not fetched again")
 }
 
 // TestAddPlexRefusals covers an unknown server name, a sign-in nobody approves, and an

@@ -196,7 +196,7 @@ func TestServerSignIn(t *testing.T) {
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
 				t.Helper()
 
-				_, creds, acct := fixture(t, navidrome(t, 1).URL)
+				_, creds, acct := fixture(t, navidrome(t).URL)
 				require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, "apikey"), secrets.New("wrong")))
 
 				return creds, acct, httpx.NewClient()
@@ -362,11 +362,6 @@ func serverCalls(ctx context.Context, server Server) map[string]func() error {
 		},
 		"search": func() error {
 			_, err := server.Search(ctx, "album", 5)
-
-			return err
-		},
-		"page": func() error {
-			_, err := server.Page(ctx, 0, 2)
 
 			return err
 		},

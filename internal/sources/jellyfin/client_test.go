@@ -68,7 +68,7 @@ func TestStatusErrors(t *testing.T) {
 	_, err = client.Info(ctx)
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = client.Songs(ctx, testUserID, 0, 10)
+	_, _, err = client.Albums(ctx, testUserID, 0, 10, "")
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.Stream(ctx, testUserID, "s1")

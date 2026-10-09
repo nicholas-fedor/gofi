@@ -33,11 +33,11 @@ const (
 	// matches the column that names the artist.
 	ftsArtists = `
 		SELECT t.album_artist AS who, t.album AS album FROM tracks t
-		WHERE t.source_id = 0 AND t.album_artist != ''
+		WHERE t.album_artist != ''
 			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)
 		UNION ALL
 		SELECT t.artist, t.album FROM tracks t
-		WHERE t.source_id = 0 AND t.album_artist = ''
+		WHERE t.album_artist = ''
 			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
 	// ftsAlbums defines [finder.albums] through the full-text index. The matches table is
 	// materialized because bm25 does not work inside an aggregate. An album title match weighs
@@ -48,7 +48,7 @@ const (
 			SELECT ` + albumArtist + ` AS who, t.album AS album,
 				bm25(tracks_fts, 1, 1, 10, 1, 1) AS score
 			FROM tracks_fts f JOIN tracks t ON t.id = f.rowid
-			WHERE tracks_fts MATCH ? AND t.source_id = 0 AND t.album != ''
+			WHERE tracks_fts MATCH ? AND t.album != ''
 		),
 		hits AS (
 			SELECT who, album, MIN(score) AS score FROM matches
@@ -61,7 +61,7 @@ const (
 	ftsTracks = `
 		SELECT ` + trackColumns + `
 		FROM tracks_fts f JOIN tracks t ON t.id = f.rowid
-		WHERE tracks_fts MATCH ? AND t.source_id = 0
+		WHERE tracks_fts MATCH ?
 		ORDER BY bm25(tracks_fts, 10, 1, 1, 1, 1), t.path
 		LIMIT ?`
 )
@@ -135,7 +135,6 @@ func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]sources.Alb
 		SELECT h.who, h.album, MAX(t.year), COUNT(*), SUM(t.duration_ms)
 		FROM hits h JOIN tracks t
 			ON t.album = h.album AND t.album_artist IN (h.who, '') AND `+albumArtist+` = h.who
-		WHERE +t.source_id = 0
 		GROUP BY h.who, h.album
 		ORDER BY MIN(h.score), h.who COLLATE NOCASE, h.album COLLATE NOCASE, h.who, h.album`,
 		find.albumArgs...)
@@ -259,18 +258,18 @@ func likeFinder(words []string, limit int) finder {
 	return finder{
 		artists: `
 			SELECT ` + albumArtist + ` AS who, t.album AS album FROM tracks t
-			WHERE t.source_id = 0 AND ` + artistMatch,
+			WHERE ` + artistMatch,
 		albums: `
 			hits AS (
 				SELECT ` + albumArtist + ` AS who, t.album AS album, 0 AS score FROM tracks t
-				WHERE t.source_id = 0 AND t.album != '' AND ` + albumMatch + `
+				WHERE t.album != '' AND ` + albumMatch + `
 				GROUP BY who, t.album
 				ORDER BY ` + albumOrder + `
 				LIMIT ?
 			)`,
 		tracks: `
 			SELECT ` + trackColumns + ` FROM tracks t
-			WHERE t.source_id = 0 AND ` + trackMatch + `
+			WHERE ` + trackMatch + `
 			ORDER BY ` + albumArtist + ` COLLATE NOCASE, t.album COLLATE NOCASE, t.disc_no,
 				t.track_no, t.path
 			LIMIT ?`,

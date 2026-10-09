@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -22,19 +22,13 @@ type Registrar interface {
 	Register(name string, src sources.Source)
 }
 
-// Server is a library server gofi browses, searches, syncs and plays from, whatever its kind.
+// Server is a library server gofi browses, searches and plays from live, whatever its kind.
 // Every artist, album and track it lists carries the server's [Key] as its Source.
 type Server interface {
 	sources.Browser
 
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)
-	// Scan reports the state of the server's library scan, empty when the server cannot say.
-	Scan(ctx context.Context) (ScanState, error)
-	// Page returns up to size songs from offset on, as tracks with Ref set.
-	Page(ctx context.Context, offset, size int) ([]library.Track, error)
-	// Paging returns how a sync pages through the server's songs.
-	Paging() Paging
 	// Search finds the artists, albums and tracks that match query, in the server's order of
 	// relevance. A blank query or a limit below 1 finds nothing.
 	//
@@ -49,22 +43,6 @@ type Server interface {
 	Search(ctx context.Context, query string, limit int) (sources.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() sources.Source
-}
-
-// Paging is how a sync pages through a server's songs.
-type Paging struct {
-	// Size is how many songs one request asks for.
-	Size int
-	// Workers is how many page requests are in flight at once.
-	Workers int
-}
-
-// ScanState is the state of a server's library scan.
-type ScanState struct {
-	// LastScan is when the last scan finished, or "" when the server cannot say.
-	LastScan string
-	// Scanning reports whether a scan is running.
-	Scanning bool
 }
 
 // Connection is an account and the server built from its stored credentials, or the reason the
@@ -102,7 +80,11 @@ func Kinds() []string {
 	return []string{KindSubsonic, KindJellyfin, KindPlex}
 }
 
-// Key names an account's songs in queue items and the interface, such as "navidrome:3".
+// Key names an account's songs in queue items and the interface, such as "navidrome:3": the
+// server software recorded when the account was added, or its kind when the server did not say,
+// then a colon and the account's ID. Only adding an account records the software, and account
+// IDs are never reused, so a key stays the same while the account exists and never names
+// another account.
 //
 // Parameters:
 //   - acct: the account.
@@ -115,7 +97,7 @@ func Key(acct *accounts.Account) string {
 		label = acct.Kind
 	}
 
-	return library.SourceKey(label, acct.ID)
+	return label + ":" + strconv.FormatInt(acct.ID, 10)
 }
 
 // Connect builds the server of an account from its stored credentials. It reads the

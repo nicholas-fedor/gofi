@@ -22,7 +22,7 @@ import (
 // jellyfinToken is the token the fake Jellyfin hands out.
 const jellyfinToken = "jf-token-123"
 
-// fakeJellyfin answers logins with the test password and serves an empty library to the token.
+// fakeJellyfin answers logins with the test password and describes itself to the token.
 //
 // Parameters:
 //   - t: the test.
@@ -56,15 +56,13 @@ func fakeJellyfin(t *testing.T) *httptest.Server {
 			return
 		}
 
-		switch r.URL.Path {
-		case "/System/Info":
-			_, _ = w.Write([]byte(`{"ServerName":"den","Version":"10.11.0"}`))
-		case "/Items":
-			_, _ = w.Write([]byte(`{"Items":[{"Id":"j1","Name":"Teardrop","Album":"Mezzanine",
-				"AlbumArtist":"Massive Attack","Container":"mp3","RunTimeTicks":3290000000}]}`))
-		default:
+		if r.URL.Path != "/System/Info" {
 			w.WriteHeader(http.StatusNotFound)
+
+			return
 		}
+
+		_, _ = w.Write([]byte(`{"ServerName":"den","Version":"10.11.0"}`))
 	}))
 
 	t.Cleanup(server.Close)
@@ -73,7 +71,7 @@ func fakeJellyfin(t *testing.T) *httptest.Server {
 }
 
 // TestJellyfinLifecycle covers adding a Jellyfin server, which stores only the token and keeps
-// the user and device IDs as details, then testing and syncing it.
+// the user and device IDs as details, then testing it.
 func TestJellyfinLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -101,10 +99,6 @@ func TestJellyfinLifecycle(t *testing.T) {
 	out.Reset()
 	require.NoError(t, Test(ctx, &out, sess, "den", opts))
 	assert.Equal(t, "den works (jellyfin).\n", out.String())
-
-	out.Reset()
-	require.NoError(t, Sync(ctx, &out, sess, "den", opts))
-	assert.Equal(t, "den: 1 songs (1 added, 0 updated, 0 removed)\n", out.String())
 }
 
 // TestAddJellyfinRefusals covers no user, a wrong password, a bad URL and an unavailable

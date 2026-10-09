@@ -85,11 +85,9 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 		return nil, fmt.Errorf("%w: %q", ErrBadAlbumRef, album)
 	}
 
-	// The unary plus keeps SQLite from reading the source index, so it reads the album's rows
-	// through the album index instead.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t
-		WHERE +t.source_id = 0 AND t.album = ? AND `+byArtist+`
+		WHERE t.album = ? AND `+byArtist+`
 		ORDER BY t.disc_no, t.track_no, t.path`, title, artist, artist)
 	if err != nil {
 		return nil, fmt.Errorf("list album tracks: %w", err)
@@ -246,7 +244,7 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 	return out
 }
 
-// albumFilter returns the condition that selects the local tracks of an album listing.
+// albumFilter returns the condition that selects the tracks of an album listing.
 //
 // Parameters:
 //   - artist: the artist whose albums to list, or "" for every album.
@@ -256,10 +254,8 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 //   - []any: the arguments of the condition.
 func albumFilter(artist string) (string, []any) {
 	if artist == "" {
-		return "t.source_id = 0 AND t.album != ''", nil
+		return "t.album != ''", nil
 	}
 
-	// The unary plus keeps SQLite from reading the source index, so it reads the artist's rows
-	// through the album index instead.
-	return "+t.source_id = 0 AND t.album != '' AND " + byArtist, []any{artist, artist}
+	return "t.album != '' AND " + byArtist, []any{artist, artist}
 }

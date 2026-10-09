@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -80,40 +79,6 @@ func (s signInServer) Albums(ctx context.Context, query sources.AlbumQuery) (sou
 //   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
 func (s signInServer) Describe(ctx context.Context) (string, error) {
 	return marked(s.server.Describe(ctx))
-}
-
-// Page returns up to size songs from offset on.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - offset: how many songs to skip.
-//   - size: the page size.
-//
-// Returns:
-//   - []library.Track: the songs as tracks.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
-func (s signInServer) Page(ctx context.Context, offset, size int) ([]library.Track, error) {
-	return marked(s.server.Page(ctx, offset, size))
-}
-
-// Paging returns how a sync pages through the server's songs.
-//
-// Returns:
-//   - Paging: the server's paging.
-func (s signInServer) Paging() Paging {
-	return s.server.Paging()
-}
-
-// Scan reports the state of the server's library scan.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//
-// Returns:
-//   - ScanState: the scan state, empty when the server cannot say.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
-func (s signInServer) Scan(ctx context.Context) (ScanState, error) {
-	return marked(s.server.Scan(ctx))
 }
 
 // Search finds the artists, albums and tracks that match query.

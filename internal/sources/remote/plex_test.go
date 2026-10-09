@@ -5,7 +5,6 @@ package remote
 
 import (
 	"context"
-	"io"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -14,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -89,38 +87,6 @@ func plexCalls(ctx context.Context, server Server) map[string]func() error {
 			return err
 		},
 	}
-}
-
-// TestPlexSync covers a sync spanning two music libraries with pages that cross from one to the
-// next, and the tracks playing from their part keys.
-func TestPlexSync(t *testing.T) {
-	t.Parallel()
-
-	fake := plextest.New(t, 0, [2]int{plexPageSize + 2, 3})
-	db, creds, acct := plexFixture(t, fake)
-	ctx := t.Context()
-
-	report, err := Sync(ctx, db, creds, &acct, httpx.NewClient(), nil)
-	require.NoError(t, err)
-	assert.Equal(t, plexPageSize+5, report.Result.Added)
-	assert.Equal(t, 1, fake.StoredUses(), "only the trade uses the stored token, the rest a transient one")
-	assert.Equal(t, 2, fake.Counts(), "each library is counted once, however many pages run at once")
-
-	track, err := library.TrackAt(ctx, db, library.RemotePath(acct.ID, "/library/parts/4-0/1/file.flac"))
-	require.NoError(t, err)
-	assert.Equal(t, "/library/parts/4-0/1/file.flac", track.Ref)
-	assert.Equal(t, "Album 4", track.Album)
-
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
-	require.NoError(t, err)
-
-	stream, err := server.Source().Open(ctx, track.Ref)
-	require.NoError(t, err)
-
-	body, err := io.ReadAll(stream.Body)
-	require.NoError(t, err)
-	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, "fLaC", string(body))
 }
 
 // TestPlexTransientEndsWithRestart covers a server restart ending the transient token, which
@@ -340,13 +306,4 @@ func TestNewPlexServer(t *testing.T) {
 	badTV.Extra = map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m", ExtraPlexTV: "::"}
 	_, err = newPlexServer(&badTV, fields, secretstest.NewMemory(), client)
 	require.ErrorIs(t, err, plex.ErrBadResponse)
-}
-
-// TestPlexTrack covers a track without a file being listed under its rating key.
-func TestPlexTrack(t *testing.T) {
-	t.Parallel()
-
-	track := plexTrack(&plex.Track{RatingKey: "9", Title: "Exchange", GrandparentTitle: "Massive Attack"})
-	assert.Equal(t, "item:9", track.Ref)
-	assert.Equal(t, "Massive Attack", track.Artist)
 }

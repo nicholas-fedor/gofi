@@ -18,7 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -128,7 +129,8 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 }
 
 // TestSourceLifecycle covers adding a server with a password, which leaves only a token in the
-// secrets store, then listing, testing and removing it.
+// secrets store, then listing, testing and removing it, which drops its songs from the saved
+// queue and keeps the rest.
 func TestSourceLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -153,10 +155,27 @@ func TestSourceLifecycle(t *testing.T) {
 	require.NoError(t, Test(ctx, &out, sess, "home", opts))
 	assert.Equal(t, "home works (navidrome).\n", out.String())
 
+	acct, err := accounts.Find(ctx, sess.Store, "home")
+	require.NoError(t, err)
+
+	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
+	queued := playback.Saved{
+		Items:   []playback.Item{{Source: remote.Key(&acct), Ref: "s1", Title: "b"}, local},
+		Order:   []int{0, 1},
+		Current: 1,
+		Volume:  1,
+	}
+	require.NoError(t, resume.Save(ctx, sess.Store, &queued))
+
 	out.Reset()
 	require.NoError(t, Remove(ctx, &out, sess, "home", opts))
 	assert.Equal(t, "Removed home.\n", out.String())
 	assert.Empty(t, store.Items())
+
+	loaded, err := resume.Load(ctx, sess.Store)
+	require.NoError(t, err)
+	assert.Equal(t, []playback.Item{local}, loaded.Items, "only the removed server's songs leave the queue")
+	assert.Equal(t, 0, loaded.Current)
 
 	out.Reset()
 	require.NoError(t, List(ctx, &out, sess))
@@ -259,67 +278,4 @@ func TestDescribe(t *testing.T) {
 	assert.Equal(t, "gonic", describe(&subsonic.Server{Type: "gonic"}))
 	assert.Equal(t, "Subsonic API 1.16.1", describe(&subsonic.Server{API: "1.16.1"}))
 	assert.True(t, strings.HasPrefix(describe(&subsonic.Server{}), "Subsonic API"))
-}
-
-// TestSync covers syncing every source, one by name, a name that does not exist, no sources at
-// all, and a server that has gone away.
-func TestSync(t *testing.T) {
-	t.Parallel()
-
-	server := navidrome(t)
-	sess, store, opts := fixture(t, password)
-	ctx := t.Context()
-
-	var out bytes.Buffer
-
-	require.NoError(t, Sync(ctx, &out, sess, "", opts))
-	assert.Contains(t, out.String(), "No sources yet")
-
-	require.NoError(t, AddSubsonic(ctx, &out, sess, "home", server.URL, SubsonicLogin{User: "nick"}, opts))
-
-	out.Reset()
-	var progress bytes.Buffer
-
-	opts.Progress = &progress
-
-	require.NoError(t, Sync(ctx, &out, sess, "", opts))
-	assert.Equal(t, "home: 0 songs (0 added, 0 updated, 0 removed)\n", out.String())
-	assert.Equal(t, "\r\x1b[K", progress.String(), "the progress line is cleared")
-
-	out.Reset()
-	require.NoError(t, Sync(ctx, &out, sess, "home", opts))
-	assert.Equal(t, "home: 0 songs (0 added, 0 updated, 0 removed)\n", out.String())
-
-	require.ErrorIs(t, Sync(ctx, &out, sess, "nope", opts), accounts.ErrNoAccount)
-
-	store.SetDown(true)
-	require.ErrorIs(t, Sync(ctx, &out, sess, "home", opts), secrets.ErrUnavailable)
-
-	store.SetDown(false)
-	server.Close()
-	require.Error(t, Sync(ctx, &out, sess, "home", opts))
-}
-
-// TestSummary covers the sync summary for a fetch and for an unchanged server, the progress
-// line, and the count format.
-func TestSummary(t *testing.T) {
-	t.Parallel()
-
-	fetched := remote.SyncReport{
-		Result: library.SyncResult{Added: 1200, Updated: 3, Removed: 0, Total: 98765}, UpToDate: false,
-	}
-	assert.Equal(t, "home: 98,765 songs (1,200 added, 3 updated, 0 removed)", summary("home", &fetched))
-
-	same := remote.SyncReport{Result: library.SyncResult{Total: 1000000}, UpToDate: true}
-	assert.Equal(t, "home: up to date, 1,000,000 songs", summary("home", &same))
-
-	var out bytes.Buffer
-
-	progressLine(&out, "home")(12500)
-	assert.Equal(t, "\rhome: fetched 12,500 songs", out.String())
-	assert.Nil(t, progressLine(nil, "home"))
-
-	for n, want := range map[int]string{0: "0", 999: "999", 1000: "1,000"} {
-		assert.Equal(t, want, thousands(n))
-	}
 }

@@ -12,7 +12,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -26,9 +26,6 @@ type Options struct {
 	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
-	// Progress shows a running count during long operations, or nil for none. It should be a
-	// terminal, since each update overwrites the line.
-	Progress io.Writer
 }
 
 // SubsonicLogin is how a Subsonic source logs in.
@@ -42,13 +39,8 @@ type SubsonicLogin struct {
 // KindSubsonic names Subsonic-compatible sources, such as Navidrome.
 const KindSubsonic = "subsonic"
 
-// Output layout.
-const (
-	// columnGap is the space between columns of the source list.
-	columnGap = 2
-	// digitGroup is how many digits sit between the commas of a count.
-	digitGroup = 3
-)
+// columnGap is the space between columns of the source list.
+const columnGap = 2
 
 // ErrNoUser is returned when a password login has no user name.
 var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
@@ -104,12 +96,13 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 	return nil
 }
 
-// Remove deletes a source and its credentials.
+// Remove deletes a source and its credentials, then drops its songs from the saved queue. A
+// source whose credentials cannot be deleted stays, and so do its queued songs.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - out: where the result is reported.
-//   - sess: the session.
+//   - sess: the session, which holds the instance lock, so no running gofi saves its queue.
 //   - name: the source name.
 //   - opts: the secrets store.
 //
@@ -131,9 +124,9 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	err = library.DropSource(ctx, sess.Store, acct.ID)
+	err = resume.Forget(ctx, sess.Store, remote.Key(&acct))
 	if err != nil {
-		return fmt.Errorf("remove %s songs: %w", name, err)
+		return fmt.Errorf("remove %s songs from the queue: %w", name, err)
 	}
 
 	return write(out, "Removed %s.\n", name)

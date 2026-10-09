@@ -41,8 +41,7 @@ func searchArtist(name string, albums int) sources.Artist {
 // TestCatalogSearch covers Search over [catalogRows]: prefix, multi-word and case-blind
 // matches, diacritic folding, the substring fallback for CJK text with its wildcards escaped,
 // which tags find each kind of result, artists without albums left out, album counts that
-// cover every track of the album, FTS5 syntax in queries, blank queries, and remote songs
-// never matching.
+// cover every track of the album, FTS5 syntax in queries, and blank queries.
 func TestCatalogSearch(t *testing.T) {
 	t.Parallel()
 
@@ -123,10 +122,6 @@ func TestCatalogSearch(t *testing.T) {
 			name:   "FTS5 syntax is literal",
 			query:  `"angel`,
 			tracks: []string{mezzanineRefs()[0], mezzanineRefs()[3]},
-		},
-		{
-			name:  "remote songs",
-			query: "remote",
 		},
 		{
 			name:   "CJK title",

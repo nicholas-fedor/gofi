@@ -48,7 +48,7 @@ func TestStoreLibrary(t *testing.T) {
 
 	items, err := lib.Items(t.Context(), []string{indexed, unindexed})
 	require.NoError(t, err)
-	assert.Equal(t, trackItem(&track, library.LocalSource), items[0], "an indexed file keeps its tags")
+	assert.Equal(t, trackItem(&track), items[0], "an indexed file keeps its tags")
 	assert.Equal(t, "Teardrop", items[0].Title)
 	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
 

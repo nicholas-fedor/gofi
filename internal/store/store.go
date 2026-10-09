@@ -156,7 +156,15 @@ func openStore(ctx context.Context, path string, opts Options) (*Store, error) {
 		return nil, err
 	}
 
-	// The read pool opens after migration, so it never sees a half-migrated schema.
+	err = opened.compact(ctx)
+	if err != nil {
+		_ = writer.Close()
+
+		return nil, err
+	}
+
+	// The read pool opens after migration and compaction, so it never sees a half-migrated
+	// schema and never holds a read that would stall the rewrite.
 	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
 	if err != nil {
 		_ = writer.Close()

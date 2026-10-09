@@ -17,33 +17,36 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
-// TestJellyfinTrack covers an audio item becoming a track, joining several artists and falling
-// back to the album artist.
+// TestJellyfinTrack covers an audio item becoming a listed track, joining several artists and
+// falling back to the album artist, and an item without an ID, which cannot play.
 func TestJellyfinTrack(t *testing.T) {
 	t.Parallel()
 
-	song := jellyfin.Song{
+	server := &jellyfinServer{client: nil, userID: jellyfinUser, key: jellyfinKey}
+	item := jellyfin.Item{
 		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumArtist: "Massive Attack", Container: "mp3",
-		DateCreated: "2024-05-01T10:00:00Z", Artists: []string{"Massive Attack", "Elizabeth Fraser"},
-		Genres: []string{"Trip hop", "Electronic"}, RunTimeTicks: 3290000000, IndexNumber: 3,
+		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
 		ParentIndexNumber: 1, ProductionYear: 1998,
 	}
 
-	track := jellyfinTrack(&song)
-	assert.Equal(t, "Massive Attack, Elizabeth Fraser", track.Artist)
-	assert.Equal(t, "Trip hop", track.Genre)
-	assert.Equal(t, "mp3", track.Codec)
-	assert.Equal(t, 329*time.Second, track.Duration)
-	assert.Equal(t, "j1", track.Ref)
+	track, ok := server.track(&item)
+	require.True(t, ok)
+	assert.Equal(t, sources.Track{
+		Source: jellyfinKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
+		Album: "Mezzanine", Year: 1998, Duration: 329 * time.Second,
+	}, track)
 
-	song.Artists, song.Genres = nil, nil
-	track = jellyfinTrack(&song)
+	item.Artists = nil
+	track, _ = server.track(&item)
 	assert.Equal(t, "Massive Attack", track.Artist)
-	assert.Empty(t, track.Genre)
+
+	item.ID = ""
+	_, ok = server.track(&item)
+	assert.False(t, ok)
 }
 
-// TestNewJellyfinServer covers a server built from complete details, which reports no scan
-// state, and the refusals for missing details or a bad URL.
+// TestNewJellyfinServer covers a server built from complete details, and the refusals for
+// missing details or a bad URL.
 func TestNewJellyfinServer(t *testing.T) {
 	t.Parallel()
 
@@ -57,10 +60,6 @@ func TestNewJellyfinServer(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, server.Source())
 
-	scan, err := server.Scan(t.Context())
-	require.NoError(t, err)
-	assert.Empty(t, scan.LastScan)
-
 	_, err = newJellyfinServer(&acct, map[string]secrets.Secret{}, httpx.NewClient())
 	require.ErrorIs(t, err, ErrMissingDetails)
 
@@ -70,10 +69,9 @@ func TestNewJellyfinServer(t *testing.T) {
 	require.ErrorIs(t, err, jellyfin.ErrBadURL)
 }
 
-// TestJellyfinServerChecks covers what gofi source test and the sync ask of the server: that it
-// runs Jellyfin and takes the token, a page of the user's songs as library tracks, and the
-// paging, with a refused token failing both calls.
-func TestJellyfinServerChecks(t *testing.T) {
+// TestJellyfinDescribe covers what gofi source test asks of the server: that it runs Jellyfin
+// and takes the token, with a refused token failing the check.
+func TestJellyfinDescribe(t *testing.T) {
 	t.Parallel()
 
 	server, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, jellyfinToken)
@@ -83,19 +81,9 @@ func TestJellyfinServerChecks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, KindJellyfin, software)
 
-	tracks, err := server.Page(ctx, 1, 2)
-	require.NoError(t, err)
-	require.Len(t, tracks, 2)
-	assert.Equal(t, []string{"t0-2", "t1-1"}, []string{tracks[0].Ref, tracks[1].Ref})
-	assert.Equal(t, "Artist 0", tracks[0].Artist)
-	assert.Equal(t, Paging{Size: pageSize, Workers: workers}, server.Paging())
-
 	refused, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, "wrong")
 
 	_, err = refused.Describe(ctx)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
-
-	_, err = refused.Page(ctx, 0, 2)
 	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
 }
 

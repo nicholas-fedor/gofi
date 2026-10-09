@@ -9,7 +9,6 @@ import (
 	"io"
 	"mime"
 	"net/url"
-	"strconv"
 	"time"
 )
 
@@ -43,8 +42,6 @@ type Song struct {
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
-	// Created is when the server added the song, in RFC 3339 form.
-	Created string `json:"created"`
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
 	// Duration is the length in seconds.
@@ -57,36 +54,12 @@ type Song struct {
 	Year int `json:"year"`
 }
 
-// ScanStatus is the state of the server's library scan.
-type ScanStatus struct {
-	// LastScan is when the last scan finished, in RFC 3339 form, or "" when the server does not
-	// say. Navidrome reports it.
-	LastScan string `json:"lastScan"`
-	// Count is how many items the server has scanned.
-	Count int `json:"count"`
-	// Scanning reports whether a scan is running.
-	Scanning bool `json:"scanning"`
-}
-
 // Stream is an open song stream.
 type Stream struct {
 	// Body is the audio, which the caller closes.
 	Body io.ReadCloser
 	// ContentType is the media type the server sent.
 	ContentType string
-}
-
-// Added returns when the server added the song.
-//
-// Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say.
-func (s *Song) Added() time.Time {
-	added, err := time.Parse(time.RFC3339, s.Created)
-	if err != nil {
-		return time.Time{}
-	}
-
-	return added
 }
 
 // Length returns the song's length.
@@ -112,60 +85,6 @@ func (c *Client) Ping(ctx context.Context) (Server, error) {
 	}
 
 	return Server{Type: resp.Type, Version: resp.ServerVersion, API: resp.Version, OpenSubsonic: resp.OpenSubsonic}, nil
-}
-
-// Scan returns the state of the server's library scan, which tells a sync whether anything
-// could have changed since the last one.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//
-// Returns:
-//   - ScanStatus: the scan state, empty when the server sends none.
-//   - error: the call failure.
-func (c *Client) Scan(ctx context.Context) (ScanStatus, error) {
-	resp, err := c.call(ctx, "getScanStatus", nil)
-	if err != nil {
-		return ScanStatus{}, err
-	}
-
-	if resp.ScanStatus == nil {
-		return ScanStatus{}, nil
-	}
-
-	return *resp.ScanStatus, nil
-}
-
-// Songs returns one page of every song on the server, through a search3 call with an empty
-// query, which Navidrome and other OpenSubsonic servers answer with the whole library.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - offset: how many songs to skip.
-//   - count: the page size.
-//
-// Returns:
-//   - []Song: the page, shorter than count at the end.
-//   - error: the call failure.
-func (c *Client) Songs(ctx context.Context, offset, count int) ([]Song, error) {
-	params := url.Values{
-		"query":       {""},
-		"artistCount": {"0"},
-		"albumCount":  {"0"},
-		"songCount":   {strconv.Itoa(count)},
-		"songOffset":  {strconv.Itoa(offset)},
-	}
-
-	resp, err := c.call(ctx, "search3", params)
-	if err != nil {
-		return nil, err
-	}
-
-	if resp.SearchResult3 == nil {
-		return nil, nil
-	}
-
-	return resp.SearchResult3.Song, nil
 }
 
 // Stream opens a song's audio as the original file, without transcoding.

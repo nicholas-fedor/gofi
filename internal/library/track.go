@@ -18,13 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Track is an indexed local file or remote song.
+// Track is an indexed local file.
 type Track struct {
-	ModTime time.Time
-	Path    string
-	Root    string
-	// Ref is the song's ID on its server, or "" for a local file.
-	Ref         string
+	ModTime     time.Time
+	Path        string
+	Root        string
 	Title       string
 	Artist      string
 	Album       string
@@ -32,13 +30,11 @@ type Track struct {
 	Genre       string
 	Codec       string
 	ID          int64
-	// SourceID is the remote source the track comes from, or 0 for a local file.
-	SourceID int64
-	Size     int64
-	Duration time.Duration
-	TrackNo  int
-	DiscNo   int
-	Year     int
+	Size        int64
+	Duration    time.Duration
+	TrackNo     int
+	DiscNo      int
+	Year        int
 }
 
 // readTrack reads the tags and duration of the open file at path. It closes file.
@@ -50,7 +46,6 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		ModTime:     info.ModTime(),
 		Path:        path,
 		Root:        "",
-		Ref:         "",
 		Title:       strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
 		Artist:      "",
 		Album:       "",
@@ -58,7 +53,6 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		Genre:       "",
 		Codec:       codec.String(),
 		ID:          0,
-		SourceID:    0,
 		Size:        info.Size(),
 		Duration:    0,
 		TrackNo:     0,

@@ -6,11 +6,9 @@ package source
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -63,10 +61,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 				return sourcecli.Test(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
 			}),
 		},
-		syncCommand(rootFlags),
 		&cobra.Command{
 			Use:   "remove NAME",
-			Short: "Remove a music server, its credentials and its songs",
+			Short: "Remove a music server, its credentials and its songs in the queue",
 			Args:  cobra.ExactArgs(1),
 			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return sourcecli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
@@ -158,29 +155,6 @@ func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
 	return cmd
 }
 
-// syncCommand returns source sync.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func syncCommand(rootFlags *root.Flags) *cobra.Command {
-	return &cobra.Command{
-		Use:   "sync [NAME]",
-		Short: "Copy the song list of one music server, or all of them, into the library",
-		Args:  cobra.MaximumNArgs(1),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-			name := ""
-			if len(args) > 0 {
-				name = args[0]
-			}
-
-			return sourcecli.Sync(cmd.Context(), cmd.OutOrStdout(), sess, name, options(cmd, sess))
-		}),
-	}
-}
-
 // options returns the outside world the source commands use: the terminal for questions, the
 // credential store the settings name, and an HTTP client.
 //
@@ -193,15 +167,7 @@ func syncCommand(rootFlags *root.Flags) *cobra.Command {
 func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 
-	var progress io.Writer
-
-	if stderr, ok := cmd.ErrOrStderr().(*os.File); ok && term.IsTerminal(int(stderr.Fd())) {
-		progress = stderr
-	}
-
-	return &sourcecli.Options{
-		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Progress: progress,
-	}
+	return &sourcecli.Options{Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient()}
 }
 
 // withSession opens the session for the length of one command.

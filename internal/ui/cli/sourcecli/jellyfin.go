@@ -70,7 +70,7 @@ func AddJellyfin(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: remote.KindJellyfin, Name: name, URL: rawURL, User: user, Server: "jellyfin",
-		SyncedScan: "", Fields: nil, ID: 0,
+		Fields: nil, ID: 0,
 		Extra: map[string]string{remote.ExtraJellyfinUser: login.UserID, remote.ExtraJellyfinDevice: deviceID},
 	}
 

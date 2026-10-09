@@ -4,6 +4,7 @@
 package plex
 
 import (
+	"encoding/json"
 	"io"
 	"testing"
 	"time"
@@ -33,8 +34,8 @@ func newTestServer(t *testing.T, fake *fakePlex, token string) *Server {
 	return server
 }
 
-// TestServer covers the server's identity, its music sections, two pages of tracks with their
-// fields, and a stream, with the server token in the header.
+// TestServer covers the server's identity, its music sections and a stream, with the server
+// token in the header.
 func TestServer(t *testing.T) {
 	t.Parallel()
 
@@ -50,34 +51,9 @@ func TestServer(t *testing.T) {
 	sections, err := server.MusicSections(ctx)
 	require.NoError(t, err)
 	require.Len(t, sections, 1)
-	assert.Equal(t, "3", sections[0].Key)
-	assert.Equal(t, int64(1700000500), sections[0].ContentChangedAt)
+	assert.Equal(t, Section{Key: "3", Title: "Music", Type: MusicSection}, sections[0])
 
-	tracks, total, err := server.Tracks(ctx, "3", 0, 2)
-	require.NoError(t, err)
-	assert.Equal(t, 3, total)
-	require.Len(t, tracks, 2)
-
-	angel := tracks[0]
-	assert.Equal(t, flexString("7"), angel.RatingKey, "a numeric ID decodes as text")
-	assert.Equal(t, "Massive Attack", angel.Artist())
-	assert.Equal(t, 1998, angel.ReleaseYear())
-	assert.Equal(t, 379*time.Second, angel.Length())
-	assert.Equal(t, time.Unix(1700000000, 0), angel.Added())
-
-	part, ok := angel.File()
-	require.True(t, ok)
-	assert.Equal(t, "/library/parts/7/1700000000/file.flac", part.Key)
-
-	teardrop := tracks[1]
-	assert.Equal(t, "Massive Attack feat. Elizabeth Fraser", teardrop.Artist(), "the track artist wins")
-	assert.Equal(t, 1998, teardrop.ReleaseYear(), "the album year fills in")
-	assert.True(t, teardrop.Added().IsZero())
-
-	_, ok = teardrop.File()
-	assert.False(t, ok)
-
-	body, err := server.Stream(ctx, part.Key)
+	body, err := server.Stream(ctx, "/library/parts/7/1700000000/file.flac")
 	require.NoError(t, err)
 
 	audio, err := io.ReadAll(body)
@@ -108,9 +84,43 @@ func TestServerErrors(t *testing.T) {
 
 	_, err = server.MusicSections(ctx)
 	require.Error(t, err)
+}
 
-	_, _, err = server.Tracks(ctx, "3", 0, 1)
-	require.Error(t, err)
+// TestTrackDecode covers tracks as Plex lists them: a numeric ID decoding as text, the album
+// artist or the track's own artist, the album's year filling in for a track without one, and a
+// track with a file and one without.
+func TestTrackDecode(t *testing.T) {
+	t.Parallel()
+
+	var tracks []Metadata
+
+	require.NoError(t, json.Unmarshal([]byte(`[
+		{"ratingKey":7,"title":"Angel","grandparentTitle":"Massive Attack","parentTitle":"Mezzanine",
+		 "index":1,"parentIndex":1,"year":1998,"duration":379000,"addedAt":1700000000,
+		 "Media":[{"Part":[{"key":"/library/parts/7/1700000000/file.flac","container":"flac","size":42}]}]},
+		{"ratingKey":"8","title":"Teardrop","grandparentTitle":"Massive Attack",
+		 "originalTitle":"Massive Attack feat. Elizabeth Fraser","parentTitle":"Mezzanine","duration":329000,
+		 "parentYear":1998,"Media":[]}]`), &tracks))
+	require.Len(t, tracks, 2)
+
+	angel := tracks[0]
+	assert.Equal(t, flexString("7"), angel.RatingKey, "a numeric ID decodes as text")
+	assert.Equal(t, "Massive Attack", angel.Artist())
+	assert.Equal(t, 1998, angel.ReleaseYear())
+	assert.Equal(t, 379*time.Second, angel.Length())
+	assert.Equal(t, time.Unix(1700000000, 0), angel.Added())
+
+	part, ok := angel.File()
+	require.True(t, ok)
+	assert.Equal(t, Part{Key: "/library/parts/7/1700000000/file.flac", Container: "flac", Size: 42}, part)
+
+	teardrop := tracks[1]
+	assert.Equal(t, "Massive Attack feat. Elizabeth Fraser", teardrop.Artist(), "the track artist wins")
+	assert.Equal(t, 1998, teardrop.ReleaseYear(), "the album year fills in")
+	assert.True(t, teardrop.Added().IsZero())
+
+	_, ok = teardrop.File()
+	assert.False(t, ok)
 }
 
 // TestFlexString covers IDs sent as numbers, strings or nothing, and other values refused.

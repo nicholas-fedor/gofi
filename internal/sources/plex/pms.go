@@ -36,16 +36,7 @@ type Section struct {
 	Title string `json:"title"`
 	// Type is the library type, artist for music.
 	Type string `json:"type"`
-	// ScannedAt is when the library was last scanned, in epoch seconds.
-	ScannedAt int64 `json:"scannedAt"`
-	// ContentChangedAt is when the library's content last changed, in epoch seconds.
-	ContentChangedAt int64 `json:"contentChangedAt"`
-	// Refreshing reports a scan in progress.
-	Refreshing flexBool `json:"refreshing"`
 }
-
-// Track is a [Metadata] that is a track, as the track listing returns it.
-type Track = Metadata
 
 // Media is one encoding of a track.
 type Media struct {
@@ -82,19 +73,10 @@ type mediaContainer struct {
 	Token string `json:"token"`
 	// Directory lists sections.
 	Directory []Section `json:"Directory"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Metadata lists items.
-	Metadata []Track `json:"Metadata"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// TotalSize is the number of items across all pages.
-	TotalSize int `json:"totalSize"`
 }
 
-// Plex library constants.
-const (
-	// MusicSection is the section type of music libraries, named for the artists at their top.
-	MusicSection = ItemArtist
-	// trackType is the item type of tracks.
-	trackType = "10"
-)
+// MusicSection is the section type of music libraries, named for the artists at their top.
+const MusicSection = ItemArtist
 
 // NewServer returns a client for a server at one of its connections.
 //
@@ -187,38 +169,6 @@ func (s *Server) Stream(ctx context.Context, partKey string) (io.ReadCloser, err
 	}
 
 	return resp.Body, nil
-}
-
-// Tracks returns one page of a music library's tracks.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - sectionKey: the library's key.
-//   - start: how many tracks to skip.
-//   - size: the page size.
-//
-// Returns:
-//   - []Track: the page.
-//   - int: the number of tracks in the library.
-//   - error: the call failure.
-func (s *Server) Tracks(ctx context.Context, sectionKey string, start, size int) ([]Track, int, error) {
-	target := s.base.JoinPath("library", "sections", sectionKey, "all")
-
-	target.RawQuery = url.Values{
-		"type":                   {trackType},
-		"sort":                   {"titleSort"},
-		"X-Plex-Container-Start": {strconv.Itoa(start)},
-		"X-Plex-Container-Size":  {strconv.Itoa(size)},
-	}.Encode()
-
-	var result container
-
-	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return result.MediaContainer.Metadata, result.MediaContainer.TotalSize, nil
 }
 
 // Transient returns a server that uses a transient token instead of this one. The server issues

@@ -162,41 +162,13 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	case "/library/sections/all":
 		_, _ = w.Write([]byte(`{"MediaContainer":{"Directory":[
 			{"key":"1","title":"Movies","type":"movie"},
-			{"key":"3","title":"Music","type":"artist","scannedAt":1700000000,"contentChangedAt":1700000500,
-			 "refreshing":false}]}}`))
-	case "/library/sections/3/all":
-		f.serveTracks(w, r)
+			{"key":"3","title":"Music","type":"artist"}]}}`))
 	case "/library/parts/7/1700000000/file.flac":
 		w.Header().Set("Content-Type", "audio/flac")
 		_, _ = w.Write([]byte("fLaC"))
 	default:
 		http.NotFound(w, r)
 	}
-}
-
-// serveTracks answers a track listing of three tracks, paged.
-//
-// Parameters:
-//   - w: the response.
-//   - r: the request.
-func (f *fakePlex) serveTracks(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query()
-	assert.Equal(f.t, "10", query.Get("type"))
-
-	if query.Get("X-Plex-Container-Start") != "0" {
-		_, _ = w.Write([]byte(`{"MediaContainer":{"totalSize":3,"Metadata":[
-			{"ratingKey":"9","title":"Exchange","grandparentTitle":"Massive Attack","parentTitle":"Mezzanine",
-			 "duration":251000,"parentYear":1998}]}}`))
-
-		return
-	}
-
-	_, _ = w.Write([]byte(`{"MediaContainer":{"totalSize":3,"Metadata":[
-		{"ratingKey":7,"title":"Angel","grandparentTitle":"Massive Attack","parentTitle":"Mezzanine",
-		 "index":1,"parentIndex":1,"year":1998,"duration":379000,"addedAt":1700000000,
-		 "Media":[{"Part":[{"key":"/library/parts/7/1700000000/file.flac","container":"flac","size":42}]}]},
-		{"ratingKey":"8","title":"Teardrop","grandparentTitle":"Massive Attack","originalTitle":"Massive Attack feat. Elizabeth Fraser",
-		 "parentTitle":"Mezzanine","duration":329000,"parentYear":1998,"Media":[]}]}}`))
 }
 
 // newFakeServer returns a server client against the shared fake, with the token its server

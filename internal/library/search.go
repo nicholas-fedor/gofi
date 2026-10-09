@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// trackColumns lists the columns scanTrack reads, in order.
+// trackColumns lists the columns collectTracks reads, in order.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
-	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms, t.source_id, t.ref`
+	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms`
 
 // Search returns up to limit tracks matching every word of query, best matches first. Each
 // word matches as a prefix, so partial words find results while typing.
@@ -147,8 +147,6 @@ func collectTracks(rows *sql.Rows) ([]Track, error) {
 			&track.DiscNo,
 			&track.Year,
 			&duration,
-			&track.SourceID,
-			&track.Ref,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("read track: %w", err)

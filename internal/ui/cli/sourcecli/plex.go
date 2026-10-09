@@ -99,7 +99,7 @@ func AddPlex(
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: remote.KindPlex, Name: name, URL: address, User: "", Server: remote.KindPlex,
-		SyncedScan: "", Extra: extra, Fields: nil, ID: 0,
+		Extra: extra, Fields: nil, ID: 0,
 	}
 
 	fields := map[string]secrets.Secret{

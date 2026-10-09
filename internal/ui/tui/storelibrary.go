@@ -49,7 +49,7 @@ func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Ite
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
 		default:
-			items = append(items, trackItem(&track, library.LocalSource))
+			items = append(items, trackItem(&track))
 		}
 	}
 
@@ -76,20 +76,15 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 	}, nil
 }
 
-// trackItem turns an indexed track into a queue item. A local file plays from its path, and a
-// remote song plays from its source by its server ID.
+// trackItem turns an indexed track into a queue item that plays the local file from its path.
 //
 // Parameters:
 //   - track: the indexed track.
-//   - source: the key of the track's source, such as "local" or "navidrome:3".
 //
 // Returns:
 //   - playback.Item: the item, with the track's display metadata.
-func trackItem(track *library.Track, source string) playback.Item {
+func trackItem(track *library.Track) playback.Item {
 	item := local.Item(track.Path)
-	if track.SourceID != 0 {
-		item.Source, item.Ref = source, track.Ref
-	}
 
 	item.Title = track.Title
 	item.Artist = track.Artist

@@ -5,12 +5,10 @@ package remote
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 
@@ -153,113 +151,25 @@ func (r recorder) Register(name string, src sources.Source) {
 	r[name] = src
 }
 
-// fakeLibrary is what the fake server holds. Tests change it between syncs.
-type fakeLibrary struct {
-	// lastScan is the scan time getScanStatus reports, or "" to report none.
-	lastScan string
-	// songs is how many songs the server holds.
-	songs int
-	// scanning reports a scan in progress.
-	scanning bool
-	// mu guards the fields.
-	mu sync.Mutex
-}
-
-// set changes what the server holds.
-//
-// Parameters:
-//   - songs: the song count.
-//   - lastScan: the scan time.
-//   - scanning: whether a scan is running.
-func (l *fakeLibrary) set(songs int, lastScan string, scanning bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	l.songs, l.lastScan, l.scanning = songs, lastScan, scanning
-}
-
-// get returns what the server holds.
-//
-// Returns:
-//   - int: the song count.
-//   - string: the scan time.
-//   - bool: whether a scan is running.
-func (l *fakeLibrary) get() (int, string, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	return l.songs, l.lastScan, l.scanning
-}
-
-// navidrome is a fake server with songCount songs, paged like search3, that reports no scan
-// state.
+// navidrome is a fake Navidrome that takes only [testKey] and answers pings, closed when the
+// test ends.
 //
 // Parameters:
 //   - t: the test.
-//   - songCount: how many songs the server holds.
 //
 // Returns:
 //   - *httptest.Server: the server.
-func navidrome(t *testing.T, songCount int) *httptest.Server {
-	t.Helper()
-
-	lib := &fakeLibrary{lastScan: "", songs: songCount, scanning: false, mu: sync.Mutex{}}
-
-	return scanningServer(t, lib)
-}
-
-// scanningServer is a fake server serving lib, including its scan state.
-//
-// Parameters:
-//   - t: the test.
-//   - lib: what the server holds.
-//
-// Returns:
-//   - *httptest.Server: the server.
-func scanningServer(t *testing.T, lib *fakeLibrary) *httptest.Server {
+func navidrome(t *testing.T) *httptest.Server {
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		query := r.URL.Query()
 		w.Header().Set("Content-Type", "application/json")
 
-		if query.Get("apiKey") != testKey {
+		switch {
+		case r.URL.Query().Get("apiKey") != testKey:
 			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":40,"message":"no"}}}`))
-
-			return
-		}
-
-		songCount, lastScan, scanning := lib.get()
-
-		switch r.URL.Path {
-		case "/rest/getScanStatus":
-			if lastScan == "" {
-				_, _ = w.Write([]byte(`{"subsonic-response":{"status":"failed","error":{"code":0,"message":"no"}}}`))
-
-				return
-			}
-
-			_, _ = fmt.Fprintf(w, `{"subsonic-response":{"status":"ok","scanStatus":{"lastScan":%q,"scanning":%t}}}`,
-				lastScan, scanning)
-		case "/rest/ping":
+		case r.URL.Path == "/rest/ping":
 			_, _ = w.Write([]byte(`{"subsonic-response":{"status":"ok","type":"navidrome","serverVersion":"0.53"}}`))
-		case "/rest/search3":
-			offset, _ := strconv.Atoi(query.Get("songOffset"))
-			count, _ := strconv.Atoi(query.Get("songCount"))
-
-			body := `{"subsonic-response":{"status":"ok","searchResult3":{"song":[`
-			var bodySb70 strings.Builder
-			for i := offset; i < min(offset+count, songCount); i++ {
-				if i > offset {
-					bodySb70.WriteString(",")
-				}
-
-				fmt.Fprintf(&bodySb70, `{"id":"s%d","title":"Song %d","album":"Album","artist":"Band",`+
-					`"suffix":"flac","duration":60,"created":"2024-05-01T10:00:00Z"}`, i, i)
-			}
-			body += bodySb70.String()
-
-			_, _ = w.Write([]byte(body + `]}}}`))
 		default:
 			http.NotFound(w, r)
 		}
