@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -103,13 +104,20 @@ const (
 //   - *Model: the model, painted with the chosen theme.
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model := &Model{
-		ctrl:     ctrl,
-		run:      nil,
-		log:      opts.Log,
-		opts:     *opts,
-		palette:  palette{},
-		state:    playback.State{},
-		view:     view{albums: nil, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0},
+		ctrl:    ctrl,
+		run:     nil,
+		log:     opts.Log,
+		opts:    *opts,
+		palette: palette{},
+		state:   playback.State{},
+		view: view{
+			source:     local.Name,
+			albums:     nil,
+			albumList:  list{cursor: 0, offset: 0},
+			albumTotal: 0,
+			tab:        tabAlbums,
+			cursor:     0,
+		},
 		detected: theme.Dark,
 		unmuted:  0,
 		width:    0,

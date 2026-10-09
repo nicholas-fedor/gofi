@@ -49,7 +49,7 @@ func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *mocks.MockLibr
 	return m, ctrl, lib
 }
 
-// TestInitLoadsAlbums covers Init loading the albums when there is a library.
+// TestInitLoadsAlbums covers Init loading the albums and their total when there is a library.
 func TestInitLoadsAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -61,6 +61,7 @@ func TestInitLoadsAlbums(t *testing.T) {
 
 	m.Update(cmd())
 	assert.Len(t, m.view.albums, 1)
+	assert.Equal(t, 1, m.view.albumTotal, "the total follows the loaded albums")
 }
 
 // TestLoadFailureKeepsAlbums covers a failed load leaving the albums already shown.

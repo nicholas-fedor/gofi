@@ -1,0 +1,291 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// transport places the transport controls on one row, mirrored around the play/pause button:
+// shuffle, previous, play/pause, next and repeat.
+type transport struct {
+	// center is the column the play/pause glyph is centered on.
+	center int
+	// row is the row of the controls.
+	row int
+	// boxed draws the play/pause button in a bordered box that also takes the rows above and
+	// below row.
+	boxed bool
+}
+
+// Transport geometry, from the design's controls row.
+const (
+	// glyphHalf is how far the plain play/pause glyph reaches either side of its center.
+	glyphHalf = 1
+	// boxHalf is how far the bordered box reaches either side of its center.
+	boxHalf = 3
+	// skipGap is the empty cells between the play/pause button and each skip control.
+	skipGap = 2
+	// skipWidth is the width of a skip control: its bar and its arrow.
+	skipWidth = 2
+	// modeGap is the empty cells between a skip control and shuffle or repeat, and between
+	// repeat and the volume that follows it.
+	modeGap = 3
+	// gutter is the empty cells kept between track text and the controls beside it.
+	gutter = 2
+	// percent converts a 0 to 1 volume to a percentage.
+	percent = 100
+)
+
+// buttonEnd returns the column just right of the play/pause button.
+//
+// Returns:
+//   - int: the column after the box's right side, or after the plain glyph.
+func (tr transport) buttonEnd() int {
+	return tr.center + tr.half() + 1
+}
+
+// buttonStart returns the first column of the play/pause button.
+//
+// Returns:
+//   - int: the column of the box's left side, or of the plain glyph's left half.
+func (tr transport) buttonStart() int {
+	return tr.center - tr.half()
+}
+
+// end returns the column just right of the repeat glyph.
+//
+// Parameters:
+//   - mode: the repeat mode, whose glyph may be wider than one cell.
+//
+// Returns:
+//   - int: the column after the controls.
+func (tr transport) end(mode playback.Repeat) int {
+	return tr.repeatCol() + canvas.Width(repeatGlyph(mode))
+}
+
+// half returns how far the play/pause button reaches either side of its center.
+//
+// Returns:
+//   - int: the half width of the box or of the plain glyph.
+func (tr transport) half() int {
+	if tr.boxed {
+		return boxHalf
+	}
+
+	return glyphHalf
+}
+
+// nextCol returns the first column of the next track control.
+//
+// Returns:
+//   - int: the column.
+func (tr transport) nextCol() int {
+	return tr.buttonEnd() + skipGap
+}
+
+// prevCol returns the first column of the previous track control.
+//
+// Returns:
+//   - int: the column.
+func (tr transport) prevCol() int {
+	return tr.buttonStart() - skipGap - skipWidth
+}
+
+// repeatCol returns the first column of the repeat glyph, the rightmost control.
+//
+// Returns:
+//   - int: the column.
+func (tr transport) repeatCol() int {
+	return tr.nextCol() + skipWidth + modeGap
+}
+
+// shuffleCol returns the column of the shuffle glyph, the leftmost control.
+//
+// Returns:
+//   - int: the column.
+func (tr transport) shuffleCol() int {
+	return tr.prevCol() - modeGap - 1
+}
+
+// drawTransport draws the controls tr places. Without a current track the skip controls are
+// dim and the button is muted.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - tr: where the controls go.
+//   - st: the playback state, for the status, shuffle and repeat.
+//   - pal: the styles to draw with.
+func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *palette) {
+	skips, button, frame := pal.text, pal.accent, pal.accent
+
+	if _, ok := current(st); !ok {
+		skips, button, frame = pal.dim, pal.muted, pal.border
+	}
+
+	// The shuffle glyph lights up while shuffle is on.
+	shuffle := pal.dim
+	if st.Shuffle {
+		shuffle = pal.accent
+	}
+
+	cv.Text(tr.shuffleCol(), tr.row, glyphShuffle, shuffle, 1)
+	cv.Text(tr.prevCol(), tr.row, glyphPrevBar+glyphPrev, skips, skipWidth)
+	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, skips, skipWidth)
+
+	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), repeatStyle(st.Repeat, pal), -1)
+
+	if tr.boxed {
+		drawBox(cv, tr, frame)
+	}
+
+	if st.Status == playback.StatusPlaying {
+		cv.Text(tr.center-glyphHalf, tr.row, glyphPauseLeft+" "+glyphPauseRight, button, -1)
+
+		return
+	}
+
+	cv.Text(tr.center, tr.row, glyphPlay, button, 1)
+}
+
+// drawBox draws the rounded box around the play/pause button, on the rows above and below the
+// controls.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - tr: where the controls go.
+//   - style: the style of the box.
+func drawBox(cv *canvas.Canvas, tr transport, style canvas.Style) {
+	left, right := tr.buttonStart(), tr.buttonEnd()-1
+	rule := strings.Repeat(glyphRule, right-left-1)
+
+	cv.Text(left, tr.row-1, cornerTopLeft+rule+cornerTopRight, style, -1)
+	cv.Text(left, tr.row, edgeVertical, style, 1)
+	cv.Text(right, tr.row, edgeVertical, style, 1)
+	cv.Text(left, tr.row+1, cornerBottomLeft+rule+cornerBottomRight, style, -1)
+}
+
+// drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
+// after the controls. It drops the note glyph first when space runs out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - tr: where the controls go.
+//   - end: the column just right of the volume.
+//   - st: the playback state, for the volume and the repeat glyph.
+//   - pal: the styles to draw with.
+func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State, pal *palette) {
+	if _, ok := current(st); !ok {
+		return
+	}
+
+	texts := []string{volumeText(st.Volume), percentText(st.Volume)}
+	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, texts, pal.muted)
+}
+
+// drawTimes draws the elapsed time left of the controls and the total time ending just before
+// column end, each only when it leaves a blank cell beside the controls.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - tr: where the controls go.
+//   - col: the first column of the elapsed time.
+//   - end: the column just right of the total time.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with.
+func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
+	if _, ok := current(st); !ok {
+		return
+	}
+
+	elapsed := clock(st.Position)
+	if col+canvas.Width(elapsed) < tr.shuffleCol() {
+		cv.Text(col, tr.row, elapsed, pal.muted, -1)
+	}
+
+	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, []string{clock(st.Duration)}, pal.muted)
+}
+
+// drawRightOf draws the first of texts that, ending just before column end, starts after a
+// blank cell right of column limit.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - limit: the column just right of what the text must not touch.
+//   - end: the column just right of the text.
+//   - row: the row to draw on.
+//   - texts: the candidates, widest first.
+//   - style: the style of the text.
+func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, style canvas.Style) {
+	for _, text := range texts {
+		start := end - canvas.Width(text)
+		if start > limit {
+			cv.Text(start, row, text, style, -1)
+
+			return
+		}
+	}
+}
+
+// repeatGlyph returns the repeat glyph for a repeat mode.
+//
+// Parameters:
+//   - mode: the repeat mode.
+//
+// Returns:
+//   - string: the glyph, with a 1 after it for repeat one.
+func repeatGlyph(mode playback.Repeat) string {
+	if mode == playback.RepeatOne {
+		return glyphRepeatOne
+	}
+
+	return glyphRepeat
+}
+
+// repeatStyle returns the style of the repeat glyph for a repeat mode.
+//
+// Parameters:
+//   - mode: the repeat mode.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - canvas.Style: the accent while repeat is on, or the dim style when it is off.
+func repeatStyle(mode playback.Repeat, pal *palette) canvas.Style {
+	switch mode {
+	case playback.RepeatAll, playback.RepeatOne:
+		return pal.accent
+	case playback.RepeatOff:
+		return pal.dim
+	default:
+		// Unknown modes draw like off.
+		return pal.dim
+	}
+}
+
+// volumeText formats the volume as "♪ 72%".
+//
+// Parameters:
+//   - volume: the volume from 0 to 1.
+//
+// Returns:
+//   - string: the note glyph and the percentage.
+func volumeText(volume float64) string {
+	return glyphNote + " " + percentText(volume)
+}
+
+// percentText formats the volume as a percentage, such as "72%".
+//
+// Parameters:
+//   - volume: the volume from 0 to 1.
+//
+// Returns:
+//   - string: the rounded percentage.
+func percentText(volume float64) string {
+	return fmt.Sprintf("%d%%", int(math.Round(volume*percent)))
+}

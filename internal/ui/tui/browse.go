@@ -89,7 +89,8 @@ func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []pl
 	})
 }
 
-// setAlbums stores loaded albums and keeps the cursor in range, or logs why loading failed.
+// setAlbums stores loaded albums and their total and keeps the cursor in range, or logs why
+// loading failed.
 //
 // Parameters:
 //   - msg: the load result.
@@ -101,6 +102,7 @@ func (m *Model) setAlbums(msg *albumsMsg) {
 	}
 
 	m.view.albums = msg.albums
+	m.view.albumTotal = len(msg.albums)
 	m.view.albumList.cursor = moved(m.view.albumList.cursor, len(m.view.albums), 0, "")
 }
 

@@ -23,15 +23,6 @@ type list struct {
 
 // Album table columns at the compact layout, from the design board.
 const (
-	// albumFixed is the width taken by everything but the album and artist columns: the
-	// borders, the marker, year, length, the source pill and the gaps between them.
-	albumFixed = 30
-	// albumGaps is the space after the album and after the artist column.
-	albumGaps = 4
-	// albumShareNum and albumShareDen give the album column four sevenths of the flexible width.
-	albumShareNum = 4
-	// albumShareDen is the denominator of the album column's share.
-	albumShareDen = 7
 	// albumMaxWidth caps the album column on wide windows, as the 200x50 board does, so the
 	// artist stays next to the album.
 	albumMaxWidth = 38
@@ -45,15 +36,19 @@ const (
 	lengthWidth = 6
 	// lengthGap is the space between the year and the length.
 	lengthGap = 2
-	// pillGap is the space between the length and the source pill.
-	pillGap = 2
 	// listIcon is the list view toggle icon.
 	listIcon = "≡"
 	// gridIcon is the grid view toggle icon.
 	gridIcon = "▦"
+	// menuArrow marks a toolbar picker that opens a menu.
+	menuArrow = " ▾"
+	// sortLabel names the album order.
+	sortLabel = "Recently added"
 )
 
-// albumTable lays out albums as a table for a panel whose inside is area.
+// albumTable lays out albums as a table for a panel whose inside is area. The year and length
+// keep to the right edge. The album takes half the width left of the year, and the artist
+// follows it.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -64,18 +59,14 @@ const (
 // Returns:
 //   - table: the table to draw.
 func albumTable(area *rect, albums []library.Album, st *playback.State, pos *list) table {
-	flex := area.width + borderCells - albumFixed
-	albumSpan := (flex - albumGaps) * albumShareNum / albumShareDen
-	artistSpan := flex - albumGaps - albumSpan
-
-	// The album and artist keep together on the left, and the right columns keep to the right
-	// edge, so extra width on wide windows goes between the artist and the year.
-	albumWidth, artistWidth := min(albumSpan, albumMaxWidth), min(artistSpan, artistMaxWidth)
+	// The length ends one cell before the border, as the rule below the header does.
+	lengthCol := area.col + area.width - 1 - lengthWidth
+	yearCol := lengthCol - lengthGap - yearWidth
 
 	albumCol := area.col + margin
+	albumWidth := min((yearCol-albumCol)/halves, albumMaxWidth)
 	artistCol := albumCol + albumWidth + margin
-	yearCol := albumCol + albumSpan + margin + artistSpan + margin
-	lengthCol := yearCol + yearWidth + lengthGap
+	artistWidth := min(yearCol-margin-artistCol, artistMaxWidth)
 
 	playing, _ := current(st)
 
@@ -84,9 +75,8 @@ func albumTable(area *rect, albums []library.Album, st *playback.State, pos *lis
 		album := &albums[i]
 
 		rows = append(rows, tableRow{
-			pill:    sourceLabel(album.Source),
 			cells:   []string{album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration)},
-			playing: playing.Album == album.Title && playing.Artist == album.Artist,
+			playing: isPlaying(&playing, album),
 		})
 	}
 
@@ -99,23 +89,38 @@ func albumTable(area *rect, albums []library.Album, st *playback.State, pos *lis
 		},
 		rows:      rows,
 		markerCol: area.col,
-		pillCol:   lengthCol + lengthWidth + pillGap,
 		offset:    pos.offset,
 		cursor:    pos.cursor,
 	}
 }
 
+// isPlaying reports whether the current item comes from album. An album held by two sources
+// is marked only in the list of the source the item plays from.
+//
+// Parameters:
+//   - item: the current item, or the zero item.
+//   - album: the album of a table row.
+//
+// Returns:
+//   - bool: whether the item plays from album's source and belongs to it.
+func isPlaying(item *playback.Item, album *library.Album) bool {
+	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
+}
+
 // albumsPanel describes the Albums panel borders.
 //
 // Parameters:
-//   - total: the number of albums.
+//   - total: the number of albums the source holds.
 //   - first: the first visible row, from zero.
 //   - visible: how many rows fit.
+//   - source: the display name of the listed source.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - panelSpec: the panel's title, toolbar, menus and footer.
-func albumsPanel(total, first, visible int, pal *palette) panelSpec {
+func albumsPanel(total, first, visible int, source string, pal *palette) panelSpec {
+	picker := pal.style(theme.TextMuted, theme.Background, false)
+
 	return panelSpec{
 		title:  tabAlbums.title(),
 		count:  thousands(total),
@@ -125,8 +130,9 @@ func albumsPanel(total, first, visible int, pal *palette) panelSpec {
 			{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + gridIcon + " Grid "},
 		},
 		menus: []segment{
-			{style: pal.style(theme.TextDim, theme.Background, false), text: "sort "},
-			{style: pal.style(theme.TextMuted, theme.Background, false), text: "Recently added ▾"},
+			{style: picker, text: source + menuArrow},
+			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
+			{style: picker, text: sortLabel + menuArrow},
 		},
 		focused: true,
 	}
@@ -161,7 +167,7 @@ func albumLength(length time.Duration) string {
 	return fmt.Sprintf("%d:%02d", minutes, seconds)
 }
 
-// rangeText describes the visible rows as "1–14 of 1,284".
+// rangeText describes the visible rows as "1–13 of 1,046".
 //
 // Parameters:
 //   - first: the first visible row, from zero.

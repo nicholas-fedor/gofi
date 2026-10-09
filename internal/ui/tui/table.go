@@ -22,8 +22,6 @@ type column struct {
 
 // tableRow is one row of a table.
 type tableRow struct {
-	// pill is shown in a rounded-off box after the last column, such as the source.
-	pill string
 	// cells are the values, one per column. The first is the primary column.
 	cells []string
 	// playing marks the row that holds what is being heard.
@@ -38,8 +36,6 @@ type rowStyles struct {
 	secondary canvas.Style
 	// other styles the remaining columns.
 	other canvas.Style
-	// pill styles the pill box.
-	pill canvas.Style
 	// marker styles the playing marker.
 	marker canvas.Style
 }
@@ -52,8 +48,6 @@ type table struct {
 	rows []tableRow
 	// markerCol is the cell holding the playing marker.
 	markerCol int
-	// pillCol is the first cell of the pill box.
-	pillCol int
 	// offset is the first visible row.
 	offset int
 	// cursor is the highlighted row.
@@ -79,10 +73,6 @@ func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
 	header := pal.style(theme.TextMuted, theme.Background, true)
 	for _, col := range tbl.columns {
 		cv.Text(col.col, area.row, col.title, header, -1)
-	}
-
-	if tbl.pillCol > 0 {
-		cv.Text(tbl.pillCol+1, area.row, "Source", header, -1)
 	}
 
 	// The rule leaves the last inside cell free, as the design does.
@@ -131,10 +121,6 @@ func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles
 
 		cv.Text(start, row, text, styles.cell(i), col.width)
 	}
-
-	if tbl.pillCol > 0 && data.pill != "" {
-		cv.Text(tbl.pillCol, row, " "+data.pill+" ", styles.pill, -1)
-	}
 }
 
 // plainStyles returns the styles of a row away from the cursor.
@@ -155,7 +141,6 @@ func plainStyles(data *tableRow, pal *palette) rowStyles {
 		primary:   primary,
 		secondary: pal.style(theme.Text, theme.Background, false),
 		other:     pal.style(theme.TextMuted, theme.Background, false),
-		pill:      pal.style(theme.TextMuted, theme.SurfaceAlt, false),
 		marker:    pal.style(theme.Playing, theme.Background, false),
 	}
 }
@@ -174,7 +159,6 @@ func cursorStyles(pal *palette) rowStyles {
 		primary:   pal.style(theme.SelectionFg, theme.SelectionBg, true),
 		secondary: selected,
 		other:     selected,
-		pill:      pal.style(theme.TextMuted, theme.Surface, false),
 		marker:    selected,
 	}
 }

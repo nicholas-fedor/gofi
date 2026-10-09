@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -46,7 +47,8 @@ func designState() playback.State {
 	queue := make([]playback.Entry, 0, len(tracks))
 	for i, t := range tracks {
 		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
-			Source:   "navidrome",
+			Source:   local.Name,
+			Ref:      "",
 			Title:    t.title,
 			Artist:   "Massive Attack",
 			Album:    "Mezzanine",
@@ -79,44 +81,44 @@ func gofiPalette(t *testing.T) *palette {
 	return &p
 }
 
-// designAlbumCount is the number of albums the design boards report.
-const designAlbumCount = 1284
+// designAlbumCount is the number of albums the design boards report for the local files.
+const designAlbumCount = 1046
 
-// designAlbums returns the albums the design boards list, padded with untitled albums up to
-// the total the boards report.
+// designAlbums returns the local albums the design boards list, padded with untitled albums up
+// to the total the boards report.
 func designAlbums() []library.Album {
+	// named lists the albums the boards show, most recently added first.
 	named := []struct {
-		title, artist, source string
-		year                  int
-		length                time.Duration
+		title, artist string
+		year          int
+		length        time.Duration
 	}{
-		{"Mezzanine", "Massive Attack", "navidrome", 1998, mmss(63, 23)},
-		{"Dummy", "Portishead", "local", 1994, mmss(49, 16)},
-		{"Moon Safari", "Air", "local", 1998, mmss(43, 46)},
-		{"Endtroducing.....", "DJ Shadow", "navidrome", 1996, mmss(63, 3)},
-		{"In Rainbows", "Radiohead", "jellyfin", 2007, mmss(42, 39)},
-		{"Kid A", "Radiohead", "jellyfin", 2000, mmss(49, 56)},
-		{"Donuts", "J Dilla", "local", 2006, mmss(43, 16)},
-		{"Since I Left You", "The Avalanches", "plex", 2000, mmss(60, 5)},
-		{"Selected Ambient Works 85–92", "Aphex Twin", "local", 1992, mmss(74, 26)},
-		{"Music Has the Right to Children", "Boards of Canada", "navidrome", 1998, mmss(70, 44)},
-		{"Blue Lines", "Massive Attack", "navidrome", 1991, mmss(45, 1)},
-		{"Homogenic", "Björk", "jellyfin", 1997, mmss(43, 35)},
-		{"Ágætis byrjun", "Sigur Rós", "local", 1999, mmss(71, 50)},
-		{"Mm..Food", "MF DOOM", "plex", 2004, mmss(48, 51)},
+		{"Mezzanine", "Massive Attack", 1998, mmss(63, 23)},
+		{"Dummy", "Portishead", 1994, mmss(49, 16)},
+		{"Moon Safari", "Air", 1998, mmss(43, 46)},
+		{"Endtroducing.....", "DJ Shadow", 1996, mmss(63, 3)},
+		{"In Rainbows", "Radiohead", 2007, mmss(42, 39)},
+		{"Kid A", "Radiohead", 2000, mmss(49, 56)},
+		{"Donuts", "J Dilla", 2006, mmss(43, 16)},
+		{"Since I Left You", "The Avalanches", 2000, mmss(60, 5)},
+		{"Selected Ambient Works 85–92", "Aphex Twin", 1992, mmss(74, 26)},
+		{"Music Has the Right to Children", "Boards of Canada", 1998, mmss(70, 44)},
+		{"Blue Lines", "Massive Attack", 1991, mmss(45, 1)},
+		{"Homogenic", "Björk", 1997, mmss(43, 35)},
+		{"Ágætis byrjun", "Sigur Rós", 1999, mmss(71, 50)},
 	}
 
 	albums := make([]library.Album, 0, designAlbumCount)
 	for _, a := range named {
 		albums = append(albums, library.Album{
-			Added: time.Time{}, Artist: a.artist, Title: a.title, Source: a.source,
+			Added: time.Time{}, Artist: a.artist, Title: a.title, Source: local.Name, SourceID: 0,
 			Year: a.year, Tracks: 0, Duration: a.length,
 		})
 	}
 
 	for len(albums) < designAlbumCount {
 		albums = append(albums, library.Album{
-			Added: time.Time{}, Artist: "Artist", Title: "Album", Source: "local",
+			Added: time.Time{}, Artist: "Artist", Title: "Album", Source: local.Name, SourceID: 0,
 			Year: 2000, Tracks: 0, Duration: time.Hour,
 		})
 	}
@@ -124,12 +126,21 @@ func designAlbums() []library.Album {
 	return albums
 }
 
-// designView returns the TUI state each design board shows, chosen by its file name.
+// designView returns the TUI state each design board shows, chosen by its file name. Every
+// board lists the local files.
 func designView(file string) view {
-	vw := view{albums: nil, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0}
+	vw := view{
+		source:     local.Name,
+		albums:     nil,
+		albumList:  list{cursor: 0, offset: 0},
+		albumTotal: 0,
+		tab:        tabAlbums,
+		cursor:     0,
+	}
 
 	if strings.HasPrefix(filepath.Base(file), "compact-albums") {
 		vw.albums = designAlbums()
+		vw.albumTotal = designAlbumCount
 		// The boards highlight Moon Safari, the third album.
 		vw.albumList.cursor = 2
 	}
