@@ -17,6 +17,9 @@ type fakeBrowser struct {
 	err error
 	// listing holds the albums, most recently added first.
 	listing []sources.Album
+	// byArtist holds the albums of each artist, by the artist's Ref. A query for an artist lists
+	// them, with their count as the total.
+	byArtist map[string][]sources.Album
 	// tracks are the tracks AlbumTracks returns for any album.
 	tracks []sources.Track
 	// queries records the album queries, in order.
@@ -58,7 +61,8 @@ func (f *fakeBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.
 	return f.tracks, nil
 }
 
-// Albums records the query and returns its page of the listing.
+// Albums records the query and returns its page of the listing, or of the artist's albums when
+// the query names an artist.
 //
 // Parameters:
 //   - ctx: the context, whose error is recorded.
@@ -79,10 +83,16 @@ func (f *fakeBrowser) Albums(ctx context.Context, q sources.AlbumQuery) (sources
 		return sources.Page[sources.Album]{Items: nil, Total: 0}, f.err
 	}
 
-	first := min(q.Offset, len(f.listing))
-	last := min(first+q.Limit, len(f.listing))
+	listing, total := f.listing, f.total
+	if q.Artist != "" {
+		listing = f.byArtist[q.Artist]
+		total = len(listing)
+	}
 
-	return sources.Page[sources.Album]{Items: f.listing[first:last], Total: f.total}, nil
+	first := min(q.Offset, len(listing))
+	last := min(first+q.Limit, len(listing))
+
+	return sources.Page[sources.Album]{Items: listing[first:last], Total: total}, nil
 }
 
 // offsets returns the offsets of the album queries, in order.
@@ -109,8 +119,8 @@ func (f *fakeBrowser) offsets() []int {
 //   - *fakeBrowser: the browser.
 func listingBrowser(key string, length, total int) *fakeBrowser {
 	return &fakeBrowser{
-		err: nil, listing: boardListing(key, length, 0, nil), tracks: nil, queries: nil, albumCtxErrs: nil,
-		refs: nil, trackCtxErrs: nil, total: total,
+		err: nil, listing: boardListing(key, length, 0, nil), byArtist: nil, tracks: nil, queries: nil,
+		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: total,
 	}
 }
 

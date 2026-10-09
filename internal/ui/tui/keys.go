@@ -12,6 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
+// enterKey plays or opens what the cursor is on, in every list.
+const enterKey = "enter"
+
 // call turns a controller call into a command that reports its failure as an errMsg.
 //
 // Parameters:
@@ -115,7 +118,7 @@ func (m *Model) key(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the jump command for enter, or nil.
 func (m *Model) upNextKey(key string) tea.Cmd {
-	if key == "enter" {
+	if key == enterKey {
 		return m.jump()
 	}
 

@@ -41,7 +41,8 @@ type tracksMsg struct {
 }
 
 // loadAlbums asks the active source for the pages of albums missing around the cursor, under
-// the current generation, so a source switch cancels them.
+// the current generation, so a source switch cancels them. While the artist filter is set, the
+// pages hold only that artist's albums.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page, or nil when none is missing.
@@ -57,7 +58,9 @@ func (m *Model) loadAlbums() tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		cmds = append(cmds, askAlbums(ctx, gen, &src, index, win.size))
+		query := sources.AlbumQuery{Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size}
+
+		cmds = append(cmds, askAlbums(ctx, gen, &src, index, query))
 	}
 
 	return tea.Batch(cmds...)
@@ -65,8 +68,8 @@ func (m *Model) loadAlbums() tea.Cmd {
 
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
 // in an older generation or of another source is stale and dropped. The outcome of a page
-// that counts sets the source's status, and once the listing's total is known, the source's
-// count.
+// that counts sets the source's status, and once the total of the full listing is known, the
+// source's count. The total of one artist's albums does not count the source.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -92,7 +95,7 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 
 	m.view.albums.store(msg.index, msg.page)
 
-	if total, more := m.view.albums.length(); !more {
+	if total, more := m.view.albums.length(); !more && !m.view.artist.set() {
 		m.lineup.counted(msg.key, total)
 	}
 
@@ -125,16 +128,16 @@ func (m *Model) landTracks(msg *tracksMsg) {
 //   - ctx: the generation's context, which bounds the request.
 //   - gen: the generation, which the answer carries.
 //   - src: the source to ask.
-//   - index: the index of the page.
-//   - size: how many albums a page holds.
+//   - index: the index of the page, which the answer carries.
+//   - query: the page to ask for.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers an albumPageMsg.
-func askAlbums(ctx context.Context, gen uint64, src *Source, index, size int) tea.Cmd {
+func askAlbums(ctx context.Context, gen uint64, src *Source, index int, query sources.AlbumQuery) tea.Cmd {
 	browser, key := src.Browser, src.Key
 
 	return func() tea.Msg {
-		page, err := browser.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: index * size, Limit: size})
+		page, err := browser.Albums(ctx, query)
 		if err != nil {
 			err = fmt.Errorf("load albums: %w", err)
 		}

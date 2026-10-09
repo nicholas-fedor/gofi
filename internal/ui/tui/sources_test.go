@@ -379,3 +379,22 @@ func TestSourceSetTotals(t *testing.T) {
 	assert.True(t, ok, "an empty listing counts")
 	assert.Zero(t, n)
 }
+
+// TestSourceSetByKey covers finding a source by its key, activating it in a new generation even
+// when it is active already, and a key the set does not hold changing nothing.
+func TestSourceSetByKey(t *testing.T) {
+	t.Parallel()
+
+	set := newSourceSet(t.Context(), lineup(t, 3))
+	_, gen := set.generation()
+	src, ok := set.byKey("s2")
+	assert.Equal(t, "source 2", src.Name)
+	assert.True(t, ok)
+	assert.False(t, set.activate("gone"))
+	assert.True(t, set.activate("s0"), "the active source starts a new generation")
+	assert.True(t, set.activate("s2"))
+	assert.Equal(t, 2, set.position())
+
+	_, after := set.generation()
+	assert.Equal(t, gen+2, after)
+}

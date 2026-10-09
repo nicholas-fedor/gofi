@@ -204,7 +204,8 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 }
 
 // albumsPanel describes the Albums panel borders. The source picker takes the accent color while
-// the source menu is open.
+// the source menu is open. The sort picker names the order of the listing: recently added for
+// every album, and year for one artist's albums.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the albums and the name of their source.
@@ -222,6 +223,11 @@ func albumsPanel(vw *view, first, visible int, pal *palette) panelSpec {
 		source = pal.style(theme.Accent, theme.Background, false)
 	}
 
+	order := sortLabel
+	if vw.artist.set() {
+		order = yearLabel
+	}
+
 	length, _ := vw.albums.length()
 	count := countText(vw.albums)
 
@@ -236,7 +242,7 @@ func albumsPanel(vw *view, first, visible int, pal *palette) panelSpec {
 		menus: []segment{
 			{style: source, text: vw.source + menuArrow},
 			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
-			{style: picker, text: sortLabel + menuArrow},
+			{style: picker, text: order + menuArrow},
 		},
 		countCells: albumCountCells,
 		focused:    true,

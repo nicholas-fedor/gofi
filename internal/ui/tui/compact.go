@@ -20,8 +20,8 @@ const (
 	compactShift = 3
 )
 
-// drawCompact draws the compact layout: the header, the tab strip, the open tab's panel and
-// the player.
+// drawCompact draws the compact layout: the header, the tab strip, the open tab's panel or the
+// Search view, and the player. While the Search view shows, no tab is highlighted.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -30,24 +30,58 @@ const (
 //   - pal: the styles to draw with.
 func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	width, height := cv.Width(), cv.Height()
+	box := boxOf(vw)
 
-	drawHeader(cv, []string{vw.tab.title()}, pal)
-	drawTabs(cv, 1, vw.tab, pal)
+	active := vw.tab
+	if vw.searching {
+		active = 0
+	}
 
-	area := rect{col: 0, row: compactTop, width: width, height: height - compactTop - compactPlayerRows}
+	drawHeader(cv, crumbsOf(vw), &box, pal)
+	drawTabs(cv, 1, active, pal)
+
+	area := rect{col: 0, row: compactTop, width: width, height: compactPanelHeight(height)}
+	drawCompactPanel(cv, &area, st, vw, pal)
+	drawCompactPlayer(cv, height-compactPlayerRows, st, pal)
+}
+
+// drawCompactPanel draws the main panel of the compact layout: the Search view while it shows,
+// or else the open tab's panel.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes.
+//   - st: the playback state, which marks the playing album.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawCompactPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+	if vw.searching {
+		drawSearch(cv, area, vw.search, pal)
+
+		return
+	}
 
 	switch vw.tab {
 	case tabAlbums:
-		drawAlbums(cv, &area, st, vw, pal)
+		drawAlbums(cv, area, st, vw, pal)
 	case tabArtists, tabTracks, tabQueue, tabRadio, tabSources:
-		drawPanel(cv, &area, &panelSpec{
+		drawPanel(cv, area, &panelSpec{
 			title: vw.tab.title(), count: "", footer: "", toolbar: nil, menus: nil, countCells: 0, focused: true,
 		}, pal)
 	default:
 		// No other tabs exist.
 	}
+}
 
-	drawCompactPlayer(cv, height-compactPlayerRows, st, pal)
+// compactPanelHeight returns the height of the compact layout's main panel, border included.
+//
+// Parameters:
+//   - height: the window height.
+//
+// Returns:
+//   - int: the panel height.
+func compactPanelHeight(height int) int {
+	return height - compactTop - compactPlayerRows
 }
 
 // compactListRows returns how many list rows fit in the compact layout's panel.
@@ -58,7 +92,19 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 // Returns:
 //   - int: the number of visible rows.
 func compactListRows(height int) int {
-	return height - compactTop - compactPlayerRows - borderCells - headerRows
+	return compactPanelHeight(height) - borderCells - headerRows
+}
+
+// searchRows returns how many lines of results fit inside the Search view's panel, which takes
+// the compact layout's main panel.
+//
+// Parameters:
+//   - height: the window height.
+//
+// Returns:
+//   - int: the number of lines.
+func searchRows(height int) int {
+	return compactPanelHeight(height) - borderCells
 }
 
 // drawAlbums draws the Albums panel and its visible rows, and the source menu above them while it

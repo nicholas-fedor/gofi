@@ -284,6 +284,29 @@ func Fit(s string, width int) string {
 	return ansi.Truncate(s, width, ellipsis)
 }
 
+// FitTail truncates text to its last width cells, starting with an ellipsis when it was cut, so
+// the end of the text stays in view, as the end of a long query does next to its caret.
+//
+// Parameters:
+//   - text: the text to fit.
+//   - width: the most cells the result may take.
+//
+// Returns:
+//   - string: text when it fits, its end behind an ellipsis when it does not, or "" when width
+//     is not positive.
+func FitTail(text string, width int) string {
+	if width <= 0 {
+		return ""
+	}
+
+	over := Width(text) - width
+	if over <= 0 {
+		return text
+	}
+
+	return ansi.TruncateLeft(text, over+Width(ellipsis), ellipsis)
+}
+
 // Width returns the display width of s in cells.
 func Width(s string) int {
 	return ansi.StringWidth(s)

@@ -67,7 +67,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 		return tea.Quit
 	case "up", "k", "down", "j":
 		menu.cursor = moved(menu.cursor, len(menu.entries), 0, key)
-	case "enter":
+	case enterKey:
 		menu.open = false
 
 		chosen := menu.cursor

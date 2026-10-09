@@ -5,14 +5,18 @@ package tui
 
 import (
 	"context"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// browse handles the keys of the compact layout: the tab keys and the keys of the open list. On
-// the Albums tab, sourceMenuKey opens the source menu.
+// albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
+type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
+
+// browse handles the keys of the compact layout: the tab keys, the search key and the keys of
+// the open list.
 //
 // Parameters:
 //   - key: the key press.
@@ -28,12 +32,30 @@ func (m *Model) browse(key string) tea.Cmd {
 		}
 	}
 
+	if key == searchOpenKey {
+		m.openSearch()
+
+		return nil
+	}
+
 	if m.view.tab != tabAlbums {
 		return nil
 	}
 
+	return m.albumKey(key)
+}
+
+// albumKey handles the keys of the Albums tab. The source menu key opens the source menu, and
+// esc leaves an artist's albums.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+func (m *Model) albumKey(key string) tea.Cmd {
 	switch key {
-	case "enter":
+	case enterKey:
 		return m.playAlbum()
 	case "a":
 		return m.addAlbum()
@@ -45,6 +67,12 @@ func (m *Model) browse(key string) tea.Cmd {
 		m.openMenu()
 
 		return nil
+	case "esc":
+		if !m.view.artist.set() {
+			return nil
+		}
+
+		return m.leaveArtist()
 	default:
 		length, _ := m.view.albums.length()
 
@@ -60,9 +88,7 @@ func (m *Model) browse(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the play command, or nil when there is no album to play.
 func (m *Model) playAlbum() tea.Cmd {
-	return m.withAlbum(func(ctx context.Context, ctrl Controls, items []playback.Item) error {
-		return ctrl.Play(ctx, items, 0)
-	})
+	return m.withAlbum(playAll)
 }
 
 // addAlbum appends the album under the cursor to the queue.
@@ -70,22 +96,18 @@ func (m *Model) playAlbum() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the add command, or nil when there is no album to add.
 func (m *Model) addAlbum() tea.Cmd {
-	return m.withAlbum(func(ctx context.Context, ctrl Controls, items []playback.Item) error {
-		return ctrl.Add(ctx, items)
-	})
+	return m.withAlbum(addAll)
 }
 
 // withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
-// update loop. The work runs under the root context rather than the source's generation, so
-// switching source does not cancel it. The outcome comes back as a tracksMsg, which carries the
-// source and the generation the key was pressed in, so the load sets the source's status.
+// update loop.
 //
 // Parameters:
 //   - fn: what to do with the album's tracks.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
-func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []playback.Item) error) tea.Cmd {
+func (m *Model) withAlbum(fn albumAction) tea.Cmd {
 	src, ok := m.lineup.active()
 	if !ok {
 		return nil
@@ -96,11 +118,27 @@ func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []pl
 		return nil
 	}
 
+	return m.loadAlbum(&src, album.Ref, fn)
+}
+
+// loadAlbum loads the tracks of an album from its source and hands them to fn, outside the
+// update loop. The work runs under the root context rather than the source's generation, so
+// switching source does not cancel it. The outcome comes back as a tracksMsg, which carries the
+// source and the generation the key was pressed in, so the load sets the source's status.
+//
+// Parameters:
+//   - src: the album's source.
+//   - ref: the Ref of the album.
+//   - fn: what to do with the album's tracks.
+//
+// Returns:
+//   - tea.Cmd: the command.
+func (m *Model) loadAlbum(src *Source, ref string, fn albumAction) tea.Cmd {
 	_, gen := m.lineup.generation()
 	browser, key, ctrl := src.Browser, src.Key, m.ctrl
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		items, err := albumItems(ctx, browser, album.Ref)
+		items, err := albumItems(ctx, browser, ref)
 		if err != nil {
 			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen}
 		}
@@ -110,7 +148,8 @@ func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []pl
 }
 
 // switchSource makes another source active and lists it from its first album. The switch
-// starts a new generation, which cancels the requests made for the source before it.
+// starts a new generation, which cancels the requests made for the source before it, and drops
+// the artist filter, whose Ref only means something to the source before it.
 //
 // Parameters:
 //   - step: the move to the other source, such as [sourceSet.next].
@@ -123,14 +162,16 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 		return nil
 	}
 
+	m.view.artist = artistFilter{ref: "", name: ""}
 	m.showSource()
 
 	return m.loadAlbums()
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from
-// its first album. The refresh starts a new generation, which cancels the requests made before
-// it, so their pages never land. It is how a listing that failed to load is asked for again.
+// its first album, with the artist filter kept. The refresh starts a new generation, which
+// cancels the requests made before it, so their pages never land. It is how a listing that
+// failed to load is asked for again.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when there is no source.
@@ -159,6 +200,42 @@ func (m *Model) follow() {
 
 	pos.cursor = max(min(pos.cursor, length-1), 0)
 	pos.offset = scrolled(pos.offset, pos.cursor, compactListRows(m.height))
+}
+
+// playAll replaces the queue with items and plays the first.
+//
+// Parameters:
+//   - ctx: bounds the controller call.
+//   - ctrl: the controller.
+//   - items: the items to play.
+//
+// Returns:
+//   - error: the controller's refusal.
+func playAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
+	err := ctrl.Play(ctx, items, 0)
+	if err != nil {
+		return fmt.Errorf("play: %w", err)
+	}
+
+	return nil
+}
+
+// addAll appends items to the queue.
+//
+// Parameters:
+//   - ctx: bounds the controller call.
+//   - ctrl: the controller.
+//   - items: the items to add.
+//
+// Returns:
+//   - error: the controller's refusal.
+func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
+	err := ctrl.Add(ctx, items)
+	if err != nil {
+		return fmt.Errorf("add: %w", err)
+	}
+
+	return nil
 }
 
 // moved returns where a list cursor goes for a movement key.

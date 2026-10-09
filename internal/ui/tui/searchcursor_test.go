@@ -1,0 +1,204 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// TestSearchMove covers the cursor moving over rows only, across kinds and groups, skipping
+// groups that show no rows, with home and end, and the selected match coming back as its own
+// type for playing, adding or opening.
+func TestSearchMove(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+	navidrome := sources.Results{Tracks: []sources.Track{
+		{Source: "navidrome:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
+		{Source: "navidrome:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
+	}}
+	s.answer(&searchAnswerMsg{key: "navidrome:1", answer: search.Answer{Results: navidrome}, gen: s.gen})
+
+	artist, ok := s.selectedArtist()
+	require.True(t, ok, "the cursor starts on the first row")
+	assert.Equal(t, "Boards of Canada", artist.Name)
+
+	_, ok = s.selectedTrack()
+	assert.False(t, ok)
+
+	s.move("down")
+
+	album, ok := s.selectedAlbum()
+	require.True(t, ok)
+	assert.Equal(t, sources.Album{
+		Source: "local", Ref: "Boards of Canada\x1fMusic Has the Right to Children",
+		Title: "Music Has the Right to Children", Artist: "Boards of Canada", Year: 1998,
+	}, album)
+
+	for range 5 {
+		s.move("j")
+	}
+
+	track, ok := s.selectedTrack()
+	require.True(t, ok, "the sixth album is not shown, so the cursor reaches the tracks")
+	assert.Equal(t, "Roygbiv", track.Title)
+	assert.Equal(t, "local", track.Item().Source)
+
+	s.move("end")
+
+	track, ok = s.selectedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "tr-2", track.Ref, "the last row is Navidrome's last track")
+
+	s.move("k")
+
+	track, _ = s.selectedTrack()
+	assert.Equal(t, "tr-1", track.Ref)
+
+	s.move("home")
+
+	_, ok = s.selectedArtist()
+	assert.True(t, ok)
+}
+
+// TestSearchNextGroup covers tab moving to the first row of the next group that shows rows,
+// skipping groups with none, and wrapping from the last group to the first.
+func TestSearchNextGroup(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+
+	s.nextGroup()
+
+	_, ok := s.selectedArtist()
+	assert.True(t, ok, "with one group of rows, tab stays on it")
+
+	s.answer(&searchAnswerMsg{key: "navidrome:1", answer: search.Answer{Results: sources.Results{
+		Albums: []sources.Album{{Source: "navidrome:1", Ref: "al-1", Title: "Geogaddi"}},
+	}}, gen: s.gen})
+
+	s.move("down")
+	s.nextGroup()
+
+	album, ok := s.selectedAlbum()
+	require.True(t, ok)
+	assert.Equal(t, "al-1", album.Ref, "tab skips Jellyfin, which shows no rows")
+
+	s.nextGroup()
+
+	_, ok = s.selectedArtist()
+	assert.True(t, ok, "tab wraps to the first group")
+
+	empty := newSearchState(t.Context(), nil)
+	empty.nextGroup()
+	empty.move("down")
+
+	_, ok = empty.selected()
+	assert.False(t, ok, "no rows, no cursor")
+}
+
+// TestSearchCursorFollows covers the cursor staying on its match when another source's answer
+// arrives and moves the rows, and falling back to the nearest earlier row of its kind when its
+// row is cut from a shorter panel.
+func TestSearchCursorFollows(t *testing.T) {
+	t.Parallel()
+
+	s := boardState(t, 0)
+
+	for range 8 {
+		s.move("down")
+	}
+
+	track, ok := s.selectedTrack()
+	require.True(t, ok)
+	require.Equal(t, "Olson", track.Title)
+
+	s.answer(&searchAnswerMsg{key: "navidrome:1", answer: search.Answer{
+		Results: boardResults(), Took: 41 * time.Millisecond,
+	}, gen: s.gen})
+
+	track, _ = s.selectedTrack()
+	assert.Equal(t, "Olson", track.Title, "the cursor keeps its match")
+
+	cut := boardState(t, 0)
+
+	for range 5 {
+		cut.move("down")
+	}
+
+	album, _ := cut.selectedAlbum()
+	require.Equal(t, "Trans Canada Highway", album.Title)
+
+	cut.resize(15)
+
+	album, ok = cut.selectedAlbum()
+	require.True(t, ok)
+	assert.Equal(t, "Tomorrow’s Harvest", album.Title, "the nearest earlier album that still shows")
+}
+
+// TestSearchScroll covers one source's results scrolling to keep the cursor in view, a page
+// moving by the panel's height, and the first row bringing back the group's header.
+func TestSearchScroll(t *testing.T) {
+	t.Parallel()
+
+	s := singleState(t, 15)
+
+	s.move("end")
+	assert.Equal(t, 7, s.offset, "the last of 22 lines ends the panel")
+
+	s.move("up")
+	assert.Equal(t, 7, s.offset, "moving within the panel keeps it still")
+
+	s.move("pgup")
+	assert.Zero(t, s.offset, "the first row shows with its header")
+
+	s.move("pgdown")
+	assert.Equal(t, 6, s.offset)
+
+	track, ok := s.selectedTrack()
+	require.True(t, ok)
+	assert.Equal(t, "Track 11", track.Title, "a page down moves 14 rows")
+
+	s.move("home")
+	assert.Zero(t, s.offset)
+}
+
+// TestScrollTo covers the first line that keeps a line in view, clamped so the panel stays
+// full, and the top for the first line, no line or an unknown height.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each position and the first line it gives.
+	tests := []struct {
+		// name names the case.
+		name string
+		// offset, at, rows and total are the arguments.
+		offset, at, rows, total int
+		// want is the first line.
+		want int
+	}{
+		{name: "below the panel", offset: 0, at: 20, rows: 15, total: 22, want: 6},
+		{name: "inside the panel", offset: 6, at: 10, rows: 15, total: 22, want: 6},
+		{name: "above the panel", offset: 6, at: 3, rows: 15, total: 22, want: 3},
+		{name: "clamped to a full panel", offset: 10, at: 12, rows: 15, total: 22, want: 7},
+		{name: "first line", offset: 6, at: 0, rows: 15, total: 22, want: 0},
+		{name: "no line", offset: 6, at: -1, rows: 15, total: 22, want: 0},
+		{name: "unknown height", offset: 6, at: 10, rows: 0, total: 22, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, scrollTo(tt.offset, tt.at, tt.rows, tt.total))
+		})
+	}
+}

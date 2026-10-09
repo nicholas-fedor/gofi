@@ -95,6 +95,27 @@ func newSourceSet(ctx context.Context, list []Source) *sourceSet {
 	}
 }
 
+// activate makes the source with key active and starts a new generation, even when that source
+// is active already, so a new listing of it, such as one artist's albums, cancels the requests
+// of the listing before it.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - bool: false, changing nothing, when the set holds no source with key.
+func (s *sourceSet) activate(key string) bool {
+	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	if index < 0 {
+		return false
+	}
+
+	s.index = index
+	s.bump()
+
+	return true
+}
+
 // active returns the active source.
 //
 // Returns:
@@ -123,6 +144,23 @@ func (s *sourceSet) bump() {
 	//nolint:fatcontext // Every generation derives from parent, never from the one before it.
 	s.ctx, s.cancel = context.WithCancel(s.parent)
 	s.gen++
+}
+
+// byKey returns the source with key, such as the source a search result comes from.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - Source: the source.
+//   - bool: false when the set holds no source with key.
+func (s *sourceSet) byKey(key string) (Source, bool) {
+	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	if index < 0 {
+		return Source{}, false
+	}
+
+	return s.list[index], true
 }
 
 // choose makes the source at index active. It starts a new generation when the active source

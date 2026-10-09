@@ -90,31 +90,47 @@ func tabs() []tab {
 	return []tab{tabArtists, tabAlbums, tabTracks, tabQueue, tabRadio, tabSources}
 }
 
-// drawHeader draws the top row: the breadcrumb, the search box and the help hint.
+// drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box starts
+// searchInset cells in, or further right when the breadcrumb reaches it. The breadcrumb is cut
+// short where it would leave the box too narrow for shortPlaceholder.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - crumbs: the breadcrumb after the app name, the last one being the current place.
+//   - box: what the search box shows.
 //   - pal: the styles to draw with.
-func drawHeader(cv *canvas.Canvas, crumbs []string, pal *palette) {
+func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, pal *palette) {
 	width := cv.Width()
+	boxEnd := width - searchInset
 
 	cv.Fill(0, 0, width, 1, pal.style(theme.Text, theme.Surface, false))
-	cv.Fill(searchInset, 0, width-2*searchInset, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
 
+	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-searchPadding-canvas.Width(shortPlaceholder)-crumbGap, pal)
+	drawSearchBox(cv, max(searchInset, crumbsEnd+crumbGap), boxEnd, box, pal)
+
+	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
+	cv.Text(width-helpOffset+helpTextGap, 0, "help", pal.style(theme.TextDim, theme.Surface, false), -1)
+}
+
+// drawCrumbs draws the app name and the breadcrumb after it, with the last part in bold.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - crumbs: the parts of the breadcrumb.
+//   - end: the column the breadcrumb must not reach. Parts are cut short to end before it.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - int: the column just right of the breadcrumb.
+func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *palette) int {
 	col := margin + cv.Text(margin, 0, appName, pal.style(theme.Accent, theme.Surface, true), -1)
 
 	for i, crumb := range crumbs {
 		col += cv.Text(col, 0, crumbSeparator, pal.style(theme.TextDim, theme.Surface, false), -1)
-		col += cv.Text(col, 0, crumb, pal.style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
+		col += cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
 	}
 
-	cv.Text(searchInset+1, 0, "/", pal.style(theme.Accent, theme.SurfaceAlt, true), 1)
-	cv.Text(searchInset+searchTextCol, 0, canvas.Fit(searchPlaceholder, width-2*searchInset-searchPadding),
-		pal.style(theme.TextDim, theme.SurfaceAlt, false), -1)
-
-	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
-	cv.Text(width-helpOffset+helpTextGap, 0, "help", pal.style(theme.TextDim, theme.Surface, false), -1)
+	return col
 }
 
 // drawTabs draws the tab strip on row, highlighting active.

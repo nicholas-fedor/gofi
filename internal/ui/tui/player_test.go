@@ -19,7 +19,7 @@ import (
 func renderRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 
-	vw := designView("compact-albums")
+	vw := designView(t, "compact-albums")
 
 	return strings.Split(render(width, height, st, &vw, gofiPalette(t)).Plain(), "\n")
 }

@@ -197,7 +197,7 @@ func TestPickerAccent(t *testing.T) {
 		t.Run(fmt.Sprintf("open %v", open), func(t *testing.T) {
 			t.Parallel()
 
-			vw := designView("compact-albums-80x24.txt")
+			vw := designView(t, "compact-albums-80x24.txt")
 			vw.menu.open = open
 
 			spec := albumsPanel(&vw, 0, compactListRows(24), pal)
@@ -283,7 +283,7 @@ func TestSourceMenuFrame(t *testing.T) {
 	t.Parallel()
 
 	st := designState()
-	open := designView("albums-80x24-source-menu.txt")
+	open := designView(t, "albums-80x24-source-menu.txt")
 	closed := open
 	closed.menu.open = false
 

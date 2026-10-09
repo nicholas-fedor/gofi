@@ -89,7 +89,7 @@ func TestAlbumTableColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := designView("compact-albums-80x24.txt")
+			vw := designView(t, "compact-albums-80x24.txt")
 			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
 			require.Len(t, tbl.columns, 4)
 
@@ -130,7 +130,7 @@ func TestAlbumRows(t *testing.T) {
 			want: []string{"◐ loading albums from Local…"},
 		},
 		{
-			name: "pending rows", win: designView("compact-albums-80x24.txt").albums, first: 97,
+			name: "pending rows", win: designView(t, "compact-albums-80x24.txt").albums, first: 97,
 			want: []string{"Album", "Album", "Album", "…", "…"},
 		},
 		{
@@ -202,7 +202,7 @@ func TestPlayingMarker(t *testing.T) {
 func TestAlbumsPanel(t *testing.T) {
 	t.Parallel()
 
-	vw := designView("albums-80x24-rows-loading.txt")
+	vw := designView(t, "albums-80x24-rows-loading.txt")
 	spec := albumsPanel(&vw, 94, 13, gofiPalette(t))
 
 	require.Len(t, spec.menus, 3)

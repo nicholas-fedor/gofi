@@ -7,5 +7,5 @@ because art is drawn with background colors only.
 The TUI golden tests render the same sample state and must match these files exactly. Change
 the design in Penpot first, then regenerate these files from the boards.
 
-`next/` holds frames for views the TUI does not implement yet. The golden test does not read
-it. Move a frame from `next/` into `design/` once the TUI implements its view.
+Frames for views the TUI does not implement yet go in a `next/` folder, which the golden test
+does not read. Move a frame into `design/` once the TUI implements its view.

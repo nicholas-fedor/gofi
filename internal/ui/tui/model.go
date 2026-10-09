@@ -106,23 +106,29 @@ const (
 //
 // Returns:
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
-//     of its albums loaded.
+//     of its albums loaded, and an empty search of the sources.
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
+	lineup := newSourceSet(ctx, opts.Sources)
+
 	model := &Model{
 		ctrl:    ctrl,
 		run:     nil,
-		lineup:  newSourceSet(ctx, opts.Sources),
+		lineup:  lineup,
 		log:     opts.Log,
 		opts:    *opts,
 		palette: palette{},
 		state:   playback.State{},
 		view: view{
 			albums:    newWindow[sources.Album](defaultPageSize),
+			search:    newSearchState(ctx, lineup.participants()),
+			artist:    artistFilter{ref: "", name: ""},
 			source:    "",
 			menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 			albumList: list{cursor: 0, offset: 0},
 			tab:       tabAlbums,
 			cursor:    0,
+			searching: false,
+			typing:    false,
 		},
 		detected: theme.Dark,
 		unmuted:  0,
@@ -153,7 +159,8 @@ func (m *Model) Init() tea.Cmd {
 	return nil
 }
 
-// Update handles one message. While the source menu is open, it lists the sources as they are
+// Update handles one message. The Search view takes its own messages first, and every key press
+// and paste while it shows. While the source menu is open, Update lists the sources as they are
 // after the message, so a status or count that changes shows at once.
 //
 // Parameters:
@@ -165,7 +172,11 @@ func (m *Model) Init() tea.Cmd {
 //
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd := m.handle(msg)
+	cmd, ok := m.searchMsg(msg)
+	if !ok {
+		cmd = m.handle(msg)
+	}
+
 	m.listSources()
 
 	return m, cmd
@@ -252,9 +263,10 @@ func (m *Model) repaint() {
 	m.palette = newPalette(chosen)
 }
 
-// resize takes the new window size, keeps the album cursor in view, and asks for the albums
-// the larger list may now show. The first size starts loading the active source. A size that
-// leaves the compact layout closes the source menu, which only that layout draws.
+// resize takes the new window size, keeps the album cursor in view and the search results
+// fitted to their panel, and asks for the albums the larger list may now show. The first size
+// starts loading the active source. A size that leaves the compact layout closes the source
+// menu and stops the search, which only that layout draws.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -268,7 +280,13 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	if modeFor(width, height) != modeCompact {
 		m.view.menu.open = false
+
+		if m.view.searching {
+			m.endSearch()
+		}
 	}
+
+	m.view.search.resize(searchRows(height))
 
 	return m.loadAlbums()
 }

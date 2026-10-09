@@ -1,0 +1,94 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// artistFilter is the artist whose albums the Albums tab lists, on the active source.
+type artistFilter struct {
+	// ref is the artist's Ref on the active source, for [sources.AlbumQuery], or "" when the
+	// Albums tab lists every album.
+	ref string
+	// name is the artist's display name, which the breadcrumb ends with.
+	name string
+}
+
+// yearLabel names the order of an artist's albums, which the sources list by release.
+const yearLabel = "Year"
+
+// set reports whether the filter picks an artist.
+//
+// Returns:
+//   - bool: whether the Albums tab lists one artist's albums.
+func (f artistFilter) set() bool {
+	return f.ref != ""
+}
+
+// openArtist shows an artist's albums: it makes the artist's source active, opens the Albums tab
+// filtered to the artist and asks for the first pages. The Search view closes without stopping,
+// so esc can go back to its results.
+//
+// Parameters:
+//   - artist: the artist, whose Source names the source to list and whose Ref filters it.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the artist's albums, or nil when the artist
+//     has no Ref or comes from a source the TUI does not list.
+func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
+	if artist.Ref == "" || !m.lineup.activate(artist.Source) {
+		return nil
+	}
+
+	m.view.searching, m.view.typing = false, false
+	m.view.tab = tabAlbums
+	m.view.artist = artistFilter{ref: artist.Ref, name: artist.Name}
+	m.showSource()
+
+	return m.loadAlbums()
+}
+
+// leaveArtist drops the artist filter and lists every album of the active source again, in a
+// new generation. When the search the artist was opened from still holds its results, the
+// Search view shows them again with the results in focus. Otherwise the full album list loads.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the full list, or nil when the Search view
+//     shows.
+func (m *Model) leaveArtist() tea.Cmd {
+	m.view.artist = artistFilter{ref: "", name: ""}
+	m.lineup.bump()
+	m.showSource()
+
+	if m.view.search.holds() {
+		m.view.searching, m.view.typing = true, false
+		m.view.search.resize(searchRows(m.height))
+
+		return nil
+	}
+
+	return m.loadAlbums()
+}
+
+// crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
+// Albums tab lists one artist's albums.
+//
+// Parameters:
+//   - vw: the TUI state.
+//
+// Returns:
+//   - []string: the parts of the breadcrumb, the last one being the current place.
+func crumbsOf(vw *view) []string {
+	switch {
+	case vw.searching:
+		return []string{searchTitle}
+	case vw.tab == tabAlbums && vw.artist.set():
+		return []string{tabAlbums.title(), vw.artist.name}
+	default:
+		return []string{vw.tab.title()}
+	}
+}

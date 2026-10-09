@@ -121,19 +121,23 @@ func TestAskAlbums(t *testing.T) {
 		Status: StatusConnected, InSearch: true,
 	}
 
-	msg, ok := askAlbums(t.Context(), 7, &src, 2, 100)().(albumPageMsg)
+	third := sources.AlbumQuery{Artist: "", Offset: 200, Limit: 100}
+
+	msg, ok := askAlbums(t.Context(), 7, &src, 2, third)().(albumPageMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.err)
 	assert.Equal(t, uint64(7), msg.gen)
 	assert.Equal(t, local.Name, msg.key)
 	assert.Equal(t, 2, msg.index)
 	assert.Len(t, msg.page.Items, 50, "the last page is short")
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 200, Limit: 100}}, browser.queries)
+	assert.Equal(t, []sources.AlbumQuery{third}, browser.queries)
 	assert.Equal(t, []error{nil}, browser.albumCtxErrs)
 
 	browser.err = errRefused
 
-	msg, ok = askAlbums(t.Context(), 7, &src, 0, 100)().(albumPageMsg)
+	first := sources.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
+
+	msg, ok = askAlbums(t.Context(), 7, &src, 0, first)().(albumPageMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused)
 }

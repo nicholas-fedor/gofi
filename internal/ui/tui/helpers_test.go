@@ -223,16 +223,23 @@ func pageFailedAlbums() []sources.Album {
 }
 
 // designView returns the TUI state each design board shows, chosen by its file name. The
-// Albums boards at 80x24 list the local files, with or without the source menu open, or a
-// Navidrome server in each loading and failure state. The other boards show no albums.
-func designView(file string) view {
+// Albums boards at 80x24 list the local files, with or without the source menu open, one
+// artist's local albums, or a Navidrome server in each loading and failure state. The Search
+// board shows the search for "boards". The other boards show no albums.
+func designView(t *testing.T, file string) view {
+	t.Helper()
+
 	vw := view{
 		albums:    newWindow[sources.Album](defaultPageSize),
+		search:    nil,
+		artist:    artistFilter{ref: "", name: ""},
 		source:    localName,
 		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 		albumList: list{cursor: 0, offset: 0},
 		tab:       tabAlbums,
 		cursor:    0,
+		searching: false,
+		typing:    false,
 	}
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
@@ -257,6 +264,18 @@ func designView(file string) view {
 		deliver(vw.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
 		// The board highlights Tomorrow’s Harvest, the third row shown.
 		vw.albumList = list{cursor: 96, offset: 94}
+	case "albums-80x24-artist":
+		vw.source = localName
+		vw.artist = artistFilter{ref: boardArtist, name: boardArtist}
+		deliver(vw.albums, 0, sources.Page[sources.Album]{Items: artistAlbums(), Total: len(artistAlbums())})
+		// The board highlights Geogaddi, the third album.
+		vw.albumList.cursor = 2
+	case "search-80x24":
+		vw.search = boardState(t, searchRows(compactMinHeight))
+		// The board highlights the first album, one row below the artist, with the results in
+		// focus.
+		vw.search.move("down")
+		vw.searching = true
 	case "albums-80x24-load-failed":
 		failPage(vw.albums, 0)
 	case "albums-80x24-page-failed":
