@@ -62,6 +62,9 @@ type Item struct {
 	ParentIndexNumber int `json:"ParentIndexNumber"`
 	// ProductionYear is the release year, or 0.
 	ProductionYear int `json:"ProductionYear"`
+	// AlbumCount is how many albums an artist has, or 0. The server counts them only for a
+	// request that asks for item counts, so it is usually 0.
+	AlbumCount int `json:"AlbumCount"`
 }
 
 // Stream is an open song stream.
