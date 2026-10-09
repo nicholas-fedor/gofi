@@ -33,35 +33,45 @@ type Server struct {
 	Version string
 }
 
-// Song is one audio item on the server.
+// Item is one item on the server: a track, an album or an artist. Fields an item's kind does
+// not have stay empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
-type Song struct {
+type Item struct {
 	// ID identifies the item.
 	ID string `json:"Id"`
-	// Name is the track title.
+	// Name is the track or album title, or the artist's name.
 	Name string `json:"Name"`
-	// Album is the album title.
+	// Album is a track's album title.
 	Album string `json:"Album"`
-	// AlbumArtist is the album artist.
+	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
-	// Container is the file format, such as flac.
+	// Container is a track's file format, such as flac.
 	Container string `json:"Container"`
-	// DateCreated is when the server added the item, in RFC 3339 form.
+	// DateCreated is when the server added the item, in RFC 3339 form, when the request asks
+	// for it.
 	DateCreated string `json:"DateCreated"`
-	// Artists lists the track artists.
+	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
-	// Genres lists the genres.
+	// ArtistItems are a track's artists, with the IDs of their artist items.
+	ArtistItems []NameID `json:"ArtistItems"`
+	// AlbumArtists are the album artists of a track or an album, with the IDs of their artist
+	// items. An ID selects that artist's albums in [Client.Albums].
+	AlbumArtists []NameID `json:"AlbumArtists"`
+	// Genres names the genres, when the request asks for them.
 	Genres []string `json:"Genres"`
-	// RunTimeTicks is the length in 100 ns ticks.
+	// RunTimeTicks is the length in 100 ns ticks. An album's covers all its tracks.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
-	// IndexNumber is the track number, or 0.
+	// IndexNumber is a track's number on its disc, or 0.
 	IndexNumber int `json:"IndexNumber"`
-	// ParentIndexNumber is the disc number, or 0.
+	// ParentIndexNumber is a track's disc number, or 0.
 	ParentIndexNumber int `json:"ParentIndexNumber"`
 	// ProductionYear is the release year, or 0.
 	ProductionYear int `json:"ProductionYear"`
 }
+
+// Song is an audio [Item], as [Client.Songs] lists them.
+type Song = Item
 
 // Stream is an open song stream.
 type Stream struct {
@@ -91,12 +101,14 @@ type authResult struct {
 	AccessToken string `json:"AccessToken"`
 }
 
-// itemsResult is the Items response.
+// itemsResult is a listing response, from /Items or /Artists/AlbumArtists.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type itemsResult struct {
 	// Items is the page of items.
-	Items []Song `json:"Items"`
+	Items []Item `json:"Items"`
+	// TotalRecordCount is how many items the whole listing holds, when the request asks for it.
+	TotalRecordCount int `json:"TotalRecordCount"`
 }
 
 // systemInfo is the System/Info response.
@@ -238,12 +250,12 @@ func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error)
 	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
 }
 
-// Added returns when the server added the song.
+// Added returns when the server added the item.
 //
 // Returns:
 //   - [time.Time]: the time, or the zero time when the server did not say.
-func (s *Song) Added() time.Time {
-	added, err := time.Parse(time.RFC3339, s.DateCreated)
+func (it *Item) Added() time.Time {
+	added, err := time.Parse(time.RFC3339, it.DateCreated)
 	if err != nil {
 		return time.Time{}
 	}
@@ -251,10 +263,10 @@ func (s *Song) Added() time.Time {
 	return added
 }
 
-// Length returns the song's length.
+// Length returns the item's length. An album's covers all its tracks.
 //
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown.
-func (s *Song) Length() time.Duration {
-	return time.Duration(s.RunTimeTicks) * (time.Second / ticksPerSecond)
+func (it *Item) Length() time.Duration {
+	return time.Duration(it.RunTimeTicks) * (time.Second / ticksPerSecond)
 }

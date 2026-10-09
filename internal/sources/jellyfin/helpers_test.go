@@ -105,6 +105,23 @@ func writeJSON(w http.ResponseWriter, body string) {
 	_, _ = w.Write([]byte(body))
 }
 
+// ids returns the IDs of items in order, as an empty slice when there are none.
+//
+// Parameters:
+//   - items: the items.
+//
+// Returns:
+//   - []string: the IDs.
+func ids(items []Item) []string {
+	out := make([]string, 0, len(items))
+
+	for i := range items {
+		out = append(out, items[i].ID)
+	}
+
+	return out
+}
+
 // newClient returns a client for server, logged in when token is not empty.
 //
 // Parameters:
