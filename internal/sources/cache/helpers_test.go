@@ -19,11 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// fakeBrowser is a [sources.Browser] whose answers follow from each request alone, as
-// [answerTo] gives them, so a test can tell what any call should return. It counts the calls
-// for each request, and it can fail every call or hold every call until it is let go. It ignores
-// its context, like a source that finishes an answer after a cancel, so tests see what the cache
-// does with such an answer.
+// fakeBrowser is a [sources.Browser] that also lists its artists and tracks. Its answers follow
+// from each request alone, as [answerTo] gives them, so a test can tell what any call should
+// return. It counts the calls for each request, and it can fail every call or hold every call
+// until it is let go. It ignores its context, like a source that finishes an answer after a
+// cancel, so tests see what the cache does with such an answer.
 type fakeBrowser struct {
 	// calls counts the calls by request.
 	calls map[request]int
@@ -45,11 +45,15 @@ type result struct {
 	req request
 }
 
-// fakeTotal is how many albums the fake browser's listing holds.
+// fakeTotal is how many entries each of the fake browser's listings holds.
 const fakeTotal = 1000
 
-// errDown is the failure the fake browser returns while its server is down.
-var errDown = errors.New("server down")
+var (
+	// errDown is the failure the fake browser returns while its server is down.
+	errDown = errors.New("server down")
+	// errNoListing is the failure ask returns for a browser without the listing it asks for.
+	errNoListing = errors.New("browser has no such listing")
+)
 
 var _ sources.Browser = (*fakeBrowser)(nil)
 
@@ -210,9 +214,9 @@ func tracksReq(album string) request {
 	return request{ref: album, offset: 0, limit: 0, kind: kindAlbumTracks}
 }
 
-// answerTo returns what the fake browser answers to req. A page holds up to its limit of albums,
-// numbered from its offset out of fakeTotal, so a page at or past the end is empty. An album has
-// two tracks.
+// answerTo returns what the fake browser answers to req. A page of albums, artists or tracks
+// holds up to its limit of entries, numbered from its offset out of fakeTotal, so a page at or
+// past the end is empty. An album has two tracks.
 //
 // Parameters:
 //   - req: the request.
@@ -220,7 +224,8 @@ func tracksReq(album string) request {
 // Returns:
 //   - answer: the answer.
 func answerTo(req request) answer {
-	if req.kind == kindAlbumTracks {
+	switch req.kind {
+	case kindAlbumTracks:
 		return answer{albums: sources.Page[sources.Album]{}, tracks: []sources.Track{
 			{
 				Source: "fake", Ref: req.ref + "/1", Title: "Side A", Artist: "Fake", Album: req.ref,
@@ -231,19 +236,46 @@ func answerTo(req request) answer {
 				Year: 2001, Duration: 4 * time.Minute,
 			},
 		}}
+	case kindArtists:
+		return answer{artists: fakePage(req, func(n int) sources.Artist {
+			return sources.Artist{
+				Source: "fake", Ref: "ar-" + strconv.Itoa(n), Name: "Artist " + strconv.Itoa(n), Albums: 1 + n%5,
+			}
+		})}
+	case kindTracks:
+		return answer{trackPage: fakePage(req, func(n int) sources.Track {
+			return sources.Track{
+				Source: "fake", Ref: "tr-" + strconv.Itoa(n), Title: "Track " + strconv.Itoa(n), Artist: "Fake",
+				Album: "Album " + strconv.Itoa(n/10), Year: 2000 + n%20, Duration: time.Duration(n) * time.Second,
+			}
+		})}
+	default:
+		return answer{albums: fakePage(req, func(n int) sources.Album {
+			return sources.Album{
+				Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n),
+				Artist: req.ref, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
+			}
+		})}
 	}
+}
 
+// fakePage returns the page req asks for of a listing of fakeTotal entries.
+//
+// Parameters:
+//   - req: the request.
+//   - entry: returns the entry numbered n.
+//
+// Returns:
+//   - sources.Page[T]: the page.
+func fakePage[T any](req request, entry func(n int) T) sources.Page[T] {
 	end := min(req.offset+req.limit, fakeTotal)
-	items := make([]sources.Album, 0, max(end-req.offset, 0))
+	items := make([]T, 0, max(end-req.offset, 0))
 
 	for n := req.offset; n < end; n++ {
-		items = append(items, sources.Album{
-			Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n),
-			Artist: req.ref, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
-		})
+		items = append(items, entry(n))
 	}
 
-	return answer{albums: sources.Page[sources.Album]{Items: items, Total: fakeTotal}, tracks: nil}
+	return sources.Page[T]{Items: items, Total: fakeTotal}
 }
 
 // ask makes the call req stands for on b.
@@ -255,7 +287,7 @@ func answerTo(req request) answer {
 //
 // Returns:
 //   - answer: what the call returned.
-//   - error: the call's failure.
+//   - error: the call's failure, or errNoListing when b lacks the listing req asks for.
 func ask(ctx context.Context, b sources.Browser, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
@@ -266,6 +298,24 @@ func ask(ctx context.Context, b sources.Browser, req request) (answer, error) {
 		tracks, err := b.AlbumTracks(ctx, req.ref)
 
 		return answer{albums: sources.Page[sources.Album]{}, tracks: tracks}, err
+	case kindArtists:
+		lister, ok := b.(sources.ArtistBrowser)
+		if !ok {
+			return answer{}, errNoListing
+		}
+
+		page, err := lister.Artists(ctx, sources.ListQuery{Offset: req.offset, Limit: req.limit})
+
+		return answer{artists: page}, err
+	case kindTracks:
+		lister, ok := b.(sources.TrackBrowser)
+		if !ok {
+			return answer{}, errNoListing
+		}
+
+		page, err := lister.Tracks(ctx, sources.ListQuery{Offset: req.offset, Limit: req.limit})
+
+		return answer{trackPage: page}, err
 	default:
 		return answer{}, fmt.Errorf("unknown request kind %d", req.kind)
 	}
@@ -304,13 +354,21 @@ func assertBounded(t *testing.T, b *Browser) {
 	assert.LessOrEqual(t, b.order.Len(), max(b.size, 0))
 }
 
-// scribble changes every album and track in a, as a careless caller might.
+// scribble changes every album, artist and track in a, as a careless caller might.
 //
 // Parameters:
 //   - a: the answer to change.
 func scribble(a *answer) {
 	for i := range a.albums.Items {
 		a.albums.Items[i].Title = "scribbled"
+	}
+
+	for i := range a.artists.Items {
+		a.artists.Items[i].Name = "scribbled"
+	}
+
+	for i := range a.trackPage.Items {
+		a.trackPage.Items[i].Title = "scribbled"
 	}
 
 	for i := range a.tracks {

@@ -328,9 +328,9 @@ func TestAnswerClone(t *testing.T) {
 	}
 }
 
-// TestBrowserConcurrent drives one small cache from many goroutines at once, with Refresh mixed
-// in and every caller changing what it gets back, so the race detector checks the locking and
-// the copies. Every answer must still be the right one, and the cache must stay within its size.
+// TestBrowserConcurrent drives one small cache and its listings from many goroutines at once,
+// with Refresh mixed in and every caller changing what it gets back, so the race detector checks
+// the locking and the copies. Every answer must be right, and the cache must stay within its size.
 func TestBrowserConcurrent(t *testing.T) {
 	t.Parallel()
 
@@ -346,7 +346,7 @@ func TestBrowserConcurrent(t *testing.T) {
 	)
 
 	// hot requests are asked for most, so most of their asks are hits.
-	hot := []request{albumsReq("", 0, 5), albumsReq("", 5, 5), tracksReq("al-0"), tracksReq("al-1")}
+	hot := []request{albumsReq("", 0, 5), albumsReq("", 5, 5), tracksReq("al-0"), artistsReq(0, 5), trackPageReq(0, 5)}
 
 	// cold requests are asked for now and then, so they push answers out.
 	cold := make([]request, 0, 24)
@@ -356,6 +356,7 @@ func TestBrowserConcurrent(t *testing.T) {
 
 	next := newFakeBrowser()
 	cached := New(next, time.Minute, size)
+	listed := listingCache{Browser: cached, artists: next, tracks: next}
 
 	// errs holds each goroutine's failure, checked once they are all done.
 	errs := make([]error, workers)
@@ -374,7 +375,7 @@ func TestBrowserConcurrent(t *testing.T) {
 					req = cold[(w*7+i)%len(cold)]
 				}
 
-				got, err := ask(t.Context(), cached, req)
+				got, err := ask(t.Context(), listed, req)
 				if err != nil {
 					errs[w] = err
 

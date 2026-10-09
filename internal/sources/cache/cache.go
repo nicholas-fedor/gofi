@@ -20,6 +20,9 @@ import (
 //
 // Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
+//
+// A Browser caches the [sources.Browser] methods only. [Wrap] also caches the optional
+// listings of the browser behind it.
 type Browser struct {
 	// next answers the requests the cache holds no fresh answer to.
 	next sources.Browser
@@ -38,19 +41,20 @@ type Browser struct {
 	mu sync.Mutex
 }
 
-// request identifies one call to a [sources.Browser], and keys the answer kept for it.
+// request identifies one call to the browser behind a cache, and keys the answer kept for it.
 type request struct {
-	// ref is the artist Ref of an Albums call, or the album Ref of an AlbumTracks call.
+	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, or "" for
+	// the artist and track listings.
 	ref string
-	// offset is how many albums come before an Albums page, or 0 for AlbumTracks.
+	// offset is how many entries come before the page of a listing, or 0 for AlbumTracks.
 	offset int
-	// limit is the most albums an Albums page holds, or 0 for AlbumTracks.
+	// limit is the most entries the page of a listing holds, or 0 for AlbumTracks.
 	limit int
 	// kind is the method called.
 	kind kind
 }
 
-// kind says which [sources.Browser] method a request calls.
+// kind says which method of the browser behind a cache a request calls.
 type kind int
 
 // entry is one kept answer.
@@ -70,6 +74,10 @@ type answer struct {
 	tracks []sources.Track
 	// albums is the page an Albums call returned.
 	albums sources.Page[sources.Album]
+	// artists is the page an Artists call returned.
+	artists sources.Page[sources.Artist]
+	// trackPage is the page a Tracks call returned.
+	trackPage sources.Page[sources.Track]
 }
 
 // The methods a request can call.
@@ -78,6 +86,10 @@ const (
 	kindAlbums kind = iota + 1
 	// kindAlbumTracks calls [sources.Browser.AlbumTracks].
 	kindAlbumTracks
+	// kindArtists calls [sources.ArtistBrowser.Artists].
+	kindArtists
+	// kindTracks calls [sources.TrackBrowser.Tracks].
+	kindTracks
 )
 
 // The ttl and size callers pass to [New] for a live source.
@@ -91,7 +103,9 @@ const (
 var _ sources.Browser = (*Browser)(nil)
 
 // New returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
-// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next.
+// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next. The
+// cache has only the [sources.Browser] methods, whatever else next implements. [Wrap] keeps the
+// optional listings of next.
 //
 // Parameters:
 //   - next: the browser that answers what the cache does not hold.
@@ -130,7 +144,10 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 		return nil, err //nolint:wrapcheck // The cache passes next's error through unchanged.
 	}
 
-	b.keep(ctx, req, gen, answer{albums: sources.Page[sources.Album]{}, tracks: tracks})
+	b.keep(ctx, req, gen, answer{
+		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{},
+		trackPage: sources.Page[sources.Track]{}, tracks: tracks,
+	})
 
 	return tracks, nil
 }
@@ -158,7 +175,9 @@ func (b *Browser) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The cache passes next's error through unchanged.
 	}
 
-	b.keep(ctx, req, gen, answer{albums: page, tracks: nil})
+	b.keep(ctx, req, gen, answer{
+		albums: page, artists: sources.Page[sources.Artist]{}, trackPage: sources.Page[sources.Track]{}, tracks: nil,
+	})
 
 	return page, nil
 }
@@ -257,7 +276,20 @@ func (b *Browser) lookup(req request) (answer, uint64, bool) {
 //   - answer: the copy.
 func (a answer) clone() answer {
 	return answer{
-		albums: sources.Page[sources.Album]{Items: slices.Clone(a.albums.Items), Total: a.albums.Total},
-		tracks: slices.Clone(a.tracks),
+		albums:    clonePage(a.albums),
+		artists:   clonePage(a.artists),
+		trackPage: clonePage(a.trackPage),
+		tracks:    slices.Clone(a.tracks),
 	}
+}
+
+// clonePage returns a copy of page that shares no slice with it.
+//
+// Parameters:
+//   - page: the page.
+//
+// Returns:
+//   - sources.Page[T]: the copy.
+func clonePage[T any](page sources.Page[T]) sources.Page[T] {
+	return sources.Page[T]{Items: slices.Clone(page.Items), Total: page.Total}
 }

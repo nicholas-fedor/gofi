@@ -171,24 +171,7 @@ func (c *Catalog) searchArtists(ctx context.Context, find *finder) ([]sources.Ar
 		return nil, fmt.Errorf("search artists: %w", err)
 	}
 
-	defer rows.Close()
-
-	var (
-		artists []sources.Artist
-		name    string
-		albums  int
-	)
-
-	for rows.Next() {
-		err = rows.Scan(&name, &albums)
-		if err != nil {
-			return nil, fmt.Errorf("search artists: %w", err)
-		}
-
-		artists = append(artists, sources.Artist{Source: c.key, Ref: name, Name: name, Albums: albums})
-	}
-
-	err = rows.Err()
+	artists, err := c.collectArtists(rows)
 	if err != nil {
 		return nil, fmt.Errorf("search artists: %w", err)
 	}

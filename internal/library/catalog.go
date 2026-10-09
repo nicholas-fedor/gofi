@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Catalog is the [sources.Browser] of the local files in the index. It lists their albums a
-// page at a time and searches their tags.
+// Catalog is the [sources.Browser] of the local files in the index. It lists their artists,
+// albums and tracks a page at a time and searches their tags.
 //
 // An album groups the tracks that share an album title and an album artist, or a track artist
 // for tracks without one. Its ref is that artist and the title joined by [albumRefSep]. A
@@ -49,12 +49,17 @@ var (
 	ErrBadAlbumRef = errors.New("malformed album ref")
 	// ErrBadAlbumQuery is returned by [Catalog.Albums] for a negative offset or a limit below 1.
 	ErrBadAlbumQuery = errors.New("invalid album query")
+	// ErrBadListQuery is returned by [Catalog.Artists] and [Catalog.Tracks] for a negative offset
+	// or a limit below 1.
+	ErrBadListQuery = errors.New("invalid list query")
 )
 
-// Catalog serves browsing and search.
+// Catalog serves browsing, the artist and track listings, and search.
 var (
-	_ sources.Browser = (*Catalog)(nil)
-	_ search.Searcher = (*Catalog)(nil)
+	_ sources.Browser       = (*Catalog)(nil)
+	_ sources.ArtistBrowser = (*Catalog)(nil)
+	_ sources.TrackBrowser  = (*Catalog)(nil)
+	_ search.Searcher       = (*Catalog)(nil)
 )
 
 // NewCatalog returns the catalog of the local files in db.

@@ -117,37 +117,39 @@ func hasCJK(s string) bool {
 	return false
 }
 
-// collectTracks reads every row and closes rows.
-func collectTracks(rows *sql.Rows) ([]Track, error) {
+// collectTracks reads every row and closes rows. A row holds the [trackColumns], then the
+// columns extra scans into.
+func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 	defer rows.Close()
 
-	var tracks []Track
+	var (
+		tracks   []Track
+		track    Track
+		path     []byte
+		mtime    int64
+		duration int64
+	)
+
+	dest := append([]any{
+		&track.ID,
+		&track.Root,
+		&path,
+		&track.Size,
+		&mtime,
+		&track.Codec,
+		&track.Title,
+		&track.Artist,
+		&track.Album,
+		&track.AlbumArtist,
+		&track.Genre,
+		&track.TrackNo,
+		&track.DiscNo,
+		&track.Year,
+		&duration,
+	}, extra...)
 
 	for rows.Next() {
-		var (
-			track    Track
-			path     []byte
-			mtime    int64
-			duration int64
-		)
-
-		err := rows.Scan(
-			&track.ID,
-			&track.Root,
-			&path,
-			&track.Size,
-			&mtime,
-			&track.Codec,
-			&track.Title,
-			&track.Artist,
-			&track.Album,
-			&track.AlbumArtist,
-			&track.Genre,
-			&track.TrackNo,
-			&track.DiscNo,
-			&track.Year,
-			&duration,
-		)
+		err := rows.Scan(dest...)
 		if err != nil {
 			return nil, fmt.Errorf("read track: %w", err)
 		}

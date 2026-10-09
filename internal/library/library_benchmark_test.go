@@ -116,3 +116,60 @@ func BenchmarkCatalogSearch(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkCatalogArtists measures loading one page of artists from an index of 20,000 local
+// tracks, which the TUI does for each page of its Artists view. Every page groups every track.
+func BenchmarkCatalogArtists(b *testing.B) {
+	catalog := newBenchCatalog(b)
+
+	// benchmarks lists each page to load.
+	benchmarks := []struct {
+		// name names the case.
+		name string
+		// query is the page.
+		query sources.ListQuery
+	}{
+		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: sources.ListQuery{Offset: 100, Limit: 100}},
+		{name: "past the end", query: sources.ListQuery{Offset: 200, Limit: 100}},
+	}
+
+	for _, bm := range benchmarks {
+		b.Run(bm.name, func(b *testing.B) {
+			for b.Loop() {
+				page, err := catalog.Artists(b.Context(), bm.query)
+				require.NoError(b, err)
+				require.Positive(b, page.Total)
+			}
+		})
+	}
+}
+
+// BenchmarkCatalogTracks measures loading one page of tracks from an index of 20,000 local
+// tracks, which the TUI does for each page of its Tracks view. Every page sorts every track,
+// keeping the rows up to the end of the page, so later pages cost more.
+func BenchmarkCatalogTracks(b *testing.B) {
+	catalog := newBenchCatalog(b)
+
+	// benchmarks lists each page to load.
+	benchmarks := []struct {
+		// name names the case.
+		name string
+		// query is the page.
+		query sources.ListQuery
+	}{
+		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: sources.ListQuery{Offset: benchTracks - 100, Limit: 100}},
+		{name: "past the end", query: sources.ListQuery{Offset: benchTracks, Limit: 100}},
+	}
+
+	for _, bm := range benchmarks {
+		b.Run(bm.name, func(b *testing.B) {
+			for b.Loop() {
+				page, err := catalog.Tracks(b.Context(), bm.query)
+				require.NoError(b, err)
+				require.Equal(b, benchTracks, page.Total)
+			}
+		})
+	}
+}
