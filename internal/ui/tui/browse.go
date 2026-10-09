@@ -11,7 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// browse handles the keys of the compact layout: the tab keys and the keys of the open list.
+// browse handles the keys of the compact layout: the tab keys and the keys of the open list. On
+// the Albums tab, sourceMenuKey opens the source menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -40,6 +41,10 @@ func (m *Model) browse(key string) tea.Cmd {
 		return m.switchSource(m.lineup.previous)
 	case "]":
 		return m.switchSource(m.lineup.next)
+	case sourceMenuKey:
+		m.openMenu()
+
+		return nil
 	default:
 		length, _ := m.view.albums.length()
 
@@ -72,7 +77,8 @@ func (m *Model) addAlbum() tea.Cmd {
 
 // withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
 // update loop. The work runs under the root context rather than the source's generation, so
-// switching source does not cancel it.
+// switching source does not cancel it. The outcome comes back as a tracksMsg, which carries the
+// source and the generation the key was pressed in, so the load sets the source's status.
 //
 // Parameters:
 //   - fn: what to do with the album's tracks.
@@ -90,15 +96,16 @@ func (m *Model) withAlbum(fn func(ctx context.Context, ctrl Controls, items []pl
 		return nil
 	}
 
-	browser, ctrl := src.Browser, m.ctrl
+	_, gen := m.lineup.generation()
+	browser, key, ctrl := src.Browser, src.Key, m.ctrl
 
-	return m.call(func(ctx context.Context) error {
+	return m.run(func(ctx context.Context) tea.Msg {
 		items, err := albumItems(ctx, browser, album.Ref)
 		if err != nil {
-			return err
+			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen}
 		}
 
-		return fn(ctx, ctrl, items)
+		return tracksMsg{loadErr: nil, playErr: fn(ctx, ctrl, items), key: key, gen: gen}
 	})
 }
 
@@ -116,6 +123,19 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 		return nil
 	}
 
+	m.showSource()
+
+	return m.loadAlbums()
+}
+
+// refreshSource drops what the active source's browser keeps and lists the source again from
+// its first album. The refresh starts a new generation, which cancels the requests made before
+// it, so their pages never land. It is how a listing that failed to load is asked for again.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages, or nil when there is no source.
+func (m *Model) refreshSource() tea.Cmd {
+	m.lineup.refresh()
 	m.showSource()
 
 	return m.loadAlbums()

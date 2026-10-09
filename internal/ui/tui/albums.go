@@ -61,7 +61,7 @@ const (
 	loadingCopy = " loading albums from "
 	// failedCopy follows glyphFailed.
 	failedCopy = " load failed"
-	// refreshKey is the key that loads a failed listing again.
+	// refreshKey refreshes the active source from any tab, which also loads a failed listing again.
 	refreshKey = "ctrl+r"
 )
 
@@ -203,7 +203,8 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
 }
 
-// albumsPanel describes the Albums panel borders.
+// albumsPanel describes the Albums panel borders. The source picker takes the accent color while
+// the source menu is open.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the albums and the name of their source.
@@ -215,6 +216,12 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 //   - panelSpec: the panel's title, count, toolbar, menus and footer.
 func albumsPanel(vw *view, first, visible int, pal *palette) panelSpec {
 	picker := pal.style(theme.TextMuted, theme.Background, false)
+
+	source := picker
+	if vw.menu.open {
+		source = pal.style(theme.Accent, theme.Background, false)
+	}
+
 	length, _ := vw.albums.length()
 	count := countText(vw.albums)
 
@@ -227,7 +234,7 @@ func albumsPanel(vw *view, first, visible int, pal *palette) panelSpec {
 			{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + gridIcon + " Grid "},
 		},
 		menus: []segment{
-			{style: picker, text: vw.source + menuArrow},
+			{style: source, text: vw.source + menuArrow},
 			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
 			{style: picker, text: sortLabel + menuArrow},
 		},

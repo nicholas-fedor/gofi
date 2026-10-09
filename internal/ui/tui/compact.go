@@ -61,14 +61,16 @@ func compactListRows(height int) int {
 	return height - compactTop - compactPlayerRows - borderCells - headerRows
 }
 
-// drawAlbums draws the Albums panel and its visible rows. It changes nothing in vw: the update
-// loop keeps the scroll position, and drawing only makes sure the cursor row shows.
+// drawAlbums draws the Albums panel and its visible rows, and the source menu above them while it
+// is open. It changes nothing in vw: the update loop keeps the scroll position, and drawing only
+// makes sure the cursor row shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
-//   - vw: the TUI state, which holds the albums, the name of their source and the cursor.
+//   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
+//     source menu.
 //   - pal: the styles to draw with.
 func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	visible := area.height - borderCells - headerRows
@@ -79,6 +81,10 @@ func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal
 	tbl := albumTable(&inside, vw, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
+
+	if vw.menu.open {
+		drawSourceMenu(cv, area, menusCol(area, spec.menus), &vw.menu, pal)
+	}
 }
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track

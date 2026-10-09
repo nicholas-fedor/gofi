@@ -27,6 +27,19 @@ type albumPageMsg struct {
 	gen uint64
 }
 
+// tracksMsg reports how loading an album's tracks for play or add went, and how the controller
+// call that followed went.
+type tracksMsg struct {
+	// loadErr is why the tracks could not be loaded, or nil.
+	loadErr error
+	// playErr is why the controller refused the tracks, or nil. It says nothing about the source.
+	playErr error
+	// key is the key of the source the tracks were asked of.
+	key string
+	// gen is the generation of the source set the key was pressed in.
+	gen uint64
+}
+
 // loadAlbums asks the active source for the pages of albums missing around the cursor, under
 // the current generation, so a source switch cancels them.
 //
@@ -52,7 +65,8 @@ func (m *Model) loadAlbums() tea.Cmd {
 
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
 // in an older generation or of another source is stale and dropped. The outcome of a page
-// that counts sets the source's status.
+// that counts sets the source's status, and once the listing's total is known, the source's
+// count.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -77,9 +91,32 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 	}
 
 	m.view.albums.store(msg.index, msg.page)
+
+	if total, more := m.view.albums.length(); !more {
+		m.lineup.counted(msg.key, total)
+	}
+
 	m.follow()
 
 	return m.loadAlbums()
+}
+
+// landTracks takes in the outcome of loading an album's tracks for play or add. The load sets
+// the source's status, as a page of albums does, and either failure is logged.
+//
+// Parameters:
+//   - msg: the outcome.
+func (m *Model) landTracks(msg *tracksMsg) {
+	m.lineup.report(msg.gen, msg.key, msg.loadErr)
+
+	switch {
+	case msg.loadErr != nil:
+		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load album")
+	case msg.playErr != nil:
+		m.log.Warn().Err(msg.playErr).Msg("playback command failed")
+	default:
+		// The album plays or joins the queue.
+	}
 }
 
 // askAlbums returns the command that asks a source for one page of its albums.

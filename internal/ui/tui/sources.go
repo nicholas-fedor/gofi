@@ -54,6 +54,8 @@ type sourceSet struct {
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
 	// cancel ends ctx.
 	cancel context.CancelFunc
+	// totals holds how many albums each source lists, by key, once a listing has told.
+	totals map[string]int
 	// list holds the sources, the local files first and then the servers by name.
 	list []Source
 	// index is the position of the active source in list.
@@ -87,7 +89,10 @@ const (
 func newSourceSet(ctx context.Context, list []Source) *sourceSet {
 	genCtx, cancel := context.WithCancel(ctx)
 
-	return &sourceSet{parent: ctx, ctx: genCtx, cancel: cancel, list: slices.Clone(list), index: 0, gen: 1}
+	return &sourceSet{
+		parent: ctx, ctx: genCtx, cancel: cancel, totals: map[string]int{}, list: slices.Clone(list), index: 0,
+		gen: 1,
+	}
 }
 
 // active returns the active source.
@@ -118,6 +123,35 @@ func (s *sourceSet) bump() {
 	//nolint:fatcontext // Every generation derives from parent, never from the one before it.
 	s.ctx, s.cancel = context.WithCancel(s.parent)
 	s.gen++
+}
+
+// choose makes the source at index active. It starts a new generation when the active source
+// changes.
+//
+// Parameters:
+//   - index: the position of the source in display order.
+//
+// Returns:
+//   - bool: whether the active source changed. Choosing the active source, or a position the
+//     set does not hold, changes nothing.
+func (s *sourceSet) choose(index int) bool {
+	if index < 0 || index >= len(s.list) || index == s.index {
+		return false
+	}
+
+	s.index = index
+	s.bump()
+
+	return true
+}
+
+// counted records how many albums a source lists, once its listing has told.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - total: the number of albums.
+func (s *sourceSet) counted(key string, total int) {
+	s.totals[key] = total
 }
 
 // generation returns the current generation, for the requests made for the active source.
@@ -154,6 +188,14 @@ func (s *sourceSet) participants() []search.Participant {
 	}
 
 	return all
+}
+
+// position returns where the active source sits in display order.
+//
+// Returns:
+//   - int: the position, or 0 when the set holds no source.
+func (s *sourceSet) position() int {
+	return s.index
 }
 
 // previous makes the source before the active one active, wrapping around to the last. It
@@ -218,4 +260,18 @@ func (s *sourceSet) step(by int) bool {
 	s.bump()
 
 	return true
+}
+
+// total returns how many albums a source lists.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the number of albums, or 0 when it is not known.
+//   - bool: whether a listing of the source has told it.
+func (s *sourceSet) total(key string) (int, bool) {
+	n, ok := s.totals[key]
+
+	return n, ok
 }

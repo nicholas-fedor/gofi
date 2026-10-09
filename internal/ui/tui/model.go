@@ -119,6 +119,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		view: view{
 			albums:    newWindow[sources.Album](defaultPageSize),
 			source:    "",
+			menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 			albumList: list{cursor: 0, offset: 0},
 			tab:       tabAlbums,
 			cursor:    0,
@@ -152,7 +153,8 @@ func (m *Model) Init() tea.Cmd {
 	return nil
 }
 
-// Update handles one message.
+// Update handles one message. While the source menu is open, it lists the sources as they are
+// after the message, so a status or count that changes shows at once.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -163,39 +165,10 @@ func (m *Model) Init() tea.Cmd {
 //
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		// resize updates the model, so run it before returning the model.
-		cmd := m.resize(msg.Width, msg.Height)
+	cmd := m.handle(msg)
+	m.listSources()
 
-		return m, cmd
-	case tea.BackgroundColorMsg:
-		m.detected = theme.Light
-		if msg.IsDark() {
-			m.detected = theme.Dark
-		}
-
-		m.repaint()
-	case stateMsg:
-		st := playback.State(msg)
-		m.setState(&st)
-	case albumPageMsg:
-		// landAlbums updates the model, so run it before returning the model.
-		cmd := m.landAlbums(&msg)
-
-		return m, cmd
-	case errMsg:
-		m.log.Warn().Err(msg.err).Msg("playback command failed")
-	case tea.KeyPressMsg:
-		// key updates the model, so run it before returning the model.
-		cmd := m.key(msg.String())
-
-		return m, cmd
-	default:
-		// Other messages change nothing.
-	}
-
-	return m, nil
+	return m, cmd
 }
 
 // View draws the current frame.
@@ -215,6 +188,42 @@ func (m *Model) View() tea.View {
 	}
 
 	return out
+}
+
+// handle updates the model for one message.
+//
+// Parameters:
+//   - msg: the message to handle.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+func (m *Model) handle(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		return m.resize(msg.Width, msg.Height)
+	case tea.BackgroundColorMsg:
+		m.detected = theme.Light
+		if msg.IsDark() {
+			m.detected = theme.Dark
+		}
+
+		m.repaint()
+	case stateMsg:
+		st := playback.State(msg)
+		m.setState(&st)
+	case albumPageMsg:
+		return m.landAlbums(&msg)
+	case tracksMsg:
+		m.landTracks(&msg)
+	case errMsg:
+		m.log.Warn().Err(msg.err).Msg("playback command failed")
+	case tea.KeyPressMsg:
+		return m.key(msg.String())
+	default:
+		// Other messages change nothing.
+	}
+
+	return nil
 }
 
 // repaint picks the theme for the setting and appearance.
@@ -244,7 +253,8 @@ func (m *Model) repaint() {
 }
 
 // resize takes the new window size, keeps the album cursor in view, and asks for the albums
-// the larger list may now show. The first size starts loading the active source.
+// the larger list may now show. The first size starts loading the active source. A size that
+// leaves the compact layout closes the source menu, which only that layout draws.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -255,6 +265,10 @@ func (m *Model) repaint() {
 func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 	m.follow()
+
+	if modeFor(width, height) != modeCompact {
+		m.view.menu.open = false
+	}
 
 	return m.loadAlbums()
 }

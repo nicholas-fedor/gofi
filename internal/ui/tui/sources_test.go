@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,30 +15,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/search"
-	searchmocks "github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
-
-// lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
-// no expectations, so switching or refreshing that calls a source fails the test.
-func lineup(t *testing.T, n int) []Source {
-	t.Helper()
-
-	list := make([]Source, 0, n)
-	for i := range n {
-		list = append(list, Source{
-			Browser: sourcemocks.NewMockBrowser(t), Searcher: searchmocks.NewMockSearcher(t), Err: nil,
-			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
-			Status: StatusUnchecked, InSearch: true,
-		})
-	}
-
-	return list
-}
 
 // TestSourceSetStep covers next and previous moving the active source by one place and
 // wrapping around at either end. A set of one source or none has nowhere to move, so it keeps
@@ -324,4 +304,78 @@ func TestSourceSetCopies(t *testing.T) {
 	all[1].Name = "changed"
 
 	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.all()[0].Name, set.all()[1].Name})
+}
+
+// TestSourceSetChoose covers choosing a source by its position: another source becomes active
+// in a new generation, while the active source or a position outside the set changes nothing
+// and keeps the generation.
+func TestSourceSetChoose(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each choice and where the active source should end up.
+	tests := []struct {
+		// name names the case.
+		name string
+		// index is the position chosen.
+		index int
+		// want is the position of the active source after the choice.
+		want int
+		// changed is whether the choice should change the active source.
+		changed bool
+	}{
+		{name: "another source", index: 2, want: 2, changed: true},
+		{name: "the active source", index: 1, want: 1, changed: false},
+		{name: "before the first", index: -1, want: 1, changed: false},
+		{name: "past the last", index: 3, want: 1, changed: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			set := newSourceSet(t.Context(), lineup(t, 3))
+			set.index = 1
+
+			before, gen := set.generation()
+
+			assert.Equal(t, tt.changed, set.choose(tt.index))
+			assert.Equal(t, tt.want, set.position())
+
+			_, next := set.generation()
+			if tt.changed {
+				assert.Equal(t, gen+1, next)
+				require.ErrorIs(t, before.Err(), context.Canceled)
+
+				return
+			}
+
+			assert.Equal(t, gen, next)
+			require.NoError(t, before.Err())
+		})
+	}
+
+	assert.False(t, newSourceSet(t.Context(), nil).choose(0), "an empty set has nothing to choose")
+}
+
+// TestSourceSetTotals covers the set remembering each source's album count once told, the last
+// count told winning, and a source never told having none.
+func TestSourceSetTotals(t *testing.T) {
+	t.Parallel()
+
+	set := newSourceSet(t.Context(), lineup(t, 2))
+
+	_, ok := set.total("s0")
+	assert.False(t, ok)
+
+	set.counted("s0", 500)
+	set.counted("s0", 1046)
+	set.counted("s1", 0)
+
+	n, ok := set.total("s0")
+	assert.True(t, ok)
+	assert.Equal(t, 1046, n)
+
+	n, ok = set.total("s1")
+	assert.True(t, ok, "an empty listing counts")
+	assert.Zero(t, n)
 }

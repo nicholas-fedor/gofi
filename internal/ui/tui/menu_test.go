@@ -1,0 +1,262 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+)
+
+// ctrlKey builds the key press for ctrl and a letter.
+func ctrlKey(r rune) tea.KeyPressMsg {
+	return tea.KeyPressMsg{Code: r, Mod: tea.ModCtrl}
+}
+
+// menuModel builds an 80x24 model over the local files and two servers, with the local files'
+// first page loaded.
+//
+// Returns:
+//   - *Model: the model.
+//   - []*fakeBrowser: the browsers of the local files and the two servers, in display order.
+func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
+	t.Helper()
+
+	browsers := []*fakeBrowser{
+		listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30), listingBrowser("server:2", 20, 20),
+	}
+
+	m, _ := browsingModel(t, browsers...)
+
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	drain(t, m, cmd)
+
+	return m, browsers
+}
+
+// TestMenuKeys covers ctrl+s opening the source menu on the active source, the movement keys
+// moving its cursor within the sources, and esc and ctrl+s closing it without a switch.
+func TestMenuKeys(t *testing.T) {
+	t.Parallel()
+
+	m, _ := menuModel(t)
+	_, gen := m.lineup.generation()
+
+	assert.Equal(t, "ctrl+s", ctrlKey('s').String())
+
+	press(t, m, ctrlKey('s'))
+	require.True(t, m.view.menu.open)
+	assert.Equal(t, 0, m.view.menu.cursor, "the cursor starts on the active source")
+	assert.Equal(t, []string{localName, "server 1", "server 2"}, entryNames(m.view.menu.entries))
+
+	// steps lists each key with where the menu cursor should be after it.
+	steps := []struct {
+		key    tea.KeyPressMsg
+		cursor int
+	}{
+		{keyRune('j'), 1},
+		{tea.KeyPressMsg{Code: tea.KeyDown}, 2},
+		{keyRune('j'), 2},
+		{keyRune('k'), 1},
+		{tea.KeyPressMsg{Code: tea.KeyUp}, 0},
+		{keyRune('k'), 0},
+	}
+
+	for _, step := range steps {
+		press(t, m, step.key)
+		assert.Equal(t, step.cursor, m.view.menu.cursor, step.key.String())
+	}
+
+	press(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	assert.False(t, m.view.menu.open, "esc closes the menu")
+
+	press(t, m, ctrlKey('s'))
+	press(t, m, keyRune('j'))
+	press(t, m, ctrlKey('s'))
+	assert.False(t, m.view.menu.open, "ctrl+s closes the menu")
+
+	_, after := m.lineup.generation()
+	assert.Equal(t, gen, after, "closing switches nothing")
+	assert.Equal(t, localName, m.view.source)
+}
+
+// TestMenuSelect covers enter making the source under the cursor active: the menu closes, a new
+// generation cancels the old requests, and the new source lists from its first album. Enter on
+// the active source only closes the menu.
+func TestMenuSelect(t *testing.T) {
+	t.Parallel()
+
+	m, browsers := menuModel(t)
+	_, gen := m.lineup.generation()
+
+	m.view.albumList.cursor = 7
+
+	press(t, m, ctrlKey('s'))
+	press(t, m, keyRune('j'))
+	press(t, m, keyRune('j'))
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	assert.False(t, m.view.menu.open)
+	assert.Equal(t, "server 2", m.view.source)
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+	assert.Empty(t, browsers[1].queries, "the source between is not asked")
+	assert.Equal(t, []int{0}, browsers[2].offsets())
+
+	length, more := m.view.albums.length()
+	assert.Equal(t, 20, length)
+	assert.False(t, more)
+
+	_, next := m.lineup.generation()
+	assert.Equal(t, gen+1, next)
+
+	press(t, m, ctrlKey('s'))
+	assert.Equal(t, 2, m.view.menu.cursor, "the cursor opens on the new source")
+
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	assert.Nil(t, cmd)
+	assert.False(t, m.view.menu.open)
+
+	_, same := m.lineup.generation()
+	assert.Equal(t, next, same, "choosing the active source keeps the generation")
+}
+
+// TestMenuTakesKeys covers the open menu taking every key press: list, tab, source and playback
+// keys do nothing, ctrl+r does not refresh, and the quit keys still quit. The controller mock
+// has no expectations, so a key that reached it would fail the test.
+func TestMenuTakesKeys(t *testing.T) {
+	t.Parallel()
+
+	m, browsers := menuModel(t)
+	_, gen := m.lineup.generation()
+
+	press(t, m, ctrlKey('s'))
+
+	for _, key := range []tea.KeyPressMsg{
+		keyRune(']'), keyRune('['), keyRune('3'), keyRune('G'), keyRune('a'), keyRune('n'),
+		{Code: tea.KeySpace},
+		ctrlKey('r'),
+	} {
+		assert.Nil(t, press(t, m, key), key.String())
+	}
+
+	assert.True(t, m.view.menu.open)
+	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Equal(t, 0, m.view.albumList.cursor)
+	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
+
+	_, after := m.lineup.generation()
+	assert.Equal(t, gen, after)
+
+	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
+	assert.Equal(t, tea.QuitMsg{}, press(t, m, ctrlKey('c')))
+}
+
+// TestMenuOpensOnAlbumsOnly covers ctrl+s doing nothing on another tab or in the mini player,
+// and a resize out of the compact layout closing the open menu, which only that layout draws.
+func TestMenuOpensOnAlbumsOnly(t *testing.T) {
+	t.Parallel()
+
+	m, _ := menuModel(t)
+
+	press(t, m, keyRune('3'))
+	press(t, m, ctrlKey('s'))
+	assert.False(t, m.view.menu.open, "the Tracks tab has no source picker")
+
+	press(t, m, keyRune('2'))
+	press(t, m, ctrlKey('s'))
+	require.True(t, m.view.menu.open)
+
+	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
+	assert.False(t, m.view.menu.open, "the mini player draws no menu")
+
+	press(t, m, ctrlKey('s'))
+	assert.False(t, m.view.menu.open)
+}
+
+// TestMenuLiveUpdates covers the open menu showing statuses and counts as they change: a server
+// that fails its first page reads offline, and once its listing tells its total, the count
+// shows. The local files show their count from the start.
+func TestMenuLiveUpdates(t *testing.T) {
+	t.Parallel()
+
+	m, browsers := menuModel(t)
+	browsers[1].err = fmt.Errorf("albums: %w", remote.ErrSignIn)
+
+	press(t, m, ctrlKey('s'))
+	press(t, m, keyRune('j'))
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+	press(t, m, ctrlKey('s'))
+
+	want := []menuEntry{
+		{name: localName, count: 40, status: StatusConnected, counted: true},
+		{name: "server 1", count: 0, status: StatusSignIn, counted: false},
+		{name: "server 2", count: 0, status: StatusUnchecked, counted: false},
+	}
+
+	assert.Equal(t, want, m.view.menu.entries)
+	assert.Contains(t, plainFrame(m), "▲ server 1  sign in")
+
+	_, gen := m.lineup.generation()
+
+	m.Update(albumPageMsg{
+		err: fmt.Errorf("load albums: %w", errRefused), key: "server:1", page: listingPage(nil, 0, 0), index: 0,
+		gen: gen,
+	})
+
+	want[1].status = StatusOffline
+	assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
+	assert.Contains(t, plainFrame(m), "× server 1  offline")
+
+	m.view.albums.reset()
+	m.view.albums.missing(0, compactListRows(24))
+	m.Update(albumPageMsg{
+		err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
+	})
+
+	want[1].status, want[1].count, want[1].counted = StatusConnected, 30, true
+	assert.Equal(t, want, m.view.menu.entries)
+	assert.Contains(t, plainFrame(m), "● server 1  30")
+}
+
+// TestMenuEntries covers the entries listing every source in display order, with its status and
+// its count once known.
+func TestMenuEntries(t *testing.T) {
+	t.Parallel()
+
+	list := lineup(t, 3)
+	list[1].Status = StatusOffline
+
+	set := newSourceSet(t.Context(), list)
+	set.counted("s0", 1046)
+	set.counted("s2", 0)
+
+	assert.Equal(t, []menuEntry{
+		{name: "source 0", count: 1046, status: StatusUnchecked, counted: true},
+		{name: "source 1", count: 0, status: StatusOffline, counted: false},
+		{name: "source 2", count: 0, status: StatusUnchecked, counted: true},
+	}, menuEntries(set))
+
+	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil)))
+}
+
+// entryNames returns the names of menu entries, in order.
+func entryNames(entries []menuEntry) []string {
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.name)
+	}
+
+	return names
+}
+
+// plainFrame draws the model's current frame as plain text.
+func plainFrame(m *Model) string {
+	return render(m.width, m.height, &m.state, &m.view, &m.palette).Plain()
+}

@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"context"
+	"fmt"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -137,7 +140,8 @@ func TestSwitchSource(t *testing.T) {
 
 // TestAlbumActions covers enter playing the album under the cursor from its first track and a
 // adding it to the queue, both under the root context, so a source switch after the key press
-// does not cancel them. A failure to list the tracks comes back as an errMsg.
+// does not cancel them. Each delivers a tracksMsg with the source and the generation of the key
+// press. A failure to list the tracks comes back as its load error.
 func TestAlbumActions(t *testing.T) {
 	t.Parallel()
 
@@ -153,6 +157,7 @@ func TestAlbumActions(t *testing.T) {
 	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 
+	_, gen := m.lineup.generation()
 	_, play := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	_, add := m.Update(keyRune('a'))
 
@@ -161,8 +166,9 @@ func TestAlbumActions(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 
-	assert.Nil(t, play())
-	assert.Nil(t, add())
+	done := tracksMsg{loadErr: nil, playErr: nil, key: local.Name, gen: gen}
+	assert.Equal(t, done, play())
+	assert.Equal(t, done, add())
 	assert.Equal(t, []string{"2", "2"}, files.refs, "Moon Safari is the third album")
 	assert.Equal(t, []error{nil, nil}, files.trackCtxErrs, "the switch canceled neither")
 
@@ -171,9 +177,91 @@ func TestAlbumActions(t *testing.T) {
 	m.view.albumList.cursor = 2
 	files.err = errRefused
 
-	msg, ok := press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}).(errMsg)
+	msg, ok := press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}).(tracksMsg)
 	require.True(t, ok)
-	require.ErrorIs(t, msg.err, errRefused)
+	require.ErrorIs(t, msg.loadErr, errRefused)
+	require.NoError(t, msg.playErr)
+}
+
+// TestRefreshSource covers ctrl+r emptying the listing, moving the cursor to the top and asking
+// for the first page again in a new generation. The page asked for before the refresh is
+// canceled, and neither its own late answer nor a page that carries the old generation lands.
+func TestRefreshSource(t *testing.T) {
+	t.Parallel()
+
+	files := listingBrowser(local.Name, 40, 40)
+	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
+	m, _ := browsingModel(t, files)
+	m.lineup.list[0].Browser = cached
+
+	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	require.NotNil(t, old)
+
+	_, gen := m.lineup.generation()
+	m.view.albumList.cursor = 5
+
+	_, fresh := m.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
+	require.NotNil(t, fresh)
+
+	_, next := m.lineup.generation()
+	assert.Equal(t, gen+1, next, "ctrl+r starts a new generation")
+	assert.Equal(t, 1, cached.refreshes, "ctrl+r empties the source's cache")
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+
+	stale := old()
+	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the refresh canceled the old request")
+
+	for _, msg := range []tea.Msg{
+		stale,
+		albumPageMsg{err: nil, key: local.Name, page: listingPage(files.listing, 0, 40), index: 0, gen: gen},
+	} {
+		_, cmd := m.Update(msg)
+		assert.Nil(t, cmd)
+	}
+
+	length, more := m.view.albums.length()
+	assert.Zero(t, length, "no page from before the refresh landed")
+	assert.True(t, more)
+
+	drain(t, m, fresh)
+
+	length, more = m.view.albums.length()
+	assert.Equal(t, 40, length)
+	assert.False(t, more)
+	assert.Equal(t, []int{0, 0}, files.offsets())
+}
+
+// TestRefreshRetriesFailure covers ctrl+r as the retry of a listing that failed: the error row
+// goes, the first page is asked for again, and its success marks the source connected.
+func TestRefreshRetriesFailure(t *testing.T) {
+	t.Parallel()
+
+	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30)
+	server.err = errRefused
+
+	m, _ := browsingModel(t, files, server)
+
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	drain(t, m, cmd)
+	pressAndLoad(t, m, keyRune(']'))
+
+	require.Contains(t, m.View().Content, "load failed")
+
+	src, ok := m.lineup.active()
+	require.True(t, ok)
+	require.Equal(t, StatusOffline, src.Status)
+
+	server.err = nil
+
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
+
+	require.NoError(t, m.view.albums.err)
+	assert.NotContains(t, m.View().Content, "load failed")
+	assert.Len(t, server.queries, 2, "the refresh asks again")
+
+	src, ok = m.lineup.active()
+	require.True(t, ok)
+	assert.Equal(t, StatusConnected, src.Status)
 }
 
 // TestAlbumActionsNeedAnAlbum covers enter and a doing nothing while the row under the cursor
@@ -212,6 +300,54 @@ func TestMoved(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.wants, moved(tt.cursor, tt.count, tt.page, tt.key))
+		})
+	}
+}
+
+// TestTrackReports covers loading an album's tracks for play or add setting the status of its
+// source. A failure of the controller call after a good load still marks the source connected,
+// and a canceled load or one from an old generation says nothing.
+func TestTrackReports(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each outcome with the status the source should end up with.
+	tests := []struct {
+		// loadErr is the error of the load.
+		loadErr error
+		// playErr is the error of the controller call.
+		playErr error
+		// name names the case.
+		name string
+		// want is the status the source should end with.
+		want Status
+		// stale is whether the outcome carries the generation before the current one.
+		stale bool
+	}{
+		{name: "loaded", want: StatusConnected},
+		{name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected},
+		{name: "refused credentials", loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), want: StatusSignIn},
+		{name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline},
+		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
+		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+
+			_, gen := m.lineup.generation()
+			if tt.stale {
+				m.lineup.bump()
+			}
+
+			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: local.Name, gen: gen})
+			assert.Nil(t, cmd)
+
+			src, ok := m.lineup.active()
+			require.True(t, ok)
+			assert.Equal(t, tt.want, src.Status)
 		})
 	}
 }

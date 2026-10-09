@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"testing"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -311,4 +313,73 @@ func TestNoSources(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Nil(t, m.playAlbum())
 	assert.Nil(t, m.switchSource(m.lineup.next))
+}
+
+// TestPageReports covers the outcome of every page of albums that lands setting the status of
+// its source, and the total of a listing that tells it becoming the source's count. A canceled
+// page, a page from an old generation and a page of another source say nothing.
+func TestPageReports(t *testing.T) {
+	t.Parallel()
+
+	signIn := fmt.Errorf("load albums: %w", remote.ErrSignIn)
+	refused := fmt.Errorf("load albums: %w", errRefused)
+	canceled := fmt.Errorf("load albums: %w", context.Canceled)
+
+	// tests lists each page outcome with the status and count the server should end up with.
+	tests := []struct {
+		// err is the page's error.
+		err error
+		// name names the case.
+		name string
+		// key is the key of the source the page claims.
+		key string
+		// total is the total the page reports.
+		total int
+		// count is the count the server should end with.
+		count int
+		// want is the status the server should end with.
+		want Status
+		// stale is whether the page carries the generation before the current one.
+		stale bool
+		// counted is whether the server's count should be known.
+		counted bool
+	}{
+		{name: "success with a total", key: "server:1", total: 30, want: StatusConnected, count: 30, counted: true},
+		{name: "success without a total", key: "server:1", total: sources.TotalUnknown, want: StatusConnected},
+		{name: "refused credentials", key: "server:1", err: signIn, want: StatusSignIn},
+		{name: "other failure", key: "server:1", err: refused, want: StatusOffline},
+		{name: "canceled", key: "server:1", err: canceled, want: StatusUnchecked},
+		{name: "old generation", key: "server:1", total: 30, stale: true, want: StatusUnchecked},
+		{name: "another source", key: local.Name, total: 30, want: StatusUnchecked},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := listingBrowser("server:1", 150, 150)
+			m, _ := browsingModel(t, listingBrowser(local.Name, 0, 0), server)
+
+			require.True(t, m.lineup.next())
+
+			m.view.albums.missing(0, compactListRows(24))
+
+			_, gen := m.lineup.generation()
+			if tt.stale {
+				gen--
+			}
+
+			m.Update(albumPageMsg{
+				err: tt.err, key: tt.key, page: listingPage(server.listing, 0, tt.total), index: 0, gen: gen,
+			})
+
+			src, ok := m.lineup.active()
+			require.True(t, ok)
+			assert.Equal(t, tt.want, src.Status)
+
+			count, counted := m.lineup.total("server:1")
+			assert.Equal(t, tt.counted, counted)
+			assert.Equal(t, tt.count, count)
+		})
+	}
 }

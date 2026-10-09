@@ -161,12 +161,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 		return
 	}
 
-	width := 0
-	for _, seg := range spec.menus {
-		width += canvas.Width(seg.text)
-	}
-
-	start := area.col + area.width - menuInset - width
+	start := menusCol(area, spec.menus)
 
 	cv.Text(start-1, area.row, " ", pal.base, 1)
 
@@ -175,6 +170,24 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 	}
 
 	cv.Text(start, area.row, " ", pal.base, 1)
+}
+
+// menusCol returns the column where the menus of a panel start, so they end menuInset cells from
+// its right edge.
+//
+// Parameters:
+//   - area: the panel area.
+//   - menus: the menus in the top border.
+//
+// Returns:
+//   - int: the column of the first menu.
+func menusCol(area *rect, menus []segment) int {
+	width := 0
+	for _, seg := range menus {
+		width += canvas.Width(seg.text)
+	}
+
+	return area.col + area.width - menuInset - width
 }
 
 // drawRule draws a horizontal line of width cells.

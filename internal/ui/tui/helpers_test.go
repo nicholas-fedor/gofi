@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -14,8 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	searchmocks "github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -95,6 +96,10 @@ const (
 	rowsLoadingTotal = 2104
 	// pageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
 	pageFailedLoaded = 500
+	// menuLocalCount is the count the source menu boards show for the local files.
+	menuLocalCount = 8412
+	// menuServerCount is the count the source menu boards show for the Navidrome server.
+	menuServerCount = 21930
 )
 
 // boardAlbum is an album as a design board lists it.
@@ -218,12 +223,13 @@ func pageFailedAlbums() []sources.Album {
 }
 
 // designView returns the TUI state each design board shows, chosen by its file name. The
-// Albums boards at 80x24 list the local files, or a Navidrome server in each loading and
-// failure state. The other boards show no albums.
+// Albums boards at 80x24 list the local files, with or without the source menu open, or a
+// Navidrome server in each loading and failure state. The other boards show no albums.
 func designView(file string) view {
 	vw := view{
 		albums:    newWindow[sources.Album](defaultPageSize),
 		source:    localName,
+		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 		albumList: list{cursor: 0, offset: 0},
 		tab:       tabAlbums,
 		cursor:    0,
@@ -235,6 +241,12 @@ func designView(file string) view {
 	}
 
 	switch board {
+	case "albums-80x24-source-menu":
+		vw.source = localName
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		// The board highlights Moon Safari, the third album, and opens the menu on Local.
+		vw.albumList.cursor = 2
+		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "compact-albums-80x24":
 		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
@@ -262,107 +274,31 @@ func designView(file string) view {
 	return vw
 }
 
-// fakeBrowser is a source's browser that serves a listing from memory and records what it is
-// asked, along with the error of the context each call ran under. Its calls fail with the
-// context's error once the context ends, as a server's would.
-type fakeBrowser struct {
-	// err fails every call when set.
-	err error
-	// listing holds the albums, most recently added first.
-	listing []sources.Album
-	// tracks are the tracks AlbumTracks returns for any album.
-	tracks []sources.Track
-	// queries records the album queries, in order.
-	queries []sources.AlbumQuery
-	// albumCtxErrs records the error of the context of each Albums call when it was made.
-	albumCtxErrs []error
-	// refs records the album refs AlbumTracks was asked for, in order.
-	refs []string
-	// trackCtxErrs records the error of the context of each AlbumTracks call when it was made.
-	trackCtxErrs []error
-	// total is the total Albums reports, or [sources.TotalUnknown].
-	total int
+// designMenu returns the sources the source menu boards list: the local files and Navidrome
+// connected with the counts the boards show, Jellyfin not checked yet, and Plex waiting to be
+// signed in to.
+func designMenu() []menuEntry {
+	return []menuEntry{
+		{name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
+		{name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
+		{name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
+		{name: "Plex", count: 0, status: StatusSignIn, counted: false},
+	}
 }
 
-// fakeBrowser serves the browsing tests.
-var _ sources.Browser = (*fakeBrowser)(nil)
+// lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
+// no expectations, so switching or refreshing that calls a source fails the test.
+func lineup(t *testing.T, n int) []Source {
+	t.Helper()
 
-// AlbumTracks records the call and returns the tracks.
-//
-// Parameters:
-//   - ctx: the context, whose error is recorded.
-//   - album: the album's ref, which is recorded.
-//
-// Returns:
-//   - []sources.Track: the tracks.
-//   - error: the context's error, or err.
-func (f *fakeBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
-	f.refs = append(f.refs, album)
-	f.trackCtxErrs = append(f.trackCtxErrs, ctx.Err())
-
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
+	list := make([]Source, 0, n)
+	for i := range n {
+		list = append(list, Source{
+			Browser: sourcemocks.NewMockBrowser(t), Searcher: searchmocks.NewMockSearcher(t), Err: nil,
+			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
+			Status: StatusUnchecked, InSearch: true,
+		})
 	}
 
-	if f.err != nil {
-		return nil, f.err
-	}
-
-	return f.tracks, nil
-}
-
-// Albums records the query and returns its page of the listing.
-//
-// Parameters:
-//   - ctx: the context, whose error is recorded.
-//   - q: the page, which is recorded.
-//
-// Returns:
-//   - sources.Page[sources.Album]: the page, with total as its total.
-//   - error: the context's error, or err.
-func (f *fakeBrowser) Albums(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	f.queries = append(f.queries, q)
-	f.albumCtxErrs = append(f.albumCtxErrs, ctx.Err())
-
-	if ctx.Err() != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, ctx.Err()
-	}
-
-	if f.err != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, f.err
-	}
-
-	first := min(q.Offset, len(f.listing))
-	last := min(first+q.Limit, len(f.listing))
-
-	return sources.Page[sources.Album]{Items: f.listing[first:last], Total: f.total}, nil
-}
-
-// offsets returns the offsets of the album queries, in order.
-//
-// Returns:
-//   - []int: the offsets.
-func (f *fakeBrowser) offsets() []int {
-	all := make([]int, 0, len(f.queries))
-	for _, q := range f.queries {
-		all = append(all, q.Offset)
-	}
-
-	return all
-}
-
-// listingBrowser returns a browser of length albums of the server with key that reports total.
-//
-// Parameters:
-//   - key: the key of the source, which every album carries.
-//   - length: how many albums the listing holds.
-//   - total: the total Albums reports, or [sources.TotalUnknown].
-//
-// Returns:
-//   - *fakeBrowser: the browser.
-func listingBrowser(key string, length, total int) *fakeBrowser {
-	return &fakeBrowser{
-		err: nil, listing: boardListing(key, length, 0, nil), tracks: nil, queries: nil, albumCtxErrs: nil,
-		refs: nil, trackCtxErrs: nil, total: total,
-	}
+	return list
 }

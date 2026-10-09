@@ -11,6 +11,8 @@ type view struct {
 	albums *window[sources.Album]
 	// source is the display name of the active source, such as "Local".
 	source string
+	// menu is the source menu of the Albums tab.
+	menu sourceMenu
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
 	// tab is the open tab of the compact layout.
