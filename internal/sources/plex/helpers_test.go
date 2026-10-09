@@ -13,7 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
 // Fake Plex values.
@@ -195,6 +197,90 @@ func (f *fakePlex) serveTracks(w http.ResponseWriter, r *http.Request) {
 		 "Media":[{"Part":[{"key":"/library/parts/7/1700000000/file.flac","container":"flac","size":42}]}]},
 		{"ratingKey":"8","title":"Teardrop","grandparentTitle":"Massive Attack","originalTitle":"Massive Attack feat. Elizabeth Fraser",
 		 "parentTitle":"Mezzanine","duration":329000,"parentYear":1998,"Media":[]}]}}`))
+}
+
+// newFakeServer returns a server client against the shared fake, with the token its server
+// accepts.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the shared fake.
+//
+// Returns:
+//   - *Server: the client.
+func newFakeServer(t *testing.T, fake *plextest.Fake) *Server {
+	t.Helper()
+
+	server, err := NewServer(httpx.NewClient(), fake.URL(), testClient, secrets.New(fake.ServerToken()))
+	require.NoError(t, err)
+
+	return server
+}
+
+// cannedServer returns a server client for a server that answers every request with one status
+// and body, such as a server that ignores the paging.
+//
+// Parameters:
+//   - t: the test.
+//   - status: the status of every response.
+//   - body: the body of every response.
+//
+// Returns:
+//   - *Server: the client.
+func cannedServer(t *testing.T, status int, body string) *Server {
+	t.Helper()
+
+	canned := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(canned.Close)
+
+	server, err := NewServer(httpx.NewClient(), canned.URL, testClient, secrets.New(testServerToken))
+	require.NoError(t, err)
+
+	return server
+}
+
+// refusingServer returns a server client for a server that fails the test when it is asked
+// anything, for calls that must not send a request.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Server: the client.
+func refusingServer(t *testing.T) *Server {
+	t.Helper()
+
+	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("unexpected request for %s", r.URL.Path)
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	t.Cleanup(refusing.Close)
+
+	server, err := NewServer(httpx.NewClient(), refusing.URL, testClient, secrets.New(testServerToken))
+	require.NoError(t, err)
+
+	return server
+}
+
+// keysOf returns the items' rating keys, in order.
+//
+// Parameters:
+//   - items: the items.
+//
+// Returns:
+//   - []string: the rating keys, empty for no items.
+func keysOf(items []Metadata) []string {
+	keys := make([]string, 0, len(items))
+
+	for i := range items {
+		keys = append(keys, string(items[i].RatingKey))
+	}
+
+	return keys
 }
 
 // newTestTV returns a plex.tv client against the fake.

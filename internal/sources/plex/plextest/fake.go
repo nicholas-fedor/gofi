@@ -4,7 +4,6 @@
 package plextest
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,12 +14,15 @@ import (
 )
 
 // Fake plays plex.tv and one Plex Media Server, serving the same address for both. Its server
-// has two music libraries of generated tracks.
+// has two music libraries. Each lists generated tracks for the sync, and holds generated
+// artists, albums and tracks to browse and search.
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// sections holds each music library's track count by key.
+	// sections holds each music library's size by key.
 	sections map[string]int
+	// library holds the artists, albums and tracks to browse and search. It never changes.
+	library *library
 	// accountToken is the account token plex.tv hands out and accepts.
 	accountToken string
 	// serverToken is the token the server accepts now.
@@ -41,44 +43,8 @@ type Fake struct {
 	tradeAttempts int
 	// refuseTransient makes the server answer transient token requests with 403.
 	refuseTransient bool
-	// mu guards every field but server.
+	// mu guards every field but server and library.
 	mu sync.Mutex
-}
-
-// fakeTrack is one generated track as the server lists it.
-type fakeTrack struct {
-	// RatingKey identifies the track.
-	RatingKey string `json:"ratingKey"`
-	// Title is the track title.
-	Title string `json:"title"`
-	// GrandparentTitle is the artist.
-	GrandparentTitle string `json:"grandparentTitle"`
-	// ParentTitle is the album.
-	ParentTitle string `json:"parentTitle"`
-	// Media holds the track's file.
-	Media []fakeMedia `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Index is the track number.
-	Index int `json:"index"`
-	// Duration is the length in milliseconds.
-	Duration int `json:"duration"`
-	// AddedAt is when the server added the track, in epoch seconds.
-	AddedAt int `json:"addedAt"`
-}
-
-// fakeMedia is one encoding of a generated track.
-type fakeMedia struct {
-	// Part holds the file.
-	Part []fakePart `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-}
-
-// fakePart is the file of a generated track.
-type fakePart struct {
-	// Key streams the file.
-	Key string `json:"key"`
-	// Container is the format.
-	Container string `json:"container"`
-	// Size is the file size.
-	Size int `json:"size"`
 }
 
 // Fake identities and values.
@@ -95,22 +61,37 @@ const (
 	trackAdded = 1700000000
 	// trackSize is every generated file's size.
 	trackSize = 42
+	// trackType is the item type of tracks in a library query.
+	trackType = "10"
+	// albumType is the item type of albums in a library query.
+	albumType = "9"
 )
 
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
 //
+// The server's music libraries have the keys 3 and 4, and each is given one size. The track
+// listing has that many tracks, all on one album. The library to browse has that many albums,
+// newest first, two to an artist and two tracks to an album, each track with a file. Its rating
+// keys are the library's key, then 1 for an artist, 2 for an album or 3 for a track, then the
+// item's number in its library: album 0 of library 3 is 320, by artist 310, with tracks 330 and
+// 331. Its titles follow the same numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2.
+// A search matches titles in any case and finds tracks without their files, as servers may, so
+// callers fetch those by rating key.
+//
 // Parameters:
 //   - t: the test.
 //   - pending: how many claims stay pending before approval.
-//   - tracks: the track count of each of the two music libraries.
+//   - sizes: the size of each of the two music libraries.
 //
 // Returns:
 //   - *Fake: the fake.
-func New(t *testing.T, pending int, tracks [2]int) *Fake {
+func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	t.Helper()
 
+	sections := map[string]int{"3": sizes[0], "4": sizes[1]}
+
 	fake := &Fake{
-		server: nil, sections: map[string]int{"3": tracks[0], "4": tracks[1]}, accountToken: "account-token-1",
+		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, counts: 0, tradeAttempts: 0, refuseTransient: false,
 	}
@@ -310,6 +291,31 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
+// serveSection answers a music library listing: its tracks for the sync, or its albums. The
+// caller holds mu.
+//
+// Parameters:
+//   - resp: the response.
+//   - req: the request.
+//   - key: the library's key.
+func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, key string) {
+	total, ok := f.sections[key]
+	if !ok {
+		http.NotFound(resp, req)
+
+		return
+	}
+
+	switch req.URL.Query().Get("type") {
+	case trackType:
+		f.serveTracks(resp, req, key, total)
+	case albumType:
+		f.library.serveAlbums(resp, req, key)
+	default:
+		http.Error(resp, "unknown item type", http.StatusBadRequest)
+	}
+}
+
 // serveServer answers Plex Media Server requests. The caller holds mu.
 //
 // Parameters:
@@ -329,12 +335,12 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 			{"key":"2","title":"Films","type":"movie"},
 			{"key":"4","title":"More Music","type":"artist","scannedAt":1700000100}]}}`)
 	case strings.HasPrefix(path, "/library/sections/") && strings.HasSuffix(path, "/all"):
-		f.serveTracks(resp, req, strings.TrimSuffix(strings.TrimPrefix(path, "/library/sections/"), "/all"))
+		f.serveSection(resp, req, strings.TrimSuffix(strings.TrimPrefix(path, "/library/sections/"), "/all"))
 	case strings.HasPrefix(path, "/library/parts/"):
 		resp.Header().Set("Content-Type", "audio/flac")
 		reply(resp, "fLaC")
 	default:
-		http.NotFound(resp, req)
+		f.library.serve(resp, req)
 	}
 }
 
@@ -360,53 +366,6 @@ func (f *Fake) serveTV(resp http.ResponseWriter, req *http.Request) {
 	default:
 		http.NotFound(resp, req)
 	}
-}
-
-// serveTracks answers one page of a music library's tracks. The caller holds mu.
-//
-// Parameters:
-//   - resp: the response.
-//   - req: the request.
-//   - key: the library's key.
-func (f *Fake) serveTracks(resp http.ResponseWriter, req *http.Request, key string) {
-	total, ok := f.sections[key]
-	if !ok {
-		http.NotFound(resp, req)
-
-		return
-	}
-
-	start, startErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Start"))
-	size, sizeErr := strconv.Atoi(req.URL.Query().Get("X-Plex-Container-Size"))
-
-	// Some servers read a page of none as no limit, which is slow on a large library, so the
-	// fake refuses it to keep callers from relying on it.
-	if startErr != nil || sizeErr != nil || size <= 0 {
-		http.Error(resp, "bad paging", http.StatusBadRequest)
-
-		return
-	}
-
-	if size == 1 && start == 0 {
-		f.counts++
-	}
-
-	tracks := make([]fakeTrack, 0, max(min(size, total-start), 0))
-
-	for i := start; i < min(start+size, total); i++ {
-		id := key + "-" + strconv.Itoa(i)
-		part := fakePart{Key: "/library/parts/" + id + "/1/file.flac", Container: "flac", Size: trackSize}
-
-		tracks = append(tracks, fakeTrack{
-			RatingKey: id, Title: "Track " + id, GrandparentTitle: "Band", ParentTitle: "Album " + key,
-			Media: []fakeMedia{{Part: []fakePart{part}}}, Index: i + 1, Duration: trackLength, AddedAt: trackAdded,
-		})
-	}
-
-	// Tracks of strings and numbers always encode.
-	raw, _ := json.Marshal(tracks)
-
-	reply(resp, fmt.Sprintf(`{"MediaContainer":{"totalSize":%d,"Metadata":%s}}`, total, raw))
 }
 
 // reply writes a response body. A failed write means the client went away, which the client

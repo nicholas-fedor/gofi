@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -45,33 +44,8 @@ type Section struct {
 	Refreshing flexBool `json:"refreshing"`
 }
 
-// Track is one track in a music library.
-type Track struct {
-	// RatingKey identifies the track.
-	RatingKey flexString `json:"ratingKey"`
-	// Title is the track title.
-	Title string `json:"title"`
-	// GrandparentTitle is the album artist.
-	GrandparentTitle string `json:"grandparentTitle"`
-	// ParentTitle is the album.
-	ParentTitle string `json:"parentTitle"`
-	// OriginalTitle is the track artist when it differs from the album artist.
-	OriginalTitle string `json:"originalTitle"`
-	// Media lists the track's files.
-	Media []Media `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Duration is the length in milliseconds.
-	Duration int64 `json:"duration"`
-	// AddedAt is when the server added the track, in epoch seconds.
-	AddedAt int64 `json:"addedAt"`
-	// Index is the track number.
-	Index int `json:"index"`
-	// ParentIndex is the disc number.
-	ParentIndex int `json:"parentIndex"`
-	// Year is the track's own release year, or 0.
-	Year int `json:"year"`
-	// ParentYear is the album's release year, or 0.
-	ParentYear int `json:"parentYear"`
-}
+// Track is a [Metadata] that is a track, as the track listing returns it.
+type Track = Metadata
 
 // Media is one encoding of a track.
 type Media struct {
@@ -116,8 +90,8 @@ type mediaContainer struct {
 
 // Plex library constants.
 const (
-	// MusicSection is the section type of music libraries.
-	MusicSection = "artist"
+	// MusicSection is the section type of music libraries, named for the artists at their top.
+	MusicSection = ItemArtist
 	// trackType is the item type of tracks.
 	trackType = "10"
 )
@@ -278,66 +252,6 @@ func (s *Server) Transient(ctx context.Context) (*Server, error) {
 	transient.token = secrets.New(result.MediaContainer.Token)
 
 	return &transient, nil
-}
-
-// Added returns when the server added the track.
-//
-// Returns:
-//   - [time.Time]: the time, or the zero time when the server did not say.
-func (t *Track) Added() time.Time {
-	if t.AddedAt == 0 {
-		return time.Time{}
-	}
-
-	return time.Unix(t.AddedAt, 0)
-}
-
-// Artist returns the track artist: the original title when the track has one, or the album
-// artist.
-//
-// Returns:
-//   - string: the artist.
-func (t *Track) Artist() string {
-	if t.OriginalTitle != "" {
-		return t.OriginalTitle
-	}
-
-	return t.GrandparentTitle
-}
-
-// File returns the track's first file.
-//
-// Returns:
-//   - Part: the file.
-//   - bool: whether the track has a file.
-func (t *Track) File() (Part, bool) {
-	for _, media := range t.Media {
-		if len(media.Part) > 0 {
-			return media.Part[0], true
-		}
-	}
-
-	return Part{}, false
-}
-
-// Length returns the track's length.
-//
-// Returns:
-//   - [time.Duration]: the length.
-func (t *Track) Length() time.Duration {
-	return time.Duration(t.Duration) * time.Millisecond
-}
-
-// ReleaseYear returns the track's year, or the album's when the track has none.
-//
-// Returns:
-//   - int: the year, or 0.
-func (t *Track) ReleaseYear() int {
-	if t.Year != 0 {
-		return t.Year
-	}
-
-	return t.ParentYear
 }
 
 // UnmarshalJSON accepts a number or a string.
