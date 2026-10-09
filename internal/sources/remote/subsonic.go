@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/search"
@@ -20,17 +21,23 @@ import (
 type subsonicServer struct {
 	// client calls the server.
 	client *subsonic.Client
+	// openSubsonic records whether the last successful ping reported the OpenSubsonic
+	// extensions, or holds nil before any ping succeeded.
+	openSubsonic atomic.Pointer[bool]
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
 }
 
-// subsonicPage is the most albums one getAlbumList2 call returns. Servers cut a larger size to
-// it, so a page that asks for more takes several calls.
+// subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one
+// search3 call returns. Servers cut a larger size to it, so a page that asks for more takes
+// several calls.
 const subsonicPage = 500
 
 var (
-	_ Server          = (*subsonicServer)(nil)
-	_ search.Searcher = (*subsonicServer)(nil)
+	_ Server                = (*subsonicServer)(nil)
+	_ search.Searcher       = (*subsonicServer)(nil)
+	_ sources.ArtistBrowser = (*subsonicServer)(nil)
+	_ sources.TrackBrowser  = (*subsonicServer)(nil)
 )
 
 // newSubsonicServer builds a Subsonic server from an account's credential fields.
@@ -56,7 +63,7 @@ func newSubsonicServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &subsonicServer{client: sub, key: Key(acct)}, nil
+	return &subsonicServer{client: sub, openSubsonic: atomic.Pointer[bool]{}, key: Key(acct)}, nil
 }
 
 // AlbumTracks returns an album's songs, in the server's order, which is by disc and then by
@@ -117,7 +124,7 @@ func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (
 	}, nil
 }
 
-// Describe pings the server.
+// Describe pings the server, and records whether it reports the OpenSubsonic extensions.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -129,9 +136,9 @@ func (s *subsonicServer) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	server, err := s.client.Ping(ctx)
+	server, err := s.ping(ctx)
 	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
+		return "", err
 	}
 
 	return server.Type, nil
@@ -227,6 +234,26 @@ func (s *subsonicServer) newest(ctx context.Context, query sources.AlbumQuery) (
 	}
 
 	return page, nil
+}
+
+// ping pings the server and records whether it reports the OpenSubsonic extensions. A failed
+// ping records nothing.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - subsonic.Server: what the server reports.
+//   - error: the ping failure.
+func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
+	server, err := s.client.Ping(ctx)
+	if err != nil {
+		return subsonic.Server{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	s.openSubsonic.Store(new(server.OpenSubsonic))
+
+	return server, nil
 }
 
 // track turns a song into a listed track.

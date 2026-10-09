@@ -157,7 +157,7 @@ func serverSource(conn *remote.Connection) Source {
 		return src
 	}
 
-	src.Browser = cache.New(conn.Server, cache.DefaultTTL, cache.DefaultSize)
+	src.Browser = cache.Wrap(conn.Server, cache.DefaultTTL, cache.DefaultSize)
 	src.Searcher = conn.Server
 
 	return src
@@ -169,14 +169,19 @@ func serverSource(conn *remote.Connection) Source {
 //   - err: the call's error, or nil.
 //
 // Returns:
-//   - Status: [StatusConnected] for nil, [StatusSignIn] for an error that signing in again fixes
-//     ([remote.ErrSignIn]), and [StatusOffline] for any other error.
+//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
+//     [StatusSignIn] for an error that signing in again fixes ([remote.ErrSignIn]), and
+//     [StatusOffline] for any other error.
 func statusOf(err error) Status {
 	switch {
 	case err == nil:
 		return StatusConnected
 	case errors.Is(err, remote.ErrSignIn):
 		return StatusSignIn
+	case errors.Is(err, errors.ErrUnsupported):
+		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
+		// server, so it stays connected.
+		return StatusConnected
 	default:
 		return StatusOffline
 	}

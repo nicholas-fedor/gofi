@@ -81,9 +81,11 @@ var ErrSignedOut = fmt.Errorf(
 )
 
 var (
-	_ Server          = (*plexServer)(nil)
-	_ plex.Connector  = (*plexServer)(nil)
-	_ search.Searcher = (*plexServer)(nil)
+	_ Server                = (*plexServer)(nil)
+	_ plex.Connector        = (*plexServer)(nil)
+	_ search.Searcher       = (*plexServer)(nil)
+	_ sources.ArtistBrowser = (*plexServer)(nil)
+	_ sources.TrackBrowser  = (*plexServer)(nil)
 )
 
 // newPlexServer builds a Plex server from an account's tokens, key and details.

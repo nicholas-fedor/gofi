@@ -4,6 +4,7 @@
 package remote
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -139,6 +140,9 @@ func (c *counter) total() int {
 // testKey is the API key the fake server accepts.
 const testKey = "key-123"
 
+// errNotListed is the failure of a listing call on a server that does not offer the listing.
+var errNotListed = errors.New("the server does not offer the listing")
+
 // recorder collects registered sources.
 type recorder map[string]sources.Source
 
@@ -219,6 +223,78 @@ func refs(albums []sources.Album) []string {
 
 	for i := range albums {
 		out = append(out, albums[i].Ref)
+	}
+
+	return out
+}
+
+// artistRefs returns the refs of artists, in order.
+//
+// Parameters:
+//   - artists: the artists.
+//
+// Returns:
+//   - []string: the refs, empty when there are no artists.
+func artistRefs(artists []sources.Artist) []string {
+	out := make([]string, 0, len(artists))
+
+	for i := range artists {
+		out = append(out, artists[i].Ref)
+	}
+
+	return out
+}
+
+// listArtists asks a server for a page of its artists, through [sources.ArtistBrowser].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - server: the server.
+//   - query: the page.
+//
+// Returns:
+//   - sources.Page[sources.Artist]: the artists.
+//   - error: [errNotListed] when the server does not list its artists, or the listing's failure.
+func listArtists(ctx context.Context, server Server, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+	artists, ok := server.(sources.ArtistBrowser)
+	if !ok {
+		return sources.Page[sources.Artist]{}, errNotListed
+	}
+
+	return artists.Artists(ctx, query)
+}
+
+// listTracks asks a server for a page of its tracks, through [sources.TrackBrowser].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - server: the server.
+//   - query: the page.
+//
+// Returns:
+//   - sources.Page[sources.Track]: the tracks.
+//   - error: [errNotListed] when the server does not list its tracks, or the listing's failure.
+func listTracks(ctx context.Context, server Server, query sources.ListQuery) (sources.Page[sources.Track], error) {
+	tracks, ok := server.(sources.TrackBrowser)
+	if !ok {
+		return sources.Page[sources.Track]{}, errNotListed
+	}
+
+	return tracks.Tracks(ctx, query)
+}
+
+// trackRefs returns the refs of tracks, in order.
+//
+// Parameters:
+//   - tracks: the tracks.
+//
+// Returns:
+//   - []string: the refs, empty when there are no tracks.
+func trackRefs(tracks []sources.Track) []string {
+	out := make([]string, 0, len(tracks))
+
+	for i := range tracks {
+		out = append(out, tracks[i].Ref)
 	}
 
 	return out

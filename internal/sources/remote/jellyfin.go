@@ -43,8 +43,10 @@ const (
 var ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
 
 var (
-	_ Server          = (*jellyfinServer)(nil)
-	_ search.Searcher = (*jellyfinServer)(nil)
+	_ Server                = (*jellyfinServer)(nil)
+	_ search.Searcher       = (*jellyfinServer)(nil)
+	_ sources.ArtistBrowser = (*jellyfinServer)(nil)
+	_ sources.TrackBrowser  = (*jellyfinServer)(nil)
 )
 
 // newJellyfinServer builds a Jellyfin server from an account's token and details.
@@ -196,8 +198,8 @@ func (s *jellyfinServer) album(item *jellyfin.Item) sources.Album {
 	}
 }
 
-// artist turns an artist item into a listed artist. Jellyfin does not count an artist's albums
-// in a search.
+// artist turns an artist item into a listed artist. Its album count is 0 unless the server
+// sends one, which it does not for the searches and listings gofi asks for.
 //
 // Parameters:
 //   - item: the artist item.
@@ -205,7 +207,7 @@ func (s *jellyfinServer) album(item *jellyfin.Item) sources.Album {
 // Returns:
 //   - sources.Artist: the artist, whose Ref is its item ID.
 func (s *jellyfinServer) artist(item *jellyfin.Item) sources.Artist {
-	return sources.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: 0}
+	return sources.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: item.AlbumCount}
 }
 
 // track turns an audio item into a listed track.

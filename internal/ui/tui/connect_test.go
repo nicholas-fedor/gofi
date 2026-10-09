@@ -332,6 +332,7 @@ func TestStatusOf(t *testing.T) {
 		{name: "sign in again", err: fmt.Errorf("albums: %w", remote.ErrSignIn), want: StatusSignIn},
 		{name: "plex signed out", err: fmt.Errorf("den: %w", remote.ErrSignedOut), want: StatusSignIn},
 		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
+		{name: "no track listing", err: fmt.Errorf("tracks: %w", remote.ErrNoTrackListing), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
 		{name: "unknown kind", err: remote.ErrUnknownKind, want: StatusOffline},

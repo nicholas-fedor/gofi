@@ -86,6 +86,16 @@ func plexCalls(ctx context.Context, server Server) map[string]func() error {
 
 			return err
 		},
+		"artists": func() error {
+			_, err := listArtists(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"tracks": func() error {
+			_, err := listTracks(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
 	}
 }
 
@@ -139,8 +149,9 @@ func TestPlexWithoutTransientTokens(t *testing.T) {
 }
 
 // TestPlexRenewsServerTokenOnce covers the server refusing the stored token while album pages,
-// an artist's albums, an album's tracks and a search all run at once: gofi looks the server's
-// current token up on plex.tv once for all of them, keeps it, and every call carries on.
+// an artist's albums, an album's tracks, a search and the artist and track listings all run at
+// once: gofi looks the server's current token up on plex.tv once for all of them, keeps it, and
+// every call carries on.
 func TestPlexRenewsServerTokenOnce(t *testing.T) {
 	t.Parallel()
 
@@ -155,7 +166,7 @@ func TestPlexRenewsServerTokenOnce(t *testing.T) {
 
 	fake.Expire()
 
-	calls := make([]func() error, 0, 8)
+	calls := make([]func() error, 0, 10)
 	for offset := range 4 {
 		calls = append(calls, func() error {
 			_, pageErr := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: offset, Limit: 2})
@@ -200,7 +211,7 @@ func TestPlexRenewsServerTokenOnce(t *testing.T) {
 func TestPlexRevokedSignIn(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"albums", "artist's albums", "album tracks", "search"} {
+	for _, name := range []string{"albums", "artist's albums", "album tracks", "search", "artists", "tracks"} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 

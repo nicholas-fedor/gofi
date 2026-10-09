@@ -70,6 +70,13 @@ var (
 	ErrUnknownKind = errors.New("unknown source kind")
 	// ErrBadAlbumQuery is returned by a server's Albums for a negative offset or a limit below 1.
 	ErrBadAlbumQuery = errors.New("invalid album query")
+	// ErrBadListQuery is returned by a server's Artists and Tracks for a negative offset or a
+	// limit below 1.
+	ErrBadListQuery = errors.New("invalid list query")
+	// ErrNoTrackListing is returned by a server's Tracks when the server cannot list every
+	// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
+	// [errors.ErrUnsupported].
+	ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)
 )
 
 // Kinds returns every source kind gofi can connect to.
@@ -111,11 +118,12 @@ func Key(acct *accounts.Account) string {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - Server: the server, whose items carry the account's [Key].
+//   - Server: the server, whose items carry the account's [Key]. It is also a
+//     [sources.ArtistBrowser] or a [sources.TrackBrowser] exactly when the server of its kind is.
 //   - error: [ErrUnknownKind], or the credentials failure, which matches [ErrSignIn] for
 //     credentials missing from the store.
 //
-//nolint:ireturn,iface // Callers get the Server contract, not the wrapper around each kind's server.
+//nolint:ireturn // Callers get the Server contract, not the wrapper around each kind's server.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
 ) (Server, error) {
@@ -145,7 +153,7 @@ func Connect(
 		return nil, signIn(err)
 	}
 
-	return signInServer{server: server}, nil
+	return withSignIn(server), nil
 }
 
 // Register builds the server of every account and adds its playback source to registrar under
@@ -201,6 +209,21 @@ func Register(
 func checkAlbumQuery(query sources.AlbumQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
 		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
+	}
+
+	return nil
+}
+
+// checkListQuery refuses a listing page that starts before the first entry or holds none.
+//
+// Parameters:
+//   - query: the page.
+//
+// Returns:
+//   - error: [ErrBadListQuery], or nil.
+func checkListQuery(query sources.ListQuery) error {
+	if query.Offset < 0 || query.Limit < 1 {
+		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
 	}
 
 	return nil

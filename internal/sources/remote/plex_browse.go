@@ -5,7 +5,6 @@ package remote
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -34,14 +33,9 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 }
 
 // Albums returns one page of the albums of every music library: each library's albums newest
-// first, and the libraries in the server's order.
-//
-// Every page walks the libraries afresh, so no layout outlives a call. It lists the libraries,
-// then asks each in turn for what the page still lacks, and reads the library's album count to
-// find where the page starts in the next one. Once the page is full, each later library is
-// still asked for one album, which reads its count, because a request for none can mean no
-// limit. When query.Artist is set, the page holds that artist's albums, cut from the whole list
-// one call returns.
+// first, and the libraries in the server's order, walked as [plexServer.walk] describes. When
+// query.Artist is set, the page holds that artist's albums, cut from the whole list one call
+// returns.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -62,31 +56,14 @@ func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sour
 		return s.artistAlbums(ctx, query)
 	}
 
-	sections, err := s.musicSections(ctx)
+	listed, err := s.walk(ctx, "albums", (*plex.Server).Albums, sources.ListQuery{
+		Offset: query.Offset, Limit: query.Limit,
+	})
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
-	page := sources.Page[sources.Album]{Items: nil, Total: 0}
-	skip := query.Offset
-
-	for _, section := range sections {
-		want := query.Limit - len(page.Items)
-
-		listed, listErr := s.sectionAlbums(ctx, section.Key, skip, max(want, 1))
-		if listErr != nil {
-			return sources.Page[sources.Album]{}, listErr
-		}
-
-		// Whatever the offset still skips lies in the libraries after this one.
-		skip = max(skip-listed.Total, 0)
-
-		page.Total += listed.Total
-
-		page.Items = append(page.Items, each(window(listed.Items, 0, want), s.album)...)
-	}
-
-	return page, nil
+	return sources.Page[sources.Album]{Items: each(listed.Items, s.album), Total: listed.Total}, nil
 }
 
 // Search finds the artists, albums and tracks that match query across every library, through
@@ -150,7 +127,8 @@ func (s *plexServer) album(album *plex.Metadata) sources.Album {
 	}
 }
 
-// artist turns an artist into a listed artist. A search does not count an artist's albums.
+// artist turns an artist into a listed artist. Its album count is 0, because Plex counts an
+// artist's tracks, not its albums.
 //
 // Parameters:
 //   - artist: the artist.
@@ -254,64 +232,6 @@ func (s *plexServer) fillFiles(ctx context.Context, tracks []plex.Metadata) erro
 	}
 
 	return nil
-}
-
-// musicSections lists the server's music libraries, renewing the token once when the server
-// refuses it.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//
-// Returns:
-//   - []plex.Section: the music libraries, in the server's order.
-//   - error: the call failure.
-func (s *plexServer) musicSections(ctx context.Context) ([]plex.Section, error) {
-	sections, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Section, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
-
-		return server.MusicSections(callCtx)
-	})
-	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return sections, nil
-}
-
-// sectionAlbums returns one page of a music library's albums, newest first, renewing the token
-// once when the server refuses it.
-//
-// Parameters:
-//   - ctx: bounds the call, within the listing timeout.
-//   - key: the library's key.
-//   - start: how many of the library's albums come before the page.
-//   - size: the most albums the page holds, at least 1.
-//
-// Returns:
-//   - sources.Page[plex.Metadata]: the albums, none when start lies at or past the library's
-//     end, and how many the library holds.
-//   - error: the call failure.
-func (s *plexServer) sectionAlbums(
-	ctx context.Context, key string, start, size int,
-) (sources.Page[plex.Metadata], error) {
-	page, err := plex.WithRefresh(ctx, s, func(server *plex.Server) (sources.Page[plex.Metadata], error) {
-		// A large library's first sorted listing can take the server tens of seconds to build.
-		callCtx, cancel := context.WithTimeout(ctx, listTimeout)
-		defer cancel()
-
-		albums, total, listErr := server.Albums(callCtx, key, start, size)
-		if listErr != nil {
-			return sources.Page[plex.Metadata]{}, fmt.Errorf("list albums: %w", listErr)
-		}
-
-		return sources.Page[plex.Metadata]{Items: albums, Total: total}, nil
-	})
-	if err != nil {
-		return sources.Page[plex.Metadata]{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return page, nil
 }
 
 // track turns a track into a listed track.

@@ -26,6 +26,9 @@ type subsonicCatalog struct {
 	albums int
 	// total makes getAlbumList2 send the x-total-count header, as Navidrome does.
 	total bool
+	// openSubsonic makes the ping report the OpenSubsonic extensions, and search3 answer the
+	// query that matches everything with every song, as OpenSubsonic servers do.
+	openSubsonic bool
 }
 
 // subsonicKey is the source key of the Subsonic server the tests connect to.
@@ -44,13 +47,30 @@ const subsonicKey = "navidrome:3"
 func subsonicBrowser(t *testing.T, catalog subsonicCatalog) (*subsonicServer, *counter) {
 	t.Helper()
 
+	return subsonicBrowserWithKey(t, catalog, testKey)
+}
+
+// subsonicBrowserWithKey starts a fake server holding catalog and connects to it with key,
+// through a client that counts requests. The server takes only [testKey].
+//
+// Parameters:
+//   - t: the test.
+//   - catalog: what the server holds.
+//   - key: the API key to connect with.
+//
+// Returns:
+//   - *subsonicServer: the connected server, keyed [subsonicKey].
+//   - *counter: the requests sent.
+func subsonicBrowserWithKey(t *testing.T, catalog subsonicCatalog, key string) (*subsonicServer, *counter) {
+	t.Helper()
+
 	fake := httptest.NewServer(http.HandlerFunc(catalog.serve))
 	t.Cleanup(fake.Close)
 
 	client, count := countingClient()
 	acct := accounts.Account{Kind: KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
-	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, client)
+	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(key)}, client)
 	require.NoError(t, err)
 
 	return server, count
@@ -71,6 +91,10 @@ func (c subsonicCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch r.URL.Path {
+	case "/rest/ping":
+		c.ping(w)
+	case "/rest/getArtists":
+		c.artistIndex(w)
 	case "/rest/getAlbumList2":
 		c.albumList(w, query)
 	case "/rest/getAlbum":
@@ -147,6 +171,63 @@ func (c subsonicCatalog) artist(w http.ResponseWriter, id string) {
 	subsonicReply(w, "artist", map[string]any{"id": id, "name": "Artist " + strconv.Itoa(number), "album": albums})
 }
 
+// artistIndex answers getArtists with every artist, two to an index group, as a server groups
+// them under their initials.
+//
+// Parameters:
+//   - w: the response.
+func (c subsonicCatalog) artistIndex(w http.ResponseWriter) {
+	artists := (c.albums + 1) / 2
+	groups := make([]map[string]any, 0, (artists+1)/2)
+
+	for first := 0; first < artists; first += 2 {
+		group := make([]subsonic.Artist, 0, 2)
+
+		for number := first; number < min(first+2, artists); number++ {
+			group = append(group, subsonic.Artist{
+				ID: "ar" + strconv.Itoa(number), Name: "Artist " + strconv.Itoa(number),
+				AlbumCount: min(2, c.albums-number*2),
+			})
+		}
+
+		groups = append(groups, map[string]any{"name": strconv.Itoa(first), "artist": group})
+	}
+
+	subsonicReply(w, "artists", map[string]any{"index": groups})
+}
+
+// everySong answers search3 with the query that matches everything: one page of every song by
+// songOffset and songCount, in album order and at most 500 at a time, from an OpenSubsonic
+// server, and no songs from any other, as plain Subsonic servers may answer. It refuses a call
+// that asks for artists or albums too.
+//
+// Parameters:
+//   - w: the response.
+//   - query: the request parameters.
+func (c subsonicCatalog) everySong(w http.ResponseWriter, query url.Values) {
+	offset, offsetErr := strconv.Atoi(query.Get("songOffset"))
+	count, countErr := strconv.Atoi(query.Get("songCount"))
+
+	if offsetErr != nil || countErr != nil || offset < 0 || count < 1 || query.Get("artistCount") != "0" ||
+		query.Get("albumCount") != "0" {
+		subsonicReply(w, "error", map[string]any{"code": 10, "message": "bad song page"})
+
+		return
+	}
+
+	songs := []subsonic.Song{}
+
+	if c.openSubsonic {
+		for number := range c.albums {
+			songs = append(songs, subsonicSongs(number)...)
+		}
+	}
+
+	from := min(offset, len(songs))
+
+	subsonicReply(w, "searchResult3", map[string]any{"song": songs[from : from+min(count, subsonicPage, len(songs)-from)]})
+}
+
 // number reads the number in an ID such as al3.
 //
 // Parameters:
@@ -171,6 +252,12 @@ func (c subsonicCatalog) number(id, prefix string, count int) (int, bool) {
 //   - w: the response.
 //   - query: the request parameters.
 func (c subsonicCatalog) search(w http.ResponseWriter, query url.Values) {
+	if query.Get("query") == `""` {
+		c.everySong(w, query)
+
+		return
+	}
+
 	text := strings.ToLower(query.Get("query"))
 	counts := make([]int, 0, 3)
 
@@ -210,6 +297,25 @@ func (c subsonicCatalog) search(w http.ResponseWriter, query url.Values) {
 	}
 
 	subsonicReply(w, "searchResult3", result)
+}
+
+// ping answers a ping, reporting the OpenSubsonic extensions when the catalog says so.
+//
+// Parameters:
+//   - w: the response.
+func (c subsonicCatalog) ping(w http.ResponseWriter) {
+	raw, err := json.Marshal(map[string]any{"subsonic-response": map[string]any{
+		"status": "ok", "version": "1.16.1", "type": "navidrome", "serverVersion": "0.53",
+		"openSubsonic": c.openSubsonic,
+	}})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(raw)
 }
 
 // subsonicAlbum returns the album with the given number.

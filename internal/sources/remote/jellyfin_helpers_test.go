@@ -120,12 +120,14 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"ServerName":"den","Version":"10.10.3"}`))
 	case query.Get("userId") != jellyfinUser:
 		http.Error(w, "unknown user", http.StatusBadRequest)
-	case r.URL.Path == "/Artists/AlbumArtists":
+	case r.URL.Path == "/Artists/AlbumArtists" && query.Has("searchTerm"):
 		c.reply(w, c.matches(query, c.artistItems()), 0)
+	case r.URL.Path == "/Artists/AlbumArtists":
+		c.page(w, query, "SortName", c.artistItems())
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum" && query.Has("searchTerm"):
 		c.reply(w, c.matches(query, c.albumItems("")), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum":
-		c.albumPage(w, query)
+		c.page(w, query, "DateCreated,SortName", c.albumItems(query.Get("AlbumArtistIds")))
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("searchTerm"):
 		c.reply(w, c.matches(query, c.trackItems(-1)), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("ParentId"):
@@ -137,6 +139,8 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		}
 
 		c.reply(w, c.trackItems(number), 0)
+	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio":
+		c.page(w, query, "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName", c.trackItems(-1))
 	default:
 		http.NotFound(w, r)
 	}
@@ -166,27 +170,6 @@ func (c jellyfinCatalog) albumItems(artistID string) []jellyfin.Item {
 	}
 
 	return albums
-}
-
-// albumPage answers one page of the user's albums, with the listing's total.
-//
-// Parameters:
-//   - w: the response.
-//   - query: the request parameters.
-func (c jellyfinCatalog) albumPage(w http.ResponseWriter, query url.Values) {
-	start, startErr := strconv.Atoi(query.Get("StartIndex"))
-	limit, limitErr := strconv.Atoi(query.Get("Limit"))
-
-	if startErr != nil || limitErr != nil || start < 0 || limit < 1 || query.Get("SortBy") != "DateCreated,SortName" {
-		http.Error(w, "bad page", http.StatusBadRequest)
-
-		return
-	}
-
-	albums := c.albumItems(query.Get("AlbumArtistIds"))
-	from := min(start, len(albums))
-
-	c.reply(w, albums[from:from+min(limit, len(albums)-from)], len(albums))
 }
 
 // artistItems returns the user's album artists.
@@ -224,6 +207,30 @@ func (c jellyfinCatalog) matches(query url.Values, items []jellyfin.Item) []jell
 	}
 
 	return found
+}
+
+// page answers one page of a listing, with the listing's total, or 400 for a request without a
+// page that counts its total or with a sort other than the listing's.
+//
+// Parameters:
+//   - w: the response.
+//   - query: the request parameters.
+//   - sortBy: the sort the listing is in, the only one it accepts.
+//   - items: the whole listing, in its order.
+func (c jellyfinCatalog) page(w http.ResponseWriter, query url.Values, sortBy string, items []jellyfin.Item) {
+	start, startErr := strconv.Atoi(query.Get("StartIndex"))
+	limit, limitErr := strconv.Atoi(query.Get("Limit"))
+
+	if startErr != nil || limitErr != nil || start < 0 || limit < 1 || query.Get("SortBy") != sortBy ||
+		query.Get("EnableTotalRecordCount") != "true" {
+		http.Error(w, "bad page", http.StatusBadRequest)
+
+		return
+	}
+
+	from := min(start, len(items))
+
+	c.reply(w, items[from:from+min(limit, len(items)-from)], len(items))
 }
 
 // reply writes a listing, or a server error when it cannot be encoded.

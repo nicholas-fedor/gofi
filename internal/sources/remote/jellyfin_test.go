@@ -256,3 +256,16 @@ func TestJellyfinSearch(t *testing.T) {
 	_, err = refused.Search(ctx, "1", 2)
 	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
 }
+
+// TestJellyfinArtist covers an artist item becoming a listed artist with the album count the
+// server sends, which is 0 when it sends none.
+func TestJellyfinArtist(t *testing.T) {
+	t.Parallel()
+
+	server := &jellyfinServer{client: nil, userID: jellyfinUser, key: jellyfinKey}
+
+	assert.Equal(t, sources.Artist{Source: jellyfinKey, Ref: "r1", Name: "Portishead", Albums: 3},
+		server.artist(&jellyfin.Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
+	assert.Equal(t, sources.Artist{Source: jellyfinKey, Ref: "r1", Name: "Portishead", Albums: 0},
+		server.artist(&jellyfin.Item{ID: "r1", Name: "Portishead"}))
+}
