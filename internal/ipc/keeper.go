@@ -34,7 +34,7 @@ type Keeper interface {
 func keepError(action string, err error) error {
 	refusals := []error{
 		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, library.ErrNoFolders,
+		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, stations.ErrBadDetails, library.ErrNoFolders,
 	}
 
 	for _, refusal := range refusals {

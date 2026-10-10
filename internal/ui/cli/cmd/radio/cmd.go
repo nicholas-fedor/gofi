@@ -23,7 +23,8 @@ import (
 const addArgs = 2
 
 // NewCommand returns the radio command. While gofi runs, radio add, import and remove go through
-// it over its socket, and its Radio view shows each change at once.
+// it over its socket, and its Radio view shows each change at once. Radio search and browse ask
+// radio-browser.info alone, so they work the same with or without a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
@@ -33,12 +34,14 @@ const addArgs = 2
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "radio",
-		Short: "Add, list, import, play and remove internet radio stations",
+		Short: "Add, find, list, import, play and remove internet radio stations",
 		Args:  cobra.NoArgs,
 	}
 
 	cmd.AddCommand(
 		addCommand(rootFlags),
+		searchCommand(rootFlags),
+		browseCommand(rootFlags),
 		&cobra.Command{
 			Use:   "import PLAYLIST",
 			Short: "Add every station of an M3U or PLS playlist",
@@ -93,13 +96,33 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 	var addFlags radio.AddFlags
 
 	cmd := &cobra.Command{
-		Use:   "add NAME URL",
-		Short: "Add a station by its stream URL",
+		Use:   "add NAME URL | --from-browser ID [NAME]",
+		Short: "Add a station by its stream URL, or one radio-browser.info lists",
+		Long: "Add a station by its name and stream URL, or pick one radio-browser.info lists with " +
+			"--from-browser and the ID gofi radio search shows, or the station's full ID. A station picked " +
+			"from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, " +
+			"bitrate and homepage, and each play of it tells radio-browser the station was started.",
 		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
-  gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR`,
-		Args: cobra.ExactArgs(addArgs),
+  gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR
+  gofi radio search groove salad
+  gofi radio add --from-browser 960e57c5
+  gofi radio add --from-browser 960e57c5 "Groove Salad"`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if addFlags.FromBrowser != "" {
+				return cobra.MaximumNArgs(1)(cmd, args)
+			}
+
+			return cobra.ExactArgs(addArgs)(cmd, args)
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			details := stations.Details{Genre: addFlags.Genre, Country: addFlags.Country}
+			if addFlags.FromBrowser != "" {
+				return addPicked(cmd, rootFlags, &addFlags, args)
+			}
+
+			details := stations.Details{
+				Genre: addFlags.Genre, Country: addFlags.Country, Codec: "", Homepage: "", UUID: "", Kbps: 0,
+				Variable: false,
+			}
 
 			return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], args[1], details)
 		},

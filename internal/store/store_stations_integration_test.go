@@ -118,3 +118,53 @@ func TestStationDetailsMigration(t *testing.T) {
 	assert.Equal(t, 44100, sampleRate)
 	assert.Zero(t, bitrate, "an entry queued before reads with an unknown bitrate")
 }
+
+// TestStationUUIDMigration covers migrating a database with stations from the version before the
+// station UUIDs: the stations gain the uuid and homepage columns after their details, every
+// station added before reads with both NULL and keeps its details, and the old database is
+// backed up first.
+func TestStationUUIDMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+	version := shippedVersion(t, "_station_uuid.sql")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version-1)})
+	require.NoError(t, err)
+	exec(t, old, `
+		INSERT INTO radio_stations (id, name, url, added, genre, codec, kbps, variable, country) VALUES
+			(1, 'Groove Salad', 'https://ice.somafm.com/groovesalad-128-mp3', 100, 'Ambient', 'MP3', 128, 0, 'US'),
+			(2, 'FIP', 'https://fip.example/stream.mp3', 200, NULL, NULL, NULL, NULL, NULL);`)
+	require.NoError(t, old.Close())
+
+	// This migration alone is under test, so later migrations stay out.
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	var schema int
+	require.NoError(t, db.Read().QueryRowContext(ctx, "PRAGMA user_version").Scan(&schema))
+	assert.Equal(t, version, schema)
+
+	backups, err := filepath.Glob(fmt.Sprintf("%s.v%d-*.bak", file, version-1))
+	require.NoError(t, err)
+	assert.Len(t, backups, 1, "the database is backed up before migrating")
+
+	stationColumns := columns(t, db, "radio_stations")
+	require.GreaterOrEqual(t, len(stationColumns), 12)
+	assert.Equal(t, []string{"id", "name", "url", "added"}, stationColumns[:4])
+	assert.Equal(t, []string{"uuid", "homepage"}, stationColumns[len(stationColumns)-2:])
+
+	var kept, blank int
+	require.NoError(t, db.Read().QueryRowContext(ctx, `
+		SELECT count(*) FROM radio_stations
+		WHERE (id, name, url, added, coalesce(genre, ''), coalesce(codec, ''), coalesce(kbps, 0)) IN (VALUES
+			(1, 'Groove Salad', 'https://ice.somafm.com/groovesalad-128-mp3', 100, 'Ambient', 'MP3', 128),
+			(2, 'FIP', 'https://fip.example/stream.mp3', 200, '', '', 0))`).Scan(&kept))
+	require.NoError(t, db.Read().QueryRowContext(ctx, `
+		SELECT count(*) FROM radio_stations WHERE uuid IS NULL AND homepage IS NULL`).Scan(&blank))
+	assert.Equal(t, 2, kept, "every station keeps its name, URL, added time and details")
+	assert.Equal(t, 2, blank, "no station added before came from radio-browser")
+}

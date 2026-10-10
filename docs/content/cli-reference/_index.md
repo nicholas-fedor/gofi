@@ -50,12 +50,14 @@ gofi [command]
 | [gofi queue move](/cli-reference/queue/move/) | Move a queue entry down by OFFSET places, or up when OFFSET is negative |
 | [gofi queue remove](/cli-reference/queue/remove/) | Remove a queue entry by the ID gofi queue lists |
 | [gofi queue reshuffle](/cli-reference/queue/reshuffle/) | Shuffle the queue entries up next once |
-| [gofi radio](/cli-reference/radio/) | Add, list, import, play and remove internet radio stations |
-| [gofi radio add](/cli-reference/radio/add/) | Add a station by its stream URL |
+| [gofi radio](/cli-reference/radio/) | Add, find, list, import, play and remove internet radio stations |
+| [gofi radio add](/cli-reference/radio/add/) | Add a station by its stream URL, or one radio-browser.info lists |
+| [gofi radio browse](/cli-reference/radio/browse/) | List the tags, countries or languages of radio-browser.info's stations |
 | [gofi radio import](/cli-reference/radio/import/) | Add every station of an M3U or PLS playlist |
 | [gofi radio list](/cli-reference/radio/list/) | List the stations |
 | [gofi radio play](/cli-reference/radio/play/) | Play a station in the running gofi |
 | [gofi radio remove](/cli-reference/radio/remove/) | Remove a station |
+| [gofi radio search](/cli-reference/radio/search/) | Find stations in radio-browser.info |
 | [gofi repeat](/cli-reference/repeat/) | Set the repeat mode |
 | [gofi resume](/cli-reference/resume/) | Resume playback |
 | [gofi scrobble](/cli-reference/scrobble/) | Link ListenBrainz and Last.fm, and see what plays wait for them |

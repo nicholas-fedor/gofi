@@ -109,10 +109,10 @@ func TestCleanText(t *testing.T) {
 	}
 
 	for value, want := range tests {
-		assert.Equal(t, want, cleanText(value), value)
+		assert.Equal(t, want, CleanText(value), value)
 	}
 
-	long := cleanText(strings.Repeat("é", maxText))
+	long := CleanText(strings.Repeat("é", maxText))
 	assert.LessOrEqual(t, len(long), maxText)
 	assert.True(t, utf8.ValidString(long), "the cut keeps whole runes")
 	assert.Equal(t, strings.Repeat("é", maxText/2), long)

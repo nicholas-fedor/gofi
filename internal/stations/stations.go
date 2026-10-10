@@ -16,7 +16,7 @@ import (
 )
 
 // Station is an internet radio station. Each detail is "", 0 or false while neither the user
-// gave it nor the station's stream reported it.
+// nor radio-browser gave it and the station's stream has not reported it.
 type Station struct {
 	// Added is when the station was added.
 	Added time.Time
@@ -32,6 +32,11 @@ type Station struct {
 	Country string
 	// Description is the station's description, such as Ambient beats & grooves.
 	Description string
+	// Homepage is the station's web site.
+	Homepage string
+	// UUID is the station's ID in radio-browser.info, in lower case, for a station added from
+	// there: a play of it tells radio-browser it was started.
+	UUID string
 	// ID identifies the station.
 	ID int64
 	// Kbps is the stream's bitrate in kilobits per second.
@@ -41,12 +46,25 @@ type Station struct {
 	Variable bool
 }
 
-// Details are what the user says about a station when adding it. Each is "" when not given.
+// Details are what is known of a station when it is added: what the user says, and, for a
+// station picked from radio-browser.info, what the directory lists. Each is "", 0 or false when
+// not known, and the station's stream fills it when it reports it.
 type Details struct {
 	// Genre is the station's genre, such as Ambient / downtempo.
 	Genre string
 	// Country is the station's two-letter country code, such as US, in any case.
 	Country string
+	// Codec labels the stream's codec as [audio.CodecLabel] does, such as MP3.
+	Codec string
+	// Homepage is the station's web site, an http or https URL.
+	Homepage string
+	// UUID is the station's ID in radio-browser.info.
+	UUID string
+	// Kbps is the stream's bitrate in kilobits per second.
+	Kbps int
+	// Variable reports whether the bitrate follows the music, as a lossless or HLS stream's does.
+	// It counts only with a codec.
+	Variable bool
 }
 
 // Limits of a station's names and details.
@@ -57,6 +75,10 @@ const (
 	maxText = 200
 	// countryLength is the length of a country code.
 	countryLength = 2
+	// maxURL is the longest homepage, in bytes.
+	maxURL = 2048
+	// maxKbps is the highest bitrate taken as real.
+	maxKbps = 100_000
 )
 
 var (
@@ -72,6 +94,9 @@ var (
 	ErrBadGenre = errors.New("genres must be at most 100 characters")
 	// ErrBadCountry is returned for a country code that is not two letters.
 	ErrBadCountry = errors.New("country codes must be two letters, such as US")
+	// ErrBadDetails is returned for an overlong codec, a homepage that is not an http or https
+	// URL, a station ID that is not a UUID, or a bitrate out of range.
+	ErrBadDetails = errors.New("invalid station details")
 )
 
 // Add records a station without details, which its stream reports when it plays.
@@ -86,23 +111,25 @@ var (
 //   - Station: the recorded station.
 //   - error: [ErrBadName], [ErrBadURL], [ErrExists], or the write failure.
 func Add(ctx context.Context, db *store.Store, name, rawURL string) (Station, error) {
-	return AddDetailed(ctx, db, name, rawURL, Details{Genre: "", Country: ""})
+	return AddDetailed(ctx, db, name, rawURL, Details{
+		Genre: "", Country: "", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+	})
 }
 
-// AddDetailed records a station with the details the user gave. The details the user left out
-// stay unknown until the station's stream reports them.
+// AddDetailed records a station with the details known of it. The details left out stay unknown
+// until the station's stream reports them.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - db: the database.
 //   - name: the station name.
 //   - rawURL: the stream URL.
-//   - details: what the user says about the station.
+//   - details: what is known of the station.
 //
 // Returns:
 //   - Station: the recorded station.
-//   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrExists], or the
-//     write failure.
+//   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrBadDetails],
+//     [ErrExists], or the write failure.
 func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > maxName {
@@ -120,8 +147,9 @@ func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, deta
 	}
 
 	added := Station{
-		Added: time.Now().Truncate(time.Second), Name: name, URL: rawURL, Genre: details.Genre, Codec: "",
-		Country: details.Country, Description: "", ID: 0, Kbps: 0, Variable: false,
+		Added: time.Now().Truncate(time.Second), Name: name, URL: rawURL, Genre: details.Genre,
+		Codec: details.Codec, Country: details.Country, Description: "", Homepage: details.Homepage,
+		UUID: details.UUID, ID: 0, Kbps: details.Kbps, Variable: details.Variable,
 	}
 
 	err = db.Write(ctx, func(tx *sql.Tx) error {
@@ -137,10 +165,13 @@ func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, deta
 			return fmt.Errorf("%w: %s", ErrExists, name)
 		}
 
-		// A detail the user left out stays NULL, so the stream's report can fill it.
-		insertErr := tx.QueryRowContext(ctx, `INSERT INTO radio_stations (name, url, added, genre, country)
-			VALUES (?, ?, ?, nullif(?, ''), nullif(?, ''))
-			RETURNING id`, name, rawURL, added.Added.Unix(), details.Genre, details.Country).Scan(&added.ID)
+		// A detail left out stays NULL, so the stream's report can fill it.
+		insertErr := tx.QueryRowContext(ctx, `INSERT INTO radio_stations
+				(name, url, added, genre, country, codec, kbps, variable, homepage, uuid)
+			VALUES (?, ?, ?, nullif(?, ''), nullif(?, ''), nullif(?, ''), nullif(?, 0), ?, nullif(?, ''),
+				nullif(?, ''))
+			RETURNING id`, name, rawURL, added.Added.Unix(), details.Genre, details.Country, details.Codec,
+			details.Kbps, variableOf(&details), details.Homepage, details.UUID).Scan(&added.ID)
 		if insertErr != nil {
 			return fmt.Errorf("insert: %w", insertErr)
 		}
@@ -242,30 +273,6 @@ func Remove(ctx context.Context, db *store.Store, name string) error {
 	return nil
 }
 
-// checkDetails trims the details the user gave and checks them.
-//
-// Parameters:
-//   - details: the details as given.
-//
-// Returns:
-//   - Details: the details trimmed, with the country code in upper case.
-//   - error: [ErrBadGenre] or [ErrBadCountry].
-func checkDetails(details Details) (Details, error) {
-	details.Genre = strings.TrimSpace(details.Genre)
-	if len(details.Genre) > maxName {
-		return Details{}, ErrBadGenre
-	}
-
-	details.Country = strings.ToUpper(strings.TrimSpace(details.Country))
-
-	letters := strings.IndexFunc(details.Country, func(r rune) bool { return r < 'A' || r > 'Z' }) < 0
-	if details.Country != "" && (len(details.Country) != countryLength || !letters) {
-		return Details{}, fmt.Errorf("%w: %q", ErrBadCountry, details.Country)
-	}
-
-	return details, nil
-}
-
 // query reads stations matching a WHERE or ORDER BY clause. Unknown details read as their zero
 // values.
 //
@@ -281,7 +288,8 @@ func checkDetails(details Details) (Details, error) {
 func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]Station, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT id, name, url, added, coalesce(genre, ''), coalesce(codec, ''), coalesce(kbps, 0),
-			coalesce(variable, 0), coalesce(country, ''), coalesce(description, '')
+			coalesce(variable, 0), coalesce(country, ''), coalesce(description, ''), coalesce(homepage, ''),
+			coalesce(uuid, '')
 		FROM radio_stations `+clause, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list stations: %w", err)
@@ -298,7 +306,8 @@ func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]
 		)
 
 		err = rows.Scan(&station.ID, &station.Name, &station.URL, &added, &station.Genre, &station.Codec,
-			&station.Kbps, &station.Variable, &station.Country, &station.Description)
+			&station.Kbps, &station.Variable, &station.Country, &station.Description, &station.Homepage,
+			&station.UUID)
 		if err != nil {
 			return nil, fmt.Errorf("read station: %w", err)
 		}

@@ -35,9 +35,9 @@ const (
 //   - playback.Stream: the stream's details, each its zero value when the station does not say.
 func streamInfo(header http.Header, name string, metaint int) playback.Stream {
 	return playback.Stream{
-		Name:        cleanText(header.Get("Icy-Name")),
-		Genre:       cleanText(header.Get("Icy-Genre")),
-		Description: cleanText(header.Get("Icy-Description")),
+		Name:        CleanText(header.Get("Icy-Name")),
+		Genre:       CleanText(header.Get("Icy-Genre")),
+		Description: CleanText(header.Get("Icy-Description")),
 		Format: playback.Format{
 			Codec: audio.CodecLabel(name), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
 		},
@@ -64,16 +64,17 @@ func bitrate(value string) int {
 	return kbps
 }
 
-// cleanText makes a header value safe to show and store: valid UTF-8, without control
-// characters such as the escapes that would drive a terminal, with runs of spaces joined, and at
-// most maxText bytes. A value that is not UTF-8 is read as Latin-1, which many stations send.
+// CleanText makes text a station or a station directory sends safe to show and store: valid
+// UTF-8, without control characters such as the escapes that would drive a terminal, with runs
+// of spaces joined, and at most 200 bytes. A value that is not UTF-8 is read as Latin-1, which
+// many stations send.
 //
 // Parameters:
-//   - value: the header value, as the station sent it.
+//   - value: the text, as the station or the directory sent it, such as a header value.
 //
 // Returns:
 //   - string: the text, or "" when nothing printable is left.
-func cleanText(value string) string {
+func CleanText(value string) string {
 	if !utf8.ValidString(value) {
 		latin1 := make([]rune, 0, len(value))
 		for i := range len(value) {

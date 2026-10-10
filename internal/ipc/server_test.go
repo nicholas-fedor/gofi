@@ -35,14 +35,14 @@ func TestHandshake(t *testing.T) {
 	}{
 		{
 			name:  "hello",
-			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`},
-			want:  []string{`{"jsonrpc":"2.0","result":{"proto":3},"id":1}`},
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":4}}`},
+			want:  []string{`{"jsonrpc":"2.0","result":{"proto":4},"id":1}`},
 		},
 		{
 			name: "no hello",
 			lines: []string{
 				`{"jsonrpc":"2.0","id":1,"method":"next"}`,
-				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":3}}`,
+				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":4}}`,
 			},
 			want: []string{`{"error":{"message":"expected hello","code":2},"jsonrpc":"2.0","id":1}`},
 		},
@@ -50,26 +50,33 @@ func TestHandshake(t *testing.T) {
 			name:  "version 1",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
 			want: []string{
-				`{"error":{"message":"protocol 1 not supported, this gofi speaks 3","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 1 not supported, this gofi speaks 4","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 2",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`},
 			want: []string{
-				`{"error":{"message":"protocol 2 not supported, this gofi speaks 3","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 2 not supported, this gofi speaks 4","code":2},"jsonrpc":"2.0","id":1}`,
+			},
+		},
+		{
+			name:  "version 3",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`},
+			want: []string{
+				`{"error":{"message":"protocol 3 not supported, this gofi speaks 4","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "other version",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":9}}`},
 			want: []string{
-				`{"error":{"message":"protocol 9 not supported, this gofi speaks 3","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 9 not supported, this gofi speaks 4","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "not json",
-			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`},
+			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":4}}`},
 			want:  []string{`{"error":{"message":"invalid message","code":-32700},"jsonrpc":"2.0","id":0}`},
 		},
 	}
@@ -92,14 +99,14 @@ func TestRequestErrors(t *testing.T) {
 	conn := serveMocks(t)
 
 	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":4}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"dance"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"seek","params":{"positionMs":"soon"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"repeat","params":{"mode":"twice"}}`,
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":3},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":4},"id":1}`,
 		`{"error":{"message":"unknown method dance","code":-32601},"jsonrpc":"2.0","id":2}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
 		`{"error":{"message":"unknown repeat mode: \"twice\"","code":-32602},"jsonrpc":"2.0","id":4}`,

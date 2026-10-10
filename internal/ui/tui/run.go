@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/app/metadata"
 	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -31,6 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -150,7 +152,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	wg.Go(func() { saveQueue(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
-	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
+	followStations(ctx, &wg, sess, streams, ctrl, log)
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, feed, log))
@@ -315,6 +317,28 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 	if err != nil {
 		log.Error().Err(err).Msg("could not save the queue")
 	}
+}
+
+// followStations runs what follows the stations on wg until ctx is canceled: the fill of each
+// station's unknown details from what its stream reports as it opens, and the clicks that tell
+// radio-browser.info of each start of a station picked from it. The directory's servers are found
+// at the first such start, so a run that plays none never reaches the directory.
+//
+// Parameters:
+//   - ctx: cancellation for both.
+//   - wg: tracks the goroutines.
+//   - sess: the session whose store holds the stations.
+//   - streams: the report box the radio source fills.
+//   - ctrl: the controller that takes the reports and whose plays count.
+//   - log: the logger for fills and clicks that fail.
+func followStations(
+	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, streams *radio.Streams,
+	ctrl *playback.Controller, log *zerolog.Logger,
+) {
+	directory := browser.NewDefault(metadata.GetInfo().Version)
+
+	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
+	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, directory, log) })
 }
 
 // desktopStopped logs why a desktop integration stopped, if it failed. A session without a bus

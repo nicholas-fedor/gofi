@@ -29,6 +29,16 @@ type addStationParams struct {
 	Genre string `json:"genre"`
 	// Country is the station's two-letter country code, or "".
 	Country string `json:"country"`
+	// Codec labels the stream's codec, or "".
+	Codec string `json:"codec"`
+	// Homepage is the station's web site, or "".
+	Homepage string `json:"homepage"`
+	// UUID is the station's radio-browser.info ID, or "".
+	UUID string `json:"uuid"`
+	// Kbps is the stream's bitrate in kbps, or 0.
+	Kbps int `json:"kbps"`
+	// Variable reports whether the bitrate follows the music.
+	Variable bool `json:"variable"`
 }
 
 // stationEntry is a station of a playlist, as the client read it.
@@ -60,7 +70,8 @@ type tallyResult struct {
 //   - ctx: bounds the call.
 //   - name: the station's name.
 //   - rawURL: the stream address.
-//   - details: the genre and country the user gave, each "" when not given.
+//   - details: what the user gave and radio-browser lists of the station, each "" or 0 when
+//     not known.
 //
 // Returns:
 //   - string: the name the station was added under.
@@ -69,7 +80,10 @@ type tallyResult struct {
 func (c *Client) AddStation(ctx context.Context, name, rawURL string, details stations.Details) (string, error) {
 	var result nameResult
 
-	params := addStationParams{Name: name, URL: rawURL, Genre: details.Genre, Country: details.Country}
+	params := addStationParams{
+		Name: name, URL: rawURL, Genre: details.Genre, Country: details.Country, Codec: details.Codec,
+		Homepage: details.Homepage, UUID: details.UUID, Kbps: details.Kbps, Variable: details.Variable,
+	}
 
 	err := c.call(ctx, methodRadioAdd, params, &result)
 	if err != nil {
@@ -139,7 +153,10 @@ func (s *Server) stationHandlers() map[string]handler {
 //   - nameResult: the name the station was added under.
 //   - error: the validation or write failure.
 func (s *Server) addStation(ctx context.Context, params addStationParams) (nameResult, error) {
-	details := stations.Details{Genre: params.Genre, Country: params.Country}
+	details := stations.Details{
+		Genre: params.Genre, Country: params.Country, Codec: params.Codec, Homepage: params.Homepage,
+		UUID: params.UUID, Kbps: params.Kbps, Variable: params.Variable,
+	}
 
 	station, err := s.keeper.AddStation(ctx, params.Name, params.URL, details)
 	if err != nil {

@@ -102,6 +102,16 @@ func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
 
+// RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search,
+// so a short ID from it names a station. It sits inside the cache directory, because a search
+// can run again.
+//
+// Returns:
+//   - string: the file, such as $XDG_CACHE_HOME/gofi/radio-search.json.
+func (d *Dirs) RadioSearch() string {
+	return filepath.Join(d.Cache, "radio-search.json")
+}
+
 // SecretsFile returns the path of the encrypted secrets file, used when the user chose it over
 // the OS keyring.
 func (d *Dirs) SecretsFile() string {

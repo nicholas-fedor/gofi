@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/radiocli"
 )
 
 // gofi runs the root command with args against a data directory.
@@ -82,6 +83,48 @@ func TestRadioCommands(t *testing.T) {
 
 	_, err = gofi(t, data, "radio", "play", "Groove", "Salad")
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
+}
+
+// TestRadioBrowserRefusals covers what radio search, browse and add --from-browser refuse before
+// they ask radio-browser.info anything: a sort and limits they do not take, a list the directory
+// does not keep, the arguments of each form of add, and a short ID no search names.
+func TestRadioBrowserRefusals(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	tests := map[string]struct {
+		// args is the command line after radio.
+		args []string
+		// want is the failure, or nil for a usage error of cobra's own.
+		want error
+	}{
+		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: radiocli.ErrBadOrder},
+		"no limit":        {args: []string{"search", "--limit", "0"}, want: radiocli.ErrBadLimit},
+		"bad browse":      {args: []string{"browse", "genres"}, want: nil},
+		"browse two":      {args: []string{"browse", "tags", "countries"}, want: nil},
+		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: radiocli.ErrBadLimit},
+		"pick with a url": {args: []string{"add", "--from-browser", "56f6bfc1", "FIP", "https://fip.example"}, want: nil},
+		"add without url": {args: []string{"add", "FIP"}, want: nil},
+		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: radiocli.ErrUnknownID},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := gofi(t, data, append([]string{"radio"}, tc.args...)...)
+			require.Error(t, err)
+
+			if tc.want != nil {
+				require.ErrorIs(t, err, tc.want)
+			}
+		})
+	}
+
+	out, err := gofi(t, data, "radio", "list")
+	require.NoError(t, err)
+	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out, "nothing refused is added")
 }
 
 // TestRadioListReads covers radio list reading without the instance lock: a fresh data directory

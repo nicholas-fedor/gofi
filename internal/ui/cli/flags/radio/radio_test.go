@@ -21,8 +21,12 @@ func TestBind(t *testing.T) {
 	flags.Bind(set)
 	assert.Empty(t, flags.Genre)
 	assert.Empty(t, flags.Country)
+	assert.Empty(t, flags.FromBrowser)
 
-	require.NoError(t, set.Parse([]string{"--genre", "Ambient / downtempo", "--country", "US"}))
+	require.NoError(t, set.Parse([]string{
+		"--genre", "Ambient / downtempo", "--country", "US", "--from-browser", "960e57c5",
+	}))
 	assert.Equal(t, "Ambient / downtempo", flags.Genre)
 	assert.Equal(t, "US", flags.Country)
+	assert.Equal(t, "960e57c5", flags.FromBrowser)
 }
