@@ -21,6 +21,8 @@ type dispatcher struct {
 	// failing holds the services whose failures were logged at Info since they last worked, so
 	// a service that stays down is logged once.
 	failing map[string]bool
+	// current follows how the current play stands with each service, for the feed.
+	current tracker
 }
 
 // finishTimeout bounds queuing the last plays once the scrobbler stops.
@@ -36,6 +38,7 @@ const finishTimeout = 5 * time.Second
 func newDispatcher(deps *Deps) *dispatcher {
 	return &dispatcher{
 		deps: deps, queue: &queue{db: deps.Store}, resolve: newResolver(deps), failing: map[string]bool{},
+		current: newTracker(),
 	}
 }
 
@@ -70,13 +73,15 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 }
 
 // enqueue queues a play that counts for each service that takes it and is on, ListenBrainz
-// and Last.fm only when linked.
+// and Last.fm only when linked, and follows it as it waits there.
 //
 // Parameters:
 //   - ctx: bounds the reads and writes.
 //   - ev: the play's count event.
 func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 	now := time.Now()
+
+	d.current.see(ev)
 
 	for _, service := range targets(&ev.track) {
 		if !d.enabled(ctx, service) {
@@ -90,10 +95,14 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 			}
 		}
 
-		err := d.queue.add(ctx, service, ev, now)
+		id, err := d.queue.add(ctx, service, ev, now)
 		if err != nil {
 			d.deps.Log.Warn().Err(err).Str(logService, service).Msg("could not queue a scrobble")
+
+			continue
 		}
+
+		d.current.queued(service, id)
 	}
 }
 
@@ -139,18 +148,25 @@ func (d *dispatcher) finish(ctx context.Context, box *mailbox) {
 	}
 }
 
-// handle queues the plays that count among events first, then reports the starts and stops in
-// order, then sends the queue.
+// handle queues the plays that count among events and follows the plays that start, in order,
+// and publishes how they stand. It then reports the starts and stops in order, and sends the
+// queue.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - events: the events, in order.
 func (d *dispatcher) handle(ctx context.Context, events []event) {
 	for i := range events {
-		if events[i].kind == eventCounted {
+		switch events[i].kind {
+		case eventStarted:
+			d.current.see(&events[i])
+		case eventCounted:
 			d.enqueue(ctx, &events[i])
+		default:
 		}
 	}
+
+	d.publish(ctx)
 
 	for i := range events {
 		switch events[i].kind {
@@ -192,13 +208,15 @@ func (d *dispatcher) report(ctx context.Context, ev *event, call func(sender, co
 	}
 }
 
-// run sends the plays waiting from before, then handles the events box receives and sends the
-// queue whenever a play is due, until the watch ends or ctx is canceled.
+// run publishes how the services stand and sends the plays waiting from before, then handles
+// the events box receives and sends the queue whenever a play is due, until the watch ends or
+// ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the dispatcher.
 //   - box: the watch's events.
 func (d *dispatcher) run(ctx context.Context, box *mailbox) {
+	d.publish(ctx)
 	d.flush(ctx)
 
 	for {

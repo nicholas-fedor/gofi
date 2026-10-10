@@ -177,7 +177,7 @@ func TestServerGone(t *testing.T) {
 	require.NoError(t, accounts.Remove(t.Context(), r.deps.Store, r.creds, &acct))
 
 	play := counted(missing, time.Now())
-	require.NoError(t, d.queue.add(t.Context(), key, &play, time.Now()))
+	mustAdd(t, d.queue, key, &play, time.Now())
 	d.flush(t.Context())
 	assert.Zero(t, r.queued(t, key), "a removed server's plays are dropped")
 	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))

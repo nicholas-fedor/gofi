@@ -109,7 +109,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
-	titles, streams := radio.NewTitles(), radio.NewStreams()
+	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
 	registry := localRegistry(titles, streams)
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
@@ -150,7 +150,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
-	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, log))
+	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, feed, log))
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(&adminDeps{
@@ -165,7 +165,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	program := tea.NewProgram(model, tea.WithContext(ctx))
 
-	wg.Go(func() { bridge(ctx, ctrl, program.Send) })
+	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 
 	_, err = program.Run()
 

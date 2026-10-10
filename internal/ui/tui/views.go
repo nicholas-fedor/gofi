@@ -251,18 +251,19 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// otherViewMsg handles the messages of the Artists, Tracks and Settings views and of the art
-// tiles, which viewMsg leaves: the artists, albums and tracks the Artists view asked for, the
-// pages of the Tracks view, the outcome of keeping a theme, whose failure is logged, and the
-// terminal's color depth and the covers the art tiles asked for. They arrive whether the views
-// show or not.
+// otherViewMsg handles the messages of the Artists, Tracks, Now playing and Settings views and
+// of the art tiles, which viewMsg leaves: the artists, albums and tracks the Artists view asked
+// for, the pages of the Tracks view, the scrobbler's reports, which the Now playing view shows,
+// the outcome of keeping a theme, whose failure is logged, and the terminal's color depth and
+// the covers the art tiles asked for. They arrive whether the views show or not.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists, Tracks or Settings view's, or the art tiles'.
+//   - bool: whether the message was the Artists, Tracks, Now playing or Settings view's, or the
+//     art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.update(msg); ok {
 		return cmd, true
@@ -275,6 +276,8 @@ func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case trackPageMsg:
 		return m.view.tracks.land(&msg), true
+	case scrobbleStatusMsg:
+		return m.scrobbled(&msg), true
 	case settingsSavedMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not keep the theme")

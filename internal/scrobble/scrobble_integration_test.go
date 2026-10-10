@@ -155,8 +155,8 @@ func play(states subscription, queue []playback.Entry, id uint64, d time.Duratio
 // TestSecretsNeverLeak covers every credential of a run in which each service fails at least
 // once: ListenBrainz is busy, Last.fm refuses the session, and the music server cannot be
 // reached by a URL whose query holds its API key. None of the credentials turns up in the
-// database files, the write-ahead log among them, in the log, or in the status, while the plays
-// and the failures do.
+// database files, the write-ahead log among them, in the log, in the status, or in the report
+// the TUI shows, while the plays and the failures do.
 func TestSecretsNeverLeak(t *testing.T) {
 	t.Parallel()
 
@@ -191,13 +191,14 @@ func TestSecretsNeverLeak(t *testing.T) {
 		log := zerolog.New(out)
 		states := make(subscription)
 		done := make(chan error, 1)
+		feed := scrobble.NewFeed()
 
 		go func() {
 			done <- scrobble.Run(ctx, states, &scrobble.Deps{
 				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log,
 				Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
 				HTTP:      &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}},
-				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
+				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}, Feed: feed,
 			})
 		}()
 
@@ -234,11 +235,13 @@ func TestSecretsNeverLeak(t *testing.T) {
 		}
 
 		logged := out.String()
+		report := <-feed.Reports()
 
 		assert.Contains(t, string(stored), "Teardrop", "the database files hold the queued plays")
 		assert.Contains(t, logged, "scrobbling failed", "the failures were logged")
 		assert.Contains(t, logged, "navidrome.invalid", "the server's failure names its address")
 		assert.Positive(t, statuses[1].Queued, "the plays Last.fm refused wait")
+		assert.Equal(t, statuses[1].Queued, report.Services[1].Queued, "the report counts the plays that wait")
 
 		for _, secret := range []string{
 			leakToken, leakServerKey, leakAccount.Key, leakAccount.Secret, leakAccount.Session,
@@ -246,6 +249,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 			assert.NotContains(t, string(stored), secret, "a credential in the database files")
 			assert.NotContains(t, logged, secret, "a credential in the log")
 			assert.NotContains(t, fmt.Sprintf("%+v", statuses), secret, "a credential in the status")
+			assert.NotContains(t, fmt.Sprintf("%+v", report), secret, "a credential in the report")
 		}
 	})
 }

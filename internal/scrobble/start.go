@@ -20,7 +20,8 @@ import (
 var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter its passphrase)")
 
 // Start prepares a scrobbler for a gofi session and returns the function that runs it, for the
-// player's wait group. Start itself runs before the TUI takes the terminal. When startup opened
+// player's wait group, which publishes its reports to feed. Start itself runs before the TUI
+// takes the terminal. When startup opened
 // no secrets store for the music servers and ListenBrainz or Last.fm is linked, it opens the
 // store the settings name at once, so a secrets file asks for its passphrase on the terminal
 // then, as it does for the music servers. Otherwise the scrobbler opens the store without
@@ -31,16 +32,18 @@ var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter it
 //   - ctrl: the controller to watch.
 //   - sess: the session with the database, the settings and the secrets settings.
 //   - creds: the secrets store startup opened, or nil.
+//   - feed: receives the scrobbler's reports.
 //   - log: receives the failures.
 //
 // Returns:
 //   - func(): runs the scrobbler until ctx is canceled, and logs why it stopped if it failed.
 func Start(
-	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, log *zerolog.Logger,
+	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, feed *Feed,
+	log *zerolog.Logger,
 ) func() {
 	deps := &Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: sessionSecrets(ctx, sess, creds, log),
-		HTTP: httpx.NewClient(), Log: log, Endpoints: DefaultEndpoints(),
+		HTTP: httpx.NewClient(), Log: log, Feed: feed, Endpoints: DefaultEndpoints(),
 	}
 
 	return func() {

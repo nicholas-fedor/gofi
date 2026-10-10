@@ -103,7 +103,7 @@ func TestServerSender(t *testing.T) {
 	assert.Equal(t, []outcome{outcomeSent, outcomeDropped}, outcomes)
 	assert.Equal(t, []string{"0", "1", "2"}, server.refs, "the batch ends at the failure")
 
-	ev := event{at: time.Now(), track: plays[0].track, position: time.Minute, kind: eventStopped}
+	ev := event{at: time.Now(), track: plays[0].track, stream: "", position: time.Minute, entry: 0, kind: eventStopped}
 	require.NoError(t, send.playing(t.Context(), &ev))
 	require.NoError(t, send.stopped(t.Context(), &ev))
 }
@@ -119,7 +119,7 @@ func TestSettlePartial(t *testing.T) {
 
 	for i := range 3 {
 		play := counted(angel, time.Now().Add(time.Duration(i)*time.Second))
-		require.NoError(t, d.queue.add(t.Context(), "navidrome:3", &play, time.Now()))
+		mustAdd(t, d.queue, "navidrome:3", &play, time.Now())
 	}
 
 	plays, err := d.queue.due(t.Context(), "navidrome:3", time.Now())

@@ -48,24 +48,20 @@ func nowViewState() playback.State {
 }
 
 // nowViewCanvas draws the view alone on a canvas the size of its panel, with the panel at the
-// canvas's origin, the board's sources in the sidebar and the board's audio output.
+// canvas's origin, the board's sources in the sidebar, the board's audio output, and the play
+// sent to Last.fm and ListenBrainz.
 func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
-	return nowViewCanvasOn(t, width, height, st, nowViewOutput)
+	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(nowViewOutput, nowViewScrobbled(st)))
 }
 
 // nowViewCanvasOn draws the view as nowViewCanvas does, with output in place of the board's
-// audio output.
+// audio output and no scrobbling service linked.
 func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, output audio.Device) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
-
-	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, designMenu(), output, nil, pal)
-
-	return cv
+	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(output, nil))
 }
 
 // nowViewRows draws the view as nowViewCanvas does and returns its plain rows.
@@ -103,9 +99,9 @@ func nowViewWords(row string) string {
 
 // TestNowPlayingViewBoard covers the view against the main panel of the 120x36 board, cell for
 // cell: the track's place on its album, the format row with its bitrate, the source with the
-// server's host, and the audio output. The view draws no ReplayGain or Scrobble row yet, so the
-// Source and Output rows move up into the ReplayGain row's place, and the two rows below them
-// stay blank.
+// server's host, the audio output, and the play sent to Last.fm and ListenBrainz. The view
+// draws no ReplayGain row yet, so the Source, Output and Scrobble rows move up into its place,
+// and the row below them stays blank.
 func TestNowPlayingViewBoard(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +113,7 @@ func TestNowPlayingViewBoard(t *testing.T) {
 	require.Contains(t, board[11], "Scrobble")
 
 	want := slices.Clone(board)
-	want[8], want[9] = board[9], board[10]
-	want[10], want[11] = blank, blank
+	want[8], want[9], want[10], want[11] = board[9], board[10], board[11], blank
 
 	assert.Equal(t, want, nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st))
 }

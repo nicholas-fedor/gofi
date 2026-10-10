@@ -48,24 +48,33 @@ func openSession(t *testing.T) (*session.Session, *lockedBuffer, *zerolog.Logger
 }
 
 // TestStart covers starting a session's scrobbler with the secrets store startup opened: it
-// serves the scrobbler, which runs until the subscription closes, and a scrobbler whose
-// controller takes no subscribers logs why it stopped.
+// serves the scrobbler, which runs until the subscription closes and reports to the feed that
+// nothing is linked, and a scrobbler whose controller takes no subscribers logs why it stopped.
 func TestStart(t *testing.T) {
 	t.Parallel()
 
 	sess, out, log := openSession(t)
 	creds := secretstest.NewMemory()
 	ctrl := &controller{states: make(chan playback.State), err: nil}
+	feed := NewFeed()
 
-	run := Start(t.Context(), ctrl, sess, creds, log)
+	run := Start(t.Context(), ctrl, sess, creds, feed, log)
 	close(ctrl.states)
 	run()
+
+	select {
+	case report := <-feed.Reports():
+		require.Len(t, report.Services, 2)
+		assert.False(t, report.Services[0].Linked || report.Services[1].Linked, "nothing is linked")
+	default:
+		require.Fail(t, "the scrobbler reported nothing")
+	}
 
 	opened, err := sessionSecrets(t.Context(), sess, creds, log)(t.Context())
 	require.NoError(t, err)
 	assert.Same(t, creds, opened)
 
-	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, log)()
+	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, nil, log)()
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 

@@ -25,6 +25,12 @@
 // the oldest play Last.fm takes. A play a service refuses for good is dropped and logged once.
 // The queue holds what each service needs to record the play, never a credential.
 //
+// The dispatcher hands a [Feed] a [Report] as it starts, as plays start and count, and after
+// each submission: whether ListenBrainz and Last.fm are linked and on, how the current play
+// stands with each, from playing to counted, then sent, queued after a failure or refused, and
+// how many plays wait for each. The feed holds the latest report only, so publishing never
+// waits for its reader, and the TUI shows the reports without counting plays itself.
+//
 // The settings scrobble.listenbrainz, scrobble.lastfm and scrobble.servers turn each kind of
 // service on and off, and are read before each submission. A service that is not linked, or
 // whose credentials are missing, is skipped quietly.

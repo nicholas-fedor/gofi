@@ -18,10 +18,14 @@ type eventKind int
 type event struct {
 	// at is when the play started.
 	at time.Time
+	// stream is the stream title the play is for, or "" for a track.
+	stream string
 	// track is the play's track.
 	track Track
 	// position is how far the track played, for a stop.
 	position time.Duration
+	// entry is the queue entry's ID.
+	entry uint64
 	// kind is what happened.
 	kind eventKind
 }
@@ -175,7 +179,9 @@ func (p *play) advance(st *playback.State, now time.Time) {
 // Returns:
 //   - event: the event.
 func (p *play) event(kind eventKind) event {
-	return event{at: p.started, track: p.track, position: p.position, kind: kind}
+	return event{
+		at: p.started, stream: p.stream, track: p.track, position: p.position, entry: p.entry, kind: kind,
+	}
 }
 
 // leave ends the play because a snapshot shows something else. A live stream's title that the

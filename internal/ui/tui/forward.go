@@ -9,24 +9,35 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
-// bridge forwards the latest playback state to the program until ctx is canceled or the
-// controller stops.
+// bridge forwards the latest playback state and the scrobbler's latest report to the program
+// until ctx is canceled or the controller stops.
 //
 // Parameters:
 //   - ctx: cancellation for the subscription.
 //   - ctrl: the controller whose state is forwarded.
+//   - reports: the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
 //   - send: hands a message to the program, such as [tea.Program.Send].
-func bridge(ctx context.Context, ctrl *playback.Controller, send func(tea.Msg)) {
+func bridge(ctx context.Context, ctrl *playback.Controller, reports <-chan scrobble.Report, send func(tea.Msg)) {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {
 		return
 	}
 
-	for st := range states {
-		send(stateMsg(st))
+	for {
+		select {
+		case st, ok := <-states:
+			if !ok {
+				return
+			}
+
+			send(stateMsg(st))
+		case report := <-reports:
+			send(scrobbleStatusMsg(report))
+		}
 	}
 }
 

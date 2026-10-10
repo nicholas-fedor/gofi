@@ -64,8 +64,9 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 		drawSearch(cv, area, vw.search, pal)
 	case vw.nowPlaying.open:
 		cover := vw.artwork.playing(st, nowViewTile(), pal.theme.Color(theme.Background))
+		from := nowViewSources{scrobble: &vw.scrobble.report, lineup: vw.lineup, output: vw.nowPlaying.output}
 
-		drawNowPlayingView(cv, area, st, vw.lineup, vw.nowPlaying.output, cover, pal)
+		drawNowPlayingView(cv, area, st, &from, cover, pal)
 	default:
 		drawSettings(cv, area, vw.settings, pal)
 	}

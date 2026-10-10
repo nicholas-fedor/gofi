@@ -54,13 +54,25 @@ const (
 //   - now: the current time.
 //
 // Returns:
+//   - int64: the ID of the play's row.
 //   - error: the write failure.
-func (q *queue) add(ctx context.Context, service string, ev *event, now time.Time) error {
-	return q.write(ctx, `
-		INSERT INTO scrobble_queue (service, played_at, artist, title, album, length, ref, next_try)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		service, ev.at.Unix(), ev.track.Artist, ev.track.Title, ev.track.Album, ev.track.Length.Milliseconds(),
-		ev.track.Ref, now.Unix())
+func (q *queue) add(ctx context.Context, service string, ev *event, now time.Time) (int64, error) {
+	var id int64
+
+	err := q.db.Write(ctx, func(tx *sql.Tx) error {
+		inserted := tx.QueryRowContext(ctx, `
+			INSERT INTO scrobble_queue (service, played_at, artist, title, album, length, ref, next_try)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+			service, ev.at.Unix(), ev.track.Artist, ev.track.Title, ev.track.Album, ev.track.Length.Milliseconds(),
+			ev.track.Ref, now.Unix())
+
+		return inserted.Scan(&id)
+	})
+	if err != nil {
+		return 0, fmt.Errorf("write scrobble queue: %w", err)
+	}
+
+	return id, nil
 }
 
 // due returns the plays for service whose next try has come, the oldest first.
@@ -261,28 +273,6 @@ func (q *queue) retry(ctx context.Context, plays []row, now time.Time) error {
 		func(play *row) []any {
 			return []any{play.attempts + 1, now.Add(backoff(play.attempts + 1)).Unix()}
 		})
-}
-
-// write runs one statement in a write transaction.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - statement: the SQL.
-//   - args: its arguments.
-//
-// Returns:
-//   - error: the write failure.
-func (q *queue) write(ctx context.Context, statement string, args ...any) error {
-	err := q.db.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, statement, args...)
-
-		return err //nolint:wrapcheck // The caller wraps it once.
-	})
-	if err != nil {
-		return fmt.Errorf("write scrobble queue: %w", err)
-	}
-
-	return nil
 }
 
 // backoff returns how long a play waits after its nth failed submission.

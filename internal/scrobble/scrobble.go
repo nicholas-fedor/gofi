@@ -40,6 +40,8 @@ type Deps struct {
 	HTTP *http.Client
 	// Log receives the failures.
 	Log *zerolog.Logger
+	// Feed receives the scrobbler's reports, or is nil for a scrobbler nothing shows.
+	Feed *Feed
 	// Endpoints names the services' API roots, usually [DefaultEndpoints].
 	Endpoints Endpoints
 }

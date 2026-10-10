@@ -41,7 +41,7 @@ func TestLinks(t *testing.T) {
 
 	play := counted(angel, time.Now())
 	for _, service := range []string{ListenBrainz, ListenBrainz, Lastfm, "navidrome:3", "jellyfin:4"} {
-		require.NoError(t, q.add(ctx, service, &play, time.Now()))
+		mustAdd(t, q, service, &play, time.Now())
 	}
 
 	statuses, err := Statuses(ctx, db)

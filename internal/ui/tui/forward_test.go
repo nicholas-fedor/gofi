@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
@@ -54,22 +55,24 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 	return ctrl, stop
 }
 
-// TestBridge covers the playback state reaching the program as a stateMsg, the forwarding
-// ending with its context, and a controller that has stopped forwarding nothing.
+// TestBridge covers the playback state reaching the program as a stateMsg and the scrobbler's
+// report as a scrobbleStatusMsg, the forwarding ending with its context, and a controller that
+// has stopped forwarding nothing.
 func TestBridge(t *testing.T) {
 	t.Parallel()
 
 	ctrl, stop := runController(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	got := make(chan tea.Msg, 1)
+	reports := make(chan scrobble.Report, 1)
 
 	var wg sync.WaitGroup
 
 	wg.Go(func() {
-		bridge(ctx, ctrl, func(msg tea.Msg) {
+		bridge(ctx, ctrl, reports, func(msg tea.Msg) {
 			select {
 			case got <- msg:
-			default:
+			case <-ctx.Done():
 			}
 		})
 	})
@@ -81,11 +84,29 @@ func TestBridge(t *testing.T) {
 		require.Fail(t, "no state reached the program")
 	}
 
+	reports <- scrobble.Report{Stream: "", Services: nil, Entry: 7}
+
+	var report tea.Msg
+
+	// A state the controller publishes in the meantime goes before the report.
+	for report == nil {
+		select {
+		case msg := <-got:
+			if _, ok := msg.(scrobbleStatusMsg); ok {
+				report = msg
+			}
+		case <-time.After(5 * time.Second):
+			require.Fail(t, "no report reached the program")
+		}
+	}
+
+	assert.Equal(t, scrobbleStatusMsg{Stream: "", Services: nil, Entry: 7}, report)
+
 	cancel()
 	wg.Wait()
 
 	stop()
-	bridge(t.Context(), ctrl, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
+	bridge(t.Context(), ctrl, reports, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
 }
 
 // TestForwardTitles covers the forwarding of station titles ending with its context, and with

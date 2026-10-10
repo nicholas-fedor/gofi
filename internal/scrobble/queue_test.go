@@ -25,9 +25,9 @@ func TestQueueDue(t *testing.T) {
 	earlier := counted(Track{Source: "navidrome:3", Ref: "s1", Artist: "", Title: "Song", Album: "", Length: 0},
 		queueNow.Add(-2*time.Hour))
 
-	require.NoError(t, q.add(ctx, ListenBrainz, &later, queueNow))
-	require.NoError(t, q.add(ctx, ListenBrainz, &earlier, queueNow))
-	require.NoError(t, q.add(ctx, Lastfm, &later, queueNow.Add(time.Minute)))
+	mustAdd(t, q, ListenBrainz, &later, queueNow)
+	mustAdd(t, q, ListenBrainz, &earlier, queueNow)
+	mustAdd(t, q, Lastfm, &later, queueNow.Add(time.Minute))
 
 	plays, err := q.due(ctx, ListenBrainz, queueNow)
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestQueueBatch(t *testing.T) {
 
 	for i := range 120 {
 		play := counted(angel, queueNow.Add(time.Duration(i)*time.Minute))
-		require.NoError(t, q.add(ctx, Lastfm, &play, queueNow))
+		mustAdd(t, q, Lastfm, &play, queueNow)
 	}
 
 	plays, err := q.due(ctx, Lastfm, queueNow)
@@ -84,7 +84,7 @@ func TestQueueRetry(t *testing.T) {
 	q := &queue{db: openStore(t)}
 	play := counted(angel, queueNow)
 
-	require.NoError(t, q.add(ctx, ListenBrainz, &play, queueNow))
+	mustAdd(t, q, ListenBrainz, &play, queueNow)
 
 	waits := []time.Duration{
 		time.Minute, 2 * time.Minute, 4 * time.Minute, 8 * time.Minute, 16 * time.Minute, 32 * time.Minute,
@@ -120,8 +120,8 @@ func TestQueueExpire(t *testing.T) {
 	old := counted(angel, queueNow.Add(-maxAge-time.Second))
 	recent := counted(angel, queueNow.Add(-maxAge+time.Hour))
 
-	require.NoError(t, q.add(ctx, Lastfm, &old, queueNow))
-	require.NoError(t, q.add(ctx, Lastfm, &recent, queueNow))
+	mustAdd(t, q, Lastfm, &old, queueNow)
+	mustAdd(t, q, Lastfm, &recent, queueNow)
 
 	dropped, err := q.expire(ctx, queueNow)
 	require.NoError(t, err)
@@ -150,10 +150,11 @@ func TestQueueClosed(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
-	require.Error(t, q.add(ctx, Lastfm, &play, queueNow))
+	_, err := q.add(ctx, Lastfm, &play, queueNow)
+	require.Error(t, err)
 	require.Error(t, q.retry(ctx, []row{{at: queueNow, track: angel, service: Lastfm, id: 1, attempts: 0}}, queueNow))
 
-	_, err := q.due(ctx, Lastfm, queueNow)
+	_, err = q.due(ctx, Lastfm, queueNow)
 	require.Error(t, err)
 
 	_, err = q.dueServices(ctx, queueNow)

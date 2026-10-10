@@ -200,6 +200,21 @@ func (r *rig) queued(t *testing.T, service string) int {
 	return count
 }
 
+// mustAdd queues a play for service, due at now, and fails the test when it cannot.
+//
+// Parameters:
+//   - t: the test.
+//   - q: the queue.
+//   - service: where the play goes.
+//   - ev: the play's count event.
+//   - now: the current time.
+func mustAdd(t *testing.T, q *queue, service string, ev *event, now time.Time) {
+	t.Helper()
+
+	_, err := q.add(t.Context(), service, ev, now)
+	require.NoError(t, err)
+}
+
 // counted returns a count event of track that started at.
 //
 // Parameters:
@@ -209,7 +224,7 @@ func (r *rig) queued(t *testing.T, service string) int {
 // Returns:
 //   - event: the event.
 func counted(track Track, at time.Time) event {
-	return event{at: at, track: track, position: 0, kind: eventCounted}
+	return event{at: at, track: track, stream: "", position: 0, entry: 0, kind: eventCounted}
 }
 
 // angel is a local track of known length with its tags.

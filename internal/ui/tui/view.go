@@ -50,6 +50,9 @@ type view struct {
 	source string
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
+	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
+	// reported.
+	scrobble scrobbleState
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
@@ -109,6 +112,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		welcome:    nil,
 		dialog:     nil,
 		toasts:     toastState{shown: nil},
+		scrobble:   newScrobbleState(),
 		artwork:    newArtwork(ctx, opts.Covers),
 		nowPlaying: nowPlayingView{output: opts.Output, open: false},
 		artists:    nil,

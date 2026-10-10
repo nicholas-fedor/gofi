@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -21,8 +22,10 @@ type nowViewDetail struct {
 }
 
 // nowViewSources is what the Now playing view's details read beside the current track: the
-// sources that name its source, and the audio output.
+// sources that name its source, the audio output, and the scrobbler's latest report.
 type nowViewSources struct {
+	// scrobble is the scrobbler's latest report, which the Scrobble row shows.
+	scrobble *scrobble.Report
 	// lineup lists the sources as the sidebar lists them.
 	lineup []menuEntry
 	// output is what the audio output plays through, or the zero device when it is not known.
@@ -74,20 +77,19 @@ const (
 
 // drawNowPlayingView draws the Now playing view in the main panel's place: the current track's
 // cover over the cover art placeholder, its title, artist and album with where it sits on the
-// album, its format, source and the audio output, and the entries that play next. Nothing draws
-// past the inside of the panel's border.
+// album, its format, source and the audio output, how the scrobbler stands with it, and the
+// entries that play next. Nothing draws past the inside of the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
-//   - lineup: the sources as the sidebar lists them, which name the current track's source.
-//   - output: what the audio output plays through, or the zero device when it is not known.
+//   - from: the sources as the sidebar lists them, which name the current track's source, the
+//     audio output, and the scrobbler's latest report.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawNowPlayingView(
-	cv *canvas.Canvas, area *rect, st *playback.State, lineup []menuEntry, output audio.Device, cover artTile,
-	pal *palette,
+	cv *canvas.Canvas, area *rect, st *playback.State, from *nowViewSources, cover artTile, pal *palette,
 ) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: nowViewTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
@@ -95,7 +97,7 @@ func drawNowPlayingView(
 	}, pal)
 
 	drawNowViewArt(cv, &inside, st, cover, pal)
-	drawNowViewInfo(cv, &inside, st, &nowViewSources{lineup: lineup, output: output}, pal)
+	drawNowViewInfo(cv, &inside, st, from, pal)
 	drawNowViewUpNext(cv, &inside, upNext(st), pal)
 }
 
@@ -129,14 +131,14 @@ func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover a
 }
 
 // drawNowViewInfo draws the current track's title in bold, its artist in the accent and its
-// album, year and place on the album muted, then its details. Without a current track it says
-// that nothing is playing, as the player does.
+// album, year and place on the album muted, then its details, with the Scrobble row below
+// them. Without a current track it says that nothing is playing, as the player does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
-//   - from: the sources and the audio output the details name.
+//   - from: the sources, the audio output and the scrobbler's report the details name.
 //   - pal: the styles to draw with.
 func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *nowViewSources, pal *palette) {
 	row := inside.row + nowViewInfoRow
@@ -160,7 +162,10 @@ func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *
 		nowViewText(cv, inside, row+i, line.text, line.style)
 	}
 
-	drawNowViewDetails(cv, inside, nowViewDetails(&item, from), pal)
+	details := nowViewDetails(&item, from)
+
+	drawNowViewDetails(cv, inside, details, pal)
+	drawNowViewScrobble(cv, inside, inside.row+nowViewDetailRow+len(details), scrobbleMarks(from.scrobble, st), pal)
 }
 
 // nowViewDetails returns the details the Now playing view lists for a track: its format when

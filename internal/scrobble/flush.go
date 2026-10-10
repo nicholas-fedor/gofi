@@ -9,11 +9,14 @@ import (
 	"time"
 )
 
-// flush drops the plays too old to send, then sends every service's due plays.
+// flush drops the plays too old to send, then sends every service's due plays, and publishes
+// how the services stand after.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 func (d *dispatcher) flush(ctx context.Context) {
+	defer d.publish(ctx)
+
 	now := time.Now()
 
 	dropped, err := d.queue.expire(ctx, now)
@@ -77,8 +80,8 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 }
 
 // settle removes the plays a submission sent or the service refused for good, and puts the
-// others off. Refused plays are logged once for the batch, and a failure as [dispatcher.failed]
-// logs it.
+// others off, and records what became of the current play. Refused plays are logged once for
+// the batch, and a failure as [dispatcher.failed] logs it.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -91,6 +94,7 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 //   - bool: whether every play was settled for good, so the next batch may go.
 func (d *dispatcher) settle(ctx context.Context, service string, plays []row, outcomes []outcome, err error) bool {
 	done, dropped, later := split(plays, outcomes, err)
+	d.current.settled(service, done, dropped, later)
 
 	switch {
 	case err == nil:

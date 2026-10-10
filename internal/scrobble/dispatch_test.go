@@ -203,7 +203,7 @@ func TestSettingsOff(t *testing.T) {
 	d := newDispatcher(r.deps)
 	before := counted(angel, time.Now().Add(-time.Hour))
 
-	require.NoError(t, d.queue.add(t.Context(), ListenBrainz, &before, time.Now()))
+	mustAdd(t, d.queue, ListenBrainz, &before, time.Now())
 	r.set(t, keyListenBrainz, "false")
 
 	started := counted(angel, time.Now())
@@ -251,11 +251,11 @@ func TestNowPlaying(t *testing.T) {
 	r := newRig(t, lb, fm)
 	d := newDispatcher(r.deps)
 
-	started := event{at: time.Now(), track: angel, position: 0, kind: eventStarted}
-	radio := event{at: time.Now(), kind: eventStarted, position: 0, track: Track{
+	started := event{at: time.Now(), track: angel, stream: "", position: 0, entry: 0, kind: eventStarted}
+	radio := event{at: time.Now(), kind: eventStarted, stream: "Bonobo - Kiara", position: 0, entry: 0, track: Track{
 		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0, Radio: true,
 	}}
-	stopped := event{at: time.Now(), track: angel, position: time.Minute, kind: eventStopped}
+	stopped := event{at: time.Now(), track: angel, stream: "", position: time.Minute, entry: 0, kind: eventStopped}
 
 	d.handle(t.Context(), []event{started, radio, stopped})
 
@@ -311,7 +311,9 @@ func TestFinish(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 	box := newMailbox()
-	box.post([]event{counted(angel, time.Now()), {at: time.Now(), track: angel, position: 0, kind: eventStarted}})
+	box.post([]event{
+		counted(angel, time.Now()), {at: time.Now(), track: angel, stream: "", position: 0, entry: 0, kind: eventStarted},
+	})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -338,7 +340,7 @@ func TestOffServiceWaits(t *testing.T) {
 	r.deps.Settings = reads
 
 	play := counted(angel, time.Now())
-	require.NoError(t, (&queue{db: r.deps.Store}).add(t.Context(), ListenBrainz, &play, time.Now()))
+	mustAdd(t, &queue{db: r.deps.Store}, ListenBrainz, &play, time.Now())
 
 	startDispatcher(t, r)
 	time.Sleep(200 * time.Millisecond)
