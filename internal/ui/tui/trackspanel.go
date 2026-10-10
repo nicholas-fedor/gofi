@@ -160,7 +160,7 @@ func trackColumns(area *rect) []column {
 		{title: "Title", col: titleCol, width: max(artistCol-margin-titleCol, 0), alignRight: false},
 		{title: "Artist", col: artistCol, width: max(albumCol-margin-artistCol, 0), alignRight: false},
 		{title: "Album", col: albumCol, width: max(lengthCol-lengthGap-albumCol, 0), alignRight: false},
-		{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
+		{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 	}
 }
 

@@ -50,6 +50,9 @@ const (
 	KindAlbums
 	// KindTracks asks for tracks alone.
 	KindTracks
+	// KindPlaylists asks for playlists alone, which a source with playlists, such as YouTube,
+	// finds.
+	KindPlaylists
 )
 
 // A narrowed searcher answers searches as its source does.
@@ -71,6 +74,8 @@ func (k Kind) Keep(results sources.Results) sources.Results {
 		return sources.Results{Artists: nil, Albums: results.Albums, Tracks: nil, Playlists: nil}
 	case KindTracks:
 		return sources.Results{Artists: nil, Albums: nil, Tracks: results.Tracks, Playlists: nil}
+	case KindPlaylists:
+		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: results.Playlists}
 	case KindAll:
 		return results
 	default:
@@ -81,7 +86,7 @@ func (k Kind) Keep(results sources.Results) sources.Results {
 // String names the kind, as the TUI shows it beside a search's scope.
 //
 // Returns:
-//   - string: artists, albums or tracks, or all for KindAll and any other value.
+//   - string: artists, albums, tracks or playlists, or all for KindAll and any other value.
 func (k Kind) String() string {
 	switch k {
 	case KindArtists:
@@ -90,6 +95,8 @@ func (k Kind) String() string {
 		return "albums"
 	case KindTracks:
 		return "tracks"
+	case KindPlaylists:
+		return "playlists"
 	case KindAll:
 		return "all"
 	default:

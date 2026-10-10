@@ -36,10 +36,12 @@ const (
 	kindArtist resultKind = iota + 1
 	// kindAlbum is an album.
 	kindAlbum
-	// kindTrack is a track.
+	// kindTrack is a track, which a YouTube group calls a video.
 	kindTrack
+	// kindPlaylist is a playlist, which a source with playlists, such as YouTube, finds.
+	kindPlaylist
 	// resultKinds is how many kinds of match there are.
-	resultKinds = int(kindTrack)
+	resultKinds = int(kindPlaylist)
 )
 
 // Kinds of line.
@@ -62,6 +64,8 @@ const (
 	allAlbums = 5
 	// allTracks is the most tracks a group shows when every source is searched.
 	allTracks = 10
+	// allPlaylists is the most playlists a group shows when every source is searched.
+	allPlaylists = 5
 	// kindGap is the blank line between kinds when the results have room for it.
 	kindGap = 1
 	// labelCost is the label that comes with the first row of a kind.
@@ -70,10 +74,10 @@ const (
 
 // lines lays out the results for a panel rows lines tall.
 //
-// When every source is searched, each group shows up to 3 artists, 5 albums and 10 tracks,
-// with a blank line between kinds. When that does not fit, the blank lines go first, then the
-// rows are shared out among the kinds one at a time, so every kind keeps some rows and every
-// group keeps its header. When one source is searched, it shows up to 50 of each kind.
+// When every source is searched, each group shows up to 3 artists, 5 albums, 10 tracks and 5
+// playlists, with a blank line between kinds. When that does not fit, the blank lines go first,
+// then the rows are shared out among the kinds one at a time, so every kind keeps some rows and
+// every group keeps its header. When one source is searched, it shows up to 50 of each kind.
 //
 // Parameters:
 //   - rows: how many lines fit inside the panel, or 0 or less for no limit.
@@ -82,10 +86,12 @@ const (
 //   - []searchLine: the lines.
 func (s *searchState) lines(rows int) []searchLine {
 	if s.scope != "" {
-		return layoutLines(s.groups, wanted(s.groups, shares{searchLimitOne, searchLimitOne, searchLimitOne}), kindGap)
+		one := shares{searchLimitOne, searchLimitOne, searchLimitOne, searchLimitOne}
+
+		return layoutLines(s.groups, wanted(s.groups, one), kindGap)
 	}
 
-	want := wanted(s.groups, shares{allArtists, allAlbums, allTracks})
+	want := wanted(s.groups, shares{allArtists, allAlbums, allTracks, allPlaylists})
 
 	spaced := layoutLines(s.groups, want, kindGap)
 	if rows <= 0 || len(spaced) <= rows {
@@ -138,9 +144,28 @@ func kindCount(results *sources.Results, kind resultKind) int {
 		return len(results.Albums)
 	case kindTrack:
 		return len(results.Tracks)
+	case kindPlaylist:
+		return len(results.Playlists)
 	default:
 		return 0
 	}
+}
+
+// kindLabel returns the label of a kind of match in a group: VIDEOS for the tracks of a source
+// whose tracks are videos, such as YouTube, and the kind's own label otherwise.
+//
+// Parameters:
+//   - group: the group the matches belong to.
+//   - kind: the kind of match.
+//
+// Returns:
+//   - string: the label.
+func kindLabel(group *searchGroup, kind resultKind) string {
+	if kind == kindTrack && videoSource(group.source.Key) {
+		return "VIDEOS"
+	}
+
+	return labelText(kind)
 }
 
 // labelText returns the label of a kind of match, such as ARTISTS.
@@ -158,6 +183,8 @@ func labelText(kind resultKind) string {
 		return "ALBUMS"
 	case kindTrack:
 		return "TRACKS"
+	case kindPlaylist:
+		return "PLAYLISTS"
 	default:
 		return ""
 	}
@@ -182,7 +209,7 @@ func layoutLines(groups []searchGroup, counts []shares, gap int) []searchLine {
 
 		lines = append(lines, searchLine{group: i, index: 0, what: lineHeader, kind: 0})
 
-		for kind := kindArtist; kind <= kindTrack; kind++ {
+		for kind := kindArtist; kind <= kindPlaylist; kind++ {
 			rows := counts[i][kind-1]
 			if rows == 0 {
 				continue
@@ -228,7 +255,7 @@ func appendBlanks(lines []searchLine, group, count int) []searchLine {
 // Returns:
 //   - resultKind: the kind, or 0 when the group shows no rows.
 func firstKind(counts shares) resultKind {
-	for kind := kindArtist; kind <= kindTrack; kind++ {
+	for kind := kindArtist; kind <= kindPlaylist; kind++ {
 		if counts[kind-1] > 0 {
 			return kind
 		}
@@ -327,7 +354,7 @@ func wanted(groups []searchGroup, most shares) []shares {
 		var counts shares
 
 		if groups[i].status == searchDone {
-			for kind := kindArtist; kind <= kindTrack; kind++ {
+			for kind := kindArtist; kind <= kindPlaylist; kind++ {
 				counts[kind-1] = min(kindCount(&groups[i].results, kind), most[kind-1])
 			}
 		}

@@ -21,6 +21,9 @@ type list struct {
 	offset int
 }
 
+// rowBuilder returns the table row of a loaded row of the Albums tab, an album or a playlist.
+type rowBuilder func(album *sources.Album) tableRow
+
 // Album table columns, from the 80x24, 120x36 and 200x50 design boards.
 const (
 	// albumMaxWidth caps the album column of a panel without the genre column, as the 120x36
@@ -37,6 +40,8 @@ const (
 	tracksWidth = 3
 	// lengthWidth is the width of the length column.
 	lengthWidth = 6
+	// lengthTitle heads the length column of every table.
+	lengthTitle = "Length"
 	// lengthGap is the space between the year and the length.
 	lengthGap = 2
 	// listIcon is the list view toggle icon.
@@ -69,7 +74,8 @@ const (
 )
 
 // albumTable lays out the visible albums as a table for a panel whose inside is area, with the
-// columns albumColumns gives it. The clock is read once, and only when the added time shows.
+// columns albumColumns gives it, or the visible playlists with the columns playlistColumns gives
+// it while the tab lists playlists.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -81,8 +87,36 @@ const (
 // Returns:
 //   - table: the table to draw.
 func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palette) table {
-	columns := albumColumns(area)
 	playing, _ := current(st)
+	columns, build := albumLayout(area, vw, &playing)
+
+	return table{
+		columns:   columns,
+		rows:      albumRows(vw, pos.offset, area.height-headerRows, build, pal),
+		markerCol: area.col,
+		cursor:    pos.cursor - pos.offset,
+		others:    mutedFrom,
+	}
+}
+
+// albumLayout returns the columns of the Albums table and how it builds a loaded row: the
+// playlists' while the tab lists playlists, and otherwise the albums', whose clock is read once,
+// and only when the added time shows.
+//
+// Parameters:
+//   - area: the inside of the panel.
+//   - vw: the TUI state, which holds the clock and whether playlists show.
+//   - playing: the current item, or the zero item, which marks the playing row.
+//
+// Returns:
+//   - []column: the columns.
+//   - rowBuilder: the row of a loaded album or playlist.
+func albumLayout(area *rect, vw *view, playing *playback.Item) ([]column, rowBuilder) {
+	if vw.playlists {
+		return playlistColumns(area), func(album *sources.Album) tableRow { return playlistRow(album, playing) }
+	}
+
+	columns := albumColumns(area)
 
 	var now time.Time
 
@@ -90,16 +124,11 @@ func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palett
 		now = vw.now()
 	}
 
-	return table{
-		columns:   columns,
-		rows:      albumRows(vw, pos.offset, area.height-headerRows, now, &playing, pal),
-		markerCol: area.col,
-		cursor:    pos.cursor - pos.offset,
-		others:    mutedFrom,
-	}
+	return columns, func(album *sources.Album) tableRow { return albumRow(album, playing, now) }
 }
 
-// albumRows returns the visible rows of the album listing.
+// albumRows returns the visible rows of the album listing, or of the playlist listing while the
+// tab lists playlists.
 //
 // A loaded album shows its row. An album still loading shows a dim ellipsis. While nothing has
 // loaded, one row says the source is loading. After a failure, the first row that did not load
@@ -109,13 +138,12 @@ func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palett
 //   - vw: the TUI state, which holds the albums and the name of their source.
 //   - first: the first visible row.
 //   - visible: how many rows fit.
-//   - now: the time the added times count from, or the zero time where they do not show.
-//   - playing: the current item, or the zero item, which marks the playing album.
+//   - build: the row of a loaded album, which marks the playing one.
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
 //   - []tableRow: the rows, from the first visible one down.
-func albumRows(vw *view, first, visible int, now time.Time, playing *playback.Item, pal *palette) []tableRow {
+func albumRows(vw *view, first, visible int, build rowBuilder, pal *palette) []tableRow {
 	win := vw.albums
 	length, more := win.length()
 	rows := make([]tableRow, 0, max(visible, 0))
@@ -125,15 +153,15 @@ func albumRows(vw *view, first, visible int, now time.Time, playing *playback.It
 
 		switch {
 		case ok:
-			rows = append(rows, albumRow(&album, playing, now))
+			rows = append(rows, build(&album))
 		case length == 0 && !more:
-			return append(rows, emptyRow(noAlbumsCopy, pal))
+			return append(rows, emptyRow(noRowsCopy(vw), pal))
 		case i >= length && !more:
 			return rows
 		case win.err != nil:
 			return append(rows, failedRow(pal))
 		case length == 0:
-			return append(rows, loadingRow(vw.source, pal))
+			return append(rows, loadingRow(loadingLead(vw), vw.source, pal))
 		default:
 			rows = append(rows, tableRow{cells: []string{glyphPending}, note: nil, playing: false, pending: true})
 		}
@@ -164,18 +192,19 @@ func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table
 	}
 }
 
-// loadingRow returns the row shown while the first page of albums loads.
+// loadingRow returns the row shown while the first page of albums or playlists loads.
 //
 // Parameters:
+//   - lead: the copy after the loading glyph, such as loadingCopy.
 //   - source: the display name of the source the albums load from.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - tableRow: the row.
-func loadingRow(source string, pal *palette) tableRow {
+func loadingRow(lead, source string, pal *palette) tableRow {
 	return tableRow{cells: nil, note: []segment{
 		{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: loadingCopy + source + glyphPending},
+		{style: pal.style(theme.TextMuted, theme.Background, false), text: lead + source + glyphPending},
 	}, playing: false, pending: false}
 }
 

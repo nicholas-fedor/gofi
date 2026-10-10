@@ -9,6 +9,7 @@ import (
 
 // openDetail opens the album detail of the album under the cursor and asks its source for the
 // album's tracks, under the source's current generation, so a source switch cancels the request.
+// While the Albums tab lists playlists, it opens the playlist's detail, which lists its videos.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when there is no source or the cursor is
@@ -25,12 +26,14 @@ func (m *Model) openDetail() tea.Cmd {
 	}
 
 	m.view.detail = newAlbumDetail(&album, m.ctrl, m.call)
+	m.view.detail.playlist = m.view.playlists
 	m.view.detail.resize(panelHeight(m.height))
 
 	return m.loadDetail(&src)
 }
 
-// loadDetail asks src for the tracks of the open album detail, under the current generation.
+// loadDetail asks src for the tracks of the open album detail, under the current generation, or
+// for the videos of the open playlist.
 //
 // Parameters:
 //   - src: the source the album comes from.
@@ -39,8 +42,13 @@ func (m *Model) openDetail() tea.Cmd {
 //   - tea.Cmd: the command, which delivers an albumTracksMsg.
 func (m *Model) loadDetail(src *Source) tea.Cmd {
 	ctx, gen := m.lineup.generation()
+	loader := src.Browser.AlbumTracks
 
-	return m.view.detail.load(ctx, gen, src.Browser.AlbumTracks)
+	if lister, ok := playlistsOf(src); ok && m.view.detail.playlist {
+		loader = lister.PlaylistTracks
+	}
+
+	return m.view.detail.load(ctx, gen, loader)
 }
 
 // detailKey handles a key press while the album detail shows. The detail takes its own keys, and

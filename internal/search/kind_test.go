@@ -37,6 +37,9 @@ func everyKind() sources.Results {
 		Artists: []sources.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
 		Albums:  []sources.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
 		Tracks:  []sources.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
+		Playlists: []sources.Playlist{
+			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120},
+		},
 	}
 }
 
@@ -45,7 +48,8 @@ func TestKindString(t *testing.T) {
 	t.Parallel()
 
 	for kind, want := range map[Kind]string{
-		KindAll: "all", KindArtists: "artists", KindAlbums: "albums", KindTracks: "tracks", Kind(9): "all",
+		KindAll: "all", KindArtists: "artists", KindAlbums: "albums", KindTracks: "tracks",
+		KindPlaylists: "playlists", Kind(9): "all",
 	} {
 		assert.Equal(t, want, kind.String())
 	}
@@ -67,6 +71,7 @@ func TestKindKeep(t *testing.T) {
 		{name: "artists", kind: KindArtists, want: sources.Results{Artists: all.Artists}},
 		{name: "albums", kind: KindAlbums, want: sources.Results{Albums: all.Albums}},
 		{name: "tracks", kind: KindTracks, want: sources.Results{Tracks: all.Tracks}},
+		{name: "playlists", kind: KindPlaylists, want: sources.Results{Playlists: all.Playlists}},
 		{name: "every kind", kind: KindAll, want: all},
 	}
 
@@ -109,6 +114,10 @@ func TestNarrow(t *testing.T) {
 	found, err = Narrow(failing, KindArtists).Search(t.Context(), "blue", 10)
 	require.ErrorIs(t, err, errServer)
 	assert.Equal(t, sources.Results{}, found)
+
+	found, err = Narrow(plain, KindPlaylists).Search(t.Context(), "blue", 10)
+	require.NoError(t, err)
+	assert.Equal(t, sources.Results{Playlists: everyKind().Playlists}, found, "the answer keeps the playlists")
 
 	answer := Ask(t.Context(), Narrow(plain, KindArtists), "blue", 10, 0)
 	require.NoError(t, answer.Err)

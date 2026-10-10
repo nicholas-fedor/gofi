@@ -1,0 +1,281 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+)
+
+// The YouTube source of the YouTube boards.
+const (
+	// boardYouTubeKey is the key of the boards' YouTube source.
+	boardYouTubeKey = "youtube:5"
+	// boardLikedRef is the Ref of Liked Music, the playlist the boards play from.
+	boardLikedRef = "LM"
+	// boardLikedVideos is how many videos Liked Music holds.
+	boardLikedVideos = 412
+	// boardPlaylistCount is how many playlists the boards' YouTube account keeps.
+	boardPlaylistCount = 14
+	// boardPlayingVideo is the index of Dissolved Girl among Liked Music's videos.
+	boardPlayingVideo = 5
+)
+
+// youtubeBoard sets up the TUI state of the YouTube boards, which list the source menu boards'
+// sources with YouTube after them, active and counting its 14 playlists: the Albums tab listing
+// the playlists, Liked Music's detail over them, and the search for "teardrop" of every source,
+// which YouTube answered with ten videos and ten playlists.
+//
+// Parameters:
+//   - t: the test.
+//   - vw: the state to set up.
+//   - board: the board's name.
+//
+// Returns:
+//   - bool: whether board is a YouTube board.
+func youtubeBoard(t *testing.T, vw *view, board string) bool {
+	t.Helper()
+
+	switch board {
+	case "albums-120x36-youtube-playlists":
+		// The board lists the playlists alone.
+	case "album-detail-120x36-youtube-playlist":
+		vw.detail = likedMusicDetail(t)
+	case "search-120x36-youtube":
+		vw.search = youtubeSearchState(t, searchRows(36))
+		vw.searching = true
+	default:
+		return false
+	}
+
+	vw.lineup = append(designMenu(), menuEntry{
+		key: boardYouTubeKey, name: youtubeDisplay, count: boardPlaylistCount, status: StatusConnected, counted: true,
+	})
+	vw.active, vw.source, vw.playlists = len(vw.lineup)-1, youtubeDisplay, true
+
+	deliver(vw.albums, 0, boardPlaylistPage())
+
+	return true
+}
+
+// boardPlaylistPage returns the page of the 14 playlists the Albums board lists, as the Albums
+// tab holds them: Liked Music first, then the account's other playlists and the ones it saved.
+func boardPlaylistPage() sources.Page[sources.Album] {
+	// playlists lists the board's rows with their video counts and lengths.
+	playlists := []struct {
+		title, owner string
+		length       time.Duration
+		videos       int
+	}{
+		{"Liked Music", "nick", hms(27, 48, 10), boardLikedVideos},
+		{"Liked Videos", "nick", hms(96, 14, 37), 1287},
+		{"Late Night Trip Hop", "nick", hms(3, 21, 40), 48},
+		{"KEXP Live Performances", "KEXP", hms(98, 41, 12), 268},
+		{"Boiler Room: Ambient", "Boiler Room", hms(41, 52, 8), 34},
+		{"Warp Records Essentials", "Warp Records", hms(4, 6, 31), 52},
+		{"COLORS SHOW", "COLORS", hms(5, 38, 22), 96},
+		{"Blue Note Classics", "Blue Note Records", hms(6, 2, 47), 75},
+		{"Solid Steel Radio Shows", "Ninja Tune", hms(17, 44, 9), 18},
+		{"Running", "nick", hms(1, 58, 44), 31},
+		{"Sunday Morning Jazz", "nick", hms(2, 14, 5), 26},
+		{"Chillhop Essentials Summer 2026", "Chillhop Music", hms(1, 42, 18), 40},
+		{"Ambient Works", "nick", hms(3, 48, 51), 22},
+		{"Tiny Desk Concerts", "NPR Music", hms(51, 9, 37), 186},
+	}
+
+	rows := make([]sources.Album, 0, len(playlists))
+
+	for i, each := range playlists {
+		ref := fmt.Sprintf("PLboard%02d", i)
+		if i == 0 {
+			ref = boardLikedRef
+		}
+
+		rows = append(rows, playlistAlbum(&sources.Playlist{
+			Source: boardYouTubeKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.videos,
+			Duration: each.length,
+		}))
+	}
+
+	return sources.Page[sources.Album]{Items: rows, Total: len(rows)}
+}
+
+// likedMusicDetail returns Liked Music's detail as the playlist board shows it: its 412 videos
+// loaded, the first 15 of them the board's, with the cursor on the first.
+func likedMusicDetail(t *testing.T) *albumDetailState {
+	t.Helper()
+
+	liked := boardPlaylistPage().Items[0]
+
+	detail := newAlbumDetail(&liked, mocks.NewMockControls(t), nil)
+	detail.playlist = true
+	detail.resize(panelHeight(36))
+
+	detail.land(&albumTracksMsg{err: nil, key: boardYouTubeKey, ref: boardLikedRef, tracks: likedVideos(), gen: 0})
+	require.True(t, detail.loaded)
+
+	return detail
+}
+
+// likedVideos returns Liked Music's 412 videos: the 15 the playlist board shows, by their
+// channels, then more of the same to fill the playlist.
+func likedVideos() []sources.Track {
+	// shown lists the videos the board shows, in playlist order.
+	shown := []struct {
+		title, channel string
+		length         time.Duration
+	}{
+		{"Teardrop", "Massive Attack", mmss(5, 29)},
+		{"Glory Box", "Portishead", mmss(5, 1)},
+		{"Hyperballad", "Björk", mmss(5, 21)},
+		{"Roads", "Portishead", mmss(5, 5)},
+		{"Black Steel", "Tricky", mmss(5, 39)},
+		{"Dissolved Girl", "Massive Attack", mmss(6, 5)},
+		{"Man Next Door", "Massive Attack", mmss(5, 55)},
+		{"Midnight in a Perfect World", "DJ Shadow", mmss(4, 58)},
+		{"Kelly Watch the Stars", "Air", mmss(3, 44)},
+		{"Svefn-g-englar", "Sigur Rós", mmss(10, 4)},
+		{"Archangel", "Burial", mmss(3, 58)},
+		{"Kiara", "Bonobo", mmss(3, 51)},
+		{"Avril 14th", "Aphex Twin", mmss(2, 5)},
+		{"Roygbiv", "Boards of Canada", mmss(2, 31)},
+		{"Breathe Me", "Sia", mmss(4, 31)},
+	}
+
+	videos := make([]sources.Track, 0, boardLikedVideos)
+
+	for i := range boardLikedVideos {
+		each := shown[i%len(shown)]
+		ref := fmt.Sprintf("v%010d", i)
+
+		videos = append(videos, sources.Track{
+			Source: boardYouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, AlbumRef: ref,
+			Duration: each.length,
+		})
+	}
+
+	return videos
+}
+
+// youtubeBoardPlayback returns the history state played from Liked Music on YouTube: every entry
+// comes from the boards' YouTube source and names Liked Music as its album, as playlistQueue
+// queues it, and the current entry, Dissolved Girl, is Liked Music's sixth video.
+func youtubeBoardPlayback() playback.State {
+	st := historyState()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.Source, st.Queue[i].Item.AlbumRef = boardYouTubeKey, boardLikedRef
+
+		if st.Queue[i].ID == st.Current {
+			st.Queue[i].Item.Ref = likedVideos()[boardPlayingVideo].Ref
+		}
+	}
+
+	return st
+}
+
+// youtubeSearchState returns the search the YouTube search board shows for "teardrop": Local
+// answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed out,
+// Plex is out of search, and YouTube answered in 2.8 s with ten videos and ten playlists. The
+// panel is rows lines tall inside.
+func youtubeSearchState(t *testing.T, rows int) *searchState {
+	t.Helper()
+
+	members := append(idleMembers(t), search.Participant{
+		Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: boardYouTubeKey,
+		Name: youtubeDisplay, InSearch: true,
+	})
+
+	s := newSearchState(t.Context(), members)
+	s.resize(rows)
+	require.NotNil(t, s.setQuery("teardrop"))
+	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 4)
+
+	teardrop := sources.Results{Tracks: []sources.Track{{
+		Source: local.Name, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
+		Duration: mmss(5, 29),
+	}}}
+
+	for _, msg := range []searchAnswerMsg{
+		{key: local.Name, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
+		{key: boardYouTubeKey, answer: search.Answer{Results: youtubeResults(), Took: 2800 * time.Millisecond}, gen: s.gen},
+	} {
+		s.answer(&msg)
+	}
+
+	return s
+}
+
+// youtubeResults returns what YouTube finds for "teardrop" on the search board: ten videos, by
+// their channels, and ten playlists, of which the board shows the first five.
+func youtubeResults() sources.Results {
+	// videos lists the videos in YouTube's order.
+	videos := []struct {
+		title, channel string
+		length         time.Duration
+	}{
+		{"Massive Attack - Teardrop", "Massive Attack", mmss(5, 31)},
+		{"Teardrop", "Massive Attack - Topic", mmss(5, 30)},
+		{"José González - Teardrop", "José González", mmss(3, 21)},
+		{"Newton Faulkner - Teardrop", "Newton Faulkner", mmss(4, 12)},
+		{"Teardrop (Scream Team Remix)", "Massive Attack - Topic", mmss(7, 23)},
+		{"Taylor Swift - Teardrops On My Guitar", "Taylor Swift", mmss(3, 35)},
+		{"Womack & Womack - Teardrops", "Womack & Womack", mmss(4, 46)},
+		{"The Teardrop Explodes - Reward", "The Teardrop Explodes", mmss(2, 42)},
+		{"Massive Attack - Teardrop (Lyrics)", "Lyrics Vault", mmss(5, 30)},
+		{"Teardrop (Piano Cover)", "Keys & Covers", mmss(4, 58)},
+	}
+
+	// playlists lists the playlists in YouTube's order, with their video counts.
+	playlists := []struct {
+		title, owner string
+		videos       int
+	}{
+		{"Massive Attack - Mezzanine", "Massive Attack", 11},
+		{"Teardrop (Remixes)", "Massive Attack", 6},
+		{"Songs Like Teardrop", "Chill Nation", 50},
+		{"Teardrop Covers", "Covers Collective", 24},
+		{"Trip Hop Classics", "Trip Hop Nation", 120},
+		{"Trip Hop Essentials", "Chill Nation", 80},
+		{"90s Trip Hop", "Trip Hop Nation", 64},
+		{"Massive Attack Live", "Massive Attack", 18},
+		{"Teardrop Acoustic", "Covers Collective", 12},
+		{"Bristol Sound", "Trip Hop Nation", 45},
+	}
+
+	found := sources.Results{}
+
+	for i, each := range videos {
+		ref := fmt.Sprintf("vsearch%04d", i)
+
+		found.Tracks = append(found.Tracks, sources.Track{
+			Source: boardYouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, AlbumRef: ref,
+			Duration: each.length,
+		})
+	}
+
+	for i, each := range playlists {
+		found.Playlists = append(found.Playlists, sources.Playlist{
+			Source: boardYouTubeKey, Ref: fmt.Sprintf("PLsearch%02d", i), Title: each.title, Owner: each.owner,
+			Count: each.videos,
+		})
+	}
+
+	return found
+}
+
+// hms returns the duration of h hours, m minutes and s seconds.
+func hms(h, m, s int) time.Duration {
+	return time.Duration(h)*time.Hour + mmss(m, s)
+}

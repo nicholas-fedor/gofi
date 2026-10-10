@@ -97,8 +97,9 @@ func detailState() playback.State {
 // Queue board's own queue, the Radio board's station streaming, nothing queued on the first run
 // board, the Now playing board's track with its format and ReplayGain, the history state for the
 // other boards of the full layout, played from Navidrome where the Now playing panel names it,
-// from FLAC files on the 200x50 boards, and with the Refs the Artists and Tracks boards mark the
-// playing track by, and the design state for the rest.
+// from Liked Music on YouTube on the YouTube boards, from FLAC files on the 200x50 boards, and
+// with the Refs the Artists and Tracks boards mark the playing track by, and the design state
+// for the rest.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
@@ -127,6 +128,8 @@ func stateFor(file string) playback.State {
 		return detailState()
 	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
+	case strings.Contains(board, "youtube"):
+		return youtubeBoardPlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return historyState()
 	default:

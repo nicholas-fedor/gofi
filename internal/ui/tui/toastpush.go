@@ -22,6 +22,8 @@ const (
 	toastPlayTitle = "Could not play"
 	// toastAlbumTitle reports an album whose tracks would not load for play or add.
 	toastAlbumTitle = "Could not load album"
+	// toastPlaylistTitle reports a playlist whose videos would not load for play or add.
+	toastPlaylistTitle = "Could not load playlist"
 	// toastLogBody points at the log, which holds the error.
 	toastLogBody = "Details in gofi.log"
 	// toastDeviceTitle reports the audio device failing.

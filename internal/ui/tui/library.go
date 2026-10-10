@@ -25,6 +25,9 @@ type albumPageMsg struct {
 	index int
 	// gen is the generation of the source set the page was asked for in.
 	gen uint64
+	// playlists reports whether the page lists playlists as albums, which lands only while the
+	// Albums tab lists playlists.
+	playlists bool
 }
 
 // tracksMsg reports how loading an album's tracks for play or add went, and how the controller
@@ -38,6 +41,8 @@ type tracksMsg struct {
 	key string
 	// gen is the generation of the source set the key was pressed in.
 	gen uint64
+	// playlist reports whether the tracks were a playlist's, which a failure to load them names.
+	playlist bool
 }
 
 // loadAlbums asks the active source for the pages of albums missing around the cursor, under
@@ -61,7 +66,8 @@ func (m *Model) loadAlbums() tea.Cmd {
 }
 
 // fetchAlbums asks the active source for pages of albums under the current generation, filtered
-// to the artist while the artist filter is set, in the order in use for the listing.
+// to the artist while the artist filter is set, in the order in use for the listing, or for
+// pages of its playlists while the Albums tab lists them.
 //
 // Parameters:
 //   - pages: the indexes of the pages, which [window.missing] has marked in flight.
@@ -72,6 +78,10 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 	src, ok := m.lineup.active()
 	if !ok {
 		return nil
+	}
+
+	if m.view.playlists {
+		return m.fetchPlaylists(&src, pages)
 	}
 
 	ctx, gen := m.lineup.generation()
@@ -88,11 +98,13 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 }
 
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
-// in an older generation or of another source is stale and dropped. The outcome of a page
-// that counts sets the source's status, and once the total of the full listing is known, the
-// source's count. After a scan listed the local files again, the cursor goes back to its album
-// once the album's row lands. The total of one artist's albums does not count the source, and neither does
-// the total of a random listing, which counts one sample.
+// in an older generation or of another source is stale and dropped, and so is a page of albums
+// while the Albums tab lists playlists, or the other way round. A first page with no albums from
+// a source that lists playlists makes the Albums tab list its playlists in their place. The
+// outcome of a page that counts sets the source's status, and once the total of the full
+// listing is known, the source's count. After a scan listed the local files again, the cursor
+// goes back to its album once the album's row lands. The total of one artist's albums does not
+// count the source, and neither does the total of a random listing, which counts one sample.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -100,14 +112,16 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
-	src, ok := m.lineup.active()
-	_, gen := m.lineup.generation()
-
-	if !ok || msg.gen != gen || msg.key != src.Key {
+	src, ok := m.pageSource(msg)
+	if !ok {
 		return nil
 	}
 
 	m.lineup.report(msg.gen, msg.key, msg.err)
+
+	if listsPlaylists(&src, &m.view, msg) {
+		return m.showPlaylists()
+	}
 
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
@@ -138,6 +152,23 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 	return cmd
 }
 
+// pageSource returns the active source when a page of albums belongs to its listing: asked for
+// in the current generation, of the active source, and of what the Albums tab lists, albums or
+// playlists.
+//
+// Parameters:
+//   - msg: the page.
+//
+// Returns:
+//   - Source: the active source.
+//   - bool: whether the page lands, false for a stale page.
+func (m *Model) pageSource(msg *albumPageMsg) (Source, bool) {
+	src, ok := m.lineup.active()
+	_, gen := m.lineup.generation()
+
+	return src, ok && msg.gen == gen && msg.key == src.Key && msg.playlists == m.view.playlists
+}
+
 // landTracks takes in the outcome of loading an album's tracks for play or add. The load sets
 // the source's status, as a page of albums does, and either failure is logged and shows as a
 // toast.
@@ -151,6 +182,10 @@ func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 	m.lineup.report(msg.gen, msg.key, msg.loadErr)
 
 	switch {
+	case msg.loadErr != nil && msg.playlist:
+		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load playlist")
+
+		return m.failed(msg.loadErr, toastPlaylistTitle)
 	case msg.loadErr != nil:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load album")
 
@@ -185,7 +220,7 @@ func askAlbums(ctx context.Context, gen uint64, src *Source, index int, query so
 			err = fmt.Errorf("load albums: %w", err)
 		}
 
-		return albumPageMsg{err: err, key: key, page: page, index: index, gen: gen}
+		return albumPageMsg{err: err, key: key, page: page, index: index, gen: gen, playlists: false}
 	}
 }
 

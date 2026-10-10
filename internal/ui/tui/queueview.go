@@ -222,7 +222,7 @@ func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *p
 	cv.Text(cols.title, row, "Title", header, cols.titleWidth)
 	cv.Text(cols.artist, row, "Artist", header, cols.artistWidth)
 	cv.Text(cols.album, row, "Album", header, cols.albumWidth)
-	cv.Text(cols.lengthEnd-lengthWidth, row, "Length", header, lengthWidth)
+	cv.Text(cols.lengthEnd-lengthWidth, row, lengthTitle, header, lengthWidth)
 
 	// The rule leaves the last inside cell free, as the design does.
 	drawRule(cv, inside.col, row+1, inside.width-1, pal.border)

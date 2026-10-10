@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// searchEnter plays the track under the cursor, loads and plays the album under it, or opens
-// the albums of the artist under it.
+// searchEnter plays the track under the cursor, loads and plays the album or the playlist
+// under it, or opens the albums of the artist under it.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
@@ -29,6 +29,10 @@ func (m *Model) searchEnter() tea.Cmd {
 		return m.foundAlbum(album.Source, album.Ref, playAll)
 	}
 
+	if playlist, ok := search.selectedPlaylist(); ok {
+		return m.foundPlaylist(playlist.Source, playlist.Ref, playAll)
+	}
+
 	if artist, ok := search.selectedArtist(); ok {
 		return m.openArtist(&artist)
 	}
@@ -36,11 +40,11 @@ func (m *Model) searchEnter() tea.Cmd {
 	return nil
 }
 
-// searchAdd appends the track under the cursor, or the tracks of the album under it, to the
-// queue.
+// searchAdd appends the track under the cursor, or the tracks of the album or the videos of the
+// playlist under it, to the queue.
 //
 // Returns:
-//   - tea.Cmd: the command, or nil when the cursor is on neither.
+//   - tea.Cmd: the command, or nil when the cursor is on none of them.
 func (m *Model) searchAdd() tea.Cmd {
 	search := m.view.search
 
@@ -52,6 +56,10 @@ func (m *Model) searchAdd() tea.Cmd {
 
 	if album, ok := search.selectedAlbum(); ok {
 		return m.foundAlbum(album.Source, album.Ref, addAll)
+	}
+
+	if playlist, ok := search.selectedPlaylist(); ok {
+		return m.foundPlaylist(playlist.Source, playlist.Ref, addAll)
 	}
 
 	return nil

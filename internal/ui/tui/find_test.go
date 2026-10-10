@@ -122,9 +122,9 @@ func TestFindNowhere(t *testing.T) {
 }
 
 // TestFindScopeKeys covers the scope keys in a find: [ and ] move along the sources and every
-// source with the kind kept, left scopes it to every source with the kind kept, which the box
-// cuts short to keep the kind whole, and esc from the results, then from the input, brings back
-// the scope the search had before the find.
+// source with the kind kept, left scopes it to every source with the kind kept, which half the
+// box holds whole at 120 columns, and esc from the results, then from the input, brings back the
+// scope the search had before the find.
 func TestFindScopeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -146,7 +146,7 @@ func TestFindScopeKeys(t *testing.T) {
 	}{
 		{key: keyRune(']'), scope: "Jellyfin · albums ▾"},
 		{key: keyRune('['), scope: "Local · albums ▾"},
-		{key: keyCode(tea.KeyLeft), scope: "all sour… · albums ▾"},
+		{key: keyCode(tea.KeyLeft), scope: "all sources · albums ▾"},
 		{key: keyRune('['), scope: "Plex · albums ▾"},
 	}
 
@@ -184,4 +184,33 @@ func TestFindOverFind(t *testing.T) {
 
 	s.endFind()
 	assert.Equal(t, navidromeKey, s.scope, "a search that is no find stays")
+}
+
+// TestFindPlaylists covers f on the Albums view while it lists playlists: the find asks the
+// source for playlists alone, which the search box names after the source, and its answer keeps
+// the playlists, every one of them, as a search of one source shows.
+func TestFindPlaylists(t *testing.T) {
+	t.Parallel()
+
+	m, _ := playlistsModel(t, newFakePlaylists())
+
+	youtube, ok := m.lineup.list[1].Searcher.(*fakeSearcher)
+	require.True(t, ok)
+
+	youtube.reply = answerWith(0, youtubeResults(), nil)
+
+	pressAndLoad(t, m, keyRune(']'))
+	pressAndLoad(t, m, keyRune('f'))
+
+	assert.Equal(t, search.KindPlaylists, m.view.search.kind)
+	assert.Equal(t, boardYouTubeKey, m.view.search.scope)
+	assert.Contains(t, headerRow(m), "YouTube · playlists ▾")
+
+	typed(m, "teardrop")
+	drain(t, m, send(m, searchTickMsg{gen: m.view.search.gen}))
+
+	frame := plainFrame(m)
+	assert.Contains(t, frame, "PLAYLISTS 10")
+	assert.NotContains(t, frame, "VIDEOS")
+	assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 }

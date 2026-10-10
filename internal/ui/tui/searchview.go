@@ -237,7 +237,8 @@ func drawSearchHeader(cv *canvas.Canvas, row int, cols *searchColumns, state *se
 	}
 }
 
-// drawSearchItem draws one match: its name or title, its details and, for a track, its length.
+// drawSearchItem draws one match: its name or title, its details and, for a track, its length. A
+// playlist's details are its owner and its video count.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -267,7 +268,11 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 	case kindTrack:
 		track := &results.Tracks[line.index]
 
-		title, detail, length = track.Title, track.Album, trackLength(track.Duration)
+		title, detail, length = track.Title, trackDetail(&state.groups[line.group], track), trackLength(track.Duration)
+	case kindPlaylist:
+		playlist := &results.Playlists[line.index]
+
+		title, detail = playlist.Title, joinDetails(playlist.Owner, videoCount(playlist.Count))
 	default:
 		return
 	}
@@ -281,7 +286,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 }
 
 // drawSearchLabel draws the label of a kind of match and how many matches of it the group
-// found, such as "ARTISTS 1".
+// found, such as "ARTISTS 1", or "VIDEOS 10" for a YouTube group's tracks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -293,7 +298,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 func drawSearchLabel(cv *canvas.Canvas, row int, cols *searchColumns, state *searchState, line *searchLine,
 	pal *palette,
 ) {
-	col := cols.first + cv.Text(cols.first, row, labelText(line.kind), pal.dimBold, -1)
+	col := cols.first + cv.Text(cols.first, row, kindLabel(&state.groups[line.group], line.kind), pal.dimBold, -1)
 	count := kindCount(&state.groups[line.group].results, line.kind)
 
 	cv.Text(col, row, " "+thousands(count), pal.dim, -1)

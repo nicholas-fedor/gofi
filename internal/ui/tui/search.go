@@ -289,11 +289,10 @@ func answered(source search.Participant, answer *search.Answer) searchGroup {
 	case answer.Err == nil:
 		group.status = searchDone
 		group.results = sources.Results{
-			Artists: slices.Clone(answer.Results.Artists),
-			Albums:  slices.Clone(answer.Results.Albums),
-			Tracks:  slices.Clone(answer.Results.Tracks),
-			// The Search view lists no playlists yet, so they are dropped.
-			Playlists: nil,
+			Artists:   slices.Clone(answer.Results.Artists),
+			Albums:    slices.Clone(answer.Results.Albums),
+			Tracks:    slices.Clone(answer.Results.Tracks),
+			Playlists: slices.Clone(answer.Results.Playlists),
 		}
 	case errors.Is(answer.Err, search.ErrTimedOut):
 		group.status = searchTimedOut

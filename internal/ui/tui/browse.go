@@ -132,7 +132,7 @@ func (m *Model) addAlbum() tea.Cmd {
 }
 
 // withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
-// update loop.
+// update loop, or the videos of the playlist under it while the Albums tab lists playlists.
 //
 // Parameters:
 //   - fn: what to do with the album's tracks.
@@ -148,6 +148,10 @@ func (m *Model) withAlbum(fn albumAction) tea.Cmd {
 	album, ok := m.view.albums.row(m.view.albumList.cursor)
 	if !ok {
 		return nil
+	}
+
+	if m.view.playlists {
+		return m.loadPlaylist(&src, album.Ref, fn)
 	}
 
 	return m.loadAlbum(&src, album.Ref, fn)
@@ -172,10 +176,10 @@ func (m *Model) loadAlbum(src *Source, ref string, fn albumAction) tea.Cmd {
 	return m.run(func(ctx context.Context) tea.Msg {
 		items, err := albumItems(ctx, browser, ref)
 		if err != nil {
-			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen}
+			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: false}
 		}
 
-		return tracksMsg{loadErr: nil, playErr: fn(ctx, ctrl, items), key: key, gen: gen}
+		return tracksMsg{loadErr: nil, playErr: fn(ctx, ctrl, items), key: key, gen: gen, playlist: false}
 	})
 }
 
@@ -219,13 +223,16 @@ func (m *Model) refreshSource() tea.Cmd {
 }
 
 // showSource lists the active source: it names it, offers its album orders in the sort menu,
-// and empties the albums, the cursor and the scroll position.
+// and empties the albums, the cursor and the scroll position. The Albums tab lists albums again
+// until the first page tells whether the source lists playlists in their place.
 func (m *Model) showSource() {
 	src, _ := m.lineup.active()
 
 	m.view.source = src.Name
 	m.view.sort.offer(src.Sorts)
 	m.view.albums.reset()
+
+	m.view.playlists = false
 
 	m.view.albumList = list{cursor: 0, offset: 0}
 	m.view.held = ""

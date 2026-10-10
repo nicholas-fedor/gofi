@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -18,8 +19,8 @@ import (
 type albumTracksLoader func(ctx context.Context, album string) ([]sources.Track, error)
 
 // albumDetailState is the state of the album detail view: one album, its tracks once they load,
-// and the cursor on them. The tracks load under a generation, so an answer for an album that is
-// no longer open, or one asked for before a refresh, is dropped.
+// and the cursor on them, or one playlist and its videos. The tracks load under a generation, so
+// an answer for an album that is no longer open, or one asked for before a refresh, is dropped.
 type albumDetailState struct {
 	// err is why the tracks could not be loaded, or nil.
 	err error
@@ -40,6 +41,8 @@ type albumDetailState struct {
 	// loaded reports whether the tracks have arrived, so an empty album is told from one that is
 	// still loading.
 	loaded bool
+	// playlist reports whether the view shows a playlist, whose row album holds, and its videos.
+	playlist bool
 }
 
 // albumTracksMsg delivers the tracks of the album the album detail view asked for, or why they
@@ -72,15 +75,16 @@ type albumBackMsg struct{}
 //   - *albumDetailState: the view's state.
 func newAlbumDetail(album *sources.Album, ctrl Controls, call callFunc) *albumDetailState {
 	return &albumDetailState{
-		err:    nil,
-		ctrl:   ctrl,
-		call:   call,
-		album:  *album,
-		tracks: nil,
-		pos:    list{cursor: 0, offset: 0},
-		rows:   0,
-		gen:    0,
-		loaded: false,
+		err:      nil,
+		ctrl:     ctrl,
+		call:     call,
+		album:    *album,
+		tracks:   nil,
+		pos:      list{cursor: 0, offset: 0},
+		rows:     0,
+		gen:      0,
+		loaded:   false,
+		playlist: false,
 	}
 }
 
@@ -93,7 +97,7 @@ func (s *albumDetailState) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := albumQueue(s.tracks), s.ctrl
+	items, ctrl := s.queue(), s.ctrl
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -107,7 +111,7 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := albumQueue(s.tracks)[s.pos.cursor:s.pos.cursor+1], s.ctrl
+	items, ctrl := s.queue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -193,7 +197,7 @@ func (s *albumDetailState) play() tea.Cmd {
 		return nil
 	}
 
-	items, start, ctrl := albumQueue(s.tracks), s.pos.cursor, s.ctrl
+	items, start, ctrl := s.queue(), s.pos.cursor, s.ctrl
 
 	return s.call(func(ctx context.Context) error {
 		err := ctrl.Play(ctx, items, start)
@@ -203,6 +207,19 @@ func (s *albumDetailState) play() tea.Cmd {
 
 		return nil
 	})
+}
+
+// queue returns the queue items that play the view's tracks: an album's, as albumQueue makes
+// them, or a playlist's, as playlistQueue makes them.
+//
+// Returns:
+//   - []playback.Item: one item per track, in order.
+func (s *albumDetailState) queue() []playback.Item {
+	if s.playlist {
+		return playlistQueue(s.tracks, s.album.Ref)
+	}
+
+	return albumQueue(s.tracks)
 }
 
 // resize fits the track list to the height of the panel the view draws in.

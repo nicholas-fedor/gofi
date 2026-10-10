@@ -187,7 +187,7 @@ func TestAlbumRows(t *testing.T) {
 			t.Parallel()
 
 			vw := view{albums: tt.win, source: localName, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0}
-			rows := albumRows(&vw, tt.first, 5, time.Time{}, &playback.Item{}, pal)
+			rows := albumRows(&vw, tt.first, 5, cardBuilder(&vw, &playback.Item{}), pal)
 
 			got := make([]string, 0, len(rows))
 			for i := range rows {

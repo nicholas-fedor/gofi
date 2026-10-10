@@ -81,7 +81,7 @@ func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
 	src := found[0]
 	require.ErrorIs(t, src.Err, youtube.ErrNoYtdlp)
 	assert.Equal(t, StatusOffline, src.Status)
-	assert.Equal(t, "youtube", src.Name)
+	assert.Equal(t, "YouTube", src.Name, "the source named after its kind reads YouTube")
 	assert.Equal(t, "YouTube", kindCopy(src.Kind))
 
 	_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
@@ -126,8 +126,9 @@ func TestRegisterRemoteSkipsYouTube(t *testing.T) {
 	assert.Nil(t, creds)
 }
 
-// TestYouTubeSource covers the source the TUI lists for a YouTube account: it browses,
-// searches and fetches its art itself, lists albums in one order only, and names its host.
+// TestYouTubeSource covers the source the TUI lists for a YouTube account: it keeps the name the
+// user chose, browses, searches and fetches its art itself, lists albums in one order only, and
+// names its host.
 func TestYouTubeSource(t *testing.T) {
 	t.Parallel()
 
@@ -135,6 +136,7 @@ func TestYouTubeSource(t *testing.T) {
 
 	src := youtubeSource(&acct, nil, nil)
 	assert.Equal(t, "youtube:4", src.Key)
+	assert.Equal(t, "yt", src.Name, "a name the user chose stays")
 	assert.Equal(t, youtubeHost, src.Host)
 	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, src.Sorts)
 	assert.False(t, src.InSearch)

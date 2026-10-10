@@ -125,3 +125,59 @@ func TestSearchActionsNeedAResult(t *testing.T) {
 	assert.Nil(t, m.seeAll())
 	assert.Nil(t, m.foundAlbum("gone:9", "al-1", playAll))
 }
+
+// TestSearchPlaylists covers a YouTube group in a search of every source: its tracks show as
+// VIDEOS with their channels, its playlists as PLAYLISTS with their owners and video counts,
+// and enter and a on a playlist load its videos from its own source, which need not be the
+// active one, then play them or add them to the queue.
+func TestSearchPlaylists(t *testing.T) {
+	t.Parallel()
+
+	lister := newFakePlaylists()
+	m, ctrl := playlistsModel(t, lister)
+
+	found := youtubeResults()
+	youtube, ok := m.lineup.list[1].Searcher.(*fakeSearcher)
+	require.True(t, ok)
+
+	youtube.reply = answerWith(0, found, nil)
+
+	searched(t, m, "teardrop")
+	send(m, keyCode(tea.KeyDown))
+
+	frame := plainFrame(m)
+	assert.Contains(t, frame, "YouTube 20")
+	assert.Contains(t, frame, "VIDEOS 10")
+	assert.Contains(t, frame, "Massive Attack - Topic")
+	assert.Contains(t, frame, "PLAYLISTS 10")
+	assert.Contains(t, frame, "Chill Nation · 50 videos")
+	assert.NotContains(t, frame, "Trip Hop Essentials", "a search of every source shows five playlists")
+
+	items := playlistQueue(lister.videos, found.Playlists[2].Ref)
+
+	mock.InOrder(
+		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
+		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
+	)
+
+	m.view.search.cursor = searchPick{key: boardYouTubeKey, kind: kindPlaylist, index: 2}
+
+	picked, ok := m.view.search.selectedPlaylist()
+	require.True(t, ok)
+	assert.Equal(t, "Songs Like Teardrop", picked.Title)
+
+	_, gen := m.lineup.generation()
+	done := tracksMsg{loadErr: nil, playErr: nil, key: boardYouTubeKey, gen: gen, playlist: true}
+
+	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))
+	assert.Equal(t, done, press(t, m, keyRune('a')))
+	assert.Equal(t, []string{picked.Ref, picked.Ref}, lister.lists)
+
+	_, ok = m.view.search.selectedTrack()
+	assert.False(t, ok, "the cursor is on a playlist")
+
+	m.view.search.cursor = searchPick{key: boardYouTubeKey, kind: kindTrack, index: 0}
+
+	_, ok = m.view.search.selectedPlaylist()
+	assert.False(t, ok, "the cursor is on a video")
+}

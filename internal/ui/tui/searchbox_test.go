@@ -85,7 +85,7 @@ func TestDrawHeader(t *testing.T) {
 		{
 			name: "long scope", crumbs: []string{"Search"},
 			box:  searchBox{query: "", scope: "An Extremely Long Server Name", open: true, typing: true},
-			want: "  gofi › Search     ▎/ ▏                 An Extremely Lo… ▾             ? help  ",
+			want: "  gofi › Search     ▎/ ▏               An Extremely Long… ▾             ? help  ",
 		},
 		{
 			name: "find", crumbs: []string{"Search"},
@@ -95,7 +95,7 @@ func TestDrawHeader(t *testing.T) {
 		{
 			name: "long scope of a find", crumbs: []string{"Search"},
 			box:  searchBox{query: "", scope: "An Extremely Long Server Name", kind: "tracks", open: true, typing: true},
-			want: "  gofi › Search     ▎/ ▏                 An Ext… · tracks ▾             ? help  ",
+			want: "  gofi › Search     ▎/ ▏               An Extre… · tracks ▾             ? help  ",
 		},
 	}
 

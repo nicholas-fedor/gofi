@@ -112,9 +112,27 @@ func plural(n int, word string) string {
 //   - results: the matches.
 //
 // Returns:
-//   - int: the number of artists, albums and tracks together.
+//   - int: the number of artists, albums, tracks and playlists together.
 func resultCount(results *sources.Results) int {
-	return len(results.Artists) + len(results.Albums) + len(results.Tracks)
+	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
+}
+
+// trackDetail returns the details a track's row shows after its title: its album, or the
+// channel that posted it for a source whose tracks are videos, such as YouTube, which the track
+// holds as its artist.
+//
+// Parameters:
+//   - group: the group the track belongs to.
+//   - track: the track.
+//
+// Returns:
+//   - string: the album or the channel, or "" when unknown.
+func trackDetail(group *searchGroup, track *sources.Track) string {
+	if videoSource(group.source.Key) {
+		return track.Artist
+	}
+
+	return track.Album
 }
 
 // albumCount describes how many albums an artist has, such as "6 albums".

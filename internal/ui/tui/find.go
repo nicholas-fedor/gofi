@@ -12,8 +12,8 @@ import (
 const findKey = "f"
 
 // openFind opens the Search view as a find in the open list, with the input in focus: albums on
-// the Albums view, artists on the Artists view and tracks on the Tracks view, of the active
-// source alone. Every other view has no find.
+// the Albums view, or playlists while it lists them, artists on the Artists view and tracks on
+// the Tracks view, of the active source alone. Every other view has no find.
 //
 // Returns:
 //   - bool: whether the open view has a find, which opened.
@@ -21,6 +21,10 @@ func (m *Model) openFind() bool {
 	kind, ok := findKind(m.view.tab)
 	if !ok {
 		return false
+	}
+
+	if kind == search.KindAlbums && m.view.playlists {
+		kind = search.KindPlaylists
 	}
 
 	src, ok := m.lineup.active()

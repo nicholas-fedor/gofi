@@ -17,7 +17,8 @@ import (
 const discSeparator = "-"
 
 // detailMeta returns the meta row: the year, the genre, the track count and the length in
-// minutes, each left out when unknown.
+// minutes, each left out when unknown, or a playlist's video count and length in hours and
+// minutes.
 //
 // Parameters:
 //   - detail: the view's state.
@@ -27,14 +28,32 @@ const discSeparator = "-"
 func detailMeta(detail *albumDetailState) string {
 	count, length := detailTotals(detail)
 
-	minutes := ""
-	if length > 0 {
-		minutes = strconv.Itoa(max(int(length.Round(time.Minute)/time.Minute), 1)) + " min"
+	var parts []string
+
+	switch {
+	case detail.playlist:
+		parts = []string{videoCount(count), playlistLength(length)}
+	default:
+		parts = []string{yearText(detail.album.Year), detail.album.Genre, detailCount(count), detailMinutes(length)}
 	}
 
-	parts := []string{yearText(detail.album.Year), detail.album.Genre, detailCount(count), minutes}
-
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detailMetaSeparator)
+}
+
+// detailMinutes formats an album's length in whole minutes, such as "63 min", a length under a
+// minute counting as one.
+//
+// Parameters:
+//   - length: the length, or 0 when unknown.
+//
+// Returns:
+//   - string: the minutes, or "" when the length is unknown.
+func detailMinutes(length time.Duration) string {
+	if length <= 0 {
+		return ""
+	}
+
+	return strconv.Itoa(max(int(length.Round(time.Minute)/time.Minute), 1)) + " min"
 }
 
 // detailFooter returns the bottom border text: the track count and the album length, such as

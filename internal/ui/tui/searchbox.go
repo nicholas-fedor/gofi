@@ -95,7 +95,8 @@ func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *palette
 		kind = separator + box.kind
 	}
 
-	scope := canvas.Fit(box.scope, (end-textCol)/halves-canvas.Width(kind+menuArrow)) + kind + menuArrow
+	// The scope, the kind and the arrow take up to half the box, so the query keeps the rest.
+	scope := canvas.Fit(box.scope, (end-col)/halves-canvas.Width(kind+menuArrow)) + kind + menuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.style(theme.TextMuted, theme.SurfaceAlt, false), -1)
 	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, searchScopeZone{})

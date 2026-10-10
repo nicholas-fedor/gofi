@@ -122,10 +122,10 @@ func (s *artistsState) load(fn artistsLoader, action albumAction) tea.Cmd {
 	return s.run(func(ctx context.Context) tea.Msg {
 		items, err := fn(ctx, browser)
 		if err != nil {
-			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen}
+			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: false}
 		}
 
-		return tracksMsg{loadErr: nil, playErr: action(ctx, ctrl, items), key: key, gen: gen}
+		return tracksMsg{loadErr: nil, playErr: action(ctx, ctrl, items), key: key, gen: gen, playlist: false}
 	})
 }
 

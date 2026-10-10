@@ -47,6 +47,11 @@ const (
 	YouTubeSecond = "e2eVideoB02"
 	// YouTubeSecondTitle is its title.
 	YouTubeSecondTitle = "Fake Highway"
+	// YouTubePlaylist is the ID of the playlist the playlist search finds, which holds both
+	// videos.
+	YouTubePlaylist = "PLe2eFakeRoadTrip0001"
+	// YouTubePlaylistTitle is its title.
+	YouTubePlaylistTitle = "Fake Road Trip"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/sources/youtube/testdata/dash.webm"
 	// youtubeLength is the fixture's length in seconds.
@@ -57,8 +62,21 @@ const (
 	scriptMode = 0o700
 )
 
+// The keys and values of yt-dlp's info dictionaries that the fake's answers repeat.
+const (
+	// infoType is the key of an entry's type.
+	infoType = "_type"
+	// infoURL is the key of an entry's page or media, and the type of a flat entry.
+	infoURL = "url"
+	// infoPlaylist is the type of a listing, such as a search's.
+	infoPlaylist = "playlist"
+	// playlistVideos is how many videos the fake playlist holds.
+	playlistVideos = 2
+)
+
 // fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
-// verbs are what it prints for a search, for a resolve and for the second video's metadata.
+// verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
+// playlist search and for the playlist's listing.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
@@ -72,7 +90,9 @@ case "$args" in
 JSON
 	;;
 *search_query*)
-	echo '{"_type": "playlist", "entries": []}'
+	cat <<'JSON'
+%[4]s
+JSON
 	;;
 *cookies*)
 	cat <<'JSON'
@@ -82,6 +102,11 @@ JSON
 *` + YouTubeSecond + `*)
 	cat <<'JSON'
 %[3]s
+JSON
+	;;
+*list=` + YouTubePlaylist + `*)
+	cat <<'JSON'
+%[5]s
 JSON
 	;;
 *)
@@ -193,7 +218,8 @@ func (y *YouTube) record(header string) {
 }
 
 // script returns the fake yt-dlp, whose answers are what the real one prints: a flat search, a
-// resolve through gofi's media template, and a video's metadata.
+// resolve through gofi's media template, a video's metadata, a flat playlist search and a flat
+// playlist listing.
 //
 // Returns:
 //   - string: the script.
@@ -201,13 +227,13 @@ func (y *YouTube) record(header string) {
 func (y *YouTube) script() (string, error) {
 	video := func(id, title, channel string) map[string]any {
 		return map[string]any{
-			"_type": "url", "ie_key": "Youtube", "id": id, "url": "https://www.youtube.com/watch?v=" + id,
+			infoType: infoURL, "ie_key": "Youtube", "id": id, infoURL: "https://www.youtube.com/watch?v=" + id,
 			"title": title, "duration": youtubeLength, "channel": channel, "uploader": channel,
 		}
 	}
 
 	search := map[string]any{
-		"_type": "playlist", "id": "fake drive",
+		infoType: infoPlaylist, "id": "fake drive",
 		"entries": []any{
 			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
 			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
@@ -216,7 +242,7 @@ func (y *YouTube) script() (string, error) {
 
 	resolve := map[string]any{
 		"format": map[string]any{
-			"format_id": "251", "url": y.server.URL + "/videoplayback?expire=1&sig=fake", "ext": "webm",
+			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=1&sig=fake", "ext": "webm",
 			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.data),
 			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
 			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},
@@ -228,7 +254,24 @@ func (y *YouTube) script() (string, error) {
 		"id": YouTubeSecond, "title": YouTubeSecondTitle, "channel": "E2E Band", "duration": youtubeLength,
 	}
 
-	replies := []any{search, resolve, second}
+	playlists := map[string]any{
+		infoType: infoPlaylist, "id": "fake drive",
+		"entries": []any{map[string]any{
+			infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubePlaylist,
+			infoURL: "https://www.youtube.com/playlist?list=" + YouTubePlaylist, "title": YouTubePlaylistTitle,
+			"channel": "E2E Band", "playlist_count": playlistVideos,
+		}},
+	}
+
+	listing := map[string]any{
+		infoType: infoPlaylist, "id": YouTubePlaylist, "title": YouTubePlaylistTitle, "channel": "E2E Band",
+		"entries": []any{
+			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
+			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
+		},
+	}
+
+	replies := []any{search, resolve, second, playlists, listing}
 	answers := make([]any, 0, len(replies))
 
 	for _, answer := range replies {

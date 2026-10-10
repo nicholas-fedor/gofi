@@ -94,7 +94,7 @@ func albumColumns(area *rect) []column {
 	columns = append(columns,
 		column{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
 		column{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-		column{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
+		column{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 	)
 
 	return append(columns, tracks...)
@@ -130,7 +130,7 @@ func genreColumns(area *rect, right int) ([]column, bool) {
 		{title: "Album", col: albumCol, width: genreAlbumWidth, alignRight: false},
 		{title: "Artist", col: artistCol, width: genreArtistWidth, alignRight: false},
 		{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-		{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
+		{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 		{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true},
 		{title: "Genre", col: genreCol, width: genreWidth, alignRight: false},
 		{title: "Added", col: addedCol, width: addedWidth, alignRight: true},

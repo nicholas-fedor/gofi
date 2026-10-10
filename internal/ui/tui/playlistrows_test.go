@@ -1,0 +1,162 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// TestPlaylistColumns covers the playlists table at the compact layout's width, beside the
+// sidebar as the 120x36 board shows it, and at 200 columns, where the playlists keep their four
+// columns rather than the genre and added columns of the albums. The playlist and the owner
+// never overlap the video count, and the length ends one cell before the border.
+func TestPlaylistColumns(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the inside of the panel at each width, with the first column of each column by
+	// title and the widths of the playlist and the owner.
+	tests := []struct {
+		cols                  map[string]int
+		name                  string
+		area                  rect
+		nameWidth, ownerWidth int
+	}{
+		{
+			name: "80 columns", area: rect{col: 1, row: 3, width: 78, height: 15},
+			cols:      map[string]int{"Playlist": 3, "Owner": 38, "Videos": 61, "Length": 69},
+			nameWidth: 33, ownerWidth: 21,
+		},
+		{
+			name: "120 columns beside the sidebar", area: rect{col: 25, row: 2, width: 94, height: 27},
+			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 101, "Length": 109},
+			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
+		},
+		{
+			name: "200 columns beside the Up next panel", area: rect{col: 25, row: 2, width: 134, height: 41},
+			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 141, "Length": 149},
+			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			vw := view{albums: newWindow[sources.Album](defaultPageSize), now: designNow, playlists: true}
+			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+
+			cols, widths := map[string]int{}, map[string]int{}
+			for _, col := range tbl.columns {
+				cols[col.title], widths[col.title] = col.col, col.width
+			}
+
+			require.Len(t, tbl.columns, 4)
+			assert.Equal(t, tt.cols, cols)
+			assert.Equal(t, tt.nameWidth, widths["Playlist"])
+			assert.Equal(t, tt.ownerWidth, widths["Owner"])
+			assert.Less(t, cols["Owner"]+widths["Owner"], cols["Videos"], "the owner ends before the count")
+
+			length := tbl.columns[3]
+			assert.Equal(t, tt.area.col+tt.area.width-1, length.col+length.width, "the length ends one cell before the border")
+		})
+	}
+}
+
+// TestPlaylistRows covers a playlist's row in the table, with its video count in thousands and
+// its length in hours, and nothing where the count or the length is unknown, its card in the
+// grid, which counts its videos with their noun, and the playing marker of both.
+func TestPlaylistRows(t *testing.T) {
+	t.Parallel()
+
+	liked := boardPlaylistPage().Items[1]
+	playing := playback.Item{Source: boardYouTubeKey, Ref: "v1", AlbumRef: liked.Ref}
+
+	row := playlistRow(&liked, &playing)
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.cells)
+	assert.True(t, row.playing)
+
+	unknown := sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
+	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).cells)
+	assert.False(t, playlistRow(&unknown, &playing).playing)
+
+	card := playlistCardRow(&liked, &playback.Item{})
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.cells)
+	assert.False(t, card.playing)
+
+	vw := view{playlists: true}
+	assert.Equal(t, card, cardBuilder(&vw, &playback.Item{})(&liked))
+
+	vw.playlists = false
+	assert.Equal(t, "1998", cardBuilder(&vw, &playback.Item{})(&designAlbums()[0]).cells[cellYear])
+}
+
+// TestPlaylistsCopy covers the rows of an empty or loading listing, which name playlists while
+// the tab lists them, and the counts and lengths no board shows: one video, an unknown count,
+// and a length under an hour, on the hour or under a minute.
+func TestPlaylistsCopy(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	vw := view{albums: newWindow[sources.Album](defaultPageSize), source: youtubeDisplay, playlists: true}
+
+	rows := albumRows(&vw, 0, 5, cardBuilder(&vw, &playback.Item{}), pal)
+	require.Len(t, rows, 1)
+	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
+
+	deliver(vw.albums, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
+
+	rows = albumRows(&vw, 0, 5, cardBuilder(&vw, &playback.Item{}), pal)
+	require.Len(t, rows, 1)
+	assert.Equal(t, noPlaylistsCopy, rowText(&rows[0]))
+	assert.Equal(t, noAlbumsCopy, noRowsCopy(&view{}))
+	assert.Equal(t, loadingCopy, loadingLead(&view{}))
+
+	assert.Equal(t, "1 video", videoCount(1))
+	assert.Equal(t, "1,287 videos", videoCount(1287))
+	assert.Empty(t, videoCount(0))
+	assert.Empty(t, videosText(0))
+
+	for length, want := range map[time.Duration]string{
+		hms(27, 48, 10): "27 h 48 min", mmss(48, 20): "48 min", hms(3, 0, 10): "3 h", 20 * time.Second: "1 min",
+		0: "",
+	} {
+		assert.Equal(t, want, playlistLength(length), length.String())
+	}
+}
+
+// TestPlaylistsPanel covers the panel of the playlists, whose title reads Playlists with its
+// count and keeps the toolbar where the Albums title keeps it, and whose cards in the grid
+// count each playlist's videos.
+func TestPlaylistsPanel(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	vw := designView(t, "albums-120x36-youtube-playlists.txt")
+
+	spec := albumsPanel(&vw, 96, 0, listRows(36), pal)
+	assert.Equal(t, playlistsTitle, spec.title)
+	assert.Equal(t, "14", spec.count)
+
+	albums, albumsSt, st := designView(t, "albums-120x36-playing.txt"), historyState(), youtubeBoardPlayback()
+	top := strings.Split(render(120, 36, &st, &vw, pal).Plain(), "\n")[fullTop]
+	albumTop := strings.Split(render(120, 36, &albumsSt, &albums, pal).Plain(), "\n")[fullTop]
+
+	cellOf := func(row string) int { return len([]rune(row[:strings.Index(row, listIcon)])) }
+	assert.Equal(t, cellOf(albumTop), cellOf(top), "the toolbar keeps its place")
+
+	vw.grid = newAlbumGrid(nil)
+	vw.grid.on = true
+
+	frame := render(120, 36, &st, &vw, pal).Plain()
+	assert.Contains(t, frame, "412 videos")
+	assert.Contains(t, frame, "1,287 videos")
+}

@@ -65,7 +65,9 @@ const (
 
 // drawAlbumDetail draws the album detail panel: the album's cover over the cover art placeholder,
 // the title, artist and meta row, the buttons, and the track table with the cursor and the
-// playing marker. The track count and length sit in the bottom border.
+// playing marker. The track count and length sit in the bottom border. A playlist's detail shows
+// its thumbnail, its owner and its videos in the album's places, and the range of the videos that
+// show in the bottom border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -82,6 +84,11 @@ func drawAlbumDetail(
 		title: detail.album.Title, count: "", footer: detailFooter(detail), background: theme.Background,
 		toolbar: nil, menus: nil, countCells: 0, dashes: 0, focused: true,
 	}
+
+	if detail.playlist {
+		spec.footer = playlistFooter(detail, detailTrackRows(area.height))
+	}
+
 	inner := drawPanel(cv, area, &spec, pal)
 
 	if inner.width < minDetailWidth || inner.height < detailHeadRows {
@@ -172,7 +179,7 @@ func drawDetailHead(cv *canvas.Canvas, inner *rect, detail *albumDetailState, pa
 //   - pal: the styles to draw with.
 func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, pal *palette) {
 	numbers := detailNumbers(detail.tracks)
-	tbl := detailTrackTable(area, numbers)
+	tbl := detailTable(area, detail, numbers)
 
 	header := pal.style(theme.TextMuted, theme.Background, true)
 
@@ -200,7 +207,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 	case !detail.loaded:
 		drawNote(cv, tbl.columns[1].col, first, []segment{
 			{style: pal.accent, text: glyphLoading},
-			{style: pal.muted, text: loadingTracksCopy + glyphPending},
+			{style: pal.muted, text: detailLoadingCopy(detail) + glyphPending},
 		})
 
 		return
@@ -219,7 +226,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 		}
 
 		row := first + i
-		data := detailTrackRow(numbers[at], &detail.tracks[at], &playing)
+		data := detailRow(detail, numbers[at], &detail.tracks[at], &playing)
 
 		styles := detailTrackStyles(&data, pal)
 		if at == detail.pos.cursor {
@@ -256,7 +263,7 @@ func detailTrackTable(area *rect, numbers []string) table {
 		columns: []column{
 			{title: "#", col: area.col + detailNumberCol, width: width, alignRight: true},
 			{title: "Title", col: titleCol, width: lengthCol - margin - titleCol, alignRight: false},
-			{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
+			{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 		},
 		rows:      nil,
 		markerCol: area.col,

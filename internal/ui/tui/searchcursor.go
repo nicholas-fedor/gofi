@@ -202,6 +202,21 @@ func (s *searchState) selectedArtist() (sources.Artist, bool) {
 	return s.groups[line.group].results.Artists[line.index], true
 }
 
+// selectedPlaylist returns the playlist under the cursor, whose source Key and Ref load its
+// videos.
+//
+// Returns:
+//   - sources.Playlist: the playlist.
+//   - bool: whether the cursor is on a playlist.
+func (s *searchState) selectedPlaylist() (sources.Playlist, bool) {
+	line, ok := s.selected()
+	if !ok || line.kind != kindPlaylist {
+		return sources.Playlist{}, false
+	}
+
+	return s.groups[line.group].results.Playlists[line.index], true
+}
+
 // selectedTrack returns the track under the cursor, to play or add.
 //
 // Returns:

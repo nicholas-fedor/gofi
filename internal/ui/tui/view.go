@@ -97,6 +97,10 @@ type view struct {
 	searching bool
 	// typing reports whether the search input has focus, rather than the results.
 	typing bool
+	// playlists reports whether the Albums tab lists the active source's playlists in place of
+	// its albums, which albums holds as rows, as a source that lists playlists and no albums,
+	// such as YouTube, does.
+	playlists bool
 }
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
@@ -149,5 +153,6 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		sidebar:    0,
 		searching:  false,
 		typing:     false,
+		playlists:  false,
 	}
 }

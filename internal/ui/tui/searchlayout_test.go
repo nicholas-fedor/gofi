@@ -9,13 +9,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
 // describe writes lines compactly: H and the group for a header, L and the kind's letter for a
 // label, the kind's letter and the index for a row, and - for a blank line. The letters are a
-// for artists, b for albums and t for tracks.
+// for artists, b for albums, t for tracks and p for playlists.
 func describe(lines []searchLine) string {
-	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t"}
+	letters := map[resultKind]string{kindArtist: "a", kindAlbum: "b", kindTrack: "t", kindPlaylist: "p"}
 	parts := make([]string, 0, len(lines))
 
 	for _, line := range lines {
@@ -45,10 +47,10 @@ func rowsOf(letter string, count int) string {
 }
 
 // TestSearchLines covers the layout of the results: every source searched shows up to 3
-// artists, 5 albums and 10 tracks with blank lines between kinds while they fit, drops those
-// blank lines first, then shares the rows out among the kinds as the 80x24 board does, and
-// keeps every header while it can. One source searched shows up to 50 of each kind, unclipped,
-// for the view to scroll.
+// artists, 5 albums, 10 tracks and 5 playlists with blank lines between kinds while they fit, as
+// the YouTube board shows its videos and playlists, drops those blank lines first, then shares
+// the rows out among the kinds as the 80x24 board does, and keeps every header while it can. One
+// source searched shows up to 50 of each kind, unclipped, for the view to scroll.
 func TestSearchLines(t *testing.T) {
 	t.Parallel()
 
@@ -81,6 +83,22 @@ func TestSearchLines(t *testing.T) {
 		{
 			name: "one source scrolls", state: singleState, rows: 15,
 			want: "H0 La a0 - Lb b0 b1 b2 - Lt " + rowsOf("t", 12),
+		},
+		{
+			name: "YouTube board", state: youtubeSearchState, rows: 27,
+			want: "H0 Lt t0 - H1 H2 H3 - H4 Lt " + rowsOf("t", 10) + " - Lp " + rowsOf("p", 5),
+		},
+		{
+			name: "YouTube alone", rows: 27, want: "H0 Lt " + rowsOf("t", 10) + " - Lp " + rowsOf("p", 10),
+			state: func(t *testing.T, rows int) *searchState {
+				t.Helper()
+
+				s := youtubeSearchState(t, rows)
+				s.scope = boardYouTubeKey
+				s.groups = s.groups[len(s.groups)-1:]
+
+				return s
+			},
 		},
 	}
 
@@ -119,6 +137,7 @@ func TestShareOut(t *testing.T) {
 			name: "groups in display order", want: []shares{{0, 0, 10}, {0, 0, 10}},
 			got: []shares{{0, 0, 4}, {0, 0, 4}}, budget: 10,
 		},
+		{name: "videos and playlists", want: []shares{{0, 0, 10, 5}}, got: []shares{{0, 0, 4, 4}}, budget: 10},
 	}
 
 	for _, tt := range tests {
@@ -128,4 +147,19 @@ func TestShareOut(t *testing.T) {
 			assert.Equal(t, tt.got, shareOut(tt.want, tt.budget))
 		})
 	}
+}
+
+// TestKindLabel covers the labels of the kinds of match: a YouTube group calls its tracks
+// VIDEOS, any other group calls them TRACKS, and every group calls its playlists PLAYLISTS.
+func TestKindLabel(t *testing.T) {
+	t.Parallel()
+
+	youtube := searchGroup{source: search.Participant{Key: boardYouTubeKey, Name: youtubeDisplay}}
+	local := searchGroup{source: search.Participant{Key: "local", Name: localName}}
+
+	assert.Equal(t, "VIDEOS", kindLabel(&youtube, kindTrack))
+	assert.Equal(t, "PLAYLISTS", kindLabel(&youtube, kindPlaylist))
+	assert.Equal(t, "TRACKS", kindLabel(&local, kindTrack))
+	assert.Equal(t, "ALBUMS", kindLabel(&youtube, kindAlbum))
+	assert.Empty(t, labelText(resultKind(0)))
 }

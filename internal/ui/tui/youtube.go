@@ -113,9 +113,9 @@ func registerYouTube(ctx context.Context, db *store.Store, registry *sources.Reg
 	return set
 }
 
-// youtubeSource returns the source the TUI lists for a YouTube account: one that browses,
-// searches and fetches thumbnails through yt-dlp, or, without yt-dlp, one that fails every call
-// with the reason.
+// youtubeSource returns the source the TUI lists for a YouTube account, named as youtubeName
+// names it: one that browses, searches and fetches thumbnails through yt-dlp, or, without
+// yt-dlp, one that fails every call with the reason.
 //
 // Parameters:
 //   - acct: the account.
@@ -127,8 +127,8 @@ func registerYouTube(ctx context.Context, db *store.Store, registry *sources.Reg
 func youtubeSource(acct *accounts.Account, runner *youtube.Runner, missing error) Source {
 	src := Source{
 		Browser: nil, Searcher: nil, Art: nil, Err: missing, Sorts: []sources.AlbumSort{sources.SortAdded},
-		Key: remote.Key(acct), Name: acct.Name, Kind: acct.Kind, Host: youtubeHost, Status: StatusUnchecked,
-		InSearch: acct.InSearch,
+		Key: remote.Key(acct), Name: youtubeName(acct.Name), Kind: acct.Kind, Host: youtubeHost,
+		Status: StatusUnchecked, InSearch: acct.InSearch,
 	}
 
 	if missing != nil {

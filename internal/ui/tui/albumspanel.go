@@ -25,7 +25,8 @@ const (
 // albumsPanel describes the Albums panel borders. The source picker takes the accent color while
 // the source menu is open, and the separator after it the pickers' muted color. The sort picker
 // names the order in use for the listing, and takes the accent color while the sort menu is open.
-// A wide panel names both pickers and brings the toolbar a cell closer to the count.
+// A wide panel names both pickers and brings the toolbar a cell closer to the count. While the
+// panel lists playlists, its title reads Playlists and counts them.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the albums and the name of their source.
@@ -57,8 +58,13 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 		dashes = wideDashes
 	}
 
+	title, countCells := tabAlbums.title(), albumCountCells
+	if vw.playlists {
+		title, countCells = playlistsTitle, playlistCountCells
+	}
+
 	return panelSpec{
-		title:  tabAlbums.title(),
+		title:  title,
 		count:  count,
 		footer: rangeText(first, visible, length, count),
 		toolbar: []segment{
@@ -67,7 +73,7 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 		},
 		menus:      menus,
 		background: theme.Background,
-		countCells: albumCountCells,
+		countCells: countCells,
 		dashes:     dashes,
 		focused:    true,
 	}

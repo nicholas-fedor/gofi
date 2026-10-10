@@ -139,3 +139,20 @@ func TestSearchFormats(t *testing.T) {
 	assert.Equal(t, "2:31", trackLength(mmss(2, 31)))
 	assert.Equal(t, "1:02:03", trackLength(time.Hour+mmss(2, 3)))
 }
+
+// TestSearchVideoText covers what a search counts and shows of a source whose tracks are videos:
+// its playlists count among its results, and a video shows its channel where another source's
+// track shows its album.
+func TestSearchVideoText(t *testing.T) {
+	t.Parallel()
+
+	found := youtubeResults()
+	assert.Equal(t, 20, resultCount(&found))
+
+	video := sources.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
+	youtube := searchGroup{source: search.Participant{Key: boardYouTubeKey, Name: youtubeDisplay}}
+	navidrome := searchGroup{source: search.Participant{Key: "navidrome:1", Name: "Navidrome"}}
+
+	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
+	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))
+}
