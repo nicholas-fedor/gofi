@@ -60,7 +60,8 @@ var (
 //   - rawURL: the server address, such as https://jellyfin.example.com.
 //   - deviceID: a stable ID for this gofi, kept with the source.
 //   - token: the access token, or the zero Secret before login.
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, usually [httpx.NewClient]. The client keeps a copy from
+//     [httpx.Guard], because requests carry the token, a password or a Quick Connect secret.
 //
 // Returns:
 //   - *Client: the client.
@@ -74,7 +75,7 @@ func New(rawURL, deviceID string, token secrets.Secret, client *http.Client) (*C
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 	base.Path = strings.TrimRight(base.Path, "/")
 
-	return &Client{http: client, base: base, deviceID: deviceID, token: token}, nil
+	return &Client{http: httpx.Guard(client), base: base, deviceID: deviceID, token: token}, nil
 }
 
 // authorization builds the Authorization header Jellyfin expects from clients.

@@ -44,6 +44,7 @@ func TestResolve(t *testing.T) {
 		Cache:   filepath.Join(root, "cache", "gofi"),
 		State:   filepath.Join(root, "state", "gofi"),
 		Runtime: filepath.Join(root, "run", "gofi"),
+		Temp:    tempDir(),
 	}, d)
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.db"), d.Database())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
@@ -66,21 +67,6 @@ func TestResolveDataOverride(t *testing.T) {
 
 	assert.Equal(t, filepath.Join(root, "portable"), d.Data, "a relative override is made absolute")
 	assert.Equal(t, filepath.Join(root, "config", "gofi"), d.Config, "only data is overridden")
-}
-
-// TestSocket covers each data directory getting its own short socket name in the runtime
-// directory, the same every time.
-func TestSocket(t *testing.T) {
-	t.Parallel()
-
-	first := Dirs{Data: "/a", Config: "", Cache: "", State: "", Runtime: "/run/gofi"}
-	second := Dirs{Data: "/b", Config: "", Cache: "", State: "", Runtime: "/run/gofi"}
-
-	assert.Equal(t, "/run/gofi", filepath.Dir(first.Socket()))
-	assert.Regexp(t, `^[0-9a-f]{16}\.sock$`, filepath.Base(first.Socket()))
-	again := first
-	assert.Equal(t, first.Socket(), again.Socket(), "the name is stable")
-	assert.NotEqual(t, first.Socket(), second.Socket())
 }
 
 // TestEnsure covers that Ensure creates every directory with private permissions and can run

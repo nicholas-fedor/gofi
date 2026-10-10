@@ -5,6 +5,7 @@ package subsonic
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx/httpxtest"
 )
 
 // TestNew covers accepted server URLs and the ones refused.
@@ -113,4 +115,111 @@ func TestResponseErrors(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), client.auth.Token.Reveal(), "the token stays out of errors")
 	assert.NotContains(t, err.Error(), "t=", "the query stays out of errors")
+}
+
+// TestStatusFailure covers what a response with an error status means: the Subsonic error a
+// server sends with it wins, so a code 40 or 41 sent with HTTP 401 keeps its meaning, a bare
+// HTTP 401 is refused credentials, an invalid API key is too, and any other status is a bad
+// response. Streams and cover art read the status the same way.
+func TestStatusFailure(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// want is the error the call matches.
+		want error
+		// name names the case.
+		name string
+		// body is the response body.
+		body string
+		// status is the HTTP status.
+		status int
+	}{
+		{name: "bare 401", status: http.StatusUnauthorized, body: "", want: ErrBadCredentials},
+		{
+			name: "401 with code 40", status: http.StatusUnauthorized, want: ErrBadCredentials,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"wrong"}}}`,
+		},
+		{
+			name: "401 with code 41", status: http.StatusUnauthorized, want: ErrTokenUnsupported,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":41,"message":"no tokens"}}}`,
+		},
+		{
+			name: "invalid API key", status: http.StatusOK, want: ErrBadCredentials,
+			body: `{"subsonic-response":{"status":"failed","error":{"code":44,"message":"bad key"}}}`,
+		},
+		{name: "forbidden", status: http.StatusForbidden, body: "<html>", want: ErrBadResponse},
+		{name: "server error", status: http.StatusInternalServerError, body: "boom", want: ErrBadResponse},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(server.Close)
+
+			client := newClient(t, server, testPassword)
+
+			_, err := client.Ping(t.Context())
+			require.ErrorIs(t, err, tt.want)
+
+			_, err = client.FileRange(t.Context(), "s1", 0, -1) //nolint:bodyclose // The call fails, with no body.
+			require.ErrorIs(t, err, tt.want)
+
+			_, err = client.CoverArt(t.Context(), "al1", 0)
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+// TestRedirectsKeepTheCredentials covers a server that redirects every request, query and all,
+// to another server, over plain http or from https to plain http: the request fails with
+// httpx.ErrUnsafeRedirect, the other server hears nothing, and the error holds no credential,
+// for a salted token and for an API key.
+func TestRedirectsKeepTheCredentials(t *testing.T) {
+	t.Parallel()
+
+	token, err := TokenAuth(testUser, secrets.New(testPassword))
+	require.NoError(t, err)
+
+	for _, auth := range []Auth{token, APIKeyAuth(secrets.New(testAPIKey))} {
+		for _, start := range []func(*testing.T, string, int) *httptest.Server{
+			httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
+		} {
+			rec := httpxtest.NewRecorder(t)
+			origin := start(t, rec.URL(), http.StatusFound)
+
+			client, err := New(origin.URL, auth, origin.Client())
+			require.NoError(t, err)
+
+			_, err = client.FileRange(t.Context(), "s1", 0, -1) //nolint:bodyclose // The call fails, with no body.
+			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+
+			_, err = client.Ping(t.Context())
+			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+
+			for _, secret := range []secrets.Secret{auth.Token, auth.Salt, auth.APIKey} {
+				if !secret.Empty() {
+					assert.NotContains(t, err.Error(), secret.Reveal())
+				}
+			}
+
+			assert.Empty(t, rec.Requests(), "the other server hears nothing")
+
+			// The same redirect without the guard carries the credentials over, so the test can fail.
+			leaks := httpxtest.NewRecorder(t)
+			leaky := start(t, leaks.URL(), http.StatusFound)
+
+			unguarded, err := New(leaky.URL, auth, leaky.Client())
+			require.NoError(t, err)
+
+			unguarded.http = leaky.Client()
+			_, _ = unguarded.Ping(t.Context())
+			assert.True(t, leaks.Carried(auth.Token.Reveal()+auth.APIKey.Reveal()))
+		}
+	}
 }

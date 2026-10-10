@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx/httpxtest"
 )
 
 // testAccount is the API account and user the fake knows.
@@ -278,4 +279,50 @@ func TestDecodeErrors(t *testing.T) {
 
 	_, err = dead.Session(t.Context(), "token")
 	require.Error(t, err)
+}
+
+// TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a
+// 307 or a 308, which send the form body with the API key, the signature and the session key
+// again, over plain http or from https to plain http: each call fails with
+// httpx.ErrUnsafeRedirect, the other server hears nothing, and no error holds a key.
+func TestRedirectsKeepTheKeys(t *testing.T) {
+	t.Parallel()
+
+	for _, status := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		for _, start := range []func(*testing.T, string, int) *httptest.Server{
+			httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
+		} {
+			rec := httpxtest.NewRecorder(t)
+			origin := start(t, rec.URL(), status)
+
+			client, err := New(origin.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+				origin.Client())
+			require.NoError(t, err)
+
+			_, err = client.Scrobble(t.Context(), secrets.New(testAccount.Session), []Scrobble{{
+				At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
+			}})
+			require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+
+			for _, key := range []string{testAccount.Key, testAccount.Session} {
+				assert.NotContains(t, err.Error(), key)
+			}
+
+			assert.Empty(t, rec.Requests(), "the other server hears nothing")
+
+			// The same redirect without the guard carries the keys over, so the test can fail.
+			leaks := httpxtest.NewRecorder(t)
+			leaky := start(t, leaks.URL(), status)
+
+			unguarded, err := New(leaky.URL+"/2.0/", secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+				leaky.Client())
+			require.NoError(t, err)
+
+			unguarded.http = leaky.Client()
+			_, _ = unguarded.Scrobble(t.Context(), secrets.New(testAccount.Session), []Scrobble{{
+				At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
+			}})
+			assert.True(t, leaks.Carried(testAccount.Session))
+		}
+	}
 }

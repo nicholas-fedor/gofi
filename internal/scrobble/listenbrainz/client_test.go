@@ -5,6 +5,7 @@ package listenbrainz
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx/httpxtest"
 )
 
 // The fake's account.
@@ -148,4 +150,43 @@ func TestSubmitErrors(t *testing.T) {
 	_, err = dead.Validate(ctx, secrets.New(testToken))
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), testToken)
+}
+
+// TestRedirectsKeepTheToken covers a server that redirects every request, body included, to
+// another server, over plain http or from https to plain http: a check of the token and a
+// submission each fail with httpx.ErrUnsafeRedirect, the other server hears nothing, and no
+// error holds the token.
+func TestRedirectsKeepTheToken(t *testing.T) {
+	t.Parallel()
+
+	for _, start := range []func(*testing.T, string, int) *httptest.Server{
+		httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
+	} {
+		rec := httpxtest.NewRecorder(t)
+		origin := start(t, rec.URL(), http.StatusTemporaryRedirect)
+
+		client, err := New(origin.URL, origin.Client())
+		require.NoError(t, err)
+
+		_, err = client.Validate(t.Context(), secrets.New(testToken))
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), testToken)
+
+		err = client.Submit(t.Context(), secrets.New(testToken), []Listen{angel})
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), testToken)
+
+		assert.Empty(t, rec.Requests(), "the other server hears nothing")
+
+		// The same redirect without the guard carries the token over, so the test can fail.
+		leaks := httpxtest.NewRecorder(t)
+		leaky := start(t, leaks.URL(), http.StatusTemporaryRedirect)
+
+		unguarded, err := New(leaky.URL, leaky.Client())
+		require.NoError(t, err)
+
+		unguarded.http = leaky.Client()
+		_, _ = unguarded.Validate(t.Context(), secrets.New(testToken))
+		assert.True(t, leaks.Carried(testToken))
+	}
 }

@@ -173,7 +173,7 @@ func interfaceDefs() []Def {
 			Default: textOn,
 			Choices: nil,
 			Bounds:  nil,
-			Restart: false,
+			Restart: true,
 		},
 		{
 			Key:     "notifications.enabled",

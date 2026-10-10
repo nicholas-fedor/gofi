@@ -178,8 +178,9 @@ func TestConnectSignIn(t *testing.T) {
 }
 
 // TestServerSignIn covers which failures of a connected server's calls, playback included,
-// match ErrSignIn for each kind. Refused credentials, a revoked Plex sign-in and a Plex token
-// that renewing cannot fix do. A server error, an unreachable server, and a Plex server that
+// match ErrSignIn for each kind. Refused credentials, whether a server says so with HTTP 401 or
+// with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
+// do. A server error, an unreachable server, and a Plex server that
 // refuses transient tokens and then the request itself do not. Every failure still carries
 // the original error.
 func TestServerSignIn(t *testing.T) {
@@ -205,6 +206,22 @@ func TestServerSignIn(t *testing.T) {
 
 				return creds, acct, httpx.NewClient()
 			},
+		},
+		{
+			name: "Subsonic HTTP 401", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusUnauthorized, ""),
+		},
+		{
+			name: "Subsonic HTTP 401 with code 40", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusUnauthorized, subsonicError(40)),
+		},
+		{
+			name: "Subsonic token unsupported", want: subsonic.ErrTokenUnsupported, signIn: true,
+			connect: subsonicAnswering(http.StatusOK, subsonicError(41)),
+		},
+		{
+			name: "Subsonic invalid API key", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusOK, subsonicError(44)),
 		},
 		{
 			name: "Subsonic server error", want: subsonic.ErrBadResponse, signIn: false,
@@ -235,6 +252,16 @@ func TestServerSignIn(t *testing.T) {
 				t.Cleanup(fake.Close)
 
 				_, creds, acct := jellyfinFixture(t, fake.URL, "wrong")
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Jellyfin HTTP 401", want: jellyfin.ErrBadCredentials, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := jellyfinFixture(t, statusServer(t, http.StatusUnauthorized), jellyfinToken)
 
 				return creds, acct, httpx.NewClient()
 			},

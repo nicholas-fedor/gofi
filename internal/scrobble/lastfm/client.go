@@ -104,7 +104,8 @@ var (
 //   - rawURL: the API root, such as [DefaultURL].
 //   - key: the API key.
 //   - secret: the shared secret.
-//   - client: the HTTP client.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
+//     call carries the API key and its signature in its body, and most the session key.
 //
 // Returns:
 //   - *Client: the client.
@@ -117,7 +118,7 @@ func New(rawURL string, key, secret secrets.Secret, client *http.Client) (*Clien
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 
-	return &Client{http: client, base: base, key: key, secret: secret}, nil
+	return &Client{http: httpx.Guard(client), base: base, key: key, secret: secret}, nil
 }
 
 // Error returns Last.fm's message with its code.

@@ -115,7 +115,8 @@ const streamAudio = 2
 // NewServer returns a client for a server at one of its connections.
 //
 // Parameters:
-//   - client: the HTTP client.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
+//     request carries the token in its headers.
 //   - rawURL: the connection's address.
 //   - clientID: the stable client identifier.
 //   - token: the server's access token.
@@ -131,7 +132,7 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 
 	base.RawQuery, base.User = "", nil
 
-	return &Server{http: guarded(client), base: base, token: token, id: identity{clientID: clientID}}, nil
+	return &Server{http: httpx.Guard(client), base: base, token: token, id: identity{clientID: clientID}}, nil
 }
 
 // FileRange opens part of a track's file by its part key: bytes first through last, with the

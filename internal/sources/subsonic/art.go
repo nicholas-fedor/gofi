@@ -47,9 +47,7 @@ func (c *Client) CoverArt(ctx context.Context, id string, size int) (httpx.Image
 
 		return httpx.Image{}, fmt.Errorf("%s: %w", coverArtMethod, ErrNotFound)
 	case resp.StatusCode != http.StatusOK:
-		_ = resp.Body.Close()
-
-		return httpx.Image{}, fmt.Errorf("%s: %w: HTTP %d", coverArtMethod, ErrBadResponse, resp.StatusCode)
+		return httpx.Image{}, statusFailure(resp, coverArtMethod)
 	case errorBody(resp.Header.Get("Content-Type")):
 		// A server reports a missing image as an error body sent with status 200.
 		return httpx.Image{}, failure(resp.Body, coverArtMethod)

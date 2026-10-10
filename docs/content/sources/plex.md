@@ -33,7 +33,7 @@ plex.tv lists every address of your server: on your network, from outside it, an
 1. `https` on your network.
 2. `https` from outside it.
 3. `https` through the relay.
-4. Plain `http`, only to a private, loopback or link-local IP address, and only when the server does not require secure connections.
+4. Plain `http`, only to a private, loopback, link-local or Tailscale (100.64.0.0/10) IP address, and only when the server does not require secure connections.
 
 gofi never sends your Plex token over plain `http` to a public address or to a host name. When no address qualifies, the add fails with `no address of the Plex server answered`, and says when it skipped plain `http` addresses for that reason. gofi chooses the address when you add or link the server, and keeps it.
 

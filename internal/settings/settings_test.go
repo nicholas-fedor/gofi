@@ -111,8 +111,8 @@ func TestBuiltinMouse(t *testing.T) {
 }
 
 // TestBuiltinFirstRun covers the built-in ui.first_run setting, which shows the first run until
-// Skip or Start turns it off, and which a reset brings back. It needs no restart, since gofi
-// reads it as it starts.
+// Skip or Start turns it off, and which a reset brings back. A change takes effect after a
+// restart, because gofi reads it only as it starts, to decide whether the first run shows.
 func TestBuiltinFirstRun(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +123,7 @@ func TestBuiltinFirstRun(t *testing.T) {
 	def, err := Builtin().Lookup("ui.first_run")
 	require.NoError(t, err)
 	assert.Equal(t, KindBool, def.Kind)
-	assert.False(t, def.Restart)
+	assert.True(t, def.Restart, "the first run shows, or not, as gofi starts")
 	assert.NotEmpty(t, def.Doc)
 
 	on, err := s.Bool(ctx, "ui.first_run")

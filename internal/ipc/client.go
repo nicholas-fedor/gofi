@@ -56,7 +56,9 @@ var (
 	errMismatch = errors.New("response does not match the request")
 )
 
-// Dial connects to the instance listening at path and says hello.
+// Dial connects to the instance listening at path and says hello. The instance must run as the
+// same user, because the socket's directory can be in the temporary directory, which every user
+// shares.
 //
 // Parameters:
 //   - ctx: bounds connecting and the hello.
@@ -64,11 +66,13 @@ var (
 //
 // Returns:
 //   - *Client: the connected client, which the caller closes.
-//   - error: [ErrNotRunning] when nothing listens at path, [ErrPathTooLong], or the connect or
-//     hello failure.
+//   - error: [ErrNotRunning] when nothing listens at path, which also matches [ErrPathTooLong]
+//     for a path too long to bind, [ErrForeignPeer] for an instance of another user, or the
+//     connect or hello failure.
 func Dial(ctx context.Context, path string) (*Client, error) {
 	if len(path) > maxSocketPath {
-		return nil, fmt.Errorf("%w: %s", ErrPathTooLong, path)
+		// Nothing can listen at a path too long to bind.
+		return nil, fmt.Errorf("%w: %w: %s", ErrNotRunning, ErrPathTooLong, path)
 	}
 
 	var dialer net.Dialer
@@ -82,6 +86,11 @@ func Dial(ctx context.Context, path string) (*Client, error) {
 		return nil, fmt.Errorf("connect: %w", err)
 	default:
 		// Connected.
+	}
+
+	err = checkPeer(conn)
+	if err != nil {
+		return nil, errors.Join(err, conn.Close())
 	}
 
 	return greet(ctx, conn)

@@ -88,8 +88,8 @@ func (c *Client) Extensions(ctx context.Context) ([]string, error) {
 //
 // Returns:
 //   - *[http.Response]: the response, 200 or 206, whose body the caller closes.
-//   - error: an [*APIError] when the server answered with an error, [ErrBadResponse], or the
-//     request failure.
+//   - error: an [*APIError] when the server answered with an error, [ErrBadCredentials] for
+//     HTTP 401, [ErrBadResponse], or the request failure.
 func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*http.Response, error) {
 	header := http.Header{"Range": {httpx.RangeHeader(first, last)}}
 
@@ -99,12 +99,10 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 	}
 
 	switch {
+	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent:
+		return nil, statusFailure(resp, "stream")
 	case errorBody(resp.Header.Get("Content-Type")):
 		return nil, failure(resp.Body, "stream")
-	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent:
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("stream: %w: HTTP %d", ErrBadResponse, resp.StatusCode)
 	default:
 		return resp, nil
 	}

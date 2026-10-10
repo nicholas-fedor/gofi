@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // TV talks to plex.tv for one gofi.
@@ -94,7 +95,8 @@ var ErrPending = errors.New("waiting for the sign-in to be approved on plex.tv")
 // NewTV returns a plex.tv client for this gofi.
 //
 // Parameters:
-//   - client: the HTTP client.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because requests
+//     carry the account token or a PIN's code.
 //   - base: plex.tv's address, usually [DefaultTV].
 //   - clientID: the stable client identifier, which names gofi among the account's devices.
 //
@@ -107,7 +109,7 @@ func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 		return nil, fmt.Errorf("plex.tv address %q: %w", base, ErrBadResponse)
 	}
 
-	return &TV{http: guarded(client), base: parsed, id: identity{clientID: clientID}}, nil
+	return &TV{http: httpx.Guard(client), base: parsed, id: identity{clientID: clientID}}, nil
 }
 
 // AuthURL returns the page where the user approves a PIN.

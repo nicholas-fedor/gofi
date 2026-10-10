@@ -12,11 +12,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// checkPeer refuses a socket connection from another user. Connections that are not sockets,
-// such as in-process pipes, are allowed.
+// checkPeer refuses a socket connection with another user at its other end: a client the server
+// accepted, or the server a client reached. Connections that are not sockets, such as
+// in-process pipes, are allowed.
 //
 // Parameters:
-//   - conn: the accepted connection.
+//   - conn: the accepted or dialed connection.
 //
 // Returns:
 //   - error: [ErrForeignPeer] for another user, or the credential lookup failure.

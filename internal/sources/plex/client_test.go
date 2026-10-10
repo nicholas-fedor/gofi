@@ -7,70 +7,80 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx/httpxtest"
 )
 
-// TestGuardedRedirects covers the token staying on the server it was meant for: a redirect to
-// another host is not followed, so that host never sees the token, while a redirect on the same
-// host still is. The client passed in keeps following redirects anywhere.
-func TestGuardedRedirects(t *testing.T) {
+// TestRedirectsKeepTheToken covers the token staying on the server it was meant for: a redirect
+// of a server or of plex.tv to another server, over plain http or from https to plain http,
+// reaches nothing and fails with [httpx.ErrUnsafeRedirect], while a redirect on the same server
+// is followed. The client passed in keeps following redirects anywhere.
+func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
-	var leaked atomic.Int32
+	token := secrets.New(testServerToken)
 
-	other := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		if req.Header.Get("X-Plex-Token") != "" {
-			leaked.Add(1)
+	for _, start := range []func(*testing.T, string, int) *httptest.Server{
+		httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
+	} {
+		rec := httpxtest.NewRecorder(t)
+		origin := start(t, rec.URL(), http.StatusFound)
+
+		pms, err := NewServer(origin.Client(), origin.URL, testClient, token)
+		require.NoError(t, err)
+
+		_, _, err = pms.Identity(t.Context())
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+
+		tv, err := NewTV(origin.Client(), origin.URL, testClient)
+		require.NoError(t, err)
+
+		_, err = tv.Servers(t.Context(), token)
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), testServerToken)
+		assert.Empty(t, rec.Requests(), "the other server never hears from gofi")
+
+		// The same redirect without the guard carries the token over, so the test can fail.
+		leaks := httpxtest.NewRecorder(t)
+		leaky := start(t, leaks.URL(), http.StatusFound)
+
+		unguarded, err := NewServer(leaky.Client(), leaky.URL, testClient, token)
+		require.NoError(t, err)
+
+		unguarded.http = leaky.Client()
+		_, _, _ = unguarded.Identity(t.Context())
+		assert.True(t, leaks.Carried(testServerToken))
+
+		resp, err := origin.Client().Get(origin.URL + "/identity") //nolint:noctx // A plain GET checks the shared client.
+		require.NoError(t, err)
+		require.NoError(t, resp.Body.Close())
+		assert.Len(t, rec.Requests(), 1, "the shared client still follows redirects anywhere")
+	}
+
+	moved := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		if req.URL.Path == "/moved/identity" {
+			http.Redirect(resp, req, "/identity", http.StatusFound)
+
+			return
 		}
 
 		resp.Header().Set("Content-Type", "application/json")
-		_, _ = resp.Write([]byte(`{"MediaContainer":{"machineIdentifier":"other"}}`))
+		_, _ = resp.Write([]byte(`{"MediaContainer":{"machineIdentifier":"origin"}}`))
 	}))
-	t.Cleanup(other.Close)
+	t.Cleanup(moved.Close)
 
-	origin := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		switch req.URL.Path {
-		case "/away/identity":
-			http.Redirect(resp, req, other.URL+"/identity", http.StatusFound)
-		case "/moved/identity":
-			http.Redirect(resp, req, "/identity", http.StatusFound)
-		case "/identity":
-			resp.Header().Set("Content-Type", "application/json")
-			_, _ = resp.Write([]byte(`{"MediaContainer":{"machineIdentifier":"origin"}}`))
-		default:
-			resp.WriteHeader(http.StatusNotFound)
-		}
-	}))
-	t.Cleanup(origin.Close)
-
-	client := &http.Client{Transport: nil, CheckRedirect: nil, Jar: nil, Timeout: 0}
-
-	away, err := NewServer(client, origin.URL+"/away", "client-1", secrets.New("secret-token"))
+	pms, err := NewServer(moved.Client(), moved.URL+"/moved", testClient, token)
 	require.NoError(t, err)
 
-	_, _, err = away.Identity(t.Context())
-	require.ErrorIs(t, err, ErrBadResponse, "the redirect to another host is not followed")
-	assert.Zero(t, leaked.Load(), "the other host never sees the token")
-
-	moved, err := NewServer(client, origin.URL+"/moved", "client-1", secrets.New("secret-token"))
+	machine, _, err := pms.Identity(t.Context())
 	require.NoError(t, err)
-
-	machine, _, err := moved.Identity(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "origin", machine, "a redirect on the same host is followed")
-
-	resp, err := client.Get(origin.URL + "/away/identity") //nolint:noctx // A plain GET checks the shared client.
-	require.NoError(t, err)
-
-	_ = resp.Body.Close()
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode, "the shared client still follows redirects anywhere")
+	assert.Equal(t, "origin", machine, "a redirect on the same server is followed")
 }
 
 // TestTokenStaysOffPublicHTTP covers every kind of request refusing to carry a token over plain
@@ -156,7 +166,9 @@ func TestSecure(t *testing.T) {
 		{address: "https://203-0-113-7.abc123.plex.direct:32400", want: true},
 		{address: "http://192.168.1.5:32400", want: true},
 		{address: "http://[fe80::1%25eth0]:32400", want: true},
+		{address: "http://100.101.102.103:32400", want: true},
 		{address: "http://203.0.113.7:32400", want: false},
+		{address: "http://100.128.0.1:32400", want: false},
 		{address: "http://den.local:32400", want: false},
 		{address: "ftp://192.168.1.5", want: false},
 	}

@@ -16,7 +16,7 @@ import (
 )
 
 // TestDialNotRunning covers dialing a path where nothing listens, a socket left behind by an
-// instance that is gone, and a path too long to connect to.
+// instance that is gone, and a path too long to connect to, where nothing can listen either.
 func TestDialNotRunning(t *testing.T) {
 	t.Parallel()
 
@@ -40,6 +40,7 @@ func TestDialNotRunning(t *testing.T) {
 
 	_, err = Dial(t.Context(), "/"+strings.Repeat("s", maxSocketPath))
 	require.ErrorIs(t, err, ErrPathTooLong)
+	require.ErrorIs(t, err, ErrNotRunning)
 }
 
 // TestDialRefused covers a server that refuses the hello: the client gets the protocol error.

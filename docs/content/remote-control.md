@@ -131,4 +131,4 @@ The TUI's [Sources view](/sources/#the-sources-view) adds, signs in and removes 
 
 The socket is `$XDG_RUNTIME_DIR/gofi/<id>.sock`, where the ID comes from the data directory's path, so a gofi with another `--data-dir` has a socket of its own. Only you can use it: it is created with mode 0600, and on Linux and macOS gofi also refuses connections from other users. The protocol is JSON-RPC 2.0 messages, one per line, and its details are internal to gofi, so script against the commands rather than the socket.
 
-A Unix socket's path is limited to about 100 bytes. If `$XDG_RUNTIME_DIR` is long enough to push the socket path past that, the TUI logs `remote control is off` and plays on, and the commands print `gofi: socket path too long`.
+A Unix socket's path is limited to about 100 bytes. If `$XDG_RUNTIME_DIR` is long enough to push the socket path past that, gofi on Linux and macOS puts the socket in a private folder of its own instead, `$TMPDIR/gofi-<uid>`, created with mode 0700 and checked to be yours. The TUI and the commands agree on that path, so remote control works the same.

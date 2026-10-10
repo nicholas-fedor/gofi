@@ -365,6 +365,8 @@ func TestRankOf(t *testing.T) {
 		{server: allows, name: "remote private http", conn: Connection{URI: "http://172.16.0.5:32400"}, want: rankPlain},
 		{server: allows, name: "loopback http", conn: Connection{URI: "http://127.0.0.1:32400"}, want: rankPlain},
 		{server: allows, name: "link-local http", conn: Connection{URI: "http://169.254.1.5:32400"}, want: rankPlain},
+		{server: allows, name: "tailscale http", conn: Connection{URI: "http://100.101.102.103:32400"}, want: rankPlain},
+		{server: allows, name: "past tailscale http", conn: Connection{URI: "http://100.128.0.1:32400"}, want: rankNever},
 		{server: allows, name: "https relay", conn: Connection{URI: "https://1-2-3-4.x.plex.direct:8443", Relay: true}, want: rankRelay},
 		{server: allows, name: "local https relay", conn: Connection{URI: "https://r.plex.direct:8443", Local: true, Relay: true}, want: rankRelay},
 		{server: allows, name: "public http", conn: Connection{URI: "http://203.0.113.7:32400"}, want: rankNever},

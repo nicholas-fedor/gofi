@@ -109,6 +109,8 @@ const (
 	codeWrongCredentials = 40
 	// codeTokenUnsupported means the server cannot check tokens, such as with LDAP.
 	codeTokenUnsupported = 41
+	// codeBadAPIKey means the OpenSubsonic API key is not valid.
+	codeBadAPIKey = 44
 	// codeNotAuthorized means the user may not do this.
 	codeNotAuthorized = 50
 	// codeNotFound means the item does not exist.
@@ -133,7 +135,8 @@ var (
 // Parameters:
 //   - rawURL: the server address, such as https://music.example.com.
 //   - auth: the credentials.
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, usually [httpx.NewClient]. The client keeps a copy from
+//     [httpx.Guard], because every request carries the credentials in its query.
 //
 // Returns:
 //   - *Client: the client.
@@ -147,7 +150,7 @@ func New(rawURL string, auth Auth, client *http.Client) (*Client, error) {
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 	base.Path = strings.TrimRight(base.Path, "/")
 
-	return &Client{http: client, base: base, auth: auth}, nil
+	return &Client{http: httpx.Guard(client), base: base, auth: auth}, nil
 }
 
 // Error returns the server's message with its code.
@@ -167,7 +170,7 @@ func (e *APIError) Error() string {
 //   - bool: whether e means target.
 func (e *APIError) Is(target error) bool {
 	switch e.Code {
-	case codeWrongCredentials, codeNotAuthorized:
+	case codeWrongCredentials, codeBadAPIKey, codeNotAuthorized:
 		return target == ErrBadCredentials
 	case codeTokenUnsupported:
 		return target == ErrTokenUnsupported
@@ -215,7 +218,7 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 //
 // Returns:
 //   - *[http.Response]: the response, whose body the caller closes.
-//   - error: the redacted transport failure, or the HTTP status.
+//   - error: the redacted transport failure, or the failure [statusFailure] reads.
 func (c *Client) get(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	resp, err := c.send(ctx, method, params)
 	if err != nil {
@@ -223,9 +226,7 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
+		return nil, statusFailure(resp, method)
 	}
 
 	return resp, nil
@@ -319,4 +320,33 @@ func decode(body io.Reader, method string) (*response, error) {
 	default:
 		return &env.Response, nil
 	}
+}
+
+// statusFailure reads the failure of a response whose status is an error, and closes its body.
+// A server may send its Subsonic error along with the status, and then the error's code says
+// what failed. Without one, HTTP 401 means the server, or a proxy in front of it, refused the
+// credentials.
+//
+// Parameters:
+//   - resp: the response.
+//   - method: the method name, for errors.
+//
+// Returns:
+//   - error: the [*APIError] the server sent, [ErrBadCredentials] for HTTP 401, or
+//     [ErrBadResponse] with the status.
+func statusFailure(resp *http.Response, method string) error {
+	defer func() { _ = resp.Body.Close() }()
+
+	_, err := decode(resp.Body, method)
+
+	apiErr, sent := errors.AsType[*APIError](err)
+	if sent {
+		return fmt.Errorf("%s: %w", method, apiErr)
+	}
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		return fmt.Errorf("%s: %w: HTTP %d", method, ErrBadCredentials, resp.StatusCode)
+	}
+
+	return fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
 }

@@ -33,8 +33,6 @@ const (
 	maxResponse = 64 << 20
 	// statusTokenExpired is Plex's status for an expired token.
 	statusTokenExpired = 498
-	// maxRedirects is how many redirects a request follows, as net/http does by default.
-	maxRedirects = 10
 )
 
 // The schemes of the addresses gofi talks to.
@@ -59,40 +57,6 @@ var (
 	// address that is not a private, loopback or link-local IP address.
 	ErrInsecure = errors.New("gofi sends a Plex token only over https, or over http to a private network address")
 )
-
-// guarded returns a copy of client that follows redirects only on the first request's host and
-// never from https to http, because every Plex request carries a token in its headers. Other
-// users of client, such as radio streams, keep following redirects anywhere.
-//
-// Parameters:
-//   - client: the HTTP client.
-//
-// Returns:
-//   - *[http.Client]: the copy.
-func guarded(client *http.Client) *http.Client {
-	copied := *client
-	next := client.CheckRedirect
-
-	copied.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-		first := via[0].URL
-
-		if req.URL.Host != first.Host || (first.Scheme == schemeHTTPS && req.URL.Scheme != schemeHTTPS) {
-			return http.ErrUseLastResponse
-		}
-
-		if next != nil {
-			return next(req, via)
-		}
-
-		if len(via) >= maxRedirects {
-			return fmt.Errorf("stopped after %d redirects: %w", maxRedirects, ErrBadResponse)
-		}
-
-		return nil
-	}
-
-	return &copied
-}
 
 // headers sets gofi's identity and, when given, the token on a request.
 //

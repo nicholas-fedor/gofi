@@ -129,7 +129,8 @@ var (
 //
 // Parameters:
 //   - rawURL: the API root, such as [DefaultURL].
-//   - client: the HTTP client.
+//   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
+//     request carries the token.
 //
 // Returns:
 //   - *Client: the client.
@@ -142,7 +143,7 @@ func New(rawURL string, client *http.Client) (*Client, error) {
 
 	base.RawQuery, base.Fragment, base.User = "", "", nil
 
-	return &Client{http: client, base: base}, nil
+	return &Client{http: httpx.Guard(client), base: base}, nil
 }
 
 // PlayingNow tells ListenBrainz that a track started playing. ListenBrainz shows it until the

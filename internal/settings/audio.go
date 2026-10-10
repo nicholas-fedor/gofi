@@ -31,7 +31,7 @@ func audioDefs() []Def {
 		},
 		{
 			Key:     "audio.replaygain",
-			Doc:     "ReplayGain: off, track, album, or auto for album gain while an album plays in order",
+			Doc:     "ReplayGain: off, track, album, or auto for album gain next to a same-album track in play order",
 			Kind:    KindString,
 			Default: "off",
 			Choices: []string{"off", "track", "album", "auto"},

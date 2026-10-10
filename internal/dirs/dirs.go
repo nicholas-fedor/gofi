@@ -4,8 +4,6 @@
 package dirs
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -27,6 +25,10 @@ type Dirs struct {
 	State string
 	// Runtime holds the control socket.
 	Runtime string
+	// Temp holds the control socket instead when its path in Runtime is too long to bind. It is
+	// a directory of the user's own in the system's temporary directory, such as /tmp/gofi-1000,
+	// or "" on systems where the socket always stays in Runtime.
+	Temp string
 }
 
 const (
@@ -34,8 +36,6 @@ const (
 	appName = "gofi"
 	// privateMode keeps gofi's directories readable by the owner only.
 	privateMode = 0o700
-	// socketIDBytes is how many bytes of the data directory hash name its socket.
-	socketIDBytes = 8
 )
 
 // ErrNoBaseDir is returned when the OS reports no base directory for gofi's files.
@@ -54,6 +54,7 @@ func Resolve(dataOverride string) (Dirs, error) {
 		Cache:   filepath.Join(xdg.CacheHome, appName),
 		State:   filepath.Join(xdg.StateHome, appName),
 		Runtime: filepath.Join(xdg.RuntimeDir, appName),
+		Temp:    tempDir(),
 	}
 
 	if dataOverride != "" {
@@ -85,7 +86,11 @@ func (d *Dirs) Database() string {
 // Ensure creates any missing directories with owner-only permissions. Existing directories keep
 // their permissions, since the data directory may be one the user set up and chose with
 // --data-dir. The database and the secrets file in it are readable by the owner only on their
-// own.
+// own. When the socket lives in Temp, Ensure also creates that directory and checks that it is
+// a private directory of this user's own.
+//
+// Returns:
+//   - error: [ErrUnsafeDir], or the failure to create a directory.
 func (d *Dirs) Ensure() error {
 	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State, d.Runtime} {
 		err := os.MkdirAll(dir, privateMode)
@@ -94,7 +99,7 @@ func (d *Dirs) Ensure() error {
 		}
 	}
 
-	return nil
+	return d.ensureSocketDir()
 }
 
 // Lock returns the single-instance lock file path. It sits next to the database it protects.
@@ -116,15 +121,6 @@ func (d *Dirs) RadioSearch() string {
 // the OS keyring.
 func (d *Dirs) SecretsFile() string {
 	return filepath.Join(d.Data, "secrets.age")
-}
-
-// Socket returns the control socket path of the data directory. Each data directory gets its
-// own socket, named after a hash of its path, so instances with different data directories do
-// not collide and the path stays short enough to bind.
-func (d *Dirs) Socket() string {
-	sum := sha256.Sum256([]byte(d.Data))
-
-	return filepath.Join(d.Runtime, hex.EncodeToString(sum[:socketIDBytes])+".sock")
 }
 
 // Themes returns the directory of the themes the user imported, which the theme picker lists

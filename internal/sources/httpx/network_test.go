@@ -10,7 +10,8 @@ import (
 )
 
 // TestPrivateIP covers the private, loopback and link-local ranges of IPv4 and IPv6 counting as
-// private, and public addresses, host names and garbage not counting.
+// private, Tailscale's addresses in 100.64.0.0/10 and fd7a:115c:a1e0::/48 counting too, and
+// public addresses just outside them, host names and garbage not counting.
 func TestPrivateIP(t *testing.T) {
 	t.Parallel()
 
@@ -32,8 +33,14 @@ func TestPrivateIP(t *testing.T) {
 		{host: "fd12:3456:789a::1", want: true},
 		{host: "fe80::1%eth0", want: true},
 		{host: "::ffff:192.168.1.5", want: true},
+		{host: "100.64.0.1", want: true},
+		{host: "100.101.102.103", want: true},
+		{host: "100.127.255.254", want: true},
+		{host: "::ffff:100.101.102.103", want: true},
+		{host: "fd7a:115c:a1e0::1", want: true},
 		{host: "172.32.0.1", want: false},
-		{host: "100.64.0.1", want: false},
+		{host: "100.63.255.255", want: false},
+		{host: "100.128.0.1", want: false},
 		{host: "8.8.8.8", want: false},
 		{host: "2001:4860:4860::8888", want: false},
 		{host: "::ffff:8.8.8.8", want: false},
@@ -52,7 +59,7 @@ func TestPrivateIP(t *testing.T) {
 }
 
 // TestPlainPublic covers http to public addresses and public names counting, and https, private
-// addresses, local names and addresses that do not parse not counting.
+// addresses, Tailscale addresses, local names and addresses that do not parse not counting.
 func TestPlainPublic(t *testing.T) {
 	t.Parallel()
 
@@ -69,7 +76,10 @@ func TestPlainPublic(t *testing.T) {
 		{url: " http://203.0.113.7:8096 ", want: true},
 		{url: "http://[2001:db8::7]:8096", want: true},
 		{url: "http://music.local.example.com", want: true},
+		{url: "http://100.128.0.1:4533", want: true},
 		{url: "https://music.example.com", want: false},
+		{url: "http://100.101.102.103:4533", want: false},
+		{url: "http://[fd7a:115c:a1e0::1]:8096", want: false},
 		{url: "http://192.168.1.5:4533", want: false},
 		{url: "http://10.0.0.5", want: false},
 		{url: "http://127.0.0.1:4533", want: false},

@@ -12,22 +12,33 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/notify"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/settingscli"
 )
 
-// NewCommand creates the doctor command.
-func NewCommand() *cobra.Command {
+// NewCommand creates the doctor command. It opens the audio device at the audio.sample_rate
+// setting, and checks the OS keyring unless secrets.backend names the encrypted file.
+//
+// Parameters:
+//   - rootFlags: the root flags, whose data directory names the settings.
+//
+// Returns:
+//   - *cobra.Command: the doctor command.
+func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
 		Short: "Check that gofi can run on this system",
-		Args:  cobra.NoArgs,
+		Long: "Check the audio output at the audio.sample_rate setting, ffmpeg for the formats gofi has no " +
+			"decoder of its own for, the session bus for media controls and notifications, and the OS keyring " +
+			"(Secret Service, the macOS Keychain or Windows Credential Manager) unless secrets.backend is file. " +
+			"The keyring check reads only an item gofi never writes, so it reads no credential and writes " +
+			"nothing. A locked keyring may ask to be unlocked, as it does when gofi starts.",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			checks := []doctor.Check{
-				doctor.CheckAudio(cmd.Context(), openAudio, audio.DefaultSampleRate),
-				doctor.CheckFFmpeg(),
-				doctor.CheckDesktop(cmd.Context(), notify.Probe),
-			}
+			probes := &doctor.Probes{Audio: openAudio, Desktop: notify.Probe, Keyring: secrets.NewKeyring(0).Check}
 
-			return doctor.Report(cmd.OutOrStdout(), checks)
+			return doctor.Run(cmd.Context(), cmd.OutOrStdout(), readSettings(rootFlags.DataDir), probes)
 		},
 	}
 }
@@ -42,4 +53,20 @@ func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (
 	}
 
 	return out, nil
+}
+
+// readSettings returns how the doctor reads the settings of a data directory, through
+// [settingscli.Read].
+//
+// Parameters:
+//   - dataDir: the data directory override, or "" for the default.
+//
+// Returns:
+//   - doctor.Settings: the reader.
+func readSettings(dataDir string) doctor.Settings {
+	return func(ctx context.Context, fn func(ctx context.Context, cfg doctor.SettingReader) error) error {
+		return settingscli.Read(ctx, dataDir, func(ctx context.Context, cfg settingscli.Reader) error {
+			return fn(ctx, cfg)
+		})
+	}
 }

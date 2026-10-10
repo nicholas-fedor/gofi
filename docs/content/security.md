@@ -89,7 +89,9 @@ Server URLs may use plain `http://`. gofi warns when you add a server at a plain
 
 gofi always verifies TLS certificates, and has no option to skip that. It uses proxies from the standard `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables.
 
-For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, and uses plain `http` only for a private, loopback or link-local IP address, never a host name. It never sends a Plex token over plain `http` to any other address. [Plex](/sources/plex/) has the details.
+For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, and uses plain `http` only for a private, loopback, link-local or Tailscale IP address, never a host name. It never sends a Plex token over plain `http` to any other address. [Plex](/sources/plex/) has the details.
+
+Every client that carries a credential, for Navidrome and Subsonic, Jellyfin, Plex, ListenBrainz and Last.fm, follows a redirect only to the same host and port, and never from `https` to `http`. gofi refuses any other redirect before it sends anything. A server that redirects to another port, such as Jellyfin moving from 8096 to 8920 when it requires `https`, is refused with an error naming the address, so you can add the server at that address instead.
 
 While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Connect secret to the server in a query string, as Jellyfin's API asks. gofi strips query strings from the errors it logs or shows, but a proxy in front of the server, or the server itself, may log the secret.
 

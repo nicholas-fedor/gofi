@@ -10,13 +10,15 @@ import (
 	"io/fs"
 	"net"
 	"os"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs"
 )
 
 // Socket limits.
 const (
-	// maxSocketPath is the longest socket path every OS accepts: macOS allows 104 bytes in
-	// sun_path, including the terminating NUL.
-	maxSocketPath = 103
+	// maxSocketPath is the longest socket path every OS accepts, the limit [dirs.Dirs.Socket]
+	// keeps its path within.
+	maxSocketPath = dirs.MaxSocketPath
 	// socketMode keeps the socket private to the owner.
 	socketMode = 0o600
 )
@@ -26,7 +28,8 @@ var (
 	ErrPathTooLong = errors.New("socket path too long")
 	// ErrNotSocket is returned by [Listen] when something other than a socket is at the path.
 	ErrNotSocket = errors.New("not a socket")
-	// ErrForeignPeer is reported when another user connects to the socket.
+	// ErrForeignPeer is reported when another user is at the other end of the socket: a client
+	// that connects to the server, or a server that a client reaches.
 	ErrForeignPeer = errors.New("connection from another user")
 )
 

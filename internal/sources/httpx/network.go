@@ -9,14 +9,22 @@ import (
 	"strings"
 )
 
-// localNames are the host names, and the domains whose names, resolve on the user's own network
-// by convention: localhost and its subdomains (RFC 6761), mDNS names (RFC 6762), the home
-// network domain (RFC 8375), the private-use internal domain, and the lan and localdomain names
-// home routers hand out.
-var localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
+var (
+	// localNames are the host names, and the domains whose names, resolve on the user's own
+	// network by convention: localhost and its subdomains (RFC 6761), mDNS names (RFC 6762), the
+	// home network domain (RFC 8375), the private-use internal domain, and the lan and
+	// localdomain names home routers hand out.
+	localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
+	// sharedSpace is the shared address space of RFC 6598, 100.64.0.0/10, where Tailscale gives
+	// each device its IPv4 address.
+	sharedSpace = netip.MustParsePrefix("100.64.0.0/10")
+)
 
 // PrivateIP reports whether host is an IP address on a private network (RFC 1918 or RFC 4193),
-// a loopback address or a link-local one. A host name is never private here, because it could
+// a loopback address, a link-local one, or one in the shared address space 100.64.0.0/10
+// (RFC 6598). Tailscale gives its devices addresses there and in RFC 4193's fd7a:115c:a1e0::/48,
+// and its WireGuard tunnels encrypt the traffic between them, so plain http to such an address
+// does not cross the network in the clear. A host name is never private here, because it could
 // resolve to any address.
 //
 // Parameters:
@@ -32,13 +40,14 @@ func PrivateIP(host string) bool {
 
 	addr = addr.Unmap()
 
-	return addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast()
+	return addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast() || sharedSpace.Contains(addr)
 }
 
 // PlainPublic reports whether rawURL is plain http to an address that may be public, where
 // credentials would cross networks the user does not control unencrypted. An http URL whose
-// host is a private, loopback or link-local IP address, or a name that resolves on the user's
-// own network by convention, such as nas.local, music.home.lan or a name without a dot, is not.
+// host is an address [PrivateIP] accepts, a Tailscale address included, or a name that resolves
+// on the user's own network by convention, such as nas.local, music.home.lan or a name without a
+// dot, is not.
 // Neither is an https URL, or one that does not parse.
 //
 // Parameters:

@@ -5,6 +5,7 @@ package jellyfin
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx/httpxtest"
 )
 
 // TestNew covers accepted server URLs and the ones refused.
@@ -80,4 +82,57 @@ func TestStatusErrors(t *testing.T) {
 	_, err = client.Info(ctx)
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), testToken)
+}
+
+// TestRedirectsKeepTheCredentials covers a server that redirects every request, query and body
+// included, to another server, over plain http or from https to plain http: a call with the
+// token, a login with the password and a Quick Connect check with its secret each fail with
+// httpx.ErrUnsafeRedirect, the other server hears nothing, and no error holds a credential.
+func TestRedirectsKeepTheCredentials(t *testing.T) {
+	t.Parallel()
+
+	const (
+		// password is the login's password.
+		password = "correct horse"
+		// qcSecret is the Quick Connect secret.
+		qcSecret = "qc-secret-42"
+	)
+
+	for _, start := range []func(*testing.T, string, int) *httptest.Server{
+		httpxtest.NewRedirect, httpxtest.NewTLSRedirect,
+	} {
+		rec := httpxtest.NewRecorder(t)
+		origin := start(t, rec.URL(), http.StatusTemporaryRedirect)
+
+		signedIn, err := New(origin.URL, testDevice, secrets.New(testToken), origin.Client())
+		require.NoError(t, err)
+
+		_, err = signedIn.Info(t.Context())
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), testToken)
+
+		fresh, err := New(origin.URL, testDevice, secrets.Secret{}, origin.Client())
+		require.NoError(t, err)
+
+		_, err = fresh.Login(t.Context(), "nick", secrets.New(password))
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), password)
+
+		_, err = fresh.CheckQuickConnect(t.Context(), &QuickConnect{Secret: secrets.New(qcSecret), Code: "123456"})
+		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
+		assert.NotContains(t, err.Error(), qcSecret)
+
+		assert.Empty(t, rec.Requests(), "the other server hears nothing")
+
+		// The same redirect without the guard carries the token over, so the test can fail.
+		leaks := httpxtest.NewRecorder(t)
+		leaky := start(t, leaks.URL(), http.StatusTemporaryRedirect)
+
+		unguarded, err := New(leaky.URL, testDevice, secrets.New(testToken), leaky.Client())
+		require.NoError(t, err)
+
+		unguarded.http = leaky.Client()
+		_, _ = unguarded.Info(t.Context())
+		assert.True(t, leaks.Carried(testToken))
+	}
 }

@@ -26,7 +26,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
 		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
 		debug.NewCommand(rootFlags),
-		doctor.NewCommand(),
+		doctor.NewCommand(rootFlags),
 		library.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),
 		scrobble.NewCommand(rootFlags),

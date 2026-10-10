@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCheckPeer covers a socket connection from the same user and an in-process pipe both
-// being allowed.
+// TestCheckPeer covers a socket connection with the same user at either end and an in-process
+// pipe both being allowed.
 func TestCheckPeer(t *testing.T) {
 	t.Parallel()
 
@@ -44,7 +44,8 @@ func TestCheckPeer(t *testing.T) {
 
 	t.Cleanup(func() { _ = server.Close() })
 
-	require.NoError(t, checkPeer(server), "the same user is allowed")
+	require.NoError(t, checkPeer(server), "the server allows a client of the same user")
+	require.NoError(t, checkPeer(client), "the client allows a server of the same user")
 
 	pipe, other := net.Pipe()
 	t.Cleanup(func() { _, _ = pipe.Close(), other.Close() })

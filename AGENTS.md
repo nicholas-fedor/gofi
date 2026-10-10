@@ -112,7 +112,7 @@ The oto context is opened once per process. Tracks with a different sample rate 
 
 ### 12. XDG Only
 
-No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CONFIG_HOME/gofi`, cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket under `$XDG_RUNTIME_DIR/gofi`.
+No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CONFIG_HOME/gofi`, cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket under `$XDG_RUNTIME_DIR/gofi`. When that socket path is too long to bind, Linux and macOS put the socket in a private, owner-checked `$TMPDIR/gofi-<uid>` instead (`dirs.Dirs.Socket`).
 
 ### 13. UI Follows the Locked Design
 

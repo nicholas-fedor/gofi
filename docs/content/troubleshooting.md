@@ -21,7 +21,7 @@ warn  desktop       session bus, but no notification service
 | ffmpeg       | Where `ffmpeg` is                                                  | `warn  ffmpeg  not installed, so AAC, M4A, Opus and some radio stations will not play`                                                                                      |
 | desktop      | The session bus, and which notification server answers             | `warn` with `session bus, but no notification service`, or `no session bus, so no media controls or notifications`. On macOS and Windows it reads `not used on this system` |
 
-A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. `gofi doctor` does not check the keyring: [`gofi auth status`](#the-keyring-cannot-be-reached) does.
+A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. `gofi doctor` opens the audio output at your `audio.sample_rate`, and checks that the keyring answers: Secret Service on the session bus on Linux, the Keychain on macOS, or Credential Manager on Windows. With `secrets.backend` set to `file`, the keyring line reads `not used`. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
 
 ## The log
 
