@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -15,19 +14,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -88,7 +84,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	registry.Register(local.Name, &local.Source{})
 	registry.Register(radio.Name, radio.NewSource(httpx.NewClient(), titles))
 
-	conns := registerRemote(ctx, sess, registry, log)
+	conns, creds := registerRemote(ctx, sess, registry, log)
 
 	ctrl, err := newController(ctx, sess, registry)
 	if err != nil {
@@ -125,8 +121,10 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 
-	model, err := modelFromSettings(ctx, ctrl, sess,
-		connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log)), log)
+	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
+	admin := newAccountAdmin(sess.Store, sess.Settings, creds, ctrl)
+
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, log)
 	if err != nil {
 		return err
 	}
@@ -196,78 +194,6 @@ func newController(
 	return playback.New(sink, engine, registry, playback.Options{}), nil
 }
 
-// registerRemote registers the playback source of every server the user added. It runs before
-// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
-// Playback carries on with local files when the secrets store or a server is unavailable.
-//
-// Parameters:
-//   - ctx: bounds the queries and credential reads.
-//   - sess: the session with the sources and the secrets settings.
-//   - registry: receives the sources.
-//   - log: the logger for failures.
-//
-// Returns:
-//   - []remote.Connection: one connection for each account. When the secrets store or the
-//     servers cannot be opened, each account still comes back, with the reason as its error.
-//     It is nil when the accounts cannot be listed.
-func registerRemote(
-	ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger,
-) []remote.Connection {
-	all, err := accounts.List(ctx, sess.Store)
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return nil
-	}
-
-	if len(all) == 0 {
-		return nil
-	}
-
-	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return unreachable(all, err)
-	}
-
-	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return unreachable(all, err)
-	}
-
-	errs := make([]error, 0, len(conns))
-	for i := range conns {
-		errs = append(errs, conns[i].Err)
-	}
-
-	err = errors.Join(errs...)
-	if err != nil {
-		log.Warn().Err(err).Msg("some music servers are off")
-	}
-
-	return conns
-}
-
-// unreachable returns a connection for each account that carries err in place of a server.
-//
-// Parameters:
-//   - all: the accounts.
-//   - err: why no server could be built.
-//
-// Returns:
-//   - []remote.Connection: the connections, in the order of all.
-func unreachable(all []accounts.Account, err error) []remote.Connection {
-	conns := make([]remote.Connection, 0, len(all))
-	for i := range all {
-		conns = append(conns, remote.Connection{Server: nil, Err: err, Acct: all[i]})
-	}
-
-	return conns
-}
-
 // restore loads the saved queue into the controller.
 //
 // Parameters:
@@ -299,13 +225,15 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - ctrl: the controller the model drives.
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
+//   - admin: changes the sources the Sources view lists.
 //   - log: the logger the model writes to.
 //
 // Returns:
 //   - *Model: the root model.
 //   - error: the theme or settings failure.
 func modelFromSettings(
-	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, log *zerolog.Logger,
+	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin SourceAdmin,
+	log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
@@ -329,6 +257,8 @@ func modelFromSettings(
 		Theme:      name.Text,
 		Appearance: appearance.Text,
 		Log:        *log,
+		Store:      sess.Store,
+		Admin:      admin,
 	}), nil
 }
 

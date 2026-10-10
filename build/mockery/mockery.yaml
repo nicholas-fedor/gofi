@@ -18,8 +18,8 @@
 # mockery                                                                                            #
 #                                                                                                    #
 # Expected Result:                                                                                   #
-# Mockery generates testify mocks for every interface under internal, writing them to 'mocks'       #
-# subdirectories next to each interface.                                                             #
+# Mockery generates testify mocks for every exported interface under internal, writing them to       #
+# 'mocks' subdirectories next to each interface.                                                     #
 ######################################################################################################
 
 ######################################################################################################
@@ -77,26 +77,28 @@
 # Defines the scope of packages to process for mock generation
 # Default: null
 packages:
-  # Every interface under internal, recursively.
+  # Every exported interface under internal, recursively.
   github.com/nicholas-fedor/gofi/internal: {}
 
-# Generate mocks for all exported interfaces within specified packages or directories.
-# When true with packages section, processes all interfaces in listed packages.
+# Generate mocks for every interface within specified packages or directories, unexported ones
+# included. When true, include-interface-regex is ignored.
 # Default: false
-all: true
+all: false
 
-# Limit mock generation to interfaces matching this regex.
-# Ignored if all: true; use with exclude-regex for finer control when all: false.
+# Limit mock generation to interfaces matching this regex. Ignored if all: true.
+# Only exported interfaces get mocks. A mock lives in its own mocks package, so it cannot name the
+# unexported types an unexported interface's methods may use, and the tests of a package fake its
+# unexported interfaces by hand.
 # Default: ""
-# include-regex: ""
+include-interface-regex: "^[A-Z]"
 
-# Exclude interfaces matching this regex when include-regex is set.
-# Only effective with include-regex and all: false; ignored otherwise.
+# Exclude interfaces matching this regex when include-interface-regex is set.
+# Only effective with include-interface-regex and all: false, and ignored otherwise.
 # Default: ""
-# exclude-regex: ""
+# exclude-interface-regex: ""
 
 # Scan subdirectories recursively for interfaces within specified packages or directories.
-# Requires all: true or specific interface targeting to generate mocks.
+# Requires all: true or include-interface-regex to generate mocks.
 # Default: false
 recursive: true
 

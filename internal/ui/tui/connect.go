@@ -7,16 +7,21 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -185,4 +190,80 @@ func statusOf(err error) Status {
 	default:
 		return StatusOffline
 	}
+}
+
+// registerRemote registers the playback source of every server the user added. It runs before
+// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
+// Playback carries on with local files when the secrets store or a server is unavailable.
+//
+// Parameters:
+//   - ctx: bounds the queries and credential reads.
+//   - sess: the session with the sources and the secrets settings.
+//   - registry: receives the sources.
+//   - log: the logger for failures.
+//
+// Returns:
+//   - []remote.Connection: one connection for each account. When the secrets store or the
+//     servers cannot be opened, each account still comes back, with the reason as its error.
+//     It is nil when the accounts cannot be listed.
+//   - secrets.Store: the secrets store it opened, which the Sources view removes credentials
+//     from, or nil when there are no accounts or the store could not be opened.
+//
+//nolint:ireturn // The secrets backend is chosen at run time.
+func registerRemote(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger,
+) ([]remote.Connection, secrets.Store) {
+	all, err := accounts.List(ctx, sess.Store)
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
+
+		return nil, nil
+	}
+
+	if len(all) == 0 {
+		return nil, nil
+	}
+
+	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
+
+		return unreachable(all, err), nil
+	}
+
+	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+	if err != nil {
+		log.Warn().Err(err).Msg("music servers are off")
+
+		return unreachable(all, err), creds
+	}
+
+	errs := make([]error, 0, len(conns))
+	for i := range conns {
+		errs = append(errs, conns[i].Err)
+	}
+
+	err = errors.Join(errs...)
+	if err != nil {
+		log.Warn().Err(err).Msg("some music servers are off")
+	}
+
+	return conns, creds
+}
+
+// unreachable returns a connection for each account that carries err in place of a server.
+//
+// Parameters:
+//   - all: the accounts.
+//   - err: why no server could be built.
+//
+// Returns:
+//   - []remote.Connection: the connections, in the order of all.
+func unreachable(all []accounts.Account, err error) []remote.Connection {
+	conns := make([]remote.Connection, 0, len(all))
+	for i := range all {
+		conns = append(conns, remote.Connection{Server: nil, Err: err, Acct: all[i]})
+	}
+
+	return conns
 }

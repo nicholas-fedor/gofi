@@ -1,0 +1,266 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"path/filepath"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+)
+
+// fullTestModel builds the model of newTestModel at the 120x36 board's size, showing the Queue
+// board's queue.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Model: the model.
+//   - *mocks.MockControls: the controller mock, for setting expectations.
+func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
+	t.Helper()
+
+	m, ctrl := newTestModel(t, "dark")
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	m.Update(stateMsg(queueBoardState()))
+
+	return m, ctrl
+}
+
+// TestQueueViewKeys covers the Queue view in the model: 4 opens it with the cursor on the
+// playing entry, its keys drive the controller with that entry, and the playback keys keep
+// their meaning there.
+func TestQueueViewKeys(t *testing.T) {
+	t.Parallel()
+
+	m, ctrl := fullTestModel(t)
+	playing := queueBoardState().Queue[queueBoardPlaying].ID
+
+	mock.InOrder(
+		ctrl.EXPECT().Move(mock.Anything, playing, 1).Return(nil).Once(),
+		ctrl.EXPECT().Move(mock.Anything, playing, -1).Return(nil).Once(),
+		ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once(),
+		ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Once(),
+		ctrl.EXPECT().Remove(mock.Anything, playing).Return(nil).Once(),
+		ctrl.EXPECT().Jump(mock.Anything, playing).Return(nil).Once(),
+		ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
+	)
+
+	press(t, m, keyRune('4'))
+
+	assert.Equal(t, tabQueue, m.view.tab)
+	assert.Equal(t, queueBoardPlaying, m.view.queue.position(&m.state))
+	assert.Equal(t, panelHeight(36)-borderCells-headerRows, m.view.queue.rows)
+	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
+
+	for _, key := range []tea.KeyPressMsg{
+		keyRune('J'), keyRune('K'), keyRune('c'), keyRune('S'), keyRune('x'), {Code: tea.KeyEnter}, keyRune('n'),
+	} {
+		assert.Nil(t, press(t, m, key), key.String())
+	}
+}
+
+// radioModel builds a 120x36 model over a store holding one station, driven by a mock controller
+// with no expectations set.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Model: the model.
+//   - *mocks.MockControls: the controller mock, for setting expectations.
+//   - *store.Store: the store, for adding stations.
+func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	_, err = stations.Add(t.Context(), db, "FIP", "https://fip.example/stream.mp3")
+	require.NoError(t, err)
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	ctrl := mocks.NewMockControls(t)
+	m := NewModel(t.Context(), ctrl, &Options{
+		Sources: nil, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Store: db,
+	})
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+
+	return m, ctrl, db
+}
+
+// TestRadioViewInModel covers the Radio view in the model: 5 loads the stations the first time
+// it opens, n, e and i do not reach the playback keys there, ctrl+r lists the stations again,
+// enter plays the station under the cursor, and a snapshot of it streaming shows the NOW
+// STREAMING block.
+func TestRadioViewInModel(t *testing.T) {
+	t.Parallel()
+
+	m, ctrl, db := radioModel(t)
+	station := playback.Item{
+		Source: radio.Name, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
+		Format: playback.Format{}, Year: 0, Duration: 0,
+	}
+
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
+
+	pressAndLoad(t, m, keyRune('5'))
+	assert.Contains(t, plainFrame(m), "Radio 1 station")
+
+	for _, key := range []rune{'n', 'e', 'i'} {
+		assert.Nil(t, press(t, m, keyRune(key)), string(key))
+	}
+
+	_, err := stations.Add(t.Context(), db, "KEXP 90.3", "https://kexp.example/stream")
+	require.NoError(t, err)
+
+	pressAndLoad(t, m, ctrlKey('r'))
+	assert.Contains(t, plainFrame(m), "Radio 2 stations")
+
+	assert.Nil(t, press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}))
+
+	m.Update(stateMsg(playback.State{
+		Queue: []playback.Entry{{Item: station, ID: 1}}, Current: 1, StreamTitle: "Le jazz", Volume: 1,
+		Status: playback.StatusPlaying,
+	}))
+	assert.Contains(t, plainFrame(m), "NOW STREAMING")
+
+	pressAndLoad(t, m, keyRune('2'))
+	pressAndLoad(t, m, keyRune('5'))
+	assert.Contains(t, plainFrame(m), "Radio 2 stations", "the stations stay loaded")
+}
+
+// sourcesModel builds a 120x36 model over the local files and one server, whose Sources view
+// changes them through a fake admin. A mock controller with no expectations drives it.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Model: the model.
+//   - *fakeAdmin: the admin, for checking its calls.
+func sourcesModel(t *testing.T) (*Model, *fakeAdmin) {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	admin := &fakeAdmin{backend: keyringBackend, folders: []string{"/music"}}
+	lineup := []Source{
+		{
+			Browser: listingBrowser(local.Name, 2, 2), Searcher: nil, Err: nil, Key: local.Name, Name: localName,
+			Kind: local.Name, Status: StatusConnected, InSearch: true,
+		},
+		{
+			Browser: listingBrowser(boardServerKey, 3, 3), Searcher: &testedServer{}, Err: nil, Key: boardServerKey,
+			Name: boardServerName, Kind: remote.KindSubsonic, Status: StatusUnchecked, InSearch: true,
+		},
+	}
+
+	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+		Sources: lineup, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Admin: admin,
+	})
+	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+
+	return m, admin
+}
+
+// TestSourcesViewInModel covers the Sources view in the model: 6 reads the card details, its
+// keys come before the playback keys, so n asks for the add source flow rather than the next
+// track, i takes a server out of search, which the search hears of, and removing the active
+// server lists the local files in its place.
+func TestSourcesViewInModel(t *testing.T) {
+	t.Parallel()
+
+	m, admin := sourcesModel(t)
+
+	pressAndLoad(t, m, keyRune(']'))
+	require.Equal(t, boardServerName, m.view.source)
+
+	pressAndLoad(t, m, keyRune('6'))
+	assert.Equal(t, []string{"/music"}, m.view.sources.details.folders)
+	assert.Contains(t, plainFrame(m), "Sources 2 configured")
+
+	pressAndLoad(t, m, keyRune('n'))
+
+	pressAndLoad(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyRune('i'))
+	assert.Equal(t, []string{boardServerKey + "=false"}, admin.searched)
+	assert.False(t, m.view.search.members[1].InSearch, "the search leaves the server out")
+
+	pressAndLoad(t, m, keyRune('x'))
+	assert.Contains(t, plainFrame(m), "Remove "+boardServerName)
+
+	pressAndLoad(t, m, keyRune('y'))
+	assert.Equal(t, []string{boardServerKey}, admin.removed)
+	assert.Equal(t, localName, m.view.source, "the local files take the removed server's place")
+	assert.Contains(t, plainFrame(m), "Sources 1 configured")
+	assert.Len(t, m.view.search.members, 1)
+}
+
+// TestHelpOverlayInModel covers the help overlay in the model: ? opens it over the full layout,
+// where it takes every key but ctrl+c, which quits, and esc closes it. It does not open over the
+// mini layout, while the source menu is open or while the search input has focus, where ? types,
+// and a resize to the mini layout closes it.
+func TestHelpOverlayInModel(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+
+	press(t, m, keyRune('?'))
+	require.True(t, m.view.help.open)
+	assert.Contains(t, plainFrame(m), "Keyboard shortcuts")
+
+	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), keyRune('4'), {Code: tea.KeyEnter}} {
+		assert.Nil(t, press(t, m, key), key.String())
+	}
+
+	assert.True(t, m.view.help.open, "the overlay takes the keys")
+	assert.Equal(t, tabAlbums, m.view.tab)
+
+	_, cmd := m.Update(ctrlKey('c'))
+	require.NotNil(t, cmd)
+	assert.Equal(t, tea.Quit(), cmd(), "ctrl+c quits through the overlay")
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.False(t, m.view.help.open)
+
+	m.Update(ctrlKey('s'))
+	press(t, m, keyRune('?'))
+	assert.False(t, m.view.help.open, "the source menu takes ?")
+	press(t, m, keyCode(tea.KeyEscape))
+
+	press(t, m, keyRune('/'))
+	press(t, m, keyRune('?'))
+	assert.False(t, m.view.help.open, "the search input takes ?")
+	assert.Equal(t, "?", m.view.search.query)
+	press(t, m, keyCode(tea.KeyEscape))
+
+	press(t, m, keyRune('?'))
+	require.True(t, m.view.help.open)
+
+	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
+	assert.False(t, m.view.help.open, "the mini layout closes the overlay")
+
+	press(t, m, keyRune('?'))
+	assert.False(t, m.view.help.open, "the mini layout has no overlay")
+}

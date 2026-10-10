@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// render draws one frame of the given size.
+// render draws one frame of the given size, with the help overlay over it while it shows.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -22,7 +22,9 @@ import (
 func render(width, height int, st *playback.State, vw *view, pal *palette) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.base)
 
-	switch modeFor(width, height) {
+	mode := modeFor(width, height)
+
+	switch mode {
 	case modeTooSmall:
 		drawTooSmall(cv, pal)
 	case modeFull:
@@ -35,5 +37,25 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 		// modeFor returns only the modes above.
 	}
 
+	if vw.help.open && browses(mode) {
+		drawHelp(cv, &rect{col: 0, row: 0, width: width, height: height - playerRows(mode)}, pal)
+	}
+
 	return cv
+}
+
+// playerRows returns how many rows the player takes at the bottom of a layout that browses:
+// the Now playing panel of the full layout, or the compact player.
+//
+// Parameters:
+//   - mode: the layout, the compact or full one.
+//
+// Returns:
+//   - int: the rows below the area the help overlay centers in.
+func playerRows(mode layoutMode) int {
+	if mode == modeFull {
+		return nowPlayingRows
+	}
+
+	return compactPlayerRows
 }

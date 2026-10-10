@@ -108,6 +108,57 @@ func (_c *MockControls_Add_Call) RunAndReturn(run func(ctx context.Context, item
 	return _c
 }
 
+// Clear provides a mock function for the type MockControls
+func (_mock *MockControls) Clear(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Clear")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_Clear_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Clear'
+type MockControls_Clear_Call struct {
+	*mock.Call
+}
+
+// Clear is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockControls_Expecter) Clear(ctx any) *MockControls_Clear_Call {
+	return &MockControls_Clear_Call{Call: _e.mock.On("Clear", ctx)}
+}
+
+func (_c *MockControls_Clear_Call) Run(run func(ctx context.Context)) *MockControls_Clear_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_Clear_Call) Return(err error) *MockControls_Clear_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_Clear_Call) RunAndReturn(run func(ctx context.Context) error) *MockControls_Clear_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Jump provides a mock function for the type MockControls
 func (_mock *MockControls) Jump(ctx context.Context, id uint64) error {
 	ret := _mock.Called(ctx, id)
@@ -161,6 +212,69 @@ func (_c *MockControls_Jump_Call) Return(err error) *MockControls_Jump_Call {
 }
 
 func (_c *MockControls_Jump_Call) RunAndReturn(run func(ctx context.Context, id uint64) error) *MockControls_Jump_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Move provides a mock function for the type MockControls
+func (_mock *MockControls) Move(ctx context.Context, id uint64, offset int) error {
+	ret := _mock.Called(ctx, id, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Move")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, int) error); ok {
+		r0 = returnFunc(ctx, id, offset)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_Move_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Move'
+type MockControls_Move_Call struct {
+	*mock.Call
+}
+
+// Move is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint64
+//   - offset int
+func (_e *MockControls_Expecter) Move(ctx any, id any, offset any) *MockControls_Move_Call {
+	return &MockControls_Move_Call{Call: _e.mock.On("Move", ctx, id, offset)}
+}
+
+func (_c *MockControls_Move_Call) Run(run func(ctx context.Context, id uint64, offset int)) *MockControls_Move_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint64
+		if args[1] != nil {
+			arg1 = args[1].(uint64)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_Move_Call) Return(err error) *MockControls_Move_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_Move_Call) RunAndReturn(run func(ctx context.Context, id uint64, offset int) error) *MockControls_Move_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -326,6 +440,114 @@ func (_c *MockControls_Prev_Call) Return(err error) *MockControls_Prev_Call {
 }
 
 func (_c *MockControls_Prev_Call) RunAndReturn(run func(ctx context.Context) error) *MockControls_Prev_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Remove provides a mock function for the type MockControls
+func (_mock *MockControls) Remove(ctx context.Context, id uint64) error {
+	ret := _mock.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Remove")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64) error); ok {
+		r0 = returnFunc(ctx, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_Remove_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Remove'
+type MockControls_Remove_Call struct {
+	*mock.Call
+}
+
+// Remove is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint64
+func (_e *MockControls_Expecter) Remove(ctx any, id any) *MockControls_Remove_Call {
+	return &MockControls_Remove_Call{Call: _e.mock.On("Remove", ctx, id)}
+}
+
+func (_c *MockControls_Remove_Call) Run(run func(ctx context.Context, id uint64)) *MockControls_Remove_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint64
+		if args[1] != nil {
+			arg1 = args[1].(uint64)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_Remove_Call) Return(err error) *MockControls_Remove_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_Remove_Call) RunAndReturn(run func(ctx context.Context, id uint64) error) *MockControls_Remove_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Reshuffle provides a mock function for the type MockControls
+func (_mock *MockControls) Reshuffle(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Reshuffle")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockControls_Reshuffle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Reshuffle'
+type MockControls_Reshuffle_Call struct {
+	*mock.Call
+}
+
+// Reshuffle is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockControls_Expecter) Reshuffle(ctx any) *MockControls_Reshuffle_Call {
+	return &MockControls_Reshuffle_Call{Call: _e.mock.On("Reshuffle", ctx)}
+}
+
+func (_c *MockControls_Reshuffle_Call) Run(run func(ctx context.Context)) *MockControls_Reshuffle_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockControls_Reshuffle_Call) Return(err error) *MockControls_Reshuffle_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockControls_Reshuffle_Call) RunAndReturn(run func(ctx context.Context) error) *MockControls_Reshuffle_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -12,8 +12,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// enterKey plays or opens what the cursor is on, in every list.
-const enterKey = "enter"
+// Keys more than one view binds, as [tea.KeyPressMsg.String] names them.
+const (
+	// enterKey plays or opens what the cursor is on, in every list.
+	enterKey = "enter"
+	// escKey goes back, or closes what is open.
+	escKey = "esc"
+	// quitKey quits from anywhere, even while a menu, a dialog or an overlay takes the other
+	// keys.
+	quitKey = "ctrl+c"
+	// spaceKey plays and pauses.
+	spaceKey = "space"
+	// upKey moves a list cursor up.
+	upKey = "up"
+	// downKey moves a list cursor down.
+	downKey = "down"
+)
 
 // call turns a controller call into a command that reports its failure as an errMsg.
 //

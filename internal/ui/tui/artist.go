@@ -46,6 +46,7 @@ func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
 
 	m.view.searching, m.view.typing = false, false
 	m.view.tab = tabAlbums
+	m.view.detail = nil
 	m.view.artist = artistFilter{ref: artist.Ref, name: artist.Name}
 	m.showSource()
 
@@ -75,7 +76,7 @@ func (m *Model) leaveArtist() tea.Cmd {
 }
 
 // crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
-// Albums tab lists one artist's albums.
+// Albums tab lists one artist's albums, then the album while its detail shows.
 //
 // Parameters:
 //   - vw: the TUI state.
@@ -83,12 +84,22 @@ func (m *Model) leaveArtist() tea.Cmd {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func crumbsOf(vw *view) []string {
+	crumbs := []string{vw.tab.title()}
+
 	switch {
 	case vw.searching:
 		return []string{searchTitle}
-	case vw.tab == tabAlbums && vw.artist.set():
-		return []string{tabAlbums.title(), vw.artist.name}
+	case vw.tab != tabAlbums:
+		return crumbs
+	case vw.artist.set():
+		crumbs = append(crumbs, vw.artist.name)
 	default:
-		return []string{vw.tab.title()}
+		// Every album of the active source shows.
 	}
+
+	if vw.detail != nil {
+		crumbs = append(crumbs, vw.detail.album.Title)
+	}
+
+	return crumbs
 }

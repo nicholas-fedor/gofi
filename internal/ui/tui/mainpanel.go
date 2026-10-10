@@ -10,7 +10,8 @@ import (
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view while it
-// shows, or else the open view's panel. Views not built yet show their empty panel.
+// shows, or else the open view's panel, which is the album detail in place of the Albums panel
+// while it is open. Views not built yet show their empty panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -27,8 +28,20 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 
 	switch vw.tab {
 	case tabAlbums:
+		if vw.detail != nil {
+			drawAlbumDetail(cv, area, vw.detail, st, pal)
+
+			return
+		}
+
 		drawAlbums(cv, area, st, vw, pal)
-	case tabArtists, tabTracks, tabQueue, tabRadio, tabSources:
+	case tabQueue:
+		drawQueue(cv, area, st, vw.queue, pal)
+	case tabRadio:
+		drawRadio(cv, area, st, vw.radio, pal)
+	case tabSources:
+		drawSourcesPanel(cv, area, vw.sources, pal)
+	case tabArtists, tabTracks:
 		drawPanel(cv, area, &panelSpec{
 			title: vw.tab.title(), count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
 			countCells: 0, dashes: 0, focused: true,

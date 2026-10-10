@@ -1,0 +1,252 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// queueColumns are the columns of the Queue list inside a panel.
+type queueColumns struct {
+	// marker is the cell of the playing marker.
+	marker int
+	// indexEnd is the column just right of the entry numbers.
+	indexEnd int
+	// title is the first column of the titles.
+	title int
+	// titleWidth is the width of the titles.
+	titleWidth int
+	// artist is the first column of the artists.
+	artist int
+	// artistWidth is the width of the artists.
+	artistWidth int
+	// album is the first column of the albums.
+	album int
+	// albumWidth is the width of the albums.
+	albumWidth int
+	// lengthEnd is the column just right of the lengths.
+	lengthEnd int
+}
+
+// Queue panel layout and copy, from the design board.
+const (
+	// queuePanelTitle is the panel name.
+	queuePanelTitle = "Queue"
+	// queueIndexDigits is the fewest cells the entry numbers take, so short queues line up with
+	// the board.
+	queueIndexDigits = 3
+	// queueMarkerCells is the cell left of the entry numbers that holds the playing marker.
+	queueMarkerCells = 1
+	// queueTitleShare and queueTitleParts give the title two fifths of the room between the
+	// title column and the length. The artist and the album split the rest.
+	queueTitleShare = 2
+	// queueTitleParts is the denominator of the title's share.
+	queueTitleParts = 5
+	// queueToolbarInset is how far the toolbar ends from the right edge: the corner, five rule
+	// cells and a space, as the board places it.
+	queueToolbarInset = 7
+	// queueToolbarDashes is the shortest rule kept between the title and the toolbar.
+	queueToolbarDashes = 2
+)
+
+// drawQueue draws the Queue panel: the track count and total time in the top border with the
+// toolbar, the played and up next counts in the bottom border, and the visible entries with the
+// cursor row highlighted. It changes nothing in state: the cursor and scroll position change
+// only in the update loop, and drawing only makes sure the cursor row shows.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes, including its border.
+//   - st: the playback state whose queue shows.
+//   - state: the cursor and scroll position.
+//   - pal: the styles to draw with.
+func drawQueue(cv *canvas.Canvas, area *rect, st *playback.State, state *queueState, pal *palette) {
+	count := queueCount(st.Queue)
+
+	inside := drawPanel(cv, area, &panelSpec{
+		title:      queuePanelTitle,
+		count:      count,
+		footer:     queueFooter(len(st.Queue), st.Index()),
+		toolbar:    nil,
+		menus:      nil,
+		background: theme.Background,
+		countCells: 0,
+		dashes:     0,
+		focused:    true,
+	}, pal)
+
+	titleEnd := area.col + margin + canvas.Width(" "+queuePanelTitle) + 1
+	if count != "" {
+		titleEnd += canvas.Width(" " + count)
+	}
+
+	drawQueueToolbar(cv, area, titleEnd, queueToolbar(st, pal), pal)
+	drawQueueList(cv, &inside, st, state, pal)
+}
+
+// queueLayout returns the columns of the Queue list inside a panel. The playing marker takes
+// the first cell, and the entry numbers end three cells later, or further for a queue of a
+// thousand entries or more. The title follows after a gap, and the length ends one cell before
+// the border, as the rule below the header does. The title takes two fifths of the room
+// between them, and the artist and the album split the rest, which lands every column where the
+// 120-column board has it.
+//
+// Parameters:
+//   - inside: the inside of the panel.
+//   - count: how many entries the queue holds.
+//
+// Returns:
+//   - queueColumns: the columns.
+func queueLayout(inside *rect, count int) queueColumns {
+	indexEnd := inside.col + queueMarkerCells + max(len(strconv.Itoa(count)), queueIndexDigits)
+	title := indexEnd + margin
+	lengthEnd := inside.col + inside.width - 1
+
+	room := max(lengthEnd-lengthWidth-title, 0)
+	titleRoom := room * queueTitleShare / queueTitleParts
+	artistRoom := (room - titleRoom) / halves
+	albumRoom := room - titleRoom - artistRoom
+
+	return queueColumns{
+		marker:      inside.col,
+		indexEnd:    indexEnd,
+		title:       title,
+		titleWidth:  max(titleRoom-margin, 0),
+		artist:      title + titleRoom,
+		artistWidth: max(artistRoom-margin, 0),
+		album:       title + titleRoom + artistRoom,
+		albumWidth:  max(albumRoom-margin, 0),
+		lengthEnd:   lengthEnd,
+	}
+}
+
+// queueToolbar returns the buttons of the Queue toolbar: shuffle, the repeat mode and clear,
+// joined by rule cells.
+//
+// Parameters:
+//   - st: the playback state, whose repeat mode the repeat button names.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - []segment: the buttons and the rules between them.
+func queueToolbar(st *playback.State, pal *palette) []segment {
+	button := pal.style(theme.Text, theme.SurfaceAlt, false)
+	rule := pal.style(theme.BorderFocus, theme.Background, false)
+
+	return []segment{
+		{style: button, text: " " + glyphShuffle + " Shuffle "},
+		{style: rule, text: glyphRule},
+		{style: button, text: " " + glyphRepeat + " Repeat " + st.Repeat.String() + " "},
+		{style: rule, text: glyphRule},
+		{style: button, text: " Clear "},
+	}
+}
+
+// drawQueueToolbar draws the toolbar into the top border, ending queueToolbarInset cells from
+// the right edge with a space either side. A panel too narrow to keep a short rule between the
+// title and the toolbar shows no toolbar.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the panel area.
+//   - titleEnd: the column just right of the title, its count and the space after them.
+//   - toolbar: the buttons and the rules between them.
+//   - pal: the styles to draw with.
+func drawQueueToolbar(cv *canvas.Canvas, area *rect, titleEnd int, toolbar []segment, pal *palette) {
+	width := 0
+	for _, seg := range toolbar {
+		width += canvas.Width(seg.text)
+	}
+
+	col := area.col + area.width - queueToolbarInset - width
+	if col-1-titleEnd < queueToolbarDashes {
+		return
+	}
+
+	cv.Text(col-1, area.row, " ", pal.base, 1)
+
+	for _, seg := range toolbar {
+		col += cv.Text(col, area.row, seg.text, seg.style, -1)
+	}
+
+	cv.Text(col, area.row, " ", pal.base, 1)
+}
+
+// drawQueueHeader draws the column titles and the rule below them.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - cols: the columns of the list.
+//   - pal: the styles to draw with.
+func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *palette) {
+	row, header := inside.row, pal.mutedBold
+
+	cv.Text(cols.indexEnd-1, row, "#", header, 1)
+	cv.Text(cols.title, row, "Title", header, cols.titleWidth)
+	cv.Text(cols.artist, row, "Artist", header, cols.artistWidth)
+	cv.Text(cols.album, row, "Album", header, cols.albumWidth)
+	cv.Text(cols.lengthEnd-lengthWidth, row, "Length", header, lengthWidth)
+
+	// The rule leaves the last inside cell free, as the design does.
+	drawRule(cv, inside.col, row+1, inside.width-1, pal.border)
+}
+
+// drawQueueList draws the header and the visible entries below it, with the cursor row
+// highlighted and the playing entry marked.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - st: the playback state whose queue shows.
+//   - state: the cursor and scroll position.
+//   - pal: the styles to draw with.
+func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *queueState, pal *palette) {
+	entries, playing := st.Queue, st.Index()
+	cols := queueLayout(inside, len(entries))
+	visible := inside.height - headerRows
+	cursor := state.position(st)
+	first := min(scrolled(state.offset, cursor, visible), max(len(entries)-visible, 0))
+
+	drawQueueHeader(cv, inside, &cols, pal)
+
+	for at := first; at < first+visible && at < len(entries); at++ {
+		row := inside.row + headerRows + at - first
+
+		styles := queueRowStyles(queueRoleOf(at, playing), pal)
+		if at == cursor {
+			styles = queueCursorStyles(pal)
+			cv.Fill(inside.col, row, inside.width-1, 1, styles.other)
+		}
+
+		if at == playing {
+			cv.Text(cols.marker, row, glyphPlaying, styles.marker, 1)
+		}
+
+		cols.drawEntry(cv, row, at, &entries[at].Item, &styles)
+	}
+}
+
+// drawEntry draws the number, title, artist, album and length of one entry in the columns.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the canvas row.
+//   - at: the entry's position in play order, from zero.
+//   - item: the entry's item.
+//   - styles: the styles of the row.
+func (c *queueColumns) drawEntry(cv *canvas.Canvas, row, at int, item *playback.Item, styles *queueStyles) {
+	num := strconv.Itoa(at + 1)
+	length := queueLength(item.Duration)
+
+	cv.Text(c.indexEnd-canvas.Width(num), row, num, styles.index, -1)
+	cv.Text(c.title, row, canvas.Fit(item.Title, c.titleWidth), styles.title, -1)
+	cv.Text(c.artist, row, canvas.Fit(item.Artist, c.artistWidth), styles.other, -1)
+	cv.Text(c.album, row, canvas.Fit(item.Album, c.albumWidth), styles.other, -1)
+	cv.Text(c.lengthEnd-canvas.Width(length), row, length, styles.length, -1)
+}

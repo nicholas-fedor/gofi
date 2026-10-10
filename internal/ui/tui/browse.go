@@ -16,7 +16,7 @@ import (
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
 // browse handles the keys of the compact and full layouts: the view keys, the search key and
-// the keys of the open list.
+// the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
@@ -26,9 +26,7 @@ type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item)
 func (m *Model) browse(key string) tea.Cmd {
 	for _, each := range tabs() {
 		if key == each.key() {
-			m.view.tab = each
-
-			return nil
+			return m.openTab(each)
 		}
 	}
 
@@ -38,14 +36,11 @@ func (m *Model) browse(key string) tea.Cmd {
 		return nil
 	}
 
-	if m.view.tab != tabAlbums {
-		return nil
-	}
-
-	return m.albumKey(key)
+	return m.tabKey(key)
 }
 
-// albumKey handles the keys of the Albums tab. The source menu key opens the source menu, and
+// albumKey handles the keys of the Albums tab. Enter opens the album detail of the album under
+// the cursor, a and A add the album to the queue, the source menu key opens the source menu, and
 // esc leaves an artist's albums.
 //
 // Parameters:
@@ -56,8 +51,8 @@ func (m *Model) browse(key string) tea.Cmd {
 func (m *Model) albumKey(key string) tea.Cmd {
 	switch key {
 	case enterKey:
-		return m.playAlbum()
-	case "a":
+		return m.openDetail()
+	case "a", detailAddAlbumKey, detailAddAlbumShiftKey:
 		return m.addAlbum()
 	case "[":
 		return m.switchSource(m.lineup.previous)
@@ -81,14 +76,6 @@ func (m *Model) albumKey(key string) tea.Cmd {
 
 		return m.loadAlbums()
 	}
-}
-
-// playAlbum replaces the queue with the album under the cursor and plays it.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil when there is no album to play.
-func (m *Model) playAlbum() tea.Cmd {
-	return m.withAlbum(playAll)
 }
 
 // addAlbum appends the album under the cursor to the queue.
@@ -149,7 +136,8 @@ func (m *Model) loadAlbum(src *Source, ref string, fn albumAction) tea.Cmd {
 
 // switchSource makes another source active and lists it from its first album. The switch
 // starts a new generation, which cancels the requests made for the source before it, and drops
-// the artist filter, whose Ref only means something to the source before it.
+// the artist filter and closes the album detail, whose Refs only mean something to the source
+// before it.
 //
 // Parameters:
 //   - step: the move to the other source, such as [sourceSet.next].
@@ -163,6 +151,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 	}
 
 	m.view.artist = artistFilter{ref: "", name: ""}
+	m.view.detail = nil
 	m.showSource()
 
 	return m.loadAlbums()
@@ -171,15 +160,16 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 // refreshSource drops what the active source's browser keeps and lists the source again from
 // its first album, with the artist filter kept. The refresh starts a new generation, which
 // cancels the requests made before it, so their pages never land. It is how a listing that
-// failed to load is asked for again.
+// failed to load is asked for again. An open album detail loads its tracks again too.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when there is no source.
+//   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
+//     source.
 func (m *Model) refreshSource() tea.Cmd {
 	m.lineup.refresh()
 	m.showSource()
 
-	return m.loadAlbums()
+	return tea.Batch(m.loadAlbums(), m.reloadDetail())
 }
 
 // showSource lists the active source: it names it and empties the albums, the cursor and the
@@ -267,4 +257,19 @@ func moved(cursor, count, page int, key string) int {
 	}
 
 	return max(min(cursor, count-1), 0)
+}
+
+// listMoves reports whether a key moves the cursor. It asks moved where the key takes the
+// middle row of a three-row list: every key moved handles leaves that row, and every other key
+// stays on it, so the two agree on the list keys.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - bool: whether the key is a list key.
+func listMoves(key string) bool {
+	const middle, rows, page = 1, 3, 1
+
+	return moved(middle, rows, page, key) != middle
 }

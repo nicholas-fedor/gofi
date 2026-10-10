@@ -245,13 +245,17 @@ func pageFailedAlbums() []sources.Album {
 // at 80x24 list the local files, with or without the source menu open, one artist's local
 // albums, or a Navidrome server in each loading and failure state. The Albums boards of the
 // full layout list the local files, with or without the source menu open. The Search board
-// shows the search for "boards". The other boards show no albums.
+// shows the search for "boards". The Queue board shows its queue with the cursor on Black
+// Milk, the Sources board the cards of its sources, and the album detail board Mezzanine's
+// tracks. The help overlay board shows the overlay over the Albums board. The other boards show
+// no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
 		albums:    newWindow[sources.Album](defaultPageSize),
 		search:    nil,
+		queue:     newQueueState(nil, nil),
 		artist:    artistFilter{ref: "", name: ""},
 		source:    localName,
 		lineup:    designMenu(),
@@ -276,10 +280,11 @@ func designView(t *testing.T, file string) view {
 		// The board highlights Moon Safari, the third album, and opens the menu on Local.
 		vw.albumList.cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
-	case "albums-120x36-playing", "albums-200x50-playing":
+	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36":
 		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The boards highlight Moon Safari, the third album.
 		vw.albumList.cursor = 2
+		vw.help.open = board == "help-overlay-120x36"
 	case "albums-120x36-source-menu", "albums-200x50-source-menu":
 		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.albumList.cursor = 2
@@ -306,6 +311,17 @@ func designView(t *testing.T, file string) view {
 		// focus.
 		vw.search.move("down")
 		vw.searching = true
+	case "queue-120x36":
+		st := queueBoardState()
+		vw.tab = tabQueue
+		vw.queue = boardQueueState(&st, panelHeight(36))
+	case "album-detail-120x36":
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.detail = detailBoardState(t)
+	case "sources-120x36":
+		vw.tab = tabSources
+		vw.sources = boardSources(t)
+		vw.lineup = menuEntries(vw.sources.lineup)
 	case "albums-80x24-load-failed":
 		failPage(vw.albums, 0)
 	case "albums-80x24-page-failed":

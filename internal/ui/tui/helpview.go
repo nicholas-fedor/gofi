@@ -1,0 +1,156 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"image/color"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// drawHelp dims everything on the canvas and draws the help overlay over it, centered in area.
+// The groups fill as many columns as fit the area's width: spaced as on the 120x36 board when
+// there is room, packed closer when there is not, and stacked in fewer columns when even that is
+// too wide. The footer wraps between the parts of its mouse line. An area too short for every row
+// cuts the lowest keys and keeps the footer.
+//
+// Parameters:
+//   - cv: the canvas to draw on, holding the screen under the overlay.
+//   - area: where to center the overlay, such as the window above the player.
+//   - pal: the styles to draw with.
+func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
+	cv.Restyle(dimmer(pal))
+
+	layout := layoutHelp(area, helpGroups())
+	box := &layout.box
+
+	if box.width <= helpInsetLeft+helpInsetRight || box.height <= borderCells {
+		return
+	}
+
+	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
+	drawRoundBox(cv, box, edge, fill)
+
+	// The title keeps the corner and one rule cell clear on either side.
+	titleWidth := box.width - margin - margin
+	title := canvas.Fit(" "+helpTitle+" ", titleWidth)
+	cv.Text(box.col+margin, box.row, title, pal.style(theme.Accent, theme.Surface, true), titleWidth)
+
+	footerTop := box.row + box.height - 1 - len(layout.footer)
+	bodyTop := box.row + 1 + helpTopRows
+	col := box.col + helpInsetLeft
+	right := box.col + box.width - helpInsetRight
+
+	// Columns past the right of a box cut to its area are left out.
+	for i := 0; i < len(layout.columns) && col < right; i++ {
+		column := &layout.columns[i]
+		place := rect{col: col, row: bodyTop, width: min(column.width, right-col), height: footerTop - 1 - bodyTop}
+
+		drawHelpColumn(cv, column, &place, pal)
+
+		col += column.width + layout.gap
+	}
+
+	drawHelpFooter(cv, &layout, footerTop, pal)
+}
+
+// drawHelpColumn draws the groups of one column: each heading, then its keys and what they do,
+// cut to the column's area.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - column: the column.
+//   - area: where the column goes.
+//   - pal: the styles to draw with.
+func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *rect, pal *palette) {
+	heading := pal.style(theme.TextDim, theme.Surface, true)
+	keys := pal.style(theme.Accent, theme.Surface, true)
+	texts := pal.style(theme.TextMuted, theme.Surface, false)
+	keyWidth := min(column.keys, area.width)
+	textWidth := max(area.width-column.keys, 0)
+	end := area.row + area.height
+	row := area.row
+
+	for i := range column.groups {
+		group := &column.groups[i]
+		if i > 0 {
+			row += helpGroupGap
+		}
+
+		if row < end {
+			cv.Text(area.col, row, canvas.Fit(group.title, area.width), heading, area.width)
+		}
+
+		row += helpHeadRows
+
+		for j := 0; j < len(group.entries) && row < end; j++ {
+			entry := &group.entries[j]
+
+			cv.Text(area.col, row, canvas.Fit(entry.caps, keyWidth), keys, keyWidth)
+			cv.Text(area.col+column.keys, row, canvas.Fit(entry.text, textWidth), texts, textWidth)
+
+			row++
+		}
+	}
+}
+
+// drawHelpFooter draws the mouse line from row top down, and the close hint at the right of its
+// last line.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - layout: the overlay's layout, with its box and footer lines.
+//   - top: the row of the first footer line.
+//   - pal: the styles to draw with.
+func drawHelpFooter(cv *canvas.Canvas, layout *helpLayout, top int, pal *palette) {
+	style := pal.style(theme.TextDim, theme.Surface, false)
+	col := layout.box.col + helpInsetLeft
+	width := layout.box.width - helpInsetLeft - helpInsetRight
+
+	for i, line := range layout.footer {
+		// A box too short for the whole footer keeps its top border.
+		if top+i > layout.box.row {
+			cv.Text(col, top+i, canvas.Fit(line, width), style, width)
+		}
+	}
+
+	closeCol := max(col+width-canvas.Width(helpClose), col)
+	cv.Text(closeCol, top+len(layout.footer)-1, helpClose, style, width)
+}
+
+// dimmer returns the restyle that dims the screen behind the help overlay, as the help overlay
+// board shows it. Text in any theme color turns to the dim color, and the highlighted
+// backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
+// keep their colors, and so do colors from outside the theme, such as cover art.
+//
+// Parameters:
+//   - pal: the styles of the theme.
+//
+// Returns:
+//   - func(canvas.Style) canvas.Style: the dimmed style of a cell, given its style.
+func dimmer(pal *palette) func(canvas.Style) canvas.Style {
+	th := pal.theme
+	tokens := theme.Tokens()
+	themed := make(map[color.Color]bool, len(tokens))
+
+	for _, tok := range tokens {
+		themed[th.Color(tok)] = true
+	}
+
+	lit := map[color.Color]bool{th.Color(theme.SelectionBg): true, th.Color(theme.Accent): true}
+	dim, alt := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt)
+
+	return func(style canvas.Style) canvas.Style {
+		if style.FG != nil && themed[style.FG] {
+			style.FG = dim
+		}
+
+		if style.BG != nil && lit[style.BG] {
+			style.BG = alt
+		}
+
+		return style
+	}
+}

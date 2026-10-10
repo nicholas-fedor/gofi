@@ -1,0 +1,188 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+)
+
+// landDetails takes in the details the cards show. Details that could not be read are logged,
+// and the cards keep the ones they had.
+//
+// Parameters:
+//   - msg: the details.
+func (s *sourcesState) landDetails(msg *sourceDetailsMsg) {
+	if msg.err != nil {
+		s.log.Warn().Err(msg.err).Msg("could not read the source details")
+
+		return
+	}
+
+	s.details = msg.details
+}
+
+// landRemoval takes in the outcome of removing a source. A removed source leaves the list and
+// the cards. A failed removal is logged and keeps the source.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the command delivering a sourcesChangedMsg, or nil when the removal failed.
+func (s *sourcesState) landRemoval(msg *sourceRemovedMsg) tea.Cmd {
+	delete(s.busy, msg.key)
+
+	if msg.err != nil {
+		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not remove the source")
+
+		return nil
+	}
+
+	switched := s.lineup.drop(msg.key)
+	delete(s.details.servers, msg.key)
+	delete(s.testing, msg.key)
+	s.focused()
+
+	return func() tea.Msg { return sourcesChangedMsg{switched: switched} }
+}
+
+// landSearch takes in the outcome of putting a source in search or leaving it out. A failed
+// change is logged and keeps the source as it was.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the command delivering a sourcesChangedMsg, or nil when the change failed.
+func (s *sourcesState) landSearch(msg *sourceSearchMsg) tea.Cmd {
+	delete(s.busy, msg.key)
+
+	if msg.err != nil {
+		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not change the source search")
+
+		return nil
+	}
+
+	s.lineup.markInSearch(msg.key, msg.on)
+
+	return func() tea.Msg { return sourcesChangedMsg{switched: false} }
+}
+
+// landTest takes in the outcome of testing a source and sets its status, as any other call to
+// the source does. The report carries the current generation, because a test belongs to no
+// listing, so a source switch while it ran does not make it stale.
+//
+// Parameters:
+//   - msg: the outcome.
+func (s *sourcesState) landTest(msg *sourceTestedMsg) {
+	delete(s.testing, msg.key)
+
+	if msg.err != nil {
+		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("source test failed")
+	}
+
+	_, gen := s.lineup.generation()
+	s.lineup.report(gen, msg.key, msg.err)
+}
+
+// press presses the button of the focused card: Test tests the server, and Sign in asks the
+// model for the server's sign-in flow. The local files have no button.
+//
+// Returns:
+//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+func (s *sourcesState) press() tea.Cmd {
+	src, ok := s.focused()
+	if !ok || src.Key == local.Name {
+		return nil
+	}
+
+	if src.Status == StatusSignIn {
+		key := src.Key
+
+		return func() tea.Msg { return signInMsg{key: key} }
+	}
+
+	return s.test()
+}
+
+// remove removes the source the remove dialog asks about, and closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the command that removes it and delivers a sourceRemovedMsg.
+func (s *sourcesState) remove() tea.Cmd {
+	key, admin := s.removing, s.admin
+
+	s.removing = ""
+	s.busy[key] = struct{}{}
+
+	return s.run(func(ctx context.Context) tea.Msg {
+		return sourceRemovedMsg{err: admin.Remove(ctx, key), key: key}
+	})
+}
+
+// test checks the server of the focused card with the server built at startup, so it sends one
+// request and reads no credentials. A server that could not be built has nothing to check, and
+// its test gives back the reason it could not be built. The local files are not tested, a
+// source already being tested is not tested twice, and a source with neither a server to check
+// nor a reason is not tested at all.
+//
+// Returns:
+//   - tea.Cmd: the command that tests the server and delivers a sourceTestedMsg, or nil.
+func (s *sourcesState) test() tea.Cmd {
+	src, ok := s.focused()
+	if !ok || src.Key == local.Name {
+		return nil
+	}
+
+	if _, running := s.testing[src.Key]; running {
+		return nil
+	}
+
+	key, built := src.Key, src.Err
+
+	server, live := src.Searcher.(describer)
+	if !live && built == nil {
+		return nil
+	}
+
+	s.testing[key] = struct{}{}
+
+	return s.run(func(ctx context.Context) tea.Msg {
+		if !live {
+			return sourceTestedMsg{err: built, key: key}
+		}
+
+		_, err := server.Describe(ctx)
+
+		return sourceTestedMsg{err: err, key: key}
+	})
+}
+
+// toggle puts the focused source in search, or leaves it out, unless a change of it is in
+// flight.
+//
+// Returns:
+//   - tea.Cmd: the command that records the change and delivers a sourceSearchMsg, or nil.
+func (s *sourcesState) toggle() tea.Cmd {
+	src, ok := s.focused()
+	if !ok {
+		return nil
+	}
+
+	if _, busy := s.busy[src.Key]; busy {
+		return nil
+	}
+
+	s.busy[src.Key] = struct{}{}
+
+	key, on, admin := src.Key, !src.InSearch, s.admin
+
+	return s.run(func(ctx context.Context) tea.Msg {
+		return sourceSearchMsg{err: admin.SetInSearch(ctx, key, on), key: key, on: on}
+	})
+}

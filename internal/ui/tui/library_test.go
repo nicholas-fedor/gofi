@@ -315,7 +315,7 @@ func TestNoSources(t *testing.T) {
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	assert.Nil(t, cmd)
-	assert.Nil(t, m.playAlbum())
+	assert.Nil(t, m.openDetail())
 	assert.Nil(t, m.switchSource(m.lineup.next))
 }
 

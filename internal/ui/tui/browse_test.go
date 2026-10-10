@@ -138,9 +138,8 @@ func TestSwitchSource(t *testing.T) {
 	assert.Equal(t, gen, after, "a single source keeps its generation")
 }
 
-// TestAlbumActions covers enter playing the album under the cursor from its first track and a
-// adding it to the queue, both under the root context, so a source switch after the key press
-// does not cancel them. Each delivers a tracksMsg with the source and the generation of the key
+// TestAlbumActions covers A and a adding the album under the cursor to the queue, both under
+// the root context, so a source switch after the key press does not cancel them. Each delivers a tracksMsg with the source and the generation of the key
 // press. A failure to list the tracks comes back as its load error.
 func TestAlbumActions(t *testing.T) {
 	t.Parallel()
@@ -154,11 +153,10 @@ func TestAlbumActions(t *testing.T) {
 
 	m.view.albumList.cursor = 2
 
-	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
-	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
 	_, gen := m.lineup.generation()
-	_, play := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	_, play := m.Update(keyRune('A'))
 	_, add := m.Update(keyRune('a'))
 
 	require.NotNil(t, play)
@@ -177,7 +175,7 @@ func TestAlbumActions(t *testing.T) {
 	m.view.albumList.cursor = 2
 	files.err = errRefused
 
-	msg, ok := press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter}).(tracksMsg)
+	msg, ok := press(t, m, keyRune('a')).(tracksMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.loadErr, errRefused)
 	require.NoError(t, msg.playErr)
@@ -271,7 +269,7 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 
 	m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
 
-	assert.Nil(t, m.playAlbum())
+	assert.Nil(t, m.openDetail())
 	assert.Nil(t, m.addAlbum())
 }
 

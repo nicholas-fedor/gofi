@@ -13,11 +13,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// Controls is the part of the playback controller the TUI drives.
+// Controls is the part of the playback controller the TUI drives: the playback keys, and the
+// queue edits of the Queue view.
 type Controls interface {
+	queueControls
+
 	Play(ctx context.Context, items []playback.Item, start int) error
 	Add(ctx context.Context, items []playback.Item) error
 	Toggle(ctx context.Context) error
@@ -27,7 +31,6 @@ type Controls interface {
 	SetVolume(ctx context.Context, volume float64) error
 	SetRepeat(ctx context.Context, mode playback.Repeat) error
 	SetShuffle(ctx context.Context, on bool) error
-	Jump(ctx context.Context, id uint64) error
 }
 
 // stateMsg delivers a new playback snapshot.
@@ -41,15 +44,20 @@ type errMsg struct {
 
 // Options configures [NewModel].
 type Options struct {
-	// Sources are the sources the TUI browses, in display order: the local files first, then
-	// the servers by name. The first one is active at startup.
-	Sources []Source
 	// Log receives errors.
 	Log zerolog.Logger
+	// Admin changes the sources the Sources view lists and reads the details its cards show.
+	Admin SourceAdmin
+	// Store is the open database, which lists the radio stations. A model without one lists no
+	// stations.
+	Store *store.Store
 	// Theme is the ui.theme setting.
 	Theme string
 	// Appearance is the ui.appearance setting: auto, dark or light.
 	Appearance string
+	// Sources are the sources the TUI browses, in display order: the local files first, then
+	// the servers by name. The first one is active at startup.
+	Sources []Source
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 }
@@ -121,6 +129,11 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		view: view{
 			albums:    newWindow[sources.Album](defaultPageSize),
 			search:    newSearchState(ctx, lineup.participants()),
+			queue:     nil,
+			radio:     nil,
+			sources:   nil,
+			detail:    nil,
+			help:      helpState{open: false},
 			artist:    artistFilter{ref: "", name: ""},
 			source:    "",
 			lineup:    nil,
@@ -141,6 +154,9 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.run = func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
 		return func() tea.Msg { return fn(ctx) }
 	}
+	model.view.queue = newQueueState(ctrl, model.call)
+	model.view.radio = newRadioState(radioStore{db: opts.Store}, ctrl, model.run, time.Now)
+	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 
 	model.showSource()
 	model.listSources()
@@ -162,9 +178,10 @@ func (m *Model) Init() tea.Cmd {
 	return nil
 }
 
-// Update handles one message. The Search view takes its own messages first, and every key press
-// and paste while it shows. Update then lists the sources as they are after the message, in the
-// sidebar and the open source menu, so a status or count that changes shows at once.
+// Update handles one message. The help overlay takes every key press while it shows, but ctrl+c.
+// The Search view takes its own messages next, and every key press and paste while it shows.
+// Update then lists the sources as they are after the message, in the sidebar and the open
+// source menu, so a status or count that changes shows at once.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -175,7 +192,17 @@ func (m *Model) Init() tea.Cmd {
 //
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd, ok := m.searchMsg(msg)
+	var cmd tea.Cmd
+
+	ok := m.helpMsg(msg)
+	if !ok {
+		cmd, ok = m.searchMsg(msg)
+	}
+
+	if !ok {
+		cmd, ok = m.viewMsg(msg)
+	}
+
 	if !ok {
 		cmd = m.handle(msg)
 	}
@@ -232,7 +259,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case errMsg:
 		m.log.Warn().Err(msg.err).Msg("playback command failed")
 	case tea.KeyPressMsg:
-		return m.key(msg.String())
+		return m.press(msg.String())
 	default:
 		// Other messages change nothing.
 	}
@@ -269,7 +296,8 @@ func (m *Model) repaint() {
 // resize takes the new window size, keeps the album cursor in view and the search results
 // fitted to their panel, and asks for the albums the larger list may now show. The first size
 // starts loading the active source. A size whose layout has no main panel closes the source
-// menu and stops the search, which only the compact and full layouts draw.
+// menu and the help overlay and stops the search, which only the compact and full layouts
+// draw.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -283,6 +311,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	if !browses(modeFor(width, height)) {
 		m.view.menu.open = false
+		m.view.help.open = false
 
 		if m.view.searching {
 			m.endSearch()
@@ -290,6 +319,12 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	}
 
 	m.view.search.resize(searchRows(height))
+	m.view.queue.resize(panelHeight(height))
+	m.view.radio.resize(panelHeight(height) - borderCells)
+
+	if m.view.detail != nil {
+		m.view.detail.resize(panelHeight(height))
+	}
 
 	return m.loadAlbums()
 }
@@ -305,4 +340,5 @@ func (m *Model) setState(st *playback.State) {
 
 	m.state = *st
 	m.view.cursor = min(m.view.cursor, max(len(upNext(&m.state))-1, 0))
+	m.view.radio.observe(&m.state)
 }

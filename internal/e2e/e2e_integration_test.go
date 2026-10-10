@@ -153,13 +153,16 @@ func TestTabs(t *testing.T) {
 }
 
 // TestMiniPlayer covers playback through the null audio sink and the resize to the mini player:
-// enter plays the album under the cursor, its position advances, and at 37x12 the mini player
-// shows the playing track with the rest of the album up next.
+// enter opens the album under the cursor and enter again plays it from its first track, its
+// position advances, and at 37x12 the mini player shows the playing track with the rest of the
+// album up next.
 func TestMiniPlayer(t *testing.T) {
 	t.Parallel()
 
 	tui := startLibrary(t, 80, 24)
 
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Mezzanine", screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "Angel playing", containsAll("Angel", "Next", "Risingson", "0:01"), screenTimeout)
 
@@ -188,7 +191,8 @@ func TestQuit(t *testing.T) {
 }
 
 // TestSubsonicSource covers a music server added headless: the search lists its matches beside
-// the local ones, ] switches the Albums tab to it, and its songs stream and play.
+// the local ones, ] switches the Albums tab to it, and the songs of the album opened there
+// stream and play.
 func TestSubsonicSource(t *testing.T) {
 	t.Parallel()
 
@@ -215,6 +219,8 @@ func TestSubsonicSource(t *testing.T) {
 	tui.Press("esc", "esc", "]")
 	tui.WaitForFunc(t, "the server's albums", containsAll("Navidrome ▾", "Geogaddi", "Heligoland"), screenTimeout)
 
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Geogaddi", screenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "a streamed song playing", containsAll("Music Is Math", "Dawn Chorus", "0:01"), screenTimeout)
 
@@ -289,6 +295,10 @@ func TestCellStyle(t *testing.T) {
 	tui := startLibrary(t, 80, 24)
 
 	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Mezzanine", screenTimeout)
+	tui.Press("enter")
+	tui.WaitFor(t, "0:01", screenTimeout)
+	tui.Press("esc")
 	tui.WaitFor(t, "▶ Mezzanine", screenTimeout)
 
 	selected, ok := tui.Cell(3, 5)

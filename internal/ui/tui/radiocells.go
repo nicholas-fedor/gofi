@@ -1,0 +1,168 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// radioRowStyles are the styles of one station row.
+type radioRowStyles struct {
+	// primary styles the station's name.
+	primary canvas.Style
+	// other styles the genre, the codec and the bitrate.
+	other canvas.Style
+	// country styles the country code.
+	country canvas.Style
+	// decoder styles the decoder label.
+	decoder canvas.Style
+	// marker styles the playing marker.
+	marker canvas.Style
+}
+
+// radioVariableBitrate marks an approximate bitrate.
+const radioVariableBitrate = "~"
+
+// radioKbpsText returns a station's bitrate as the list shows it.
+//
+// Parameters:
+//   - station: the station.
+//
+// Returns:
+//   - string: the bitrate in kbps, such as 128 or ~900 for a variable one, or "" when unknown.
+func radioKbpsText(station *radioStation) string {
+	if station.kbps <= 0 {
+		return ""
+	}
+
+	text := strconv.Itoa(station.kbps)
+	if station.variable {
+		text = radioVariableBitrate + text
+	}
+
+	return text
+}
+
+// radioDecoderText returns the decoder label of a stream.
+//
+// Parameters:
+//   - decoder: what decodes the stream.
+//
+// Returns:
+//   - string: the label with its glyph, or "" when the codec is not known.
+func radioDecoderText(decoder radioDecoder) string {
+	switch decoder {
+	case radioDecoderNative:
+		return "✓ native"
+	case radioDecoderFFmpeg:
+		return "▸ ffmpeg"
+	case radioDecoderNeedsFFmpeg:
+		return "× needs ffmpeg"
+	default:
+		return ""
+	}
+}
+
+// radioStreamFormat returns a station's codec and bitrate, such as MP3 128 kbps.
+//
+// Parameters:
+//   - station: the station.
+//
+// Returns:
+//   - string: the codec and the bitrate, either one alone when the other is not known, or ""
+//     when neither is.
+func radioStreamFormat(station *radioStation) string {
+	var parts []string
+
+	if station.codec != "" {
+		parts = append(parts, station.codec)
+	}
+
+	if kbps := radioKbpsText(station); kbps != "" {
+		parts = append(parts, kbps+" kbps")
+	}
+
+	return strings.Join(parts, " ")
+}
+
+// radioStyles returns the styles of a station row away from the cursor. The playing station's
+// name takes the playing color, as a playing album's does, and the decoder label is colored by
+// whether the stream plays.
+//
+// Parameters:
+//   - station: the station.
+//   - playing: the current station's item, or the zero item.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - radioRowStyles: the row's styles.
+func radioStyles(station *radioStation, playing *playback.Item, pal *palette) radioRowStyles {
+	plain := plainStyles(&tableRow{cells: nil, note: nil, playing: radioPlays(playing, station), pending: false}, pal)
+
+	return radioRowStyles{
+		primary: plain.primary,
+		other:   plain.other,
+		country: pal.style(theme.TextDim, theme.Background, false),
+		decoder: pal.style(radioDecoderToken(station.decoder), theme.Background, false),
+		marker:  plain.marker,
+	}
+}
+
+// radioCursorStyles returns the styles of the station row under the cursor, which takes the
+// selection colors throughout.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - radioRowStyles: the row's styles.
+func radioCursorStyles(pal *palette) radioRowStyles {
+	selected := cursorStyles(pal)
+
+	return radioRowStyles{
+		primary: selected.primary,
+		other:   selected.other,
+		country: selected.other,
+		decoder: selected.other,
+		marker:  selected.marker,
+	}
+}
+
+// radioDecoderToken returns the color of a decoder label.
+//
+// Parameters:
+//   - decoder: what decodes the stream.
+//
+// Returns:
+//   - theme.Token: success when gofi decodes the stream, warning when ffmpeg does, error when
+//     ffmpeg is needed and missing, and muted text otherwise.
+func radioDecoderToken(decoder radioDecoder) theme.Token {
+	switch decoder {
+	case radioDecoderNative:
+		return theme.Success
+	case radioDecoderFFmpeg:
+		return theme.Warning
+	case radioDecoderNeedsFFmpeg:
+		return theme.Error
+	default:
+		return theme.TextMuted
+	}
+}
+
+// radioPlays reports whether the current item plays a station.
+//
+// Parameters:
+//   - playing: the current station's item, or the zero item.
+//   - station: the station of a row.
+//
+// Returns:
+//   - bool: whether the item streams the station's URL.
+func radioPlays(playing *playback.Item, station *radioStation) bool {
+	return playing.Ref != "" && playing.Ref == station.url
+}

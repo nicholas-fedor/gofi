@@ -1,0 +1,246 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// Expected panels.
+const (
+	// sourcesPanel is rows 1 to 29 and columns 24 to 119 of the Sources board at 120x36, the
+	// Sources panel, as testdata/design/next/sources-120x36.txt holds them.
+	sourcesPanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
+│                                                                                              │
+│╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
+││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
+││ Credentials none                                                                          │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
+││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
+││ Credentials OS keyring                                                              Test  │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
+││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
+││ Credentials OS keyring                                                              Test  │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│╭─ Plex ─ Plex ────────────────────────────────────────────────────────────── ▲ not linked ─╮ │
+││ Not linked · not in search                                                                │ │
+││ Credentials none                                                                 Sign in  │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯`
+
+	// removePanel is the Sources panel at 96x29 with the remove dialog open on Navidrome.
+	removePanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
+│                                                                                              │
+│╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
+││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
+││ Credentials none                                                                          │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
+││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
+││ Credentials OS keyring                                                              Test  │ │
+│╰───────────────╭─ Remove Navidrome ─────────────────────────────────────────╮──────────────╯ │
+│                │                                                            │                │
+│╭─ Navidrome ─ S│  https://music.home.lan · nick · 2,104 albums · in search  │ ● connected ─╮ │
+││ https://music.│  Credentials OS keyring                                    │              │ │
+││ Credentials OS│                                                            │        Test  │ │
+│╰───────────────│                                         Cancel    Remove   │──────────────╯ │
+│                │                                                            │                │
+│╭─ Plex ─ Plex ─╰────────────────────────────────────────────────────────────╯▲ not linked ─╮ │
+││ Not linked · not in search                                                                │ │
+││ Credentials none                                                                 Sign in  │ │
+│╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+│                                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯`
+)
+
+// panelCanvas draws the Sources view of s in a panel of the given size and returns the canvas.
+func panelCanvas(t *testing.T, s *sourcesState, width, height int) *canvas.Canvas {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(width, height, pal.base)
+	area := rect{col: 0, row: 0, width: width, height: height}
+
+	drawSourcesPanel(cv, &area, s, pal)
+
+	return cv
+}
+
+// TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board: the count
+// and the add source button in the top border, then a card per source with its name, kind and
+// status in its top border, its details, where its credentials are kept and its button. The
+// focused card, Navidrome, takes the focus colors while the sidebar keeps Local active.
+func TestDrawSourcesMatchesBoard(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	s := boardSources(t)
+
+	// The board draws the panel at columns 24 to 119 and rows 1 to 29 of the full frame.
+	cv := canvas.New(120, 36, pal.base)
+	area := rect{col: 24, row: 1, width: 96, height: 29}
+	drawSourcesPanel(cv, &area, s, pal)
+
+	plain := strings.Split(cv.Plain(), "\n")
+	region := make([]string, 0, area.height)
+
+	for _, row := range plain[area.row : area.row+area.height] {
+		region = append(region, string([]rune(row)[area.col:area.col+area.width]))
+	}
+
+	assert.Equal(t, sourcesPanel, strings.Join(region, "\n"))
+
+	rendered := strings.Split(cv.Render(), "\n")
+	focus := pal.style(theme.BorderFocus, theme.Background, false)
+
+	// tests lists text on the board and the style it is drawn in.
+	tests := []struct {
+		// text is the text.
+		text string
+		// style is its style.
+		style canvas.Style
+		// row is the canvas row.
+		row int
+	}{
+		{row: 1, text: "Sources", style: pal.accentBold},
+		{row: 1, text: " 4 configured", style: pal.dim},
+		{row: 1, text: " + Add source ", style: pal.style(theme.AccentFg, theme.Accent, true)},
+		{row: 3, text: "Local", style: pal.title},
+		{row: 3, text: "files", style: pal.dim},
+		{row: 3, text: "● scanning 62%", style: pal.style(theme.Accent, theme.Background, true)},
+		{row: 4, text: "~/Music · /mnt/nas/music", style: pal.muted},
+		{row: 5, text: "Credentials none", style: pal.dim},
+		{row: 8, text: "● connected", style: pal.style(theme.Success, theme.Background, true)},
+		{row: 10, text: " Test ", style: pal.style(theme.Text, theme.SurfaceAlt, false)},
+		{row: 13, text: "╭─", style: focus},
+		{row: 13, text: "Navidrome", style: pal.accentBold},
+		{row: 13, text: "─ ", style: focus},
+		{row: 13, text: "Subsonic", style: pal.dim},
+		{row: 18, text: "▲ not linked", style: pal.style(theme.Warning, theme.Background, true)},
+		{row: 20, text: " Sign in ", style: pal.style(theme.Text, theme.SurfaceAlt, false)},
+		{row: 21, text: "╰─", style: pal.border},
+	}
+
+	for _, tt := range tests {
+		t.Run(strconv.Itoa(tt.row)+" "+tt.text, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, sgrOf(tt.style), styleOf(t, rendered[tt.row], tt.text))
+		})
+	}
+}
+
+// TestDrawSourcesDialog covers the remove dialog showing over the cards in the middle of the
+// panel, with the source's details, the Cancel button and the primary Remove button, while the
+// panel loses its focus colors.
+func TestDrawSourcesDialog(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	s := boardSources(t)
+	s.removing = boardServerKey
+
+	cv := panelCanvas(t, s, 96, 29)
+
+	assert.Equal(t, removePanel, cv.Plain())
+
+	rendered := strings.Split(cv.Render(), "\n")
+
+	assert.Equal(t, sgrOf(pal.mutedBold), styleOf(t, rendered[0], "Sources"), "the panel loses its focus")
+	assert.Equal(t, sgrOf(pal.style(theme.Accent, theme.Surface, true)), styleOf(t, rendered[10], "Remove Navidrome"))
+	assert.Equal(t, sgrOf(pal.style(theme.AccentFg, theme.Accent, true)), styleOf(t, rendered[15], " Remove "))
+	assert.Equal(t, sgrOf(pal.style(theme.Text, theme.Surface, false)), styleOf(t, rendered[15], " Cancel "))
+}
+
+// TestDrawSourcesPages covers a panel too short for every card: the cards page with the
+// cursor, and the bottom border shows the cards in view.
+func TestDrawSourcesPages(t *testing.T) {
+	t.Parallel()
+
+	s := testSources(t, lineup(t, 7))
+
+	// tests lists each cursor with the cards it shows and the range in the bottom border.
+	tests := []struct {
+		// name names the case.
+		name string
+		// first and last are the names of the first and last cards shown.
+		first, last string
+		// footer is the range in the bottom border.
+		footer string
+		// cursor is the focused card.
+		cursor int
+	}{
+		{name: "first page", cursor: 2, first: "source 0", last: "source 2", footer: "1–3 of 7"},
+		{name: "second page", cursor: 3, first: "source 3", last: "source 5", footer: "4–6 of 7"},
+		{name: "last page", cursor: 6, first: "source 6", last: "source 6", footer: "7–7 of 7"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			state := *s
+			state.cursor = tt.cursor
+
+			// Three cards fit: a blank row and three cards of four rows with a blank row
+			// between them.
+			text := panelCanvas(t, &state, 60, 17).Plain()
+
+			assert.Contains(t, text, "╭─ "+tt.first+" ─")
+			assert.Contains(t, text, "╭─ "+tt.last+" ─")
+			assert.Contains(t, strings.Split(text, "\n")[16], " "+tt.footer+" ─╯")
+		})
+	}
+}
+
+// TestDrawCardCutsLongText covers a narrow card: a long name is cut so the kind and status
+// keep their place, and the details are cut before the border.
+func TestDrawCardCutsLongText(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(40, 4, pal.base)
+	box := rect{col: 0, row: 0, width: 40, height: 4}
+
+	drawCard(cv, &box, &sourceCard{
+		status: cardStatus{mark: glyphStatus, word: connectedCopy, tone: theme.Success},
+		name:   "a-very-long-server-name", kind: "Subsonic",
+		details: "https://music.example.com · someone · 2,104 albums · in search",
+		stored:  keyringCopy, button: testCopy, focused: false,
+	}, pal)
+
+	require.Equal(t, strings.Join([]string{
+		"╭─ a-very-l… ─ Subsonic ─ ● connected ─╮",
+		"│ https://music.example.com · someone… │",
+		"│ Credentials OS keyring         Test  │",
+		"╰──────────────────────────────────────╯",
+	}, "\n"), cv.Plain())
+}

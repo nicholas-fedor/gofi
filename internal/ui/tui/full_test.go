@@ -56,15 +56,49 @@ func historyState() playback.State {
 	return st
 }
 
-// stateFor returns the playback state a design board shows, chosen by its file name: the
-// history state for the boards of the full layout, and the design state for the others.
-func stateFor(file string) playback.State {
-	board := filepath.Base(file)
-	if strings.Contains(board, "120x36") || strings.Contains(board, "200x50") {
-		return historyState()
+// serverState is the history state played from the Navidrome server, as the boards whose Now
+// playing panel names it show.
+func serverState() playback.State {
+	st := historyState()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.Source = boardServerKey
 	}
 
-	return designState()
+	return st
+}
+
+// detailState is the history state whose Mezzanine tracks carry the Refs the album detail
+// board's tracks have, so the detail marks the playing track.
+func detailState() playback.State {
+	st := historyState()
+	tracks := detailTracks()
+
+	for i := range min(len(tracks), len(st.Queue)) {
+		st.Queue[i].Item.Ref = tracks[i].Ref
+	}
+
+	return st
+}
+
+// stateFor returns the playback state a design board shows, chosen by its file name: the
+// Queue board's own queue, the history state for the other boards of the full layout, and the
+// design state for the rest.
+func stateFor(file string) playback.State {
+	board := strings.TrimSuffix(filepath.Base(file), ".txt")
+
+	switch {
+	case board == "queue-120x36":
+		return queueBoardState()
+	case board == "sources-120x36":
+		return serverState()
+	case board == "album-detail-120x36":
+		return detailState()
+	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
+		return historyState()
+	default:
+		return designState()
+	}
 }
 
 // boardRows renders the Albums board of the full layout at a size and returns its plain rows.
