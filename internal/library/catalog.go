@@ -260,7 +260,7 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 			Artist:   track.Artist,
 			Album:    track.Album,
 			Genre:    track.Genre,
-			Format:   playback.Format{Codec: codecName(track), BitDepth: 0, SampleRate: 0},
+			Format:   playback.Format{Codec: codecName(track), BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year:     track.Year,
 			Disc:     track.DiscNo,
 			Number:   track.TrackNo,

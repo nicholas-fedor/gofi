@@ -43,16 +43,20 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// TestRadioCommands covers adding, importing, listing and removing stations, with names of
-// several words, and playing one when gofi is not running.
+// TestRadioCommands covers adding with a genre and a country, importing, listing and removing
+// stations, with names of several words, and playing one when gofi is not running.
 func TestRadioCommands(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
 
-	out, err := gofi(t, data, "radio", "add", "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	out, err := gofi(t, data, "radio", "add", "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3",
+		"--genre", "Ambient / downtempo", "--country", "us")
 	require.NoError(t, err)
 	assert.Equal(t, "Added Groove Salad.\n", out)
+
+	_, err = gofi(t, data, "radio", "add", "Bad", "https://radio.example/bad", "--country", "USA")
+	require.ErrorIs(t, err, stations.ErrBadCountry)
 
 	playlist := filepath.Join(t.TempDir(), "radio.pls")
 	require.NoError(t, os.WriteFile(playlist,
@@ -64,6 +68,8 @@ func TestRadioCommands(t *testing.T) {
 	out, err = gofi(t, data, "radio", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Drone Zone")
+	assert.Regexp(t, `Groove Salad +Ambient / downtempo +US +https://ice\.somafm\.com/groovesalad-128-mp3`, out)
+	assert.NotContains(t, out, "Bad", "a refused station is not added")
 
 	_, err = gofi(t, data, "radio", "remove", "Drone", "Zone")
 	require.NoError(t, err)

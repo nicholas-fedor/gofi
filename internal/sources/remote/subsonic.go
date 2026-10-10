@@ -202,7 +202,7 @@ func (s *subsonicServer) track(song *subsonic.Song) (sources.Track, bool) {
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
 		Genre: song.Genre,
 		Format: playback.Format{
-			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate,
+			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: 0,
 		},
 		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
 	}, song.ID != ""

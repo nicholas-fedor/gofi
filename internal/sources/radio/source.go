@@ -17,12 +17,15 @@ import (
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
-// which also strips the ICY metadata and reports titles.
+// which also strips the ICY metadata and reports titles. What a station says about its stream
+// in its response headers is reported as the stream opens.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
 	// titles receives what each station says is on air.
 	titles *Titles
+	// streams receives what each station says about its stream, or nil to drop it.
+	streams *Streams
 }
 
 // stream is a station's audio with its metadata stripped, closed through the response body.
@@ -54,7 +57,7 @@ var _ sources.Source = (*Source)(nil)
 // Returns:
 //   - *Source: the source.
 func NewSource(client *http.Client, titles *Titles) *Source {
-	return &Source{http: client, titles: titles}
+	return &Source{http: client, titles: titles, streams: nil}
 }
 
 // Open starts a station's stream, asking for ICY metadata.
@@ -92,8 +95,25 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	})
 
 	body := httpx.NewReadAhead(stream{Reader: audio, Closer: resp.Body}, 0)
+	name := "station" + ext
 
-	return &sources.Stream{Body: body, Name: "station" + ext}, nil
+	// Open runs on the playback controller's goroutine, so the report must not wait.
+	if s.streams != nil {
+		s.streams.Set(ref, streamInfo(resp.Header, name, metaint))
+	}
+
+	return &sources.Stream{Body: body, Name: name}, nil
+}
+
+// UseStreams reports what each station says about its stream to streams as the stream opens:
+// its name, genre, description, codec and bitrate, and whether it sends ICY metadata. Call it
+// before playback starts, because Open reads the box on the controller's goroutine without a
+// lock.
+//
+// Parameters:
+//   - streams: receives the reports.
+func (s *Source) UseStreams(streams *Streams) {
+	s.streams = streams
 }
 
 // request asks a station for its stream with ICY metadata.

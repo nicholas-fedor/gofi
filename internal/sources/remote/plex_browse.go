@@ -210,7 +210,7 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 func plexFormat(track *plex.Metadata) playback.Format {
 	media, ok := track.FileMedia()
 	if !ok {
-		return playback.Format{Codec: "", BitDepth: 0, SampleRate: 0}
+		return playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
 	}
 
 	part := media.Part[0]
@@ -218,6 +218,6 @@ func plexFormat(track *plex.Metadata) playback.Format {
 
 	return playback.Format{
 		Codec:    strings.ToUpper(cmp.Or(media.AudioCodec, stream.Codec, part.Container)),
-		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate,
+		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate, Bitrate: 0,
 	}
 }

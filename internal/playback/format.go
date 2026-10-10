@@ -14,4 +14,7 @@ type Format struct {
 	BitDepth int
 	// SampleRate is the number of samples per second, such as 44100.
 	SampleRate int
+	// Bitrate is the number of kilobits per second, such as 320. For a variable bitrate it is
+	// the average or nominal rate the source gives.
+	Bitrate int
 }

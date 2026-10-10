@@ -5,6 +5,7 @@ package radiocli
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
@@ -34,8 +36,11 @@ func openSession(t *testing.T) *session.Session {
 	return sess
 }
 
-// TestRadioCommands covers adding, importing with a duplicate skipped, listing and removing
-// stations.
+// noDetails is what a user who gives no details says about a station.
+var noDetails = stations.Details{Genre: "", Country: ""}
+
+// TestRadioCommands covers adding with and without details, importing with a duplicate
+// skipped, listing with the details given or reported, and removing stations.
 func TestRadioCommands(t *testing.T) {
 	t.Parallel()
 
@@ -48,8 +53,11 @@ func TestRadioCommands(t *testing.T) {
 	assert.Contains(t, out.String(), "No stations yet")
 
 	out.Reset()
-	require.NoError(t, Add(ctx, &out, sess, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3"))
+	require.NoError(t, Add(ctx, &out, sess, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3",
+		stations.Details{Genre: "Ambient / downtempo", Country: "us"}))
 	assert.Equal(t, "Added Groove Salad.\n", out.String())
+
+	require.NoError(t, Add(ctx, &out, sess, "Paradise", "https://radio.example/flac", noDetails))
 
 	playlist := filepath.Join(t.TempDir(), "radio.m3u")
 	require.NoError(t, os.WriteFile(playlist, []byte("#EXTM3U\n"+
@@ -60,10 +68,23 @@ func TestRadioCommands(t *testing.T) {
 	require.NoError(t, Import(ctx, &out, sess, playlist))
 	assert.Equal(t, "Added 1 stations, skipped 1 already added.\n", out.String())
 
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", playback.Stream{
+		Name: "", Genre: "Chill", Description: "", Variable: false, ICY: true,
+		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	}))
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", playback.Stream{
+		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
+		Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
+	}))
+
 	out.Reset()
 	require.NoError(t, List(ctx, &out, sess))
-	assert.Equal(t, "Drone Zone    https://ice.somafm.com/dronezone-128-mp3\n"+
-		"Groove Salad  https://ice.somafm.com/groovesalad-128-mp3\n", out.String())
+
+	row := "%-14s%-21s%-6s%-11s%-4s%s\n"
+	assert.Equal(t, fmt.Sprintf(row, "Drone Zone", "", "", "", "", "https://ice.somafm.com/dronezone-128-mp3")+
+		fmt.Sprintf(row, "Groove Salad", "Ambient / downtempo", "MP3", "128 kbps", "US",
+			"https://ice.somafm.com/groovesalad-128-mp3")+
+		fmt.Sprintf(row, "Paradise", "", "FLAC", "~900 kbps", "", "https://radio.example/flac"), out.String())
 
 	out.Reset()
 	require.NoError(t, Remove(ctx, &out, sess, "Drone Zone"))
@@ -80,8 +101,10 @@ func TestRadioRefusals(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, Add(ctx, &out, sess, "a", "http://radio.example/a"))
-	require.ErrorIs(t, Add(ctx, &out, sess, "a", "http://radio.example/a"), stations.ErrExists)
+	require.NoError(t, Add(ctx, &out, sess, "a", "http://radio.example/a", noDetails))
+	require.ErrorIs(t, Add(ctx, &out, sess, "a", "http://radio.example/a", noDetails), stations.ErrExists)
+	require.ErrorIs(t, Add(ctx, &out, sess, "b", "http://radio.example/b",
+		stations.Details{Genre: "", Country: "USA"}), stations.ErrBadCountry)
 	require.ErrorIs(t, Remove(ctx, &out, sess, "nope"), stations.ErrNoStation)
 	require.ErrorIs(t, Import(ctx, &out, sess, filepath.Join(t.TempDir(), "missing.m3u")), os.ErrNotExist)
 

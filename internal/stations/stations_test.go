@@ -95,3 +95,54 @@ func TestAddRefusals(t *testing.T) {
 	require.Error(t, err)
 	require.Error(t, Remove(ctx, db, "a"))
 }
+
+// TestStationDetails covers the details the user gives being trimmed, the country code put in
+// upper case, and both reading back through Find and List, while a station added without
+// details reads with every detail unknown.
+func TestStationDetails(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	fip, err := AddDetailed(ctx, db, "FIP", "https://fip.example/stream.mp3",
+		Details{Genre: " Jazz / eclectic ", Country: " fr "})
+	require.NoError(t, err)
+	assert.Equal(t, "Jazz / eclectic", fip.Genre)
+	assert.Equal(t, "FR", fip.Country)
+
+	found, err := Find(ctx, db, "FIP")
+	require.NoError(t, err)
+	assert.Equal(t, fip, found)
+
+	plain, err := Add(ctx, db, "dublab", "https://dublab.example/live")
+	require.NoError(t, err)
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	assert.Equal(t, []Station{plain, fip}, all, "listed by name, ignoring case")
+	assert.Equal(t, Station{
+		Added: plain.Added, Name: "dublab", URL: "https://dublab.example/live", Genre: "", Codec: "", Country: "",
+		Description: "", ID: plain.ID, Kbps: 0, Variable: false,
+	}, plain)
+}
+
+// TestAddDetailRefusals covers an overlong genre and country codes that are not two letters.
+func TestAddDetailRefusals(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	_, err := AddDetailed(ctx, db, "a", "http://radio.example/a", Details{Genre: strings.Repeat("x", maxName+1)})
+	require.ErrorIs(t, err, ErrBadGenre)
+
+	for _, country := range []string{"USA", "U", "1A", "Ü1", "u s"} {
+		_, err = AddDetailed(ctx, db, "a", "http://radio.example/a", Details{Country: country})
+		require.ErrorIs(t, err, ErrBadCountry, country)
+	}
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	assert.Empty(t, all, "nothing refused is added")
+}

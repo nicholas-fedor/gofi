@@ -61,9 +61,12 @@ type Controller struct {
 	liveKey string
 	// liveTitle is the latest title a live stream reported.
 	liveTitle string
-	subs      []*subscriber
-	state     State
-	tick      time.Duration
+	// streams holds what each live stream said about itself when it opened, by streamKey, for
+	// the streams queue entries still play.
+	streams map[string]Stream
+	subs    []*subscriber
+	state   State
+	tick    time.Duration
 	// resumeAt is where Resume starts the current entry after a Restore.
 	resumeAt time.Duration
 }
@@ -114,9 +117,11 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		subs:      nil,
 		liveKey:   "",
 		liveTitle: "",
+		streams:   make(map[string]Stream),
 		state: State{
 			Err:         nil,
 			StreamTitle: "",
+			Stream:      Stream{},
 			Queue:       nil,
 			Version:     0,
 			Current:     0,
@@ -287,9 +292,15 @@ func (c *Controller) snapshot() State {
 	st.Queue = c.queue.ordered()
 	st.Shuffle = c.queue.shuffle
 	st.StreamTitle = ""
+	st.Stream = Stream{}
 
-	if entry, ok := c.queue.entry(st.Current); ok && streamKey(entry.Item.Source, entry.Item.Ref) == c.liveKey {
-		st.StreamTitle = c.liveTitle
+	if entry, ok := c.queue.entry(st.Current); ok {
+		key := streamKey(entry.Item.Source, entry.Item.Ref)
+		if key == c.liveKey {
+			st.StreamTitle = c.liveTitle
+		}
+
+		st.Stream = c.streams[key]
 	}
 
 	return st

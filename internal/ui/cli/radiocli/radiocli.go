@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"text/tabwriter"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -18,7 +19,7 @@ import (
 // columnGap is the space between columns of the station list.
 const columnGap = 2
 
-// Add records a station.
+// Add records a station with the details the user gave.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -26,11 +27,14 @@ const columnGap = 2
 //   - sess: the session.
 //   - name: the station name.
 //   - rawURL: the stream URL.
+//   - details: the genre and country the user gave, each "" when not given.
 //
 // Returns:
 //   - error: a stations error such as [stations.ErrExists], or the write failure.
-func Add(ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string) error {
-	station, err := stations.Add(ctx, sess.Store, name, rawURL)
+func Add(
+	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, details stations.Details,
+) error {
+	station, err := stations.AddDetailed(ctx, sess.Store, name, rawURL, details)
 	if err != nil {
 		return err //nolint:wrapcheck // stations errors already say what failed.
 	}
@@ -79,7 +83,8 @@ func Import(ctx context.Context, out io.Writer, sess *session.Session, path stri
 	return write(out, "Added %d stations, skipped %d already added.\n", added, skipped)
 }
 
-// List writes one line per station: name and stream URL.
+// List writes one line per station: its name, genre, codec, bitrate, country code and stream
+// URL, with the details nobody has given or reported left blank.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -101,7 +106,8 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 	table := tabwriter.NewWriter(out, 0, 0, columnGap, ' ', 0)
 
 	for _, station := range all {
-		_, err = fmt.Fprintf(table, "%s\t%s\n", station.Name, station.URL)
+		_, err = fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\t%s\n", station.Name, station.Genre, station.Codec,
+			bitrateText(&station), station.Country, station.URL)
 		if err != nil {
 			return fmt.Errorf("write stations: %w", err)
 		}
@@ -132,6 +138,24 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 	}
 
 	return write(out, "Removed %s.\n", name)
+}
+
+// bitrateText describes a station's bitrate, such as 128 kbps, or ~900 kbps when it varies.
+//
+// Parameters:
+//   - station: the station.
+//
+// Returns:
+//   - string: the bitrate, or "" when unknown.
+func bitrateText(station *stations.Station) string {
+	switch {
+	case station.Kbps <= 0:
+		return ""
+	case station.Variable:
+		return "~" + strconv.Itoa(station.Kbps) + " kbps"
+	default:
+		return strconv.Itoa(station.Kbps) + " kbps"
+	}
 }
 
 // write writes a formatted line.

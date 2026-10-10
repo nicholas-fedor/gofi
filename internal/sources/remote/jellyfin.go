@@ -236,9 +236,11 @@ func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 
 	return sources.Track{
 		Source: s.key, Ref: item.ID, Title: item.Name, Artist: jellyfinArtist(item), Album: item.Album,
-		Genre:  item.Genre(),
-		Format: playback.Format{Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate},
-		Year:   item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
+		Genre: item.Genre(),
+		Format: playback.Format{
+			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: 0,
+		},
+		Year: item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
 		Duration: item.Length(),
 	}, item.ID != ""
 }

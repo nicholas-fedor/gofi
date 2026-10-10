@@ -12,6 +12,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/radiocli"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"
@@ -35,15 +37,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		&cobra.Command{
-			Use:     "add NAME URL",
-			Short:   "Add a station by its stream URL",
-			Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3`,
-			Args:    cobra.ExactArgs(addArgs),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1])
-			}),
-		},
+		addCommand(rootFlags),
 		&cobra.Command{
 			Use:   "import PLAYLIST",
 			Short: "Add every station of an M3U or PLS playlist",
@@ -83,6 +77,34 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			}),
 		},
 	)
+
+	return cmd
+}
+
+// addCommand returns radio add.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addCommand(rootFlags *root.Flags) *cobra.Command {
+	var addFlags radio.AddFlags
+
+	cmd := &cobra.Command{
+		Use:   "add NAME URL",
+		Short: "Add a station by its stream URL",
+		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
+  gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR`,
+		Args: cobra.ExactArgs(addArgs),
+		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			details := stations.Details{Genre: addFlags.Genre, Country: addFlags.Country}
+
+			return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], details)
+		}),
+	}
+
+	addFlags.Bind(cmd.Flags())
 
 	return cmd
 }

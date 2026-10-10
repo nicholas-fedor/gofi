@@ -50,6 +50,9 @@ type State struct {
 	StreamTitle string
 	// Queue lists the entries in play order. Callers must not modify it.
 	Queue []Entry
+	// Stream is what the current entry's live stream said about itself when it opened, or the
+	// zero Stream when the current entry is not a live stream or its stream has not said.
+	Stream Stream
 	// Version increases with every published snapshot.
 	Version uint64
 	// Current is the ID of the entry being heard, or 0 when none.
