@@ -1,6 +1,6 @@
   gofi › Search                       ▎/ boards▏                      Navidrome ▾                               ? help  
-╭─ Library ────────────╮╭─ Search 74 results · 1 of 1 source ──────────────────────────────────────────────────────────╮
-│  ♫ Artists         1 ││ Navidrome 74 ───────────────────────────────────────────────────────────────────────── 41 ms │
+╭─ Library ────────────╮╭─ Search 60 results · 1 of 1 source ──────────────────────────────────────────────────────────╮
+│  ♫ Artists         1 ││ Navidrome 60 ───────────────────────────────────────────────────────────────────────── 41 ms │
 │  ◉ Albums          2 ││ ARTISTS 1                                                                                    │
 │  ♪ Tracks          3 ││ Boards of Canada                          9 albums                                           │
 │  ≡ Queue 18        4 ││                                                                                              │
@@ -15,7 +15,7 @@
 │                      ││ Hi Scores                                 Boards of Canada · 1996                            │
 │                      ││ Peel Session                              Boards of Canada · 1999                            │
 │                      ││                                                                                              │
-│                      ││ TRACKS 64                                                                                    │
+│                      ││ TRACKS 50                                                                                    │
 │                      ││ Roygbiv                                   Music Has the Right to Childr…                2:31 │
 │                      ││ Dayvan Cowboy                             Trans Canada Highway                          5:00 │
 │                      ││ Olson                                     Music Has the Right to Childr…                1:31 │
@@ -27,7 +27,7 @@
 │                      ││ Chromakey Dreamcoat                       The Campfire Headphase                        5:57 │
 │                      ││ Aquarius                                  Music Has the Right to Childr…                5:58 │
 │  ⚙ Settings          ││ Turquoise Hexagon Sun                     Hi Scores                                     5:07 │
-╰──────────────────────╯╰───────────────────────────────────────────────────────────────────────────────── 1–21 of 74 ─╯
+╰──────────────────────╯╰───────────────────────────────────────────────────────────────────────────────── 1–21 of 60 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
 │           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │
