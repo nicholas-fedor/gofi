@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// trackColumns lists the columns collectTracks reads, in order.
+// trackColumns lists the columns collectTracks reads, in order. A format column the header did
+// not give reads as an empty string or 0.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
-	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms`
+	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms,
+	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0)`
 
 // Search returns up to limit tracks matching every word of query, best matches first. Each
 // word matches as a prefix, so partial words find results while typing.
@@ -146,6 +148,9 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		&track.DiscNo,
 		&track.Year,
 		&duration,
+		&track.StreamCodec,
+		&track.BitDepth,
+		&track.SampleRate,
 	}, extra...)
 
 	for rows.Next() {

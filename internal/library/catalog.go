@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -260,7 +259,7 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 			Artist:   track.Artist,
 			Album:    track.Album,
 			Genre:    track.Genre,
-			Format:   playback.Format{Codec: codecName(track), BitDepth: 0, SampleRate: 0, Bitrate: 0},
+			Format:   track.Format(),
 			Year:     track.Year,
 			Disc:     track.DiscNo,
 			Number:   track.TrackNo,
@@ -287,9 +286,9 @@ func albumFilter(artist string) (string, []any) {
 	return "t.album != '' AND " + byArtist, []any{artist, artist}
 }
 
-// codecName names an indexed track's codec for display, in upper case. A file that ffmpeg
-// decodes, or whose codec is unknown, is named by its extension, such as M4A or OPUS, because
-// the index records only the decoder.
+// codecName names an indexed track's codec for display, in upper case, when its stream header
+// named none. A file that ffmpeg decodes, or whose codec is unknown, is named by its extension,
+// such as M4A or OPUS, because its decoder's name says nothing about the file.
 //
 // Parameters:
 //   - track: the indexed track.

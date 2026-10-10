@@ -9,9 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -46,31 +44,36 @@ type stamp struct {
 	mtime int64
 }
 
+// indexed is what the index holds about a file before a scan reads it.
+type indexed struct {
+	// version is the file version the index holds the tags of.
+	version stamp
+	// probed reports whether the file's stream header was read, recognized or not.
+	probed bool
+}
+
 // job is a file that needs reading.
 type job struct {
-	rel     string
-	path    string
+	// rel is the file's path inside the folder being scanned, with forward slashes.
+	rel string
+	// path is the file's full path, which the index holds it under.
+	path string
+	// existed reports whether the index already holds the file.
 	existed bool
+	// headerOnly means the file is unchanged and only its stream header needs reading.
+	headerOnly bool
 }
 
 // outcome is the result of reading one file.
 type outcome struct {
-	err     error
-	track   Track
+	// err is the read failure, or nil.
+	err error
+	// track is what was read.
+	track Track
+	// existed reports whether the index already held the file.
 	existed bool
-}
-
-// walker visits the files of one folder and queues the ones that changed.
-type walker struct {
-	known map[string]stamp
-	// playable reports whether a file name is one the scanner reads.
-	playable   func(name string) bool
-	seen       map[string]bool
-	jobs       chan<- job
-	root       string
-	errors     []error
-	unchanged  int
-	incomplete bool
+	// headerOnly means track holds only the file's path and format.
+	headerOnly bool
 }
 
 const (
@@ -87,9 +90,10 @@ func NewScanner(db *store.Store) *Scanner {
 	return &Scanner{db: db, ffmpeg: nil, workers: min(runtime.NumCPU(), maxWorkers)}
 }
 
-// Scan indexes every folder in roots. Unchanged files are skipped. Tracks under a folder that
-// was fully scanned but no longer has the file are removed, and so are tracks under folders
-// that are no longer in roots.
+// Scan indexes every folder in roots. Unchanged files are skipped, apart from reading the stream
+// header of an unchanged file once when the index has never recorded its format. Tracks under a
+// folder that was fully scanned but no longer has the file are removed, and so are tracks under
+// folders that are no longer in roots.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
 	var res Result
 
@@ -116,18 +120,29 @@ func (s *Scanner) UseFFmpeg(ff *audio.FFmpeg) {
 	s.ffmpeg = ff
 }
 
-// collect writes read tracks in batches and counts the outcomes.
+// collect writes read tracks and probed formats in batches and counts the outcomes. A file
+// whose header alone was read counts as unchanged.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - outcomes: the read files, until the channel closes.
+//   - res: the result the counts and errors are added to.
+//
+// Returns:
+//   - error: the first write failure. Later batches are not written after one.
 func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Result) error {
-	batch := make([]Track, 0, batchSize)
+	tracks := make([]Track, 0, batchSize)
+	formats := make([]Track, 0, batchSize)
 
 	var writeErr error
 
-	flush := func() {
+	// flush saves batch with save, unless an earlier write failed, and empties it.
+	flush := func(batch []Track, save func(context.Context, []Track) error) []Track {
 		if len(batch) > 0 && writeErr == nil {
-			writeErr = s.upsert(ctx, batch)
+			writeErr = save(ctx, batch)
 		}
 
-		batch = batch[:0]
+		return batch[:0]
 	}
 
 	for out := range outcomes {
@@ -136,22 +151,31 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Res
 			res.Failed++
 
 			res.Errors = appendCapped(res.Errors, out.err)
+		case out.headerOnly:
+			res.Unchanged++
+
+			formats = append(formats, out.track)
 		case out.existed:
 			res.Updated++
 
-			batch = append(batch, out.track)
+			tracks = append(tracks, out.track)
 		default:
 			res.Added++
 
-			batch = append(batch, out.track)
+			tracks = append(tracks, out.track)
 		}
 
-		if len(batch) == batchSize {
-			flush()
+		if len(tracks) == batchSize {
+			tracks = flush(tracks, s.upsert)
+		}
+
+		if len(formats) == batchSize {
+			formats = flush(formats, s.saveFormats)
 		}
 	}
 
-	flush()
+	flush(tracks, s.upsert)
+	flush(formats, s.saveFormats)
 
 	return writeErr
 }
@@ -229,129 +253,34 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error 
 	return err
 }
 
-// work reads queued files.
+// work reads queued files: whole, or only the header of a file that needs only its format.
+//
+// Parameters:
+//   - ctx: bounds the reads, and stops the worker when it is done.
+//   - dir: the folder being scanned.
+//   - root: the folder's path, which each read track records.
+//   - jobs: the queued files, until the channel closes.
+//   - outcomes: where each read is sent.
 func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-chan job, outcomes chan<- outcome) {
 	for queued := range jobs {
-		track, err := readFile(ctx, dir, queued, s.ffmpeg)
+		var (
+			track Track
+			err   error
+		)
+
+		if queued.headerOnly {
+			track, err = probeFile(ctx, dir, queued)
+		} else {
+			track, err = readFile(ctx, dir, queued, s.ffmpeg)
+		}
 
 		track.Root = root
 
 		select {
-		case outcomes <- outcome{track: track, err: err, existed: queued.existed}:
+		case outcomes <- outcome{track: track, err: err, existed: queued.existed, headerOnly: queued.headerOnly}:
 		case <-ctx.Done():
 			return
 		}
-	}
-}
-
-// newWalker returns a walker for the folder root that queues files changed since known.
-//
-// Parameters:
-//   - root: the folder being walked.
-//   - known: the stored version of every track under root.
-//   - jobs: where changed files are queued.
-//
-// Returns:
-//   - *walker: a walker that has seen nothing yet.
-func newWalker(
-	root string, known map[string]stamp, jobs chan<- job, playable func(name string) bool,
-) *walker {
-	return &walker{
-		known:      known,
-		playable:   playable,
-		seen:       make(map[string]bool),
-		jobs:       jobs,
-		root:       root,
-		errors:     nil,
-		unchanged:  0,
-		incomplete: false,
-	}
-}
-
-// queue sends a regular file to the workers when it changed since the last scan.
-func (w *walker) queue(ctx context.Context, dir *os.Root, rel string) error {
-	// Stat follows symlinks that stay inside the folder.
-	info, err := dir.Stat(rel)
-	if err != nil {
-		w.errors = append(w.errors, err)
-
-		return nil
-	}
-
-	if !info.Mode().IsRegular() {
-		return nil
-	}
-
-	path := filepath.Join(w.root, filepath.FromSlash(rel))
-
-	w.seen[path] = true
-
-	old, existed := w.known[path]
-	if existed && old == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
-		w.unchanged++
-
-		return nil
-	}
-
-	select {
-	case w.jobs <- job{rel: rel, path: path, existed: existed}:
-		return nil
-	case <-ctx.Done():
-		return fmt.Errorf("walk: %w", ctx.Err())
-	}
-}
-
-// visit handles one walk entry.
-func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.DirEntry, walkErr error) error {
-	if walkErr != nil {
-		return w.walkFailed(rel, walkErr)
-	}
-
-	err := ctx.Err()
-	if err != nil {
-		return fmt.Errorf("walk: %w", err)
-	}
-
-	stop, result := skip(rel, entry, w.playable)
-	if stop {
-		return result
-	}
-
-	return w.queue(ctx, dir, rel)
-}
-
-// walkFailed handles an entry the walk could not read.
-//
-// Returns:
-//   - error: walkErr for the folder itself, or nil so the walk goes on past a subfolder.
-func (w *walker) walkFailed(rel string, walkErr error) error {
-	if rel == "." {
-		return walkErr
-	}
-
-	// An unreadable subfolder hides files, so the folder must not be pruned.
-	w.errors = append(w.errors, walkErr)
-	w.incomplete = true
-
-	return nil
-}
-
-// skip reports whether the walk passes over entry instead of reading it. Hidden entries,
-// folders, and files without a known audio codec are skipped.
-//
-// Returns:
-//   - bool: true when entry is not read.
-//   - error: [fs.SkipDir] for a hidden folder, otherwise nil.
-func skip(rel string, entry fs.DirEntry, playable func(name string) bool) (bool, error) {
-	hidden := rel != "." && strings.HasPrefix(entry.Name(), ".")
-
-	switch {
-	case entry.IsDir() && hidden:
-		return true, fs.SkipDir
-	case entry.IsDir(), hidden, !playable(entry.Name()):
-		return true, nil
-	default:
-		return false, nil
 	}
 }
 
@@ -370,6 +299,41 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (
 	}
 
 	return readTrack(ctx, file, queued.path, info, ff)
+}
+
+// probeFile reads only the stream header of one queued file, for a file the index holds the
+// tags of but not the format.
+//
+// Parameters:
+//   - ctx: checked before the header is read.
+//   - dir: the folder being scanned.
+//   - queued: the file.
+//
+// Returns:
+//   - Track: the track's path and format, with the other fields unset.
+//   - error: the open or read failure, or ctx's error. A header the probe does not recognize
+//     is not an error, so the file is recorded as probed with no format.
+func probeFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
+	file, err := dir.Open(queued.rel)
+	if err != nil {
+		return Track{}, readError(queued.path, err)
+	}
+
+	defer file.Close()
+
+	format, err := probe(ctx, file)
+	if err != nil {
+		return Track{}, readError(queued.path, err)
+	}
+
+	var track Track
+
+	track.Path = queued.path
+	track.StreamCodec = format.Codec
+	track.BitDepth = format.BitDepth
+	track.SampleRate = format.SampleRate
+
+	return track, nil
 }
 
 // appendCapped appends errs to list, keeping at most maxErrors.

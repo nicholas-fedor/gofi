@@ -5,6 +5,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -16,31 +17,90 @@ import (
 	"github.com/dhowden/tag"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Track is an indexed local file.
 type Track struct {
-	ModTime     time.Time
-	Path        string
-	Root        string
-	Title       string
-	Artist      string
-	Album       string
+	// ModTime is when the file last changed.
+	ModTime time.Time
+	// Path is the file's path, which identifies the track.
+	Path string
+	// Root is the library folder the file was found under.
+	Root string
+	// Title is the title tag, or the file name without its extension.
+	Title string
+	// Artist is the track artist tag.
+	Artist string
+	// Album is the album title tag.
+	Album string
+	// AlbumArtist is the album artist tag.
 	AlbumArtist string
-	Genre       string
-	Codec       string
-	ID          int64
-	Size        int64
-	Duration    time.Duration
-	TrackNo     int
-	DiscNo      int
-	Year        int
+	// Genre is the genre tag.
+	Genre string
+	// Codec names the decoder that plays the file, such as flac, or ffmpeg for the formats only
+	// ffmpeg decodes.
+	Codec string
+	// StreamCodec names the codec the file's stream header declares, in upper case, such as ALAC,
+	// or "" when the header was not recognized.
+	StreamCodec string
+	// ID is the index's row ID.
+	ID int64
+	// Size is the file's size in bytes.
+	Size int64
+	// Duration is the track's length.
+	Duration time.Duration
+	// TrackNo is the track number tag, or 0.
+	TrackNo int
+	// DiscNo is the disc number tag, or 0.
+	DiscNo int
+	// Year is the release year tag, or 0.
+	Year int
+	// BitDepth is the number of bits per sample the header declares, or 0 when it gives none.
+	BitDepth int
+	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
+	SampleRate int
 }
 
-// readTrack reads the tags and duration of the open file at path. It closes file.
+// Format returns how the track's file is encoded, for display. The codec is the one its stream
+// header declares, or a name from its decoder or extension when the header was not recognized.
 //
-// Tags are optional. A file that cannot be decoded is an error, because it cannot be played.
+// Returns:
+//   - playback.Format: the format, with the bit depth and sample rate at 0 when unknown.
+func (t Track) Format() playback.Format {
+	codec := t.StreamCodec
+	if codec == "" {
+		codec = codecName(&t)
+	}
+
+	return playback.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
+}
+
+// readTrack reads the format, tags and duration of the open file at path. It closes file.
+//
+// Tags are optional, and so is the format. A file that cannot be decoded is an error, because
+// it cannot be played.
+//
+// Parameters:
+//   - ctx: bounds the reads, and ffmpeg for the formats only it reads.
+//   - file: the open file, closed here.
+//   - path: the file's path.
+//   - info: the file's details, for its size and change time.
+//   - ff: ffmpeg, or nil when it is not used.
+//
+// Returns:
+//   - Track: the track, with no root yet.
+//   - error: the read or decode failure.
 func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo, ff *audio.FFmpeg) (Track, error) {
+	// The probe reads at offsets, so the tag reader below still starts at the beginning.
+	format, err := probe(ctx, file)
+	if err != nil {
+		_ = file.Close()
+
+		return Track{}, readError(path, err)
+	}
+
 	codec := audio.CodecForName(path)
 	track := Track{
 		ModTime:     info.ModTime(),
@@ -52,12 +112,15 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		AlbumArtist: "",
 		Genre:       "",
 		Codec:       codec.String(),
+		StreamCodec: format.Codec,
 		ID:          0,
 		Size:        info.Size(),
 		Duration:    0,
 		TrackNo:     0,
 		DiscNo:      0,
 		Year:        0,
+		BitDepth:    format.BitDepth,
+		SampleRate:  format.SampleRate,
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
@@ -121,6 +184,29 @@ func ffmpegLength(ctx context.Context, file *os.File, track Track, ff *audio.FFm
 	}
 
 	return track, nil
+}
+
+// probe reads how file is encoded from its stream header, without decoding it. A header the
+// probe does not recognize is not an error: the file may still play, and its format is unknown.
+//
+// Parameters:
+//   - ctx: checked before the header is read.
+//   - file: the open file.
+//
+// Returns:
+//   - header.Info: the format, or the zero Info when the header was not recognized.
+//   - error: the read failure, or ctx's error.
+func probe(ctx context.Context, file io.ReaderAt) (header.Info, error) {
+	format, err := header.Probe(ctx, file)
+
+	switch {
+	case errors.Is(err, header.ErrUnrecognized):
+		return header.Info{}, nil
+	case err != nil:
+		return header.Info{}, fmt.Errorf("read format: %w", err)
+	default:
+		return format, nil
+	}
 }
 
 // applyTags copies the tags that are set.

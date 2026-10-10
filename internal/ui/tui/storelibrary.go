@@ -92,6 +92,7 @@ func trackItem(track *library.Track) playback.Item {
 	item.Album = track.Album
 	item.Year = track.Year
 	item.Duration = track.Duration
+	item.Format = track.Format()
 
 	return item
 }

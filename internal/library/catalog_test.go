@@ -214,8 +214,7 @@ func TestCatalogAlbumTracks(t *testing.T) {
 
 // TestCatalogAlbumTracksFields covers the tags a listed track carries: the catalog's key, the
 // file path as the ref, the track's own artist rather than the album artist it is filed under,
-// its genre, disc and track number, and its codec in upper case without a bit depth or sample
-// rate, which the index does not hold.
+// its genre, disc and track number, and the format its header declares.
 func TestCatalogAlbumTracksFields(t *testing.T) {
 	t.Parallel()
 
@@ -229,7 +228,7 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 		Artist:   "Massive Attack feat. Elizabeth Fraser",
 		Album:    "Mezzanine",
 		Genre:    "Trip Hop",
-		Format:   playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+		Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
 		Year:     1998,
 		Disc:     1,
 		Number:   2,
@@ -357,9 +356,9 @@ func TestCatalogClosedStore(t *testing.T) {
 	}
 }
 
-// TestCodecName covers naming a track's codec in upper case, and naming the files that ffmpeg
-// decodes, or whose codec is unknown, by their extensions, since the index records only the
-// decoder for them.
+// TestCodecName covers naming a track's codec in upper case when its header named none, and
+// naming the files that ffmpeg decodes, or whose codec is unknown, by their extensions, since
+// their decoder's name says nothing about the file.
 func TestCodecName(t *testing.T) {
 	t.Parallel()
 

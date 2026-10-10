@@ -30,6 +30,10 @@ type indexRow struct {
 	durationMS int64
 	// discNo, trackNo and year are the numbers.
 	discNo, trackNo, year int
+	// streamCodec, bitDepth and sampleRate are the format its header declares, or empty and
+	// 0 to leave them NULL.
+	streamCodec          string
+	bitDepth, sampleRate int
 }
 
 // testKey is the source key the tests give the catalog. It differs from the key gofi registers
@@ -83,8 +87,8 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 	require.NoError(tb, db.Write(tb.Context(), func(tx *sql.Tx) error {
 		stmt, err := tx.PrepareContext(tb.Context(), `INSERT INTO tracks
 			(root, path, size, mtime, codec, title, artist, album, album_artist, genre, disc_no,
-			 track_no, year, duration_ms)
-			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+			 track_no, year, duration_ms, stream_codec, bit_depth, sample_rate, probed)
+			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
 		if err != nil {
 			return err
 		}
@@ -96,7 +100,7 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 
 			_, err = stmt.ExecContext(tb.Context(), filepath.Dir(row.path), []byte(row.path), row.mtime, row.title,
 				row.artist, row.album, row.albumArtist, row.genre, row.discNo, row.trackNo, row.year,
-				row.durationMS)
+				row.durationMS, nullText(row.streamCodec), nullCount(row.bitDepth), nullCount(row.sampleRate))
 			if err != nil {
 				return err
 			}
@@ -169,7 +173,7 @@ func catalogRows() []indexRow {
 			path: "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac", title: "Black Milk",
 			artist: "Massive Attack feat. Elizabeth Fraser", album: "Mezzanine",
 			albumArtist: "Massive Attack", genre: "Trip Hop", mtime: 400, durationMS: 380_000,
-			discNo: 1, trackNo: 2, year: 1998,
+			discNo: 1, trackNo: 2, year: 1998, streamCodec: "FLAC", bitDepth: 24, sampleRate: 96_000,
 		},
 		{
 			path: "/music/Massive Attack/Mezzanine/1-01 Angel.flac", title: "Angel",
@@ -206,6 +210,7 @@ func catalogRows() []indexRow {
 		{
 			path: "/music/Björk/Homogenic/02 Jóga.ogg", title: "Jóga", artist: "Björk",
 			album: "Homogenic", mtime: 100, durationMS: 305_000, trackNo: 2, year: 1997,
+			streamCodec: "VORBIS", sampleRate: 44_100,
 		},
 		// Demos has no artist at all, and without track numbers its paths order its tracks.
 		{path: "/music/Demos/b.wav", title: "b", album: "Demos", mtime: 50, durationMS: 1_000},

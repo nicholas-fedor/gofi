@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -299,5 +300,49 @@ func TestCatalogSearchRefs(t *testing.T) {
 		tracks, err := catalog.AlbumTracks(t.Context(), album.Ref)
 		require.NoError(t, err)
 		assert.Len(t, tracks, album.Tracks, album.Title)
+	}
+}
+
+// TestCatalogSearchFormats covers the formats of the tracks a search finds: one whose header
+// gave a bit depth, one whose codec has none, and one recorded without a format, which falls
+// back to its decoder's name.
+func TestCatalogSearchFormats(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+
+	// tests lists each query, the track it finds first and that track's format.
+	tests := []struct {
+		// query is the search text.
+		query string
+		// ref is the first track found.
+		ref string
+		// want is its format.
+		want playback.Format
+	}{
+		{
+			query: "black milk", ref: "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+			want: playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+		},
+		{
+			query: "joga", ref: "/music/Björk/Homogenic/02 Jóga.ogg",
+			want: playback.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
+		},
+		{
+			query: "jam", ref: "/music/Loose/jam.flac",
+			want: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			t.Parallel()
+
+			results, err := catalog.Search(t.Context(), tt.query, 10)
+			require.NoError(t, err)
+			require.NotEmpty(t, results.Tracks)
+			assert.Equal(t, tt.ref, results.Tracks[0].Ref)
+			assert.Equal(t, tt.want, results.Tracks[0].Format)
+		})
 	}
 }

@@ -4,17 +4,27 @@
 package library
 
 import (
+	"database/sql"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// benchTracks is how many local tracks the benchmark index holds: 2,000 albums of 10 tracks,
-// by 200 artists.
-const benchTracks = 20_000
+// Benchmark index sizes.
+const (
+	// benchTracks is how many local tracks the benchmark index holds: 2,000 albums of 10 tracks,
+	// by 200 artists.
+	benchTracks = 20_000
+	// benchFolders is how many folders the rescan benchmark copies the four readable fixture
+	// tracks into.
+	benchFolders = 50
+)
 
 // benchRows returns n local tracks in albums of 10, with 10 albums to an artist, each album
 // changed after the one before it.
@@ -170,6 +180,100 @@ func BenchmarkCatalogTracks(b *testing.B) {
 				require.NoError(b, err)
 				require.Equal(b, benchTracks, page.Total)
 			}
+		})
+	}
+}
+
+// newBenchLibrary copies the FLAC, MP3, Ogg Vorbis and WAV fixture tracks into [benchFolders]
+// folders and indexes them.
+//
+// Parameters:
+//   - b: the benchmark, which owns the folders and the store.
+//
+// Returns:
+//   - *store.Store: the index.
+//   - string: the root of the copied tracks.
+//   - int: how many tracks there are.
+func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
+	b.Helper()
+
+	files := []string{
+		filepath.Join("Massive Attack", "Mezzanine", "01 Angel.flac"),
+		filepath.Join("Massive Attack", "Mezzanine", "03 Teardrop.mp3"),
+		filepath.Join("Björk", "Homogenic", "02 Jóga.ogg"),
+		filepath.Join("Loose", "untagged demo.wav"),
+	}
+
+	root := b.TempDir()
+
+	for i := range benchFolders {
+		folder := filepath.Join(root, fmt.Sprintf("%02d", i))
+		require.NoError(b, os.Mkdir(folder, 0o700))
+
+		for _, name := range files {
+			data, err := os.ReadFile(filepath.Join("testdata", "music", name))
+			require.NoError(b, err)
+			require.NoError(b, os.WriteFile(filepath.Join(folder, filepath.Base(name)), data, 0o600))
+		}
+	}
+
+	db := newStore(b)
+
+	_, err := NewScanner(db).Scan(b.Context(), []string{root})
+	require.NoError(b, err)
+
+	return db, root, benchFolders * len(files)
+}
+
+// BenchmarkRescan measures rescanning an index of 200 small FLAC, MP3, Ogg Vorbis and WAV
+// tracks in the page cache, and reports the cost per file. An unchanged rescan only compares
+// each file's size and change time with the index. The first scan of tracks indexed before
+// formats were recorded also opens each file, probes its header and records its format, so
+// the difference between the two is the backfill's cost per file. A full read, of files the
+// index does not hold, shows what the probe adds to: tags, a decoder and an insert per file.
+func BenchmarkRescan(b *testing.B) {
+	db, root, tracks := newBenchLibrary(b)
+	scanner := NewScanner(db)
+
+	// benchmarks lists each kind of rescan, and how to set the index up before each one.
+	benchmarks := []struct {
+		// name names the case.
+		name string
+		// reset prepares the index for one rescan, or is nil when it needs nothing.
+		reset func(b *testing.B)
+	}{
+		{name: "unchanged", reset: nil},
+		{name: "backfill", reset: func(b *testing.B) {
+			b.Helper()
+
+			forget(b, db)
+		}},
+		{name: "full read", reset: func(b *testing.B) {
+			b.Helper()
+
+			require.NoError(b, db.Write(b.Context(), func(tx *sql.Tx) error {
+				_, err := tx.ExecContext(b.Context(), "DELETE FROM tracks")
+
+				return err
+			}))
+		}},
+	}
+
+	for _, bm := range benchmarks {
+		b.Run(bm.name, func(b *testing.B) {
+			for b.Loop() {
+				if bm.reset != nil {
+					b.StopTimer()
+					bm.reset(b)
+					b.StartTimer()
+				}
+
+				res, err := scanner.Scan(b.Context(), []string{root})
+				require.NoError(b, err)
+				require.Equal(b, tracks, res.Added+res.Unchanged)
+			}
+
+			b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*tracks), "ns/file")
 		})
 	}
 }

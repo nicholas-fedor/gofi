@@ -4,9 +4,16 @@
 package library
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestLeadingNumber covers leadingNumber on track and disc tag values, including
@@ -29,4 +36,123 @@ func TestLeadingNumber(t *testing.T) {
 	for raw, want := range tests {
 		assert.Equal(t, want, leadingNumber(raw), "%v", raw)
 	}
+}
+
+// TestTrackFormat covers the format a track shows: the codec its header names, such as ALAC in
+// an M4A file, with the bit depth and sample rate, and a name from its decoder or extension when
+// the header named no codec.
+func TestTrackFormat(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each indexed track and the format it shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// track is the indexed track.
+		track Track
+		// want is the format.
+		want playback.Format
+	}{
+		{
+			name:  "header codec",
+			track: Track{Path: "/music/a.m4a", Codec: "ffmpeg", StreamCodec: "ALAC", BitDepth: 24, SampleRate: 96_000},
+			want:  playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 96_000},
+		},
+		{
+			name:  "no bit depth",
+			track: Track{Path: "/music/a.mp3", Codec: "mp3", StreamCodec: "MP3", SampleRate: 44_100},
+			want:  playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100},
+		},
+		{
+			name:  "decoder name",
+			track: Track{Path: "/music/a.flac", Codec: "flac"},
+			want:  playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+		},
+		{
+			name:  "extension",
+			track: Track{Path: "/music/a.wv", Codec: "ffmpeg"},
+			want:  playback.Format{Codec: "WV", BitDepth: 0, SampleRate: 0},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.track.Format())
+		})
+	}
+}
+
+// TestProbe covers reading a file's format for the scanner: a header it recognizes, a file that
+// is not audio, which has no format and is no error, and the failures that are errors because
+// the file may read on a later scan: a canceled scan and a read failure.
+func TestProbe(t *testing.T) {
+	t.Parallel()
+
+	open := func(t *testing.T, path string) *os.File {
+		t.Helper()
+
+		file, err := os.Open(path)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = file.Close() })
+
+		return file
+	}
+
+	music := filepath.Join("testdata", "music")
+	angel := filepath.Join(music, "Massive Attack", "Mezzanine", "01 Angel.flac")
+
+	format, err := probe(t.Context(), open(t, angel))
+	require.NoError(t, err)
+	assert.Equal(t, header.Info{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, InputRate: 0}, format)
+
+	format, err = probe(t.Context(), open(t, filepath.Join(music, "Loose", "notes.txt")))
+	require.NoError(t, err)
+	assert.Equal(t, header.Info{}, format)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = probe(ctx, open(t, angel))
+	require.ErrorIs(t, err, context.Canceled)
+
+	closed := open(t, angel)
+	require.NoError(t, closed.Close())
+
+	_, err = probe(t.Context(), closed)
+	require.ErrorIs(t, err, os.ErrClosed)
+}
+
+// TestReadFailures covers the reads that fail a file: a file that vanished before it was
+// opened, and one whose header cannot be read, which closes the file.
+func TestReadFailures(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+
+	dir, err := os.OpenRoot(root)
+	require.NoError(t, err)
+
+	defer dir.Close()
+
+	missing := job{rel: "gone.flac", path: filepath.Join(root, "gone.flac"), existed: true, headerOnly: false}
+
+	_, err = readFile(t.Context(), dir, missing, nil)
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	_, err = probeFile(t.Context(), dir, missing)
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	path := filepath.Join("testdata", "music", "Massive Attack", "Mezzanine", "01 Angel.flac")
+
+	file, err := os.Open(path)
+	require.NoError(t, err)
+
+	info, err := file.Stat()
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+
+	_, err = readTrack(t.Context(), file, path, info, nil)
+	require.ErrorIs(t, err, os.ErrClosed)
 }

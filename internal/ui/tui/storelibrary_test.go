@@ -50,6 +50,8 @@ func TestStoreLibrary(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, trackItem(&track), items[0], "an indexed file keeps its tags")
 	assert.Equal(t, "Teardrop", items[0].Title)
+	assert.Equal(t, track.Format(), items[0].Format, "an indexed file keeps its stream format")
+	assert.NotZero(t, items[0].Format.SampleRate, "the scan read the stream header")
 	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
 
 	require.NoError(t, db.Close())

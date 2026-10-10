@@ -50,6 +50,15 @@ ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 	-c:a aac -b:a 64k aac-44k.m4a
 ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
 	-c:a pcm_f32le f32-44k.wav
+# 24-bit 96 kHz ALAC, whose rate only the ALAC configuration box can hold.
+ff -f lavfi -i "$(tone 96000 stereo)" -map_metadata -1 -flags:a +bitexact \
+	-c:a alac -sample_fmt s32p alac-s24-96k.m4a
+# Opus in Ogg, which decodes to 48 kHz whatever its input rate.
+ff -f lavfi -i "$(tone 44100 stereo)" -map_metadata -1 -flags:a +bitexact \
+	-c:a libopus -b:a 32k opus-44k.opus
+# MPEG-2 layer III, whose sample rates are half the MPEG-1 ones.
+ff -f lavfi -i "$(tone 22050 mono)" -map_metadata -1 -flags:a +bitexact \
+	-c:a libmp3lame -b:a 32k cbr-22k-mono.mp3
 
 # A FLAC truncated inside its first audio frame, and a file that is not audio at all.
 head -c 200 s16-44k-stereo.flac >truncated.flac
