@@ -4,12 +4,17 @@
 package lastfm
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -76,6 +81,38 @@ func TestSign(t *testing.T) {
 	assert.Equal(t, lastfmtest.Sign(batch, "mysecret"), client.sign(batch))
 }
 
+// TestAuthorizeURLNeverLogs covers the authorization page, which must carry the API key: every
+// way of logging, printing or encoding the link shows the redaction marker, with neither the key
+// nor the request token, and only Reveal gives the address the user opens.
+func TestAuthorizeURLNeverLogs(t *testing.T) {
+	t.Parallel()
+
+	// keyLink names the link in the log.
+	const keyLink = "link"
+
+	client, _ := newTestClient(t)
+
+	link := client.AuthorizeURL("token-1")
+
+	var out bytes.Buffer
+
+	log := zerolog.New(&out)
+	log.Info().Interface(keyLink, link).Any("again", link).Stringer("page", link).Msgf("open %v %s", link, link)
+	slog.New(slog.NewJSONHandler(&out, nil)).InfoContext(t.Context(), "Open", slog.Any(keyLink, link))
+	slog.New(slog.NewTextHandler(&out, nil)).InfoContext(t.Context(), "Open", slog.Any(keyLink, link))
+
+	encoded, err := json.Marshal(map[string]secrets.Secret{keyLink: link})
+	require.NoError(t, err)
+
+	shown := out.String() + string(encoded) + fmt.Sprint(link) + fmt.Errorf("sign in: %v", link).Error()
+
+	assert.NotContains(t, shown, testAccount.Key)
+	assert.NotContains(t, shown, "token-1")
+	assert.NotContains(t, shown, AuthURL)
+	assert.Contains(t, shown, secrets.Redacted)
+	assert.Contains(t, link.Reveal(), "api_key="+testAccount.Key, "the page needs the key to name the application")
+}
+
 // TestSignIn covers the desktop sign-in: a request token, the authorization page that names
 // the API key and the token, a session refused until the user allows the token, then the
 // session key and the account's name.
@@ -87,7 +124,8 @@ func TestSignIn(t *testing.T) {
 
 	token, err := client.Token(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, "https://www.last.fm/api/auth/?api_key=api-key-0123&token="+token, client.AuthorizeURL(token))
+	link := client.AuthorizeURL(token)
+	assert.Equal(t, "https://www.last.fm/api/auth/?api_key=api-key-0123&token="+token, link.Reveal())
 
 	_, err = client.Session(ctx, token)
 	require.ErrorIs(t, err, ErrNotAllowed)

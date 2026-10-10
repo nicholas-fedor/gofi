@@ -24,10 +24,10 @@ type Client struct {
 	http *http.Client
 	// base is the server URL.
 	base *url.URL
-	// deviceID identifies this gofi to the server, which ties the token to it.
-	deviceID string
 	// token is the access token, empty before login.
 	token secrets.Secret
+	// deviceID identifies this gofi to the server, which ties the token to it.
+	deviceID string
 }
 
 // Protocol constants.

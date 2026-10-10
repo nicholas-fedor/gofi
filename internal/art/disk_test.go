@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -157,7 +158,8 @@ func TestTrimMissingDir(t *testing.T) {
 }
 
 // TestWrite covers writing a cache file atomically: the content lands under its name with no
-// temporary file left, and a failure to fill or to rename the file leaves nothing behind.
+// temporary file left, in a directory and a file only the owner can read where the OS has Unix
+// permissions, and a failure to fill or to rename the file leaves nothing behind.
 func TestWrite(t *testing.T) {
 	t.Parallel()
 
@@ -172,6 +174,14 @@ func TestWrite(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(dir, "ok"+pngExt))
 	require.NoError(t, err)
 	assert.Equal(t, "cover", string(data))
+
+	if runtime.GOOS != "windows" {
+		for path, want := range map[string]os.FileMode{dir: dirMode, filepath.Join(dir, "ok"+pngExt): 0o600} {
+			info, statErr := os.Stat(path)
+			require.NoError(t, statErr)
+			assert.Equal(t, want, info.Mode().Perm(), path)
+		}
+	}
 
 	err = cache.write("full"+pngExt, func(io.Writer) error { return errFill })
 	require.ErrorIs(t, err, errFill)

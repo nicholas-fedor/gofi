@@ -76,6 +76,9 @@ type Term struct {
 	mu sync.Mutex
 	// writeMu keeps key presses and query answers from interleaving.
 	writeMu sync.Mutex
+	// passphrase is the secrets file's passphrase, which Close looks for in the sandbox's files
+	// with the fakes' credentials.
+	passphrase string
 	// keep leaves the sandbox on disk after Close.
 	keep bool
 }
@@ -160,10 +163,12 @@ func Launch(ctx context.Context, opts *Options) (*Term, error) {
 
 // Close quits gofi with ctrl+c, which quits from every view, and removes the sandbox unless
 // [Options.Keep] is set. It stops gofi with SIGTERM and then SIGKILL when ctrl+c does not
-// work. Close is safe to call more than once.
+// work. Before the sandbox goes, Close looks in every file of it for the credentials of the
+// fakes and for the secrets file's passphrase. Close is safe to call more than once.
 //
 // Returns:
-//   - error: [ErrNoQuit], the exit error, or [ErrPanic], with the end of the output.
+//   - error: [ErrNoQuit], the exit error, or [ErrPanic], with the end of the output, or
+//     [ErrLeak].
 func (t *Term) Close() error {
 	t.closeOnce.Do(func() { t.closeErr = t.shutdown() })
 
@@ -312,7 +317,7 @@ func (t *Term) shutdown() error {
 		err = fmt.Errorf("%w%s", err, t.sandbox.logReport())
 	}
 
-	err = errors.Join(err, closeErr)
+	err = errors.Join(err, closeErr, t.sandbox.checkLeaks(t.passphrase))
 
 	if !t.keep {
 		err = errors.Join(err, t.sandbox.Remove())
@@ -361,7 +366,7 @@ func spawn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
 		waitErr: nil, cmd: cmd, pty: ptmx, emu: vt.NewEmulator(width, height), sandbox: sb,
 		cancel: cancel, changed: make(chan struct{}, 1), exited: make(chan struct{}),
 		pumped: make(chan struct{}), output: nil, pumps: sync.WaitGroup{}, closeOnce: sync.Once{},
-		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{}, keep: opts.Keep,
+		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{}, passphrase: opts.Passphrase, keep: opts.Keep,
 	}
 
 	term.pumps.Go(term.pumpOutput)

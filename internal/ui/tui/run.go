@@ -81,6 +81,10 @@ func Run(ctx context.Context, opts RunOptions) error {
 
 	log.Info().Str("data", sess.Dirs.Data).Msg("starting")
 
+	if tightened := sess.Store.Tightened(); len(tightened) > 0 {
+		log.Info().Strs("files", tightened).Msg("made the database files readable by the owner only")
+	}
+
 	covers, err := art.New(art.Options{Dir: sess.Dirs.Art(), Budget: 0, MissTTL: 0, Timeout: 0})
 	if err != nil {
 		return errors.Join(fmt.Errorf("open the art cache: %w", err), logFile.Close(), sess.Close())

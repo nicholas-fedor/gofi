@@ -6,6 +6,7 @@ package plex
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 
@@ -70,4 +71,103 @@ func TestGuardedRedirects(t *testing.T) {
 	_ = resp.Body.Close()
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode, "the shared client still follows redirects anywhere")
+}
+
+// TestTokenStaysOffPublicHTTP covers every kind of request refusing to carry a token over plain
+// http to a public address or a host name before anything is sent, while https anywhere and
+// plain http to a private network address carry it, and requests without a token, such as a
+// new PIN, go anywhere.
+func TestTokenStaysOffPublicHTTP(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	token := secrets.New(testServerToken)
+
+	for _, address := range []string{
+		"http://203.0.113.7:32400", "http://plex.example.com:32400", "http://[2001:db8::7]:32400",
+	} {
+		rec := newRecorder()
+
+		pms, err := NewServer(rec.client(), address, testClient, token)
+		require.NoError(t, err)
+
+		_, _, err = pms.Identity(ctx)
+		require.ErrorIs(t, err, ErrInsecure, address)
+		assert.NotContains(t, err.Error(), testServerToken)
+
+		_, err = pms.MusicSections(ctx)
+		require.ErrorIs(t, err, ErrInsecure, address)
+
+		_, err = pms.Stream(ctx, "/library/parts/7/1700000000/file.flac")
+		require.ErrorIs(t, err, ErrInsecure, address)
+
+		_, err = pms.Thumb(ctx, "320")
+		require.ErrorIs(t, err, ErrInsecure, address)
+
+		_, err = pms.Transient(ctx)
+		require.ErrorIs(t, err, ErrInsecure, address)
+
+		tv, err := NewTV(rec.client(), address, testClient)
+		require.NoError(t, err)
+
+		_, err = tv.Servers(ctx, token)
+		require.ErrorIs(t, err, ErrInsecure, address)
+
+		assert.Empty(t, rec.sent(), "nothing reaches %s", address)
+
+		_, err = tv.CreatePIN(ctx)
+		require.ErrorIs(t, err, ErrBadResponse, "a request without a token goes, and the recorder is no plex.tv")
+		require.Len(t, rec.sent(), 1)
+		assert.Empty(t, rec.sent()[0].token)
+	}
+
+	for _, address := range []string{
+		"http://192.168.1.5:32400", "http://10.0.0.5:32400", "http://[fd00::5]:32400", "http://127.0.0.1:32400",
+		"https://203-0-113-7.abc123.plex.direct:32400", "https://plex.example.com",
+	} {
+		rec := newRecorder()
+
+		pms, err := NewServer(rec.client(), address, testClient, token)
+		require.NoError(t, err)
+
+		machine, _, err := pms.Identity(ctx)
+		require.NoError(t, err, address)
+		assert.Equal(t, testMachine, machine)
+
+		requests := rec.sent()
+		require.Len(t, requests, 1)
+		assert.Equal(t, testServerToken, requests[0].token, "the token reaches %s", address)
+		assertNoPlainPublicToken(t, requests)
+	}
+}
+
+// TestSecure covers which addresses a token may travel to.
+func TestSecure(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each address and whether a token may travel to it.
+	tests := []struct {
+		// address is the address.
+		address string
+		// want is whether a token may travel to it.
+		want bool
+	}{
+		{address: "https://plex.tv", want: true},
+		{address: "https://203-0-113-7.abc123.plex.direct:32400", want: true},
+		{address: "http://192.168.1.5:32400", want: true},
+		{address: "http://[fe80::1%25eth0]:32400", want: true},
+		{address: "http://203.0.113.7:32400", want: false},
+		{address: "http://den.local:32400", want: false},
+		{address: "ftp://192.168.1.5", want: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.address, func(t *testing.T) {
+			t.Parallel()
+
+			target, err := url.Parse(test.address)
+			require.NoError(t, err)
+			assert.Equal(t, test.want, secure(target))
+		})
+	}
 }

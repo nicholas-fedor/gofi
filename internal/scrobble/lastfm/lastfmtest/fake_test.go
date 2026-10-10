@@ -80,6 +80,28 @@ func TestFake(t *testing.T) {
 	assert.Empty(t, fake.Batches())
 }
 
+// TestFakeAllowAll covers a fake that allows every request token: one handed out before and one
+// handed out after, so a sign-in that answers every question at once finishes.
+func TestFakeAllowAll(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, testAccount)
+	client := fake.Client()
+
+	body := post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getToken"}})
+	assert.JSONEq(t, `{"token":"token-1"}`, body)
+
+	fake.AllowAll()
+
+	body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getToken"}})
+	assert.JSONEq(t, `{"token":"token-2"}`, body)
+
+	for _, token := range []string{"token-1", "token-2"} {
+		body = post(t, client, fake, url.Values{"api_key": {"key"}, "method": {"auth.getSession"}, "token": {token}})
+		assert.JSONEq(t, `{"session":{"name":"nick","key":"session","subscriber":0}}`, body, token)
+	}
+}
+
 // TestFakeFlow covers what the fake does for calls it takes: a sign-in once the user allows the
 // token, now playing, a failure on demand, and scrobbles one at a time and in a batch, with the
 // ignored codes it is given, and the refusals of a wrong key and a wrong signature.

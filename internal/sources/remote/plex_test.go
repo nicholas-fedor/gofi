@@ -5,8 +5,11 @@ package remote
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -286,6 +289,58 @@ func TestPlexTokenWaitHonorsContext(t *testing.T) {
 	} {
 		require.ErrorIs(t, call(), context.Canceled, name)
 	}
+}
+
+// offline is a transport that counts the requests it is handed and fails each one without
+// touching the network.
+type offline struct {
+	// sent counts the requests.
+	sent atomic.Int32
+}
+
+// RoundTrip counts the request and fails it.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: always nil.
+//   - error: always a failure.
+func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
+	o.sent.Add(1)
+
+	return nil, fmt.Errorf("%s: no network in tests", req.URL.Host)
+}
+
+// TestPlexRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
+// fails closed: every call reports [plex.ErrInsecure] and no request leaves gofi, so the token
+// never crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
+// server an address that may carry the token.
+func TestPlexRefusesPublicHTTP(t *testing.T) {
+	t.Parallel()
+
+	transport := &offline{sent: atomic.Int32{}}
+	client := &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
+	acct := accounts.Account{
+		Kind: KindPlex, Name: "den", URL: "http://203.0.113.7:32400", Server: KindPlex, ID: 2,
+		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine},
+	}
+	fields := map[string]secrets.Secret{
+		FieldPlexToken: secrets.New("server-token-1"), FieldPlexAccount: secrets.New("account-token-1"),
+	}
+
+	server, err := newPlexServer(&acct, fields, secretstest.NewMemory(), client)
+	require.NoError(t, err)
+
+	_, err = server.Describe(t.Context())
+	require.ErrorIs(t, err, plex.ErrInsecure)
+	require.ErrorIs(t, signIn(err), ErrSignIn, "a new sign-in fixes it")
+
+	for name, call := range plexCalls(t.Context(), server) {
+		require.ErrorIs(t, call(), plex.ErrInsecure, name)
+	}
+
+	assert.Zero(t, transport.sent.Load(), "no request left gofi")
 }
 
 // TestNewPlexServer covers the refusals for missing details and bad addresses.

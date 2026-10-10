@@ -24,7 +24,9 @@
 // [Term.DoubleClick], [Term.Drag], [Term.WheelUp] and [Term.WheelDown] act as a person would,
 // sending the mouse as an xterm does in SGR mode, and [Term.Wait] and [Term.WaitFor] wait for
 // the screen. [Locate] finds the cell to click from the screen's text. [Term.Close] quits with ctrl+c and
-// reports a panic or an exit with an error.
+// reports a panic or an exit with an error. It then reads every file of the sandbox, the log,
+// the database and the caches among them, and reports [ErrLeak] when one holds a credential of
+// the fakes or the secrets file's passphrase in plaintext. [Sandbox.Leaks] looks for others.
 //
 // Tests use [Start], whose [TUI] fails the test instead of returning errors and closes gofi
 // when the test ends:
@@ -62,7 +64,9 @@
 // headers and metadata, and [AddStation] adds it with gofi radio add. [LinkListenBrainz] links
 // a fake ListenBrainz, such as the one listenbrainztest serves, with gofi scrobble listenbrainz
 // login, keeping the token in the secrets file. [ListenBrainzEnv] points the binary at the fake
-// through a variable that only builds with the e2e tag read.
+// through a variable that only builds with the e2e tag read. [LinkLastfm] links a fake Last.fm
+// that knows [LastfmAccount] with gofi scrobble lastfm login, and [LastfmEnv] points the binary
+// at it.
 //
 // # Driver
 //

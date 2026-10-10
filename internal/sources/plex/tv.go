@@ -51,17 +51,21 @@ type Resource struct {
 	Connections []Connection `json:"connections"`
 	// Owned reports whether the account owns the server.
 	Owned flexBool `json:"owned"`
+	// HTTPSRequired reports a server whose Secure connections setting is Required, which
+	// refuses plain http on every network.
+	HTTPSRequired flexBool `json:"httpsRequired"`
 }
 
 // Connection is one address of a server.
 type Connection struct {
-	// URI is the address, such as https://10-0-0-5.abc.plex.direct:32400.
+	// URI is the address, such as https://10-0-0-5.abc.plex.direct:32400. Its scheme, not
+	// Protocol, decides whether the token may travel to it.
 	URI string `json:"uri"`
 	// Protocol is http or https.
 	Protocol string `json:"protocol"`
-	// Local reports an address on the user's network.
+	// Local reports an address on the server's network, as plex.tv sees it.
 	Local flexBool `json:"local"`
-	// Relay reports Plex's bandwidth-limited relay.
+	// Relay reports Plex's bandwidth-limited relay, which plex.tv lists over https.
 	Relay flexBool `json:"relay"`
 }
 

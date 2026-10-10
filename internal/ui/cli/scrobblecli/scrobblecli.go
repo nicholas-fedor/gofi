@@ -76,7 +76,8 @@ func LoginLastfm(ctx context.Context, out io.Writer, sess *session.Session, opts
 		return fmt.Errorf("log in to Last.fm: %w", err)
 	}
 
-	err = write(out, "Open this page and allow gofi to scrobble:\n  %s\n", client.AuthorizeURL(token))
+	// The page carries the API key, so only this prompt reveals it, and never a log.
+	err = write(out, "Open this page and allow gofi to scrobble:\n  %s\n", client.AuthorizeURL(token).Reveal())
 	if err != nil {
 		return err
 	}

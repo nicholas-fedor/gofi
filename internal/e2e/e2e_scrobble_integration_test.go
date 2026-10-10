@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/e2e"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 )
 
@@ -110,4 +112,75 @@ func TestScrobbleListenBrainz(t *testing.T) {
 			return nil
 		}))
 	}
+
+	leaks, err := sb.Leaks(scrobbleToken, passphrase)
+	require.NoError(t, err)
+	assert.Empty(t, leaks, "the token reaches no file of the sandbox, the caches and the config among them")
+}
+
+// TestScrobbleLastfm covers Last.fm through the real binary: gofi scrobble lastfm login shows
+// the authorization page, which must carry the API key, and links the fake once it allows the
+// token, then playing a track reports it as playing now with the session key. The API key, the
+// shared secret, the session key, the authorization page and the passphrase reach no file of
+// the sandbox, the log at the debug level among them, after the login or after the play.
+func TestScrobbleLastfm(t *testing.T) {
+	t.Parallel()
+
+	fake := lastfmtest.New(t, e2e.LastfmAccount())
+	fake.AllowAll()
+
+	album := e2e.Album{Title: "Protection", Artist: "Massive Attack", Year: 1994, Plays: 0, Tracks: []e2e.Track{
+		{Title: "Karmacoma", Length: 40 * time.Second},
+	}}
+	secrets := []string{e2e.LastfmKey, e2e.LastfmSecret, e2e.LastfmSession, lastfm.AuthURL, passphrase}
+
+	var login string
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			err := e2e.SeedLibrary(ctx, sb, []e2e.Album{album})
+			if err != nil {
+				return err
+			}
+
+			login, err = e2e.LinkLastfm(ctx, sb, passphrase)
+			if err != nil {
+				return err
+			}
+
+			leaks, err := sb.Leaks(secrets...)
+			if err != nil {
+				return err
+			}
+
+			assert.Empty(t, leaks, "nothing leaks from the login")
+
+			return nil
+		},
+		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2e.LastfmEnv(fake.URL())},
+		Width: fullWidth, Height: fullHeight, Keep: true,
+	})
+
+	// The sandbox outlives gofi, for its files to be read after it quits.
+	sb := tui.Sandbox()
+	t.Cleanup(func() { _ = sb.Remove() })
+
+	assert.Contains(t, login, lastfm.AuthURL+"?api_key="+e2e.LastfmKey, "the user is shown the page")
+	assert.Contains(t, login, "Linked Last.fm as "+e2e.LastfmUser)
+
+	tui.WaitFor(t, "Protection", startTimeout)
+	tui.Press("enter")
+	tui.WaitFor(t, "gofi › Albums › Protection", screenTimeout)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "Karmacoma playing", containsAll("Now playing", "Karmacoma"), screenTimeout)
+
+	require.Eventually(t, func() bool { return len(fake.Playing()) >= 1 }, screenTimeout, 50*time.Millisecond,
+		"playing now reaches Last.fm as the track starts")
+	assert.Equal(t, "Karmacoma", fake.Playing()[0].Track)
+
+	tui.Close()
+
+	leaks, err := sb.Leaks(secrets...)
+	require.NoError(t, err)
+	assert.Empty(t, leaks, "nothing leaks from the play")
 }

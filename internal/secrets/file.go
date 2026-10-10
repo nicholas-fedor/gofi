@@ -25,14 +25,14 @@ type File struct {
 	ask Prompter
 	// items holds the decrypted items once loaded, or nil before.
 	items map[string]string
-	// path is the secrets file.
-	path string
 	// passphrase unlocks and re-encrypts the file once known.
 	passphrase Secret
-	// mu guards items and passphrase.
-	mu sync.Mutex
+	// path is the secrets file.
+	path string
 	// workFactor is the scrypt work factor for writing, or 0 for age's default.
 	workFactor int
+	// mu guards items and passphrase.
+	mu sync.Mutex
 }
 
 // Prompter asks the user for the passphrase of the secrets file.
@@ -195,7 +195,7 @@ func (f *File) Set(ctx context.Context, item string, value Secret) error {
 		return err
 	}
 
-	f.items[item] = value.value
+	f.items[item] = value.Reveal()
 
 	return f.save()
 }
@@ -263,7 +263,7 @@ func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
 		return nil, ErrEmptyPassphrase
 	}
 
-	identity, err := age.NewScryptIdentity(passphrase.value)
+	identity, err := age.NewScryptIdentity(passphrase.Reveal())
 	if err != nil {
 		return nil, fmt.Errorf("unlock secrets file: %w", err)
 	}
@@ -311,7 +311,7 @@ func seal(items map[string]string, passphrase Secret, workFactor int) ([]byte, e
 		return nil, ErrEmptyPassphrase
 	}
 
-	recipient, err := age.NewScryptRecipient(passphrase.value)
+	recipient, err := age.NewScryptRecipient(passphrase.Reveal())
 	if err != nil {
 		return nil, fmt.Errorf("lock secrets file: %w", err)
 	}

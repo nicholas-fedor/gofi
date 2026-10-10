@@ -50,7 +50,8 @@ func (d *jellyfinDialog) click(at int) (tea.Cmd, bool) {
 // draw draws the dialog in the middle of area. The Quick Connect mode shows the address, then
 // the code in its box once the server gave one, the status line, and Use password and Cancel.
 // The password mode is the form of the Add Navidrome / Subsonic dialog, with Quick Connect in
-// place of Test.
+// place of Test. In both modes, a plain http address outside a private network gets a dim
+// warning under its field once the field loses focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -86,11 +87,13 @@ func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 					focused: at == jellyfinAddControl,
 				},
 			}, pal)
-
-		return
+	} else {
+		d.drawQuickConnect(cv, &box, pal)
 	}
 
-	d.drawQuickConnect(cv, &box, pal)
+	if at != jellyfinURLControl {
+		drawPlainWarning(cv, &box, &d.url, pal)
+	}
 }
 
 // drawQuickConnect draws the Quick Connect mode inside the dialog's box.

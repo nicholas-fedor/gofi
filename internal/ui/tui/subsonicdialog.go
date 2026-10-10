@@ -47,12 +47,12 @@ type subsonicDialog struct {
 
 // subsonicForm is what the dialog's fields hold, taken for one call.
 type subsonicForm struct {
+	// password is the account's password.
+	password secrets.Secret
 	// url is the server address.
 	url string
 	// user is the account name.
 	user string
-	// password is the account's password.
-	password secrets.Secret
 }
 
 // subsonicTestedMsg delivers the outcome of testing a Subsonic login.

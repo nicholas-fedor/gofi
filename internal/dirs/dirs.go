@@ -83,7 +83,9 @@ func (d *Dirs) Database() string {
 }
 
 // Ensure creates any missing directories with owner-only permissions. Existing directories keep
-// their permissions.
+// their permissions, since the data directory may be one the user set up and chose with
+// --data-dir. The database and the secrets file in it are readable by the owner only on their
+// own.
 func (d *Dirs) Ensure() error {
 	for _, dir := range []string{d.Data, d.Config, d.Cache, d.State, d.Runtime} {
 		err := os.MkdirAll(dir, privateMode)

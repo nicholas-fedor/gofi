@@ -39,6 +39,8 @@ type Fake struct {
 	batches []int
 	// mu guards every field but server and account.
 	mu sync.Mutex
+	// allowAll allows every request token as it is handed out.
+	allowAll bool
 }
 
 // Account is what the fake knows: an API account and the user it signs in.
@@ -94,7 +96,7 @@ func New(tb testing.TB, account Account) *Fake {
 
 	fake := &Fake{
 		server: nil, account: account, tokens: map[string]bool{}, playing: nil, scrobbles: nil, failures: nil,
-		ignores: nil, batches: nil, mu: sync.Mutex{},
+		ignores: nil, batches: nil, mu: sync.Mutex{}, allowAll: false,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -108,6 +110,20 @@ func New(tb testing.TB, account Account) *Fake {
 func (f *Fake) Allow() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	for token := range f.tokens {
+		f.tokens[token] = true
+	}
+}
+
+// AllowAll allows every request token handed out so far and every one handed out later, as a
+// user who allows gofi as soon as the page opens. A sign-in that answers every question at once,
+// such as one through a command line fed from a pipe, then finishes.
+func (f *Fake) AllowAll() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.allowAll = true
 
 	for token := range f.tokens {
 		f.tokens[token] = true
@@ -191,7 +207,7 @@ func (f *Fake) method(resp http.ResponseWriter, form url.Values) {
 	case "auth.getToken":
 		token := "token-" + strconv.Itoa(len(f.tokens)+1)
 
-		f.tokens[token] = false
+		f.tokens[token] = f.allowAll
 
 		reply(resp, fmt.Sprintf(`{"token":%q}`, token))
 	case "auth.getSession":

@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io/fs"
 	"net/url"
-	"os"
 	"path/filepath"
 
 	// Registers the pure-Go "sqlite" driver.
@@ -23,6 +22,8 @@ type Store struct {
 	writer *sql.DB
 	reader *sql.DB
 	path   string
+	// tightened lists the files Open made readable by the owner only.
+	tightened []string
 }
 
 // Options configures [Open].
@@ -49,7 +50,10 @@ const (
 //go:embed migrations/*.sql
 var embedded embed.FS
 
-// Open opens or creates the database at path and migrates it to the latest schema.
+// Open opens or creates the database at path and migrates it to the latest schema. The database,
+// the WAL and shared-memory files SQLite keeps beside it, and the backups of earlier schemas are
+// readable by the owner only: Open creates the database that way, and takes the group's and
+// everyone else's permissions off any of them that have some, which [Store.Tightened] lists.
 //
 // Params:
 //   - ctx: bounds opening and migrating.
@@ -67,16 +71,21 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	return opened, nil
 }
 
-// Backup writes a consistent copy of the database to dest, which must not exist. A store opened
-// with [OpenReadOnly] refuses with [ErrReadOnly].
+// Backup writes a consistent copy of the database to dest, which must not exist, readable by
+// the owner only. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Backup(ctx context.Context, dest string) error {
 	if s.writer == nil {
 		return ErrReadOnly
 	}
 
-	_, err := s.writer.ExecContext(ctx, "VACUUM INTO ?", dest)
+	err := createBackup(dest)
 	if err != nil {
-		return fmt.Errorf("back up database: %w", err)
+		return err
+	}
+
+	_, err = s.writer.ExecContext(ctx, "VACUUM INTO ?", dest)
+	if err != nil {
+		return errors.Join(fmt.Errorf("back up database: %w", err), removeFailed(dest))
 	}
 
 	return nil
@@ -139,9 +148,9 @@ func openStore(ctx context.Context, path string, opts Options) (*Store, error) {
 		return nil, fmt.Errorf("resolve path: %w", err)
 	}
 
-	err = os.MkdirAll(filepath.Dir(abs), dirMode)
+	tightened, err := prepare(abs)
 	if err != nil {
-		return nil, fmt.Errorf("create directory: %w", err)
+		return nil, err
 	}
 
 	migrations := opts.Migrations
@@ -161,7 +170,7 @@ func openStore(ctx context.Context, path string, opts Options) (*Store, error) {
 	// returning busy errors.
 	writer.SetMaxOpenConns(1)
 
-	opened := &Store{writer: writer, reader: nil, path: abs}
+	opened := &Store{writer: writer, reader: nil, tightened: tightened, path: abs}
 
 	err = opened.migrate(ctx, migrations)
 	if err != nil {

@@ -32,9 +32,10 @@ type signInSource struct {
 
 // ErrSignIn is matched by every failure that signing in to the source again fixes: credentials
 // missing from the secrets store, credentials the server refuses, a Plex token that renewing
-// could not fix, and a revoked Plex sign-in. [Connect], [Register], and the servers and
-// playback sources they build return such failures wrapped with it, so callers tell them apart
-// with [errors.Is] whatever the source's kind.
+// could not fix, a revoked Plex sign-in, and a Plex server kept at a plain http address on a
+// public network, which a new sign-in replaces with one that may carry the token. [Connect],
+// [Register], and the servers and playback sources they build return such failures wrapped with
+// it, so callers tell them apart with [errors.Is] whatever the source's kind.
 var ErrSignIn = errors.New("sign in again")
 
 var (
@@ -142,8 +143,10 @@ func marked[T any](value T, err error) (T, error) {
 // needsSignIn reports whether signing in to the source again fixes a failure: credentials
 // missing from the secrets store, credentials the server refuses, or a Plex token the server
 // refuses. Every Plex call renews a refused token once before it fails, so a refused token that
-// reaches here is one that renewing could not fix. A Plex server that refuses one request for
-// its token, such as for a transient token, needs no sign-in, because the token still works.
+// reaches here is one that renewing could not fix. A Plex server kept at plain http on a public
+// address gets no request at all, and a new sign-in finds it an address that may carry the
+// token. A Plex server that refuses one request for its token, such as for a transient token,
+// needs no sign-in, because the token still works.
 //
 // Parameters:
 //   - err: the failure.
@@ -158,6 +161,7 @@ func needsSignIn(err error) bool {
 		subsonic.ErrTokenUnsupported,
 		jellyfin.ErrBadCredentials,
 		plex.ErrExpired,
+		plex.ErrInsecure,
 	}, func(target error) bool { return errors.Is(err, target) })
 }
 

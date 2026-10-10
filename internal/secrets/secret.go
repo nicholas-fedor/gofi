@@ -4,18 +4,34 @@
 package secrets
 
 import (
+	"encoding"
+	"encoding/json"
 	"fmt"
+	"log/slog"
 )
 
-// Secret holds a credential. Every way of printing or encoding it shows [Redacted] instead of
-// the value, so a secret that reaches a log, an error or a JSON payload by mistake stays hidden.
+// Secret holds a credential. Every way of printing, encoding or logging it shows [Redacted]
+// instead of the value, so a secret that reaches a log, an error or a JSON payload by mistake
+// stays hidden. The value sits behind a pointer, so even a struct that keeps a Secret in an
+// unexported field, which fmt and slog's text handler print by reflection without calling its
+// methods, shows only an address.
 type Secret struct {
-	// value is the credential.
-	value string
+	// value is the credential, or nil for the zero Secret.
+	value *string
 }
 
 // Redacted is what a [Secret] shows in place of its value.
 const Redacted = "[redacted]"
+
+// Every interface through which a value can be printed, encoded or logged.
+var (
+	_ fmt.Stringer           = Secret{}
+	_ fmt.GoStringer         = Secret{}
+	_ fmt.Formatter          = Secret{}
+	_ slog.LogValuer         = Secret{}
+	_ json.Marshaler         = Secret{}
+	_ encoding.TextMarshaler = Secret{}
+)
 
 // New wraps a credential.
 //
@@ -25,7 +41,7 @@ const Redacted = "[redacted]"
 // Returns:
 //   - Secret: the wrapped credential.
 func New(value string) Secret {
-	return Secret{value: value}
+	return Secret{value: &value}
 }
 
 // Empty reports whether the secret holds nothing.
@@ -33,7 +49,7 @@ func New(value string) Secret {
 // Returns:
 //   - bool: whether the value is "".
 func (s Secret) Empty() bool {
-	return s.value == ""
+	return s.value == nil || *s.value == ""
 }
 
 // Format writes [Redacted] for every verb.
@@ -51,6 +67,14 @@ func (s Secret) Format(f fmt.State, _ rune) {
 //   - string: [Redacted].
 func (s Secret) GoString() string {
 	return Redacted
+}
+
+// LogValue returns [Redacted] as a string, for [slog] handlers.
+//
+// Returns:
+//   - [slog.Value]: [Redacted].
+func (s Secret) LogValue() slog.Value {
+	return slog.StringValue(Redacted)
 }
 
 // MarshalJSON encodes [Redacted] as a JSON string.
@@ -74,9 +98,13 @@ func (s Secret) MarshalText() ([]byte, error) {
 // Reveal returns the credential, for the one place that sends it to a server.
 //
 // Returns:
-//   - string: the credential.
+//   - string: the credential, or "" for the zero Secret.
 func (s Secret) Reveal() string {
-	return s.value
+	if s.value == nil {
+		return ""
+	}
+
+	return *s.value
 }
 
 // String returns [Redacted].

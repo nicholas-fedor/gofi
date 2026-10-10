@@ -74,8 +74,8 @@ func checkItem(item string, value Secret) error {
 		return fmt.Errorf("%w: %q", ErrBadItem, item)
 	}
 
-	if len(value.value) > maxValue {
-		return fmt.Errorf("%w: %s holds %d bytes, the limit is %d", ErrTooLarge, item, len(value.value), maxValue)
+	if len(value.Reveal()) > maxValue {
+		return fmt.Errorf("%w: %s holds %d bytes, the limit is %d", ErrTooLarge, item, len(value.Reveal()), maxValue)
 	}
 
 	return nil

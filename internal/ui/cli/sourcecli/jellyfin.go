@@ -39,7 +39,8 @@ var ErrNoJellyfinUser = errors.New(
 
 // AddJellyfin logs in to a Jellyfin server and adds it as a source through
 // [remote.AddJellyfin]. A password is traded for an access token and dropped, and Quick Connect
-// brings a token without one. Nothing is stored unless the server accepts the login.
+// brings a token without one. Nothing is stored unless the server accepts the login. An address
+// at plain http outside a private network gets a warning first.
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
@@ -65,6 +66,11 @@ func AddJellyfin(
 
 	if !login.QuickConnect && login.User == "" {
 		return ErrNoJellyfinUser
+	}
+
+	err = warnPlain(out, rawURL)
+	if err != nil {
+		return err
 	}
 
 	store, err := opts.Secrets(ctx)

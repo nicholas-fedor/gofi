@@ -141,7 +141,7 @@ func (k *Keyring) Set(ctx context.Context, item string, value Secret) error {
 		return err
 	}
 
-	return k.call(ctx, func() error { return k.os.Set(service, item, value.value) })
+	return k.call(ctx, func() error { return k.os.Set(service, item, value.Reveal()) })
 }
 
 // call runs one keyring call within the timeout and maps its error.

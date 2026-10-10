@@ -4,9 +4,13 @@
 package secrets
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/rs/zerolog"
@@ -57,6 +61,116 @@ func TestSecretNeverShows(t *testing.T) {
 	assert.Equal(t, value, secret.Reveal())
 	assert.False(t, secret.Empty())
 	assert.True(t, Secret{}.Empty())
+	assert.True(t, New("").Empty())
+	assert.Empty(t, Secret{}.Reveal())
+}
+
+// TestSecretLogValue covers slog's JSON and text handlers showing the redaction marker for a
+// secret given as an attribute, inside a group and inside a struct, and LogValue itself
+// resolving to the marker.
+func TestSecretLogValue(t *testing.T) {
+	t.Parallel()
+
+	const (
+		// value is the credential.
+		value = "hunter2-token"
+		// keyToken names a secret in the log.
+		keyToken = "token"
+		// keyAccount names a group in the log.
+		keyAccount = "account"
+		// keyHolder names a struct that holds a secret.
+		keyHolder = "holder"
+	)
+
+	secret := New(value)
+
+	assert.Equal(t, slog.KindString, secret.LogValue().Kind())
+	assert.Equal(t, Redacted, secret.LogValue().String())
+
+	for name, newHandler := range map[string]func(w io.Writer) slog.Handler{
+		"json": func(w io.Writer) slog.Handler { return slog.NewJSONHandler(w, nil) },
+		"text": func(w io.Writer) slog.Handler { return slog.NewTextHandler(w, nil) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var out bytes.Buffer
+
+			log := slog.New(newHandler(&out))
+			log.InfoContext(t.Context(), "Login", slog.Any(keyToken, secret),
+				slog.Group(keyAccount, slog.Any(keyToken, secret)),
+				slog.Any(keyHolder, struct {
+					Token Secret `json:"token"`
+				}{Token: secret}))
+
+			assert.NotContains(t, out.String(), value)
+			assert.Contains(t, out.String(), Redacted)
+		})
+	}
+}
+
+// TestSecretZerolog covers zerolog's Interface, Any and Fields encoding a secret through its
+// MarshalJSON, as the JSON string of the redaction marker, where a plain struct would encode as
+// {}, and Stringer and Msgf showing the marker too.
+func TestSecretZerolog(t *testing.T) {
+	t.Parallel()
+
+	const value = "hunter2-token"
+
+	secret := New(value)
+
+	var out bytes.Buffer
+
+	log := zerolog.New(&out)
+	log.Info().Interface("token", secret).Msg("interface")
+	log.Info().Any("token", secret).Msg("any")
+	log.Info().Fields(map[string]any{"token": secret}).Msg("fields")
+	log.Info().Interface("holder", struct {
+		Token Secret `json:"token"`
+	}{Token: secret}).Msg("holder")
+	log.Info().Stringer("token", secret).Msgf("format %v %+v %#v", secret, secret, secret)
+
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	require.Len(t, lines, 5)
+
+	for _, line := range lines[:3] {
+		assert.Contains(t, line, `"token":"`+Redacted+`"`, "MarshalJSON encodes the secret")
+	}
+
+	assert.Contains(t, lines[3], `"holder":{"token":"`+Redacted+`"}`)
+	assert.Contains(t, lines[4], `"message":"format `+Redacted+" "+Redacted+" "+Redacted+`"`)
+	assert.NotContains(t, out.String(), value)
+}
+
+// TestSecretInUnexportedField covers a struct that keeps a secret in an unexported field, which
+// fmt and slog's text handler print by reflection without calling the secret's methods: they
+// show an address, never the value.
+func TestSecretInUnexportedField(t *testing.T) {
+	t.Parallel()
+
+	const (
+		// value is the credential.
+		value = "hunter2-token"
+		// keyHolder names the struct in the log.
+		keyHolder = "holder"
+	)
+
+	holder := struct {
+		name  string
+		token Secret
+	}{name: "den", token: New(value)}
+
+	var out bytes.Buffer
+
+	slog.New(slog.NewTextHandler(&out, nil)).InfoContext(t.Context(), "Login", slog.Any(keyHolder, holder))
+
+	log := zerolog.New(&out)
+	log.Info().Interface(keyHolder, holder).Msgf("%v %+v %#v", holder, holder, holder)
+
+	shown := out.String() + fmt.Sprintf("%v %+v %#v", holder, holder, holder)
+
+	assert.NotContains(t, shown, value)
+	assert.Contains(t, shown, "den", "the rest of the struct still shows")
 }
 
 // jsonBuffer collects log output.

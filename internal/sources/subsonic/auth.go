@@ -16,14 +16,14 @@ import (
 
 // Auth is how requests prove who they are: a user with a salted token, or an API key.
 type Auth struct {
-	// User is the account name, empty for an API key.
-	User string
 	// Salt is the random salt the token was made with.
 	Salt secrets.Secret
 	// Token is md5(password + salt).
 	Token secrets.Secret
 	// APIKey replaces the user and token on servers that support it.
 	APIKey secrets.Secret
+	// User is the account name, empty for an API key.
+	User string
 }
 
 // Credential field names in the secrets store.

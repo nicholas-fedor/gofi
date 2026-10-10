@@ -4,14 +4,18 @@
 package plex
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // pingTimeout bounds checking one connection.
@@ -19,22 +23,31 @@ const pingTimeout = 5 * time.Second
 
 // Connection ranks, best first.
 const (
-	// rankLocal is a connection on the user's network.
+	// rankLocal is an https connection on the server's network, such as a plex.direct address
+	// whose certificate the server holds.
 	rankLocal = iota
 	// rankSecure is a remote https connection.
 	rankSecure
-	// rankRemote is any other remote connection.
-	rankRemote
-	// rankRelay is Plex's bandwidth-limited relay.
+	// rankRelay is Plex's bandwidth-limited relay. It is https, so it comes before every plain
+	// http connection.
 	rankRelay
+	// rankPlain is an http connection to a private, loopback or link-local IP address, for a
+	// server that allows insecure connections, as Plex's own clients fall back to with Secure
+	// connections set to Preferred.
+	rankPlain
+	// rankNever is a connection gofi never sends the token to: plain http to a public address
+	// or a host name, plain http to a server that requires https, or an address that is not http
+	// or https.
+	rankNever
 )
 
 // ErrUnreachable is returned by [Reach] when no connection of a server answers.
 var ErrUnreachable = errors.New("no address of the Plex server answered")
 
-// Reach checks every connection of a server at once and returns the best one that answers as
-// that server: local, then remote https, then other remote, then relay. A faster but worse
-// connection does not win.
+// Reach checks every connection of a server that may carry its token at once, and returns the
+// best one that answers as that server: local https, then remote https, then the https relay,
+// then plain http on a private network. A faster but worse connection does not win. Plain http
+// to a public address is never tried, so the token never crosses the internet unencrypted.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -44,33 +57,57 @@ var ErrUnreachable = errors.New("no address of the Plex server answered")
 //
 // Returns:
 //   - string: the chosen connection's address.
-//   - error: [ErrUnreachable].
+//   - error: [ErrUnreachable], joined with [ErrInsecure] when plain http connections were left
+//     out.
 func Reach(ctx context.Context, client *http.Client, clientID string, server *Resource) (string, error) {
-	answered := slices.Repeat([]bool{false}, len(server.Connections))
+	tried := candidates(server)
+	answered := slices.Repeat([]bool{false}, len(tried))
 
 	var wg sync.WaitGroup
 
-	for i := range server.Connections {
+	for i := range tried {
 		wg.Go(func() {
-			answered[i] = ping(ctx, client, clientID, server, server.Connections[i].URI)
+			answered[i] = ping(ctx, client, clientID, server, tried[i].URI)
 		})
 	}
 
 	wg.Wait()
 
-	best, bestRank := "", rankRelay+1
-
-	for i, conn := range server.Connections {
-		if rank := rankOf(conn); answered[i] && rank < bestRank {
-			best, bestRank = conn.URI, rank
+	for i := range tried {
+		if answered[i] {
+			return tried[i].URI, nil
 		}
 	}
 
-	if best == "" {
-		return "", ErrUnreachable
+	if slices.ContainsFunc(server.Connections, func(conn Connection) bool { return refused(server, &conn) }) {
+		return "", fmt.Errorf("%w: %w", ErrUnreachable, ErrInsecure)
 	}
 
-	return best, nil
+	return "", ErrUnreachable
+}
+
+// candidates returns the connections of a server that may carry its token, best first, and
+// in the order plex.tv listed them within a rank.
+//
+// Parameters:
+//   - server: the server and its connections.
+//
+// Returns:
+//   - []Connection: the connections to try.
+func candidates(server *Resource) []Connection {
+	tried := make([]Connection, 0, len(server.Connections))
+
+	for _, conn := range server.Connections {
+		if rankOf(server, &conn) != rankNever {
+			tried = append(tried, conn)
+		}
+	}
+
+	slices.SortStableFunc(tried, func(a, b Connection) int {
+		return cmp.Compare(rankOf(server, &a), rankOf(server, &b))
+	})
+
+	return tried
 }
 
 // ping reports whether address answers as the server.
@@ -98,22 +135,78 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 	return err == nil && (server.ClientIdentifier == "" || machineID == server.ClientIdentifier)
 }
 
-// rankOf ranks a connection, lower is better.
+// refused reports whether a connection is plain http that gofi does not send the token to.
+//
+// Parameters:
+//   - server: the server.
+//   - conn: the connection.
+//
+// Returns:
+//   - bool: whether the connection is http and ranks [rankNever].
+func refused(server *Resource, conn *Connection) bool {
+	address, err := url.Parse(conn.URI)
+
+	return err == nil && address.Scheme == schemeHTTP && rankOf(server, conn) == rankNever
+}
+
+// rankOf ranks a connection by the scheme and host of its address, lower is better.
+//
+// Parameters:
+//   - server: the server, whose setting decides whether plain http is allowed at all.
+//   - conn: the connection.
+//
+// Returns:
+//   - int: the rank, [rankNever] for a connection the token may not travel to.
+func rankOf(server *Resource, conn *Connection) int {
+	address, err := url.Parse(conn.URI)
+	if err != nil || address.Hostname() == "" {
+		return rankNever
+	}
+
+	switch address.Scheme {
+	case schemeHTTPS:
+		return secureRank(conn)
+	case schemeHTTP:
+		return plainRank(server, conn, address.Hostname())
+	default:
+		return rankNever
+	}
+}
+
+// secureRank ranks an https connection: on the server's network first, then remote, then the
+// relay.
 //
 // Parameters:
 //   - conn: the connection.
 //
 // Returns:
 //   - int: the rank.
-func rankOf(conn Connection) int {
+func secureRank(conn *Connection) int {
 	switch {
 	case bool(conn.Relay):
 		return rankRelay
 	case bool(conn.Local):
 		return rankLocal
-	case conn.Protocol == "https":
-		return rankSecure
 	default:
-		return rankRemote
+		return rankSecure
 	}
+}
+
+// plainRank ranks a plain http connection, which may carry the token only to a private,
+// loopback or link-local IP address of a server that allows insecure connections, and never
+// through the relay.
+//
+// Parameters:
+//   - server: the server.
+//   - conn: the connection.
+//   - host: the host of the connection's address.
+//
+// Returns:
+//   - int: [rankPlain], or [rankNever].
+func plainRank(server *Resource, conn *Connection, host string) int {
+	if bool(conn.Relay) || bool(server.HTTPSRequired) || !httpx.PrivateIP(host) {
+		return rankNever
+	}
+
+	return rankPlain
 }

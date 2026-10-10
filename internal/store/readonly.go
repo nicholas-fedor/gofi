@@ -63,7 +63,7 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 		return nil, errors.Join(err, reader.Close())
 	}
 
-	return &Store{writer: nil, reader: reader, path: abs}, nil
+	return &Store{writer: nil, reader: reader, tightened: nil, path: abs}, nil
 }
 
 // checkReadable checks that this gofi can read the schema of a database it does not migrate.

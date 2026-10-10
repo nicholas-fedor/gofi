@@ -17,7 +17,7 @@ import (
 
 // AddSubsonic logs in to a Subsonic server and adds it as a source through [remote.AddSubsonic].
 // The password is turned into a salted token and dropped. Nothing is stored unless the server
-// accepts the login.
+// accepts the login. An address at plain http outside a private network gets a warning first.
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
@@ -42,6 +42,11 @@ func AddSubsonic(
 
 	if !login.APIKey && login.User == "" {
 		return ErrNoUser
+	}
+
+	err = warnPlain(out, rawURL)
+	if err != nil {
+		return err
 	}
 
 	store, err := opts.Secrets(ctx)

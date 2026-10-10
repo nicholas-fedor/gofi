@@ -1,0 +1,87 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package httpx
+
+import (
+	"net/netip"
+	"net/url"
+	"strings"
+)
+
+// localNames are the host names, and the domains whose names, resolve on the user's own network
+// by convention: localhost and its subdomains (RFC 6761), mDNS names (RFC 6762), the home
+// network domain (RFC 8375), the private-use internal domain, and the lan and localdomain names
+// home routers hand out.
+var localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
+
+// PrivateIP reports whether host is an IP address on a private network (RFC 1918 or RFC 4193),
+// a loopback address or a link-local one. A host name is never private here, because it could
+// resolve to any address.
+//
+// Parameters:
+//   - host: the host, as [url.URL.Hostname] returns it, such as 192.168.1.5 or fe80::1%eth0.
+//
+// Returns:
+//   - bool: whether host is such an address.
+func PrivateIP(host string) bool {
+	addr, err := netip.ParseAddr(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]"))
+	if err != nil {
+		return false
+	}
+
+	addr = addr.Unmap()
+
+	return addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast()
+}
+
+// PlainPublic reports whether rawURL is plain http to an address that may be public, where
+// credentials would cross networks the user does not control unencrypted. An http URL whose
+// host is a private, loopback or link-local IP address, or a name that resolves on the user's
+// own network by convention, such as nas.local, music.home.lan or a name without a dot, is not.
+// Neither is an https URL, or one that does not parse.
+//
+// Parameters:
+//   - rawURL: the server address, such as http://music.example.com:4533.
+//
+// Returns:
+//   - bool: whether the address is plain http to a host that may be public.
+func PlainPublic(rawURL string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || parsed.Scheme != "http" || parsed.Hostname() == "" {
+		return false
+	}
+
+	host := parsed.Hostname()
+
+	_, err = netip.ParseAddr(host)
+	if err == nil {
+		return !PrivateIP(host)
+	}
+
+	return !localName(host)
+}
+
+// localName reports whether a host name resolves on the user's own network by convention: a
+// name without a dot, which only a local resolver answers, or one of [localNames] or a name
+// inside one of them.
+//
+// Parameters:
+//   - host: the host name, not an IP address.
+//
+// Returns:
+//   - bool: whether the name is local.
+func localName(host string) bool {
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	if !strings.Contains(name, ".") {
+		return true
+	}
+
+	for _, local := range localNames {
+		if name == local || strings.HasSuffix(name, "."+local) {
+			return true
+		}
+	}
+
+	return false
+}

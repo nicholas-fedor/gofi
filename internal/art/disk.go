@@ -44,7 +44,10 @@ const (
 	// staleTemp is how old a file being written must be before eviction removes it, as one
 	// left behind by a write that never finished.
 	staleTemp = time.Hour
-	// dirMode keeps the cache directory readable by the owner only.
+	// dirMode keeps the cache directory readable by the owner only, and each cover is written
+	// through [os.CreateTemp], which makes it 0600. The covers hold no secrets, but which ones
+	// are cached shows what the user listens to, and the desktop's media controls that open a
+	// cover's file run as the same user.
 	dirMode = 0o700
 )
 

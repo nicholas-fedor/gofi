@@ -42,7 +42,8 @@ func (d *subsonicDialog) click(at int) (tea.Cmd, bool) {
 
 // draw draws the dialog in the middle of area: the Server URL, Username and masked Password
 // fields, the status line, Test at the left, and Cancel and Add source at the right. A click on
-// a field or its label focuses it, and a click on a button presses it.
+// a field or its label focuses it, and a click on a button presses it. A plain http address
+// outside a private network gets a dim warning under its field once the field loses focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -80,6 +81,10 @@ func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 				focused: at == subsonicAddControl,
 			},
 		}, pal)
+
+	if at != subsonicURLControl {
+		drawPlainWarning(cv, &box, &d.url, pal)
+	}
 }
 
 // loginStatus returns the status line of a test: the server's software and version and its

@@ -49,7 +49,8 @@ func (unreachable) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestSignIn covers which failures signIn wraps with ErrSignIn: missing and refused credentials,
-// a Plex token renewing could not fix, and a revoked Plex sign-in. A Plex request refused for
+// a Plex token renewing could not fix, a revoked Plex sign-in, and a Plex address the token may
+// not travel to, which a new sign-in replaces. A Plex request refused for
 // its token, a server that does not answer, incomplete source details and a secrets store that
 // cannot be read need no new sign-in. Every failure still carries the original error and its
 // text.
@@ -72,6 +73,7 @@ func TestSignIn(t *testing.T) {
 		{name: "refused Jellyfin token", err: jellyfin.ErrBadCredentials, signIn: true},
 		{name: "Plex token renewing could not fix", err: plex.ErrExpired, signIn: true},
 		{name: "revoked Plex sign-in", err: ErrSignedOut, signIn: true},
+		{name: "Plex address on public http", err: plex.ErrInsecure, signIn: true},
 		{name: "Plex request refused for its token", err: plex.ErrForbidden, signIn: false},
 		{name: "Plex server unreachable", err: plex.ErrUnreachable, signIn: false},
 		{name: "Plex server error", err: plex.ErrBadResponse, signIn: false},

@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -181,4 +182,34 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 
 	assert.NotContains(t, tui.Sandbox().Log(), passphrase)
 	assert.NotContains(t, tui.Term().Output(), passphrase)
+}
+
+// TestDatabaseFilesPrivate covers the data directory, the database and its WAL and
+// shared-memory files being readable by the owner only while gofi runs, a database others could
+// read included: gofi takes their permissions away as it starts, and says so once in the log.
+func TestDatabaseFilesPrivate(t *testing.T) {
+	t.Parallel()
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if err != nil {
+				return err
+			}
+
+			return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	sb := tui.Sandbox()
+
+	for name, want := range map[string]os.FileMode{"": 0o700, "gofi.db": 0o600, "gofi.db-wal": 0o600, "gofi.db-shm": 0o600} {
+		info, err := os.Stat(filepath.Join(sb.Data, name))
+		require.NoError(t, err)
+		assert.Equal(t, want, info.Mode().Perm(), "%q in the data directory", name)
+	}
+
+	assert.Equal(t, 1, strings.Count(sb.Log(), "made the database files readable by the owner only"))
 }

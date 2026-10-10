@@ -306,3 +306,34 @@ func newTestTV(t *testing.T, fake *fakePlex) *TV {
 
 	return tv
 }
+
+// identityHandler answers /identity as a server with machine.
+//
+// Parameters:
+//   - machine: the machine identifier it reports.
+//
+// Returns:
+//   - [http.Handler]: the handler.
+func identityHandler(machine string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"MediaContainer":{"machineIdentifier":"` + machine + `"}}`))
+	})
+}
+
+// identityServer answers /identity as a server with machine, over plain http on loopback.
+//
+// Parameters:
+//   - t: the test.
+//   - machine: the machine identifier it reports.
+//
+// Returns:
+//   - string: the server's address.
+func identityServer(t *testing.T, machine string) string {
+	t.Helper()
+
+	server := httptest.NewServer(identityHandler(machine))
+	t.Cleanup(server.Close)
+
+	return server.URL
+}

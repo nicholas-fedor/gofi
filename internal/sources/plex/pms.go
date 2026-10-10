@@ -124,7 +124,7 @@ const streamAudio = 2
 //   - error: [ErrBadResponse] for an address that is not http or https.
 func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secret) (*Server, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
-	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
+	if err != nil || (base.Scheme != schemeHTTP && base.Scheme != schemeHTTPS) || base.Host == "" {
 		return nil, fmt.Errorf("server address %q: %w", rawURL, ErrBadResponse)
 	}
 

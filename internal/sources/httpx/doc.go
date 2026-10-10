@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package httpx holds what every remote source shares: an HTTP client with bounded waits,
-// error redaction that keeps credentials in query strings out of logs, and a read-ahead buffer
-// that keeps network reads off the audio thread.
+// error redaction that keeps credentials in query strings out of logs, a read-ahead buffer
+// that keeps network reads off the audio thread, and the checks of which addresses are on the
+// user's own network, where plain http keeps credentials off networks the user does not control.
 package httpx

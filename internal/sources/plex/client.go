@@ -37,6 +37,14 @@ const (
 	maxRedirects = 10
 )
 
+// The schemes of the addresses gofi talks to.
+const (
+	// schemeHTTP is plain http, which carries a token only to a private network address.
+	schemeHTTP = "http"
+	// schemeHTTPS is https, which carries a token anywhere.
+	schemeHTTPS = "https"
+)
+
 var (
 	// ErrExpired is returned when Plex refuses a token, which a refresh may fix.
 	ErrExpired = errors.New("the Plex token was refused or has expired")
@@ -47,6 +55,9 @@ var (
 	ErrNotFound = errors.New("not found on Plex")
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
+	// ErrInsecure is returned before a request would carry a token over plain http to an
+	// address that is not a private, loopback or link-local IP address.
+	ErrInsecure = errors.New("gofi sends a Plex token only over https, or over http to a private network address")
 )
 
 // guarded returns a copy of client that follows redirects only on the first request's host and
@@ -65,7 +76,7 @@ func guarded(client *http.Client) *http.Client {
 	copied.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		first := via[0].URL
 
-		if req.URL.Host != first.Host || (first.Scheme == "https" && req.URL.Scheme != "https") {
+		if req.URL.Host != first.Host || (first.Scheme == schemeHTTPS && req.URL.Scheme != schemeHTTPS) {
 			return http.ErrUseLastResponse
 		}
 
@@ -151,7 +162,8 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 }
 
 // newRequest builds a request with gofi's identity and the token in its headers, asking for
-// JSON. The token goes in a header, so errors that name the path carry no credentials.
+// JSON. The token goes in a header, so errors that name the path carry no credentials, and only
+// to an address [secure] allows.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -162,10 +174,15 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 //
 // Returns:
 //   - *[http.Request]: the request.
-//   - error: the redacted failure to build it.
+//   - error: [ErrInsecure] for a token bound for plain http to a public address, or the
+//     redacted failure to build it.
 func newRequest(
 	ctx context.Context, id identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Request, error) {
+	if !token.Empty() && !secure(target) {
+		return nil, fmt.Errorf("%s://%s: %w", target.Scheme, target.Host, ErrInsecure)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", target.Path, httpx.Redact(err))
@@ -207,6 +224,27 @@ func getJSON(
 	}
 
 	return nil
+}
+
+// secure reports whether a token may travel to target: over https anywhere, and over plain
+// http only to a private, loopback or link-local IP address, as Plex's own clients do with
+// Secure connections set to Preferred. A host name over http is refused, because it could
+// resolve to any address.
+//
+// Parameters:
+//   - target: the URL.
+//
+// Returns:
+//   - bool: whether the token may travel to it.
+func secure(target *url.URL) bool {
+	switch target.Scheme {
+	case schemeHTTPS:
+		return true
+	case schemeHTTP:
+		return httpx.PrivateIP(target.Hostname())
+	default:
+		return false
+	}
 }
 
 // statusError maps an HTTP status to a package error.
