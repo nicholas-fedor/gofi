@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"sync/atomic"
 
 	"github.com/rs/zerolog"
 
@@ -51,7 +50,7 @@ func newAdmins(
 			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
 			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 		}),
-		library: &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: ff, scanning: atomic.Bool{}},
+		library: newLibraryAdmin(sess.Store, sess.Settings, ff),
 	}
 }
 

@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 
 	"github.com/rs/zerolog"
@@ -33,7 +32,7 @@ import (
 func testAdmins(sess *session.Session) *instanceAdmins {
 	return &instanceAdmins{
 		accounts: nil,
-		library:  &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: nil, scanning: atomic.Bool{}},
+		library:  newLibraryAdmin(sess.Store, sess.Settings, nil),
 	}
 }
 

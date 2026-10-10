@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -148,6 +149,36 @@ func (w *window[T]) fail(index int, err error) {
 	}
 
 	w.err = err
+}
+
+// find returns the first loaded row that match reports, by its index in the listing.
+//
+// Parameters:
+//   - match: reports whether a row is the one looked for.
+//
+// Returns:
+//   - int: the row's index, or 0 when no loaded row matches.
+//   - bool: whether a loaded row matches.
+func (w *window[T]) find(match func(row *T) bool) (int, bool) {
+	for _, index := range slices.Sorted(maps.Keys(w.pages)) {
+		rows := w.pages[index]
+
+		for i := range rows {
+			if match(&rows[i]) {
+				return index*w.size + i, true
+			}
+		}
+	}
+
+	return 0, false
+}
+
+// idle reports whether no page is in flight.
+//
+// Returns:
+//   - bool: whether every page asked for has landed or failed.
+func (w *window[T]) idle() bool {
+	return len(w.loading) == 0
 }
 
 // row returns one row of the listing.

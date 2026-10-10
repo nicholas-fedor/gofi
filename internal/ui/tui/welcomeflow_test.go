@@ -129,13 +129,26 @@ func TestWelcomeStartScans(t *testing.T) {
 	assert.NotEmpty(t, browser.queries, "the local files were listed again")
 	assert.Contains(t, plainFrame(rig.model), "● Local")
 
-	rig.send(t, libraryScannedMsg{err: errFake})
+	rig.send(t, libraryScannedMsg{err: errFake, changed: false})
 	assert.Contains(t, rig.log.String(), "could not scan the music folders")
+
+	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: false}), "a scan that changed nothing")
 
 	rig.model.lineup.choose(0)
 	rig.model.lineup.add(Source{Key: "zed:9", Name: "Zed"})
 	rig.model.lineup.choose(1)
-	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil}), "a server that is active lists nothing")
+
+	before := len(browser.queries)
+
+	for _, msg := range runBatch(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: true})) {
+		rig.model.Update(msg)
+	}
+
+	assert.Len(t, browser.queries, before+1, "a server that is active lists nothing, and the files are counted")
+
+	total, ok := rig.model.lineup.total(local.Name)
+	require.True(t, ok)
+	assert.Equal(t, 3, total, "the sidebar counts the local files")
 }
 
 // TestWelcomeSkipKey covers esc on the first run closing it, which leaves the sidebar listing

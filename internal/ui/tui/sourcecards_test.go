@@ -146,7 +146,7 @@ func TestLocalCard(t *testing.T) {
 		stored: noCredentialsCopy, button: "", focused: false,
 	}, s.localCard(&src))
 
-	s.local = localActivity{percent: 0, scanning: false, watching: false}
+	s.local = localActivity{percent: 0, poll: 0, scanning: false, watching: false}
 	s.details.folders = nil
 	src.InSearch = false
 
@@ -155,6 +155,62 @@ func TestLocalCard(t *testing.T) {
 		kind: filesCopy, details: "1,046 albums · not in search", stored: noCredentialsCopy, button: "",
 		focused: false,
 	}, s.localCard(&src))
+}
+
+// TestLocalCardStates covers the Local card in each state of the scan and the watch: watching
+// every folder, checking one on a timer, watching off, and a scan running, whose percentage
+// replaces the status in the accent, as the Sources board draws it.
+func TestLocalCardStates(t *testing.T) {
+	t.Parallel()
+
+	ready := cardStatus{mark: glyphStatus, word: readyCopy, tone: theme.Success}
+
+	// tests lists each state with the card's details and status.
+	tests := []struct {
+		// name names the case.
+		name string
+		// details is the card's first row.
+		details string
+		// status is the card's status.
+		status cardStatus
+		// local is what the local files are doing.
+		local localActivity
+	}{
+		{
+			name: "watching", local: localActivity{percent: 0, poll: 0, scanning: false, watching: true},
+			details: "~/Music · 1,046 albums · watching for changes · in search", status: ready,
+		},
+		{
+			name: "checking", local: localActivity{percent: 0, poll: 15, scanning: false, watching: false},
+			details: "~/Music · 1,046 albums · checking every 15 min · in search", status: ready,
+		},
+		{
+			name: "watch off", local: localActivity{percent: 0, poll: 0, scanning: false, watching: false},
+			details: "~/Music · 1,046 albums · in search", status: ready,
+		},
+		{
+			name: "scanning", local: localActivity{percent: 7, poll: 5, scanning: true, watching: false},
+			details: "~/Music · 1,046 albums · checking every 5 min · in search",
+			status:  cardStatus{mark: glyphStatus, word: "scanning 7%", tone: theme.Accent},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s := boardSources(t)
+			s.details.folders = []string{filepath.Join(xdg.Home, "Music")}
+			s.local = tt.local
+
+			src, ok := s.lineup.byKey(local.Name)
+			require.True(t, ok)
+
+			card := s.localCard(&src)
+			assert.Equal(t, tt.details, card.details)
+			assert.Equal(t, tt.status, card.status)
+		})
+	}
 }
 
 // TestHomeShort covers folders in the home directory gaining a tilde, and other folders, and

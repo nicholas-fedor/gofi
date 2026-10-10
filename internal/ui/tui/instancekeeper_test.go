@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"sync/atomic"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -40,7 +39,7 @@ func newKeeperRig(t *testing.T) (*keeperRig, *adminFixture) {
 	rig := &keeperRig{keeper: nil, sent: nil}
 	rig.keeper = &instanceKeeper{
 		accounts: f.admin,
-		library:  &libraryAdmin{db: f.db, cfg: f.cfg, ff: nil, scanning: atomic.Bool{}},
+		library:  newLibraryAdmin(f.db, f.cfg, nil),
 		send:     func(msg tea.Msg) { rig.sent = append(rig.sent, msg) },
 	}
 
@@ -123,8 +122,9 @@ func TestKeeperStations(t *testing.T) {
 }
 
 // TestKeeperScanLibrary covers a scan of the music folders with its progress counted against
-// the files the count found, which tells the TUI the scan ended, and a scan that fails telling it
-// nothing.
+// the files the count found, which the Local card shows from 0 to 100 percent before the TUI
+// hears the scan changed the index. A second scan that finds nothing new tells the TUI nothing
+// changed, and a scan that fails tells it nothing.
 func TestKeeperScanLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -144,13 +144,24 @@ func TestKeeperScanLibrary(t *testing.T) {
 	assert.Positive(t, res.Added)
 	assert.Positive(t, total)
 	assert.Equal(t, total, found, "the scan came to every file the count found")
-	assert.Equal(t, []tea.Msg{libraryScannedMsg{err: nil}}, sent)
+	require.GreaterOrEqual(t, len(sent), 3)
+	assert.Equal(t, scanProgressMsg{percent: 0, running: true}, sent[0])
+	assert.Equal(t, scanProgressMsg{percent: fullPercent, running: false}, sent[len(sent)-2])
+	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, sent[len(sent)-1])
 
-	setup.scanning.Store(true)
+	sent = nil
+
+	_, err = keeper.ScanLibrary(ctx, func(int, int) {})
+	require.NoError(t, err)
+	assert.Equal(t, libraryScannedMsg{err: nil, changed: false}, sent[len(sent)-1], "the files are indexed already")
+
+	require.True(t, setup.scanning.take())
+
+	sent = nil
 
 	_, err = keeper.ScanLibrary(ctx, func(int, int) {})
 	require.ErrorIs(t, err, errScanning)
-	assert.Len(t, sent, 1)
+	assert.Empty(t, sent)
 }
 
 // TestRadioReload covers the Radio view listing the stations again after a gofi radio command

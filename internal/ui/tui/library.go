@@ -90,7 +90,8 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
 // in an older generation or of another source is stale and dropped. The outcome of a page
 // that counts sets the source's status, and once the total of the full listing is known, the
-// source's count. The total of one artist's albums does not count the source, and neither does
+// source's count. After a scan listed the local files again, the cursor goes back to its album
+// once the album's row lands. The total of one artist's albums does not count the source, and neither does
 // the total of a random listing, which counts one sample.
 //
 // Parameters:
@@ -112,6 +113,8 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
 		m.view.albums.fail(msg.index, msg.err)
 
+		m.view.held = ""
+
 		return nil
 	}
 
@@ -121,9 +124,18 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 		m.lineup.counted(msg.key, total)
 	}
 
+	m.keepAlbum()
 	m.follow()
 
-	return m.loadAlbums()
+	cmd := m.loadAlbums()
+
+	// Once every page around the cursor has landed without the album, it is not near enough
+	// to find, and the cursor stays where it is.
+	if m.view.albums.idle() {
+		m.view.held = ""
+	}
+
+	return cmd
 }
 
 // landTracks takes in the outcome of loading an album's tracks for play or add. The load sets

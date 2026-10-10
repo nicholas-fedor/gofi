@@ -130,8 +130,21 @@ func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
 //   - map[string]indexed: the index's entry for each track, by path.
 //   - error: the query failure.
 func (s *Scanner) known(ctx context.Context, root string) (map[string]indexed, error) {
-	rows, err := s.db.Read().QueryContext(ctx,
-		"SELECT path, size, mtime, probed, gain_read FROM tracks WHERE root = ?", root)
+	return s.loadIndex(ctx, "SELECT path, size, mtime, probed, gain_read FROM tracks WHERE root = ?", root)
+}
+
+// loadIndex returns the index's entries a query selects, as known does.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - query: selects the path, size, mtime, probed and gain_read columns, in that order.
+//   - args: the query's arguments.
+//
+// Returns:
+//   - map[string]indexed: the index's entry for each track, by path.
+//   - error: the query failure.
+func (s *Scanner) loadIndex(ctx context.Context, query string, args ...any) (map[string]indexed, error) {
+	rows, err := s.db.Read().QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("load index: %w", err)
 	}

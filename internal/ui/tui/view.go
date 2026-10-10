@@ -48,6 +48,9 @@ type view struct {
 	artist artistFilter
 	// source is the display name of the active source, such as "Local".
 	source string
+	// held is the Ref of the album the cursor goes back to once its row loads, after a scan
+	// listed the local files again, or "" when the cursor stays where it is.
+	held string
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
 	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
@@ -121,6 +124,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		help:       helpState{open: false},
 		artist:     artistFilter{ref: "", name: ""},
 		source:     "",
+		held:       "",
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),

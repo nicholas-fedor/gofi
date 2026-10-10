@@ -7,7 +7,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"sync/atomic"
 	"testing"
 
 	"github.com/adrg/xdg"
@@ -40,7 +39,7 @@ func setupFixture(t *testing.T) (*libraryAdmin, *store.Store, string) {
 	tree := filepath.Join(music, "tree")
 	require.NoError(t, os.CopyFS(tree, os.DirFS(filepath.Join("..", "..", "library", "testdata", "music"))))
 
-	return &libraryAdmin{db: db, cfg: settings.New(db, settings.Builtin()), ff: nil, scanning: atomic.Bool{}}, db, tree
+	return newLibraryAdmin(db, settings.New(db, settings.Builtin()), nil), db, tree
 }
 
 // TestLibraryAdminCountFiles covers counting a folder given under ~, as the first run shows

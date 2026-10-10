@@ -60,7 +60,7 @@ func TestWelcomeStart(t *testing.T) {
 	require.Equal(t, welcomeCloses, action)
 
 	msgs := runBatch(t, cmd)
-	assert.Contains(t, msgs, libraryScannedMsg{err: nil})
+	assert.Contains(t, msgs, libraryScannedMsg{err: nil, changed: true})
 	assert.Contains(t, msgs, settingsSavedMsg{err: nil})
 	assert.Contains(t, msgs, welcomeDismissedMsg{err: nil})
 
@@ -79,7 +79,7 @@ func TestWelcomeStartKeepFails(t *testing.T) {
 	rig.focusOn(t, welcomeStart)
 
 	cmd, _ := rig.state.key(enterKey, "")
-	assert.Contains(t, runBatch(t, cmd), libraryScannedMsg{err: errFake})
+	assert.Contains(t, runBatch(t, cmd), libraryScannedMsg{err: errFake, changed: false})
 	assert.Zero(t, rig.setup.scans)
 
 	empty := newWelcomeRig(t)

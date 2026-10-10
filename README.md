@@ -163,14 +163,15 @@ gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
 
 In the TUI, the Sources view (`6`) adds Navidrome and other Subsonic servers with `n`. The Plex command prints a link that approves gofi on plex.tv, and Jellyfin's `--quick-connect` prints a code to approve in Jellyfin, so gofi never sees those passwords. A Subsonic password is turned into a salted token at once and is never stored.
 
-To add music folders later, close gofi, then set them and scan:
+To add music folders later, set them. A running gofi scans them at once, and a closed one when it next starts:
 
 ```bash
 gofi config set library.paths ~/Music /mnt/music
-gofi library scan
 ```
 
-gofi does not watch the folders for changes, so run `gofi library scan`, with gofi closed, after you add music.
+`gofi library scan` indexes them at once, whether gofi runs or not.
+
+While gofi runs, it rescans the music folders once it starts and watches them for changes, so music you add, change or remove shows within a few seconds, and the Local card in the Sources view reads `watching for changes`. A folder on a network share, such as NFS or SMB, or one mounted through FUSE, raises no events for changes made on other machines, so gofi checks it every 15 minutes instead, or as often as `library.poll_minutes` says, and the card reads `checking every 15 min`. gofi checks a folder that way, too, when the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. With `gofi config set library.watch false`, gofi rescans the folders only when it starts, when `library.paths` changes and when you run `gofi library scan`.
 
 ## Remote control
 
@@ -214,6 +215,8 @@ gofi config import settings.toml
 | `audio.replaygain_clip`     | `true`    | Lowers ReplayGain where it would make a track's peak clip                           |
 | `audio.replaygain_fallback` | `0`       | Gain in dB of tracks without ReplayGain data, from -15 to 15                        |
 | `library.paths`             | `[]`      | Folders scanned for music                                                           |
+| `library.watch`             | `true`    | Whether the running gofi watches the music folders for changes                      |
+| `library.poll_minutes`      | `15`      | Minutes between checks of a folder gofi cannot watch, such as a share, 1 to 1440    |
 | `search.local`              | `true`    | Whether a search of every source includes the music folders                         |
 | `ui.theme`                  | `gofi`    | Theme family, such as `gofi` or `catppuccin`, or a single theme                     |
 | `ui.appearance`             | `auto`    | Dark or light variant, or auto to follow the terminal                               |

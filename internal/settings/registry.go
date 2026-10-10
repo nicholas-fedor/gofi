@@ -54,6 +54,9 @@ type Registry struct {
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
+// pollMinutesMax is the longest wait between checks of a music folder gofi cannot watch: a day.
+const pollMinutesMax = 24 * 60
+
 // Setting kinds.
 const (
 	// KindInt is an integer.
@@ -83,7 +86,9 @@ func Builtin() *Registry {
 	return NewRegistry(slices.Concat(audioDefs(), libraryDefs(), interfaceDefs(), scrobbleDefs()))
 }
 
-// libraryDefs returns the settings of the music folders and search.
+// libraryDefs returns the settings of the music folders and search. The running gofi watches
+// the folders for changes by default, and checks a folder it cannot watch, such as one on a
+// network share, every quarter of an hour.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -96,6 +101,24 @@ func libraryDefs() []Def {
 			Default: "[]",
 			Choices: nil,
 			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "library.watch",
+			Doc:     "Whether the running gofi watches the music folders for changes",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "library.poll_minutes",
+			Doc:     "Minutes between checks of a music folder gofi cannot watch, such as on a share, from 1 to 1440",
+			Kind:    KindInt,
+			Default: "15",
+			Choices: nil,
+			Bounds:  &Bounds{Min: 1, Max: pollMinutesMax},
 			Restart: false,
 		},
 		{
@@ -299,12 +322,7 @@ func (d *Def) Parse(args []string) (string, error) {
 func (d *Def) canonical(arg string) (string, error) {
 	switch d.Kind {
 	case KindInt:
-		n, err := strconv.Atoi(arg)
-		if err != nil {
-			return "", fmt.Errorf("%w: %s must be a whole number", ErrInvalidValue, d.Key)
-		}
-
-		return strconv.Itoa(n), nil
+		return d.canonicalInt(arg)
 	case KindBool:
 		b, err := strconv.ParseBool(arg)
 		if err != nil {

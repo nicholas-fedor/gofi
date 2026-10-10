@@ -1,0 +1,143 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/watch"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+)
+
+// scanned lands a scan that changed the index in m, with every command it starts.
+func scanned(t *testing.T, m *Model) {
+	t.Helper()
+
+	_, cmd := m.Update(libraryScannedMsg{err: nil, changed: true})
+	drain(t, m, cmd)
+}
+
+// TestRelistLocalKeepsAlbum covers the local files listed again after a scan changed the index:
+// an album added before the one under the cursor moves it down a row, and the cursor goes with
+// its album, while the sidebar's count takes in the new album.
+func TestRelistLocalKeepsAlbum(t *testing.T) {
+	t.Parallel()
+
+	browser := listingBrowser(local.Name, 30, 30)
+	m, _ := tabsModel(t, 80, 24, browser)
+
+	for range 5 {
+		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+
+	require.Equal(t, 5, m.view.albumList.cursor)
+
+	added := sources.Album{Source: local.Name, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
+	browser.listing = append([]sources.Album{added}, browser.listing...)
+	browser.total = 31
+
+	scanned(t, m)
+
+	album, ok := m.view.albums.row(m.view.albumList.cursor)
+	require.True(t, ok)
+	assert.Equal(t, "5", album.Ref, "the cursor stays on its album")
+	assert.Equal(t, 6, m.view.albumList.cursor)
+	assert.Empty(t, m.view.held)
+
+	total, ok := m.lineup.total(local.Name)
+	require.True(t, ok)
+	assert.Equal(t, 31, total)
+}
+
+// TestRelistLocalAlbumGone covers a scan that removed the album under the cursor: the cursor
+// keeps its row, and nothing moves it once the pages around it have landed.
+func TestRelistLocalAlbumGone(t *testing.T) {
+	t.Parallel()
+
+	browser := listingBrowser(local.Name, 30, 30)
+	m, _ := tabsModel(t, 80, 24, browser)
+
+	for range 3 {
+		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+
+	browser.listing = append(browser.listing[:3:3], browser.listing[4:]...)
+	browser.total = 29
+
+	scanned(t, m)
+
+	assert.Equal(t, 3, m.view.albumList.cursor)
+	assert.Empty(t, m.view.held, "an album that is not near enough is given up on")
+}
+
+// TestRelistLocalElsewhere covers a scan that changed the index while a server is the active
+// source: its listing stays as it is, the local files are counted for the sidebar, and a count
+// that fails is logged.
+func TestRelistLocalElsewhere(t *testing.T) {
+	t.Parallel()
+
+	files, server := listingBrowser(local.Name, 3, 3), listingBrowser("server:1", 4, 4)
+	m, _ := tabsModel(t, 80, 24, files, server)
+
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: ']', Text: "]"})
+
+	before := len(server.queries)
+	files.total = 5
+
+	scanned(t, m)
+
+	assert.Len(t, server.queries, before, "the server is not listed again")
+
+	total, ok := m.lineup.total(local.Name)
+	require.True(t, ok)
+	assert.Equal(t, 5, total)
+
+	files.err = errFake
+
+	scanned(t, m)
+
+	total, _ = m.lineup.total(local.Name)
+	assert.Equal(t, 5, total, "a failed count keeps the count")
+	assert.Nil(t, m.relistLocal())
+}
+
+// TestLandLibrary covers the scans and the watch of the music folders reaching the Local card:
+// a scan's percentage while it runs, its end, and the watch's status.
+func TestLandLibrary(t *testing.T) {
+	t.Parallel()
+
+	m, _ := tabsModel(t, 80, 24, listingBrowser(local.Name, 3, 3))
+
+	m.Update(scanProgressMsg{percent: 62, running: true})
+	assert.Equal(t, localActivity{percent: 62, poll: 0, scanning: true, watching: false}, m.view.sources.local)
+
+	m.Update(scanProgressMsg{percent: 100, running: false})
+	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false}})
+	assert.Equal(t, localActivity{percent: 100, poll: 15, scanning: false, watching: false}, m.view.sources.local)
+
+	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}})
+	assert.Equal(t, localActivity{percent: 100, poll: 0, scanning: false, watching: true}, m.view.sources.local)
+
+	assert.False(t, m.landLibrary(stationsChangedMsg{}))
+}
+
+// TestKeyDropsHeldAlbum covers a key that moves the cursor while the local files are listed
+// again, which puts the cursor where the user wants it rather than back on its album.
+func TestKeyDropsHeldAlbum(t *testing.T) {
+	t.Parallel()
+
+	m, _ := tabsModel(t, 80, 24, listingBrowser(local.Name, 30, 30))
+	m.view.held = "7"
+
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
+
+	assert.Empty(t, m.view.held)
+	assert.Equal(t, 1, m.view.albumList.cursor)
+}

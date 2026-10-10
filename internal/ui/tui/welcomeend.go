@@ -10,10 +10,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// libraryScannedMsg delivers the outcome of keeping the music folders and scanning them.
+// libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
+// starts after keeping them, the one gofi library scan asks for, or a rescan the running gofi
+// starts itself.
 type libraryScannedMsg struct {
 	// err is the failure, or nil.
 	err error
+	// changed reports whether the scan added, changed or removed a track, which the local
+	// files' listings and count then show.
+	changed bool
 }
 
 // welcomeDismissedMsg delivers the outcome of recording the first run dismissed.
@@ -74,12 +79,12 @@ func (w *welcomeState) start() tea.Cmd {
 		cmds = append(cmds, w.run(func(ctx context.Context) tea.Msg {
 			err := setup.KeepFolders(ctx, folders)
 			if err != nil {
-				return libraryScannedMsg{err: err}
+				return libraryScannedMsg{err: err, changed: false}
 			}
 
 			_, err = setup.Scan(ctx)
 
-			return libraryScannedMsg{err: err}
+			return libraryScannedMsg{err: err, changed: err == nil}
 		}))
 	}
 

@@ -110,6 +110,8 @@ func (m *Model) albumKey(key string) tea.Cmd {
 	default:
 		length, _ := m.view.albums.length()
 
+		// A key that moves the cursor puts it where the user wants it.
+		m.view.held = ""
 		m.view.albumList.cursor = moved(m.view.albumList.cursor, length, listRows(m.height), key)
 		m.follow()
 
@@ -222,6 +224,7 @@ func (m *Model) showSource() {
 	m.view.albums.reset()
 
 	m.view.albumList = list{cursor: 0, offset: 0}
+	m.view.held = ""
 }
 
 // follow keeps the album cursor within the albums known so far and scrolls the list to show it.

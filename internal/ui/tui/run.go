@@ -98,7 +98,8 @@ func Run(ctx context.Context, opts RunOptions) error {
 	return errors.Join(err, logFile.Close(), sess.Close())
 }
 
-// runPlayer opens the audio device and runs the controller, the saver and the TUI together.
+// runPlayer opens the audio device and runs the controller, the saver and the TUI together,
+// with the watch of the music folders, which rescans them once the TUI is up.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -169,6 +170,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
 	wg.Go(func() { serveRemote(ctx, ln, srv, log) })
+	wg.Go(func() { keepLibrary(ctx, sess.Settings, admins.library, program.Send, log) })
 
 	_, err = program.Run()
 

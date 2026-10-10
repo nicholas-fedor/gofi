@@ -46,6 +46,28 @@ func (d *Def) canonicalFloat(arg string) (string, error) {
 	return formatFloat(number), nil
 }
 
+// canonicalInt normalizes a whole number and checks it against the bounds, such as "007" to "7".
+//
+// Parameters:
+//   - arg: the number the user gave.
+//
+// Returns:
+//   - string: the number's decimal text.
+//   - error: [ErrInvalidValue] for text that is not a whole number, or one out of bounds.
+func (d *Def) canonicalInt(arg string) (string, error) {
+	number, err := strconv.Atoi(arg)
+	if err != nil {
+		return "", fmt.Errorf("%w: %s must be a whole number", ErrInvalidValue, d.Key)
+	}
+
+	if d.Bounds != nil && (float64(number) < d.Bounds.Min || float64(number) > d.Bounds.Max) {
+		return "", fmt.Errorf("%w: %s must be from %s to %s", ErrInvalidValue, d.Key,
+			formatFloat(d.Bounds.Min), formatFloat(d.Bounds.Max))
+	}
+
+	return strconv.Itoa(number), nil
+}
+
 // decodeFloat converts the stored text of a decimal number setting to its value.
 //
 // Parameters:

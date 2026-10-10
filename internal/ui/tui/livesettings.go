@@ -81,8 +81,9 @@ func readPick(ctx context.Context, cfg settingReader) (themePick, error) {
 }
 
 // liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings
-// after a change, the themes directory read again for a theme the TUI did not know, and the radio
-// stations after a gofi radio command changed them.
+// after a change, the themes directory read again for a theme the TUI did not know, the radio
+// stations after a gofi radio command changed them, and the scans and the watch of the music
+// folders.
 //
 // Parameters:
 //   - msg: the message.
@@ -101,7 +102,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case stationsChangedMsg:
 		return m.view.radio.reload(), true
 	default:
-		return nil, false
+		return nil, m.landLibrary(msg)
 	}
 }
 

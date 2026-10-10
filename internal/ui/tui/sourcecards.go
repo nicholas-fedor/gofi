@@ -56,6 +56,11 @@ const (
 	filesCopy = "files"
 	// watchingCopy says the music folders are watched for changes.
 	watchingCopy = "watching for changes"
+	// pollingLead says a music folder gofi cannot watch is checked on a timer, before the
+	// minutes between checks.
+	pollingLead = "checking every "
+	// pollingUnit follows the minutes between checks.
+	pollingUnit = " min"
 	// inSearchCopy says a search of every source asks the source.
 	inSearchCopy = "in search"
 	// notInSearchCopy says a search of every source leaves the source out.
@@ -136,7 +141,10 @@ func (s *sourcesState) cards() []sourceCard {
 }
 
 // localCard returns the card of the local files: the music folders, the albums once a listing
-// has counted them, the watch and whether they are in search, with the scan as the status.
+// has counted them, how they are kept current and whether they are in search, with the scan as
+// the status while it runs. The folders read watching for changes while gofi watches every one,
+// and checking every 15 min, or the minutes the settings hold, while it checks any on a timer.
+// With library.watch off, they read neither.
 //
 // Parameters:
 //   - src: the local files.
@@ -157,8 +165,14 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 	}
 
 	watching := ""
-	if s.local.watching {
+
+	switch {
+	case s.local.watching:
 		watching = watchingCopy
+	case s.local.poll > 0:
+		watching = pollingLead + strconv.Itoa(s.local.poll) + pollingUnit
+	default:
+		// The folders are not watched, or the watch has not reported yet.
 	}
 
 	return sourceCard{

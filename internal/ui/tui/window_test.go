@@ -380,3 +380,21 @@ func TestWindowRow(t *testing.T) {
 		})
 	}
 }
+
+// TestWindowFind covers finding a loaded row by its index, and a window idle until a page is asked for.
+func TestWindowFind(t *testing.T) {
+	t.Parallel()
+
+	win := loadedWindow(950, 950, 2, 0)
+
+	index, ok := win.find(func(row *int) bool { return *row == 250 })
+	assert.True(t, ok)
+	assert.Equal(t, 250, index)
+
+	_, ok = win.find(func(row *int) bool { return *row == 150 })
+	assert.False(t, ok, "page 1 is not loaded")
+	assert.True(t, win.idle())
+
+	require.NotEmpty(t, win.missing(150, testVisible))
+	assert.False(t, win.idle())
+}

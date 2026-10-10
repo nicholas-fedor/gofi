@@ -60,6 +60,8 @@ func TestListGetSet(t *testing.T) {
 		"audio.replaygain_clip      true     default\n"+
 		"audio.replaygain_fallback  0        default\n"+
 		"library.paths              (none)   default\n"+
+		"library.watch              true     default\n"+
+		"library.poll_minutes       15       default\n"+
 		"search.local               true     default\n"+
 		"ui.theme                   gofi     default\n"+
 		"ui.appearance              auto     default\n"+

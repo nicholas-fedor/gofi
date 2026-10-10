@@ -1,0 +1,73 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/e2e"
+)
+
+// watchTimeout covers the watch's debounce, the rescan and the frame that lists its albums.
+const watchTimeout = 15 * time.Second
+
+// waitLog waits until the gofi log holds text, failing the test with the log when it does not
+// within timeout.
+func waitLog(t *testing.T, sb *e2e.Sandbox, text string, timeout time.Duration) {
+	t.Helper()
+
+	deadline := time.Now().Add(timeout)
+
+	for !strings.Contains(sb.Log(), text) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the log never said %q:\n%s", text, sb.Log())
+		}
+
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// TestLibraryWatch covers the running gofi keeping the local files current: it rescans the
+// music folder once it starts, an album folder copied into the folder while gofi runs shows in
+// Albums and the sidebar's count, the album goes once its folder is deleted, and the Local card
+// says the folder is watched.
+func TestLibraryWatch(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	sb := tui.Sandbox()
+
+	tui.WaitFor(t, "╭─ Albums 3 ", screenTimeout)
+	waitLog(t, sb, "rescanned the music folders", watchTimeout)
+
+	album := e2e.Album{Title: "Dummy", Artist: "Portishead", Year: 1994, Plays: 0, Tracks: []e2e.Track{
+		{Title: "Mysterons", Length: 5*time.Minute + 2*time.Second},
+		{Title: "Sour Times", Length: 4*time.Minute + 11*time.Second},
+	}}
+
+	// The album is written outside the music folder and copied in, as a user copies an album.
+	staging := t.TempDir()
+	require.NoError(t, e2e.WriteLibrary(staging, []e2e.Album{album}))
+	require.NoError(t, os.CopyFS(filepath.Join(sb.Music, album.Artist), os.DirFS(filepath.Join(staging, album.Artist))))
+
+	tui.WaitForFunc(t, "the copied album", containsAll("╭─ Albums 4 ", "Dummy", "Portishead"), watchTimeout)
+
+	require.NoError(t, os.RemoveAll(filepath.Join(sb.Music, album.Artist)))
+
+	tui.WaitForFunc(t, "the deleted album gone", func(screen []string) bool {
+		return e2e.Contains(screen, "╭─ Albums 3 ") && !e2e.Contains(screen, "Dummy")
+	}, watchTimeout)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the Local card", containsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
+		screenTimeout)
+}

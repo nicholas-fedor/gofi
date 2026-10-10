@@ -1,0 +1,158 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package watch
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+)
+
+// plan is what the library settings ask of the watcher.
+type plan struct {
+	// roots are the music folders, the library.paths setting.
+	roots []string
+	// poll is the time between checks of a folder gofi cannot watch.
+	poll time.Duration
+	// watch reports whether the folders are watched, the library.watch setting.
+	watch bool
+}
+
+// Keys of the library settings the watcher follows.
+const (
+	// pathsKey holds the music folders.
+	pathsKey = "library.paths"
+	// watchKey holds whether the running gofi watches them.
+	watchKey = "library.watch"
+	// pollKey holds the minutes between checks of a folder gofi cannot watch.
+	pollKey = "library.poll_minutes"
+)
+
+// readPlan reads the library settings.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - cfg: the settings.
+//
+// Returns:
+//   - plan: the music folders, whether to watch them and how often to check the folders gofi
+//     cannot watch, at least once a minute.
+//   - error: the first failed read.
+func readPlan(ctx context.Context, cfg Settings) (plan, error) {
+	roots, err := cfg.Paths(ctx, pathsKey)
+	if err != nil {
+		return plan{}, fmt.Errorf("read %s: %w", pathsKey, err)
+	}
+
+	watch, err := cfg.Bool(ctx, watchKey)
+	if err != nil {
+		return plan{}, fmt.Errorf("read %s: %w", watchKey, err)
+	}
+
+	minutes, err := cfg.Int(ctx, pollKey)
+	if err != nil {
+		return plan{}, fmt.Errorf("read %s: %w", pollKey, err)
+	}
+
+	return plan{roots: slices.Clone(roots), poll: time.Duration(max(minutes, 1)) * time.Minute, watch: watch}, nil
+}
+
+// apply takes in what the settings ask: a change of the music folders, or of whether they are
+// watched, watches them again from scratch, and a change of the checks' interval restarts the
+// timer. Other changes of the settings, such as the theme, change nothing.
+//
+// Parameters:
+//   - ctx: stops the walks that watch the folders.
+//   - next: the settings.
+//
+// Returns:
+//   - bool: whether the folders are rescanned whole: when the music folders change, which
+//     startup counts as, or when watching turns on, since no change was seen while it was off.
+//     A change to no music folders rescans nothing, so the index keeps its tracks.
+func (l *loop) apply(ctx context.Context, next plan) bool {
+	foldersChanged := !slices.Equal(l.plan.roots, next.roots)
+	watchOn := next.watch && !l.plan.watch
+	rewatch := foldersChanged || next.watch != l.plan.watch
+
+	l.plan = next
+
+	if rewatch {
+		l.unwatchAll()
+
+		if next.watch {
+			l.watchAll(ctx)
+		}
+
+		l.pending.keep(next.roots)
+	}
+
+	l.resetTicker()
+
+	return len(next.roots) > 0 && (foldersChanged || watchOn)
+}
+
+// replan reads the settings after a change and takes them in, rescanning the folders whole once
+// the change settles when it asks for that.
+//
+// Parameters:
+//   - ctx: bounds the reads and the walks that watch the folders.
+func (l *loop) replan(ctx context.Context) {
+	if l.apply(ctx, l.w.read(ctx, l.plan)) {
+		l.queueFull(l.w.debounce)
+	}
+
+	l.report()
+}
+
+// status returns how the folders are kept current: watched while every folder is, and checked
+// on a timer while any is, with nothing to show while watching is off or there is no folder.
+//
+// Returns:
+//   - Status: the status.
+func (l *loop) status() Status {
+	switch {
+	case !l.plan.watch || len(l.plan.roots) == 0:
+		return Status{PollEvery: 0, Watching: false}
+	case len(l.polled) > 0:
+		return Status{PollEvery: l.plan.poll, Watching: false}
+	default:
+		return Status{PollEvery: 0, Watching: true}
+	}
+}
+
+// report hands the status to the watcher's report when it changed, and the first time in any
+// case.
+func (l *loop) report() {
+	status := l.status()
+	if l.announced && status == l.reported {
+		return
+	}
+
+	l.announced, l.reported = true, status
+
+	l.w.report(status)
+}
+
+// resetTicker runs the timer of the checks while a folder is checked rather than watched, at
+// the interval the settings hold, and stops it otherwise. A timer already running at that
+// interval keeps its pace, so other changes of the settings do not put the next check off.
+func (l *loop) resetTicker() {
+	polling := l.plan.watch && len(l.polled) > 0
+
+	switch {
+	case !polling && l.ticker != nil:
+		l.ticker.Stop()
+
+		l.ticker, l.tickEvery = nil, 0
+	case polling && l.ticker == nil:
+		l.ticker, l.tickEvery = time.NewTicker(l.plan.poll), l.plan.poll
+	case polling && l.tickEvery != l.plan.poll:
+		l.ticker.Reset(l.plan.poll)
+
+		l.tickEvery = l.plan.poll
+	default:
+		// The timer runs as the settings ask already.
+	}
+}

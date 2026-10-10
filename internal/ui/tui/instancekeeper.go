@@ -99,8 +99,9 @@ func (k *instanceKeeper) RemoveStation(ctx context.Context, name string) error {
 }
 
 // ScanLibrary indexes the music folders, or the OS music folder when none are set, as gofi
-// library scan does without a running gofi. The local files, while they are the active source,
-// are listed again with what the scan found, as after the first run's scan.
+// library scan does without a running gofi, and the Local card shows how far it has come. When
+// the scan changed the index, the local files are counted and, while they are the active
+// source, listed again, as after the first run's scan.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -110,12 +111,12 @@ func (k *instanceKeeper) RemoveStation(ctx context.Context, name string) error {
 //   - library.Result: what the scan found.
 //   - error: a scan running already, [library.ErrNoFolders], or the count or scan failure.
 func (k *instanceKeeper) ScanLibrary(ctx context.Context, progress func(found, total int)) (library.Result, error) {
-	res, err := k.library.scanFolders(ctx, progress)
+	res, err := k.library.scanFolders(ctx, newScanMeter(k.send, progress))
 	if err != nil {
 		return library.Result{}, err
 	}
 
-	k.send(libraryScannedMsg{err: nil})
+	k.send(libraryScannedMsg{err: nil, changed: changedIndex(&res)})
 
 	return res, nil
 }

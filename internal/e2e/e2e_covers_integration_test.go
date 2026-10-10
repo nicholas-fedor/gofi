@@ -6,6 +6,7 @@
 package e2e_test
 
 import (
+	"context"
 	"image/color"
 	"os"
 	"path/filepath"
@@ -91,11 +92,18 @@ func TestSettingsView(t *testing.T) {
 
 // TestPlayFailureToast covers a track whose file went away after the scan: playing its album
 // shows an error toast over the main panel, esc dismisses the toast while the album detail stays
-// open, and esc again goes back to the albums.
+// open, and esc again goes back to the albums. The music folder is not watched, and the file
+// goes once the startup rescan has ended, so the index still holds the track.
 func TestPlayFailureToast(t *testing.T) {
 	t.Parallel()
 
-	tui := startFull(t, "", nil)
+	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+		_, err := sb.Run(ctx, "", "config", "set", "library.watch", "false")
+
+		return err
+	})
+
+	waitLog(t, tui.Sandbox(), "rescanned the music folders", watchTimeout)
 
 	gone := filepath.Join(tui.Sandbox().Music, "Massive Attack", "Mezzanine", "01 Angel.wav")
 	require.NoError(t, os.Remove(gone))

@@ -37,12 +37,32 @@ type libraryAdmin struct {
 	cfg *settings.Settings
 	// ff is the ffmpeg decoder, which the scan reads lengths with, or nil.
 	ff *audio.FFmpeg
-	// scanning reports whether a scan runs, which refuses a second one until it ends.
-	scanning atomic.Bool
+	// scanning is the turn of the scan that runs, which refuses a second one the user asks for
+	// until it ends, and makes the ones gofi starts itself wait.
+	scanning scanTurn
+	// lastFull is the folders the last whole scan covered. Only the scan that holds the turn
+	// reads or writes it.
+	lastFull []string
+	// fulls counts the whole scans that ended, so a scan that waited for its turn knows whether
+	// one covered its folders meanwhile.
+	fulls atomic.Uint64
 }
 
 // The admin keeps what the first run picks.
 var _ LibrarySetup = (*libraryAdmin)(nil)
+
+// newLibraryAdmin returns the library admin of the running gofi, with no scan running.
+//
+// Parameters:
+//   - db: the open store, which holds the index and the stations.
+//   - cfg: the settings, which hold the music folders.
+//   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
+//
+// Returns:
+//   - *libraryAdmin: the admin.
+func newLibraryAdmin(db *store.Store, cfg *settings.Settings, ff *audio.FFmpeg) *libraryAdmin {
+	return &libraryAdmin{db: db, cfg: cfg, ff: ff, lastFull: nil, scanning: newScanTurn(), fulls: atomic.Uint64{}}
+}
 
 // AddStation adds an internet radio station through [stations.Add].
 //

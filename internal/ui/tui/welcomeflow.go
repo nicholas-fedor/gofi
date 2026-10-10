@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // firstRunSetting records whether the first run shows, until Skip or Start turns it off.
@@ -57,15 +56,16 @@ func (m *Model) countWelcome() tea.Cmd {
 	return m.view.welcome.countNow()
 }
 
-// landScan takes in the scan of the folders the first run kept. A failed scan is logged.
-// Otherwise the local files, while they are the active source, are listed again with what the
-// scan found, as a refresh does.
+// landScan takes in a scan of the music folders: the first run's, the one gofi library scan
+// asked for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the
+// index counts the local files again for the sidebar and their card, and lists them again
+// while they are the active source, with the cursor kept on its album where it can be.
 //
 // Parameters:
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the commands for the local files' first pages, or nil.
+//   - tea.Cmd: the count and the commands for the local files' pages, or nil.
 func (m *Model) landScan(msg *libraryScannedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not scan the music folders")
@@ -73,12 +73,11 @@ func (m *Model) landScan(msg *libraryScannedMsg) tea.Cmd {
 		return nil
 	}
 
-	src, ok := m.lineup.active()
-	if !ok || src.Key != local.Name {
+	if !msg.changed {
 		return nil
 	}
 
-	return m.refreshSource()
+	return tea.Batch(m.countLocal(), m.relistLocal())
 }
 
 // landStation takes in the outcome of adding a station. An added station shows in the Radio

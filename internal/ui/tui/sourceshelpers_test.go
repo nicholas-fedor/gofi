@@ -223,7 +223,7 @@ func boardSources(t *testing.T) *sourcesState {
 		backend: keyringBackend,
 		folders: []string{filepath.Join(xdg.Home, "Music"), "/mnt/nas/music"},
 	}
-	s.local = localActivity{percent: boardScanPercent, scanning: true, watching: true}
+	s.local = localActivity{percent: boardScanPercent, poll: 0, scanning: true, watching: true}
 	s.cursor = 2
 
 	return s

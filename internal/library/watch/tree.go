@@ -1,0 +1,269 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package watch
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path/filepath"
+	"strings"
+	"syscall"
+
+	"github.com/fsnotify/fsnotify"
+)
+
+// Why a music folder is checked on a timer rather than watched.
+var (
+	// errGone reports a music folder that was removed, moved or unmounted while it was watched.
+	errGone = errors.New("the music folder went away")
+	// errNoWatch reports that the folders cannot be watched at all.
+	errNoWatch = errors.New("no watch could be opened")
+)
+
+// fallBack checks a music folder on a timer rather than watching it, and drops its watches.
+// The watch limit is logged once, since every folder after the first meets it too.
+//
+// Parameters:
+//   - root: the music folder.
+//   - err: why it cannot be watched.
+func (l *loop) fallBack(root string, err error) {
+	l.unwatchTree(root)
+
+	l.polled[root] = true
+
+	switch {
+	case !limitReached(err):
+		l.w.log.Debug().Err(err).Str(keyFolder, root).Msg("checking the music folder on a timer")
+	case l.limitLogged:
+		// The limit was logged for an earlier folder.
+	default:
+		l.limitLogged = true
+
+		l.w.log.Warn().Err(err).
+			Msg("the watch limit is reached, so gofi checks the music folders on a timer instead")
+	}
+}
+
+// ready opens the notifier the first time a folder is watched. A failure is logged once, and
+// every folder is then checked on a timer.
+//
+// Returns:
+//   - bool: whether there is a notifier.
+func (l *loop) ready() bool {
+	if l.opened {
+		return l.fs != nil
+	}
+
+	l.opened = true
+
+	opened, err := l.w.open()
+	if err != nil {
+		l.w.log.Warn().Err(err).Msg("cannot watch the music folders, so gofi checks them on a timer instead")
+
+		return false
+	}
+
+	l.fs = opened
+
+	return true
+}
+
+// rootOf returns the music folder a path lies in, the deepest one when the folders nest.
+//
+// Parameters:
+//   - path: the path.
+//
+// Returns:
+//   - string: the music folder.
+//   - bool: whether path lies in one.
+func (l *loop) rootOf(path string) (string, bool) {
+	found := ""
+
+	for _, root := range l.plan.roots {
+		if within(path, root) && len(root) > len(found) {
+			found = root
+		}
+	}
+
+	return found, found != ""
+}
+
+// unwatchAll drops every watch and every check on a timer.
+func (l *loop) unwatchAll() {
+	for path := range l.watched {
+		l.unwatch(path)
+	}
+
+	clear(l.polled)
+}
+
+// unwatch drops the watch of one folder.
+//
+// Parameters:
+//   - path: the watched folder.
+func (l *loop) unwatch(path string) {
+	delete(l.watched, path)
+
+	err := l.fs.Remove(path)
+	if err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) {
+		// The kernel drops the watch of a folder that is removed, before gofi hears of it.
+		l.w.log.Debug().Err(err).Str(keyFolder, path).Msg("could not drop a watch")
+	}
+}
+
+// unwatchTree drops the watches of a folder and every folder under it.
+//
+// Parameters:
+//   - dir: the folder.
+func (l *loop) unwatchTree(dir string) {
+	for path := range l.watched {
+		if within(path, dir) {
+			l.unwatch(path)
+		}
+	}
+}
+
+// watchAll watches every music folder, or checks it on a timer: a folder on a network or FUSE
+// file system, whose changes made on other hosts raise no events, a folder that cannot be read,
+// and every folder once the watch limit is reached or no watch can be opened. The type of each
+// folder's file system is one statfs call, which ctx does not stop.
+//
+// Parameters:
+//   - ctx: stops the walks.
+func (l *loop) watchAll(ctx context.Context) {
+	for _, root := range l.plan.roots {
+		if !l.ready() {
+			l.fallBack(root, errNoWatch)
+
+			continue
+		}
+
+		remote, err := l.w.network(root)
+
+		switch {
+		case err != nil:
+			l.fallBack(root, err)
+		case remote:
+			l.polled[root] = true
+		default:
+			err = l.watchTree(ctx, root, root)
+			if err != nil {
+				l.fallBack(root, err)
+			}
+		}
+	}
+}
+
+// watchEntry watches one folder a walk of dir comes to. A folder under dir that cannot be
+// watched is left out with what it holds.
+//
+// Parameters:
+//   - root: the music folder.
+//   - dir: the folder the walk started from.
+//   - path: the entry's path.
+//   - entry: the entry.
+//   - walkErr: the walk's failure to read the entry, or nil.
+//
+// Returns:
+//   - error: the failure to read or watch dir itself or the watch limit, which end the walk,
+//     [fs.SkipDir] to leave out a folder, or nil.
+func (l *loop) watchEntry(root, dir, path string, entry fs.DirEntry, walkErr error) error {
+	if pass, err := passEntry(dir, path, entry, walkErr); pass {
+		return err
+	}
+
+	err := l.fs.Add(path)
+
+	switch {
+	case err == nil:
+		l.watched[path] = root
+
+		return nil
+	case limitReached(err) || path == dir:
+		return fmt.Errorf("add a watch: %w", err)
+	default:
+		return fs.SkipDir
+	}
+}
+
+// watchTree watches a folder of a music folder and every folder under it, as watchEntry does
+// each.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - root: the music folder.
+//   - dir: the folder, root itself or a folder inside it.
+//
+// Returns:
+//   - error: the failure to read or watch dir itself, the watch limit, or the cancellation of
+//     ctx.
+func (l *loop) watchTree(ctx context.Context, root, dir string) error {
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, walkErr error) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		return l.watchEntry(root, dir, path, entry, walkErr)
+	})
+	if err != nil {
+		return fmt.Errorf("watch %s: %w", dir, err)
+	}
+
+	return nil
+}
+
+// passEntry reports whether a walk that watches folders passes over an entry: a file, which
+// needs no watch, a folder under the walk's start that cannot be read, which holds nothing a
+// scan indexes, and a hidden folder, which no scan indexes.
+//
+// Parameters:
+//   - dir: the folder the walk started from.
+//   - path: the entry's path.
+//   - entry: the entry.
+//   - walkErr: the walk's failure to read the entry, or nil.
+//
+// Returns:
+//   - bool: whether the entry is passed over.
+//   - error: what the walk returns for an entry passed over: walkErr for dir itself, which ends
+//     it, [fs.SkipDir] for a hidden folder, or nil.
+func passEntry(dir, path string, entry fs.DirEntry, walkErr error) (bool, error) {
+	switch {
+	case walkErr != nil && path == dir:
+		return true, walkErr
+	case walkErr != nil:
+		return true, nil //nolint:nilerr // A folder that cannot be read holds nothing a scan indexes.
+	case !entry.IsDir():
+		return true, nil
+	case path != dir && strings.HasPrefix(entry.Name(), "."):
+		return true, fs.SkipDir
+	default:
+		return false, nil
+	}
+}
+
+// limitReached reports whether a watch failed because the system allows no more: inotify's
+// max_user_watches on Linux, or the open files that kqueue needs one of per watch elsewhere.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - bool: whether err is the watch limit.
+func limitReached(err error) bool {
+	return errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EMFILE)
+}
+
+// within reports whether path is dir or lies under it.
+//
+// Parameters:
+//   - path: the path.
+//   - dir: the folder.
+//
+// Returns:
+//   - bool: whether path is in dir.
+func within(path, dir string) bool {
+	return path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))
+}

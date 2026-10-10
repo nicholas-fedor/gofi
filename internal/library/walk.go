@@ -5,6 +5,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -20,16 +21,20 @@ type walker struct {
 	// playable reports whether a file name is one the scanner reads.
 	playable func(name string) bool
 	// found is called for each audio file the walk comes to, changed or not.
-	found      func()
-	seen       map[string]bool
-	jobs       chan<- job
-	root       string
+	found func()
+	seen  map[string]bool
+	jobs  chan<- job
+	root  string
+	// start is the folder the walk starts from, inside root, with forward slashes: "." for root
+	// itself.
+	start      string
 	errors     []error
 	unchanged  int
 	incomplete bool
 }
 
-// newWalker returns a walker for the folder root that queues files changed since known.
+// newWalker returns a walker for the folder root that queues files changed since known. It
+// walks the whole folder unless its start is set to a folder inside it.
 //
 // Parameters:
 //   - root: the folder being walked.
@@ -50,6 +55,7 @@ func newWalker(
 		seen:       make(map[string]bool),
 		jobs:       jobs,
 		root:       root,
+		start:      ".",
 		errors:     nil,
 		unchanged:  0,
 		incomplete: false,
@@ -131,9 +137,16 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 // walkFailed handles an entry the walk could not read.
 //
 // Returns:
-//   - error: walkErr for the folder itself, or nil so the walk goes on past a subfolder.
+//   - error: walkErr for the folder the walk starts from, or nil so the walk goes on past a
+//     subfolder. A start inside the music folder that is gone is no error: the walk ends having
+//     seen nothing, so every track under it is pruned. The music folder itself is never pruned
+//     that way.
 func (w *walker) walkFailed(rel string, walkErr error) error {
-	if rel == "." {
+	if rel == w.start {
+		if w.start != "." && errors.Is(walkErr, fs.ErrNotExist) {
+			return nil
+		}
+
 		return walkErr
 	}
 

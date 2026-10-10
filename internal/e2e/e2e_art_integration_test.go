@@ -74,8 +74,15 @@ func TestCoverArt(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	placeholder := backgroundAt(t, tui, playerArtCol, playerArtRow)
-	require.NotNil(t, placeholder, "the art placeholder has a color of its own")
+	// The startup rescan can redraw the screen after the first frame, so the tile is read once it
+	// has its color rather than at the first sight of the album.
+	var placeholder color.Color
+
+	require.Eventually(t, func() bool {
+		placeholder = backgroundAt(t, tui, playerArtCol, playerArtRow)
+
+		return placeholder != nil
+	}, screenTimeout, 20*time.Millisecond, "the art placeholder has a color of its own")
 	assert.False(t, sameColor(placeholder, coverColor), "the placeholder shows while nothing plays")
 
 	tui.Press("enter")

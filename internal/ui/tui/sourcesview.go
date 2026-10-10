@@ -57,14 +57,17 @@ type serverDetails struct {
 	user string
 }
 
-// localActivity is what the local files are doing: a scan, and watching the folders for
-// changes.
+// localActivity is what the local files are doing: a scan, and keeping the folders current by
+// watching them or checking them on a timer.
 type localActivity struct {
 	// percent is how far the scan has come, from 0 to 100.
 	percent int
+	// poll is the minutes between checks of the folders gofi cannot watch, or 0 while it
+	// watches every folder, or none.
+	poll int
 	// scanning reports whether a scan is running.
 	scanning bool
-	// watching reports whether the folders are watched for changes.
+	// watching reports whether every folder is watched for changes.
 	watching bool
 }
 
@@ -179,7 +182,7 @@ func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zer
 		admin: admin, lineup: lineup, run: run, log: log, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		details:  sourceDetails{servers: map[string]serverDetails{}, backend: "", folders: nil},
 		removing: "",
-		local:    localActivity{percent: 0, scanning: false, watching: false},
+		local:    localActivity{percent: 0, poll: 0, scanning: false, watching: false},
 		cursor:   0,
 	}
 }

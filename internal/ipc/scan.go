@@ -32,7 +32,7 @@ type scanProgress struct {
 type scanResult struct {
 	// Errors are the messages of the first failures.
 	Errors []string `json:"errors"`
-	// Missing are the folders that could not be opened, whose tracks were kept.
+	// Missing are the folders that could not be opened or held nothing, whose tracks were kept.
 	Missing []string `json:"missing"`
 	// Added is how many tracks were added.
 	Added int `json:"added"`

@@ -21,7 +21,7 @@ import (
 // passphrase is asked for: its card says so at once, and the search then asks the local files
 // alone. gofi source remove, which handles credentials, is refused with a plain error that points
 // to the Sources view. gofi radio add adds a station the open Radio view lists at once, and gofi
-// library scan scans through the running gofi.
+// library scan scans through the running gofi once its own startup rescan has ended.
 func TestCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -63,6 +63,8 @@ func TestCommandsWhileRunning(t *testing.T) {
 	assert.Equal(t, "Added Groove Salad.\n", out)
 
 	tui.WaitForFunc(t, "the station listed", containsAll("Radio 1 station", "Groove Salad"), screenTimeout)
+
+	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
 	out, err = sb.Run(t.Context(), "", "library", "scan")
 	require.NoError(t, err)

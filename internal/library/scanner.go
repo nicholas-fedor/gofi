@@ -5,12 +5,8 @@ package library
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"runtime"
-	"sync"
 
 	"github.com/dhowden/tag"
 
@@ -22,8 +18,9 @@ import (
 type Result struct {
 	// Errors holds the first per-file errors.
 	Errors []error
-	// Missing lists folders that could not be opened. Their tracks are kept, so an unmounted
-	// drive does not empty the library.
+	// Missing lists folders that could not be opened, and folders that hold nothing at all while
+	// the index holds tracks under them, as the empty mount point of a share that is not mounted
+	// does. Their tracks are kept, so an unmounted drive does not empty the library.
 	Missing   []string
 	Added     int
 	Updated   int
@@ -202,7 +199,18 @@ func (s *Scanner) playable(name string) bool {
 	}
 }
 
-// scanRoot indexes one folder, calling found for each audio file its walk comes to.
+// scanRoot indexes one folder, calling found for each audio file its walk comes to. A folder
+// that cannot be opened, or that holds nothing while the index holds tracks under it, is listed
+// as missing, and its tracks are kept.
+//
+// Parameters:
+//   - ctx: stops the scan.
+//   - root: the folder.
+//   - res: the result the counts and errors are added to.
+//   - found: is called for each audio file the walk comes to.
+//
+// Returns:
+//   - error: the index read, walk or write failure.
 func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found func()) error {
 	dir, err := os.OpenRoot(root)
 	if err != nil {
@@ -218,49 +226,13 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found 
 		return err
 	}
 
-	jobs := make(chan job)
-	outcomes := make(chan outcome)
+	if emptied(dir, known) {
+		res.Missing = append(res.Missing, root)
 
-	var workers, writer sync.WaitGroup
-
-	for range s.workers {
-		workers.Go(func() { s.work(ctx, dir, root, jobs, outcomes) })
-	}
-
-	var writeErr error
-
-	writer.Go(func() { writeErr = s.collect(ctx, outcomes, res) })
-
-	walk := newWalker(root, known, jobs, s.playable, found)
-	walkErr := fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
-		return walk.visit(ctx, dir, rel, entry, err)
-	})
-
-	close(jobs)
-	workers.Wait()
-	close(outcomes)
-	writer.Wait()
-
-	res.Unchanged += walk.unchanged
-
-	res.Errors = appendCapped(res.Errors, walk.errors...)
-
-	res.Failed += len(walk.errors)
-
-	err = errors.Join(walkErr, writeErr)
-	if err != nil {
-		return fmt.Errorf("scan %s: %w", root, err)
-	}
-
-	if walk.incomplete {
 		return nil
 	}
 
-	removed, err := s.prune(ctx, known, walk.seen)
-
-	res.Removed += removed
-
-	return err
+	return s.scanTree(ctx, &tree{dir: dir, known: known, root: root, start: "."}, res, found)
 }
 
 // work reads queued files: whole, or only what an unchanged file needs, its header or its
