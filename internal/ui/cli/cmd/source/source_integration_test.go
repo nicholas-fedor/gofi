@@ -6,12 +6,16 @@ package source_test
 import (
 	"bytes"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
 )
@@ -119,5 +123,48 @@ func TestSourceSearchCommand(t *testing.T) {
 		setting, err := gofi(t, data, "config", "get", "search.local")
 		require.NoError(t, err, tt.name)
 		assert.Equal(t, tt.setting+"\n", setting, tt.name)
+	}
+}
+
+// TestSourceCommandsWhileRunning covers the source commands while gofi runs, which holds the
+// instance lock: source search goes through the running gofi, while source add and source
+// remove, which handle credentials that never cross its socket, are refused with a plain error
+// that points to its Sources view, before anything asks for a password.
+func TestSourceCommandsWhileRunning(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	keeper := ipcmocks.NewMockKeeper(t)
+	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
+
+	ipctest.Serve(t, data, keeper)
+
+	out, err := gofi(t, data, "source", "search", "local", "off")
+	require.NoError(t, err)
+	assert.Equal(t, "local: not in search\n", out)
+
+	// tests lists each command line that handles credentials with the refusal it gets.
+	tests := []struct {
+		// want is the refusal.
+		want error
+		// args is the command line.
+		args []string
+	}{
+		{
+			want: sourcecli.ErrAddWhileRunning,
+			args: []string{"add", "subsonic", "home", "https://music.example", "--user", "nick"},
+		},
+		{
+			want: sourcecli.ErrAddWhileRunning,
+			args: []string{"add", "jellyfin", "den", "https://jellyfin.example", "--quick-connect"},
+		},
+		{want: sourcecli.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
+		{want: sourcecli.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
+	}
+
+	for _, tt := range tests {
+		_, err = gofi(t, data, append([]string{"source"}, tt.args...)...)
+		require.ErrorIs(t, err, tt.want, strings.Join(tt.args, " "))
+		assert.Equal(t, tt.want.Error(), err.Error(), "the refusal is the whole message")
 	}
 }

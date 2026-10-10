@@ -78,7 +78,7 @@ func TestWalkerQueue(t *testing.T) {
 			t.Parallel()
 
 			jobs := make(chan job, 1)
-			walk := newWalker(root, tt.known, jobs, func(string) bool { return true })
+			walk := newWalker(root, tt.known, jobs, func(string) bool { return true }, func() {})
 
 			require.NoError(t, walk.queue(t.Context(), dir, "a.flac"))
 			close(jobs)
@@ -98,7 +98,7 @@ func TestWalkerQueue(t *testing.T) {
 	t.Run("vanished", func(t *testing.T) {
 		t.Parallel()
 
-		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true })
+		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
 		require.NoError(t, walk.queue(t.Context(), dir, "gone.flac"))
 		assert.Len(t, walk.errors, 1)
@@ -107,7 +107,7 @@ func TestWalkerQueue(t *testing.T) {
 	t.Run("folder", func(t *testing.T) {
 		t.Parallel()
 
-		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true })
+		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
 		require.NoError(t, walk.queue(t.Context(), dir, "folder.flac"))
 		assert.Empty(t, walk.seen)
@@ -119,7 +119,7 @@ func TestWalkerQueue(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true })
+		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
 		require.ErrorIs(t, walk.queue(ctx, dir, "a.flac"), context.Canceled)
 	})

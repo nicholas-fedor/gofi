@@ -30,7 +30,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -139,8 +138,12 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 		log.Warn().Err(err).Msg("could not restore the saved queue")
 	}
 
+	// The socket is bound from the start, so a command sent while the TUI starts waits to be
+	// answered rather than finding no gofi. The server starts with the TUI, which shows the
+	// changes the commands make.
+	ln := listenRemote(ctx, sess, log)
+
 	wg.Go(func() { saveQueue(ctx, ctrl, sess, log) })
-	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
@@ -149,23 +152,23 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
-	admin := newAccountAdmin(&adminDeps{
-		creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
-		db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
-	})
+	admins := newAdmins(sess, creds, registry, ctrl, devices.ff)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
 
-	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, &devices, covers, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admins, &devices, covers, log)
 	if err != nil {
-		return err
+		return errors.Join(err, closeRemote(ln))
 	}
 
 	program := tea.NewProgram(model, tea.WithContext(ctx))
+	keeper := &instanceKeeper{accounts: admins.accounts, library: admins.library, send: program.Send}
+	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, keeper, log)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
+	wg.Go(func() { serveRemote(ctx, ln, srv, log) })
 
 	_, err = program.Run()
 
@@ -220,8 +223,8 @@ func runError(err error) error {
 //   - ctrl: the controller the model drives.
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
-//   - admin: changes the sources the Sources view lists, and adds the servers the add flows
-//     ask for.
+//   - admins: change the sources the Sources view lists, add the servers the add flows ask for,
+//     and keep what the first run picks.
 //   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
 //   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
@@ -231,7 +234,7 @@ func runError(err error) error {
 //     servers.
 //   - error: the theme or settings failure.
 func modelFromSettings(
-	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin *accountAdmin,
+	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admins *instanceAdmins,
 	devices *playerDevices, covers CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set and the ones the user imported, and the settings pick
@@ -268,6 +271,8 @@ func modelFromSettings(
 		return nil, err
 	}
 
+	admin := admins.accounts
+
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Themes:     themes,
@@ -286,7 +291,7 @@ func modelFromSettings(
 		ThemeFiles: themeFiles{dir: sess.Dirs.Themes()},
 		Jellyfin:   admin,
 		Plex:       admin,
-		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: devices.ff},
+		Setup:      admins.library,
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil
@@ -303,30 +308,6 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 	err := resume.Run(ctx, ctrl, sess.Store, resume.DefaultInterval)
 	if err != nil {
 		log.Error().Err(err).Msg("could not save the queue")
-	}
-}
-
-// serveRemote answers gofi commands on the session's socket until ctx is canceled. Playback
-// carries on without remote control when the socket cannot be bound. The commands change the
-// session's own settings, so every watcher of them hears of the change.
-//
-// Parameters:
-//   - ctx: cancellation for the server.
-//   - ctrl: the controller the commands drive.
-//   - sess: the session whose directories name the socket, whose store resolves paths and whose
-//     settings the config commands change.
-//   - log: the logger for server failures.
-func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger) {
-	ln, err := ipc.Listen(ctx, sess.Dirs.Socket())
-	if err != nil {
-		log.Warn().Err(err).Msg("remote control is off")
-
-		return
-	}
-
-	err = ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, log).Serve(ctx, ln)
-	if err != nil {
-		log.Error().Err(err).Msg("remote control stopped")
 	}
 }
 

@@ -111,7 +111,7 @@ type moveParams struct {
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 2
+	ProtoVersion = 3
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes.
@@ -184,6 +184,18 @@ const (
 	methodConfigReset = "config.reset"
 	// methodConfigImport changes several settings at once.
 	methodConfigImport = "config.import"
+	// methodSourceSearch puts a source in search or leaves it out.
+	methodSourceSearch = "source.search"
+	// methodRadioAdd adds a radio station.
+	methodRadioAdd = "radio.add"
+	// methodRadioRemove removes a radio station.
+	methodRadioRemove = "radio.remove"
+	// methodRadioImport adds the stations of a playlist.
+	methodRadioImport = "radio.import"
+	// methodLibraryScan indexes the music folders, sending its progress before its result.
+	methodLibraryScan = "library.scan"
+	// methodLibraryProgress is the notification that carries a scan's progress.
+	methodLibraryProgress = "library.progress"
 	// methodSubscribe turns the connection into a stream of state notifications.
 	methodSubscribe = "subscribe"
 	// methodState is the notification that carries a new state.

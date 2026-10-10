@@ -12,7 +12,9 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"
 )
 
 // searchLocalKey is the setting that keeps the music folders in search.
@@ -21,28 +23,47 @@ const searchLocalKey = "search.local"
 // ErrNotOnOff is returned by [Search] for a value other than on or off.
 var ErrNotOnOff = errors.New("the value is on or off")
 
-// Search puts a source in a search of every source, or leaves it out. The name local, in any
-// case, means the music folders. Any other name is a source the user added. Nothing reaches a
-// server or the secrets store.
+// Search puts a source in search of every source, or leaves it out. The name local, in any
+// case, means the music folders. Any other name is a source the user added. While gofi runs, the
+// running gofi makes the change, and its search asks the new members at once. Otherwise the
+// command changes the database under the instance lock. Nothing reaches a server or the secrets
+// store.
 //
 // Parameters:
-//   - ctx: bounds the database calls.
+//   - ctx: bounds connecting, opening and the change.
 //   - out: where the result is reported.
-//   - sess: the session, which holds the instance lock, so no running gofi reads the old value.
+//   - dataDir: the data directory override, or "" for the default.
 //   - name: local, or the source name.
 //   - value: on or off, in any case.
 //
 // Returns:
-//   - error: [ErrNotOnOff], [accounts.ErrNoAccount], or the database failure.
-func Search(ctx context.Context, out io.Writer, sess *session.Session, name, value string) error {
+//   - error: [ErrNotOnOff], [accounts.ErrNoAccount], or the connect, open or database failure.
+func Search(ctx context.Context, out io.Writer, dataDir, name, value string) error {
 	on, err := parseOnOff(value)
 	if err != nil {
 		return err
 	}
 
-	shown, err := setInSearch(ctx, sess, name, on)
+	var shown string
+
+	err = remotecli.WithOwner(ctx, dataDir,
+		func(ctx context.Context, client *ipc.Client) error {
+			var callErr error
+
+			shown, callErr = client.SetInSearch(ctx, name, on)
+
+			return callErr //nolint:wrapcheck // The running gofi's errors say what failed.
+		},
+		func(ctx context.Context, sess *session.Session) error {
+			var setErr error
+
+			shown, setErr = setInSearch(ctx, sess, name, on)
+
+			return setErr
+		},
+	)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // The running gofi's and the accounts errors say what failed.
 	}
 
 	state := inSearch

@@ -13,13 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// ThemeKeeper reads the theme files the Import theme dialog names and keeps the themes it
-// imports. Its calls run outside the update loop.
+// ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports,
+// and reads the themes directory again for a ui.theme the TUI does not know. Its calls run
+// outside the update loop.
 type ThemeKeeper interface {
 	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
 	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
+	// LoadThemes reads the themes the themes directory keeps, such as one gofi theme import kept
+	// while the TUI runs.
+	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
 // themeFiles keeps imported themes in the themes directory.
@@ -45,6 +49,25 @@ func (f themeFiles) KeepTheme(_ context.Context, th *theme.Theme) error {
 	_, err := theme.SaveDir(f.dir, th)
 
 	return err //nolint:wrapcheck // theme errors already say what failed.
+}
+
+// LoadThemes reads the themes kept in the themes directory, as gofi reads them at start. A file
+// that does not load, or whose ID a built-in theme has, is left out, and its failure returned
+// with the themes read.
+//
+// Parameters:
+//   - _: the context, which reading the directory does not need.
+//
+// Returns:
+//   - []*theme.Theme: the themes read, by file name.
+//   - error: the failures, joined, or the built-in themes' failure.
+func (f themeFiles) LoadThemes(_ context.Context) ([]*theme.Theme, error) {
+	builtin, err := theme.Builtin()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // theme errors already say what failed.
+	}
+
+	return theme.LoadDir(f.dir, builtin) //nolint:wrapcheck // theme errors already say what failed.
 }
 
 // ReadTheme reads a theme file for import, a path that starts with ~/ in the user's home

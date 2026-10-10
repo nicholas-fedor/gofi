@@ -30,7 +30,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "scan",
 			Short: "Index the folders in library.paths, or the OS music folder",
 			Args:  cobra.NoArgs,
-			RunE:  withSession(rootFlags, scanAction),
+			RunE: func(cmd *cobra.Command, _ []string) error {
+				return scanAction(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), rootFlags.DataDir)
+			},
 		},
 		&cobra.Command{
 			Use:   "search QUERY...",
@@ -43,9 +45,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	return cmd
 }
 
-// scanAction indexes the library folders.
-func scanAction(ctx context.Context, out io.Writer, sess *session.Session, _ []string) error {
-	err := librarycli.Scan(ctx, out, sess)
+// scanAction indexes the library folders, through the running gofi while one runs.
+func scanAction(ctx context.Context, out, errOut io.Writer, dataDir string) error {
+	err := librarycli.Scan(ctx, out, errOut, dataDir)
 	if err != nil {
 		return fmt.Errorf("library scan: %w", err)
 	}

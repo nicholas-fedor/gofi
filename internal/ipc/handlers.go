@@ -41,6 +41,8 @@ func (s *Server) handlers() map[string]handler {
 	}
 
 	maps.Copy(methods, s.configHandlers())
+	maps.Copy(methods, s.sourceHandlers())
+	maps.Copy(methods, s.stationHandlers())
 
 	return methods
 }

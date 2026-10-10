@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/librarycli"
 )
 
 // fixtureDir is the tagged library fixture shared with the library package.
@@ -110,7 +110,7 @@ func TestLibraryErrors(t *testing.T) {
 		t.Parallel()
 
 		err := runTo(t, t.TempDir(), io.Discard, "library", "scan")
-		require.ErrorIs(t, err, librarycli.ErrNoFolders)
+		require.ErrorIs(t, err, library.ErrNoFolders)
 		assert.Contains(t, err.Error(), "library scan")
 	})
 
@@ -119,7 +119,7 @@ func TestLibraryErrors(t *testing.T) {
 
 		err := runTo(t, filepath.Join(blocker, "data"), io.Discard, "library", "scan")
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "library: ")
+		assert.Contains(t, err.Error(), "library scan: ")
 	})
 
 	t.Run("search write fails", func(t *testing.T) {

@@ -23,12 +23,18 @@ type fakeThemeKeeper struct {
 	readErr error
 	// keepErr is what every keep returns.
 	keepErr error
+	// loadErr is what every load of the themes directory returns.
+	loadErr error
 	// imported is what every read gives.
 	imported *theme.Imported
 	// reads are the paths read.
 	reads []string
 	// kept are the themes kept.
 	kept []*theme.Theme
+	// loaded is what every load of the themes directory gives.
+	loaded []*theme.Theme
+	// loads is how many times the themes directory was loaded.
+	loads int
 }
 
 // KeepTheme records the theme and returns keepErr.
@@ -36,6 +42,13 @@ func (f *fakeThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
 	f.kept = append(f.kept, th)
 
 	return f.keepErr
+}
+
+// LoadThemes counts the load and returns loaded, with loadErr.
+func (f *fakeThemeKeeper) LoadThemes(context.Context) ([]*theme.Theme, error) {
+	f.loads++
+
+	return f.loaded, f.loadErr
 }
 
 // ReadTheme records the path and returns imported, or readErr.

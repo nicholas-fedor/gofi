@@ -22,7 +22,8 @@ import (
 // addArgs is how many arguments radio add takes: the name and the URL.
 const addArgs = 2
 
-// NewCommand returns the radio command.
+// NewCommand returns the radio command. While gofi runs, radio add, import and remove go through
+// it over its socket, and its Radio view shows each change at once.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
@@ -42,9 +43,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "import PLAYLIST",
 			Short: "Add every station of an M3U or PLS playlist",
 			Args:  cobra.ExactArgs(1),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return radiocli.Import(cmd.Context(), cmd.OutOrStdout(), sess, args[0])
-			}),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				return radiocli.Import(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0])
+			},
 		},
 		&cobra.Command{
 			Use:   "list",
@@ -72,9 +73,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "remove NAME...",
 			Short: "Remove a station",
 			Args:  cobra.MinimumNArgs(1),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return radiocli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, strings.Join(args, " "))
-			}),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				return radiocli.Remove(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "))
+			},
 		},
 	)
 
@@ -97,11 +98,11 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
   gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR`,
 		Args: cobra.ExactArgs(addArgs),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			details := stations.Details{Genre: addFlags.Genre, Country: addFlags.Country}
 
-			return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], details)
-		}),
+			return radiocli.Add(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], args[1], details)
+		},
 	}
 
 	addFlags.Bind(cmd.Flags())

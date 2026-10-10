@@ -1,0 +1,40 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ipctest
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/instance"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/session"
+)
+
+// TestServe covers the played gofi holding the instance lock, so no command opens the database
+// itself, and answering on the data directory's socket through the keeper it was given.
+func TestServe(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	keeper := mocks.NewMockKeeper(t)
+	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
+
+	sess := Serve(t, data, keeper)
+
+	_, err := session.Open(t.Context(), data)
+	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
+
+	client, err := ipc.Dial(t.Context(), sess.Dirs.Socket())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+
+	shown, err := client.SetInSearch(t.Context(), "local", false)
+	require.NoError(t, err)
+	assert.Equal(t, "local", shown)
+}

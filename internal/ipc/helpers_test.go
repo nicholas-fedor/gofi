@@ -20,8 +20,8 @@ import (
 // errRefused is the error the mock controller returns to test error handling.
 var errRefused = errors.New("refused")
 
-// serveOnPipe runs a server for one in-memory connection and returns the client end. The
-// server stops when the test ends.
+// serveOnPipe runs a server for one in-memory connection and returns the client end, with a mock
+// keeper that expects no call. The server stops when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -34,10 +34,28 @@ var errRefused = errors.New("refused")
 func serveOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer) net.Conn {
 	t.Helper()
 
+	return serveKeeperOnPipe(t, ctrl, items, cfg, mocks.NewMockKeeper(t))
+}
+
+// serveKeeperOnPipe runs a server for one in-memory connection and returns the client end. The
+// server stops when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - ctrl: the controller the server drives.
+//   - items: the resolver the server uses.
+//   - cfg: the settings the server reads and changes.
+//   - keeper: changes the sources in search, the stations and the index.
+//
+// Returns:
+//   - net.Conn: the client end of the connection.
+func serveKeeperOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer, keeper Keeper) net.Conn {
+	t.Helper()
+
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(ctrl, items, cfg, &log)
+	srv := NewServer(ctrl, items, cfg, keeper, &log)
 
 	var wg sync.WaitGroup
 
@@ -128,6 +146,53 @@ func answerOnce(conn net.Conn, reply string) {
 	defer func() { _ = conn.Close() }()
 
 	if bufio.NewScanner(conn).Scan() {
+		_, _ = conn.Write([]byte(reply + "\n"))
+	}
+}
+
+// newKeeperClient returns a client talking to a server over an in-memory connection, with a mock
+// keeper for the source, radio and library methods.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Client: the greeted client.
+//   - *mocks.MockKeeper: the keeper mock.
+func newKeeperClient(t *testing.T) (*Client, *mocks.MockKeeper) {
+	t.Helper()
+
+	keeper := mocks.NewMockKeeper(t)
+	conn := serveKeeperOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t),
+		keeper)
+
+	client, err := greet(t.Context(), conn)
+	require.NoError(t, err)
+
+	return client, keeper
+}
+
+// greetOnly plays a server that answers the hello, then writes each of replies once a request
+// arrives, and hangs up after the last.
+//
+// Parameters:
+//   - conn: the server end of a connection.
+//   - replies: the raw messages to write after the first request, without newlines.
+func greetOnly(conn net.Conn, replies ...string) {
+	defer func() { _ = conn.Close() }()
+
+	requests := bufio.NewScanner(conn)
+	if !requests.Scan() {
+		return
+	}
+
+	_, _ = conn.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":3},"id":1}` + "\n"))
+
+	if !requests.Scan() {
+		return
+	}
+
+	for _, reply := range replies {
 		_, _ = conn.Write([]byte(reply + "\n"))
 	}
 }

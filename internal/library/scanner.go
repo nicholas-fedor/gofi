@@ -36,8 +36,10 @@ type Result struct {
 type Scanner struct {
 	db *store.Store
 	// ffmpeg reads the formats only it decodes, or nil to skip those files.
-	ffmpeg  *audio.FFmpeg
-	workers int
+	ffmpeg *audio.FFmpeg
+	// progress receives how many audio files a scan has come to, or is nil.
+	progress func(found int)
+	workers  int
 }
 
 // stamp identifies a file version without reading it.
@@ -101,7 +103,7 @@ const (
 
 // NewScanner returns a scanner writing to db.
 func NewScanner(db *store.Store) *Scanner {
-	return &Scanner{db: db, ffmpeg: nil, workers: min(runtime.NumCPU(), maxWorkers)}
+	return &Scanner{db: db, ffmpeg: nil, progress: nil, workers: min(runtime.NumCPU(), maxWorkers)}
 }
 
 // Scan indexes every folder in roots. Unchanged files are skipped, apart from reading the stream
@@ -112,8 +114,10 @@ func NewScanner(db *store.Store) *Scanner {
 func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
 	var res Result
 
+	found := s.counter()
+
 	for _, root := range roots {
-		err := s.scanRoot(ctx, root, &res)
+		err := s.scanRoot(ctx, root, &res, found)
 		if err != nil {
 			return res, err
 		}
@@ -198,8 +202,8 @@ func (s *Scanner) playable(name string) bool {
 	}
 }
 
-// scanRoot indexes one folder.
-func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error {
+// scanRoot indexes one folder, calling found for each audio file its walk comes to.
+func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found func()) error {
 	dir, err := os.OpenRoot(root)
 	if err != nil {
 		res.Missing = append(res.Missing, root)
@@ -227,7 +231,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error 
 
 	writer.Go(func() { writeErr = s.collect(ctx, outcomes, res) })
 
-	walk := newWalker(root, known, jobs, s.playable)
+	walk := newWalker(root, known, jobs, s.playable, found)
 	walkErr := fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
 		return walk.visit(ctx, dir, rel, entry, err)
 	})

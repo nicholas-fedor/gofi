@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/e2e"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // tomorrowNight is the Tomorrow Night base16 scheme.
@@ -39,6 +40,27 @@ base0C: "8abeb7"
 base0D: "81a2be"
 base0E: "b294bb"
 base0F: "a3685a"
+`
+
+// aeroskobingDusk is a base16 scheme whose name carries letters outside ASCII.
+const aeroskobingDusk = `scheme: "Ærøskøbing Dusk"
+author: "gofi"
+base00: "2a1f33"
+base01: "3a2d45"
+base02: "4b3b58"
+base03: "8a7b99"
+base04: "b0a3bf"
+base05: "d8cfe2"
+base06: "ece6f2"
+base07: "faf7fc"
+base08: "e06c75"
+base09: "d19a66"
+base0A: "e5c07b"
+base0B: "98c379"
+base0C: "56b6c2"
+base0D: "61afef"
+base0E: "c678dd"
+base0F: "be5046"
 `
 
 // rosePineMoon returns Rosé Pine Moon as Ghostty ships it.
@@ -135,4 +157,44 @@ func TestImportThemeDialog(t *testing.T) {
 	out, err = tui.Sandbox().Run(t.Context(), "", "config", "get", "ui.theme")
 	require.NoError(t, err)
 	assert.Contains(t, out, "rose-pine-moon-2")
+}
+
+// TestThemeImportWhileRunning covers a theme kept with gofi theme import while gofi runs, which
+// reads its user themes at start: setting ui.theme to the theme's ID with gofi config set makes
+// the running gofi read the themes directory again, and the screen repaints with the theme's
+// background. The theme's name keeps its accents, while its ID and file name are ASCII. The
+// Settings view lists the theme.
+func TestThemeImportWhileRunning(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	sb := tui.Sandbox()
+
+	path := filepath.Join(sb.Home, "dusk.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(aeroskobingDusk), 0o600))
+
+	builtin, err := theme.Builtin()
+	require.NoError(t, err)
+
+	imported, err := theme.Import(path, []byte(aeroskobingDusk), builtin)
+	require.NoError(t, err)
+	require.Equal(t, "aeroskobing-dusk", imported.Adjusted.ID)
+
+	out, err := sb.Run(t.Context(), "", "theme", "import", path)
+	require.NoError(t, err)
+	assert.Contains(t, out, "Imported Ærøskøbing Dusk as aeroskobing-dusk (base16).")
+	assert.FileExists(t, filepath.Join(sb.Root, "config", "gofi", "themes", "aeroskobing-dusk.toml"))
+
+	out, err = sb.Run(t.Context(), "", "config", "set", "ui.theme", "aeroskobing-dusk")
+	require.NoError(t, err)
+	assert.Equal(t, "ui.theme = aeroskobing-dusk\n", out)
+
+	background := imported.Adjusted.Color(theme.Background)
+	tui.WaitForFunc(t, "the imported theme's repaint", func([]string) bool {
+		return sameColor(background, backgroundAt(t, tui, panelBlankCol, panelBlankRow))
+	}, screenTimeout)
+
+	tui.Press(",")
+	tui.WaitForFunc(t, "the theme listed", containsAll("gofi › Settings › Appearance", "Ærøskøbing Dusk"),
+		screenTimeout)
 }

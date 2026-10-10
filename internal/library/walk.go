@@ -18,7 +18,9 @@ type walker struct {
 	// known is the index's entry for every track under the folder, by path.
 	known map[string]indexed
 	// playable reports whether a file name is one the scanner reads.
-	playable   func(name string) bool
+	playable func(name string) bool
+	// found is called for each audio file the walk comes to, changed or not.
+	found      func()
 	seen       map[string]bool
 	jobs       chan<- job
 	root       string
@@ -34,15 +36,17 @@ type walker struct {
 //   - known: the index's entry for every track under root.
 //   - jobs: where changed files are queued.
 //   - playable: reports whether a file name is one the scanner reads.
+//   - found: is called for each audio file the walk comes to, changed or not.
 //
 // Returns:
 //   - *walker: a walker that has seen nothing yet.
 func newWalker(
-	root string, known map[string]indexed, jobs chan<- job, playable func(name string) bool,
+	root string, known map[string]indexed, jobs chan<- job, playable func(name string) bool, found func(),
 ) *walker {
 	return &walker{
 		known:      known,
 		playable:   playable,
+		found:      found,
 		seen:       make(map[string]bool),
 		jobs:       jobs,
 		root:       root,
@@ -79,6 +83,8 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string) error {
 	path := filepath.Join(w.root, filepath.FromSlash(rel))
 
 	w.seen[path] = true
+
+	w.found()
 
 	old, existed := w.known[path]
 	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, gain: false}}

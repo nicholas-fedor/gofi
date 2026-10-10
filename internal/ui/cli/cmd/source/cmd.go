@@ -5,7 +5,6 @@ package source
 
 import (
 	"errors"
-	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -54,7 +53,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "list",
 			Short: "List the music servers",
 			Args:  cobra.NoArgs,
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
+			RunE: withSession(rootFlags, nil, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
 				return sourcecli.List(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
@@ -62,7 +61,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "test NAME",
 			Short: "Log in to a music server with its stored credentials",
 			Args:  cobra.ExactArgs(1),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			RunE: withSession(rootFlags, nil, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return sourcecli.Test(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
 			}),
 		},
@@ -70,18 +69,20 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "remove NAME",
 			Short: "Remove a music server, its credentials and its songs in the queue",
 			Args:  cobra.ExactArgs(1),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return sourcecli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
-			}),
+			RunE: withSession(rootFlags, sourcecli.ErrRemoveWhileRunning,
+				func(cmd *cobra.Command, args []string, sess *session.Session) error {
+					return sourcecli.Remove(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
+				},
+			),
 		},
 		&cobra.Command{
 			Use:     "search NAME on|off",
 			Short:   "Put a music server, or local for the music folders, in search or leave it out",
 			Example: "  gofi source search plex off\n  gofi source search local on",
 			Args:    cobra.ExactArgs(searchArgs),
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return sourcecli.Search(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1])
-			}),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				return sourcecli.Search(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], args[1])
+			},
 		},
 	)
 
@@ -103,7 +104,7 @@ func addSubsonicCommand(rootFlags *root.Flags) *cobra.Command {
 		Short:   "Add a Navidrome or other Subsonic-compatible server",
 		Example: "  gofi source add subsonic home https://music.example.com --user nick",
 		Args:    cobra.ExactArgs(addArgs),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+		RunE: adding(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			login := sourcecli.SubsonicLogin{User: addFlags.User, APIKey: addFlags.APIKey}
 
 			return sourcecli.AddSubsonic(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], login,
@@ -132,7 +133,7 @@ func addJellyfinCommand(rootFlags *root.Flags) *cobra.Command {
 		Example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick\n" +
 			"  gofi source add jellyfin den https://jellyfin.example.com --quick-connect",
 		Args: cobra.ExactArgs(addArgs),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+		RunE: adding(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			login := sourcecli.JellyfinLogin{
 				User: jellyfinFlags.User, Poll: 0, Wait: 0, QuickConnect: jellyfinFlags.QuickConnect,
 			}
@@ -162,7 +163,7 @@ func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
 		Short:   "Add a Plex Media Server, approving gofi on plex.tv",
 		Example: "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
 		Args:    cobra.ExactArgs(1),
-		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+		RunE: adding(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			login := sourcecli.PlexLogin{Server: plexFlags.Server, TV: "", Poll: 0, Wait: 0}
 
 			return sourcecli.AddPlex(cmd.Context(), cmd.OutOrStdout(), sess, args[0], login, options(cmd, sess))
@@ -189,7 +190,8 @@ func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 	return &sourcecli.Options{Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient()}
 }
 
-// withSession opens the session for the length of one command.
+// adding opens the session for the length of one source add command, which handles credentials,
+// so it is refused while gofi runs with [sourcecli.ErrAddWhileRunning].
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -197,13 +199,28 @@ func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 //
 // Returns:
 //   - func(*cobra.Command, []string) error: the RunE function.
-func withSession(
+func adding(
 	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
 ) func(*cobra.Command, []string) error {
+	return withSession(rootFlags, sourcecli.ErrAddWhileRunning, run)
+}
+
+// withSession opens the session for the length of one command, as [sourcecli.Open] does.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - refusal: the error while gofi runs, for a command that handles credentials, or nil.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func withSession(
+	rootFlags *root.Flags, refusal error, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
-		sess, err := session.Open(cmd.Context(), rootFlags.DataDir)
+		sess, err := sourcecli.Open(cmd.Context(), rootFlags.DataDir, refusal)
 		if err != nil {
-			return fmt.Errorf("source: %w", err)
+			return err //nolint:wrapcheck // The error names the command or says what to do.
 		}
 
 		return errors.Join(run(cmd, args, sess), sess.Close())

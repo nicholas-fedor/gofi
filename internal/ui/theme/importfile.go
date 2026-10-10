@@ -51,7 +51,8 @@ var ErrUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 // Import reads a theme file in gofi TOML, Ghostty, base16 or base24, told apart by what the file
 // holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's background or
 // palette. The theme takes the file's own name, gofi's name or the scheme's, or else the file's
-// name title-cased. Its ID is the name in lower case with dashes for what is not a letter or a
+// name title-cased, which keeps its accents. Its ID is the name in lower-case ASCII, with each
+// accented Latin letter spelled without its accent and dashes for what is not a letter or a
 // digit, and when that ID or the name is taken by a theme or a family, both take the first
 // number from two that frees them. The theme is then checked against the contrast policy and
 // an adjusted copy made.
@@ -166,26 +167,6 @@ func freeID(taken []*Theme, id, name string) (freeID, freeName string) {
 	}
 
 	return freeID, freeName
-}
-
-// idOf returns the ID a name gives: the name in lower case, with a dash in place of each run of
-// what is not a letter or a digit, and none at either end.
-//
-// Parameters:
-//   - name: the name.
-//
-// Returns:
-//   - string: the ID, or "theme" for a name with no letter or digit.
-func idOf(name string) string {
-	words := strings.FieldsFunc(strings.ToLower(name), func(char rune) bool {
-		return !unicode.IsLetter(char) && !unicode.IsDigit(char)
-	})
-
-	if len(words) == 0 {
-		return fallbackID
-	}
-
-	return strings.Join(words, "-")
 }
 
 // titleCase turns a file name into a theme name: its words, split at dashes, underscores, dots

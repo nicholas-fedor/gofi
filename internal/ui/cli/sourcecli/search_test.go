@@ -5,19 +5,25 @@ package sourcecli
 
 import (
 	"bytes"
+	"fmt"
 	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestSearch covers putting a server or the music folders in search and leaving them out, with
-// local and the value in any case, and refusing an unknown name or a value other than on or off
-// without changing anything. The secrets store is down, so the command never needs it.
+// TestSearch covers putting a server or the music folders in search and leaving them out in the
+// session's database, with local and the value in any case, and refusing an unknown name or a
+// value other than on or off without changing anything. The secrets store is down, so the
+// change never needs it.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +38,7 @@ func TestSearch(t *testing.T) {
 		source string
 		// value is the on or off argument.
 		value string
-		// want is what the command writes.
+		// want is what the change calls the source.
 		want string
 		// start is whether the server and the music folders start in search.
 		start bool
@@ -43,23 +49,23 @@ func TestSearch(t *testing.T) {
 	}{
 		{
 			name: "server off", source: "attic", value: "off", start: true,
-			want: "attic: not in search\n", wantServer: false, wantLocal: true,
+			want: "attic", wantServer: false, wantLocal: true,
 		},
 		{
 			name: "server on in any case", source: "attic", value: "ON", start: false,
-			want: "attic: in search\n", wantServer: true, wantLocal: false,
+			want: "attic", wantServer: true, wantLocal: false,
 		},
 		{
 			name: "server off again", source: "attic", value: "off", start: false,
-			want: "attic: not in search\n", wantServer: false, wantLocal: false,
+			want: "attic", wantServer: false, wantLocal: false,
 		},
 		{
 			name: "local off", source: "local", value: "off", start: true,
-			want: "local: not in search\n", wantServer: true, wantLocal: false,
+			want: "local", wantServer: true, wantLocal: false,
 		},
 		{
 			name: "local on in any case", source: "LOCAL", value: "On", start: false,
-			want: "local: in search\n", wantServer: false, wantLocal: true,
+			want: "local", wantServer: false, wantLocal: true,
 		},
 		{
 			name: "unknown name", source: "nope", value: "off", start: true,
@@ -91,16 +97,20 @@ func TestSearch(t *testing.T) {
 
 			store.SetDown(true)
 
-			var out bytes.Buffer
+			var shown string
 
-			err = Search(ctx, &out, sess, tt.source, tt.value)
+			on, err := parseOnOff(tt.value)
+			if err == nil {
+				shown, err = setInSearch(ctx, sess, tt.source, on)
+			}
+
 			if tt.wantErr != nil {
 				require.ErrorIs(t, err, tt.wantErr)
 			} else {
 				require.NoError(t, err)
 			}
 
-			assert.Equal(t, tt.want, out.String())
+			assert.Equal(t, tt.want, shown)
 
 			found, err := accounts.Find(ctx, sess.Store, "attic")
 			require.NoError(t, err)
@@ -111,6 +121,56 @@ func TestSearch(t *testing.T) {
 			assert.Equal(t, tt.wantLocal, local, "the music folders")
 		})
 	}
+}
+
+// TestSearchWithInstance covers source search while gofi runs: the running gofi puts the source
+// in search or leaves it out, and the command reports what it calls the source, as without an
+// instance. A value other than on or off fails before the command reaches it, and a refusal of
+// the running gofi reads as its own message.
+func TestSearchWithInstance(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	keeper := ipcmocks.NewMockKeeper(t)
+	keeper.EXPECT().SetInSearch(mock.Anything, "Local", false).Return("local", nil).Once()
+	keeper.EXPECT().SetInSearch(mock.Anything, "attic", true).Return("attic", nil).Once()
+	keeper.EXPECT().SetInSearch(mock.Anything, "nope", true).
+		Return("", fmt.Errorf("%w: nope", accounts.ErrNoAccount)).Once()
+
+	ipctest.Serve(t, data, keeper)
+
+	var out bytes.Buffer
+
+	require.NoError(t, Search(t.Context(), &out, data, "Local", "OFF"))
+	require.NoError(t, Search(t.Context(), &out, data, "attic", "on"))
+	assert.Equal(t, "local: not in search\nattic: in search\n", out.String())
+
+	err := Search(t.Context(), &out, data, "nope", "on")
+	require.Error(t, err)
+	assert.Equal(t, "no source with that name: nope", err.Error())
+
+	require.ErrorIs(t, Search(t.Context(), &out, data, "attic", "maybe"), ErrNotOnOff)
+}
+
+// TestSearchWithoutInstance covers source search without a running gofi, which opens the data
+// directory's session itself and changes the database under the instance lock.
+func TestSearchWithoutInstance(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	var out bytes.Buffer
+
+	require.NoError(t, Search(t.Context(), &out, data, "local", "off"))
+	assert.Equal(t, "local: not in search\n", out.String())
+
+	sess, err := session.Open(t.Context(), data)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
+
+	local, err := sess.Settings.Bool(t.Context(), searchLocalKey)
+	require.NoError(t, err)
+	assert.False(t, local)
 }
 
 // TestParseOnOff covers the values on and off in any case, and refusing anything else, even

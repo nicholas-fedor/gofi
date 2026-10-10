@@ -1,0 +1,117 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"sync/atomic"
+
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+)
+
+// instanceAdmins change what the running gofi keeps, for the TUI's views and flows and for the
+// commands that reach it over its socket alike.
+type instanceAdmins struct {
+	// accounts changes the sources and adds the servers.
+	accounts *accountAdmin
+	// library keeps the music folders and the stations, and scans the folders.
+	library *libraryAdmin
+}
+
+// newAdmins returns the admins of the running gofi: the account admin of its sources and the
+// library admin of its music folders and stations.
+//
+// Parameters:
+//   - sess: the session with the settings and the store.
+//   - creds: the secrets store opened at startup, or nil when it was not opened.
+//   - registry: receives the playback source of each server the add flows add.
+//   - ctrl: the controller, whose queue loses the songs of a removed source.
+//   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
+//
+// Returns:
+//   - *instanceAdmins: the admins.
+func newAdmins(
+	sess *session.Session, creds secrets.Store, registry *sources.Registry, ctrl *playback.Controller,
+	ff *audio.FFmpeg,
+) *instanceAdmins {
+	return &instanceAdmins{
+		accounts: newAccountAdmin(&adminDeps{
+			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
+			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
+		}),
+		library: &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: ff, scanning: atomic.Bool{}},
+	}
+}
+
+// closeRemote closes the socket of a gofi that stops before it serves it.
+//
+// Parameters:
+//   - ln: the socket, or nil when it could not be bound.
+//
+// Returns:
+//   - error: the close failure, or nil.
+func closeRemote(ln net.Listener) error {
+	if ln == nil {
+		return nil
+	}
+
+	err := ln.Close()
+	if err != nil {
+		return fmt.Errorf("close the socket: %w", err)
+	}
+
+	return nil
+}
+
+// listenRemote binds the session's socket, for the gofi commands to reach the running gofi.
+// Playback carries on without remote control when the socket cannot be bound.
+//
+// Parameters:
+//   - ctx: bounds binding the socket.
+//   - sess: the session whose directories name the socket.
+//   - log: the logger for the bind failure.
+//
+// Returns:
+//   - [net.Listener]: the socket, or nil when it could not be bound.
+func listenRemote(ctx context.Context, sess *session.Session, log *zerolog.Logger) net.Listener {
+	ln, err := ipc.Listen(ctx, sess.Dirs.Socket())
+	if err != nil {
+		log.Warn().Err(err).Msg("remote control is off")
+
+		return nil
+	}
+
+	return ln
+}
+
+// serveRemote answers gofi commands on the socket until ctx is canceled. The commands change the
+// session's own settings, so every watcher of them hears of the change, and the sources in
+// search, the stations and the index through the TUI's admins, which tell the TUI.
+//
+// Parameters:
+//   - ctx: cancellation for the server.
+//   - ln: the socket, or nil when it could not be bound, which serves nothing.
+//   - srv: the server.
+//   - log: the logger for server failures.
+func serveRemote(ctx context.Context, ln net.Listener, srv *ipc.Server, log *zerolog.Logger) {
+	if ln == nil {
+		return
+	}
+
+	err := srv.Serve(ctx, ln)
+	if err != nil {
+		log.Error().Err(err).Msg("remote control stopped")
+	}
+}

@@ -118,6 +118,8 @@ type Model struct {
 	pointer pointer
 	// view is the state of the TUI itself.
 	view view
+	// held is the theme and appearance the settings hold, as their latest change reported them.
+	held themePick
 	// state is the latest playback snapshot.
 	state playback.State
 	// detected is the terminal appearance, used when ui.appearance is auto.
@@ -170,6 +172,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		view:     newView(ctx, opts, lineup),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
+		held:     themePick{name: opts.Theme, mode: opts.Appearance},
 		unmuted:  0,
 		width:    0,
 		height:   0,
@@ -243,7 +246,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if !ok {
-		cmd, ok = m.settingsMsg(msg)
+		cmd, ok = m.liveMsg(msg)
 	}
 
 	if !ok {

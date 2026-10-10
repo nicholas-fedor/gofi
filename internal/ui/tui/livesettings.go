@@ -80,51 +80,79 @@ func readPick(ctx context.Context, cfg settingReader) (themePick, error) {
 	return themePick{name: name.Text, mode: mode.Text}, nil
 }
 
-// settingsMsg handles the settings after a change.
+// liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings
+// after a change, the themes directory read again for a theme the TUI did not know, and the radio
+// stations after a gofi radio command changed them.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command the change starts, or nil.
-//   - bool: whether the message was a settingsChangedMsg.
-func (m *Model) settingsMsg(msg tea.Msg) (tea.Cmd, bool) {
-	changed, ok := msg.(settingsChangedMsg)
-	if !ok {
+//   - bool: whether the message was one of them.
+func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case settingsChangedMsg:
+		return m.settingsChanged(&msg), true
+	case themesReadMsg:
+		m.landThemes(&msg)
+
+		return nil, true
+	case stationsChangedMsg:
+		return m.view.radio.reload(), true
+	default:
 		return nil, false
 	}
-
-	return m.settingsChanged(&changed), true
 }
 
 // settingsChanged takes in the settings after a change. A theme or appearance other than the
-// one the screen shows repaints the whole TUI at once. While the Settings view or the first run
-// previews a theme, the new pick becomes the one it puts back, so the preview stays until the
-// view closes. The Sources view, while it is the open tab, reads its details again, since they
-// show the music folders.
+// one the screen shows repaints the whole TUI at once. A theme the TUI does not know, such as one
+// gofi theme import kept while the TUI runs, reads the themes directory again first, and the pick
+// is taken in once the themes are read. While the Settings view or the first run previews a
+// theme, the new pick becomes the one it puts back, so the preview stays until the view closes.
+// The Sources view, while it is the open tab, reads its details again, since they show the music
+// folders.
 //
 // Parameters:
 //   - msg: the settings after the change.
 //
 // Returns:
-//   - tea.Cmd: the read of the Sources view's details, or nil.
+//   - tea.Cmd: the read of the themes directory and of the Sources view's details, or nil.
 func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
-	switch {
-	case m.view.settings != nil:
-		m.view.settings.stored(msg.pick)
-	case m.view.welcome != nil:
-		m.view.welcome.stored(msg.pick)
-	case msg.pick != themePick{name: m.opts.Theme, mode: m.opts.Appearance}:
-		m.applyTheme(msg.pick.name, msg.pick.mode)
-	default:
-		// The screen shows the pick already.
+	m.held = msg.pick
+
+	var read tea.Cmd
+
+	if m.knowsTheme(msg.pick.name) || m.opts.ThemeFiles == nil {
+		m.takePick(msg.pick)
+	} else {
+		read = m.readThemes(msg.pick)
 	}
 
 	if m.view.tab == tabSources {
-		return m.view.sources.open()
+		return tea.Batch(read, m.view.sources.open())
 	}
 
-	return nil
+	return read
+}
+
+// takePick takes in the pick the settings hold: the Settings view or the first run, while it
+// shows, puts it back when it closes, and otherwise a pick other than the one the screen shows
+// repaints the whole TUI.
+//
+// Parameters:
+//   - pick: the theme and appearance the settings hold.
+func (m *Model) takePick(pick themePick) {
+	switch {
+	case m.view.settings != nil:
+		m.view.settings.stored(pick)
+	case m.view.welcome != nil:
+		m.view.welcome.stored(pick)
+	case pick != themePick{name: m.opts.Theme, mode: m.opts.Appearance}:
+		m.applyTheme(pick.name, pick.mode)
+	default:
+		// The screen shows the pick already.
+	}
 }
 
 // stored takes the pick the settings hold after a change made elsewhere, such as through gofi

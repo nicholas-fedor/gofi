@@ -4,6 +4,8 @@
 package theme
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -107,16 +109,66 @@ func TestFreeID(t *testing.T) {
 	assert.Equal(t, []string{"dusk-3", "Dusk 3"}, []string{id, name})
 }
 
-// TestIDOf covers names turned into IDs, letters other than English ones kept.
-func TestIDOf(t *testing.T) {
+// TestTitleCase covers file names turned into theme names, split at dashes, underscores and
+// dots, with their accents kept.
+func TestTitleCase(t *testing.T) {
 	t.Parallel()
-
-	for name, want := range map[string]string{
-		"Rosé Pine Moon": "rosé-pine-moon", "  Tokyo -- Night! ": "tokyo-night", "One 2": "one-2", "!!": fallbackID,
-	} {
-		assert.Equal(t, want, idOf(name), name)
-	}
 
 	assert.Equal(t, "Rose Pine Moon", titleCase("rose-pine-moon"))
 	assert.Equal(t, "Gruvbox Material Dark", titleCase("gruvbox_material.dark"))
+	assert.Equal(t, "Rosé Pine Moon", titleCase("rosé-pine-moon"))
+}
+
+// TestImportKeepsASCIIIDs covers a theme whose name carries accents kept and read back: its ID
+// and its file name are the same ASCII text, which every file system hands back unchanged, so
+// the ID the import gave is the one the themes directory reads, while the name keeps its accents.
+func TestImportKeepsASCIIIDs(t *testing.T) {
+	t.Parallel()
+
+	taken := builtins(t)
+	dir := t.TempDir()
+
+	// files lists each theme file, by the name the import reads it under, with the ID and name
+	// it takes: one the file names, and one named by its file name.
+	files := []struct {
+		// data is the file.
+		data []byte
+		// file is the file's name.
+		file string
+		// id is the ID it takes.
+		id string
+		// name is the name it takes.
+		name string
+	}{
+		{
+			data: fixture(t, "rose-pine-moon"), file: "rosé-pine-moon", id: "rose-pine-moon-2",
+			name: "Rosé Pine Moon 2",
+		},
+		{
+			data: []byte(strings.Replace(string(fixture(t, "tomorrow-night.yaml")), "Tomorrow Night",
+				"Ærøskøbing Straße", 1)),
+			file: "scheme.yaml", id: "aeroskobing-strasse", name: "Ærøskøbing Straße",
+		},
+	}
+
+	for _, tt := range files {
+		imported, err := Import(tt.file, tt.data, taken)
+		require.NoError(t, err, tt.file)
+		assert.Equal(t, tt.id, imported.Adjusted.ID, tt.file)
+		assert.Equal(t, tt.name, imported.Adjusted.Name, tt.file)
+
+		path, err := SaveDir(dir, imported.Adjusted)
+		require.NoError(t, err, tt.file)
+		assert.Equal(t, tt.id+themeExt, filepath.Base(path), tt.file)
+	}
+
+	kept, err := LoadDir(dir, taken)
+	require.NoError(t, err)
+	require.Len(t, kept, len(files))
+
+	for _, tt := range files {
+		found, resolveErr := Resolve(kept, tt.id, Dark)
+		require.NoError(t, resolveErr, tt.id)
+		assert.Equal(t, tt.name, found.Name, tt.id)
+	}
 }

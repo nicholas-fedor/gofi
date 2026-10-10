@@ -5,7 +5,9 @@ package librarycli
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,9 +16,12 @@ import (
 
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -56,6 +61,24 @@ func copyFixture(t *testing.T) string {
 	return dst
 }
 
+// scanSession scans the music folders of a session, as Scan does without a running gofi, with
+// the progress left out.
+//
+// Parameters:
+//   - t: the test.
+//   - out: where the summary goes.
+//   - sess: the session.
+//
+// Returns:
+//   - error: the scan or print failure.
+func scanSession(t *testing.T, out io.Writer, sess *session.Session) error {
+	t.Helper()
+
+	start := time.Now()
+
+	return scanWith(t.Context(), out, sessionScanner{sess: sess}, newProgressPrinter(io.Discard, start), start)
+}
+
 // setPaths stores paths as library.paths.
 func setPaths(t *testing.T, sess *session.Session, paths ...string) {
 	t.Helper()
@@ -75,7 +98,7 @@ func TestScan(t *testing.T) {
 	setPaths(t, sess, music, missing)
 
 	var out bytes.Buffer
-	require.NoError(t, Scan(t.Context(), &out, sess))
+	require.NoError(t, scanSession(t, &out, sess))
 
 	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 	require.Len(t, lines, 3)
@@ -85,7 +108,7 @@ func TestScan(t *testing.T) {
 	assert.Contains(t, lines[2], "broken.flac")
 
 	out.Reset()
-	require.NoError(t, Scan(t.Context(), &out, sess))
+	require.NoError(t, scanSession(t, &out, sess))
 	assert.Contains(t, out.String(), ": 0 added, 0 updated, 0 removed, 1 failed",
 		"a second scan skips unchanged files")
 }
@@ -98,7 +121,7 @@ func TestScanErrors(t *testing.T) {
 		t.Parallel()
 
 		var out bytes.Buffer
-		require.ErrorIs(t, Scan(t.Context(), &out, openSession(t)), ErrNoFolders)
+		require.ErrorIs(t, scanSession(t, &out, openSession(t)), library.ErrNoFolders)
 		assert.Empty(t, out.String())
 	})
 
@@ -109,7 +132,7 @@ func TestScanErrors(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, sess.Store.Close())
 
-		err = Scan(t.Context(), &bytes.Buffer{}, sess)
+		err = scanSession(t, &bytes.Buffer{}, sess)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "read library folders")
 
@@ -122,41 +145,93 @@ func TestScanErrors(t *testing.T) {
 		sess := openSession(t)
 		setPaths(t, sess, copyFixture(t))
 
-		require.ErrorIs(t, Scan(t.Context(), failWriter{}, sess), errWrite)
+		require.ErrorIs(t, scanSession(t, failWriter{}, sess), errWrite)
 	})
 }
 
-// TestFoldersMusicFallback covers the OS music folder used when library.paths is empty. It
-// creates and removes the shared music folder, so it does not run in parallel.
-func TestFoldersMusicFallback(t *testing.T) {
+// TestScanMusicFallback covers the OS music folder scanned when library.paths is empty, and
+// library.paths winning over it once set. It creates and removes the shared music folder, so it
+// does not run in parallel.
+func TestScanMusicFallback(t *testing.T) {
 	music := dirs.Music()
 	require.NotEmpty(t, music)
-	require.NoError(t, os.MkdirAll(music, 0o700))
+	require.NoError(t, os.CopyFS(music, os.DirFS(fixtureDir)))
 	t.Cleanup(func() { assert.NoError(t, os.RemoveAll(music)) })
 
 	sess := openSession(t)
 
-	roots, err := folders(t.Context(), sess)
-	require.NoError(t, err)
-	assert.Equal(t, []string{music}, roots)
+	var out bytes.Buffer
 
-	setPaths(t, sess, "/a", "/b")
+	require.NoError(t, scanSession(t, &out, sess))
+	assert.Contains(t, out.String(), ": 4 added, 0 updated, 0 removed, 1 failed")
 
-	roots, err = folders(t.Context(), sess)
-	require.NoError(t, err)
-	assert.Equal(t, []string{"/a", "/b"}, roots, "library.paths wins over the OS folder")
+	gone := filepath.Join(t.TempDir(), "gone")
+	setPaths(t, sess, gone)
+
+	out.Reset()
+	require.NoError(t, scanSession(t, &out, sess))
+	assert.Contains(t, out.String(), "not found, tracks kept: "+gone, "library.paths wins over the OS folder")
 }
 
-// TestFoldersNoMusicDir covers an OS that reports no music folder at all. It changes the xdg
+// TestScanNoMusicDir covers an OS that reports no music folder at all. It changes the xdg
 // package state, so it does not run in parallel.
-func TestFoldersNoMusicDir(t *testing.T) {
+func TestScanNoMusicDir(t *testing.T) {
 	saved := xdg.UserDirs.Music
 	xdg.UserDirs.Music = ""
 
 	t.Cleanup(func() { xdg.UserDirs.Music = saved })
 
-	_, err := folders(t.Context(), openSession(t))
-	require.ErrorIs(t, err, ErrNoFolders)
+	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), library.ErrNoFolders)
+}
+
+// TestScanWithoutInstance covers library scan without a running gofi, which opens the data
+// directory's session itself and scans under the instance lock.
+func TestScanWithoutInstance(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	sess, err := session.Open(t.Context(), data)
+	require.NoError(t, err)
+	setPaths(t, sess, copyFixture(t))
+	require.NoError(t, sess.Close())
+
+	var out bytes.Buffer
+
+	require.NoError(t, Scan(t.Context(), &out, io.Discard, data))
+	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out.String())
+}
+
+// TestScanWithInstance covers library scan while gofi runs: the running gofi scans, the command
+// prints the summary of what it found as without an instance, and a refusal of the running gofi
+// reads as its own message.
+func TestScanWithInstance(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	keeper := ipcmocks.NewMockKeeper(t)
+	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, progress func(found, total int)) (library.Result, error) {
+			progress(1, 2)
+
+			return library.Result{
+				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
+				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
+			}, nil
+		}).Once()
+	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(library.Result{}, library.ErrNoFolders).Once()
+
+	ipctest.Serve(t, data, keeper)
+
+	var out bytes.Buffer
+
+	require.NoError(t, Scan(t.Context(), &out, io.Discard, data))
+	assert.Regexp(t, `^5 tracks in \S+: 2 added, 0 updated, 1 removed, 1 failed\n`+
+		`not found, tracks kept: /gone\nerror: read /music/broken.flac: bad header\n$`, out.String())
+
+	err := Scan(t.Context(), &out, io.Discard, data)
+	require.Error(t, err)
+	assert.Equal(t, library.ErrNoFolders.Error(), err.Error())
 }
 
 // TestPrintResult covers the summary, missing folder, error and overflow lines.
@@ -205,7 +280,7 @@ func TestSearch(t *testing.T) {
 
 	sess := openSession(t)
 	setPaths(t, sess, copyFixture(t))
-	require.NoError(t, Scan(t.Context(), &bytes.Buffer{}, sess))
+	require.NoError(t, scanSession(t, &bytes.Buffer{}, sess))
 
 	t.Run("matches", func(t *testing.T) {
 		t.Parallel()

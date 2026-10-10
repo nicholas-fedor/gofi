@@ -188,7 +188,7 @@ func TestConfigRejectsBadParams(t *testing.T) {
 	t.Parallel()
 
 	got := exchange(t, serveMocks(t),
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"config.get"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"config.set","params":{"key":"ui.theme","args":"nord"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"config.import","params":{"values":["ui.theme"]}}`,
@@ -196,7 +196,7 @@ func TestConfigRejectsBadParams(t *testing.T) {
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":2},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":3},"id":1}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":2}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":4}`,

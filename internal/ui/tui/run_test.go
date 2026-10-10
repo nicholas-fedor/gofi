@@ -116,7 +116,7 @@ func TestModelFromSettingsMouse(t *testing.T) {
 
 			devices := &playerDevices{ff: nil, output: audio.Device{Backend: "null", Format: "float32", SampleRate: 48000}}
 
-			m, err := modelFromSettings(ctx, nil, sess, nil, nil, devices, nil, &log)
+			m, err := modelFromSettings(ctx, nil, sess, nil, testAdmins(sess), devices, nil, &log)
 			require.NoError(t, err)
 
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
@@ -156,7 +156,7 @@ func TestModelFromSettingsThemes(t *testing.T) {
 	log := zerolog.New(&out)
 	devices := &playerDevices{ff: nil, output: audio.Device{Backend: "null", Format: "float32", SampleRate: 48000}}
 
-	m, err := modelFromSettings(ctx, nil, sess, nil, nil, devices, nil, &log)
+	m, err := modelFromSettings(ctx, nil, sess, nil, testAdmins(sess), devices, nil, &log)
 	require.NoError(t, err)
 	assert.True(t, slices.ContainsFunc(m.opts.Themes, func(th *theme.Theme) bool { return th.ID == "run-test-kept" }))
 	assert.Contains(t, out.String(), "some imported themes did not load")

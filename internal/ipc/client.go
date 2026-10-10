@@ -32,6 +32,21 @@ type Client struct {
 	nextID int64
 }
 
+// incoming is one message from the server, as the client reads it: the response to a request, or
+// a notification the server sends ahead of the response.
+type incoming struct {
+	// Error is set when the call failed.
+	Error *Error `json:"error"`
+	// Method names a notification, and is empty in a response.
+	Method string `json:"method"`
+	// Result holds the return value of a response.
+	Result json.RawMessage `json:"result"`
+	// Params holds what a notification carries.
+	Params json.RawMessage `json:"params"`
+	// ID is the ID of the request a response answers.
+	ID int64 `json:"id"`
+}
+
 var (
 	// ErrNotRunning is returned by [Dial] when no instance is listening.
 	ErrNotRunning = errors.New("gofi is not running")
@@ -131,7 +146,7 @@ func (c *Client) Follow(ctx context.Context, fn func(st *Status) error) error {
 		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
 	}
 
-	resp, err := c.roundTrip(methodSubscribe, nil)
+	resp, err := c.roundTrip(methodSubscribe, nil, nil)
 	if err != nil {
 		return ignoreCanceled(ctx, err)
 	}
@@ -173,6 +188,25 @@ func (c *Client) Follow(ctx context.Context, fn func(st *Status) error) error {
 // Returns:
 //   - error: an [*Error] from the server, or the transport failure.
 func (c *Client) call(ctx context.Context, method string, params, result any) error {
+	return c.callNoted(ctx, method, params, result, nil)
+}
+
+// callNoted sends one request, hands each notification the server sends ahead of the response
+// to note, and decodes the response into result.
+//
+// Parameters:
+//   - ctx: bounds the call. Canceling it closes the connection.
+//   - method: the method name.
+//   - params: the arguments, or nil.
+//   - result: where the result is decoded, or nil to ignore it.
+//   - note: receives each notification's method and params, or is nil for a method that sends
+//     none, which then fails the call.
+//
+// Returns:
+//   - error: an [*Error] from the server, the failure of note, or the transport failure.
+func (c *Client) callNoted(
+	ctx context.Context, method string, params, result any, note func(method string, params json.RawMessage) error,
+) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -188,7 +222,7 @@ func (c *Client) call(ctx context.Context, method string, params, result any) er
 		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
 	}
 
-	resp, err := c.roundTrip(method, params)
+	resp, err := c.roundTrip(method, params, note)
 	if err != nil {
 		return errors.Join(err, context.Cause(ctx))
 	}
@@ -209,16 +243,48 @@ func (c *Client) call(ctx context.Context, method string, params, result any) er
 	return nil
 }
 
-// roundTrip writes one request and reads its response.
+// readMessage reads the next message from the server.
+//
+// Parameters:
+//   - method: the method of the call waiting, which names it in a failure.
+//
+// Returns:
+//   - incoming: the message.
+//   - error: [ErrClosed] when the server hung up, or the decode failure.
+func (c *Client) readMessage(method string) (incoming, error) {
+	if !c.lines.Scan() {
+		err := c.lines.Err()
+		if err == nil {
+			err = io.ErrUnexpectedEOF
+		}
+
+		return incoming{}, fmt.Errorf("read %s: %w: %w", method, ErrClosed, err)
+	}
+
+	var in incoming
+
+	err := json.Unmarshal(c.lines.Bytes(), &in)
+	if err != nil {
+		return incoming{}, fmt.Errorf("decode %s response: %w", method, err)
+	}
+
+	return in, nil
+}
+
+// roundTrip writes one request and reads its response, handing the notifications the server
+// sends ahead of it to note.
 //
 // Parameters:
 //   - method: the method name.
 //   - params: the arguments, or nil.
+//   - note: receives each notification's method and params, or is nil when none may come.
 //
 // Returns:
 //   - *response: the response.
-//   - error: the transport failure.
-func (c *Client) roundTrip(method string, params any) (*response, error) {
+//   - error: the failure of note, or the transport failure.
+func (c *Client) roundTrip(
+	method string, params any, note func(method string, params json.RawMessage) error,
+) (*response, error) {
 	c.nextID++
 
 	req := request{JSONRPC: jsonrpcVersion, Method: method, Params: nil, ID: c.nextID}
@@ -237,27 +303,42 @@ func (c *Client) roundTrip(method string, params any) (*response, error) {
 		return nil, fmt.Errorf("send %s: %w", method, err)
 	}
 
-	if !c.lines.Scan() {
-		err = c.lines.Err()
-		if err == nil {
-			err = io.ErrUnexpectedEOF
+	for {
+		in, readErr := c.readMessage(method)
+		if readErr != nil {
+			return nil, readErr
 		}
 
-		return nil, fmt.Errorf("read %s: %w: %w", method, ErrClosed, err)
+		if in.Method == "" {
+			return replyTo(&req, &in)
+		}
+
+		if note == nil {
+			return nil, fmt.Errorf("read %s: %w", method, errMismatch)
+		}
+
+		err = note(in.Method, in.Params)
+		if err != nil {
+			return nil, err
+		}
+	}
+}
+
+// replyTo returns the response a message from the server gives a request.
+//
+// Parameters:
+//   - req: the request.
+//   - in: the message, a response.
+//
+// Returns:
+//   - *response: the response.
+//   - error: [errMismatch] for a response to another request.
+func replyTo(req *request, in *incoming) (*response, error) {
+	if in.ID != req.ID && in.Error == nil {
+		return nil, fmt.Errorf("read %s: %w", req.Method, errMismatch)
 	}
 
-	var resp response
-
-	err = json.Unmarshal(c.lines.Bytes(), &resp)
-	if err != nil {
-		return nil, fmt.Errorf("decode %s response: %w", method, err)
-	}
-
-	if resp.ID != req.ID && resp.Error == nil {
-		return nil, fmt.Errorf("read %s: %w", method, errMismatch)
-	}
-
-	return &resp, nil
+	return &response{Error: in.Error, JSONRPC: jsonrpcVersion, Result: in.Result, ID: in.ID}, nil
 }
 
 // ignoreCanceled drops a failure caused by canceling ctx.

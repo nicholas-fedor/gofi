@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library"
@@ -36,6 +37,8 @@ type libraryAdmin struct {
 	cfg *settings.Settings
 	// ff is the ffmpeg decoder, which the scan reads lengths with, or nil.
 	ff *audio.FFmpeg
+	// scanning reports whether a scan runs, which refuses a second one until it ends.
+	scanning atomic.Bool
 }
 
 // The admin keeps what the first run picks.
@@ -109,26 +112,21 @@ func (a *libraryAdmin) KeepFolders(ctx context.Context, folders []string) error 
 	return nil
 }
 
-// Scan indexes the music folders, as gofi library scan does.
+// Scan indexes the music folders, as gofi library scan does, unless a scan runs already.
 //
 // Parameters:
 //   - ctx: stops the scan.
 //
 // Returns:
 //   - library.Result: what the scan found.
-//   - error: the settings or scan failure.
+//   - error: errScanning, or the settings or scan failure.
 func (a *libraryAdmin) Scan(ctx context.Context) (library.Result, error) {
 	roots, err := a.cfg.Paths(ctx, libraryPathsKey)
 	if err != nil {
 		return library.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
 	}
 
-	res, err := a.scanner().Scan(ctx, roots)
-	if err != nil {
-		return library.Result{}, fmt.Errorf("scan library: %w", err)
-	}
-
-	return res, nil
+	return a.scanOnce(ctx, roots, nil)
 }
 
 // scanner returns a scanner of the index that reads what ffmpeg decodes when it is installed.

@@ -46,7 +46,7 @@ func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(ipcmocks.NewMockController(t), ipcmocks.NewMockResolver(t), cfg, &log)
+	srv := ipc.NewServer(ipcmocks.NewMockController(t), ipcmocks.NewMockResolver(t), cfg, ipcmocks.NewMockKeeper(t), &log)
 
 	var wg sync.WaitGroup
 

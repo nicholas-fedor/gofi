@@ -24,10 +24,14 @@ type Server struct {
 	items Resolver
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
+	// keeper changes the sources in search, the stations and the index.
+	keeper Keeper
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
 	methods map[string]handler
+	// streams maps each method that sends notifications before its result to its handler.
+	streams map[string]streamer
 }
 
 // connState is what happens to a connection after a response.
@@ -35,6 +39,13 @@ type connState int
 
 // handler runs one method with its raw params.
 type handler func(ctx context.Context, params json.RawMessage) (any, error)
+
+// notifier sends one notification on the connection a call came in on, ahead of its result.
+type notifier func(note any) error
+
+// streamer runs one method with its raw params, sending notifications through notify before it
+// returns its result.
+type streamer func(ctx context.Context, params json.RawMessage, notify notifier) (any, error)
 
 // Connection timeouts.
 const (
@@ -57,20 +68,24 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that drives ctrl and changes the settings in cfg.
+// NewServer returns a server that drives ctrl, changes the settings in cfg, and changes the
+// sources in search, the stations and the index through keeper.
 //
 // Parameters:
 //   - ctrl: the controller to drive.
 //   - items: turns the paths clients send into queue items.
 //   - cfg: the instance's own settings, whose watchers hear of every change a client makes.
+//   - keeper: makes the changes the source, radio and library methods ask for, which the
+//     instance shows at once.
 //   - log: receives connection failures.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
-func NewServer(ctrl Controller, items Resolver, cfg Configurer, log *zerolog.Logger) *Server {
-	srv := &Server{ctrl: ctrl, items: items, cfg: cfg, log: log, methods: nil}
+func NewServer(ctrl Controller, items Resolver, cfg Configurer, keeper Keeper, log *zerolog.Logger) *Server {
+	srv := &Server{ctrl: ctrl, items: items, cfg: cfg, keeper: keeper, log: log, methods: nil, streams: nil}
 
 	srv.methods = srv.handlers()
+	srv.streams = map[string]streamer{methodLibraryScan: srv.scanLibrary}
 
 	return srv
 }
@@ -111,11 +126,12 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 // Parameters:
 //   - ctx: cancellation for the call.
 //   - line: the raw message.
+//   - notify: sends a notification ahead of the response, for the methods that send them.
 //
 // Returns:
 //   - *response: the response to send.
 //   - connState: what happens to the connection next.
-func (s *Server) answer(ctx context.Context, line []byte) (*response, connState) {
+func (s *Server) answer(ctx context.Context, line []byte, notify notifier) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
 		return refused, connClosed
@@ -125,12 +141,20 @@ func (s *Server) answer(ctx context.Context, line []byte) (*response, connState)
 		return success(req.ID, nil), connStreaming
 	}
 
-	run, ok := s.methods[req.Method]
-	if !ok {
+	var (
+		result any
+		err    error
+	)
+
+	switch run, stream := s.methods[req.Method], s.streams[req.Method]; {
+	case stream != nil:
+		result, err = stream(ctx, req.Params, notify)
+	case run != nil:
+		result, err = run(ctx, req.Params)
+	default:
 		return failure(req.ID, &Error{Message: "unknown method " + req.Method, Code: CodeMethodNotFound}), connOpen
 	}
 
-	result, err := run(ctx, req.Params)
 	if err != nil {
 		return failure(req.ID, errorOf(err)), connOpen
 	}
@@ -143,11 +167,12 @@ func (s *Server) answer(ctx context.Context, line []byte) (*response, connState)
 // Parameters:
 //   - _: the connection context, which hello does not need.
 //   - line: the raw first message.
+//   - _: the notifications, which hello sends none of.
 //
 // Returns:
 //   - *response: the hello reply, or the reason the connection is refused.
 //   - connState: connOpen after a good hello, or connClosed.
-func (s *Server) hello(_ context.Context, line []byte) (*response, connState) {
+func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
 		return refused, connClosed
@@ -190,6 +215,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	lines.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxMessage)
 
 	out := json.NewEncoder(conn)
+	notify := func(note any) error { return writeLine(conn, out, note) }
 
 	// The first message must be the hello. Every later one is a request.
 	handle := s.hello
@@ -204,7 +230,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 			return
 		}
 
-		resp, next := handle(ctx, line)
+		resp, next := handle(ctx, line, notify)
 
 		handle = s.answer
 
@@ -276,24 +302,24 @@ func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
 	return lines.Bytes(), nil
 }
 
-// writeLine sends one response within the write timeout.
+// writeLine sends one response or notification within the write timeout.
 //
 // Parameters:
 //   - conn: the connection, whose write deadline is set.
 //   - out: the encoder writing to conn.
-//   - resp: the response.
+//   - msg: the response or notification.
 //
 // Returns:
 //   - error: the deadline or write failure.
-func writeLine(conn net.Conn, out *json.Encoder, resp *response) error {
+func writeLine(conn net.Conn, out *json.Encoder, msg any) error {
 	err := conn.SetWriteDeadline(time.Now().Add(writeTimeout))
 	if err != nil {
 		return fmt.Errorf("set write deadline: %w", err)
 	}
 
-	err = out.Encode(resp)
+	err = out.Encode(msg)
 	if err != nil {
-		return fmt.Errorf("write response: %w", err)
+		return fmt.Errorf("write message: %w", err)
 	}
 
 	return nil
