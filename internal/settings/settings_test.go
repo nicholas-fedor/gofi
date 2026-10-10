@@ -224,6 +224,39 @@ func TestBuiltinNotificationsEnabled(t *testing.T) {
 	assert.False(t, on)
 }
 
+// TestBuiltinScrobble covers the built-in scrobbling settings: each is a boolean that starts on
+// and takes effect without a restart, because the scrobbler reads it before each submission.
+func TestBuiltinScrobble(t *testing.T) {
+	t.Parallel()
+
+	for _, key := range []string{"scrobble.listenbrainz", "scrobble.lastfm", "scrobble.servers"} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			_, st := newSettings(t)
+			s := New(st, Builtin())
+
+			def, err := Builtin().Lookup(key)
+			require.NoError(t, err)
+			assert.Equal(t, KindBool, def.Kind)
+			assert.NotEmpty(t, def.Doc)
+			assert.False(t, def.Restart)
+
+			on, err := s.Bool(ctx, key)
+			require.NoError(t, err)
+			assert.True(t, on, "scrobbling starts on")
+
+			_, err = s.Set(ctx, key, []string{"false"})
+			require.NoError(t, err)
+
+			on, err = s.Bool(ctx, key)
+			require.NoError(t, err)
+			assert.False(t, on)
+		})
+	}
+}
+
 // TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
 // a key this registry does not know, as written by a newer gofi. The unknown key is
 // neither listed nor removed.

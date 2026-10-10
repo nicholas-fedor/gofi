@@ -28,6 +28,8 @@ type Fake struct {
 	serverToken string
 	// transient is the transient token the server accepts, or "" before one is issued.
 	transient string
+	// reports holds the play reports the server received, in order.
+	reports []string
 	// pollsLeft is how many claims stay pending before approval.
 	pollsLeft int
 	// lookups counts server lists fetched from plex.tv.
@@ -97,7 +99,7 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 	fake := &Fake{
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
-		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false,
+		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false, reports: nil,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
@@ -337,7 +339,7 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 		resp.Header().Set("Content-Type", "audio/flac")
 		reply(resp, "fLaC")
 	default:
-		f.library.serve(resp, req)
+		f.serveRest(resp, req)
 	}
 }
 

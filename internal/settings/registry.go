@@ -39,6 +39,9 @@ type Registry struct {
 	defs  []Def
 }
 
+// textOn is the canonical text of a boolean setting that is on.
+const textOn = "true"
+
 // Setting kinds.
 const (
 	// KindInt is an integer.
@@ -63,7 +66,7 @@ var (
 // Returns:
 //   - *Registry: the registry of every setting.
 func Builtin() *Registry {
-	return NewRegistry(slices.Concat(libraryDefs(), interfaceDefs()))
+	return NewRegistry(slices.Concat(libraryDefs(), interfaceDefs(), scrobbleDefs()))
 }
 
 // libraryDefs returns the settings of the audio output, the music folders and search.
@@ -92,7 +95,7 @@ func libraryDefs() []Def {
 			Key:     "search.local",
 			Doc:     "Whether a search of every source includes the music folders",
 			Kind:    KindBool,
-			Default: "true",
+			Default: textOn,
 			Choices: nil,
 			Restart: true,
 		},
@@ -125,7 +128,7 @@ func interfaceDefs() []Def {
 			Key:     "ui.mouse",
 			Doc:     "Whether gofi takes the mouse, or leaves it to the terminal's own selection",
 			Kind:    KindBool,
-			Default: "true",
+			Default: textOn,
 			Choices: nil,
 			Restart: true,
 		},
@@ -133,7 +136,7 @@ func interfaceDefs() []Def {
 			Key:     "ui.first_run",
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
 			Kind:    KindBool,
-			Default: "true",
+			Default: textOn,
 			Choices: nil,
 			Restart: false,
 		},
@@ -141,7 +144,7 @@ func interfaceDefs() []Def {
 			Key:     "notifications.enabled",
 			Doc:     "Whether a desktop notification shows when the track changes",
 			Kind:    KindBool,
-			Default: "true",
+			Default: textOn,
 			Choices: nil,
 			Restart: false,
 		},
@@ -152,6 +155,41 @@ func interfaceDefs() []Def {
 			Default: "keyring",
 			Choices: []string{"keyring", "file"},
 			Restart: true,
+		},
+	}
+}
+
+// scrobbleDefs returns the settings of play reporting. ListenBrainz and Last.fm start on, but
+// report nothing until gofi scrobble links them. The servers report the plays of their own
+// tracks from the start, as other players of those servers do.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func scrobbleDefs() []Def {
+	return []Def{
+		{
+			Key:     "scrobble.listenbrainz",
+			Doc:     "Whether plays go to ListenBrainz once linked (with gofi scrobble listenbrainz login)",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Restart: false,
+		},
+		{
+			Key:     "scrobble.lastfm",
+			Doc:     "Whether plays go to Last.fm once linked (with gofi scrobble lastfm login)",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Restart: false,
+		},
+		{
+			Key:     "scrobble.servers",
+			Doc:     "Whether music servers hear of the plays of their own tracks",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Restart: false,
 		},
 	}
 }

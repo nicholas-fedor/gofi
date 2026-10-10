@@ -1,0 +1,115 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble
+
+import (
+	"maps"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+)
+
+// TestLinks covers linking and unlinking: the credentials go to the secrets store one item
+// each, the link names the account, the status counts the waiting plays of each service and of
+// the servers together, and unlinking removes the credentials, the link and the plays.
+func TestLinks(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+	creds := secretstest.NewMemory()
+	q := &queue{db: db}
+
+	linked, err := anyLinked(ctx, db)
+	require.NoError(t, err)
+	assert.False(t, linked)
+
+	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
+	require.NoError(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
+	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), "renamed"))
+
+	assert.Equal(t, []string{
+		itemLastfmKey, itemLastfmSecret, itemLastfmSession, itemListenBrainzToken,
+	}, keys(creds.Items()))
+
+	play := counted(angel, time.Now())
+	for _, service := range []string{ListenBrainz, ListenBrainz, Lastfm, "navidrome:3", "jellyfin:4"} {
+		require.NoError(t, q.add(ctx, service, &play, time.Now()))
+	}
+
+	statuses, err := Statuses(ctx, db)
+	require.NoError(t, err)
+	assert.Equal(t, []Status{
+		{Service: ListenBrainz, User: "renamed", Queued: 2, Linked: true},
+		{Service: Lastfm, User: "fm", Queued: 1, Linked: true},
+		{Service: Servers, User: "", Queued: 2, Linked: false},
+	}, statuses)
+
+	require.NoError(t, Unlink(ctx, db, creds, ListenBrainz))
+
+	statuses, err = Statuses(ctx, db)
+	require.NoError(t, err)
+	assert.Equal(t, Status{Service: ListenBrainz, User: "", Queued: 0, Linked: false}, statuses[0])
+	assert.Equal(t, []string{itemLastfmKey, itemLastfmSecret, itemLastfmSession}, keys(creds.Items()))
+
+	linked, err = anyLinked(ctx, db)
+	require.NoError(t, err)
+	assert.True(t, linked, "Last.fm is still linked")
+
+	require.ErrorIs(t, Unlink(ctx, db, creds, "spotify"), ErrUnknownService)
+}
+
+// TestLinkFailures covers a secrets store that is down, which links nothing and unlinks
+// nothing, and a database that fails to record the link, whose credentials are removed again.
+func TestLinkFailures(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+	creds := secretstest.NewMemory()
+
+	creds.SetDown(true)
+	require.ErrorIs(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser), secrets.ErrUnavailable)
+
+	creds.SetDown(false)
+	require.NoError(t, LinkListenBrainz(ctx, db, creds, secrets.New(lbToken), lbUser))
+
+	creds.SetDown(true)
+	require.ErrorIs(t, Unlink(ctx, db, creds, ListenBrainz), secrets.ErrUnavailable)
+
+	creds.SetDown(false)
+
+	statuses, err := Statuses(ctx, db)
+	require.NoError(t, err)
+	assert.True(t, statuses[0].Linked, "a link whose credentials stay keeps its record")
+
+	require.NoError(t, db.Close())
+	require.Error(t, LinkLastfm(ctx, db, creds, secrets.New("k"), secrets.New("s"), secrets.New("sk"), "fm"))
+	assert.Equal(t, []string{itemListenBrainzToken}, keys(creds.Items()), "the Last.fm credentials are removed again")
+
+	require.Error(t, Unlink(ctx, db, creds, ListenBrainz))
+
+	_, err = Statuses(ctx, db)
+	require.Error(t, err)
+
+	_, err = anyLinked(ctx, db)
+	require.Error(t, err)
+}
+
+// keys returns the item names of a secrets store's contents, sorted.
+//
+// Parameters:
+//   - items: the contents.
+//
+// Returns:
+//   - []string: the item names.
+func keys(items map[string]secrets.Secret) []string {
+	return slices.Sorted(maps.Keys(items))
+}

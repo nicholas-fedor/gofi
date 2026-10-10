@@ -319,6 +319,177 @@ func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// ReportPlayed provides a mock function for the type MockServer
+func (_mock *MockServer) ReportPlayed(ctx context.Context, play *sources.Play) error {
+	ret := _mock.Called(ctx, play)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReportPlayed")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *sources.Play) error); ok {
+		r0 = returnFunc(ctx, play)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_ReportPlayed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReportPlayed'
+type MockServer_ReportPlayed_Call struct {
+	*mock.Call
+}
+
+// ReportPlayed is a helper method to define mock.On call
+//   - ctx context.Context
+//   - play *sources.Play
+func (_e *MockServer_Expecter) ReportPlayed(ctx any, play any) *MockServer_ReportPlayed_Call {
+	return &MockServer_ReportPlayed_Call{Call: _e.mock.On("ReportPlayed", ctx, play)}
+}
+
+func (_c *MockServer_ReportPlayed_Call) Run(run func(ctx context.Context, play *sources.Play)) *MockServer_ReportPlayed_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *sources.Play
+		if args[1] != nil {
+			arg1 = args[1].(*sources.Play)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_ReportPlayed_Call) Return(err error) *MockServer_ReportPlayed_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_ReportPlayed_Call) RunAndReturn(run func(ctx context.Context, play *sources.Play) error) *MockServer_ReportPlayed_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReportPlaying provides a mock function for the type MockServer
+func (_mock *MockServer) ReportPlaying(ctx context.Context, play *sources.Play) error {
+	ret := _mock.Called(ctx, play)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReportPlaying")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *sources.Play) error); ok {
+		r0 = returnFunc(ctx, play)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_ReportPlaying_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReportPlaying'
+type MockServer_ReportPlaying_Call struct {
+	*mock.Call
+}
+
+// ReportPlaying is a helper method to define mock.On call
+//   - ctx context.Context
+//   - play *sources.Play
+func (_e *MockServer_Expecter) ReportPlaying(ctx any, play any) *MockServer_ReportPlaying_Call {
+	return &MockServer_ReportPlaying_Call{Call: _e.mock.On("ReportPlaying", ctx, play)}
+}
+
+func (_c *MockServer_ReportPlaying_Call) Run(run func(ctx context.Context, play *sources.Play)) *MockServer_ReportPlaying_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *sources.Play
+		if args[1] != nil {
+			arg1 = args[1].(*sources.Play)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_ReportPlaying_Call) Return(err error) *MockServer_ReportPlaying_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_ReportPlaying_Call) RunAndReturn(run func(ctx context.Context, play *sources.Play) error) *MockServer_ReportPlaying_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReportStopped provides a mock function for the type MockServer
+func (_mock *MockServer) ReportStopped(ctx context.Context, play *sources.Play) error {
+	ret := _mock.Called(ctx, play)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReportStopped")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *sources.Play) error); ok {
+		r0 = returnFunc(ctx, play)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_ReportStopped_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReportStopped'
+type MockServer_ReportStopped_Call struct {
+	*mock.Call
+}
+
+// ReportStopped is a helper method to define mock.On call
+//   - ctx context.Context
+//   - play *sources.Play
+func (_e *MockServer_Expecter) ReportStopped(ctx any, play any) *MockServer_ReportStopped_Call {
+	return &MockServer_ReportStopped_Call{Call: _e.mock.On("ReportStopped", ctx, play)}
+}
+
+func (_c *MockServer_ReportStopped_Call) Run(run func(ctx context.Context, play *sources.Play)) *MockServer_ReportStopped_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *sources.Play
+		if args[1] != nil {
+			arg1 = args[1].(*sources.Play)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_ReportStopped_Call) Return(err error) *MockServer_ReportStopped_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_ReportStopped_Call) RunAndReturn(run func(ctx context.Context, play *sources.Play) error) *MockServer_ReportStopped_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Search provides a mock function for the type MockServer
 func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	ret := _mock.Called(ctx, query, limit)

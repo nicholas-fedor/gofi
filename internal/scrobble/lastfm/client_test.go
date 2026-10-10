@@ -1,0 +1,243 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package lastfm
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// testAccount is the API account and user the fake knows.
+var testAccount = lastfmtest.Account{
+	Key: "api-key-0123", Secret: "shared-secret-4567", User: "nick", Session: "session-key-89ab",
+}
+
+// newTestClient starts a fake and returns a client of it with the account's key and secret.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Client: the client.
+//   - *lastfmtest.Fake: the fake.
+func newTestClient(t *testing.T) (*Client, *lastfmtest.Fake) {
+	t.Helper()
+
+	fake := lastfmtest.New(t, testAccount)
+
+	client, err := New(fake.URL(), secrets.New(testAccount.Key), secrets.New(testAccount.Secret),
+		httpx.NewClient())
+	require.NoError(t, err)
+
+	return client, fake
+}
+
+// TestNew covers the addresses a client takes and refuses.
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	for _, address := range []string{"ftp://last.fm", "ws.audioscrobbler.com", "https://", ":bad"} {
+		_, err := New(address, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
+		require.ErrorIs(t, err, ErrBadURL, address)
+	}
+
+	_, err := New(DefaultURL, secrets.Secret{}, secrets.Secret{}, httpx.NewClient())
+	require.NoError(t, err)
+}
+
+// TestSign covers the signature on Last.fm's own example: the parameters sorted by name, each
+// name followed by its value, then the secret, with format left out. Names sort byte by byte,
+// so artist[10] comes before artist[2].
+func TestSign(t *testing.T) {
+	t.Parallel()
+
+	client := &Client{http: nil, base: nil, key: secrets.Secret{}, secret: secrets.New("mysecret")}
+	params := url.Values{
+		"api_key": {"xxxxxxxx"}, "method": {"auth.getSession"}, "token": {"yyyyyy"},
+		"format": {"json"},
+	}
+
+	// md5("api_keyxxxxxxxxmethodauth.getSessiontokenyyyyyymysecret"), as md5sum gives it.
+	assert.Equal(t, "f462da5c166769c6c6014860b36a02af", client.sign(params))
+	assert.Equal(t, lastfmtest.Sign(params, "mysecret"), client.sign(params))
+
+	batch := url.Values{"artist[2]": {"b"}, "artist[10]": {"a"}}
+	assert.Equal(t, lastfmtest.Sign(batch, "mysecret"), client.sign(batch))
+}
+
+// TestSignIn covers the desktop sign-in: a request token, the authorization page that names
+// the API key and the token, a session refused until the user allows the token, then the
+// session key and the account's name.
+func TestSignIn(t *testing.T) {
+	t.Parallel()
+
+	client, fake := newTestClient(t)
+	ctx := t.Context()
+
+	token, err := client.Token(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "https://www.last.fm/api/auth/?api_key=api-key-0123&token="+token, client.AuthorizeURL(token))
+
+	_, err = client.Session(ctx, token)
+	require.ErrorIs(t, err, ErrNotAllowed)
+
+	fake.Allow()
+
+	session, err := client.Session(ctx, token)
+	require.NoError(t, err)
+	assert.Equal(t, "nick", session.User)
+	assert.Equal(t, testAccount.Session, session.Key.Reveal())
+}
+
+// TestSignInRefused covers a wrong shared secret, whose signature Last.fm refuses, and a wrong
+// API key, both of which a new login fixes.
+func TestSignInRefused(t *testing.T) {
+	t.Parallel()
+
+	fake := lastfmtest.New(t, testAccount)
+
+	for _, keys := range [][2]string{{testAccount.Key, "wrong"}, {"wrong", testAccount.Secret}} {
+		client, err := New(fake.URL(), secrets.New(keys[0]), secrets.New(keys[1]), httpx.NewClient())
+		require.NoError(t, err)
+
+		_, err = client.Token(t.Context())
+		require.ErrorIs(t, err, ErrSignIn)
+		assert.NotContains(t, err.Error(), testAccount.Secret)
+	}
+}
+
+// TestTrackCalls covers now playing and a batch of scrobbles: each sends the track, its album
+// and its length in seconds, and the scrobbles their start times, with one ignored code per
+// scrobble whether Last.fm answers with one outcome or a list.
+func TestTrackCalls(t *testing.T) {
+	t.Parallel()
+
+	client, fake := newTestClient(t)
+	ctx := t.Context()
+	session := secrets.New(testAccount.Session)
+	angel := Scrobble{
+		At: time.Unix(1_790_000_000, 0), Artist: "Massive Attack", Title: "Angel",
+		Album: "Mezzanine", Length: 379 * time.Second,
+	}
+	teardrop := Scrobble{
+		At: time.Unix(1_790_000_400, 0), Artist: "Massive Attack", Title: "Teardrop",
+		Album: "", Length: 0,
+	}
+
+	require.NoError(t, client.NowPlaying(ctx, session, &angel))
+	assert.Equal(t, []lastfmtest.Scrobble{
+		{Artist: "Massive Attack", Track: "Angel", Album: "Mezzanine", Timestamp: "", Duration: "379"},
+	}, fake.Playing())
+
+	codes, err := client.Scrobble(ctx, session, []Scrobble{angel})
+	require.NoError(t, err)
+	assert.Equal(t, []int{0}, codes)
+
+	fake.Ignore(0, IgnoredTooOld)
+
+	codes, err = client.Scrobble(ctx, session, []Scrobble{teardrop, angel})
+	require.NoError(t, err)
+	assert.Equal(t, []int{0, IgnoredTooOld}, codes)
+
+	assert.Equal(t, []lastfmtest.Scrobble{
+		{Artist: "Massive Attack", Track: "Angel", Album: "Mezzanine", Timestamp: "1790000000", Duration: "379"},
+		{Artist: "Massive Attack", Track: "Teardrop", Album: "", Timestamp: "1790000400", Duration: ""},
+	}, fake.Scrobbles())
+}
+
+// TestTrackErrors covers what a track call's failures match: a wrong session key needs a new
+// login, an offline service and a rate limit may pass, refused parameters never will, and
+// none of them carries a credential.
+func TestTrackErrors(t *testing.T) {
+	t.Parallel()
+
+	client, fake := newTestClient(t)
+	ctx := t.Context()
+	play := []Scrobble{{At: time.Unix(1_790_000_000, 0), Artist: "A", Title: "T", Album: "", Length: 0}}
+
+	_, err := client.Scrobble(ctx, secrets.New("wrong"), play)
+	require.ErrorIs(t, err, ErrSignIn)
+
+	for _, failure := range []struct {
+		want error
+		code int
+	}{{ErrUnavailable, 11}, {ErrUnavailable, 29}, {ErrRejected, 6}, {ErrSignIn, 26}} {
+		fake.Fail(failure.code)
+
+		_, err = client.Scrobble(ctx, secrets.New(testAccount.Session), play)
+		require.ErrorIs(t, err, failure.want, "error %d", failure.code)
+
+		for _, secret := range []string{testAccount.Key, testAccount.Secret, testAccount.Session} {
+			assert.NotContains(t, err.Error(), secret)
+		}
+	}
+
+	var apiErr *APIError
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, "Last.fm error 26: failing", apiErr.Error())
+	assert.NotErrorIs(t, &APIError{Message: "", Code: 99}, ErrSignIn)
+}
+
+// TestDecodeErrors covers answers that are not Last.fm's: a server error, an unexpected status,
+// a body that is not JSON, and a scrobble answer without one outcome per scrobble.
+func TestDecodeErrors(t *testing.T) {
+	t.Parallel()
+
+	answers := map[string]struct {
+		body   string
+		want   error
+		status int
+	}{
+		"server error": {body: "<html>", want: ErrUnavailable, status: http.StatusBadGateway},
+		"redirect":     {body: "", want: ErrBadResponse, status: http.StatusFound},
+		"not JSON":     {body: "<html>", want: ErrBadResponse, status: http.StatusOK},
+		"no outcome":   {body: `{"scrobbles":{"scrobble":[]}}`, want: ErrBadResponse, status: http.StatusOK},
+		"bad code":     {body: `{"scrobbles":{"scrobble":{"ignoredMessage":{"code":"x"}}}}`, want: ErrBadResponse},
+		"empty token":  {body: `{"token":""}`, want: ErrBadResponse, status: http.StatusOK},
+	}
+
+	for name, answer := range answers {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if answer.status != 0 {
+					w.WriteHeader(answer.status)
+				}
+
+				_, _ = w.Write([]byte(answer.body))
+			}))
+			t.Cleanup(server.Close)
+
+			client, err := New(server.URL, secrets.New("k"), secrets.New("s"), httpx.NewClient())
+			require.NoError(t, err)
+
+			if name == "empty token" {
+				_, err = client.Token(t.Context())
+			} else {
+				_, err = client.Scrobble(t.Context(), secrets.New("sk"), []Scrobble{{
+					At: time.Unix(1, 0), Artist: "A", Title: "T", Album: "", Length: 0,
+				}})
+			}
+
+			require.ErrorIs(t, err, answer.want)
+		})
+	}
+
+	dead, err := New("http://127.0.0.1:1/2.0/", secrets.New("k"), secrets.New("s"), httpx.NewClient())
+	require.NoError(t, err)
+
+	_, err = dead.Session(t.Context(), "token")
+	require.Error(t, err)
+}

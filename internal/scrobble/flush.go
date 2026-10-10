@@ -1,0 +1,152 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+// flush drops the plays too old to send, then sends every service's due plays.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+func (d *dispatcher) flush(ctx context.Context) {
+	now := time.Now()
+
+	dropped, err := d.queue.expire(ctx, now)
+	if err != nil {
+		d.deps.Log.Warn().Err(err).Msg("could not drop old scrobbles")
+	}
+
+	if dropped > 0 {
+		d.deps.Log.Info().Int64(logPlays, dropped).Msg("dropped scrobbles older than 14 days")
+	}
+
+	services, err := d.queue.dueServices(ctx, now)
+	if err != nil {
+		d.deps.Log.Warn().Err(err).Msg("could not read the scrobble queue")
+
+		return
+	}
+
+	for _, service := range services {
+		d.send(ctx, service, now)
+	}
+}
+
+// send sends a service's due plays, a batch at a time, until none is due or a batch fails. A
+// service that is off keeps its plays waiting.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - service: the service.
+//   - now: the current time.
+func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
+	if !d.enabled(ctx, service) {
+		return
+	}
+
+	send, senderErr := d.resolve.sender(ctx, service)
+
+	for {
+		plays, err := d.queue.due(ctx, service, now)
+		if err != nil {
+			d.deps.Log.Warn().Err(err).Msg("could not read the scrobble queue")
+
+			return
+		}
+
+		if len(plays) == 0 {
+			return
+		}
+
+		if senderErr != nil {
+			d.settle(ctx, service, plays, nil, senderErr)
+
+			return
+		}
+
+		outcomes, submitErr := send.submit(ctx, plays)
+		if !d.settle(ctx, service, plays, outcomes, submitErr) {
+			return
+		}
+	}
+}
+
+// settle removes the plays a submission sent or the service refused for good, and puts the
+// others off. Refused plays are logged once for the batch, and a failure as [dispatcher.failed]
+// logs it.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - service: the service.
+//   - plays: the plays the submission sent.
+//   - outcomes: the outcome of each play, up to the failure.
+//   - err: the submission's failure, which stands for the plays past the outcomes, or nil.
+//
+// Returns:
+//   - bool: whether every play was settled for good, so the next batch may go.
+func (d *dispatcher) settle(ctx context.Context, service string, plays []row, outcomes []outcome, err error) bool {
+	done, dropped, later := split(plays, outcomes, err)
+
+	switch {
+	case err == nil:
+		delete(d.failing, service)
+	case !errors.Is(err, errRejected):
+		d.failed(service, err)
+	default:
+	}
+
+	if len(dropped) > 0 {
+		d.deps.Log.Info().Err(err).Str(logService, service).Int(logPlays, len(dropped)).
+			Msg("dropped scrobbles the service refused")
+	}
+
+	writeErr := errors.Join(d.queue.remove(ctx, append(done, dropped...)), d.queue.retry(ctx, later, time.Now()))
+	if writeErr != nil {
+		d.deps.Log.Warn().Err(writeErr).Msg("could not update the scrobble queue")
+
+		return false
+	}
+
+	return len(later) == 0
+}
+
+// split sorts the plays of a submission by what became of them. The plays past the outcomes
+// share the submission's failure: dropped when the service refused them for good, and put off
+// otherwise.
+//
+// Parameters:
+//   - plays: the plays the submission sent.
+//   - outcomes: the outcome of each play, up to the failure.
+//   - err: the submission's failure, or nil.
+//
+// Returns:
+//   - done: the plays the service recorded.
+//   - dropped: the plays the service refused for good.
+//   - later: the plays to send again later.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func split(plays []row, outcomes []outcome, err error) (done, dropped, later []row) {
+	for i, result := range outcomes {
+		switch result {
+		case outcomeSent:
+			done = append(done, plays[i])
+		case outcomeDropped:
+			dropped = append(dropped, plays[i])
+		default:
+			later = append(later, plays[i])
+		}
+	}
+
+	rest := plays[len(outcomes):]
+
+	if errors.Is(err, errRejected) {
+		return done, append(dropped, rest...), later
+	}
+
+	return done, dropped, append(later, rest...)
+}

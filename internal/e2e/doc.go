@@ -57,7 +57,10 @@
 // password. [AddPlex] adds the server of a fake plex.tv, such as the one in package plextest,
 // which the e2e build of gofi reaches at the address GOFI_E2E_PLEX_TV names in [Options.Env].
 // [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
-// headers and metadata, and [AddStation] adds it with gofi radio add.
+// headers and metadata, and [AddStation] adds it with gofi radio add. [LinkListenBrainz] links
+// a fake ListenBrainz, such as the one listenbrainztest serves, with gofi scrobble listenbrainz
+// login, keeping the token in the secrets file. [ListenBrainzEnv] points the binary at the fake
+// through a variable that only builds with the e2e tag read.
 //
 // # Driver
 //

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -41,12 +42,17 @@ type plexServer struct {
 	// tokens holds one slot, taken while a call reads or changes stored, server, refreshedAt,
 	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
 	tokens chan struct{}
+	// ratingKeys maps the part keys of the tracks reported to their rating keys, so each track is
+	// looked up once.
+	ratingKeys map[string]string
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
 	// acct is the source.
 	acct accounts.Account
+	// mu guards ratingKeys.
+	mu sync.Mutex
 	// noTransient records that the server will not issue transient tokens, so none is asked for
 	// again and the stored token serves every request.
 	noTransient bool
@@ -125,7 +131,7 @@ func newPlexServer(
 	return &plexServer{
 		tv: tv, account: fields[FieldPlexAccount], creds: creds, http: client, stored: pms, server: nil,
 		acct: *acct, key: Key(acct), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
-		tokens: make(chan struct{}, 1), noTransient: false,
+		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string), mu: sync.Mutex{},
 	}, nil
 }
 

@@ -131,9 +131,29 @@ func (c subsonicCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		c.coverArt(w, query)
 	case "/rest/search3":
 		c.search(w, query)
+	case "/rest/scrobble":
+		c.scrobble(w, query)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// scrobble answers a play report for a numbered album's song, or error 70 for any other song.
+//
+// Parameters:
+//   - w: the response.
+//   - query: the request parameters.
+func (c subsonicCatalog) scrobble(w http.ResponseWriter, query url.Values) {
+	id, isSong := strings.CutPrefix(query.Get("id"), "s")
+	album, _, _ := strings.Cut(id, "-")
+
+	if _, ok := c.number("al"+album, "al", c.albums); !ok || !isSong {
+		subsonicReply(w, "error", map[string]any{"code": 70, "message": "Song not found"})
+
+		return
+	}
+
+	subsonicReply(w, "scrobbled", map[string]any{})
 }
 
 // artistIndex answers getArtists with every artist, two to an index group, as a server groups

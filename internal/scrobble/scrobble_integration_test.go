@@ -1,0 +1,251 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// subscription is a controller whose snapshots the test sends.
+type subscription chan playback.State
+
+// syncBuffer is a log destination that goroutines may write to while the test reads it.
+type syncBuffer struct {
+	// buf holds what was written.
+	buf bytes.Buffer
+	// mu guards buf.
+	mu sync.Mutex
+}
+
+// routes hands requests for the fakes to them in memory, and refuses every other host as an
+// unreachable server does.
+type routes map[string]http.RoundTripper
+
+// The credentials of the test, distinctive so they can be looked for anywhere.
+const (
+	// leakToken is the ListenBrainz token.
+	leakToken = "lbtoken-LEAK-a1b2c3"
+	// leakServerKey is the music server's API key, which Subsonic calls carry in their query.
+	leakServerKey = "ndkey-LEAK-d4e5f6"
+)
+
+// leakAccount is the Last.fm API account and user.
+var leakAccount = lastfmtest.Account{
+	Key: "fmkey-LEAK-g7h8", Secret: "fmsecret-LEAK-i9j0", User: "nick", Session: "fmsession-LEAK-k1l2",
+}
+
+// errRefused is how the unreachable server fails.
+var errRefused = errors.New("connection refused")
+
+// Subscribe returns the channel.
+//
+// Returns:
+//   - <-chan playback.State: the snapshots.
+//   - error: always nil.
+func (s subscription) Subscribe(context.Context) (<-chan playback.State, error) {
+	return s, nil
+}
+
+// Write appends to the buffer.
+//
+// Parameters:
+//   - p: the bytes.
+//
+// Returns:
+//   - int: how many were written.
+//   - error: always nil.
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+// String returns what was written.
+//
+// Returns:
+//   - string: the text.
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
+}
+
+// RoundTrip sends req to the fake whose host it names, or refuses it.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: the fake's response.
+//   - error: errRefused for any other host.
+func (r routes) RoundTrip(req *http.Request) (*http.Response, error) {
+	next, ok := r[req.URL.Host]
+	if !ok {
+		return nil, errRefused
+	}
+
+	return next.RoundTrip(req)
+}
+
+// host returns the host of an address.
+//
+// Parameters:
+//   - address: the address, such as http://127.0.0.1:4242/2.0/.
+//
+// Returns:
+//   - string: the host and port.
+func host(address string) string {
+	rest := strings.TrimPrefix(address, "http://")
+	before, _, _ := strings.Cut(rest, "/")
+
+	return before
+}
+
+// play plays an entry from its start for d, a snapshot each second.
+//
+// Parameters:
+//   - states: the subscription.
+//   - queue: the queue.
+//   - id: the entry ID.
+//   - d: how long it plays.
+func play(states subscription, queue []playback.Entry, id uint64, d time.Duration) {
+	st := playback.State{Queue: queue, Current: id, Status: playback.StatusPlaying, Volume: 1}
+
+	for range d / time.Second {
+		states <- st
+
+		time.Sleep(time.Second)
+
+		st.Position += time.Second
+	}
+
+	states <- st
+}
+
+// TestSecretsNeverLeak covers every credential of a run in which each service fails at least
+// once: ListenBrainz is busy, Last.fm refuses the session, and the music server cannot be
+// reached by a URL whose query holds its API key. None of the credentials turns up in the
+// database files, the write-ahead log among them, in the log, or in the status, while the plays
+// and the failures do.
+func TestSecretsNeverLeak(t *testing.T) {
+	t.Parallel()
+
+	lb := listenbrainztest.New(t, leakToken, "nick")
+	fm := lastfmtest.New(t, leakAccount)
+
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		dir := t.TempDir()
+
+		db, err := store.Open(ctx, filepath.Join(dir, "gofi.db"), store.Options{Migrations: nil})
+		require.NoError(t, err)
+
+		t.Cleanup(func() { _ = db.Close() })
+
+		creds := secretstest.NewMemory()
+		require.NoError(t, scrobble.LinkListenBrainz(ctx, db, creds, secrets.New(leakToken), "nick"))
+		require.NoError(t, scrobble.LinkLastfm(ctx, db, creds, secrets.New(leakAccount.Key),
+			secrets.New(leakAccount.Secret), secrets.New(leakAccount.Session), leakAccount.User))
+
+		auth := subsonic.APIKeyAuth(secrets.New(leakServerKey))
+		acct, err := accounts.Add(ctx, db, creds, &accounts.Account{
+			Kind: remote.KindSubsonic, Name: "den", URL: "http://navidrome.invalid", Server: "navidrome",
+			InSearch: true,
+		}, auth.Fields())
+		require.NoError(t, err)
+
+		lb.Fail(http.StatusServiceUnavailable)
+		fm.Fail(9, 9)
+
+		out := &syncBuffer{buf: bytes.Buffer{}, mu: sync.Mutex{}}
+		log := zerolog.New(out)
+		states := make(subscription)
+		done := make(chan error, 1)
+
+		go func() {
+			done <- scrobble.Run(ctx, states, &scrobble.Deps{
+				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log,
+				Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
+				HTTP:      &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}},
+				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
+			})
+		}()
+
+		queue := []playback.Entry{
+			{ID: 1, Item: playback.Item{
+				Source: remote.Key(&acct), Ref: "song-1", Title: "Angel", Artist: "Massive Attack",
+				Album: "Mezzanine", Duration: 40 * time.Second,
+			}},
+			{ID: 2, Item: playback.Item{
+				Source: "local", Ref: "/music/teardrop.flac", Title: "Teardrop",
+				Artist: "Massive Attack", Album: "Mezzanine", Duration: 40 * time.Second,
+			}},
+		}
+
+		play(states, queue, 1, 35*time.Second)
+		play(states, queue, 2, 35*time.Second)
+		synctest.Wait()
+		close(states)
+		require.NoError(t, <-done)
+
+		statuses, err := scrobble.Statuses(ctx, db)
+		require.NoError(t, err)
+
+		files, err := filepath.Glob(filepath.Join(dir, "gofi.db*"))
+		require.NoError(t, err)
+
+		var stored []byte
+
+		for _, file := range files {
+			data, readErr := os.ReadFile(file)
+			require.NoError(t, readErr)
+
+			stored = append(stored, data...)
+		}
+
+		logged := out.String()
+
+		assert.Contains(t, string(stored), "Teardrop", "the database files hold the queued plays")
+		assert.Contains(t, logged, "scrobbling failed", "the failures were logged")
+		assert.Contains(t, logged, "navidrome.invalid", "the server's failure names its address")
+		assert.Positive(t, statuses[1].Queued, "the plays Last.fm refused wait")
+
+		for _, secret := range []string{
+			leakToken, leakServerKey, leakAccount.Key, leakAccount.Secret, leakAccount.Session,
+		} {
+			assert.NotContains(t, string(stored), secret, "a credential in the database files")
+			assert.NotContains(t, logged, secret, "a credential in the log")
+			assert.NotContains(t, fmt.Sprintf("%+v", statuses), secret, "a credential in the status")
+		}
+	})
+}

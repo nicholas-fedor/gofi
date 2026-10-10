@@ -27,7 +27,8 @@ type Options struct {
 	// Binary is the gofi binary from [Build].
 	Binary string
 	// Passphrase answers the secrets passphrase prompt gofi shows at start when a music server
-	// was added with the file backend. Empty means gofi asks nothing.
+	// was added, or a scrobbling service linked, with the file backend. Empty means gofi asks
+	// nothing.
 	Passphrase string
 	// Args are the arguments after gofi.
 	Args []string

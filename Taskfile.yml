@@ -135,7 +135,7 @@ tasks:
   e2e:
     desc: "Lint the e2e-tagged code, then run the end-to-end tests that drive gofi in a pseudo-terminal"
     vars:
-      E2E_PKGS: ./internal/audio/... ./internal/e2e/... ./internal/sources/plex/... ./tools/...
+      E2E_PKGS: ./internal/audio/... ./internal/e2e/... ./internal/scrobble/... ./internal/sources/plex/... ./tools/...
     cmds:
       - go vet -tags e2e {{.E2E_PKGS}}
       - golangci-lint run --config {{.LINT_CONFIG}} --build-tags e2e {{.E2E_PKGS}}

@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -110,7 +111,6 @@ func Run(ctx context.Context, opts RunOptions) error {
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams := radio.NewTitles(), radio.NewStreams()
 	registry := localRegistry(titles, streams)
-
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
 	ctrl, devices, err := newController(ctx, sess, registry)
@@ -150,6 +150,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
+	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, log))
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(&adminDeps{

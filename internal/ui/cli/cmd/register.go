@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/library"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/remote"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/version"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
@@ -27,6 +28,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
 		doctor.NewCommand(),
 		library.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),
+		scrobble.NewCommand(rootFlags),
 		source.NewCommand(rootFlags),
 		version.NewCommand(),
 	)

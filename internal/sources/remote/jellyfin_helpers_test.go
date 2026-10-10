@@ -133,6 +133,9 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(r.URL.Path, "/Images/Primary"):
 		// Images are not per user, so the request names none.
 		c.primaryImage(w, r)
+	case strings.HasPrefix(r.URL.Path, "/Sessions/Playing/"):
+		// Play reports name the item in the body, and the session is the token's.
+		c.playReport(w, r)
 	case query.Get("userId") != jellyfinUser:
 		http.Error(w, "unknown user", http.StatusBadRequest)
 	case r.URL.Path == "/Artists/AlbumArtists" && query.Has("searchTerm"):
@@ -156,6 +159,8 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		c.reply(w, query, c.trackItems(number), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio":
 		c.page(w, query, "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName", c.trackItems(-1))
+	case strings.HasPrefix(r.URL.Path, "/UserPlayedItems/") && query.Get("datePlayed") != "":
+		c.known(w, strings.TrimPrefix(r.URL.Path, "/UserPlayedItems/"))
 	default:
 		http.NotFound(w, r)
 	}

@@ -5,6 +5,7 @@ package settingscli
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,7 +47,10 @@ func TestListGetSet(t *testing.T) {
 		"ui.mouse               true     default\n"+
 		"ui.first_run           true     default\n"+
 		"notifications.enabled  true     default\n"+
-		"secrets.backend        keyring  default\n", out.String())
+		"secrets.backend        keyring  default\n"+
+		"scrobble.listenbrainz  true     default\n"+
+		"scrobble.lastfm        true     default\n"+
+		"scrobble.servers       true     default\n", out.String())
 
 	out.Reset()
 	require.NoError(t, Set(ctx, &out, s, "audio.sample_rate", []string{"48000"}))
@@ -95,7 +99,8 @@ func TestExportImportFiles(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, Import(ctx, &out, dst, path))
-	assert.Equal(t, "imported 9 settings\n", out.String())
+	assert.Equal(t, fmt.Sprintf("imported %d settings\n", len(settings.Builtin().Defs())), out.String(),
+		"every setting is imported")
 
 	rate, err := dst.Int(ctx, "audio.sample_rate")
 	require.NoError(t, err)

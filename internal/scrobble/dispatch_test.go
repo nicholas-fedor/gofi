@@ -1,0 +1,387 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
+
+// fakes starts both fake services. Tests that run in a synctest bubble start them outside it,
+// since a server's goroutines there would keep time from moving.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *listenbrainztest.Fake: the fake ListenBrainz.
+//   - *lastfmtest.Fake: the fake Last.fm.
+func fakes(t *testing.T) (*listenbrainztest.Fake, *lastfmtest.Fake) {
+	t.Helper()
+
+	return listenbrainztest.New(t, lbToken, lbUser), lastfmtest.New(t, fmAccount)
+}
+
+// attempts returns the failed submissions of each play queued for service, oldest first.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - service: the service.
+//
+// Returns:
+//   - []int: the counts.
+func attempts(t *testing.T, r *rig, service string) []int {
+	t.Helper()
+
+	rows, err := r.deps.Store.Read().QueryContext(t.Context(),
+		`SELECT attempts FROM scrobble_queue WHERE service = ? ORDER BY played_at`, service)
+	require.NoError(t, err)
+
+	defer rows.Close()
+
+	var counts []int
+
+	for rows.Next() {
+		var count int
+		require.NoError(t, rows.Scan(&count))
+
+		counts = append(counts, count)
+	}
+
+	require.NoError(t, rows.Err())
+
+	return counts
+}
+
+// startDispatcher runs a dispatcher of r until the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//
+// Returns:
+//   - *mailbox: the dispatcher's mailbox.
+func startDispatcher(t *testing.T, r *rig) *mailbox {
+	t.Helper()
+
+	box := newMailbox()
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+
+	go func() {
+		newDispatcher(r.deps).run(ctx, box)
+		close(done)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	return box
+}
+
+// TestRetryBackoff covers a service that fails for a while: the play waits a minute after the
+// first failure, then two, then four, going out at none of those times early, and leaves the
+// queue once it goes out.
+func TestRetryBackoff(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(t, lb, fm)
+		r.set(t, keyLastfm, "false")
+		lb.Fail(http.StatusServiceUnavailable, http.StatusServiceUnavailable, http.StatusServiceUnavailable)
+
+		box := startDispatcher(t, r)
+		box.post([]event{counted(angel, time.Now())})
+		synctest.Wait()
+		assert.Equal(t, []int{1}, attempts(t, r, ListenBrainz))
+
+		for i, wait := range []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute} {
+			time.Sleep(wait - time.Second)
+			synctest.Wait()
+			assert.Equal(t, []int{i + 1}, attempts(t, r, ListenBrainz), "not before the wait of %s ends", wait)
+
+			time.Sleep(time.Second)
+			synctest.Wait()
+		}
+
+		assert.Empty(t, attempts(t, r, ListenBrainz), "the fourth try went out")
+		require.Len(t, lb.Submissions(), 1)
+		assert.Equal(t, "single", lb.Submissions()[0].Type)
+		assert.Equal(t, 1, strings.Count(r.log.String(), "scrobbling failed"), "a failing service is logged once")
+	})
+}
+
+// TestBatches covers a long queue going out to Last.fm in batches of 50, the most it takes.
+func TestBatches(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.set(t, keyListenBrainz, "false")
+
+	d := newDispatcher(r.deps)
+
+	for i := range 120 {
+		play := counted(angel, time.Now().Add(time.Duration(i-200)*time.Minute))
+		d.enqueue(t.Context(), &play)
+	}
+
+	d.flush(t.Context())
+
+	assert.Equal(t, []int{50, 50, 20}, fm.Batches())
+	assert.Len(t, fm.Scrobbles(), 120)
+	assert.Zero(t, r.queued(t, Lastfm))
+	assert.Empty(t, lb.Submissions(), "ListenBrainz is off")
+}
+
+// TestExpiry covers a play older than 14 days, which is dropped and logged rather than sent.
+func TestExpiry(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	d := newDispatcher(r.deps)
+	old := counted(angel, time.Now().Add(-maxAge-time.Hour))
+
+	d.enqueue(t.Context(), &old)
+	d.flush(t.Context())
+
+	assert.Empty(t, fm.Scrobbles())
+	assert.Empty(t, lb.Submissions())
+	assert.Zero(t, r.queued(t, Lastfm)+r.queued(t, ListenBrainz))
+	assert.Contains(t, r.log.String(), "dropped scrobbles older than 14 days")
+}
+
+// TestRefused covers plays a service refuses: Last.fm's ignored plays are dropped for their
+// track or time and wait for the daily limit, and ListenBrainz's refused listens are dropped,
+// each logged.
+func TestRefused(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	d := newDispatcher(r.deps)
+
+	fm.Ignore(lastfm.IgnoredTooOld, lastfm.IgnoredDailyLimit)
+	lb.Fail(http.StatusBadRequest)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now().Add(-2*time.Hour)), counted(angel, time.Now())})
+
+	assert.Empty(t, fm.Scrobbles())
+	assert.Equal(t, []int{1}, attempts(t, r, Lastfm), "the play over the daily limit waits")
+	assert.Zero(t, r.queued(t, ListenBrainz), "refused listens are dropped")
+	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
+}
+
+// TestSettingsOff covers turning a service off: plays that count are not queued for it, those
+// queued before wait while it is off, and they go once it is on again. Nothing plays now on it.
+func TestSettingsOff(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	d := newDispatcher(r.deps)
+	before := counted(angel, time.Now().Add(-time.Hour))
+
+	require.NoError(t, d.queue.add(t.Context(), ListenBrainz, &before, time.Now()))
+	r.set(t, keyListenBrainz, "false")
+
+	started := counted(angel, time.Now())
+	started.kind = eventStarted
+
+	d.handle(t.Context(), []event{started, counted(angel, time.Now())})
+
+	assert.Equal(t, 1, r.queued(t, ListenBrainz), "the play from before waits, and no new one is queued")
+	assert.Empty(t, lb.Submissions())
+	assert.Len(t, fm.Playing(), 1)
+	assert.Len(t, fm.Scrobbles(), 1)
+
+	r.set(t, keyListenBrainz, "true")
+	d.flush(t.Context())
+
+	require.Len(t, lb.Submissions(), 1)
+	assert.Zero(t, r.queued(t, ListenBrainz))
+}
+
+// TestNotLinked covers services that are not linked, or whose credentials went missing: no
+// play is queued for one that is not linked, and plays wait quietly for missing credentials.
+func TestNotLinked(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	d := newDispatcher(r.deps)
+
+	require.NoError(t, Unlink(t.Context(), r.deps.Store, r.creds, Lastfm))
+	require.NoError(t, r.creds.Delete(t.Context(), itemListenBrainzToken))
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+
+	assert.Zero(t, r.queued(t, Lastfm))
+	assert.Equal(t, []int{1}, attempts(t, r, ListenBrainz), "the play waits for the token")
+	assert.NotContains(t, r.log.String(), "scrobbling failed", "a missing link is quiet")
+}
+
+// TestNowPlaying covers the start of a play, which each linked service hears of, a live
+// stream's title only on ListenBrainz, and the end of a play, which they do not hear of.
+func TestNowPlaying(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	d := newDispatcher(r.deps)
+
+	started := event{at: time.Now(), track: angel, position: 0, kind: eventStarted}
+	radio := event{at: time.Now(), kind: eventStarted, position: 0, track: Track{
+		Source: "radio", Ref: "https://radio", Artist: "Bonobo", Title: "Kiara", Album: "", Length: 0, Radio: true,
+	}}
+	stopped := event{at: time.Now(), track: angel, position: time.Minute, kind: eventStopped}
+
+	d.handle(t.Context(), []event{started, radio, stopped})
+
+	got := lb.Submissions()
+	require.Len(t, got, 2)
+	assert.Equal(t, "playing_now", got[0].Type)
+	assert.Equal(t, "Angel", got[0].Listens[0].Title)
+	assert.Equal(t, "Kiara", got[1].Listens[0].Title)
+	assert.Equal(t, []lastfmtest.Scrobble{{
+		Artist: "Massive Attack", Track: "Angel", Album: "Mezzanine", Timestamp: "", Duration: "379",
+	}}, fm.Playing(), "Last.fm never hears of radio")
+}
+
+// TestSecretsUnavailable covers a secrets store that cannot be opened: the plays wait, and the
+// failure is logged once.
+func TestSecretsUnavailable(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.Secrets = func(context.Context) (secrets.Store, error) { return nil, secrets.ErrUnavailable }
+	d := newDispatcher(r.deps)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+	d.handle(t.Context(), []event{counted(angel, time.Now().Add(time.Minute))})
+
+	assert.Equal(t, []int{1, 1}, attempts(t, r, ListenBrainz))
+	assert.Equal(t, []int{1, 1}, attempts(t, r, Lastfm))
+	assert.Equal(t, 2, strings.Count(r.log.String(), "scrobbling failed"), "once for each service")
+	assert.Contains(t, r.log.String(), secrets.ErrUnavailable.Error())
+}
+
+// TestSettingUnreadable covers a setting that cannot be read, which counts as off.
+func TestSettingUnreadable(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.Settings = brokenSettings{}
+	d := newDispatcher(r.deps)
+
+	d.handle(t.Context(), []event{counted(angel, time.Now())})
+
+	assert.Zero(t, r.queued(t, ListenBrainz)+r.queued(t, Lastfm))
+	assert.Contains(t, r.log.String(), "could not read whether scrobbling is on")
+}
+
+// TestFinish covers stopping with plays that counted but were not queued yet: they are queued
+// before the dispatcher returns, though its context has ended.
+func TestFinish(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	box := newMailbox()
+	box.post([]event{counted(angel, time.Now()), {at: time.Now(), track: angel, position: 0, kind: eventStarted}})
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	newDispatcher(r.deps).run(ctx, box)
+
+	assert.Equal(t, 1, r.queued(t, ListenBrainz))
+	assert.Equal(t, 1, r.queued(t, Lastfm))
+	assert.Empty(t, lb.Submissions(), "nothing goes out once stopped")
+}
+
+// TestOffServiceWaits covers plays queued for a service that is off: they stay queued, and the
+// dispatcher looks at them again only after the first retry's wait rather than over and over.
+// It runs in real time, because a dispatcher that kept looking would never let the clock of a
+// synctest bubble move, and the test would hang instead of failing.
+func TestOffServiceWaits(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.set(t, keyListenBrainz, "false")
+
+	reads := &countingSettings{next: r.deps.Settings, reads: atomic.Int64{}}
+	r.deps.Settings = reads
+
+	play := counted(angel, time.Now())
+	require.NoError(t, (&queue{db: r.deps.Store}).add(t.Context(), ListenBrainz, &play, time.Now()))
+
+	startDispatcher(t, r)
+	time.Sleep(200 * time.Millisecond)
+
+	assert.Less(t, reads.reads.Load(), int64(10), "the dispatcher keeps looking at a play it cannot send")
+	assert.Equal(t, 1, r.queued(t, ListenBrainz))
+	assert.Empty(t, lb.Submissions())
+}
+
+// countingSettings counts the setting reads it passes on.
+type countingSettings struct {
+	// next answers the reads.
+	next SettingReader
+	// reads counts them.
+	reads atomic.Int64
+}
+
+// Bool counts a read and passes it on.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - key: the setting.
+//
+// Returns:
+//   - bool: the setting's value.
+//   - error: the read failure.
+func (c *countingSettings) Bool(ctx context.Context, key string) (bool, error) {
+	c.reads.Add(1)
+
+	return c.next.Bool(ctx, key)
+}
+
+// brokenSettings fails every read.
+type brokenSettings struct{}
+
+// errSettings is what brokenSettings returns.
+var errSettings = errors.New("settings are broken")
+
+// Bool fails.
+//
+// Returns:
+//   - bool: false.
+//   - error: errSettings.
+func (brokenSettings) Bool(context.Context, string) (bool, error) {
+	return false, errSettings
+}

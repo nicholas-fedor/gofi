@@ -1,0 +1,211 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+)
+
+// navidrome is a fake Subsonic server that records each scrobble call and has one song.
+type navidrome struct {
+	// server is the HTTP server.
+	server *httptest.Server
+	// calls holds each scrobble call's query, in order.
+	calls []url.Values
+	// mu guards calls.
+	mu sync.Mutex
+}
+
+// Fake Subsonic server details.
+const (
+	// navidromeKey is the API key the fake takes.
+	navidromeKey = "nd-key-SECRET-5555"
+	// navidromeSong is the ID of the fake's one song.
+	navidromeSong = "song-1"
+)
+
+// newNavidrome starts the fake, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *navidrome: the fake.
+func newNavidrome(t *testing.T) *navidrome {
+	t.Helper()
+
+	fake := &navidrome{server: nil, calls: nil, mu: sync.Mutex{}}
+
+	fake.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+
+		switch {
+		case query.Get("apiKey") != navidromeKey:
+			_, _ = io.WriteString(w, `{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong"}}}`)
+		case r.URL.Path != "/rest/scrobble":
+			http.NotFound(w, r)
+		case query.Get("id") != navidromeSong:
+			fake.record(query)
+			_, _ = io.WriteString(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"Not found"}}}`)
+		default:
+			fake.record(query)
+			_, _ = io.WriteString(w, `{"subsonic-response":{"status":"ok","version":"1.16.1"}}`)
+		}
+	}))
+	t.Cleanup(fake.server.Close)
+
+	return fake
+}
+
+// record keeps a scrobble call's query.
+//
+// Parameters:
+//   - query: the query.
+func (n *navidrome) record(query url.Values) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	n.calls = append(n.calls, url.Values{"id": query["id"], "submission": query["submission"], "time": query["time"]})
+}
+
+// scrobbles returns the recorded scrobble calls.
+//
+// Returns:
+//   - []url.Values: the calls' IDs, submissions and times.
+func (n *navidrome) scrobbles() []url.Values {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	return append([]url.Values(nil), n.calls...)
+}
+
+// addNavidrome adds the fake as a source and returns its source key.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - fake: the fake.
+//
+// Returns:
+//   - accounts.Account: the source.
+//   - string: its key.
+func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, string) {
+	t.Helper()
+
+	auth := subsonic.APIKeyAuth(secrets.New(navidromeKey))
+
+	acct, err := accounts.Add(t.Context(), r.deps.Store, r.creds, &accounts.Account{
+		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,
+	}, auth.Fields())
+	require.NoError(t, err)
+
+	return acct, remote.Key(&acct)
+}
+
+// TestServerReports covers a music server's own tracks: it hears of a play that starts, then of
+// the play that counts with the time it started, and the play leaves the queue. A local track
+// goes to no server, and the stop of a play sends a Subsonic server nothing.
+func TestServerReports(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.HTTP = httpx.NewClient()
+	r.set(t, keyListenBrainz, "false")
+	r.set(t, keyLastfm, "false")
+
+	fake := newNavidrome(t)
+	_, key := addNavidrome(t, r, fake)
+	song := Track{
+		Source: key, Ref: navidromeSong, Artist: "Massive Attack", Title: "Angel", Album: "",
+		Length: time.Minute, Radio: false,
+	}
+	at := time.Now().Add(-time.Hour).Truncate(time.Second)
+
+	d := newDispatcher(r.deps)
+	d.handle(t.Context(), []event{
+		{at: at, track: song, position: 0, kind: eventStarted},
+		counted(song, at),
+		{at: at, track: song, position: time.Minute, kind: eventStopped},
+		counted(angel, at),
+	})
+
+	assert.Equal(t, []url.Values{
+		{"id": {navidromeSong}, "submission": {"false"}, "time": nil},
+		{"id": {navidromeSong}, "submission": {"true"}, "time": {strconv.FormatInt(at.UnixMilli(), 10)}},
+	}, fake.scrobbles())
+	assert.Zero(t, r.queued(t, key))
+}
+
+// TestServerGone covers plays that cannot reach their server: an unknown track and a removed
+// server are dropped and logged, and with servers off, no play is queued for them.
+func TestServerGone(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.HTTP = httpx.NewClient()
+	r.set(t, keyListenBrainz, "false")
+	r.set(t, keyLastfm, "false")
+
+	fake := newNavidrome(t)
+	acct, key := addNavidrome(t, r, fake)
+	missing := Track{Source: key, Ref: "song-9", Artist: "", Title: "Gone", Album: "", Length: 0, Radio: false}
+
+	d := newDispatcher(r.deps)
+	d.handle(t.Context(), []event{counted(missing, time.Now())})
+	assert.Zero(t, r.queued(t, key), "the server does not have the track")
+
+	require.NoError(t, accounts.Remove(t.Context(), r.deps.Store, r.creds, &acct))
+
+	play := counted(missing, time.Now())
+	require.NoError(t, d.queue.add(t.Context(), key, &play, time.Now()))
+	d.flush(t.Context())
+	assert.Zero(t, r.queued(t, key), "a removed server's plays are dropped")
+	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
+
+	r.set(t, keyServers, "false")
+	d.handle(t.Context(), []event{counted(missing, time.Now())})
+	assert.Zero(t, r.queued(t, key))
+}
+
+// TestServerSignIn covers a server whose credentials are gone: its plays wait for a new sign-in.
+func TestServerSignIn(t *testing.T) {
+	t.Parallel()
+
+	lb, fm := fakes(t)
+	r := newRig(t, lb, fm)
+	r.deps.HTTP = httpx.NewClient()
+	r.set(t, keyListenBrainz, "false")
+	r.set(t, keyLastfm, "false")
+
+	fake := newNavidrome(t)
+	acct, key := addNavidrome(t, r, fake)
+
+	require.NoError(t, r.creds.Delete(t.Context(), secrets.Item(acct.ID, "apikey")))
+
+	song := Track{Source: key, Ref: navidromeSong, Artist: "", Title: "Angel", Album: "", Length: 0, Radio: false}
+	newDispatcher(r.deps).handle(t.Context(), []event{counted(song, time.Now())})
+
+	assert.Equal(t, []int{1}, attempts(t, r, key))
+	assert.Empty(t, fake.scrobbles())
+	assert.Contains(t, r.log.String(), "scrobbling failed")
+}
