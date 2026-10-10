@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // instanceAdmins change what the running gofi keeps, for the TUI's views and flows and for the
@@ -50,23 +51,25 @@ type programSender struct {
 // Parameters:
 //   - sess: the session with the settings and the store.
 //   - creds: the secrets store opened at startup, or nil when it was not opened.
-//   - registry: receives the playback source of each server the add flows add.
+//   - registry: receives the playback source of each source the add flows add.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
 //   - radio: the radio-browser.info client and the stations played from Browse.
+//   - paste: takes the first YouTube source the add flow adds while none plays links.
 //
 // Returns:
 //   - *instanceAdmins: the admins.
 func newAdmins(
 	sess *session.Session, creds secrets.Store, registry *sources.Registry, ctrl *playback.Controller,
-	ff *audio.FFmpeg, send func(tea.Msg), radio radioLinks,
+	ff *audio.FFmpeg, send func(tea.Msg), radio radioLinks, paste *linkHolder,
 ) *instanceAdmins {
 	admins := &instanceAdmins{
 		accounts: newAccountAdmin(&adminDeps{
 			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
 			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
+			videos: videoTools{find: youtube.FindRunner, probe: youtube.Probe, paste: paste, poll: 0},
 		}),
 		library: newLibraryAdmin(sess.Store, sess.Settings, ff),
 		keeper:  nil,

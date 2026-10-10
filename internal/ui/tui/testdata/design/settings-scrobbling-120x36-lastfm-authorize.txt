@@ -19,10 +19,10 @@
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                 On   Off  │
 │                      ││                  │ Each server hears of the plays of its own tracks.                         │
 │                      ││                  │                                                                           │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
+│                      ││                  │ radio-browser.info                                              On   Off  │
+│                      ││                  │ Counts plays of its stations, as the directory asks.                      │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

@@ -23,6 +23,9 @@ var (
 	_ outcome = themeTickMsg{}
 	_ outcome = themeReadMsg{}
 	_ outcome = themeKeptMsg{}
+	_ outcome = youtubeStartedMsg{}
+	_ outcome = youtubeTickMsg{}
+	_ outcome = youtubeAddedMsg{}
 )
 
 // claim reports how a dialog takes a message: as the outcome of the call it waits for, as an
@@ -151,5 +154,34 @@ func (m themeReadMsg) call() (any, uint64) {
 //   - any: the dialog.
 //   - uint64: the call's number.
 func (m themeKeptMsg) call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// call returns the dialog that asked for a start of a Google sign-in, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m youtubeStartedMsg) call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// call returns the dialog that asked for a tick of the Google code's countdown, and the call's
+// number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m youtubeTickMsg) call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// call returns the dialog that asked for an add of a YouTube source or a sign-in to its Google
+// account, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m youtubeAddedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }

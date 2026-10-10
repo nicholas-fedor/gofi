@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
-// featureBoard sets up the TUI state of the add source menu, find, sidebar focus and now playing
-// boards: the Sources board with the menu open on Jellyfin, the Albums board with the find of
+// featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
+// now playing boards: the Sources board with the menu open on Jellyfin, the Sources board with the
+// YouTube source of a Google account after Plex, the Albums board with the find of
 // the Local albums for "blue" in its place, the Albums board with the sidebar in focus and its
 // cursor on Radio, and the Now playing view with the board's audio output and the play sent to
 // Last.fm and ListenBrainz.
@@ -36,6 +37,10 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.sources = boardSources(t)
 		vw.lineup = menuEntries(vw.sources.lineup)
 		vw.adding = addMenu{cursor: 0, open: true}
+	case "sources-120x36-youtube":
+		vw.tab = tabSources
+		vw.sources = youtubeSourcesBoard(t)
+		vw.lineup = menuEntries(vw.sources.lineup)
 	case "albums-120x36-filter":
 		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.albumList.cursor = 2

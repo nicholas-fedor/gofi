@@ -4,6 +4,7 @@
 package accounts
 
 import (
+	"database/sql"
 	"path/filepath"
 	"testing"
 
@@ -125,6 +126,47 @@ func TestAddRefusals(t *testing.T) {
 
 	_, err = Find(ctx, db, "work")
 	require.ErrorIs(t, err, ErrNoAccount, "a source is never left without its credentials")
+}
+
+// TestNamesIgnoreCase covers source names that differ only in case: Add refuses a second one,
+// as for gofi source add youtube beside a youtube source, and Find matches a name in any case.
+// A database that holds two such names, which Add never writes, finds each in its own case, and
+// the one added first for any other case.
+func TestNamesIgnoreCase(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+	fields := map[string]secrets.Secret{"apikey": secrets.New("k")}
+
+	_, err := Add(ctx, db, creds, navidrome(), fields)
+	require.NoError(t, err)
+
+	shouted := navidrome()
+	shouted.Name = "HOME"
+	_, err = Add(ctx, db, creds, shouted, fields)
+	require.ErrorIs(t, err, ErrExists)
+	assert.Len(t, creds.Items(), 1, "a refused name stores no credentials")
+
+	for _, name := range []string{"home", "HOME", "Home"} {
+		found, findErr := Find(ctx, db, name)
+		require.NoError(t, findErr, name)
+		assert.Equal(t, "home", found.Name, name)
+	}
+
+	err = db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `INSERT INTO sources (kind, name, url, added) VALUES (?, ?, ?, ?)`,
+			"youtube", "Home", "https://www.youtube.com", 1)
+
+		return execErr
+	})
+	require.NoError(t, err)
+
+	for name, want := range map[string]string{"home": "home", "Home": "Home", "HOME": "home"} {
+		found, findErr := Find(ctx, db, name)
+		require.NoError(t, findErr, name)
+		assert.Equal(t, want, found.Name, name)
+	}
 }
 
 // TestCheckName covers the names a source may take, and the ones refused: names outside the

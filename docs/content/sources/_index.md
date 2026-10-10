@@ -26,7 +26,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 | Navidrome, Subsonic | The add source menu, or the first run                              | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
 | Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
 | Plex                | The add source menu, or the first run                              | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
-| YouTube             | None, add it from the shell                                        | [`gofi source add youtube`](/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
+| YouTube             | The add source menu                                                | [`gofi source add youtube`](/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
 | Radio stations      | The [Radio view](/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
 | Podcasts            | None                                                               | [`gofi podcast add`](/cli-reference/podcast/add/) and [`gofi podcast import`](/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 
@@ -37,20 +37,21 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 │ Jellyfin             │
 │ Navidrome / Subsonic │
 │ Plex                 │
+│ YouTube              │
 ╰──────────────────────╯
 ```
 
-`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](/sources/jellyfin/#adding-the-server), [Navidrome or Subsonic](/sources/subsonic/#adding-the-server) or [Plex](/sources/plex/#linking) server. `esc` or `n` closes the menu. The dialogs are the ones the first run's Welcome screen opens. Before one opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
+`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](/sources/jellyfin/#adding-the-server), [Navidrome or Subsonic](/sources/subsonic/#adding-the-server) or [Plex](/sources/plex/#linking) server, or [YouTube](/sources/youtube/#in-the-tui). `esc` or `n` closes the menu. The servers' dialogs are the ones the first run's Welcome screen opens. Before one opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains. Add YouTube opens at once, since only its Google account keeps credentials, and checks for them as you add that one.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each server gets a name. In the TUI it is the server's kind, such as `Navidrome`, `Jellyfin` or `Plex`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders.
+Each source gets a name. In the TUI it is the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders. Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## The Sources view
 
-`6` opens the Sources view, a card for your music folders and one for each server, Local first, then the servers by name. The panel's border counts them, such as `3 configured`.
+`6` opens the Sources view, a card for your music folders and one for each server and YouTube source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
 
-A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept:
+A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept. A YouTube source's card shows how it reaches your account and its playlists in place of the address and albums, as [YouTube in the Sources view](/sources/youtube/#in-the-sources-view) shows:
 
 | Status          | Means                                                                  |
 |-----------------|------------------------------------------------------------------------|
@@ -65,13 +66,13 @@ gofi contacts no server when it starts, so every card reads `not checked` until 
 
 The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi keeps them current, and whether they are in search. [Local folders](/sources/local/#keeping-the-library-current) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
 
-| Key     | Does                                                                                |
-|---------|-------------------------------------------------------------------------------------|
-| `n`     | Opens the [add source menu](#adding-sources)                                        |
-| `enter` | Presses the card's button: **Sign in** when the server needs it, **Test** otherwise |
-| `t`     | Tests the server with one request                                                   |
-| `i`     | Puts the source in searches of every source, or leaves it out. Local too            |
-| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels     |
+| Key     | Does                                                                                                                          |
+|---------|-------------------------------------------------------------------------------------------------------------------------------|
+| `n`     | Opens the [add source menu](#adding-sources)                                                                                  |
+| `enter` | Presses the card's button: **Sign in** when the server needs it, or on a YouTube card of a Google account, **Test** otherwise |
+| `t`     | Tests the server with one request, or a YouTube source with yt-dlp                                                            |
+| `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                      |
+| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                               |
 
 The Local card has no button, and cannot be removed.
 
@@ -92,6 +93,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Navidrome and Subsonic** ask for the password again, with the address and user name filled in.
 - **Jellyfin** starts Quick Connect, and offers the password instead.
 - **Plex** links again on plex.tv.
+- **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** at all times, beside **Test**.
 
 The server keeps its place, its name and its songs in the queue. The shell has no sign-in command: remove the server with `gofi source remove`, then add it again with `gofi source add`.
 

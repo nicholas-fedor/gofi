@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
 // searchRules returns the fake's answers to a search: the videos, then the playlists through
@@ -171,4 +173,82 @@ func TestLinkFails(t *testing.T) {
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/nTR4o5Qy9dk")
 	require.Error(t, err)
+}
+
+// TestSearchKind covers a search for one kind alone, as a find asks: playlists run the playlist
+// search alone, tracks the video search alone, every kind runs both, and artists and albums,
+// which YouTube's search does not find, and an empty query run nothing.
+func TestSearchKind(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name      string
+		query     string
+		terms     []string
+		kind      search.Kind
+		tracks    int
+		playlists int
+	}{
+		{
+			name: "playlists", query: "night drive", kind: search.KindPlaylists, tracks: 0, playlists: 2,
+			terms: []string{"https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D"},
+		},
+		{
+			name: "tracks", query: "night drive", kind: search.KindTracks, tracks: 3, playlists: 0,
+			terms: []string{"ytsearch10:night drive"},
+		},
+		{
+			name: "all", query: "night drive", kind: search.KindAll, tracks: 3, playlists: 2,
+			terms: []string{
+				"ytsearch10:night drive", "https://www.youtube.com/results?search_query=night+drive&sp=EgIQAw%3D%3D",
+			},
+		},
+		{name: "artists", query: "night drive", kind: search.KindArtists, tracks: 0, playlists: 0, terms: nil},
+		{name: "albums", query: "night drive", kind: search.KindAlbums, tracks: 0, playlists: 0, terms: nil},
+		{name: "empty query", query: " \t", kind: search.KindPlaylists, tracks: 0, playlists: 0, terms: nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			yt := newFake(t, searchRules(t, fakeRule{Cat: fixturePath(t, "playlist-search.json")})...)
+
+			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), test.query, test.kind, 10)
+			require.NoError(t, err)
+
+			assert.Len(t, found.Tracks, test.tracks)
+			assert.Len(t, found.Playlists, test.playlists)
+			assert.Empty(t, found.Albums)
+			assert.Empty(t, found.Artists)
+
+			terms := make([]string, 0, len(test.terms))
+			for _, run := range yt.runs(t) {
+				terms = append(terms, run[len(run)-1])
+			}
+
+			assert.ElementsMatch(t, test.terms, terms)
+		})
+	}
+}
+
+// TestSearchKindFails covers a search for one kind whose run fails: the failure comes back, so
+// a find shows it rather than no matches.
+func TestSearchKindFails(t *testing.T) {
+	t.Parallel()
+
+	const tooMany = "ERROR: HTTP Error 429: Too Many Requests\n"
+
+	for _, kind := range []search.Kind{search.KindPlaylists, search.KindTracks} {
+		t.Run(kind.String(), func(t *testing.T) {
+			t.Parallel()
+
+			yt := newFake(t, fakeRule{Match: "results?search_query=", Exit: 1, Stderr: tooMany},
+				fakeRule{Match: "ytsearch", Exit: 1, Stderr: tooMany})
+
+			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), "night drive", kind, 10)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "429")
+			assert.Empty(t, found.Tracks)
+			assert.Empty(t, found.Playlists)
+		})
+	}
 }

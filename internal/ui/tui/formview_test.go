@@ -104,6 +104,7 @@ func TestDrawStatus(t *testing.T) {
 			name: "failed", status: failedStatus(errors.New("dial tcp: no route to the server")),
 			want: "× Dial tcp: no…", tone: theme.Error,
 		},
+		{name: "warn", status: flowStatus{text: "no JS runtime", tone: toneWarn}, want: "▲ no JS runtime", tone: theme.Warning},
 		{name: "blank", status: flowStatus{text: "", tone: toneNone}, want: "", tone: theme.Text},
 	}
 

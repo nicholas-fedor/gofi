@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in, and keeps
@@ -70,6 +71,12 @@ const (
 	// flowScrobbleUnlink is the dialog that asks before the scrobbling service the flow's key
 	// names is unlinked.
 	flowScrobbleUnlink
+	// flowYouTube is the Add YouTube dialog, which opens before the secrets store does, since
+	// only its Google account keeps credentials.
+	flowYouTube
+	// flowYouTubeGoogle is the Add YouTube dialog with the Google account chosen, which opens
+	// once the secrets store its client and sign-in go to is open.
+	flowYouTubeGoogle
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -187,6 +194,10 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 		m.openScrobbleLink(flow.key)
 	case flowScrobbleUnlink:
 		m.openScrobbleUnlink(flow.key)
+	case flowYouTube:
+		return m.openYouTube(youtube.ModeNone)
+	case flowYouTubeGoogle:
+		return m.openYouTube(youtube.ModeGoogle)
 	default:
 		// Every flow is listed above.
 	}

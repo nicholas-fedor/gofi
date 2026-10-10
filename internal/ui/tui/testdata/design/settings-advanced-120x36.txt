@@ -19,7 +19,7 @@
 │                      ││                  │ State       ~/.local/state/gofi                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │ Log level   info                                                          │
-│                      ││                  │ Set at start with --data-dir, --log-level or --debug.                     │
+│                      ││                  │ Set at start with --log-level, --debug or GOFI_LOG_LEVEL.                 │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

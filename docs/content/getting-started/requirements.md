@@ -47,7 +47,7 @@ On Linux, a D-Bus session bus gives gofi [media controls and notifications](/des
 gofi doctor
 ```
 
-`gofi doctor` opens the audio output, looks for ffmpeg, and checks the desktop session and the keyring:
+`gofi doctor` opens the audio output, looks for ffmpeg, checks the desktop session and the keyring, and looks for yt-dlp and what it needs to play YouTube:
 
 ```console
 $ gofi doctor
@@ -55,6 +55,9 @@ ok    audio output  44100 Hz, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg
 warn  desktop       no session bus, so no media controls or notifications
 ok    keyring       Secret Service on the session bus
+ok    yt-dlp        /usr/bin/yt-dlp 2026.08.19
+ok    yt-dlp-ejs    0.8.0
+ok    js runtime    deno 2.9.7, also node 24.21.0, bun 1.4.2 (newer than 1.3.14)
 ```
 
 [Troubleshooting](/troubleshooting/#gofi-doctor) explains each line.

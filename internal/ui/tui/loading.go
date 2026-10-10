@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// Loading copy, which no board shows yet. It follows the reconnecting mark of the live player.
+// Loading copy, from the loading boards. It follows the reconnecting mark of the live player.
 const (
 	// loadingText takes the elapsed time's place while the current entry opens.
 	loadingText = "◐ loading"

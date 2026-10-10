@@ -99,11 +99,23 @@ func detailState() playback.State {
 // other boards of the full layout, played from Navidrome where the Now playing panel names it,
 // from Liked Music on YouTube on the YouTube boards, from FLAC files on the 200x50 boards, and
 // with the Refs the Artists and Tracks boards mark the playing track by, and the design state
-// for the rest.
+// for the rest. The loading boards show the YouTube playlists board's video and the 37x5 mini
+// player's track opening from their start.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
 	switch {
+	case board == "albums-120x36-loading":
+		// The video opens from its start.
+		st := youtubeBoardPlayback()
+		st.Loading, st.Position = true, 0
+
+		return st
+	case board == "mini-37x5-loading":
+		st := designState()
+		st.Loading, st.Position = true, 0
+
+		return st
 	case board == "queue-120x36":
 		return queueBoardState()
 	case board == "now-playing-120x36":

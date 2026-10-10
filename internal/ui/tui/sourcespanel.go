@@ -10,6 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
+// cardButton is one button a card shows, and where.
+type cardButton struct {
+	// label is the button's label, such as Test.
+	label string
+	// place is where the button shows.
+	place rect
+}
+
 // Card layout, from the Sources board.
 const (
 	// cardHeight is how many rows a card takes: its two borders and two rows of text.
@@ -83,8 +91,10 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 
 		cv.Mark(box.col, box.row, box.width, box.height, sourceCardZone{index: i})
 
-		button := drawCard(cv, &box, &cards[i], &sharp)
-		cv.Mark(button.col, button.row, button.width, button.height, cardButtonZone{index: i})
+		for _, button := range drawCard(cv, &box, &cards[i], &sharp) {
+			cv.Mark(button.place.col, button.place.row, button.place.width, button.place.height,
+				cardButtonZone{index: i, label: button.label})
+		}
 	}
 
 	at := slices.IndexFunc(state.lineup.list, func(src Source) bool { return src.Key == state.removing })
@@ -104,7 +114,7 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 
 // drawCard draws one source's card: its name, kind and status in the top border, its details
 // on the first row, and where its credentials are kept on the second, with its button at the
-// right. A name too long for the border is cut short.
+// right and its side button left of it. A name too long for the border is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -113,8 +123,8 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - rect: where the card's button shows, or the zero rect when it has none.
-func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) rect {
+//   - []cardButton: where the card's buttons show, right to left, or none.
+func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) []cardButton {
 	status := card.status.mark + " " + card.status.word
 	room := box.width - cardTitleChrome - canvas.Width(card.kind) - canvas.Width(status)
 	name := canvas.Fit(card.name, max(room, 1))
@@ -144,15 +154,25 @@ func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) rect
 	textCol, end := box.col+cardInset, box.col+box.width-cardInset
 	cv.Text(textCol, box.row+cardDetailsRow, canvas.Fit(card.details, end-textCol), pal.muted, end-textCol)
 
-	var shown rect
+	shown := make([]cardButton, 0, borderCells)
 
-	if card.button != "" {
-		button := " " + card.button + " "
+	for i, label := range []string{card.button, card.side} {
+		if label == "" {
+			break
+		}
+
+		if i > 0 {
+			end -= dialogButtonGap - 1
+		}
+
+		button := " " + label + " "
 		start := end - canvas.Width(button)
 
 		cv.Text(start, box.row+cardCredentialsRow, button, pal.style(theme.Text, theme.SurfaceAlt, false), -1)
 
-		shown = rect{col: start, row: box.row + cardCredentialsRow, width: canvas.Width(button), height: 1}
+		place := rect{col: start, row: box.row + cardCredentialsRow, width: canvas.Width(button), height: 1}
+
+		shown = append(shown, cardButton{label: label, place: place})
 		end = start - 1
 	}
 

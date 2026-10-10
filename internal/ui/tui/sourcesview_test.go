@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // errDetails is the failure of a details read in the tests.
@@ -122,8 +123,9 @@ func TestSourcesRemoveDialog(t *testing.T) {
 }
 
 // TestSourcesOpen covers opening the view reading the details the cards show, with each
-// server's address and user under its key, and a failed read of any part being logged while
-// the cards keep the details they had.
+// server's address and user under its key, how each YouTube source signs in, leaving out one
+// whose sign-in gofi cannot read, and a failed read of any part being logged while the cards
+// keep the details they had.
 func TestSourcesOpen(t *testing.T) {
 	t.Parallel()
 
@@ -135,6 +137,11 @@ func TestSourcesOpen(t *testing.T) {
 			Server: "navidrome",
 		},
 		{ID: 4, Kind: remote.KindPlex, Name: "Plex", URL: "https://plex.home.lan:32400", User: "", Server: ""},
+		{
+			ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home,
+			Extra: map[string]string{"mode": "cookies", "browser": "firefox"},
+		},
+		{ID: 6, Kind: accounts.KindYouTube, Name: "Odd", URL: youtube.Home, Extra: map[string]string{"mode": "bogus"}},
 	}
 	admin.backend, admin.folders = keyringBackend, []string{"/music"}
 
@@ -142,6 +149,11 @@ func TestSourcesOpen(t *testing.T) {
 		servers: map[string]serverDetails{
 			boardServerKey: {url: "https://music.home.lan", user: "nick"},
 			boardPlexKey:   {url: "https://plex.home.lan:32400", user: ""},
+			"youtube:5":    {url: youtube.Home, user: ""},
+			"youtube:6":    {url: youtube.Home, user: ""},
+		},
+		logins: map[string]youtube.Login{
+			"youtube:5": {Cookies: youtube.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Mode: youtube.ModeCookies},
 		},
 		backend: keyringBackend, folders: []string{"/music"},
 	}

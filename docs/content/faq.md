@@ -26,7 +26,7 @@ The commands control a running gofi, but playback runs in the TUI, so start `gof
 
 ## Why can't I add a server while gofi runs?
 
-`gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so they work only while gofi is closed. While it runs, add a Jellyfin, Navidrome or other Subsonic, or Plex server from the [Sources view](/sources/#adding-sources): `n` opens the add source menu, as **+ Add source** does.
+`gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so they work only while gofi is closed. While it runs, add a Jellyfin, Navidrome or other Subsonic, or Plex server, or YouTube, from the [Sources view](/sources/#adding-sources): `n` opens the add source menu, as **+ Add source** does.
 
 ## How do I add a radio station or import a playlist in the TUI?
 

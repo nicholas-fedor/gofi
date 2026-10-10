@@ -7,15 +7,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -29,11 +29,35 @@ type linker interface {
 
 // youtubeSet is what the YouTube accounts give the TUI.
 type youtubeSet struct {
-	// paste reads the links remote commands name: the first YouTube source, or nil when none
-	// plays.
-	paste linker
+	// paste reads the links remote commands name: the first YouTube source that plays, or the
+	// first one the add flow adds while none does.
+	paste *linkHolder
 	// list holds the sources the TUI lists, in the order of the accounts.
 	list []Source
+}
+
+// youtubeDeps is what [registerYouTube] builds the YouTube sources with.
+type youtubeDeps struct {
+	// creds is the secrets store a Google account's client and sign-in are read from, or nil
+	// when none was opened.
+	creds secrets.Store
+	// find looks for yt-dlp, as [youtube.FindRunner] does.
+	find func() (*youtube.Runner, error)
+	// http is the HTTP client the sources fetch the audio, the thumbnails and a Google account's
+	// library over.
+	http *http.Client
+}
+
+// youtubeKit is what one YouTube source is built with.
+type youtubeKit struct {
+	// creds is the secrets store, or nil when none was opened.
+	creds secrets.Store
+	// runner runs yt-dlp, or is nil when it is not installed.
+	runner *youtube.Runner
+	// missing is why yt-dlp could not be found, or nil.
+	missing error
+	// http is the HTTP client.
+	http *http.Client
 }
 
 // youtubeHost is what the sidebar names a YouTube source's host.
@@ -42,42 +66,25 @@ const youtubeHost = "youtube.com"
 // errNoLinks is the failure to play links while no YouTube source is on.
 var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
 
-// newRegistry returns a registry of the sources that keep no credentials: the local files and
-// internet radio, as localRegistry registers them, and every YouTube account's source.
-//
-// Parameters:
-//   - ctx: bounds the query of the accounts.
-//   - db: the database with the accounts.
-//   - titles: receives the stations' titles.
-//   - streams: receives what the stations say about their streams.
-//   - log: the logger for a missing yt-dlp.
-//
-// Returns:
-//   - *sources.Registry: the registry, which takes the remote sources next.
-//   - youtubeSet: the YouTube sources the TUI lists, and the one that plays links.
-func newRegistry(
-	ctx context.Context, db *store.Store, titles *radio.Titles, streams *radio.Streams, log *zerolog.Logger,
-) (*sources.Registry, youtubeSet) {
-	registry := localRegistry(titles, streams)
-
-	return registry, registerYouTube(ctx, db, registry, log)
-}
-
 // registerYouTube registers a YouTube source for every YouTube account, under the account's
-// key, and returns the sources the TUI lists for them. A source whose yt-dlp is not installed is
-// listed with the reason and registers nothing. YouTube sources keep no credentials, so the
-// secrets store is never opened for them.
+// key, and returns the sources the TUI lists for them. Each source reaches its account as the
+// account records: as an anonymous viewer, through browser cookies, or through a Google account,
+// whose client and sign-in come from deps.creds. A source whose yt-dlp is not installed, or whose
+// sign-in cannot be read, is listed with the reason and registers nothing.
 //
 // Parameters:
-//   - ctx: bounds the query.
+//   - ctx: bounds the query and the credential reads.
 //   - db: the database with the accounts.
 //   - registry: receives the sources.
+//   - deps: the secrets store, how to find yt-dlp, and the HTTP client.
 //   - log: the logger for a missing yt-dlp.
 //
 // Returns:
-//   - youtubeSet: the YouTube sources, and the first of them, which plays links.
-func registerYouTube(ctx context.Context, db *store.Store, registry *sources.Registry, log *zerolog.Logger) youtubeSet {
-	set := youtubeSet{paste: nil, list: nil}
+//   - youtubeSet: the YouTube sources, and the first of them that plays, which plays links.
+func registerYouTube(
+	ctx context.Context, db *store.Store, registry *sources.Registry, deps *youtubeDeps, log *zerolog.Logger,
+) youtubeSet {
+	set := youtubeSet{paste: newLinkHolder(nil), list: nil}
 
 	all, err := accounts.List(ctx, db)
 	if err != nil {
@@ -91,20 +98,19 @@ func registerYouTube(ctx context.Context, db *store.Store, registry *sources.Reg
 		return set
 	}
 
-	runner, findErr := youtube.FindRunner()
+	runner, findErr := deps.find()
 	if findErr != nil {
 		log.Warn().Err(findErr).Msg("YouTube is off")
 	}
 
+	kit := youtubeKit{creds: deps.creds, runner: runner, missing: findErr, http: deps.http}
+
 	for i := range all {
-		src := youtubeSource(&all[i], runner, findErr)
+		src := youtubeSource(ctx, &all[i], &kit)
 
 		if yt, ok := src.Searcher.(*youtube.Source); ok {
 			registry.Register(src.Key, yt)
-
-			if set.paste == nil {
-				set.paste = yt
-			}
+			set.paste.offer(yt)
 		}
 
 		set.list = append(set.list, src)
@@ -114,32 +120,42 @@ func registerYouTube(ctx context.Context, db *store.Store, registry *sources.Reg
 }
 
 // youtubeSource returns the source the TUI lists for a YouTube account, named as youtubeName
-// names it: one that browses, searches and fetches thumbnails through yt-dlp, or, without
-// yt-dlp, one that fails every call with the reason.
+// names it: one that browses, searches and fetches thumbnails through yt-dlp and reaches the
+// account as [youtube.Connect] does, or one that fails every call with the reason, without
+// yt-dlp or when the account's sign-in cannot be read, such as a Google account's while no
+// secrets store is open. The status follows the reason, so a sign-in that cannot be read asks
+// to sign in again.
 //
 // Parameters:
+//   - ctx: bounds a Google account's credential reads.
 //   - acct: the account.
-//   - runner: yt-dlp, or nil when it is not installed.
-//   - missing: why yt-dlp could not be found, or nil.
+//   - kit: the secrets store, yt-dlp or why it is missing, and the HTTP client.
 //
 // Returns:
 //   - Source: the source, keyed by the account's [remote.Key].
-func youtubeSource(acct *accounts.Account, runner *youtube.Runner, missing error) Source {
+func youtubeSource(ctx context.Context, acct *accounts.Account, kit *youtubeKit) Source {
 	src := Source{
-		Browser: nil, Searcher: nil, Art: nil, Err: missing, Sorts: []sources.AlbumSort{sources.SortAdded},
+		Browser: nil, Searcher: nil, Art: nil, Err: kit.missing, Sorts: []sources.AlbumSort{sources.SortAdded},
 		Key: remote.Key(acct), Name: youtubeName(acct.Name), Kind: acct.Kind, Host: youtubeHost,
 		Status: StatusUnchecked, InSearch: acct.InSearch,
 	}
 
-	if missing != nil {
-		down := unavailable{err: missing}
+	if kit.missing != nil {
+		down := unavailable{err: kit.missing}
 
 		src.Browser, src.Searcher, src.Status = down, down, StatusOffline
 
 		return src
 	}
 
-	yt := youtube.New(runner, httpx.NewClient(), src.Key)
+	yt, err := youtube.Connect(ctx, kit.creds, acct, kit.runner, kit.http)
+	if err != nil {
+		down := unavailable{err: err}
+
+		src.Err, src.Browser, src.Searcher, src.Status = err, down, down, statusOf(err)
+
+		return src
+	}
 
 	src.Browser, src.Searcher, src.Art = yt, yt, yt
 
@@ -177,7 +193,8 @@ func withServices(lineup, more []Source) []Source {
 //   - int: the index of the one to play first, the start the first link names.
 //   - error: errNoLinks while no YouTube source is on, or the first link's failure.
 func (l storeLibrary) Links(ctx context.Context, links []string) ([]playback.Item, int, error) {
-	if l.paste == nil {
+	paste := l.paste.current()
+	if paste == nil {
 		return nil, 0, errNoLinks
 	}
 
@@ -189,7 +206,7 @@ func (l storeLibrary) Links(ctx context.Context, links []string) ([]playback.Ite
 	for i, raw := range links {
 		// The source's error names the link's host alone, so it never repeats a signed URL the
 		// user pasted.
-		tracks, at, err := l.paste.Link(ctx, raw)
+		tracks, at, err := paste.Link(ctx, raw)
 		if err != nil {
 			return nil, 0, fmt.Errorf("link %d: %w", i+1, err)
 		}

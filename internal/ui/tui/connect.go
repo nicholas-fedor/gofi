@@ -213,9 +213,11 @@ func statusOf(err error) Status {
 	}
 }
 
-// registerRemote registers the playback source of every server the user added. It runs before
-// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
-// Playback carries on with local files when the secrets store or a server is unavailable.
+// registerRemote registers the playback source of every server the user added, and opens the
+// secrets store for them and for the YouTube sources of a Google account, whose client and
+// sign-in it keeps. It runs before the TUI takes the screen, so the secrets file can ask for its
+// passphrase on the terminal. Playback carries on with local files when the secrets store or a
+// server is unavailable.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -228,7 +230,8 @@ func statusOf(err error) Status {
 //     servers cannot be opened, each account still comes back, with the reason as its error.
 //     It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, which the Sources view removes credentials
-//     from, or nil when there are no server accounts or the store could not be opened.
+//     from and the YouTube sources read, or nil when no source keeps credentials or the store
+//     could not be opened.
 //
 //nolint:ireturn // The secrets backend is chosen at run time.
 func registerRemote(
@@ -241,25 +244,29 @@ func registerRemote(
 		return nil, nil
 	}
 
-	// A YouTube source keeps no credentials and registers through registerYouTube, so an
-	// instance with YouTube and no server never opens the secrets store.
-	all = slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind == accounts.KindYouTube })
-	if len(all) == 0 {
+	// A YouTube source registers through registerYouTube. Only a Google account's keeps
+	// credentials, so an instance with no server and no Google account never opens the store.
+	keeps := slices.ContainsFunc(all, func(acct accounts.Account) bool {
+		return acct.Kind != accounts.KindYouTube || len(acct.Fields) > 0
+	})
+	servers := slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind == accounts.KindYouTube })
+
+	if !keeps {
 		return nil, nil
 	}
 
 	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
 	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
+		log.Warn().Err(err).Msg("sources with credentials are off")
 
-		return unreachable(all, err), nil
+		return unreachable(servers, err), nil
 	}
 
 	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
-		return unreachable(all, err), creds
+		return unreachable(servers, err), creds
 	}
 
 	errs := make([]error, 0, len(conns))

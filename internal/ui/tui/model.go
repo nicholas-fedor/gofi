@@ -18,22 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// Controls is the part of the playback controller the TUI drives: the playback keys, and the
-// queue edits of the Queue view.
-type Controls interface {
-	queueControls
-
-	Play(ctx context.Context, items []playback.Item, start int) error
-	Add(ctx context.Context, items []playback.Item) error
-	Toggle(ctx context.Context) error
-	Next(ctx context.Context) error
-	Prev(ctx context.Context) error
-	Seek(ctx context.Context, pos time.Duration) error
-	SetVolume(ctx context.Context, volume float64) error
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
-	SetShuffle(ctx context.Context, on bool) error
-}
-
 // stateMsg delivers a new playback snapshot.
 type stateMsg playback.State
 
@@ -56,6 +40,8 @@ type Options struct {
 	Jellyfin JellyfinAdder
 	// Plex links the Plex servers the flows ask for, or is nil.
 	Plex PlexLinker
+	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
+	YouTube youtubeAdder
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper

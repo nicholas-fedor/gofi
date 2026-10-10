@@ -85,7 +85,7 @@ const (
 	// logLevelCopy labels the log level.
 	logLevelCopy = "Log level"
 	// logLevelHintCopy follows the log level.
-	logLevelHintCopy = "Set at start with --data-dir, --log-level or --debug."
+	logLevelHintCopy = "Set at start with --log-level, --debug or GOFI_LOG_LEVEL."
 	// rangeFromCopy starts the range of a number.
 	rangeFromCopy = "from "
 	// rangeToCopy comes between the ends of a range.

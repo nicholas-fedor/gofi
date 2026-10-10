@@ -22,12 +22,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -134,8 +136,9 @@ func Run(ctx context.Context, opts RunOptions) error {
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
-	registry, videos := newRegistry(ctx, sess.Store, titles, streams, log)
+	registry := localRegistry(titles, streams)
 	conns, creds := registerRemote(ctx, sess, registry, log)
+	videos := registerVideos(ctx, sess, registry, creds, log)
 	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
 
 	ctrl, devices, err := newController(ctx, sess, registry)
@@ -171,7 +174,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	lineup := withServices(connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log)), videos.list)
 	sender := &programSender{program: nil}
-	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send, links)
+	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send, links, videos.paste)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
@@ -196,6 +199,27 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	_, err = program.Run()
 
 	return runError(err)
+}
+
+// registerVideos registers a YouTube source for every YouTube account, as registerYouTube does,
+// through the yt-dlp on the PATH, with the secrets store startup opened for a Google account's
+// client and sign-in.
+//
+// Parameters:
+//   - ctx: bounds the query and the credential reads.
+//   - sess: the session with the accounts.
+//   - registry: receives the sources.
+//   - creds: the secrets store startup opened, or nil.
+//   - log: the logger for a missing yt-dlp.
+//
+// Returns:
+//   - youtubeSet: the YouTube sources, and the first of them that plays, which plays links.
+func registerVideos(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, creds secrets.Store, log *zerolog.Logger,
+) youtubeSet {
+	deps := youtubeDeps{creds: creds, find: youtube.FindRunner, http: httpx.NewClient()}
+
+	return registerYouTube(ctx, sess.Store, registry, &deps, log)
 }
 
 // localRegistry returns the sources that need no account: the local files, and internet radio,
@@ -306,6 +330,7 @@ func modelFromSettings(
 		ThemeFiles: themeFiles{dir: sess.Dirs.Themes()},
 		Jellyfin:   admin,
 		Plex:       admin,
+		YouTube:    admin,
 		Setup:      admins.library,
 		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
 		Radio:      admins.radioOptions(),

@@ -34,14 +34,14 @@ type queueEditor interface {
 // records they do, and the live queue in place of the saved one, which the running gofi saves
 // over.
 type accountAdmin struct {
-	// creds holds the secrets store.
-	creds *secretsHolder
-	// registry receives the playback source of each server the add flows add.
+	// registry receives the playback source of each source the add flows add.
 	registry remote.Registrar
-	// http sends the add flows' requests to servers.
-	http *http.Client
 	// queue is the playback controller.
 	queue queueEditor
+	// creds holds the secrets store.
+	creds *secretsHolder
+	// http sends the add flows' requests to servers.
+	http *http.Client
 	// db is the open store.
 	db *store.Store
 	// cfg is the settings.
@@ -49,10 +49,12 @@ type accountAdmin struct {
 	// keepFile keeps credentials in the encrypted secrets file once the user picks it, or is nil
 	// when the admin cannot.
 	keepFile keepFileFunc
-	// plexTV is plex.tv's address, which the Plex sign-ins go through.
-	plexTV string
 	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
 	scrobble scrobble.Endpoints
+	// videos finds yt-dlp for the YouTube sources the add flow adds, and checks it.
+	videos videoTools
+	// plexTV is plex.tv's address, which the Plex sign-ins go through.
+	plexTV string
 	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
 	lastfmPoll time.Duration
 }
@@ -61,25 +63,27 @@ type accountAdmin struct {
 type adminDeps struct {
 	// creds is the secrets store opened at startup, or nil when it was not opened.
 	creds secrets.Store
+	// registry receives the playback source of each server the add flows add.
+	registry remote.Registrar
+	// queue is the playback controller.
+	queue queueEditor
 	// open opens the secrets store when startup did not, without asking for anything on the
 	// terminal the TUI holds, or is nil when it cannot be opened at all.
 	open func(ctx context.Context) (secrets.Store, error)
-	// registry receives the playback source of each server the add flows add.
-	registry remote.Registrar
 	// http sends the add flows' requests to servers.
 	http *http.Client
-	// queue is the playback controller.
-	queue queueEditor
 	// db is the open store.
 	db *store.Store
 	// cfg is the settings.
 	cfg *settings.Settings
 	// keepFile keeps credentials in the encrypted secrets file once the user picks it, or is nil.
 	keepFile keepFileFunc
-	// plexTV is plex.tv's address, which the Plex sign-ins go through.
-	plexTV string
 	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
 	scrobble scrobble.Endpoints
+	// videos finds yt-dlp for the YouTube sources the add flow adds, and checks it.
+	videos videoTools
+	// plexTV is plex.tv's address, which the Plex sign-ins go through.
+	plexTV string
 	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
 	lastfmPoll time.Duration
 }
@@ -118,7 +122,7 @@ func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
 		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
 		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV, scrobble: deps.scrobble,
-		lastfmPoll: deps.lastfmPoll,
+		lastfmPoll: deps.lastfmPoll, videos: deps.videos,
 	}
 }
 
@@ -185,7 +189,8 @@ func (a *accountAdmin) Remove(ctx context.Context, key string) error {
 		return err
 	}
 
-	// A source with no credentials, such as YouTube, is removed without the secrets store.
+	// A source with no credentials, such as YouTube with no account or with browser cookies, is
+	// removed without the secrets store.
 	var creds secrets.Store
 
 	if len(acct.Fields) > 0 {

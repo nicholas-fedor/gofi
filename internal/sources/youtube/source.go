@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
@@ -49,6 +50,7 @@ var (
 	_ sources.Browser         = (*Source)(nil)
 	_ sources.PlaylistBrowser = (*Source)(nil)
 	_ sources.ArtFetcher      = (*Source)(nil)
+	_ search.KindSearcher     = (*Source)(nil)
 )
 
 // New returns a source that reads YouTube as an anonymous viewer, through runner and client.

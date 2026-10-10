@@ -60,7 +60,7 @@ const KindYouTube = "youtube"
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 
 var (
-	// ErrExists is returned by [Add] for a name already in use.
+	// ErrExists is returned by [Add] for a name already in use, in any case.
 	ErrExists = errors.New("a source with that name already exists")
 	// ErrNoAccount is returned for a name no source has.
 	ErrNoAccount = errors.New("no source with that name")
@@ -73,8 +73,8 @@ var (
 // sourceName is the form of a source name.
 var sourceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-// Add records a source and stores its credentials. When the credentials cannot be stored, the
-// source is removed again, so a source never exists without them.
+// Add records a source under a name no source has in any case, and stores its credentials. When
+// they cannot be stored, the source is removed again, so a source never exists without them.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
@@ -102,7 +102,8 @@ func Add(
 	err := db.Write(ctx, func(tx *sql.Tx) error {
 		var exists int
 
-		err := tx.QueryRowContext(ctx, `SELECT count(*) FROM sources WHERE name = ?`, added.Name).Scan(&exists)
+		err := tx.QueryRowContext(ctx, `SELECT count(*) FROM sources WHERE name = ? COLLATE NOCASE`, added.Name).
+			Scan(&exists)
 		if err != nil {
 			return fmt.Errorf("check name: %w", err)
 		}
@@ -177,18 +178,20 @@ func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[s
 	return values, nil
 }
 
-// Find returns the source with name.
+// Find returns the source with name, ignoring case. When two sources' names differ only in case,
+// which [Add] refuses, the one with name in its own case comes first, then the one added first.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //   - db: the database.
-//   - name: the source name.
+//   - name: the source name, in any case.
 //
 // Returns:
 //   - Account: the source.
 //   - error: [ErrNoAccount], or the query failure.
 func Find(ctx context.Context, db *store.Store, name string) (Account, error) {
-	rows, err := db.Read().QueryContext(ctx, `SELECT `+columns+` FROM sources WHERE name = ?`, name)
+	rows, err := db.Read().QueryContext(ctx, `SELECT `+columns+` FROM sources WHERE name = ? COLLATE NOCASE
+		ORDER BY name = ? DESC, id`, name, name)
 	if err != nil {
 		return Account{}, fmt.Errorf("find source: %w", err)
 	}

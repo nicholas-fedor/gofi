@@ -6,6 +6,8 @@ package tui
 import (
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -141,4 +143,20 @@ func formatParts(format playback.Format, mark string) []string {
 	}
 
 	return parts
+}
+
+// capitalized returns text with its first letter in capitals.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - string: the text.
+func capitalized(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	if size == 0 {
+		return text
+	}
+
+	return string(unicode.ToUpper(first)) + text[size:]
 }

@@ -5,8 +5,6 @@ package tui
 
 import (
 	"errors"
-	"unicode"
-	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -174,6 +172,8 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return m.landServer(&msg), true
+	case youtubeAddedMsg:
+		return m.landYouTube(&msg), true
 	case stationAddedMsg:
 		return m.landStation(&msg), true
 	case libraryScannedMsg:
@@ -242,9 +242,21 @@ func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
 		return nil
 	}
 
+	return m.replaceSource(serverSource(&msg.conn))
+}
+
+// replaceSource puts a source signed in to again in the old one's place in the sources and tests
+// it at once, so its card shows whether it works, and lists it again while it is the active
+// source.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - tea.Cmd: the commands that test the source and list the sources again.
+func (m *Model) replaceSource(src Source) tea.Cmd {
 	var refresh tea.Cmd
 
-	src := serverSource(&msg.conn)
 	if m.lineup.replace(src) {
 		refresh = m.refreshSource()
 	}
@@ -272,11 +284,23 @@ func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
 	}
 
 	src := serverSource(&msg.conn)
-	m.lineup.add(src)
-
 	if msg.albums >= 0 {
 		m.lineup.counted(src.Key, msg.albums)
 	}
+
+	return m.joinSource(src)
+}
+
+// joinSource adds a new source to the sources in display order and tests it at once, so its card
+// shows whether it works.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - tea.Cmd: the commands that test the source and list the sources.
+func (m *Model) joinSource(src Source) tea.Cmd {
+	m.lineup.add(src)
 
 	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(),
 		m.view.sources.testKey(src.Key))
@@ -356,20 +380,4 @@ func failedStatus(err error) flowStatus {
 //   - string: the title, such as "Sign in to Navidrome".
 func signInDialogTitle(name string) string {
 	return signInToCopy + name
-}
-
-// capitalized returns text with its first letter in capitals.
-//
-// Parameters:
-//   - text: the text.
-//
-// Returns:
-//   - string: the text.
-func capitalized(text string) string {
-	first, size := utf8.DecodeRuneInString(text)
-	if size == 0 {
-		return text
-	}
-
-	return string(unicode.ToUpper(first)) + text[size:]
 }

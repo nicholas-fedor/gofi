@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -21,13 +22,14 @@ import (
 // on either side and the borders.
 const addMenuWidth = 24
 
-// addingRig returns a mouse rig at a window size with fake adders for every kind of server, on
+// addingRig returns a mouse rig at a window size with fake adders for every kind of source, on
 // the Sources view.
 func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
 	rig.m.opts.Adder, rig.m.opts.Jellyfin, rig.m.opts.Plex = newFakeAdder(), newFakeJellyfin(t), newFakePlex(t)
+	rig.m.opts.YouTube = newFakeYouTube(t)
 
 	pressAndLoad(t, rig.m, keyRune('6'))
 
@@ -36,8 +38,9 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 
 // TestAddMenuBoard covers the add source menu as the add menu board draws it, at the boards'
 // sizes: n opens it on the row under the Sources panel's top border with its right border under
-// the add source button's last cell, Jellyfin, Navidrome / Subsonic and Plex two cells in, the
-// first in the selection colors and bold, and each entry a zone of its own inside the box's.
+// the add source button's last cell, Jellyfin, Navidrome / Subsonic, Plex and YouTube two cells
+// in, the first in the selection colors and bold, and each entry a zone of its own inside the
+// box's.
 func TestAddMenuBoard(t *testing.T) {
 	t.Parallel()
 
@@ -65,9 +68,9 @@ func TestAddMenuBoard(t *testing.T) {
 
 			assert.Equal(t, button+canvas.Width(" + "+addSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
 			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-borderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
-			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-borderCells)+"╯", cells(rows[top+5], tt.col, addMenuWidth))
+			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-borderCells)+"╯", cells(rows[top+6], tt.col, addMenuWidth))
 
-			for i, name := range []string{"Jellyfin", "Navidrome / Subsonic", "Plex"} {
+			for i, name := range []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "YouTube"} {
 				row := top + 2 + i
 				assert.Equal(t, "│ "+name+strings.Repeat(" ", addMenuWidth-3-len(name))+"│",
 					cells(rows[row], tt.col, addMenuWidth))
@@ -86,7 +89,7 @@ func TestAddMenuBoard(t *testing.T) {
 }
 
 // TestAddMenuKeys covers the keys of the open add source menu: the movement keys move its cursor
-// within the three kinds, enter opens the flow of the kind under it and closes the menu, esc and
+// within the four kinds, enter opens the flow of the kind under it and closes the menu, esc and
 // n close it, other keys wait for it, and q quits.
 func TestAddMenuKeys(t *testing.T) {
 	t.Parallel()
@@ -104,9 +107,11 @@ func TestAddMenuKeys(t *testing.T) {
 	}{
 		{key: keyRune('j'), want: 1},
 		{key: keyCode(tea.KeyDown), want: 2},
-		{key: keyRune('j'), want: 2},
-		{key: keyRune('k'), want: 1},
-		{key: keyCode(tea.KeyUp), want: 0},
+		{key: keyRune('j'), want: 3},
+		{key: keyRune('j'), want: 3},
+		{key: keyRune('k'), want: 2},
+		{key: keyCode(tea.KeyUp), want: 1},
+		{key: keyRune('k'), want: 0},
 		{key: keyRune('x'), want: 0},
 	} {
 		pressAndLoad(t, rig.m, step.key)
@@ -138,6 +143,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Jellyfin", want: &jellyfinDialog{}},
 		{name: "Navidrome / Subsonic", want: &subsonicDialog{}},
 		{name: "Plex", want: &plexDialog{}},
+		{name: "YouTube", want: &youtubeDialog{}},
 	}
 
 	for i, kind := range kinds {
@@ -208,6 +214,32 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	dialog, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok, "the check opens the keyring dialog in the flow's place")
 	assert.Equal(t, serverFlow{key: "", kind: flowJellyfin}, dialog.flow)
+}
+
+// TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers: its
+// dialog opens at once, without the secrets store's check, since no account and the browser
+// cookies keep no credentials, and it checks yt-dlp as it opens.
+func TestAddMenuYouTubeSkipsGate(t *testing.T) {
+	t.Parallel()
+
+	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
+	adder := newFakeYouTube(t)
+	rig.model.opts.YouTube = adder
+
+	rig.send(t, keyRune('6'))
+	rig.send(t, keyRune('n'))
+
+	for range 3 {
+		rig.send(t, keyRune('j'))
+	}
+
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
+	require.True(t, ok, "the dialog opens in place of the keyring dialog")
+	assert.Equal(t, youtube.ModeNone, dialog.mode)
+	assert.Equal(t, "probe", adder.called())
+	assert.Equal(t, flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone}, dialog.probe)
 }
 
 // TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it: the menu stays

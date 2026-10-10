@@ -52,9 +52,9 @@ const (
 )
 
 var (
-	// ErrAddYouTubeWhileRunning is returned by source add youtube while gofi runs, which shows a
-	// new source from its next start.
-	ErrAddYouTubeWhileRunning = errors.New("already running: quit it first, then add YouTube")
+	// ErrAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources
+	// view adds YouTube.
+	ErrAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
 	// ErrYouTubeModes is returned when source add youtube is asked for two ways to reach the
 	// account.
 	ErrYouTubeModes = errors.New("choose --cookies-from-browser or --google, not both")
@@ -236,8 +236,8 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 	}
 
 	if errors.Is(err, remote.ErrSignIn) {
-		return fmt.Errorf("test %s: %w (run gofi source remove %s, then gofi source add youtube %s --google)",
-			acct.Name, err, acct.Name, acct.Name)
+		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
+			"source remove %s, then gofi source add youtube %s --google)", acct.Name, err, acct.Name, acct.Name)
 	}
 
 	return fmt.Errorf("test %s: %w", acct.Name, err)

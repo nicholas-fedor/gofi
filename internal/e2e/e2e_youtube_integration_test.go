@@ -8,6 +8,7 @@ package e2e_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -125,4 +126,88 @@ func TestYouTubePlaylists(t *testing.T) {
 		func(screen []string) bool {
 			return containsAll("Queue 2", e2e.YouTubeFirstTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
 		}, screenTimeout)
+}
+
+// TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
+// gofi source add youtube --cookies-from-browser firefox, inside the running gofi: the search of
+// the running TUI and the resolve of the video it plays both run yt-dlp with
+// --cookies-from-browser firefox, as do the TUI's other runs, and no run's arguments hold a
+// secret: no media URL or signature, and none of the options that pass a password, a cookie
+// file or a header.
+func TestYouTubeCookies(t *testing.T) {
+	t.Parallel()
+
+	yt, err := e2e.NewYouTube()
+	if errors.Is(err, e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	require.NoError(t, err)
+	t.Cleanup(yt.Close)
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			seedErr := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if seedErr != nil {
+				return seedErr
+			}
+
+			return e2e.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	tui.Press("/")
+	tui.Type("fake drive")
+	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", "VIDEOS 2", e2e.YouTubeFirstTitle), screenTimeout)
+
+	tui.Press("enter", "enter")
+	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+
+	runs, err := e2e.YtdlpRuns(tui.Sandbox())
+	require.NoError(t, err)
+
+	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, "(cookies&true")
+	require.NotNil(t, search, "the TUI searched through yt-dlp: %q", runs)
+	require.NotNil(t, resolve, "the TUI resolved the video through yt-dlp: %q", runs)
+
+	for _, run := range runs {
+		if slices.Contains(run, "--version") {
+			continue
+		}
+
+		at := slices.Index(run, "--cookies-from-browser")
+		require.GreaterOrEqual(t, at, 0, "every run reaching YouTube reads the browser's session: %q", run)
+		require.Less(t, at+1, len(run))
+		assert.Equal(t, "firefox", run[at+1], "%q", run)
+		assert.Less(t, at, slices.Index(run, "--"), "the pair comes before the link: %q", run)
+
+		for _, arg := range run {
+			assert.NotContains(t, arg, "videoplayback", "no run names the media URL: %q", run)
+			assert.NotContains(t, arg, "sig=", "no run names a signature: %q", run)
+			assert.NotContains(t, []string{
+				"--cookies", "--username", "--password", "--video-password", "--ap-password", "--add-header",
+				"--netrc", "--client-certificate-key",
+			}, arg, "no run passes a secret: %q", run)
+		}
+	}
+}
+
+// ytdlpRun returns the first run of yt-dlp whose arguments hold mark.
+//
+// Parameters:
+//   - runs: the runs, as [e2e.YtdlpRuns] returns them.
+//   - mark: the text one of the arguments holds, such as ytsearch.
+//
+// Returns:
+//   - []string: the run's arguments, or nil when no run holds mark.
+func ytdlpRun(runs [][]string, mark string) []string {
+	for _, run := range runs {
+		if slices.ContainsFunc(run, func(arg string) bool { return strings.Contains(arg, mark) }) {
+			return run
+		}
+	}
+
+	return nil
 }

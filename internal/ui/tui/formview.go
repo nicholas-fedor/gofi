@@ -67,6 +67,8 @@ const (
 	toneDone
 	// toneFailed marks a call that failed, or input the dialog refused.
 	toneFailed
+	// toneWarn marks a check that found something lacking, such as no JavaScript runtime.
+	toneWarn
 )
 
 // Flow dialog glyphs and layout, from the flow boards.
@@ -372,6 +374,8 @@ func drawStatus(cv *canvas.Canvas, col, row, width int, status *flowStatus, pal 
 		mark, tone = glyphDone, theme.Success
 	case toneFailed:
 		mark, tone = glyphFailed, theme.Error
+	case toneWarn:
+		mark, tone = glyphSignIn, theme.Warning
 	case toneNone:
 		return
 	default:

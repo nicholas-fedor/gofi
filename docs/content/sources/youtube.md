@@ -23,31 +23,82 @@ ok    yt-dlp-ejs  0.8.0
 ok    js runtime  deno 2.9.7, also node 24.4.0
 ```
 
-| Check        | Warns when                                                                                                         |
-|--------------|--------------------------------------------------------------------------------------------------------------------|
-| `yt-dlp`     | It is not installed, `not installed, which YouTube needs`, or it does not run                                      |
+| Check        | Warns when                                                                                                                             |
+|--------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `yt-dlp`     | It is not installed, `not installed, which YouTube needs`, or it does not run                                                          |
 | `yt-dlp-ejs` | yt-dlp loads no challenge scripts, `yt-dlp lists no yt-dlp-ejs, so its scripts for YouTube's challenges may be missing or out of date` |
-| `js runtime` | None of deno, node, quickjs (`qjs`) or bun is installed, or none is a version yt-dlp supports, or Bun is newer than 1.3.14 |
+| `js runtime` | None of deno, node, quickjs (`qjs`) or bun is installed, or none is a version yt-dlp supports, or Bun is newer than 1.3.14             |
 
 doctor asks yt-dlp only for its version and its debug header, and each runtime only for its version, so it reaches nothing.
 
 ## Turning YouTube on
 
-From the shell, with gofi closed:
+YouTube reaches your account one of three ways: with no account, through your browser's cookies, or through a Google account. You choose one in the TUI's Add YouTube dialog, or with a flag of `gofi source add youtube`.
+
+### In the TUI
+
+`n` in the [Sources view](/sources/#the-sources-view), or a click on **+ Add source**, opens the add source menu, and its **YouTube** opens the Add YouTube dialog, also while gofi plays:
+
+```text
+╭─ Add YouTube ────────────────────────────────────────────────╮
+│                                                              │
+│  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │
+│                                                              │
+│   ○ No account                                               │
+│     Search and links only                                    │
+│                                                              │
+│   ○ Browser cookies                                          │
+│     yt-dlp reads your browser’s YouTube session.             │
+│     Browser                      Profile (optional)          │
+│      Firefox                 ▾                               │
+│                                                              │
+│   ● Google account                                           │
+│     Your own OAuth client, TVs and Limited Input type.       │
+│     Client ID                    Client secret               │
+│      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••▏      │
+│                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
+│                                       Cancel    Add source   │
+│                                                              │
+╰──────────────────────────────────────────────────────────────╯
+```
+
+The line at the top checks yt-dlp as the dialog opens, as [gofi doctor](#what-gofi-doctor-reports) does, and reads `◐ Checking yt-dlp…` meanwhile:
+
+| Line                                                        | Means                                                           |
+|-------------------------------------------------------------|-----------------------------------------------------------------|
+| `✓ yt-dlp 2026.08.19 · deno 2.9.7`                          | yt-dlp runs, with the JavaScript runtime it uses                |
+| `▲ yt-dlp 2026.08.19 · no JS runtime · see gofi doctor`     | No runtime yt-dlp supports is installed, so videos may not play |
+| `▲ yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor` | The runtime yt-dlp would use is newer than it supports          |
+| `× yt-dlp not found · see gofi doctor`                      | yt-dlp is not on your `PATH`, so **Add source** adds nothing    |
+| `× yt-dlp does not run · see gofi doctor`                   | yt-dlp is there but fails                                       |
+
+`tab` and `↓` move through the three ways and the fields of the one you chose, `space` chooses the way in focus, and `enter` chooses it and moves on to its first field. A click chooses a way, and a click on a field of another way chooses that way. **Add source**, or `enter` in the last field, adds the source:
+
+- **No account** adds it at once.
+- **Browser cookies** reads the browser in the picker, which `←` `→` or `space` change, and the profile, which you may leave empty. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
+- **Google account** takes your client ID and secret, the secret masked, and shows Google's code, as the [next section](#signing-in) explains.
+
+The dialog names the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
+
+A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again on the Google account, with its fields empty. No account and browser cookies never open the secrets store.
+
+### From the shell
+
+With gofi closed:
 
 ```bash
 gofi source add youtube
 ```
 
-It checks that yt-dlp runs, adds a source called `YouTube`, unless you name it, and prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.` While gofi runs it prints `gofi: already running: quit it first, then add YouTube`. `gofi source remove YouTube` turns it off and drops its videos from the queue.
+It checks that yt-dlp runs, adds a source called `YouTube`, unless you name it, and prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.` While gofi runs it prints `gofi: already running: add YouTube from its Sources view, or quit it first`. Names match in any case, so on a gofi with a `youtube` source it refuses to add `YouTube` beside it. `gofi source remove YouTube` turns it off and drops its videos from the queue, as `x` on its card does.
 
 With no flag, gofi reads YouTube as an anonymous viewer: search, links and public playlists, and nothing of your own. Two flags reach your account, and the next sections cover them:
 
-| Flag                                     | Your playlists                  | Search and playback | gofi keeps                                                   |
-|------------------------------------------|---------------------------------|---------------------|--------------------------------------------------------------|
-| None                                     | None                            | Anonymous           | Nothing                                                      |
-| `--cookies-from-browser BROWSER[:PROFILE]` | Through yt-dlp, from your browser | As you, through your browser's session | The browser and profile names, in the database |
-| `--google`                               | Through the YouTube Data API    | Anonymous           | Your OAuth client and a refresh token, in the [secrets store](/security/) |
+| Flag                                       | Your playlists                    | Search and playback                    | gofi keeps                                                                |
+|--------------------------------------------|-----------------------------------|----------------------------------------|---------------------------------------------------------------------------|
+| None                                       | None                              | Anonymous                              | Nothing                                                                   |
+| `--cookies-from-browser BROWSER[:PROFILE]` | Through yt-dlp, from your browser | As you, through your browser's session | The browser and profile names, in the database                            |
+| `--google`                                 | Through the YouTube Data API      | Anonymous                              | Your OAuth client and a refresh token, in the [secrets store](/security/) |
 
 ## What plays
 
@@ -94,6 +145,36 @@ You do this once, at the [Google Cloud console](https://console.cloud.google.com
 
 ### Signing in
 
+In the TUI, **Add source** with **Google account** chosen asks Google for a code, and the dialog shows it as Google gives it:
+
+```text
+╭─ Add YouTube ────────────────────────────────────────╮
+│                                                      │
+│  Go to www.google.com/device and enter:              │
+│                                                      │
+│                ╭───────────────────╮                 │
+│                │     GQVQ-JKEC     │                 │
+│                ╰───────────────────╯                 │
+│                                                      │
+│  ◐ Waiting for approval · expires in 29:41           │
+│                                                      │
+│                                                      │
+│   Copy link                                 Cancel   │
+│                                                      │
+╰──────────────────────────────────────────────────────╯
+```
+
+**Copy link** copies `https://www.google.com/device`, and **Cancel** or `esc` stops the sign-in. Once you approve, the source joins the Sources view and gofi tests it. When the sign-in stops, the form comes back with your fields and says why:
+
+| Line                                                      | Means                                                                                                |
+|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------|
+| `× Enter the client ID`, `× Enter the client secret`      | A field is empty                                                                                     |
+| `× Wrong client, or not the TVs and Limited Input type`   | Google refused the client: a mistyped ID or secret, or a client of another type, such as Desktop app |
+| `× The Google account denied access`                      | You chose **Cancel** on Google's consent screen                                                      |
+| `× The code expired`                                      | You did not enter the code within 30 minutes                                                         |
+| `× Enable the YouTube Data API v3 in the Cloud project`   | The project has not turned on the API, step 2 above                                                  |
+| `× The Cloud project used up its YouTube quota for today` | The project's 10,000 daily units are spent                                                           |
+
 From the shell, with gofi closed:
 
 ```console
@@ -122,7 +203,9 @@ Each call costs one unit of the project's 10,000 a day: the channel, the liked p
 
 ### The seven-day sign-in
 
-While the app is in the **Testing** state, Google's sign-ins expire after a week: a project whose consent screen is for external users and whose publishing status is Testing is issued refresh tokens that expire in 7 days, as [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2#expiration) explains. The same holds for any test user's sign-in, as [Google's audience help](https://support.google.com/cloud/answer/15549945) says. After a week the test fails with `sign in again` and names the commands that sign in again:
+While the app is in the **Testing** state, Google's sign-ins expire after a week: a project whose consent screen is for external users and whose publishing status is Testing is issued refresh tokens that expire in 7 days, as [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2#expiration) explains. The same holds for any test user's sign-in, as [Google's audience help](https://support.google.com/cloud/answer/15549945) says. After a week the source's card reads `▲ sign in`, and `gofi source test` fails with `sign in again`.
+
+To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, `gofi source test` names the commands that add it again:
 
 ```bash
 gofi source remove YouTube
@@ -130,6 +213,25 @@ gofi source add youtube YouTube --google
 ```
 
 To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audience** and choose **Publish app**, so its status reads **In production**. Since `youtube.readonly` is a sensitive scope and the app is not verified, Google then shows its [unverified app screen](https://support.google.com/cloud/answer/7454865) before the consent screen when you sign in, which you, as the app's developer and only user, can go past. An unverified app is limited to 100 new users, which a client of your own never nears. A refresh token then lasts until you revoke it in your [Google account](https://myaccount.google.com/connections), or until it goes six months unused.
+
+## In the Sources view
+
+A YouTube source's card shows its host, how it reaches your account, the playlists once you have listed them, and whether it is in search:
+
+```text
+╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮
+│ youtube.com · Google account · nick · 14 playlists · in search                            │
+│ Credentials OS keyring                                                   Test    Sign in  │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+| Way             | Details                                                                                                          | Credentials                                              | Buttons                  |
+|-----------------|------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|--------------------------|
+| No account      | `youtube.com · no account · in search`                                                                           | `none`                                                   | **Test**                 |
+| Browser cookies | `youtube.com · cookies from Firefox · 14 playlists · in search`, with the profile in brackets when you named one | `none`, since the cookies stay in your browser           | **Test**                 |
+| Google account  | `youtube.com · Google account · nick · 14 playlists · in search`, with your channel's name                       | Where the secrets store keeps them, such as `OS keyring` | **Test** and **Sign in** |
+
+`t` or **Test** runs yt-dlp for its version and, with an account, lists your playlists, as `gofi source test` does. On a Google account's card, `enter` or **Sign in** [signs in again](#the-seven-day-sign-in). On the others, `enter` tests. A browser's session is renewed by signing in to YouTube in that browser.
 
 ## Risks
 

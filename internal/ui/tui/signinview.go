@@ -45,13 +45,27 @@ func spacedCode(code string) string {
 //   - code: the code.
 //   - pal: the styles to draw with.
 func drawCodeBox(cv *canvas.Canvas, box *rect, row int, code string, pal *palette) {
-	shown := spacedCode(code)
-	width := canvas.Width(shown) + 2*codePadding + borderCells
+	drawCodeText(cv, box, row, spacedCode(code), codePadding, pal)
+}
+
+// drawCodeText draws a sign-in code as it shows, in a box of its own in the middle of the
+// dialog's width: the code in the accent and bold, with padding cells either side, in a border
+// in the focus color.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box.
+//   - row: the row of the code box's top border.
+//   - shown: the code as it shows, such as "K 7 Q 4" or "GQVQ-JKEC".
+//   - padding: the blank cells either side of the code.
+//   - pal: the styles to draw with.
+func drawCodeText(cv *canvas.Canvas, box *rect, row int, shown string, padding int, pal *palette) {
+	width := canvas.Width(shown) + 2*padding + borderCells
 
 	place := rect{col: box.col + (box.width-width)/halves, row: row, width: width, height: codeBoxRows}
 	border, inside := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, &place, border, inside)
-	cv.Text(place.col+1+codePadding, row+1, shown, pal.style(theme.Accent, theme.Surface, true), -1)
+	cv.Text(place.col+1+padding, row+1, shown, pal.style(theme.Accent, theme.Surface, true), -1)
 }
 
 // countdown returns how long is left until a time, as minutes and seconds, such as 14:32.

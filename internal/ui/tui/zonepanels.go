@@ -52,8 +52,10 @@ type sourceCardZone struct {
 	index int
 }
 
-// cardButtonZone is the button on a card of the Sources view, such as Test or Sign in.
+// cardButtonZone is a button on a card of the Sources view, such as Test or Sign in.
 type cardButtonZone struct {
+	// label is the button's label.
+	label string
 	// index is the card's place in the list.
 	index int
 }
@@ -74,7 +76,7 @@ var (
 	_ clicker  = sourceCardZone{index: 0}
 	_ opener   = sourceCardZone{index: 0}
 	_ scroller = sourceCardZone{index: 0}
-	_ clicker  = cardButtonZone{index: 0}
+	_ clicker  = cardButtonZone{label: "", index: 0}
 )
 
 // click selects the entry.
@@ -290,7 +292,8 @@ func (sourceCardZone) scroll(model *Model, key string) tea.Cmd {
 	return cmd
 }
 
-// click focuses the card and presses its button, as enter does.
+// click focuses the card and presses the button: Test tests the source and Sign in asks to sign
+// in to it.
 //
 // Parameters:
 //   - model: the model.
@@ -300,5 +303,5 @@ func (sourceCardZone) scroll(model *Model, key string) tea.Cmd {
 func (z cardButtonZone) click(model *Model) tea.Cmd {
 	model.view.sources.cursor = z.index
 
-	return model.view.sources.press()
+	return model.view.sources.pressButton(z.label)
 }

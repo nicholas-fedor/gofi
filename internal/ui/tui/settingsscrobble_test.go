@@ -4,25 +4,36 @@
 package tui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // TestScrobbleLines covers the Scrobbling section: ListenBrainz and Last.fm, each with its link
-// and its Send plays toggle, then the music servers' toggle. The link row asks the model to
-// unlink a linked service and to link one that is not.
+// and its Send plays toggle, then the music servers' toggle and radio-browser.info's, which is
+// on by default. The link row asks the model to unlink a linked service and to link one that is
+// not.
 func TestScrobbleLines(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-scrobbling-120x36")
 	lines := state.scrobbleLines()
 
-	assert.Equal(t, []string{listenBrainzName, sendPlaysCopy, lastfmName, sendPlaysCopy, serversCopy}, labels(lines))
+	assert.Equal(t, []string{
+		listenBrainzName, sendPlaysCopy, lastfmName, sendPlaysCopy, serversCopy, clicksCopy,
+	}, labels(lines))
+
+	at := slices.IndexFunc(lines, func(line paneLine) bool { return line.label == clicksCopy })
+	require.GreaterOrEqual(t, at, 0)
+	require.NotNil(t, lines[at].act)
+	assert.Equal(t, stations.ReportClicksKey, lines[at].act.key)
+	assert.Equal(t, 0, lines[at].value.chosen, "On is chosen by default")
 	assert.Equal(t, settingsActionMsg{arg: scrobble.ListenBrainz, act: actionUnlink}, lines[2].act.press(0)())
 	assert.Equal(t, settingsActionMsg{arg: scrobble.Lastfm, act: actionLink}, lines[9].act.press(0)())
 	assert.Equal(t, listenBrainzSendKey, lines[5].act.key)
@@ -77,4 +88,23 @@ func TestLoadLinks(t *testing.T) {
 	msg, ok = state.loadLinks()().(scrobbleLinksMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errFake)
+}
+
+// TestScrobbleReportClicks covers radio-browser.info's toggle under the cursor: right writes Off
+// through the settings writer at once, and enter writes On again.
+func TestScrobbleReportClicks(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-scrobbling-120x36")
+	rig.press(t, "down", "down", "down")
+	require.Equal(t, 5, rig.state.stop(), "the cursor is on radio-browser.info")
+
+	rig.press(t, "right")
+	assert.False(t, rig.state.values.on(stations.ReportClicksKey))
+
+	rig.press(t, "enter")
+	assert.True(t, rig.state.values.on(stations.ReportClicksKey))
+	assert.Equal(t, []string{
+		stations.ReportClicksKey + "=" + textFalse, stations.ReportClicksKey + "=" + textTrue,
+	}, rig.store.taken())
 }

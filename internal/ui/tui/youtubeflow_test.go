@@ -1,0 +1,244 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+)
+
+// TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and
+// the runtime it uses, QuickJS without a version, a runtime too new, none or none supported, and
+// yt-dlp missing or not running.
+func TestProbeStatus(t *testing.T) {
+	t.Parallel()
+
+	ytdlp := youtube.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
+	old := youtube.Runtime{Name: "node", Path: "/usr/bin/node", Version: "20.1.0", Min: "22.0.0"}
+	broken := youtube.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
+
+	tests := []struct {
+		name  string
+		tools youtube.Toolchain
+		want  flowStatus
+	}{
+		{
+			name: "deno", tools: boardToolchain(),
+			want: flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone},
+		},
+		{
+			name: "after one too old", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{
+				broken, old, {Name: "quickjs", Path: "/usr/bin/qjs", Min: "2023.12.9"},
+			}},
+			want: flowStatus{text: "yt-dlp 2026.08.19 · quickjs", tone: toneDone},
+		},
+		{
+			name: "too new", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{
+				{Name: "bun", Path: "/usr/bin/bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"},
+			}},
+			want: flowStatus{text: "yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor", tone: toneWarn},
+		},
+		{
+			name: "none", tools: youtube.Toolchain{Ytdlp: ytdlp},
+			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
+		},
+		{
+			name: "none supported", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{old}},
+			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
+		},
+		{
+			name: "missing", tools: youtube.Toolchain{Ytdlp: youtube.Tool{Err: youtube.ErrNoYtdlp}},
+			want: flowStatus{text: "yt-dlp not found · see gofi doctor", tone: toneFailed},
+		},
+		{
+			name: "broken", tools: youtube.Toolchain{Ytdlp: youtube.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
+			want: flowStatus{text: "yt-dlp does not run · see gofi doctor", tone: toneFailed},
+		},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, probeStatus(&tt.tools), tt.name)
+	}
+}
+
+// TestYouTubeFailedStatus covers the status line of each failure the dialog names in its own
+// words, and of any other as the flows name it.
+func TestYouTubeFailedStatus(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		err  error
+		want string
+	}{
+		{err: fmt.Errorf("add YouTube: %w", youtube.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
+		{err: youtube.ErrBadProfile, want: badProfileCopy},
+		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
+		{err: google.ErrDenied, want: deniedCopy},
+		{err: google.ErrCodeExpired, want: codeExpiredCopy},
+		{err: google.ErrAPIDisabled, want: apiDisabledCopy},
+		{err: google.ErrQuota, want: quotaCopy},
+		{err: secrets.ErrUnavailable, want: noSecretsCopy},
+		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, youtubeFailedStatus(tt.err), "%v", tt.err)
+	}
+
+	for _, copy := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
+		assert.LessOrEqual(t, len([]rune(copy)), youtubeWidth-dialogInsets-borderCells, "%q fits the line", copy)
+	}
+}
+
+// youtubeRig returns a flow rig whose model adds YouTube sources through a fake adder.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *flowRig: the rig.
+//   - *fakeYouTube: the adder.
+func youtubeRig(t *testing.T) (*flowRig, *fakeYouTube) {
+	t.Helper()
+
+	rig := newFlowRig(t, false)
+	adder := newFakeYouTube(t)
+	rig.model.opts.YouTube = adder
+
+	return rig, adder
+}
+
+// TestAddYouTubeFlow covers adding YouTube from the Sources view: the add source menu's YouTube
+// entry opens the dialog, which checks yt-dlp, Add source adds the source with no account, the
+// dialog closes, and the source joins the sources and is tested at once.
+func TestAddYouTubeFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	tested := &testedServer{err: nil, tests: 0}
+	adder.src.Searcher = tested
+
+	rig.send(t, keyRune('6'))
+	rig.send(t, keyRune('n'))
+
+	for range 3 {
+		rig.send(t, keyRune('j'))
+	}
+
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
+	require.True(t, ok)
+	assert.Equal(t, toneDone, dialog.probe.tone, "the check landed")
+
+	dialog.focus = youtubeAddControl
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	assert.Nil(t, rig.model.view.dialog, "the add closed the dialog")
+
+	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok, "the source joined the sources")
+	assert.Equal(t, youtubeDisplay, src.Name)
+	assert.Equal(t, StatusConnected, src.Status, "the test answered")
+	assert.Equal(t, 1, tested.tests)
+	assert.Equal(t, "probe\nanonymous", adder.called())
+}
+
+// TestYouTubeSignInFlow covers Sign in on a YouTube card of a Google account: the sign-in opens
+// once the secrets store is open, asks Google for a code with the source's client, and the
+// approved sign-in puts the source built anew in the old one's place and tests it.
+func TestYouTubeSignInFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	// The source is connected, so no sign-in toast waits out its timer in the drain.
+	old := Source{
+		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected, InSearch: true,
+		Searcher: &testedServer{err: nil, tests: 0},
+	}
+	rig.model.lineup.add(old)
+
+	renewed := &testedServer{err: nil, tests: 0}
+	adder.src = Source{
+		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusUnchecked,
+		InSearch: true, Searcher: renewed,
+	}
+
+	_, cmd := rig.model.Update(signInMsg{key: boardYouTubeKey})
+
+	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
+	require.True(t, ok, "Sign in opens the Google sign-in")
+	assert.Equal(t, "Sign in to YouTube", dialog.title)
+
+	drain(t, rig.model, cmd)
+
+	assert.Nil(t, rig.model.view.dialog, "the sign-in closed the dialog")
+
+	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok)
+	assert.Same(t, renewed, src.Searcher, "the source built anew took the old one's place")
+	assert.Equal(t, 1, renewed.tests)
+	assert.Equal(t, "again "+boardYouTubeKey+"\nrelink "+boardYouTubeKey, adder.called())
+}
+
+// TestYouTubeKeyringFlow covers a Google account's add while no keyring answers: the No keyring
+// available dialog opens in the dialog's place, and its retry, once a keyring answers, opens the
+// dialog again on the Google account.
+func TestYouTubeKeyringFlow(t *testing.T) {
+	t.Parallel()
+
+	rig, adder := youtubeRig(t)
+	adder.startErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
+
+	drain(t, rig.model, rig.model.openYouTube(youtube.ModeGoogle))
+
+	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
+	require.True(t, ok)
+
+	dialog.clientID, dialog.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+	dialog.focus = youtubeAddControl
+
+	rig.send(t, keyCode(tea.KeyEnter))
+
+	keyring, ok := rig.model.view.dialog.(*keyringDialog)
+	require.True(t, ok, "the keyring dialog takes the dialog's place")
+	assert.Equal(t, serverFlow{key: "", kind: flowYouTubeGoogle}, keyring.flow)
+	assert.True(t, dialog.clientSecret.empty(), "the closed dialog wiped the secret")
+
+	drain(t, rig.model, rig.model.openServerFlow(keyring.flow))
+
+	again, ok := rig.model.view.dialog.(*youtubeDialog)
+	require.True(t, ok)
+	assert.Equal(t, youtube.ModeGoogle, again.mode)
+	assert.Equal(t, youtubeClientIDControl, again.focus)
+}
+
+// TestLandYouTube covers the outcomes the model takes in whatever dialog shows: a failed add is
+// logged, and a wait the dialog stopped is not.
+func TestLandYouTube(t *testing.T) {
+	t.Parallel()
+
+	rig, _ := youtubeRig(t)
+
+	assert.Nil(t, rig.model.landYouTube(&youtubeAddedMsg{err: context.Canceled}))
+	assert.NotContains(t, rig.log.String(), "could not add YouTube")
+
+	assert.Nil(t, rig.model.landYouTube(&youtubeAddedMsg{err: errors.New("disk full")}))
+	assert.Contains(t, rig.log.String(), "could not add YouTube")
+
+	none := &Model{opts: Options{YouTube: nil}}
+	assert.Nil(t, none.openYouTube(youtube.ModeNone), "a model with nothing to add YouTube with opens nothing")
+	assert.Nil(t, none.openYouTubeSignIn(&Source{}))
+}

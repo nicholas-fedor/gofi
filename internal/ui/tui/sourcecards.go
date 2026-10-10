@@ -33,6 +33,8 @@ type sourceCard struct {
 	stored string
 	// button is the button at the right of the second row, or "" for none.
 	button string
+	// side is a button left of button, such as Test beside Sign in, or "" for none.
+	side string
 	// focused draws the card in the focus colors.
 	focused bool
 }
@@ -133,9 +135,15 @@ func (s *sourcesState) cards() []sourceCard {
 	for i := range s.lineup.list {
 		src := &s.lineup.list[i]
 
-		card := s.serverCard(src)
-		if src.Key == local.Name {
+		var card sourceCard
+
+		switch {
+		case src.Key == local.Name:
 			card = s.localCard(src)
+		case src.Kind == accounts.KindYouTube:
+			card = s.youtubeCard(src)
+		default:
+			card = s.serverCard(src)
 		}
 
 		card.focused = i == cursor
@@ -186,7 +194,7 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 	return sourceCard{
 		status: status, name: src.Name, kind: filesCopy,
 		details: joinDetails(strings.Join(parts, separator), s.albums(src.Key), watching, searchWord(src)),
-		stored:  noCredentialsCopy, button: "", focused: false,
+		stored:  noCredentialsCopy, button: "", side: "", focused: false,
 	}
 }
 
@@ -220,7 +228,7 @@ func (s *sourcesState) serverCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind), details: details, stored: stored,
-		button: button, focused: false,
+		button: button, side: "", focused: false,
 	}
 }
 

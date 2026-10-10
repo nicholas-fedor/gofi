@@ -14,6 +14,9 @@ ok    audio output  44100 Hz, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg
 warn  desktop       session bus, but no notification service
 ok    keyring       Secret Service on the session bus
+ok    yt-dlp        /usr/bin/yt-dlp 2026.08.19
+ok    yt-dlp-ejs    0.8.0
+ok    js runtime    deno 2.9.7, also node 24.21.0, bun 1.4.2 (newer than 1.3.14)
 ```
 
 | Check        | `ok`                                                                                                        | Otherwise                                                                                                                                                                   |
@@ -22,8 +25,11 @@ ok    keyring       Secret Service on the session bus
 | ffmpeg       | Where `ffmpeg` is                                                                                           | `warn  ffmpeg  not installed, so AAC, M4A, Opus and some radio stations will not play`                                                                                      |
 | desktop      | The session bus, and which notification server answers                                                      | `warn` with `session bus, but no notification service`, or `no session bus, so no media controls or notifications`. On macOS and Windows it reads `not used on this system` |
 | keyring      | Which keyring answered: Secret Service on the session bus, the macOS Keychain or Windows Credential Manager | `FAIL` with the keyring's reason and `run gofi auth init --backend file to use an encrypted file instead`                                                                   |
+| yt-dlp       | Where `yt-dlp` is, and its version                                                                          | `warn  yt-dlp  not installed, which YouTube needs`, or that it does not run                                                                                                 |
+| yt-dlp-ejs   | The version of the challenge scripts yt-dlp loads. Only while yt-dlp is installed                           | `warn` when yt-dlp lists none                                                                                                                                               |
+| js runtime   | The runtime yt-dlp uses for YouTube's challenges, then the others found                                     | `warn` when none is installed or supported, or the one yt-dlp uses is newer than it supports                                                                                |
 
-A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
+A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without, as it runs without [YouTube](/sources/youtube/#what-gofi-doctor-reports), whose checks are never more than a warning. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
 
 ## The log
 

@@ -11,7 +11,7 @@ import (
 )
 
 // addMenu is the state of the add source menu, which hangs under the Sources panel's add source
-// button and lists the kinds of server to add.
+// button and lists the kinds of source to add.
 type addMenu struct {
 	// cursor is the position of the highlighted kind.
 	cursor int
@@ -19,11 +19,11 @@ type addMenu struct {
 	open bool
 }
 
-// addKind is one kind of server the add source menu lists.
+// addKind is one kind of source the add source menu lists.
 type addKind struct {
 	// name names the kind, such as Jellyfin.
 	name string
-	// flow is the flow that adds a server of the kind.
+	// flow is the flow that adds a source of the kind.
 	flow serverFlowKind
 }
 
@@ -31,15 +31,16 @@ type addKind struct {
 // names Jellyfin and Plex servers as the first run's buttons do.
 const subsonicKindCopy = "Navidrome / Subsonic"
 
-// addKinds returns the kinds of server the add source menu lists, in the board's order.
+// addKinds returns the kinds of source the add source menu lists, in the board's order.
 //
 // Returns:
-//   - []addKind: Jellyfin, Navidrome / Subsonic and Plex.
+//   - []addKind: Jellyfin, Navidrome / Subsonic, Plex and YouTube.
 func addKinds() []addKind {
 	return []addKind{
 		{name: jellyfinSourceName, flow: flowJellyfin},
 		{name: subsonicKindCopy, flow: flowNavidrome},
 		{name: plexSourceName, flow: flowPlex},
+		{name: youtubeDisplay, flow: flowYouTube},
 	}
 }
 
@@ -109,9 +110,10 @@ func (m *Model) openAddMenu() tea.Cmd {
 }
 
 // addPress handles a key press while the add source menu is open. The movement keys move the
-// cursor, enter opens the flow that adds a server of the kind under it once the secrets store is
-// open, and esc or the add source key closes the menu. The quit keys still quit, and every other
-// key does nothing until the menu closes.
+// cursor, enter opens the flow that adds a source of the kind under it, a server's once the
+// secrets store is open and YouTube's at once, since only its Google account keeps credentials,
+// and esc or the add source key closes the menu. The quit keys still quit, and every other key
+// does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -131,7 +133,12 @@ func (m *Model) addPress(key string) tea.Cmd {
 	case enterKey:
 		menu.open = false
 
-		return m.withSecrets(serverFlow{key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow})
+		flow := serverFlow{key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow}
+		if flow.kind == flowYouTube {
+			return m.openServerFlow(flow)
+		}
+
+		return m.withSecrets(flow)
 	case escKey, addSourceKey:
 		menu.open = false
 	default:

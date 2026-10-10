@@ -4,8 +4,8 @@
 │  ◉ Albums          2 ││╭─ Local ─ files ───────────────────────────────────────────────────│ Jellyfin             │╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · i│ Navidrome / Subsonic ││ │
 │  ≡ Queue 18        4 │││ Credentials none                                                  │ Plex                 ││ │
-│  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────╰──────────────────────╯╯ │
-│                      ││                                                                                              │
+│  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────│ YouTube              │╯ │
+│                      ││                                                                    ╰──────────────────────╯  │
 │▎ SOURCES           6 ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
 │▎ ● Local       1,046 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
 │  ● Jellyfin      498 │││ Credentials OS keyring                                                              Test  │ │

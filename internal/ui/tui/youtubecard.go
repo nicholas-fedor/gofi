@@ -1,0 +1,97 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"errors"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+)
+
+// playlistWord is what a YouTube card counts.
+const playlistWord = "playlist"
+
+// youtubeCard returns the card of a YouTube source: its host, how it reaches the account, its
+// playlists once a listing has counted them, and whether it is in search. Only a Google account
+// keeps credentials, where the settings say, and its card offers Sign in beside Test, so a sign-in
+// Google no longer accepts can be renewed. The other ways offer Test alone, since a browser's
+// session is signed in to in the browser, and no account has nothing to sign in to.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - sourceCard: the card.
+func (s *sourcesState) youtubeCard(src *Source) sourceCard {
+	login, known := s.details.logins[src.Key]
+	parts := []string{youtubeHost}
+
+	if known {
+		parts = append(parts, login.Summary())
+	}
+
+	if total, counted := s.lineup.total(src.Key); counted && login.Mode != youtube.ModeNone {
+		parts = append(parts, plural(total, playlistWord))
+	}
+
+	card := sourceCard{
+		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind),
+		details: joinDetails(append(parts, searchWord(src))...), stored: noCredentialsCopy, button: testCopy,
+		side: "", focused: false,
+	}
+
+	if login.Mode == youtube.ModeGoogle {
+		card.button, card.side = signInButtonCopy, testCopy
+
+		if !errors.Is(src.Err, secrets.ErrNotFound) {
+			card.stored = backendCopy(s.details.backend)
+		}
+	}
+
+	return card
+}
+
+// signsIn reports whether enter on a source's card signs in to it: a server that needs signing
+// in again, and a YouTube source of a Google account, whose card offers Sign in at all times.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - bool: whether enter signs in.
+func (s *sourcesState) signsIn(src *Source) bool {
+	if src.Kind == accounts.KindYouTube {
+		return s.details.logins[src.Key].Mode == youtube.ModeGoogle
+	}
+
+	return src.Status == StatusSignIn
+}
+
+// readLogins reads how each YouTube account signs in, by key, for the cards. An account whose
+// sign-in gofi cannot read is left out, so its card names no way.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]youtube.Login: the sign-ins, by key.
+func readLogins(all []accounts.Account) map[string]youtube.Login {
+	logins := map[string]youtube.Login{}
+
+	for i := range all {
+		if all[i].Kind != accounts.KindYouTube {
+			continue
+		}
+
+		login, err := youtube.LoginOf(&all[i])
+		if err == nil {
+			logins[remote.Key(&all[i])] = login
+		}
+	}
+
+	return logins
+}

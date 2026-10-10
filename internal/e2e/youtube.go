@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -60,6 +61,11 @@ const (
 	youtubeChunk = 10 << 20
 	// scriptMode is the mode of the fake yt-dlp, which runs.
 	scriptMode = 0o700
+	// ytdlpArgvFile is the file in the sandbox's home that the fake yt-dlp writes each run's
+	// arguments to.
+	ytdlpArgvFile = "yt-dlp-argv"
+	// argSeparator ends each argument of a run in ytdlpArgvFile, which holds one run a line.
+	argSeparator = "\x1f"
 )
 
 // The keys and values of yt-dlp's info dictionaries that the fake's answers repeat.
@@ -76,11 +82,18 @@ const (
 
 // fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
 // verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
-// playlist search and for the playlist's listing, and an empty listing for the lookup of a
-// playlist's thumbnail.
+// playlist search and the listing of the signed-in user's playlists, and for the playlist's
+// listing, and an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by
+// gofi's media template, since every run of a source with browser cookies names cookies. Each
+// run first appends its arguments to ytdlpArgvFile in HOME, one line a run with each argument
+// ended by argSeparator, in a single write, so runs at the same time do not mix their lines.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
+if [ -n "$HOME" ]; then
+	line=$(printf '%%s\037' "$@")
+	printf '%%s\n' "$line" >> "$HOME/` + ytdlpArgvFile + `"
+fi
 case "$args" in
 *--version*)
 	echo 2026.08.19
@@ -93,12 +106,12 @@ case "$args" in
 %[1]s
 JSON
 	;;
-*search_query*)
+*search_query*|*feed/playlists*)
 	cat <<'JSON'
 %[4]s
 JSON
 	;;
-*cookies*)
+*"(cookies&true"*)
 	cat <<'JSON'
 %[2]s
 JSON
@@ -174,13 +187,44 @@ func NewYouTube() (*YouTube, error) {
 // Parameters:
 //   - ctx: bounds the command.
 //   - sb: the sandbox, whose PATH holds the fake.
+//   - flags: the command's flags, such as --cookies-from-browser firefox, or none for no account.
 //
 // Returns:
 //   - error: the command failure.
-func AddYouTube(ctx context.Context, sb *Sandbox) error {
-	_, err := sb.Run(ctx, "", "source", "add", "youtube")
+func AddYouTube(ctx context.Context, sb *Sandbox, flags ...string) error {
+	_, err := sb.Run(ctx, "", append([]string{"source", "add", "youtube"}, flags...)...)
 
 	return err
+}
+
+// YtdlpRuns returns the arguments of every run of the fake yt-dlp in the sandbox so far, in the
+// order the runs started.
+//
+// Parameters:
+//   - sb: the sandbox, whose home holds the runs' arguments.
+//
+// Returns:
+//   - [][]string: one argument list a run.
+//   - error: the read failure, or none when no run has written yet.
+func YtdlpRuns(sb *Sandbox) ([][]string, error) {
+	data, err := os.ReadFile(filepath.Join(sb.Home, ytdlpArgvFile))
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, nil
+	case err != nil:
+		return nil, fmt.Errorf("read the fake yt-dlp's runs: %w", err)
+	default:
+	}
+
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	runs := make([][]string, 0, len(lines))
+
+	for _, line := range lines {
+		runs = append(runs, strings.Split(strings.TrimSuffix(line, argSeparator), argSeparator))
+	}
+
+	return runs, nil
 }
 
 // Close stops the media server and removes the fake yt-dlp.

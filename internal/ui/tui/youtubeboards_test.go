@@ -47,8 +47,8 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
 	switch board {
-	case "albums-120x36-youtube-playlists":
-		// The board lists the playlists alone.
+	case "albums-120x36-youtube-playlists", "albums-120x36-loading":
+		// The boards list the playlists alone, the second while the current video opens.
 	case "album-detail-120x36-youtube-playlist":
 		vw.detail = likedMusicDetail(t)
 	case "search-120x36-youtube":

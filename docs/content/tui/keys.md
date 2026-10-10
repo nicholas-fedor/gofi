@@ -112,13 +112,13 @@ The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓
 
 ## Sources view
 
-| Key     | Does                                                                       |
-|---------|----------------------------------------------------------------------------|
-| `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex** |
-| `enter` | Sign in again, or test the server                                          |
-| `t`     | Test the server                                                            |
-| `i`     | Put the source in searches of every source, or leave it out                |
-| `x`     | Remove the server, after you confirm with `y` or `enter`                   |
+| Key     | Does                                                                                    |
+|---------|-----------------------------------------------------------------------------------------|
+| `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **YouTube** |
+| `enter` | Sign in again, or test the server. On a YouTube card of a Google account, sign in again |
+| `t`     | Test the server, or the YouTube source                                                  |
+| `i`     | Put the source in searches of every source, or leave it out                             |
+| `x`     | Remove the server, after you confirm with `y` or `enter`                                |
 
 In the Sources view, `n` does not skip to the next track, and `pgup` and `pgdown` jump to the first and last card.
 

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // SourceAdmin changes the sources the Sources view lists, and reads what its cards show beyond
@@ -44,6 +45,8 @@ type describer interface {
 type sourceDetails struct {
 	// servers holds each server's address and user, by key.
 	servers map[string]serverDetails
+	// logins holds how each YouTube source signs in, by key.
+	logins map[string]youtube.Login
 	// backend is the secrets.backend setting, keyring or file, or "" while it is not known.
 	backend string
 	// folders are the music folders.
@@ -186,7 +189,9 @@ const (
 func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zerolog.Logger) *sourcesState {
 	return &sourcesState{
 		admin: admin, lineup: lineup, run: run, log: log, testing: map[string]struct{}{}, busy: map[string]struct{}{},
-		details:  sourceDetails{servers: map[string]serverDetails{}, backend: "", folders: nil},
+		details: sourceDetails{
+			servers: map[string]serverDetails{}, logins: map[string]youtube.Login{}, backend: "", folders: nil,
+		},
 		removing: "",
 		local: localActivity{
 			folders: nil, percent: 0, poll: 0, scanning: false, watching: false, missing: false,
@@ -334,7 +339,8 @@ func (s *sourcesState) update(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // readDetails reads what the cards show beyond the source list: the music folders, where
-// credentials are kept, and the address and user of every server, by key.
+// credentials are kept, the address and user of every server, and how every YouTube source signs
+// in, by key.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -364,5 +370,5 @@ func readDetails(ctx context.Context, admin SourceAdmin) (sourceDetails, error) 
 		servers[remote.Key(&all[i])] = serverDetails{url: all[i].URL, user: all[i].User}
 	}
 
-	return sourceDetails{servers: servers, backend: backend, folders: folders}, nil
+	return sourceDetails{servers: servers, logins: readLogins(all), backend: backend, folders: folders}, nil
 }

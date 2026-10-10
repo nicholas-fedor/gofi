@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -53,13 +54,13 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 	)
 
 	wg.Go(func() {
-		listing, err := s.list(listCtx, s.args.playlistSearch(query, limit))
+		found, err := s.searchPlaylists(listCtx, query, limit)
 		if err == nil {
-			playlists = listing.playlists(s.key)
+			playlists = found
 		}
 	})
 
-	listing, err := s.list(ctx, s.args.search(query, limit))
+	tracks, err := s.searchVideos(ctx, query, limit)
 
 	grace := time.AfterFunc(playlistGrace, stopLists)
 	defer grace.Stop()
@@ -67,12 +68,57 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 	wg.Wait()
 
 	if err != nil {
-		return sources.Results{}, fmt.Errorf("search: %w", err)
+		return sources.Results{}, err
 	}
 
-	return sources.Results{
-		Artists: nil, Albums: nil, Tracks: listing.tracks(s.key, s.locked()), Playlists: playlists,
-	}, nil
+	return sources.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
+}
+
+// SearchKind finds the matches of one kind alone, so a find runs yt-dlp for nothing it drops:
+// the playlists through the playlist search alone, the videos through the video search alone,
+// and no artists or albums, which YouTube's search does not find, without running yt-dlp.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - query: the words to match, as the user typed them.
+//   - kind: the kind of match to return.
+//   - limit: the most matches to return, at most 50.
+//
+// Returns:
+//   - sources.Results: the matches of kind, with the other kinds empty.
+//   - error: the search's failure.
+func (s *Source) SearchKind(
+	ctx context.Context, query string, kind search.Kind, limit int,
+) (sources.Results, error) {
+	query = cleanQuery(query)
+	if query == "" || limit < 1 {
+		return sources.Results{}, nil
+	}
+
+	limit = min(limit, searchLimit)
+
+	switch kind {
+	case search.KindPlaylists:
+		playlists, err := s.searchPlaylists(ctx, query, limit)
+		if err != nil {
+			return sources.Results{}, err
+		}
+
+		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: playlists}, nil
+	case search.KindTracks:
+		tracks, err := s.searchVideos(ctx, query, limit)
+		if err != nil {
+			return sources.Results{}, err
+		}
+
+		return sources.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: nil}, nil
+	case search.KindAll:
+		return s.Search(ctx, query, limit)
+	case search.KindArtists, search.KindAlbums:
+		return sources.Results{}, nil
+	default:
+		return sources.Results{}, nil
+	}
 }
 
 // Link reads what a YouTube or YouTube Music link names: a video, or a playlist, a mix or an
@@ -160,4 +206,42 @@ func (e *entry) playlists(key string) []sources.Playlist {
 	}
 
 	return found
+}
+
+// searchPlaylists runs YouTube's playlist search.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - query: the cleaned query.
+//   - limit: the most playlists.
+//
+// Returns:
+//   - []sources.Playlist: the playlists, in YouTube's order.
+//   - error: the run's failure.
+func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]sources.Playlist, error) {
+	listing, err := s.list(ctx, s.args.playlistSearch(query, limit))
+	if err != nil {
+		return nil, fmt.Errorf("search playlists: %w", err)
+	}
+
+	return listing.playlists(s.key), nil
+}
+
+// searchVideos runs yt-dlp's video search.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - query: the cleaned query.
+//   - limit: the most videos.
+//
+// Returns:
+//   - []sources.Track: the playable videos, in YouTube's order.
+//   - error: the run's failure.
+func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]sources.Track, error) {
+	listing, err := s.list(ctx, s.args.search(query, limit))
+	if err != nil {
+		return nil, fmt.Errorf("search: %w", err)
+	}
+
+	return listing.tracks(s.key, s.locked()), nil
 }

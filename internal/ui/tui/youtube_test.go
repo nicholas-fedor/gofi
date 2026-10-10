@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -21,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
 // fakeLinker answers every link with the same tracks, or fails.
@@ -38,47 +40,21 @@ func (f fakeLinker) Link(context.Context, string) ([]sources.Track, int, error) 
 	return f.tracks, f.start, f.err
 }
 
-// addYouTube records a YouTube account in a fresh session, beside a Subsonic one, as gofi
-// source add youtube does.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *session.Session: the session.
-func addYouTube(t *testing.T) *session.Session {
-	t.Helper()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	for _, acct := range []accounts.Account{
-		{Kind: accounts.KindYouTube, Name: "youtube", URL: youtube.Home, InSearch: true},
-	} {
-		_, err = accounts.Add(t.Context(), sess.Store, nil, &acct, nil)
-		require.NoError(t, err)
-	}
-
-	return sess
-}
-
 // TestRegisterYouTubeWithoutYtdlp covers starting with a YouTube account where yt-dlp is not
 // installed: the source is listed, offline, with the reason, registers nothing, and no source
-// plays links. The PATH holds nothing, so no real program runs.
+// plays links.
 func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	t.Parallel()
 
 	sess := addYouTube(t)
 	registry := sources.NewRegistry()
 	log := zerolog.Nop()
 
-	set := registerYouTube(t.Context(), sess.Store, registry, &log)
-	found, paste := set.list, set.paste
-	require.Len(t, found, 1)
-	assert.Nil(t, paste)
+	set := registerYouTube(t.Context(), sess.Store, registry, &youtubeDeps{creds: nil, find: noYtdlp, http: nil}, &log)
+	require.Len(t, set.list, 1)
+	assert.Nil(t, set.paste.current())
 
-	src := found[0]
+	src := set.list[0]
 	require.ErrorIs(t, src.Err, youtube.ErrNoYtdlp)
 	assert.Equal(t, StatusOffline, src.Status)
 	assert.Equal(t, "YouTube", src.Name, "the source named after its kind reads YouTube")
@@ -92,7 +68,7 @@ func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
 }
 
 // TestRegisterYouTubeNone covers starting with no YouTube account, which lists and registers
-// nothing.
+// nothing, and looks for no yt-dlp.
 func TestRegisterYouTubeNone(t *testing.T) {
 	t.Parallel()
 
@@ -101,16 +77,136 @@ func TestRegisterYouTubeNone(t *testing.T) {
 	t.Cleanup(func() { _ = sess.Close() })
 
 	log := zerolog.Nop()
+	find := func() (*youtube.Runner, error) {
+		t.Error("yt-dlp was looked for")
 
-	_, set := newRegistry(t.Context(), sess.Store, nil, nil, &log)
-	found, paste := set.list, set.paste
-	assert.Empty(t, found)
-	assert.Nil(t, paste)
+		return nil, nil //nolint:nilnil // The test fails before the runner matters.
+	}
+
+	set := registerYouTube(t.Context(), sess.Store, sources.NewRegistry(), &youtubeDeps{
+		creds: nil, find: find, http: nil,
+	}, &log)
+	assert.Empty(t, set.list)
+	assert.Nil(t, set.paste.current())
 }
 
-// TestRegisterRemoteSkipsYouTube covers a YouTube account beside no server: the servers'
-// registration leaves it out and never opens the secrets store, which here is a secrets file
-// that does not exist.
+// TestRegisterYouTubeModes covers each account mode inside the running gofi, as gofi source add
+// youtube records it: the anonymous viewer and the browser cookies read nothing from the secrets
+// store, which is nil for them, and the Google account reads its client and refresh token from
+// the in-memory store and lists its library through the fake Google. Every one registers, and
+// the first plays links.
+func TestRegisterYouTubeModes(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := youtubeDB(t)
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2})
+	creds := secretstest.NewMemory()
+
+	_, err := youtube.AddAnonymous(ctx, db, "Anon")
+	require.NoError(t, err)
+
+	_, err = youtube.AddCookies(ctx, db, "Browser", youtube.Cookies{Browser: "firefox", Profile: ""})
+	require.NoError(t, err)
+
+	link, err := youtube.StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID),
+		secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+	require.NoError(t, link.Wait(ctx, time.Millisecond))
+
+	_, err = link.Add(ctx, db, creds, "Google")
+	require.NoError(t, err)
+
+	registry, log := sources.NewRegistry(), zerolog.Nop()
+	set := registerYouTube(ctx, db, registry, &youtubeDeps{creds: creds, find: anyYtdlp, http: api.Client()}, &log)
+	require.Len(t, set.list, 3)
+
+	modes := map[string]youtube.Mode{}
+
+	for i := range set.list {
+		src := &set.list[i]
+		require.NoError(t, src.Err, src.Name)
+		assert.Equal(t, StatusUnchecked, src.Status, src.Name)
+
+		yt, ok := src.Searcher.(*youtube.Source)
+		require.True(t, ok, src.Name)
+
+		modes[src.Name] = yt.Login().Mode
+
+		_, err = registry.Open(ctx, &playback.Item{Source: src.Key, Ref: ""})
+		require.NotErrorIs(t, err, sources.ErrUnknownSource, "%s registers", src.Name)
+	}
+
+	assert.Equal(t, map[string]youtube.Mode{
+		"Anon": youtube.ModeNone, "Browser": youtube.ModeCookies, "Google": youtube.ModeGoogle,
+	}, modes)
+	assert.Same(t, set.list[0].Searcher, set.paste.current(), "the first source plays links")
+
+	google, ok := set.list[2].Browser.(sources.PlaylistBrowser)
+	require.True(t, ok)
+
+	page, err := google.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
+	require.NoError(t, err)
+	assert.Equal(t, 4, page.Total, "Liked Music and Liked Videos, then the account's two playlists")
+	assert.Contains(t, api.Calls(), "GET /youtube/v3/playlists", "the library came through the API")
+}
+
+// TestRegisterYouTubeGoogleSignIn covers a Google account whose sign-in the TUI cannot read: with
+// no secrets store open, and with a store that lost its refresh token. The source is listed to
+// sign in again, fails every call with the reason, and registers nothing.
+func TestRegisterYouTubeGoogleSignIn(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := youtubeDB(t)
+	api := googletest.New(t, &googletest.Options{Channel: "nick"})
+	kept := secretstest.NewMemory()
+
+	link, err := youtube.StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID),
+		secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+	require.NoError(t, link.Wait(ctx, time.Millisecond))
+
+	added, err := link.Add(ctx, db, kept, "Google")
+	require.NoError(t, err)
+
+	lost := secretstest.NewMemory()
+	require.NoError(t, lost.Set(ctx, secrets.Item(added.ID, youtube.FieldClientID), secrets.New(googletest.ClientID)))
+
+	for _, test := range []struct {
+		creds secrets.Store
+		want  error
+		name  string
+	}{
+		{name: "no store", creds: nil, want: secrets.ErrUnavailable},
+		{name: "lost token", creds: lost, want: remote.ErrSignIn},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			registry, log := sources.NewRegistry(), zerolog.Nop()
+			set := registerYouTube(t.Context(), db, registry, &youtubeDeps{
+				creds: test.creds, find: anyYtdlp, http: api.Client(),
+			}, &log)
+			require.Len(t, set.list, 1)
+
+			src := set.list[0]
+			require.ErrorIs(t, src.Err, test.want)
+			assert.Equal(t, StatusSignIn, src.Status)
+			assert.Nil(t, set.paste.current())
+
+			_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
+			require.ErrorIs(t, err, test.want)
+
+			_, err = registry.Open(t.Context(), &playback.Item{Source: src.Key, Ref: "dQw4w9WgXcQ"})
+			require.ErrorIs(t, err, sources.ErrUnknownSource)
+		})
+	}
+}
+
+// TestRegisterRemoteSkipsYouTube covers a YouTube account with no credentials beside no server:
+// the servers' registration leaves it out and never opens the secrets store, which here is a
+// secrets file that does not exist.
 func TestRegisterRemoteSkipsYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -126,6 +222,39 @@ func TestRegisterRemoteSkipsYouTube(t *testing.T) {
 	assert.Nil(t, creds)
 }
 
+// TestRegisterRemoteOpensForGoogle covers a YouTube source of a Google account beside no server:
+// startup opens the secrets store for its client and sign-in, which here is a secrets file that
+// does not exist, so the failure is logged, and the YouTube source gets no server card.
+func TestRegisterRemoteOpensForGoogle(t *testing.T) {
+	t.Parallel()
+
+	sess, err := session.Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Close() })
+
+	_, err = sess.Settings.Set(t.Context(), secretsBackendKey, []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	acct := accounts.Account{
+		Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, InSearch: true,
+		Extra: map[string]string{"mode": "google"},
+	}
+	_, err = accounts.Add(t.Context(), sess.Store, secretstest.NewMemory(), &acct, map[string]secrets.Secret{
+		youtube.FieldClientID: secrets.New(googletest.ClientID),
+	})
+	require.NoError(t, err)
+
+	var logged bytes.Buffer
+
+	log := zerolog.New(&logged)
+
+	conns, creds := registerRemote(t.Context(), sess, sources.NewRegistry(), &log)
+	assert.Empty(t, conns, "the YouTube source is no server")
+	assert.Nil(t, creds)
+	assert.Contains(t, logged.String(), "sources with credentials are off")
+	assert.Contains(t, logged.String(), secrets.ErrNoFile.Error())
+}
+
 // TestYouTubeSource covers the source the TUI lists for a YouTube account: it keeps the name the
 // user chose, browses, searches and fetches its art itself, lists albums in one order only, and
 // names its host.
@@ -134,7 +263,7 @@ func TestYouTubeSource(t *testing.T) {
 
 	acct := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", URL: youtube.Home, InSearch: false}
 
-	src := youtubeSource(&acct, nil, nil)
+	src := youtubeSource(t.Context(), &acct, &youtubeKit{creds: nil, runner: nil, missing: nil, http: nil})
 	assert.Equal(t, "youtube:4", src.Key)
 	assert.Equal(t, "yt", src.Name, "a name the user chose stays")
 	assert.Equal(t, youtubeHost, src.Host)
@@ -194,7 +323,7 @@ func TestStoreLibraryLinks(t *testing.T) {
 		{Source: "youtube:4", Ref: "Hw7-lights0", Title: "Highway Lights"},
 	}
 
-	lib := storeLibrary{db: nil, paste: fakeLinker{err: nil, tracks: tracks, start: 1}}
+	lib := storeLibrary{db: nil, paste: newLinkHolder(fakeLinker{err: nil, tracks: tracks, start: 1})}
 
 	items, start, err := lib.Links(t.Context(), []string{"https://a", "https://b"})
 	require.NoError(t, err)
@@ -206,9 +335,12 @@ func TestStoreLibraryLinks(t *testing.T) {
 	_, _, err = storeLibrary{db: nil, paste: nil}.Links(t.Context(), []string{"https://a"})
 	require.ErrorIs(t, err, errNoLinks)
 
+	_, _, err = storeLibrary{db: nil, paste: newLinkHolder(nil)}.Links(t.Context(), []string{"https://a"})
+	require.ErrorIs(t, err, errNoLinks)
+
 	broken := errors.New("not a YouTube link")
 
-	_, _, err = storeLibrary{db: nil, paste: fakeLinker{err: broken}}.Links(t.Context(), []string{"https://a"})
+	_, _, err = storeLibrary{db: nil, paste: newLinkHolder(fakeLinker{err: broken})}.Links(t.Context(), []string{"https://a"})
 	require.ErrorIs(t, err, broken)
 }
 

@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -41,6 +42,10 @@ const (
 	serversCopy = "Music servers"
 	// serversHintCopy follows whether the music servers hear of their plays.
 	serversHintCopy = "Each server hears of the plays of its own tracks."
+	// clicksCopy labels whether radio-browser.info hears of the plays of its stations.
+	clicksCopy = "radio-browser.info"
+	// clicksHintCopy follows whether radio-browser.info hears of the plays of its stations.
+	clicksHintCopy = "Counts plays of its stations, as the directory asks."
 	// linkedAsCopy comes before the account of a linked service.
 	linkedAsCopy = "linked as "
 	// linkedCopy says a service is linked to an account the view does not know yet.
@@ -131,7 +136,9 @@ func (s *settingsState) loadLinks() tea.Cmd {
 }
 
 // scrobbleLines returns the lines of the Scrobbling section: ListenBrainz and Last.fm, each
-// with its link and whether plays go to it, then whether the music servers hear of their plays.
+// with its link and whether plays go to it, then whether the music servers hear of their plays,
+// and whether radio-browser.info hears of the plays of the stations found in it, which the next
+// start of a station reads.
 //
 // Returns:
 //   - []paneLine: the lines.
@@ -158,6 +165,8 @@ func (s *settingsState) scrobbleLines() []paneLine {
 
 	pane.group()
 	pane.toggle(serversCopy, serversHintCopy, serversSendKey, s.values)
+	pane.group()
+	pane.toggle(clicksCopy, clicksHintCopy, stations.ReportClicksKey, s.values)
 
 	return pane.lines
 }

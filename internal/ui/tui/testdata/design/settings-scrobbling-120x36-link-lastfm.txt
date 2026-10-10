@@ -19,10 +19,10 @@
 │                      ││   │                                                              │                 On   Off  │
 │                      ││   │                                                              │s.                         │
 │                      ││   │                                         Cancel    Continue   │                           │
-│                      ││   │                                                              │                           │
+│                      ││   │                                                              │────────────────────────── │
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
+│                      ││                  │ radio-browser.info                                              On   Off  │
+│                      ││                  │ Counts plays of its stations, as the directory asks.                      │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

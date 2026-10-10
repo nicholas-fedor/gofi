@@ -114,7 +114,8 @@ func TestAddYouTubeGoogle(t *testing.T) {
 
 	err = Test(ctx, &out, sess, YouTubeName, opts)
 	require.ErrorIs(t, err, remote.ErrSignIn)
-	assert.Contains(t, err.Error(), "gofi source remove YouTube, then gofi source add youtube YouTube --google")
+	assert.Contains(t, err.Error(), "sign in again on its card in gofi's Sources view, or run gofi source remove "+
+		"YouTube, then gofi source add youtube YouTube --google")
 
 	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", fastGoogle(), googleOptions(t, fake, store)),
 		accounts.ErrExists, "a name in use is refused before anything is asked")

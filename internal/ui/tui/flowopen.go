@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
@@ -58,10 +59,10 @@ func (m *Model) openPlexLink(relink string) tea.Cmd {
 	return dialog.start()
 }
 
-// openSignIn opens the dialog that signs in to a server again, by the server's kind: Link Plex
-// for Plex, Quick Connect for Jellyfin, and the password for a Subsonic server, with its
-// address and user filled in from the Sources view's cards. A server the model has nothing to
-// sign in with, or no longer lists, opens nothing.
+// openSignIn opens the dialog that signs in to a source again, by the source's kind: Link Plex
+// for Plex, Quick Connect for Jellyfin, the password for a Subsonic server, with its address and
+// user filled in from the Sources view's cards, and the Google code for YouTube. A source the
+// model has nothing to sign in with, or no longer lists, opens nothing.
 //
 // Parameters:
 //   - key: the server's key.
@@ -89,6 +90,8 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 		if m.opts.Adder != nil {
 			m.openDialog(newSubsonicSignIn(m.opts.Adder, m.run, &src, details))
 		}
+	case accounts.KindYouTube:
+		return m.openYouTubeSignIn(&src)
 	default:
 		// No other kind of server signs in.
 	}

@@ -21,8 +21,9 @@ import (
 type storeLibrary struct {
 	// db is the open store.
 	db *store.Store
-	// paste reads the links remote commands name, or is nil while no YouTube source is on.
-	paste linker
+	// paste holds the YouTube source that reads the links remote commands name, or is nil
+	// while gofi has no YouTube source to hold.
+	paste *linkHolder
 }
 
 // storeLibrary resolves what remote commands name.

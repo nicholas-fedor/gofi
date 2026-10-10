@@ -90,8 +90,9 @@ func (s *sourcesState) landTest(msg *sourceTestedMsg) {
 	s.lineup.report(gen, msg.key, msg.err)
 }
 
-// press presses the button of the focused card: Test tests the server, and Sign in asks the
-// model for the server's sign-in flow. The local files have no button.
+// press presses the button of the focused card at its right: Test tests the source, and Sign in
+// asks the model for the source's sign-in flow, which a YouTube source of a Google account
+// offers at all times, beside Test. The local files have no button.
 //
 // Returns:
 //   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
@@ -101,7 +102,28 @@ func (s *sourcesState) press() tea.Cmd {
 		return nil
 	}
 
-	if src.Status == StatusSignIn {
+	if s.signsIn(&src) {
+		return s.pressButton(signInButtonCopy)
+	}
+
+	return s.test()
+}
+
+// pressButton presses a button of the focused card: Test tests the source, and Sign in asks the
+// model for the source's sign-in flow.
+//
+// Parameters:
+//   - label: the button's label.
+//
+// Returns:
+//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+func (s *sourcesState) pressButton(label string) tea.Cmd {
+	src, ok := s.focused()
+	if !ok || src.Key == local.Name {
+		return nil
+	}
+
+	if label == signInButtonCopy {
 		key := src.Key
 
 		return func() tea.Msg { return signInMsg{key: key} }

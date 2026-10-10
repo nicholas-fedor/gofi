@@ -34,6 +34,10 @@ func flowBoardDialog(t *testing.T, board string) flowDialog {
 		return keyringBoard()
 	case "flow-import-theme-120x36":
 		return themeImportBoard(t)
+	case "flow-add-youtube-120x36":
+		return youtubeFormBoard(t)
+	case "flow-add-youtube-120x36-google-code":
+		return youtubeCodeBoard(t)
 	default:
 		return nil
 	}
