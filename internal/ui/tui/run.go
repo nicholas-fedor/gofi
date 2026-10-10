@@ -105,10 +105,14 @@ func Run(ctx context.Context, opts RunOptions) error {
 		return errors.Join(fmt.Errorf("open the art cache: %w", err), logFile.Close(), sess.Close())
 	}
 
+	// Libraries that print with the standard logger would draw over the TUI.
+	stopStd := logging.CaptureStd(ctx, &log)
+
 	err = runPlayer(log.WithContext(ctx), sess, covers, &log)
 
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
 	covers.Wait()
+	stopStd()
 
 	if err != nil {
 		log.Error().Err(err).Msg("stopped")

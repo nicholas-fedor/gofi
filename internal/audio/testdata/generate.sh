@@ -30,6 +30,12 @@ ff -f lavfi -i "$(tone 96000 stereo)" -map_metadata -1 -flags:a +bitexact \
 ff -f lavfi -i "$(tone 48000 mono),pan=5.1|c0=c0|c1=c0|c2=c0|c3=c0|c4=c0|c5=c0" \
 	-map_metadata -1 -flags:a +bitexact -c:a flac -sample_fmt s16 s16-48k-5ch1.flac
 
+# 3 s of tagged silence at 176.4 kHz, a rate whose every frame makes the FLAC decoder print a
+# warning with the standard logger.
+ff -f lavfi -i "anullsrc=r=176400:cl=stereo" -t 3 -map_metadata -1 -flags:a +bitexact \
+	-metadata title=Down -metadata artist=311 -metadata album=311 -metadata date=1995 \
+	-metadata track=1 -c:a flac -sample_fmt s16 s16-176k-silence.flac
+
 # The same stereo FLAC with its SEEKTABLE block removed.
 cp s16-44k-stereo.flac no-seektable.flac
 metaflac --remove --block-type=SEEKTABLE no-seektable.flac

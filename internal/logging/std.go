@@ -1,0 +1,106 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package logging
+
+import (
+	"context"
+	"log"
+	"strings"
+	"sync"
+
+	"github.com/rs/zerolog"
+)
+
+// stdWriter hands what the standard logger prints to [CaptureStd]'s goroutine.
+type stdWriter struct {
+	// lines carries one line at a time.
+	lines chan string
+}
+
+// maxStdLines is how many distinct lines of the standard logger [CaptureStd] writes. A library
+// that prints a new line each time, such as one with a counter in it, then stops reaching the
+// log.
+const maxStdLines = 64
+
+// CaptureStd sends what the standard library's log package prints to logger, in place of
+// stderr, which the TUI draws on, until the returned stop runs. Some libraries print with it,
+// such as the FLAC decoder, which warns once per frame of a track at 176.4 kHz or 24 kHz.
+//
+// Those calls come from the audio thread, so printing never blocks and never writes a file:
+// each line goes over a 1-slot channel with a non-blocking send, and is dropped while the line
+// before it waits. A goroutine writes each distinct line once, at warn level, and the first
+// [maxStdLines] of them only.
+//
+// Parameters:
+//   - ctx: ends the goroutine when it is canceled, as stop does.
+//   - logger: receives the lines.
+//
+// Returns:
+//   - func(): puts the standard logger's output and flags back and waits for the goroutine.
+func CaptureStd(ctx context.Context, logger *zerolog.Logger) func() {
+	ctx, cancel := context.WithCancel(ctx)
+
+	out, flags := log.Writer(), log.Flags()
+	writer := stdWriter{lines: make(chan string, 1)}
+
+	// The lines carry no time, which the log's entries have.
+	log.SetFlags(0)
+	log.SetOutput(writer)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { writeStd(ctx, writer.lines, logger) })
+
+	return func() {
+		log.SetOutput(out)
+		log.SetFlags(flags)
+		cancel()
+		wg.Wait()
+	}
+}
+
+// Write hands line to the goroutine, or drops it while the previous line waits.
+//
+// Parameters:
+//   - line: the line the standard logger printed.
+//
+// Returns:
+//   - int: len(line), since a dropped line is not an error.
+//   - error: always nil.
+func (w stdWriter) Write(line []byte) (int, error) {
+	select {
+	case w.lines <- string(line):
+	default:
+	}
+
+	return len(line), nil
+}
+
+// writeStd writes each distinct line from lines to logger once, until ctx is canceled.
+//
+// Parameters:
+//   - ctx: ends the loop.
+//   - lines: the lines the standard logger printed.
+//   - logger: receives them.
+func writeStd(ctx context.Context, lines <-chan string, logger *zerolog.Logger) {
+	seen := make(map[string]struct{}, maxStdLines)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case line := <-lines:
+			line = strings.TrimSpace(line)
+
+			_, known := seen[line]
+			if known || len(seen) >= maxStdLines {
+				continue
+			}
+
+			seen[line] = struct{}{}
+
+			logger.Warn().Str("line", line).Msg("a library printed to the standard log")
+		}
+	}
+}
