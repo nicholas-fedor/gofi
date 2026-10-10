@@ -76,10 +76,14 @@ func TestAddRefusals(t *testing.T) {
 	_, err = Add(ctx, db, "a", "http://radio.example/b")
 	require.ErrorIs(t, err, ErrExists)
 
-	for _, name := range []string{"", "  ", strings.Repeat("x", maxName+1)} {
+	for _, name := range []string{"", "  ", strings.Repeat("x", maxName+1), strings.Repeat("é", maxName+1)} {
 		_, err = Add(ctx, db, name, "http://radio.example/c")
 		require.ErrorIs(t, err, ErrBadName)
 	}
+
+	// The limit counts characters, so a name of maxName two-byte characters fits.
+	_, err = Add(ctx, db, strings.Repeat("é", maxName), "http://radio.example/d")
+	require.NoError(t, err)
 
 	for _, bad := range []string{"radio.example/a", "rtsp://radio.example/a", "http://"} {
 		_, err = Add(ctx, db, "b", bad)

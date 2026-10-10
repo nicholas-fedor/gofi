@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -69,9 +70,9 @@ type Details struct {
 
 // Limits of a station's names and details.
 const (
-	// maxName is the longest station name or genre, in bytes.
+	// maxName is the longest station name or genre, in characters.
 	maxName = 100
-	// maxText is the longest description, in bytes.
+	// maxText is the longest description, in characters.
 	maxText = 200
 	// countryLength is the length of a country code.
 	countryLength = 2
@@ -132,7 +133,7 @@ func Add(ctx context.Context, db *store.Store, name, rawURL string) (Station, er
 //     [ErrExists], or the write failure.
 func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || len(name) > maxName {
+	if name == "" || utf8.RuneCountInString(name) > maxName {
 		return Station{}, ErrBadName
 	}
 

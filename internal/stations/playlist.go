@@ -150,9 +150,5 @@ func appendEntry(entries []Entry, name, rawURL string) []Entry {
 		name = strings.TrimSuffix(filepath.Base(rawURL), filepath.Ext(rawURL))
 	}
 
-	if len(name) > maxName {
-		name = name[:maxName]
-	}
-
-	return append(entries, Entry{Name: name, URL: rawURL})
+	return append(entries, Entry{Name: cut(name, maxName), URL: rawURL})
 }

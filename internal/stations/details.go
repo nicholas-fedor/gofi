@@ -6,6 +6,7 @@ package stations
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 )
@@ -21,7 +22,7 @@ import (
 //   - error: [ErrBadGenre], [ErrBadCountry] or [ErrBadDetails].
 func checkDetails(details Details) (Details, error) {
 	details.Genre = strings.TrimSpace(details.Genre)
-	if len(details.Genre) > maxName {
+	if utf8.RuneCountInString(details.Genre) > maxName {
 		return Details{}, ErrBadGenre
 	}
 
@@ -54,7 +55,7 @@ func checkDetails(details Details) (Details, error) {
 //     not an http or https URL, or an ID that is not a UUID.
 func checkListing(details *Details) error {
 	switch {
-	case len(details.Codec) > maxName:
+	case utf8.RuneCountInString(details.Codec) > maxName:
 		return fmt.Errorf("%w: codec %q", ErrBadDetails, details.Codec)
 	case details.Kbps < 0 || details.Kbps > maxKbps:
 		return fmt.Errorf("%w: bitrate %d", ErrBadDetails, details.Kbps)

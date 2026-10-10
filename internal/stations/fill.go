@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"unicode/utf8"
 
 	"github.com/rs/zerolog"
 
@@ -102,19 +101,23 @@ func ForwardStreams(
 	}
 }
 
-// cut shortens text to at most limit bytes, keeping whole runes.
+// cut shortens text to at most limit characters.
 //
 // Parameters:
 //   - text: the text.
-//   - limit: the most bytes kept.
+//   - limit: the most characters kept.
 //
 // Returns:
 //   - string: the text, cut.
 func cut(text string, limit int) string {
-	for len(text) > limit {
-		_, size := utf8.DecodeLastRuneInString(text)
+	kept := 0
 
-		text = text[:len(text)-size]
+	for at := range text {
+		if kept == limit {
+			return text[:at]
+		}
+
+		kept++
 	}
 
 	return text

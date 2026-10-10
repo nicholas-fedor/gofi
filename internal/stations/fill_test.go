@@ -105,8 +105,8 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 	assert.True(t, station.Variable, "the earlier report left it unknown, so this one fills it")
 }
 
-// TestFillCuts covers overlong reported details being cut at a rune boundary, and a failed
-// write.
+// TestFillCuts covers overlong reported details being cut to their limits in characters, and a
+// failed write.
 func TestFillCuts(t *testing.T) {
 	t.Parallel()
 
@@ -117,13 +117,13 @@ func TestFillCuts(t *testing.T) {
 	require.NoError(t, err)
 
 	long := grooveReport
-	long.Genre, long.Description = strings.Repeat("é", maxName), strings.Repeat("ü", maxText)
+	long.Genre, long.Description = strings.Repeat("é", maxName+5), strings.Repeat("ü", maxText+5)
 	require.NoError(t, Fill(ctx, db, grooveURL, long))
 
 	station, err := Find(ctx, db, "Long")
 	require.NoError(t, err)
-	assert.Equal(t, strings.Repeat("é", maxName/2), station.Genre)
-	assert.Equal(t, strings.Repeat("ü", maxText/2), station.Description)
+	assert.Equal(t, strings.Repeat("é", maxName), station.Genre)
+	assert.Equal(t, strings.Repeat("ü", maxText), station.Description)
 
 	require.NoError(t, db.Close())
 	require.Error(t, Fill(ctx, db, grooveURL, grooveReport))

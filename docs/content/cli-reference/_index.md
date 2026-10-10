@@ -29,7 +29,7 @@ gofi [command]
 | [gofi completion powershell](/cli-reference/completion/powershell/) | Generate the autocompletion script for powershell |
 | [gofi completion zsh](/cli-reference/completion/zsh/) | Generate the autocompletion script for zsh |
 | [gofi config](/cli-reference/config/) | Read and change settings |
-| [gofi config export](/cli-reference/config/export/) | Write settings as TOML to FILE or standard output |
+| [gofi config export](/cli-reference/config/export/) | Write settings as TOML to FILE, or to standard output without one or for - |
 | [gofi config get](/cli-reference/config/get/) | Print a setting |
 | [gofi config import](/cli-reference/config/import/) | Apply settings from a TOML file |
 | [gofi config list](/cli-reference/config/list/) | List every setting |

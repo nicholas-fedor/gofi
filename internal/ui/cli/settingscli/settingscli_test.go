@@ -132,7 +132,7 @@ func TestReset(t *testing.T) {
 }
 
 // TestExportImportFiles covers exporting to a file with exportMode permissions and to the
-// writer, importing the file into fresh settings with a note on each changed setting that takes
+// writer, without a path or for -, importing the file into fresh settings with a note on each changed setting that takes
 // effect after a restart, and failing on missing paths.
 func TestExportImportFiles(t *testing.T) {
 	t.Parallel()
@@ -150,10 +150,15 @@ func TestExportImportFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, os.FileMode(exportMode), info.Mode().Perm())
 
-	out.Reset()
-	require.NoError(t, Export(ctx, &out, src, ""))
-	assert.Contains(t, out.String(), "sample_rate = 96000")
-	assert.Contains(t, out.String(), "replaygain_fallback = -6.5")
+	for _, stdout := range []string{"", stdoutPath} {
+		out.Reset()
+		require.NoError(t, Export(ctx, &out, src, stdout))
+		assert.Contains(t, out.String(), "sample_rate = 96000")
+		assert.Contains(t, out.String(), "replaygain_fallback = -6.5")
+	}
+
+	_, err = os.Stat(stdoutPath)
+	require.ErrorIs(t, err, os.ErrNotExist, "- writes to standard output, not to a file named -")
 
 	dst := newSettings(t)
 

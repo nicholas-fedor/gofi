@@ -63,7 +63,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		},
 		&cobra.Command{
 			Use:   "export [FILE]",
-			Short: "Write settings as TOML to FILE or standard output",
+			Short: "Write settings as TOML to FILE, or to standard output without one or for -",
 			Args:  cobra.MaximumNArgs(1),
 			RunE:  reading(rootFlags, exportAction),
 		},
@@ -134,7 +134,8 @@ func resetAction(ctx context.Context, out io.Writer, cfg settingscli.Writer, arg
 	return settingscli.Reset(ctx, out, cfg, firstOr(args, "")) //nolint:wrapcheck // The caller names the subcommand.
 }
 
-// exportAction writes settings to the file named by args[0], or to standard output.
+// exportAction writes settings to the file named by args[0], or to standard output without one or
+// for -.
 //
 // Parameters:
 //   - ctx: bounds the read.

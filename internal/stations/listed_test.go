@@ -6,6 +6,7 @@ package stations
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -52,7 +53,7 @@ func TestListedLeavesOut(t *testing.T) {
 		UUID: fipUUID, Name: long, URL: "https://radio.example/stream", ResolvedURL: "",
 		Homepage: "www.radio.example", CountryCode: "USA", Codec: "UNKNOWN", Tags: nil, Bitrate: 5_000_000,
 	})
-	assert.LessOrEqual(t, len(entry.Name), maxName)
+	assert.Equal(t, maxName, utf8.RuneCountInString(entry.Name))
 	assert.True(t, strings.HasPrefix(long, entry.Name))
 	assert.Equal(t, "https://radio.example/stream", entry.URL)
 	assert.Equal(t, Details{

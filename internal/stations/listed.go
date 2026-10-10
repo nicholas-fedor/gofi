@@ -56,7 +56,7 @@ func Listed(found *browser.Station) (Entry, Details) {
 //   - tags: the station's tags, most telling first.
 //
 // Returns:
-//   - string: the genre, at most [maxName] bytes, or "" for a station without tags.
+//   - string: the genre, at most [maxName] characters, or "" for a station without tags.
 func genreOf(tags []string) string {
 	return cut(strings.Join(tags[:min(len(tags), genreTags)], genreJoin), maxName)
 }

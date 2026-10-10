@@ -58,11 +58,11 @@ func TestReadPlaylistFailures(t *testing.T) {
 	_, err := ReadPlaylist(strings.NewReader("#EXTM3U\n/local/file.mp3\n"))
 	require.ErrorIs(t, err, ErrNoEntries)
 
-	long := "#EXTINF:-1," + strings.Repeat("x", maxName+20) + "\nhttp://radio.example/a\n"
+	long := "#EXTINF:-1," + strings.Repeat("é", maxName+20) + "\nhttp://radio.example/a\n"
 
 	entries, err := ReadPlaylist(strings.NewReader(long))
 	require.NoError(t, err)
-	assert.Len(t, entries[0].Name, maxName)
+	assert.Equal(t, strings.Repeat("é", maxName), entries[0].Name, "a long name keeps whole characters")
 
 	_, err = ReadPlaylist(iotest.ErrReader(iotest.ErrTimeout))
 	require.ErrorIs(t, err, iotest.ErrTimeout)
