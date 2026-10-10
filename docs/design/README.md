@@ -92,18 +92,18 @@ Each theme is checked against the backgrounds each token is drawn on:
 
 File names are `<page>-<board>.png`:
 
-| Prefix | Page                                                                                                                                                                                                                 |
-|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `00`   | Foundations: glyph inventory, layout spec                                                                                                                                                                            |
-| `01`   | Tokens and themes: semantic reference, theme gallery, adjustments                                                                                                                                                    |
-| `02`   | Components: player bar states, controls                                                                                                                                                                              |
-| `03`   | Library at 120×36: albums (list, grid, source menu, sort menu, find, sidebar focus), album detail, artists, tracks, search (all sources, one source), YouTube playlists, a YouTube playlist, a search with YouTube   |
-| `03b`  | Playback at 120×36: queue, now playing, radio (add, edit, import, browse with loading and error), the scrobble states legend                                                                                         |
-| `03c`  | System at 120×36: sources (with the add menu, and with a YouTube card), settings (playback, library, appearance, sources, scrobbling with its link dialogs, notifications, advanced), help, notifications, first run |
-| `04`   | Compact 80×24: albums (source menu, sort menu, artist, loading, rows loading, load failed, page failed), search, mini player sizes, too small                                                                        |
-| `05`   | Wide 200×50: albums, source menu                                                                                                                                                                                     |
-| `06`   | Flows: add Navidrome, link Plex, Jellyfin Quick Connect, keyring unavailable, import theme, add YouTube with its Google sign-in                                                                                      |
-| `07`   | Keymap reference, mouse zones                                                                                                                                                                                        |
-| `99`   | Changelog                                                                                                                                                                                                            |
+| Prefix | Page                                                                                                                                                                                                                                |
+|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `00`   | Foundations: glyph inventory, layout spec                                                                                                                                                                                           |
+| `01`   | Tokens and themes: semantic reference, theme gallery, adjustments                                                                                                                                                                   |
+| `02`   | Components: player bar states, controls                                                                                                                                                                                             |
+| `03`   | Library at 120×36: albums (list, grid, source menu, sort menu, find, sidebar focus), album detail, artists, tracks, search (all sources, one source), YouTube playlists, a YouTube playlist, a search with YouTube, a track loading |
+| `03b`  | Playback at 120×36: queue, now playing, radio (add, edit, import, browse with loading and error), the scrobble states legend                                                                                                        |
+| `03c`  | System at 120×36: sources (with the add menu, and with a YouTube card), settings (playback, library, appearance, sources, scrobbling with its link dialogs, notifications, advanced), help, notifications, first run                |
+| `04`   | Compact 80×24: albums (source menu, sort menu, artist, loading, rows loading, load failed, page failed), search, mini player sizes with the 37×5 player loading, too small                                                          |
+| `05`   | Wide 200×50: albums, source menu                                                                                                                                                                                                    |
+| `06`   | Flows: add Navidrome, link Plex, Jellyfin Quick Connect, keyring unavailable, import theme, add YouTube with its Google sign-in                                                                                                     |
+| `07`   | Keymap reference, mouse zones                                                                                                                                                                                                       |
+| `99`   | Changelog                                                                                                                                                                                                                           |
 
 The TUI golden tests run at 80×24, 120×36 and 200×50 and are compared against these boards.
