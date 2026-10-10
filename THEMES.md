@@ -6,10 +6,13 @@ Every colour gofi draws comes from its theme's 20 semantic tokens, so a theme re
 
 In the TUI, press `,` for Settings. In the Appearance section:
 
-- The movement keys (`↑` `↓`, `j` `k`, `g` `G`, `pgup` `pgdown`) move through the themes and preview each one at once.
-- `↓` past the last theme reaches the Auto, Dark and Light choice, where `←` and `→` pick one.
-- `enter` keeps the choice, and `esc` goes back to the theme you had.
+- The movement keys (`↑` `↓`, `j` `k`, `g` `G`, `home` `end`, `pgup` `pgdown`) move through the themes and preview each one at once.
+- `↓` past the last theme reaches the Auto, Dark and Light choice, where `←` and `→`, or `h` and `l`, pick one, and `↑` goes back to the list.
+- `enter` keeps the choice and leaves Settings open.
+- `esc` goes back to the theme you had when the preview differs from it, and closes Settings otherwise.
 - `i` opens the Import theme dialog.
+
+Picking the other variant of a family also sets `ui.appearance` to match it.
 
 The Welcome screen of the first run has a theme picker too.
 
@@ -22,10 +25,10 @@ gofi config set ui.appearance auto
 
 `ui.theme` names a family or a single theme:
 
-- **A family**, such as `gofi` or `catppuccin`, has a dark and usually a light variant. `ui.appearance` picks the variant: `dark`, `light`, or `auto` (the default), which asks the terminal for its background colour and follows it. A family without a light variant uses its dark one.
+- **A family**, such as `gofi` or `catppuccin`, has a dark and usually a light variant. `ui.appearance` picks the variant: `dark`, `light`, or `auto` (the default), which asks the terminal for its background colour and follows it, or uses the dark variant when the terminal does not answer. A family without a light variant uses its dark one.
 - **A single theme**, such as `rose-pine-moon` or a theme you imported, is used whatever `ui.appearance` says.
 
-A running gofi follows these settings as they change, including changes made with `gofi config set`. If `ui.theme` names no theme, gofi uses the gofi family and logs a warning.
+A running gofi follows these settings as they change, including changes made with `gofi config set`, except while Settings is open. If `ui.theme` names no theme, gofi uses the gofi family and logs a warning.
 
 ## Built-in themes
 
@@ -118,7 +121,7 @@ gofi theme import ~/.config/ghostty/themes/rose-pine-moon
 gofi theme import tomorrow-night.yaml --keep-original
 ```
 
-In the TUI, press `i` in Settings, or choose **Import…**. The dialog shows the theme's format, name, variant and swatches, and how readable it is, before **Import & apply** keeps it and switches to it. **Keep original** keeps the file's colours unchanged.
+In the TUI, press `i` in Settings, or choose **Import…**. The dialog shows the theme's format, name, variant and swatches, and how readable it is, before **Import & apply** keeps it and switches to it. **Keep original** keeps it and switches to it with the file's colours unchanged.
 
 gofi tells the format from the file's content:
 
@@ -143,9 +146,9 @@ gofi tells the format from the file's content:
 
 A base16 scheme's `variant` sets its appearance. Without one, the scheme is dark when its background is darker than its text.
 
-The theme keeps the name the file gives it, or a name made from the file name. Its ID is that name in lower case, with dashes for spaces and punctuation. A name or ID that is already taken by a built-in theme, a family or another imported theme gets the first free number, such as `rose-pine-moon-2`. Theme files can be at most 1 MiB.
+The theme keeps the name the file gives it, or a name made from the file name. Its ID is that name in lower case and without accents, with dashes for spaces and punctuation. A name or ID that is already taken by a built-in theme, a family, `terminal` or another imported theme gets the first free number, such as `rose-pine-moon-2`. Theme files can be at most 1 MiB.
 
-Imported themes are saved as gofi TOML in `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, and Settings lists them after the built-in themes. `gofi theme import` prints the theme's ID and any colours it adjusted, and leaves the current theme as it is. Switch to the new theme in Settings, or with `gofi config set ui.theme <id>`. A gofi TOML file copied into that directory by hand is listed too, as it is, without the contrast adjustments.
+Imported themes are saved as gofi TOML in `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, and Settings lists them after the built-in themes, by file name, with the ones imported while gofi runs at the end. `gofi theme import` prints the theme's ID and any colours it adjusted, and leaves the current theme as it is. Switch to the new theme in Settings, or with `gofi config set ui.theme <id>`. A gofi TOML file copied into that directory by hand is listed too, as it is, without the contrast adjustments.
 
 ## Contrast policy
 

@@ -1,0 +1,14 @@
+{{- /*
+  The favicons are gofi's logo from .github/assets, mounted at images/, in place of Hextra's own
+  icons. The SVG serves browsers that draw SVG icons, and PNGs scaled from the logo serve the rest
+  and the home screen icons.
+*/ -}}
+<link rel="icon" href="{{ "images/logo.svg" | relURL }}" type="image/svg+xml" id="favicon-svg" />
+{{- with resources.Get "images/logo.png" }}
+  {{- with .Resize "32x32 png" }}
+    <link rel="icon" href="{{ .RelPermalink }}" type="image/png" sizes="32x32" />
+  {{- end }}
+  {{- with .Resize "180x180 png" }}
+    <link rel="apple-touch-icon" href="{{ .RelPermalink }}" sizes="180x180" />
+  {{- end }}
+{{- end }}

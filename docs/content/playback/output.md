@@ -1,0 +1,54 @@
+---
+title: Audio output
+description: Gapless playback, the output sample rate, volume and mute, the audio backends, and the formats that need ffmpeg
+weight: 4
+---
+
+## Gapless playback
+
+gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the very next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
+
+Tracks with different sample rates join without a gap too, because each track is resampled to the output rate on its own. Skipping with `n`, `p` or a jump is not a gapless join: gofi stops the current track and starts the new one.
+
+## Sample rate
+
+gofi opens the audio device once, in stereo, at the rate `audio.sample_rate` sets: 44100 Hz by default, or 48000 or 96000. Tracks at another rate are resampled to it. The setting takes effect when gofi next starts:
+
+```console
+$ gofi config set audio.sample_rate 48000
+audio.sample_rate = 48000 (takes effect after a restart)
+```
+
+Files with more than two channels play their front left and right channels.
+
+## Volume and mute
+
+| Key      | Command             | Does                                             |
+|----------|---------------------|--------------------------------------------------|
+| `+`, `=` | `gofi volume +5`    | Volume up 5%                                     |
+| `-`      | `gofi volume -- -5` | Volume down 5%                                   |
+| `m`      |                     | Mute, or restore the volume from before the mute |
+|          | `gofi volume 70`    | Set the volume to 70%                            |
+
+The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` sets it to 0% and remembers the level before, and a second `m` brings that level back. `+` during a mute steps up from 0% and forgets the remembered level. With the mouse, the wheel over the volume label changes it.
+
+## Audio backends
+
+| System  | Output                                                                                                                  |
+|---------|-------------------------------------------------------------------------------------------------------------------------|
+| Linux   | PulseAudio, or PipeWire through its PulseAudio server (`pipewire-pulse`). Without either, ALSA through `libasound.so.2` |
+| macOS   | Core Audio, through Audio Queue Services                                                                                |
+| Windows | WASAPI, or WinMM where WASAPI is not available                                                                          |
+
+gofi is built without cgo, so none of these is needed at build time. On Linux, gofi talks to the PulseAudio server directly and loads `libasound.so.2` only when it falls back to ALSA. Audio plays on the machine that runs gofi, so over SSH it plays on the remote machine.
+
+When gofi cannot open the audio device, the TUI does not start, and gofi prints the reason with a hint to run [`gofi doctor`](/troubleshooting/#gofi-doctor). A device that fails while music plays stops playback, with an **Audio device unavailable** toast.
+
+## Formats that need ffmpeg
+
+gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. These play through [ffmpeg](https://ffmpeg.org), when it is installed:
+
+- Files ending in `.m4a`, `.m4b`, `.mp4`, `.aac`, `.opus`, `.webm`, `.mka`, `.wma`, `.aif`, `.aiff`, `.ape` and `.wv`, which covers AAC, ALAC, Opus, WMA, AIFF, Monkey's Audio and WavPack.
+- Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio.
+
+gofi looks for `ffmpeg` on your `PATH` when the TUI starts, so restart gofi after installing it. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations will not play.

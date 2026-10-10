@@ -1,0 +1,119 @@
+---
+title: Troubleshooting
+description: gofi doctor, the log, debug logging, and fixes for common problems
+weight: 12
+---
+
+## gofi doctor
+
+`gofi doctor` checks that gofi can run on this system:
+
+```console
+$ gofi doctor
+ok    audio output  44100 Hz, stereo, float32
+ok    ffmpeg        /usr/bin/ffmpeg
+warn  desktop       session bus, but no notification service
+```
+
+| Check        | `ok`                                                               | Otherwise                                                                                                                                                                   |
+|--------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| audio output | gofi opened the device and played a moment of silence, at 44100 Hz | `FAIL` with the reason the device would not open                                                                                                                            |
+| ffmpeg       | Where `ffmpeg` is                                                  | `warn  ffmpeg  not installed, so AAC, M4A, Opus and some radio stations will not play`                                                                                      |
+| desktop      | The session bus, and which notification server answers             | `warn` with `session bus, but no notification service`, or `no session bus, so no media controls or notifications`. On macOS and Windows it reads `not used on this system` |
+
+A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. `gofi doctor` does not check the keyring: [`gofi auth status`](#the-keyring-cannot-be-reached) does.
+
+## The log
+
+The TUI never writes to the terminal while it runs, so problems go to its log, `~/.local/state/gofi/gofi.log` on Linux. [Files and paths](/files/#logs) lists the other systems. Toasts point there with **Details in gofi.log**.
+
+To see more, start gofi with debug logging, then follow the log from another terminal:
+
+```bash
+gofi --debug
+tail -f ~/.local/state/gofi/gofi.log
+```
+
+Each line is JSON, with the level, the time and the message. URLs in network errors lose their query string and user info, so a log is safe to share. Read it before you attach it to a bug report all the same.
+
+## Common problems
+
+### No audio device
+
+The TUI does not start, and gofi prints `open audio device:` with the reason and `(run gofi doctor)`. During playback, the **Audio device unavailable** toast means the device went away.
+
+- On Linux, check that PulseAudio or PipeWire runs: `pactl info` should answer. Without a sound server, gofi uses ALSA directly.
+- Run `gofi doctor`, which opens the device the same way and shows the full reason.
+- Over SSH, gofi plays on the machine it runs on, which may have no sound device.
+
+### A format or station does not play
+
+The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi library scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
+
+A station whose stream URL is an HLS stream or a playlist link does not play. Download the playlist and add it with `gofi radio import`.
+
+### The keyring cannot be reached
+
+```console
+$ gofi auth status
+backend  keyring
+store    OS keyring
+gofi: secret store unavailable: ...
+```
+
+The text after `unavailable:` comes from your system. On Linux, start or unlock your keyring, such as gnome-keyring, KWallet or KeePassXC, and check that `DBUS_SESSION_BUS_ADDRESS` is set in the terminal you run gofi from. Without a keyring, keep credentials in an encrypted file instead:
+
+```bash
+gofi auth init --backend file
+```
+
+The servers you added before the switch need signing in again. See [Security and privacy](/security/#without-a-keyring).
+
+### The secrets file is locked or will not open
+
+- `gofi: open secrets: wrong passphrase`: the passphrase does not match. gofi gives the TUI's prompts three tries.
+- `gofi: open secrets: no secrets file (run gofi auth init --backend file)`: `secrets.backend` is `file`, but `secrets.age` is not in the data directory. Restore it from a backup, or create a new one and sign in to your servers again.
+- **The secrets file is locked** in a TUI dialog, or servers that read `▲ sign in` after you skipped the passphrase: restart gofi and enter the passphrase when it starts.
+
+### A server reads offline
+
+`× offline` means the server did not answer, or answered with an error. Check that it runs and that its address is right with `gofi source test NAME`, then press `ctrl+r` in the TUI to browse it again. A search that times out marks a server offline too, until it next answers.
+
+### A server needs a sign-in
+
+`▲ sign in`, `▲ not linked`, or a **needs sign in** toast mean the server refused gofi's stored credentials, or gofi could not read them. Sign in again from the [Sources view](/sources/#signing-in-again). If every server needs a sign-in at once, the keyring is probably unreachable: see [above](#the-keyring-cannot-be-reached).
+
+### A music folder shows no tracks
+
+- Check the folders gofi scans: `gofi config get library.paths`.
+- Run `gofi library scan`, which prints how many tracks it found and the folders it could not find.
+- Files in formats that need ffmpeg are skipped while ffmpeg is missing, and hidden files and folders are always skipped.
+- A network share that is not mounted keeps its tracks, and the Local card reads `folder missing · tracks kept`. See [Shares that are not mounted](/sources/local/#shares-that-are-not-mounted).
+
+### Changes to the music folders do not show
+
+On a network share or a FUSE mount, gofi checks for changes every `library.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `library.poll_minutes`, or run `gofi library scan`.
+
+### No cover art
+
+Covers show only in the full layout, from 120×28, and need a terminal with 256 colours or truecolor. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
+
+### Media keys or notifications do nothing
+
+They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds one, and `playerctl -l` should list `gofi` while it runs. See [Desktop integration](/desktop/).
+
+### gofi says it is already running
+
+Only one gofi runs per data directory. A second `gofi` prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login.
+
+### Commands say gofi is not running
+
+The playback commands need the TUI to be running, and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means `$XDG_RUNTIME_DIR` is too long for a Unix socket's path.
+
+### The database was created by a newer gofi
+
+After going back to an older version, gofi refuses the database with `database was created by a newer gofi`, rather than risk damaging it. Install the newer version again. The upgrade left a copy of the database from before it in the data directory, as `gofi.db.v<version>-<date and time>.bak`.
+
+## Reporting a bug
+
+Open an issue on [GitHub](https://github.com/nicholas-fedor/gofi/issues) with the output of `gofi version --verbose` and `gofi doctor`, your system, what you did, and the relevant lines of `gofi.log`. Report a security problem privately instead, as [SECURITY.md](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md) explains.

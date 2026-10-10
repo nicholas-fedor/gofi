@@ -1,0 +1,91 @@
+---
+title: Sources
+description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex and internet radio, and the Sources view that manages them
+weight: 3
+---
+
+gofi plays from these sources:
+
+| Source                                       | How gofi uses it                                                        |
+|----------------------------------------------|-------------------------------------------------------------------------|
+| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                  |
+| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key               |
+| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                |
+| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                         |
+| [Internet radio](/sources/radio/)            | Stations you save by their stream URL, with the title the station sends |
+
+Only your music folders are copied into gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
+
+## Adding sources
+
+| Source              | In the TUI                                                  | From the shell, with gofi closed                                                                                            |
+|---------------------|-------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Music folders       | The first run's Welcome screen                              | [`gofi config set library.paths`](/sources/local/#choosing-the-folders), also while gofi runs                               |
+| Navidrome, Subsonic | `n` in the Sources view, **+ Add source**, or the first run | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                           |
+| Jellyfin            | The first run                                               | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                           |
+| Plex                | The first run                                               | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                   |
+| Radio stations      | The first run                                               | [`gofi radio add`](/cli-reference/radio/add/) and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
+
+`gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
+
+Each server gets a name. In the TUI it is the server's kind, such as `Navidrome`, `Jellyfin` or `Plex`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders.
+
+## The Sources view
+
+`6` opens the Sources view, a card for your music folders and one for each server, Local first, then the servers by name. The panel's border counts them, such as `3 configured`.
+
+A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept:
+
+| Status          | Means                                                                  |
+|-----------------|------------------------------------------------------------------------|
+| `● not checked` | gofi has not asked the server anything since it started                |
+| `◐ checking`    | A test is running                                                      |
+| `● connected`   | The server answered                                                    |
+| `▲ sign in`     | The server refused the stored credentials, or gofi could not read them |
+| `▲ not linked`  | The same for Plex                                                      |
+| `× offline`     | The server did not answer                                              |
+
+gofi contacts no server when it starts, so every card reads `not checked` until you browse, search or test it. The status then follows each answer, so a search that times out shows the server `offline` until it next answers.
+
+The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi keeps them current, and whether they are in search. [Local folders](/sources/local/#keeping-the-library-current) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
+
+| Key     | Does                                                                                |
+|---------|-------------------------------------------------------------------------------------|
+| `n`     | Adds a Navidrome or other Subsonic server                                           |
+| `enter` | Presses the card's button: **Sign in** when the server needs it, **Test** otherwise |
+| `t`     | Tests the server with one request                                                   |
+| `i`     | Puts the source in searches of every source, or leaves it out. Local too            |
+| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels     |
+
+The Local card has no button, and cannot be removed.
+
+### Removing a server
+
+Removing a server deletes its credentials from the secrets store, then the server, then its songs from the queue. From the shell, with gofi closed:
+
+```bash
+gofi source remove home
+```
+
+It prints `Removed home.` If the secrets store cannot be opened, nothing is removed.
+
+## Signing in again
+
+When a server refuses its stored credentials, such as after you change your password or revoke gofi's token, its card reads `▲ sign in` and a **needs sign in** toast appears. In the Sources view, move to the card and press `enter`:
+
+- **Navidrome and Subsonic** ask for the password again, with the address and user name filled in.
+- **Jellyfin** starts Quick Connect, and offers the password instead.
+- **Plex** links again on plex.tv.
+
+The server keeps its place, its name and its songs in the queue. The shell has no sign-in command: remove the server with `gofi source remove`, then add it again with `gofi source add`.
+
+## Listing and testing from the shell
+
+These read the database, so they work while gofi runs too:
+
+```console
+$ gofi source list
+No sources yet. Add one with gofi source add.
+```
+
+With servers, `gofi source list` prints a line for each: its name, kind, address and user name, and `not in search` when it sits out. `gofi source test NAME` signs in with the stored credentials, asking for the secrets file's passphrase if they live there, and prints `NAME works` with the server's software, or why it failed. It keeps nothing it reads.

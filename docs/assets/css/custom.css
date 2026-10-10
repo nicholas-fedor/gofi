@@ -1,0 +1,389 @@
+/*
+ * The gofi theme for the documentation site.
+ *
+ * Light mode uses gofi Light and dark mode uses gofi Dark, the two variants of gofi's default
+ * theme. The --gofi-* values are the semantic tokens of themes.gofi-light and themes.gofi-dark
+ * in docs/design/tokens.json, and the wordmark beside the logo takes its colour from the brand
+ * palette there. Hextra loads this file after its own stylesheet, as its customization guide
+ * describes.
+ */
+
+/*
+ * JetBrains Mono, the font of the TUI design, is served from static/fonts/jetbrains-mono under its
+ * SIL Open Font License. The URLs start at the site root, because Hextra concatenates this file
+ * into its compiled stylesheet in production, where a relative URL would point elsewhere.
+ */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Italic.woff2") format("woff2");
+}
+
+/* gofi Light, and Hextra's primary colour set to its accent. */
+:root {
+  --gofi-bg: #fafbfc;
+  --gofi-surface: #f0f3f5;
+  --gofi-surface-alt: #d9e1e6;
+  --gofi-border: #c2ccd3;
+  --gofi-border-focus: #00606e;
+  --gofi-text: #0b1a20;
+  --gofi-text-muted: #2e434b;
+  --gofi-text-dim: #4f626a;
+  --gofi-accent: #00606e;
+  --gofi-accent-alt: #6e5210;
+  --gofi-accent-fg: #ffffff;
+  --gofi-selection-bg: #00606e;
+  --gofi-selection-fg: #ffffff;
+  --gofi-playing: #6e5210;
+  --gofi-success: #1a6a38;
+  --gofi-warning: #734a00;
+  --gofi-error: #a12219;
+  --gofi-progress-fill: #00606e;
+  --gofi-progress-track: #c2ccd3;
+
+  /* The brand ink: the cyan of the logo is too light for text on a light page. */
+  --gofi-wordmark: #000000;
+
+  /*
+   * Hextra draws links and the active sidebar entry in primary-600, which is 90% of this
+   * lightness, so 24% makes them the accent itself, hsl(188 100% 21.6%) or #00606e.
+   */
+  --primary-hue: 188deg;
+  --primary-saturation: 100%;
+  --primary-lightness: 24%;
+}
+
+/* gofi Dark. */
+.dark {
+  --gofi-bg: #0e1416;
+  --gofi-surface: #141c1f;
+  --gofi-surface-alt: #1e2a2f;
+  --gofi-border: #2a3a40;
+  --gofi-border-focus: #61e0ee;
+  --gofi-text: #e6f3f5;
+  --gofi-text-muted: #a9bfc4;
+  --gofi-text-dim: #7d949a;
+  --gofi-accent: #61e0ee;
+  --gofi-accent-alt: #d6c295;
+  --gofi-accent-fg: #0e1416;
+  --gofi-selection-bg: #1f4a53;
+  --gofi-selection-fg: #d8fbff;
+  --gofi-playing: #d6c295;
+  --gofi-success: #7bd88f;
+  --gofi-warning: #e5c07b;
+  --gofi-error: #f2868c;
+  --gofi-progress-fill: #61e0ee;
+  --gofi-progress-track: #33464d;
+
+  /* The brand cyan of the logo. */
+  --gofi-wordmark: #61e0ee;
+
+  /* primary-600 at 90% of 73% is the accent, hsl(186 81% 65.7%) or #61e0ee. */
+  --primary-hue: 186deg;
+  --primary-saturation: 81%;
+  --primary-lightness: 73%;
+}
+
+/*
+ * Hextra's utility classes colour the page from Tailwind's white, dark, gray, neutral and slate
+ * scales, pairing a light class with a dark: class. Each step plays a different part in each
+ * mode, so each mode points the steps it uses at the token for that part. JetBrains Mono comes
+ * first in the monospace stack, as Hextra's guide to Tailwind theme variables shows.
+ */
+@layer theme {
+  :root {
+    --hx-default-mono-font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+      "Liberation Mono", "Courier New", monospace;
+
+    --hx-color-white: var(--gofi-bg);
+    --hx-color-dark: var(--gofi-bg);
+    --hx-color-slate-50: var(--gofi-surface);
+    --hx-color-slate-100: var(--gofi-surface);
+    --hx-color-slate-900: var(--gofi-text);
+    --hx-color-gray-50: var(--gofi-surface);
+    --hx-color-gray-100: var(--gofi-surface);
+    --hx-color-gray-200: var(--gofi-border);
+    --hx-color-gray-300: var(--gofi-border);
+    --hx-color-gray-400: var(--gofi-text-dim);
+    --hx-color-gray-500: var(--gofi-text-muted);
+    --hx-color-gray-600: var(--gofi-text-muted);
+    --hx-color-gray-700: var(--gofi-text-muted);
+    --hx-color-gray-800: var(--gofi-text);
+    --hx-color-gray-900: var(--gofi-text);
+    --hx-color-neutral-50: var(--gofi-surface);
+    --hx-color-neutral-200: var(--gofi-border);
+    --hx-color-neutral-300: var(--gofi-text-dim);
+    --hx-color-neutral-400: var(--gofi-text-dim);
+    --hx-color-neutral-500: var(--gofi-text-dim);
+    --hx-color-neutral-600: var(--gofi-text-dim);
+    --hx-color-neutral-700: var(--gofi-border);
+    --hx-color-neutral-800: var(--gofi-border);
+    --hx-color-neutral-900: var(--gofi-surface);
+  }
+
+  .dark {
+    --hx-color-white: var(--gofi-text);
+    --hx-color-slate-100: var(--gofi-text);
+    --hx-color-gray-50: var(--gofi-text);
+    --hx-color-gray-100: var(--gofi-text);
+    --hx-color-gray-200: var(--gofi-text);
+    --hx-color-gray-300: var(--gofi-text-muted);
+    --hx-color-gray-400: var(--gofi-text-muted);
+    --hx-color-gray-500: var(--gofi-text-dim);
+    --hx-color-gray-600: var(--gofi-border);
+    --hx-color-gray-700: var(--gofi-border);
+    --hx-color-gray-800: var(--gofi-text);
+    --hx-color-gray-900: var(--gofi-text);
+    --hx-color-neutral-50: var(--gofi-text);
+    --hx-color-neutral-200: var(--gofi-text);
+    --hx-color-neutral-300: var(--gofi-text-dim);
+    --hx-color-neutral-400: var(--gofi-text-muted);
+    --hx-color-neutral-500: var(--gofi-text-dim);
+  }
+}
+
+/* The page and its text. */
+body {
+  background-color: var(--gofi-bg);
+  color: var(--gofi-text);
+}
+
+::selection {
+  background-color: var(--gofi-selection-bg);
+  color: var(--gofi-selection-fg);
+}
+
+.hextra-nav-container-blur {
+  box-shadow: 0 1px 0 var(--gofi-border);
+}
+
+.hextra-nav-container nav > a:first-child > span {
+  color: var(--gofi-wordmark);
+}
+
+.hextra-sidebar-active-item {
+  background-color: var(--gofi-surface-alt);
+  color: var(--gofi-accent);
+}
+
+.hextra-toc a.hextra-toc-active {
+  color: var(--gofi-playing) !important;
+}
+
+.content :where(h2):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-color: var(--gofi-border);
+}
+
+/* The primary scale rounds a little, so links take the accent itself. */
+.content :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  color: var(--gofi-accent);
+}
+
+.content :where(a):not(:where([class~="not-prose"], [class~="not-prose"] *)):hover {
+  color: var(--gofi-accent-alt);
+}
+
+.content :where(blockquote):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  border-color: var(--gofi-border);
+  color: var(--gofi-text-muted);
+}
+
+.content :where(table):not(:where(.hextra-code-block table, [class~="not-prose"], [class~="not-prose"] *)) thead {
+  background-color: var(--gofi-surface);
+}
+
+.content
+  :where(table):not(:where(.hextra-code-block table, [class~="not-prose"], [class~="not-prose"] *))
+  tbody
+  tr:nth-child(2n) {
+  background-color: var(--gofi-surface);
+}
+
+.content :where(table):not(:where(.hextra-code-block table, [class~="not-prose"], [class~="not-prose"] *)) :is(tr, th, td) {
+  border-color: var(--gofi-border);
+}
+
+/*
+ * A browser's own focus outline takes border-focus, as the TUI's focused controls do. Hextra's
+ * controls draw their focus ring from the primary scale instead, which is the accent's hue.
+ */
+:focus-visible {
+  outline-color: var(--gofi-border-focus);
+}
+
+a[href="#content"]:focus-visible {
+  background-color: var(--gofi-accent);
+  color: var(--gofi-accent-fg);
+}
+
+/* Scrollbars take the progress bar colours. */
+.hextra-scrollbar,
+html {
+  scrollbar-color: var(--gofi-progress-track) transparent;
+}
+
+.hextra-scrollbar:hover {
+  scrollbar-color: var(--gofi-progress-fill) transparent;
+}
+
+/* Code: blocks on surface, inline code on surface-alt, and syntax colours from the tokens. */
+.hextra-code-block pre,
+.content :where(pre):not(:where(.hextra-code-block pre, [class~="not-prose"], [class~="not-prose"] *)) {
+  background-color: var(--gofi-surface);
+  border: 1px solid var(--gofi-border);
+  color: var(--gofi-text);
+}
+
+.hextra-code-block .hextra-code-filename {
+  background-color: var(--gofi-surface-alt);
+  color: var(--gofi-text-muted);
+}
+
+.content :where(code):not(:where(.hextra-code-block code, [class~="not-prose"], [class~="not-prose"] *)) {
+  background-color: var(--gofi-surface-alt);
+  border-color: var(--gofi-border);
+  color: var(--gofi-text);
+}
+
+.hextra-code-copy-btn {
+  background-color: var(--gofi-surface-alt);
+  border-color: var(--gofi-border);
+  color: var(--gofi-text-muted);
+}
+
+:root .highlight .chroma :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) {
+  color: var(--gofi-text-dim);
+  font-style: italic;
+}
+
+:root .highlight .chroma :is(.k, .kc, .kd, .kn, .kp, .kr, .kt, .nb, .bp, .nf, .fm, .nt) {
+  color: var(--gofi-accent);
+  font-weight: 500;
+}
+
+:root .highlight .chroma :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss) {
+  color: var(--gofi-accent-alt);
+}
+
+:root .highlight .chroma :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .nv, .vc, .vg, .vi, .vm, .na, .nc, .no) {
+  color: var(--gofi-playing);
+  font-weight: 400;
+}
+
+:root .highlight .chroma :is(.o, .ow, .p) {
+  color: var(--gofi-text-muted);
+  font-weight: 400;
+}
+
+:root .highlight .chroma .gp {
+  color: var(--gofi-text-dim);
+}
+
+:root .highlight .chroma .go {
+  color: var(--gofi-text);
+}
+
+:root .highlight .chroma .err {
+  background-color: transparent;
+  color: var(--gofi-error);
+}
+
+/* Search: the dialog on surface, the field on surface-alt, the chosen result as the cursor row. */
+.hextra-search-dialog {
+  background-color: var(--gofi-surface);
+  border-color: var(--gofi-border);
+  color: var(--gofi-text);
+}
+
+.hextra-search-input-wrapper,
+.hextra-search-trigger {
+  background-color: var(--gofi-surface-alt);
+  border-color: var(--gofi-border);
+}
+
+.hextra-search-results > li > a[aria-selected="true"] {
+  background-color: var(--gofi-selection-bg);
+  color: var(--gofi-selection-fg);
+}
+
+.hextra-search-match {
+  color: var(--gofi-accent);
+}
+
+/*
+ * Alerts take the status tokens: notes the accent, tips success, important the secondary
+ * highlight, warnings warning, and cautions error. The text stays in the text token on surface.
+ */
+.hextra-alert,
+.hextra-alert[data-alert] {
+  --gofi-alert: var(--gofi-success);
+  background-color: var(--gofi-surface);
+  border-color: var(--gofi-alert);
+  border-left-width: 4px;
+  color: var(--gofi-text);
+}
+
+.hextra-alert[data-alert="note"] {
+  --gofi-alert: var(--gofi-accent);
+}
+
+.hextra-alert[data-alert="tip"] {
+  --gofi-alert: var(--gofi-success);
+}
+
+.hextra-alert[data-alert="important"] {
+  --gofi-alert: var(--gofi-accent-alt);
+}
+
+.hextra-alert[data-alert="warning"] {
+  --gofi-alert: var(--gofi-warning);
+}
+
+.hextra-alert[data-alert="caution"] {
+  --gofi-alert: var(--gofi-error);
+}
+
+.hextra-alert .hextra-alert-title {
+  color: var(--gofi-alert);
+}
+
+/* Cards, such as the section cards on the home page. */
+.hextra-card {
+  background-color: var(--gofi-surface);
+  border-color: var(--gofi-border);
+}
+
+.hextra-card:hover {
+  border-color: var(--gofi-border-focus);
+}
+
+.hextra-footer {
+  background-color: var(--gofi-surface);
+  color: var(--gofi-text-muted);
+}

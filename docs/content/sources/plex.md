@@ -1,0 +1,55 @@
+---
+title: Plex
+description: Link a Plex Media Server through plex.tv, and how gofi chooses a secure address
+weight: 4
+---
+
+gofi links to [Plex](https://www.plex.tv) through plex.tv: you approve gofi in your Plex account, so gofi never sees your password.
+
+## Linking
+
+From the shell, with gofi closed:
+
+```bash
+gofi source add plex den
+```
+
+gofi prints a link to app.plex.tv and waits. Open it, sign in to Plex if asked, and approve gofi. gofi waits up to 5 minutes, or until plex.tv lets the link expire, then adds your server and prints `Added den`, with the server's name and the address gofi chose. When the time runs out, it prints `the sign-in was not approved in time, run the command again`.
+
+If your account has several servers, name the one to add:
+
+```bash
+gofi source add plex den --server "Living Room"
+```
+
+Without `--server`, gofi lists the servers' names so you can pick one. The name matches whatever its case.
+
+In the TUI, **+ Plex** on the first run's Welcome screen opens **Link Plex**. It shows a short code with **Open plex.tv/link and enter:** and counts down, as in **Waiting for approval · expires in 3:58**. Open [plex.tv/link](https://plex.tv/link) on any device, enter the code, and gofi adds the server. **Copy link** copies the address, where your terminal allows it. When the account has several servers, the dialog asks you to **Choose a server**. When the code expires, the dialog says `The code expired`. Close it and start again.
+
+## Choosing an address
+
+plex.tv lists every address of your server: on your network, from outside it, and through Plex's relay. gofi tries them all at once, checks that each one that answers is your server, and keeps the best:
+
+1. `https` on your network.
+2. `https` from outside it.
+3. `https` through the relay.
+4. Plain `http`, only to a private, loopback or link-local IP address, and only when the server does not require secure connections.
+
+gofi never sends your Plex token over plain `http` to a public address or to a host name. When no address qualifies, the add fails with `no address of the Plex server answered`, and says when it skipped plain `http` addresses for that reason. gofi chooses the address when you add or link the server, and keeps it.
+
+## What gofi stores
+
+Your plex.tv account token and the server's access token, in the [secrets store](/security/). The database keeps the address gofi chose and the IDs plex.tv gave gofi. Removing the server from gofi does not remove gofi from your Plex account's authorized devices.
+
+## Browsing and playing
+
+- **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
+- **Artists** and **Tracks** list the server's music libraries.
+- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3 and FLAC with a seek table, and not for other formats.
+- **Covers** come from the server.
+- **ReplayGain** comes from the server's loudness analysis of the track and the album.
+- **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](/scrobbling/#your-music-servers).
+
+## Linking again
+
+When plex.tv signs gofi out, the card reads `▲ not linked` and a **Plex not linked** toast appears. Press `enter` on the card in the Sources view to link again. See [Signing in again](/sources/#signing-in-again).

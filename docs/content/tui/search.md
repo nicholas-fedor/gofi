@@ -1,0 +1,51 @@
+---
+title: Search
+description: Search every source at once, or one source, from the TUI
+weight: 4
+---
+
+`/` opens Search, or a click on the search box in the header. gofi asks your music folders and every server at once, and shows the results grouped by source as they arrive.
+
+## Typing a query
+
+The search starts 200 milliseconds after you stop typing. `backspace` deletes the last character, and a paste adds its text. While you type, every key goes into the query, including `q`, `space` and the digits. `esc` closes Search and clears the query.
+
+`↓`, `tab` or `enter` move from the query to the results, once there is a result to move to. `esc`, `/`, or `↑` on the first result move back to the query.
+
+## The results
+
+The panel's title counts the results and the sources that answered, such as `27 results · 3 of 3 sources`. Each source has a group, Local first, then the servers by name, with the artists, albums and tracks it found. The group's header shows the source's name, its number of matches, and then its status:
+
+| Status                  | Means                                           |
+|-------------------------|-------------------------------------------------|
+| `searching…`            | The source has not answered yet                 |
+| `18 ms`, `1.2 s`        | How long the source took                        |
+| `timed out`             | The source did not answer within 5 seconds      |
+| `error:` and the reason | The source failed                               |
+| `not in search`         | The source sits out of searches of every source |
+
+A search of every source shows at most 3 artists, 5 albums and 10 tracks from each source, and `see all ›` beside a group that has matches. `No results` shows once every source has answered and none matched.
+
+## Keys in the results
+
+| Key                      | Does                                                                                         |
+|--------------------------|----------------------------------------------------------------------------------------------|
+| `↑` `↓`, `j` `k`         | Move between results, skipping headers                                                       |
+| `g` `G`, `pgup` `pgdown` | Jump to the first or last result, or by a page                                               |
+| `tab`                    | Jumps to the next source's results                                                           |
+| `→`                      | Shows every result of the source under the cursor                                            |
+| `←`                      | Goes back to every source                                                                    |
+| `[`, `]`                 | Steps the scope through every source, then each source in turn                               |
+| `enter`                  | Plays a track on its own, or an album from its first track. On an artist, opens their albums |
+| `a`                      | Adds a track or an album to the queue                                                        |
+| `1` to `6`               | Closes Search and opens that view                                                            |
+
+The playback keys keep working while the results have focus: `space`, `n`, `p`, `s`, `r`, `+`, `-`, `m` and `shift+←` `shift+→`. `?` opens the help.
+
+## One source
+
+`→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search asks for up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
+
+An artist you open with `enter` shows their albums in the [Albums view](/tui/library/#albums). `esc` there brings back the search results.
+
+[Search across sources](/sources/search/) explains which sources a search asks, how to leave one out, and how local files match.

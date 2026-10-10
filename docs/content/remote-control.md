@@ -1,0 +1,134 @@
+---
+title: Remote control
+description: Control the running gofi from the shell, follow its state as JSON, and know which commands work while it runs
+weight: 9
+---
+
+The running gofi listens on a socket, and most `gofi` commands are clients of it. Bind them to keys in your window manager, call them from scripts, or follow the player's state from a status bar.
+
+## Playback commands
+
+These commands control the running gofi, and need one to be running:
+
+| Command                                                                                                                 | Does                                                                                  |
+|-------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`gofi play [PATH...]`](/cli-reference/play/)                                                                           | Plays files and folders, replacing the queue, or resumes with no paths                |
+| [`gofi pause`](/cli-reference/pause/), [`gofi resume`](/cli-reference/resume/), [`gofi toggle`](/cli-reference/toggle/) | Pauses, resumes, or flips between the two                                             |
+| [`gofi stop`](/cli-reference/stop/)                                                                                     | Stops playback and keeps the queue                                                    |
+| [`gofi next`](/cli-reference/next/), [`gofi prev`](/cli-reference/prev/)                                                | Skips forward, or restarts the track or goes back one                                 |
+| [`gofi seek POSITION`](/cli-reference/seek/)                                                                            | Seeks to a position such as `1:30`, or by an offset such as `+10s`                    |
+| [`gofi volume LEVEL`](/cli-reference/volume/)                                                                           | Sets the volume in percent, or changes it by an offset such as `+5`                   |
+| [`gofi repeat off\|all\|one`](/cli-reference/repeat/)                                                                   | Sets the repeat mode                                                                  |
+| [`gofi shuffle [on\|off]`](/cli-reference/shuffle/)                                                                     | Turns shuffle on or off, or flips it                                                  |
+| [`gofi status`](/cli-reference/status/)                                                                                 | Shows what is playing, once or as it changes                                          |
+| [`gofi queue`](/cli-reference/queue/)                                                                                   | Lists the queue, and `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` edit it |
+| [`gofi radio play NAME`](/cli-reference/radio/play/)                                                                    | Plays a saved station                                                                 |
+
+On success they print nothing, except `status` and `queue`, which print what they show. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
+
+A negative offset needs `--` before it, so that it is not read as a flag:
+
+```bash
+gofi seek -- -15s
+gofi volume -- -10
+```
+
+[The queue](/playback/queue/) and [Seeking](/playback/seeking/) explain what each command does in detail.
+
+## Following the state
+
+`gofi status` prints the state once, for example:
+
+```text
+playing  Angel · Massive Attack · Mezzanine
+0:30 / 6:19 · volume 50% · repeat off · shuffle off
+```
+
+The first line is the status and the track, or `nothing queued`. A station shows the song it names and the station. An `error` line follows when a track failed to play.
+
+`--follow` keeps printing the state as it changes, and `--json` prints it as JSON, one object per line. Together they suit a status bar or a script:
+
+```bash
+gofi status --follow --json
+```
+
+`--follow` waits for gofi when it is not running, and reconnects when gofi restarts. While gofi is away it prints an `offline` state once. This is the output with no gofi running:
+
+```console
+$ gofi status --follow --json
+{"status":"offline","repeat":"","queue":[],"version":0,"current":0,"positionMs":0,"durationMs":0,"volume":0,"shuffle":false}
+```
+
+It runs until you interrupt it, and then exits with status 0. A change of position alone, as while a track plays, goes out at most once a second.
+
+### The JSON state
+
+| Key           | Type    | Meaning                                                                                  |
+|---------------|---------|------------------------------------------------------------------------------------------|
+| `status`      | string  | `playing`, `paused` or `stopped`, or `offline` from `--follow` while gofi is not running |
+| `repeat`      | string  | `off`, `all` or `one`                                                                    |
+| `error`       | string  | Why the last play failed. Left out when there is none                                    |
+| `streamTitle` | string  | The song a radio station names. Left out when there is none                              |
+| `queue`       | array   | The queue entries, in play order                                                         |
+| `version`     | number  | Counts up with every change of state                                                     |
+| `current`     | number  | The ID of the current entry, or 0 for none                                               |
+| `positionMs`  | number  | The position in milliseconds                                                             |
+| `durationMs`  | number  | The current track's length in milliseconds, or 0 when unknown                            |
+| `volume`      | number  | The volume, from 0 to 1                                                                  |
+| `shuffle`     | boolean | Whether shuffle is on                                                                    |
+
+Each queue entry has these keys:
+
+| Key          | Type   | Meaning                                                                  |
+|--------------|--------|--------------------------------------------------------------------------|
+| `source`     | string | `local`, `radio`, or the server's kind and number, such as `navidrome:3` |
+| `title`      | string | The title                                                                |
+| `artist`     | string | The artist, or empty when unknown                                        |
+| `album`      | string | The album, or empty when unknown                                         |
+| `id`         | number | The entry's ID, as `gofi queue` lists it                                 |
+| `durationMs` | number | The length in milliseconds                                               |
+| `year`       | number | The year                                                                 |
+
+For example, with [jq](https://jqlang.org), this prints the current title, or the status when nothing is current, for every state gofi sends:
+
+```bash
+gofi status --follow --json |
+  jq -r --unbuffered '.current as $c | (.queue[] | select(.id == $c) | .title) // .status'
+```
+
+## Commands that work while gofi runs
+
+Commands that change settings, stations or the library go through the running gofi, so it takes the change at once. With no gofi running, they change the database themselves:
+
+- [`gofi config`](/cli-reference/config/) `set`, `reset`, `import`, and also `get`, `list` and `export`
+- [`gofi radio add`](/cli-reference/radio/add/), [`import`](/cli-reference/radio/import/) and [`remove`](/cli-reference/radio/remove/)
+- [`gofi source search`](/cli-reference/source/search/)
+- [`gofi library scan`](/cli-reference/library/scan/), which shows the running gofi's scan progress
+
+These commands only read the database, so they work alongside a running gofi, or without one:
+
+- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
+- [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads
+
+After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would.
+
+## Commands that need gofi closed
+
+Credentials never cross gofi's socket, so the commands that save or remove them work only while gofi is closed:
+
+| Command                                                                                                                                                                                 | While gofi runs, prints                                                         |
+|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`gofi source add`](/cli-reference/source/add/)                                                                                                                                         | `gofi: already running: add sources from its Sources view, or quit it first`    |
+| [`gofi source remove`](/cli-reference/source/remove/)                                                                                                                                   | `gofi: already running: remove sources from its Sources view, or quit it first` |
+| [`gofi scrobble listenbrainz login`](/cli-reference/scrobble/listenbrainz/login/), [`lastfm login`](/cli-reference/scrobble/lastfm/login/), [`logout`](/cli-reference/scrobble/logout/) | `gofi: scrobble: already running (data directory ...)`                          |
+| [`gofi auth init`](/cli-reference/auth/init/)                                                                                                                                           | `gofi: auth: already running (data directory ...)`                              |
+
+The TUI's [Sources view](/sources/#the-sources-view) adds, signs in and removes servers while gofi runs.
+
+`gofi version`, `gofi doctor`, `gofi help` and `gofi completion` never touch the database.
+
+## The socket
+
+The socket is `$XDG_RUNTIME_DIR/gofi/<id>.sock`, where the ID comes from the data directory's path, so a gofi with another `--data-dir` has a socket of its own. Only you can use it: it is created with mode 0600, and on Linux and macOS gofi also refuses connections from other users. The protocol is JSON-RPC 2.0 messages, one per line, and its details are internal to gofi, so script against the commands rather than the socket.
+
+A Unix socket's path is limited to about 100 bytes. If `$XDG_RUNTIME_DIR` is long enough to push the socket path past that, the TUI logs `remote control is off` and plays on, and the commands print `gofi: socket path too long`.

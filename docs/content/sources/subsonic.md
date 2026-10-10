@@ -1,0 +1,54 @@
+---
+title: Navidrome and Subsonic
+description: Add a Navidrome or other Subsonic-compatible server, with a salted token or an API key
+weight: 2
+---
+
+gofi works with [Navidrome](https://www.navidrome.org) and any other server that speaks the Subsonic API. It never stores your password: it turns it into a salted token at once.
+
+## Adding the server
+
+In the TUI, press `n` in the [Sources view](/sources/#the-sources-view), or click **+ Add source**, to open **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
+
+From the shell, with gofi closed:
+
+```bash
+gofi source add subsonic home https://music.example.com --user you
+```
+
+gofi asks for the password on the terminal, without echoing it, signs in, and prints `Added home`, with the server's software and version in brackets. To sign in with an API key instead, where the server offers one:
+
+```bash
+gofi source add subsonic home https://music.example.com --api-key
+```
+
+gofi then asks for the key. The TUI always uses the password and a salted token.
+
+## What gofi stores
+
+| Sign-in  | Stored in the secrets store              |
+|----------|------------------------------------------|
+| Password | A random salt and the token made from it |
+| API key  | The key                                  |
+
+The salt and token let anyone who holds them sign in to that server as you, so gofi keeps them in the [secrets store](/security/) like a password. The token goes with every request, so use an `https://` address for a server you reach over a network you do not trust. gofi warns when you add a plain `http://` address outside your private network:
+
+```text
+Warning: the address is plain http outside a private network, so credentials travel unencrypted. Use https if the server offers it.
+```
+
+The TUI's dialog shows `× Not encrypted · use https` under the address instead. Neither stops you.
+
+## Browsing and playing
+
+- **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
+- **Artists** list the server's artists.
+- **Tracks** need a server with OpenSubsonic support. Other Subsonic servers show `no track listing on` and the server's name.
+- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
+- **Covers** come from the server.
+- **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.
+- **Plays** go to the server as now playing and as scrobbles, so its play counts stay current. See [Scrobbling](/scrobbling/#your-music-servers).
+
+## When the password changes
+
+When the server refuses the stored token, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in. See [Signing in again](/sources/#signing-in-again).

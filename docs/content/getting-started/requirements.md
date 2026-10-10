@@ -1,0 +1,59 @@
+---
+title: Requirements
+description: What gofi needs to play audio, the optional ffmpeg and keyring, and the terminal
+weight: 2
+---
+
+gofi runs on Linux, macOS and Windows, on amd64 and arm64. It needs an audio output, and works better with a few optional pieces.
+
+## Audio
+
+| System  | Needs                                                                                                                   |
+|---------|-------------------------------------------------------------------------------------------------------------------------|
+| Linux   | PulseAudio, or PipeWire through its PulseAudio server (`pipewire-pulse`). Without either, ALSA through `libasound.so.2` |
+| macOS   | Nothing extra                                                                                                           |
+| Windows | Nothing extra                                                                                                           |
+
+gofi is built without cgo, so it has no audio libraries to link at build time. On Linux it talks to the PulseAudio server itself, and loads `libasound.so.2` only when it falls back to ALSA. [Audio output](/playback/output/) covers the details.
+
+## ffmpeg (optional)
+
+gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. [ffmpeg](https://ffmpeg.org) adds AAC, M4A and ALAC, Opus, WebM, WMA, AIFF, Monkey's Audio and WavPack files, and the radio stations and server streams in AAC, MP4, Opus or WebM. Install it with your system's package manager. gofi looks for `ffmpeg` on your `PATH` when it starts.
+
+## A keyring (optional)
+
+gofi keeps the credentials of your servers and scrobbling services in the OS keyring:
+
+- **Linux**: the Secret Service, from gnome-keyring, KWallet or KeePassXC.
+- **macOS**: the Keychain.
+- **Windows**: the Credential Manager.
+
+Without one, as on a server or in a minimal desktop session, gofi can keep them in a passphrase-protected file instead. Local files and radio need no credentials at all. See [Security and privacy](/security/#without-a-keyring).
+
+## A desktop session (optional)
+
+On Linux, a D-Bus session bus gives gofi [media controls and notifications](/desktop/). Every desktop has one. Without it, gofi plays as usual.
+
+## The terminal
+
+- At least 30×5 for the mini player, 80×24 for the compact layout, and 120×28 for the full layout. See [Layouts](/tui/#layouts).
+- 256 colours or truecolor for cover art. With 16 colours, gofi draws everything but the covers.
+- A font with the box-drawing and block characters, which every common terminal font has. gofi needs no Nerd Font or emoji.
+- Mouse reporting, for the [mouse](/tui/mouse/). Turn it off with `gofi config set ui.mouse false` to keep the terminal's own selection.
+
+## Check your system
+
+```bash
+gofi doctor
+```
+
+`gofi doctor` opens the audio output, looks for ffmpeg, and checks the desktop session:
+
+```console
+$ gofi doctor
+ok    audio output  44100 Hz, stereo, float32
+ok    ffmpeg        /usr/bin/ffmpeg
+warn  desktop       no session bus, so no media controls or notifications
+```
+
+[Troubleshooting](/troubleshooting/#gofi-doctor) explains each line.

@@ -1,0 +1,50 @@
+---
+title: Search across sources
+description: Which sources a search asks, how to leave one out, timeouts, and how each source matches
+weight: 6
+---
+
+A search in the TUI asks your music folders and every server at once, and shows the results grouped by source as they arrive. [Search](/tui/search/) covers the view and its keys. This page covers what a search asks and how.
+
+## Which sources take part
+
+A search of every source asks your music folders and each server that is in search. Every source starts in search. Radio stations are never searched.
+
+To leave a source out, press `i` on its card in the [Sources view](/sources/#the-sources-view), or from the shell:
+
+```bash
+gofi source search plex off
+gofi source search local off
+gofi source search local on
+```
+
+`local` stands for your music folders, and sets the `search.local` setting. The command prints `plex: not in search` or `plex: in search`, works whether gofi runs or not, and takes effect from the next search.
+
+A source that sits out still shows in the results as `not in search`, and you can still search it alone: `[` and `]` step through every source, in search or not.
+
+## Timeouts and failures
+
+Each source has 5 seconds to answer. A source that takes longer reads `timed out`, and a source that fails reads `error:` with the reason, without holding up the others. A server that times out or fails is marked offline until it next answers, and one that refuses its credentials is marked as needing a sign-in.
+
+A search of every source asks each source for up to 10 artists, albums and tracks, and shows up to 3 artists, 5 albums and 10 tracks from each. A search of one source asks for up to 50 of each.
+
+## How sources match
+
+| Source              | Matches                                                                                                                           |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| Local               | Every word of the query against the start of a word in the title, artist, album, album artist or genre, ignoring case and accents |
+| Navidrome, Subsonic | The server's own search                                                                                                           |
+| Jellyfin            | The server's own search of album artists, albums and tracks                                                                       |
+| Plex                | The server's own search                                                                                                           |
+
+So `mass ang` finds Angel by Massive Attack in your music folders, and `bjork` finds Björk. For Chinese, Japanese and Korean, a local search matches the text anywhere in those fields. What a server matches is up to the server.
+
+## From the shell
+
+`gofi library search` searches your music folders only:
+
+```bash
+gofi library search massive angel
+```
+
+There is no command that searches the servers.

@@ -1,0 +1,73 @@
+---
+title: Files and paths
+description: Where gofi keeps its database, themes, cover art, log and socket, and how to move the data directory
+weight: 11
+---
+
+gofi keeps its files in the XDG base directories, each in a `gofi` folder of its own. It has no configuration file: [settings](/settings/) live in the database.
+
+## Linux
+
+| Directory               | Default                | Holds                                                                                                                                  |
+|-------------------------|------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `$XDG_DATA_HOME/gofi`   | `~/.local/share/gofi`  | The database `gofi.db` and the files SQLite keeps beside it, the lock `gofi.lock`, database backups, and `secrets.age` if you chose it |
+| `$XDG_CONFIG_HOME/gofi` | `~/.config/gofi`       | Imported themes, in `themes/`                                                                                                          |
+| `$XDG_CACHE_HOME/gofi`  | `~/.cache/gofi`        | Cover art, in `art/`                                                                                                                   |
+| `$XDG_STATE_HOME/gofi`  | `~/.local/state/gofi`  | The log, `gofi.log`, and the previous one, `gofi.log.1`                                                                                |
+| `$XDG_RUNTIME_DIR/gofi` | `/run/user/<uid>/gofi` | The remote control socket                                                                                                              |
+
+gofi ignores an XDG variable set to a relative path, and uses the default instead. The music folder it offers on the first run is your system's music folder, `$XDG_MUSIC_DIR`, usually `~/Music`.
+
+## macOS and Windows
+
+| System  | Data, config, state and socket       | Cache                       |
+|---------|--------------------------------------|-----------------------------|
+| macOS   | `~/Library/Application Support/gofi` | `~/Library/Caches/gofi`     |
+| Windows | `%LOCALAPPDATA%\gofi`                | `%LOCALAPPDATA%\cache\gofi` |
+
+On these systems the database, the lock, `secrets.age`, `themes/`, the log and the socket share one folder.
+
+## Permissions
+
+gofi creates its directories readable by you only (mode 0700), and its files with mode 0600: the database and its backups, the lock, `secrets.age`, the log, the socket, and exported settings and themes. Directories that already exist keep their permissions. Commands that only read, such as `gofi config list` on a fresh system, create nothing.
+
+## The database
+
+`gofi.db` is a SQLite database. It holds the library index of your music folders, the queue, settings, stations, the servers you added (their names, addresses and user names, never their credentials) and the scrobble queue.
+
+When a new gofi needs a newer database layout, it backs the database up first, as `gofi.db.v<old version>-<date and time>.bak` beside it, then upgrades it in place. gofi never deletes these backups, so remove old ones yourself once the new version works. An older gofi refuses a database that a newer one has upgraded, with `database was created by a newer gofi: schema 19, this gofi knows 18` or similar, rather than damage it.
+
+## Logs
+
+The TUI writes its log to `$XDG_STATE_HOME/gofi/gofi.log`, never to the terminal, since that would draw over the screen. When gofi starts and the log is over 5 MiB, it renames it to `gofi.log.1`, replacing the one before. Each line is a JSON object with the level, the time and the message.
+
+The log level is `info` by default. Raise it for a session to see more:
+
+```bash
+gofi --debug
+gofi --log-level debug
+GOFI_LOG_LEVEL=debug gofi
+```
+
+`--log-level` takes `debug`, `info`, `warn` or `error`. `--debug` is short for `--log-level debug`, and a `--log-level` given alongside it wins. Both win over `GOFI_LOG_LEVEL`. URLs in logged network errors lose their query string, fragment and user info, so the log never holds a token.
+
+## Another data directory
+
+`--data-dir`, or the `GOFI_DATA_DIR` variable, points gofi at another data directory, with its own database, lock and secrets file:
+
+```bash
+gofi --data-dir ~/gofi-test
+GOFI_DATA_DIR=~/gofi-test gofi status
+```
+
+The directory is used as it is, without a `gofi` folder added inside it. The flag wins over the variable. Each data directory has a remote control socket of its own, so pass the same `--data-dir` to the commands that talk to that gofi. Two gofis with different data directories can run at once. They share the log, the cover art cache and the imported themes.
+
+## Starting over
+
+To reset gofi completely, close it and remove its directories. On Linux:
+
+```bash
+rm -r ~/.local/share/gofi ~/.config/gofi ~/.cache/gofi ~/.local/state/gofi
+```
+
+If your credentials are in the keyring, remove the items of the service `gofi` with your keyring's own tool too, such as Seahorse or KWalletManager. To reset only the settings, run `gofi config reset`.

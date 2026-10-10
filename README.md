@@ -14,6 +14,8 @@
 
 gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and internet radio from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
 
+**Documentation: [gofi.nickfedor.com](https://gofi.nickfedor.com/)**
+
 ## Contents
 
 - [Features](#features)
@@ -301,7 +303,9 @@ In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` cl
 
 ## Documentation
 
-- [CLI reference](docs/content/cli-reference/_index.md): every command and flag, generated from gofi itself. It is part of the documentation site in `docs/`, a Hugo site you can preview with `hugo server --source docs`.
+The full user guide is at **[gofi.nickfedor.com](https://gofi.nickfedor.com/)**: installing, the TUI and every key, each source, playback, settings, themes, remote control, security, and troubleshooting.
+
+- [CLI reference](https://gofi.nickfedor.com/cli-reference/): every command and flag, generated from gofi itself. Its source is in [`docs/content/cli-reference/`](docs/content/cli-reference/_index.md), part of the Hugo site in `docs/`, which you can preview with `hugo server --source docs`.
 - [Themes](THEMES.md): the built-in themes, the colour tokens and importing.
 - [Security](SECURITY.md): what gofi stores, and how to report a vulnerability.
 - [Contributing](CONTRIBUTING.md): the development workflow and checks.

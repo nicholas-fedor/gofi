@@ -1,0 +1,24 @@
+---
+title: Now playing
+description: The Now playing view with the cover, the track's details, the scrobble row and what is up next
+weight: 5
+---
+
+`o` opens the Now playing view over the main panel, and `o` or `esc` closes it. A click on the player's cover or title opens and closes it too.
+
+It shows the cover large, the title, the artist, and a line with the album, the year and the track number, such as `track 6 of 11`, or `disc 2 · track 3 of 9` on an album of several discs. Below them, as far as gofi knows them:
+
+| Row      | Shows                                                                   |
+|----------|-------------------------------------------------------------------------|
+| Format   | The file's codec and quality                                            |
+| Source   | The source, and the server's host, such as `Navidrome · music.home.lan` |
+| Output   | The audio output, its sample rate and sample format                     |
+| Scrobble | A mark for Last.fm and for ListenBrainz, when each is linked and on     |
+
+The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has counted yet, and whether it was sent, queued or refused.
+
+**UP NEXT** lists up to 6 of the tracks that follow. With nothing playing, the view reads `Nothing playing` and `Pick something from your library`.
+
+While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`.
+
+The playback keys keep working while the view is open. `1` to `6`, `/`, `,`, `ctrl+s` and `ctrl+o` close it and then do what they do.

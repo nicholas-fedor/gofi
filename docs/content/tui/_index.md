@@ -1,0 +1,70 @@
+---
+title: The TUI
+description: gofi's terminal interface, its layouts for every terminal size, and its views
+weight: 2
+---
+
+`gofi` with no arguments opens the terminal interface. It fits itself to the terminal's size, from a full layout with a sidebar and cover art down to a mini player of a few lines, and redraws as you resize.
+
+## Layouts
+
+| Terminal size                | Layout                                                                            |
+|------------------------------|-----------------------------------------------------------------------------------|
+| 180 columns or more, 28 rows | Full, plus an Up next panel on the right                                          |
+| 120 columns or more, 28 rows | Full: a sidebar, the main panel, and a Now playing panel along the bottom         |
+| 80×24 or more                | Compact: a tab strip, the main panel, and a player along the bottom               |
+| 30×5 or more                 | Mini: a player anchored to the bottom, with the queue above it when there is room |
+| Smaller                      | `Window too small` and `needs at least 30×5`                                      |
+
+A terminal at least 120 columns wide but under 28 rows uses the compact layout, and one under 80 columns or under 24 rows uses the mini player whatever its other size.
+
+### Full
+
+The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`. Below it:
+
+- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and its album count, then **+ Add source**, and **⚙ Settings** at the bottom.
+- **The main panel** shows the open view.
+- **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
+- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
+
+Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album detail and the albums grid. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place.
+
+### Compact
+
+The header is the same. Below it, a tab strip, ` 1 Artists ` to ` 6 Sources `, picks the view, and a five-row player along the bottom has the track, the controls, the volume, the next track and the progress bar. The compact layout draws no cover art.
+
+### Mini
+
+The mini player is for a small terminal split, such as a corner of a tiling window manager. From the bottom up, it grows with the terminal's height:
+
+| Rows | Shows                                                                  |
+|------|------------------------------------------------------------------------|
+| 5    | The title and artist, and the controls with the elapsed and total time |
+| 6    | Adds the volume and the progress bar                                   |
+| 7    | Adds a blank row before the progress bar                               |
+| 8    | Adds the queue above a divider                                         |
+| 12   | Adds an **UP NEXT** header with the number and length of what follows  |
+| 14   | Adds a title bar                                                       |
+
+From 60 columns the player uses the same block as the compact layout, and from 80 the divider reads Now playing.
+
+The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek and volume keys, `m`, `ctrl+r` and `q`. `↑` `↓`, `j` `k`, `g` `G` move in the queue above the player, and `enter` plays the entry under the cursor. The views, Search, the help overlay, toasts and dialogs need the compact or full layout. Shrinking the terminal to the mini player closes the menus, the help overlay, Now playing, Settings and Search.
+
+## Views
+
+| Key | View                                           | Covers                                           |
+|-----|------------------------------------------------|--------------------------------------------------|
+| `1` | [Artists](/tui/library/#artists)               | Artists, their albums and tracks, side by side   |
+| `2` | [Albums](/tui/library/#albums)                 | Albums as a list or a grid, and the album detail |
+| `3` | [Tracks](/tui/library/#tracks)                 | Every track of the source                        |
+| `4` | [Queue](/tui/queue/)                           | What plays and what is up next                   |
+| `5` | [Radio](/sources/radio/#the-radio-view)        | Your internet radio stations                     |
+| `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                   |
+| `/` | [Search](/tui/search/)                         | Every source at once, or one                     |
+| `o` | [Now playing](/tui/now-playing/)               | The current track in detail                      |
+| `,` | [Settings](/settings/#in-the-tui)              | Themes and appearance                            |
+| `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                    |
+
+gofi starts in the Albums view, browsing your music folders. [Keys](/tui/keys/) lists every key, and [Mouse](/tui/mouse/) every click.
+
+The terminal's title shows the track that is playing, as `Angel · gofi`, or `gofi` when nothing is.

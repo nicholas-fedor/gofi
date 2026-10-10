@@ -16,23 +16,33 @@ disableKinds: ["taxonomy", "term"]
 # Hugo builds the site from content, layouts, i18n and the mounts below, so docs/design, which
 # holds the exported design boards and tokens the TUI is built to, stays out of it.
 
+# Code blocks carry Chroma's classes rather than inline colours, so the theme's stylesheet
+# colours them from the gofi tokens.
+# https://gohugo.io/configuration/markup/#highlight
+markup:
+  highlight:
+    noClasses: false
+
 # https://gohugo.io/configuration/menus/
 menus:
   main:
+    - name: Documentation
+      pageRef: /getting-started
+      weight: 1
     - name: CLI Reference
       pageRef: /cli-reference
-      weight: 1
-    - name: Search
       weight: 2
+    - name: Search
+      weight: 3
       params:
         type: search
     - name: GitHub
-      weight: 3
+      weight: 4
       url: "https://github.com/nicholas-fedor/gofi"
       params:
         icon: github
     - name: Theme Toggle
-      weight: 4
+      weight: 5
       params:
         type: theme-toggle
         label: true
@@ -42,10 +52,17 @@ module:
   imports:
     - path: github.com/imfing/hextra
   mounts:
-    # The navbar logo comes from the repository's own assets rather than a copy. A mount for
-    # static replaces the default one, so a docs/static directory would need a mount of its own.
+    # The navbar logo and the favicons come from the repository's own assets rather than a copy.
+    # A mount for a target replaces that target's default mount, so docs/static, which holds the
+    # JetBrains Mono web fonts, and docs/assets, which holds custom.css, are mounted too.
     - source: ../.github/assets
       target: static/images
+    - source: ../.github/assets
+      target: assets/images
+    - source: static
+      target: static
+    - source: assets
+      target: assets
 
 # https://gohugo.io/configuration/params/
 params:

@@ -1,7 +1,7 @@
 ---
 title: "CLI reference"
 description: "Every gofi command and flag, generated from gofi itself"
-weight: 1
+weight: 50
 type: docs
 ---
 

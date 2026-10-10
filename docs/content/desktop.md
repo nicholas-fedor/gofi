@@ -1,0 +1,58 @@
+---
+title: Desktop integration
+description: MPRIS media controls, playerctl and desktop notifications on Linux
+weight: 5
+---
+
+On Linux, the running gofi joins your desktop session: it is an MPRIS player, so media keys, desktop widgets and `playerctl` control it, and it shows a notification when the track changes. Both need a D-Bus session bus, which every Linux desktop runs. macOS and Windows have neither, and gofi plays on without them.
+
+Both run only while the TUI does. `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
+
+## Media controls (MPRIS)
+
+gofi registers on the session bus as `org.mpris.MediaPlayer2.gofi`. When that name is taken, such as by a second gofi with its own [data directory](/files/#another-data-directory), it registers as `org.mpris.MediaPlayer2.gofi.instance<PID>` instead.
+
+[playerctl](https://github.com/altdesktop/playerctl) addresses it as `gofi`:
+
+```bash
+playerctl -p gofi play-pause
+playerctl -p gofi next
+playerctl -p gofi previous
+playerctl -p gofi position 30
+playerctl -p gofi position 10+
+playerctl -p gofi volume 0.5
+playerctl -p gofi shuffle Toggle
+playerctl -p gofi loop Playlist
+playerctl -p gofi metadata
+```
+
+| MPRIS                        | gofi                                                                                                           |
+|------------------------------|----------------------------------------------------------------------------------------------------------------|
+| Play, Pause, PlayPause, Stop | Resume, pause or stop. Stop keeps the queue                                                                    |
+| Next, Previous               | As `n` and `p`, following the repeat mode                                                                      |
+| Seek, SetPosition            | Seek within the track. Not possible while a station plays                                                      |
+| Volume                       | gofi's volume, from 0.0 to 1.0                                                                                 |
+| Shuffle                      | Shuffle on or off                                                                                              |
+| LoopStatus                   | `None`, `Track` and `Playlist` are repeat off, one and all                                                     |
+| Metadata                     | Title, artist, album and length, the file's location for a local track, and the cover, once gofi has it cached |
+| OpenUri, Raise, Quit         | Not supported. OpenUri is refused, and gofi reports that it can neither raise nor quit                         |
+
+While a station plays, the title is the song the station names, and the artist is the station.
+
+gofi has no track list or playlists over MPRIS. The queue is the [Queue view](/tui/queue/) and [`gofi queue`](/cli-reference/queue/).
+
+## Notifications
+
+While music plays, gofi shows a desktop notification each time the track changes, with the title and artist as its summary and the album and year below. On a radio station, each new song the station names shows one too. A new notification replaces the one before, at most one every 2 seconds, and none shows at startup or when you resume the same track.
+
+The notification server is whatever your desktop runs, such as GNOME Shell, KDE Plasma, mako or dunst. Without one, gofi logs that it could not show a notification and carries on.
+
+To turn notifications off, also in a running gofi:
+
+```bash
+gofi config set notifications.enabled false
+```
+
+## Without a session bus
+
+gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `desktop integration is off`, and playback is unaffected. The [remote control commands](/remote-control/) work without a bus.

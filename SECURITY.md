@@ -49,7 +49,7 @@ One exception: `gofi scrobble lastfm login` prints the Last.fm approval link, wh
 ## Local files
 
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
-- The log, the instance lock, `secrets.age`, the socket, exported settings and themes, and imported themes are created with mode 0600. The database file takes SQLite's default mode inside the private data directory.
+- The log, the instance lock, `secrets.age`, the socket, exported settings and themes, and imported themes are created with mode 0600. So are the database, the files SQLite keeps beside it, and the backups taken before a migration. Each time gofi opens the database to change it, it makes those files readable by you only, if they are not already.
 - The remote control socket lives in `$XDG_RUNTIME_DIR/gofi`. On Linux and macOS, gofi also refuses connections from other users by checking the peer's user ID. Elsewhere it relies on the directory's permissions.
 
 ## Network

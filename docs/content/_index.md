@@ -12,16 +12,32 @@ cascade:
 gofi
 ```
 
-Run with no arguments, gofi opens its terminal interface, with a first run that sets up your music folders and servers. The commands in the [CLI reference](/cli-reference/) control the running gofi from the shell, such as `gofi play`, `gofi status` and `gofi next`, and change sources, stations and settings.
+Run with no arguments, gofi opens its terminal interface. The first run offers your music folder, the servers to add and a theme. The commands in the [CLI reference](/cli-reference/) control the running gofi from another terminal, such as `gofi play`, `gofi status` and `gofi next`, and change sources, stations and settings.
 
-## Documentation
+## Start here
 
-- **[CLI reference](/cli-reference/)**: every command and flag, generated from gofi itself.
-- **[README](https://github.com/nicholas-fedor/gofi#readme)**: features, requirements, installing, the settings and the key bindings.
-- **[Themes](https://github.com/nicholas-fedor/gofi/blob/main/THEMES.md)**: the built-in themes, the colour tokens and importing.
-- **[Security](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md)**: what gofi stores, and how to report a vulnerability.
-- **[Contributing](https://github.com/nicholas-fedor/gofi/blob/main/CONTRIBUTING.md)**: the development workflow and checks.
+{{< cards cols="2" >}}
+  {{< card link="/getting-started/" title="Getting started" icon="download" subtitle="Install gofi, check the requirements and take the first run." >}}
+  {{< card link="/tui/" title="The TUI" icon="desktop-computer" subtitle="Layouts, views, keys and the mouse." >}}
+  {{< card link="/sources/" title="Sources" icon="server" subtitle="Music folders, Navidrome, Jellyfin, Plex, radio and search." >}}
+  {{< card link="/playback/" title="Playback" icon="play" subtitle="The queue, seeking, gapless playback, ReplayGain and output." >}}
+{{< /cards >}}
+
+## Everything else
+
+{{< cards cols="3" >}}
+  {{< card link="/settings/" title="Settings" icon="adjustments" >}}
+  {{< card link="/themes/" title="Themes" icon="color-swatch" >}}
+  {{< card link="/remote-control/" title="Remote control" icon="terminal" >}}
+  {{< card link="/desktop/" title="Desktop integration" icon="bell" >}}
+  {{< card link="/scrobbling/" title="Scrobbling" icon="chart-bar" >}}
+  {{< card link="/security/" title="Security and privacy" icon="lock-closed" >}}
+  {{< card link="/files/" title="Files and paths" icon="folder" >}}
+  {{< card link="/troubleshooting/" title="Troubleshooting" icon="support" >}}
+  {{< card link="/faq/" title="FAQ" icon="question-mark-circle" >}}
+  {{< card link="/cli-reference/" title="CLI reference" icon="code" >}}
+{{< /cards >}}
 
 ## License
 
-gofi is licensed under the [GNU Affero General Public License v3.0 or later](https://github.com/nicholas-fedor/gofi/blob/main/LICENSE.md).
+gofi is licensed under the [GNU Affero General Public License v3.0 or later](https://github.com/nicholas-fedor/gofi/blob/main/LICENSE.md). [CONTRIBUTING.md](https://github.com/nicholas-fedor/gofi/blob/main/CONTRIBUTING.md) covers the development workflow, and [SECURITY.md](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md) how to report a vulnerability.

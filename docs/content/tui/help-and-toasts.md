@@ -1,0 +1,79 @@
+---
+title: Help and toasts
+description: The help overlay and the toasts that report problems
+weight: 6
+---
+
+## The help overlay
+
+`?` opens the help overlay over the screen, or a click on `? help` in the header. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
+
+It lists the main keys in three groups, side by side when the terminal is wide enough:
+
+```text
+GLOBAL
+
+?         this help
+/         search
+1–6       library views
+tab       next panel
+q         quit
+ctrl+r    refresh source
+ctrl+s    source menu
+ctrl+o    sort menu
+```
+
+```text
+PLAYBACK
+
+space     play / pause
+n  p      next / prev track
+← →       seek ±5 s
++ −       volume
+s  r      shuffle / repeat
+m         mute
+```
+
+```text
+LISTS
+
+↑↓ j k    move
+enter     open / play
+a         add to queue
+A         add album
+v         list / grid
+esc       back
+[ ]       change source
+```
+
+Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
+
+The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `shift+←` `shift+→` to seek 30 seconds, and the keys of each view. [Keys](/tui/keys/) has them all. Its `tab  next panel` does nothing in the library views. `tab` moves between the groups of search results and between the controls of a dialog.
+
+The help overlay opens only in the compact and full layouts, and not while a menu or dialog is open or while you type a search.
+
+## Toasts
+
+Toasts are short notes at the bottom right of the main panel. gofi shows at most three at a time, the newest at the bottom.
+
+| Kind    | Mark | Shows for            |
+|---------|------|----------------------|
+| Error   | `×`  | Until you dismiss it |
+| Warning | `▲`  | 8 seconds            |
+| Info    | `i`  | 4 seconds            |
+
+`esc` dismisses every toast, and a click dismisses the one you click. A toast never shows the error itself: the details go to [the log](/files/#logs).
+
+| Toast                                                            | When                                                                                                                           |
+|------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| **Could not play** and the track's name, **Details in gofi.log** | A track would not open or stopped with an error. See [When a track will not play](/playback/queue/#when-a-track-will-not-play) |
+| **Could not load album**, **Details in gofi.log**                | An album's tracks did not load to play or queue them                                                                           |
+| **Audio device unavailable**, **Run gofi doctor**                | gofi lost the audio device, or could not open it                                                                               |
+| **ffmpeg not installed**, **Install it, then run gofi doctor**   | A track or station [needs ffmpeg](/playback/output/#formats-that-need-ffmpeg)                                                  |
+| **Navidrome needs sign in**, **Open Sources to sign in**         | A server refused its stored credentials. Sign in again from the [Sources view](/sources/#signing-in-again)                     |
+| **Plex not linked**, **Open Sources to sign in**                 | The same for a Plex server                                                                                                     |
+| **3 scrobbles queued**, **Sent when Last.fm is reachable**       | Plays wait in the [offline queue](/scrobbling/#the-offline-queue)                                                              |
+
+The sign-in toasts name the server, and the scrobble toast names the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
+
+Toasts show only in the compact and full layouts. In the mini player they wait, and an error shows once the terminal is large enough again.

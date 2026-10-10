@@ -1,0 +1,68 @@
+---
+title: Mouse
+description: What a click, a double-click, the wheel and a drag do in each part of the TUI
+weight: 8
+---
+
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. Only the left button clicks, and a double-click is two clicks on the same row within 400 milliseconds.
+
+## Everywhere
+
+| Where                                                          | Does                                                                          |
+|----------------------------------------------------------------|-------------------------------------------------------------------------------|
+| The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do                                        |
+| The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click does nothing                              |
+| The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go |
+| The player's cover, title or artist                            | Opens or closes the Now playing view                                          |
+| **Next** and the next track                                    | Opens the Queue view                                                          |
+| The search box in the header                                   | Opens Search                                                                  |
+| The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                          |
+| `? help`                                                       | Opens the help overlay. A click anywhere closes it                            |
+| A toast                                                        | Dismisses it                                                                  |
+
+The progress bar seeks only in a track whose length gofi knows, and never in a station.
+
+## Sidebar and tabs
+
+In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on a source makes it the one you browse, **+ Add source** adds a server, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
+
+## Views
+
+| View          | Click                          | Double-click                               | Wheel                              |
+|---------------|--------------------------------|--------------------------------------------|------------------------------------|
+| Albums        | Selects                        | Opens the album                            | Moves a row or card row            |
+| Album detail  | Selects a track                | Plays from that track                      | Moves                              |
+| Artists       | Focuses the column and selects | Does what `enter` does                     | Moves the column under the pointer |
+| Tracks        | Selects                        | Plays from that track                      | Moves                              |
+| Queue         | Selects                        | Plays the entry                            | Moves                              |
+| Radio         | Selects                        | Plays the station                          | Moves                              |
+| Sources       | Focuses the card               | Presses its **Sign in** or **Test** button | Moves between cards                |
+| Search        | Selects a result               | Does what `enter` does                     | Moves                              |
+| Settings      | Previews a theme               | Keeps the theme                            | Moves and previews                 |
+| Up next panel |                                | Plays the entry                            | Scrolls                            |
+
+The panels' borders hold more controls:
+
+- **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
+- **Album detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
+- **Tracks**: the source picker opens the source menu.
+- **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
+- **Sources**: **+ Add source**, and each card's **Sign in** or **Test** button.
+- **Search**: a click on a source's header shows that source's results alone, or every source again.
+- **Settings**: **Import…** opens the Import theme dialog, and **Auto**, **Dark** and **Light** preview that appearance.
+
+In a menu, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. While a menu or dialog is open, clicks elsewhere do nothing else.
+
+## The mini player
+
+In the mini player, the controls, the volume and the progress bar work as above, and in the queue above the player a click moves the cursor, a double-click plays, and the wheel moves.
+
+## Turning the mouse off
+
+While gofi takes the mouse, the terminal's own text selection does not get the clicks. To leave the mouse to the terminal:
+
+```bash
+gofi config set ui.mouse false
+```
+
+The change takes effect when gofi next starts.

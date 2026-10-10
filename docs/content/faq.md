@@ -1,0 +1,73 @@
+---
+title: FAQ
+description: Short answers to common questions about gofi
+weight: 13
+---
+
+## Which music sources does gofi play?
+
+Your local music folders, Navidrome and other Subsonic-compatible servers, Jellyfin, Plex, and internet radio stations. See [Sources](/sources/).
+
+## Does gofi copy my server's library?
+
+No. Only your local folders are indexed. Servers are browsed live, page by page, and gofi keeps what it fetched for up to 10 minutes while it runs. See [Sources](/sources/).
+
+## Where is the configuration file?
+
+There is none. Settings live in gofi's database, and `gofi config` reads and changes them. `gofi config export` writes them as TOML, and `gofi config import` applies such a file, so you can keep them with your dotfiles. See [Settings](/settings/).
+
+## Can I change the key bindings?
+
+No. The keys are fixed. [Keys](/tui/keys/) lists them all.
+
+## Can I use gofi without the TUI?
+
+The commands control a running gofi, but playback runs in the TUI, so start `gofi` in a terminal first, such as in a tmux session or a terminal you keep minimised. The [mini player](/tui/#mini) fits in a small split. See [Remote control](/remote-control/).
+
+## Why can't I add a server while gofi runs?
+
+`gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so they work only while gofi is closed. While it runs, add a Navidrome or Subsonic server from the [Sources view](/sources/#the-sources-view) with `n`. Jellyfin and Plex servers are added from the first run's Welcome screen, or from the shell with gofi closed.
+
+## How do I add a radio station or import a playlist in the TUI?
+
+From the shell, with `gofi radio add` or `gofi radio import`, whether gofi runs or not. The running gofi's Radio view shows the new stations at once. In the TUI, only the first run's Welcome screen adds a station. See [Internet radio](/sources/radio/).
+
+## Does gofi store my passwords?
+
+No. It keeps the least powerful credential each service offers, a token or a key, in your OS keyring or in an encrypted file you choose, and never a password. See [Security and privacy](/security/).
+
+## I have no keyring. Can I still use servers?
+
+Yes. Run `gofi auth init --backend file` to keep credentials in a passphrase-protected file, which gofi asks to unlock once per session. See [Without a keyring](/security/#without-a-keyring).
+
+## Why does my server use plain http?
+
+Because its address starts with `http://`. gofi sends the server's token with each request, so on plain http anyone on the network can read it. gofi warns when you add such an address outside your private network. Use `https://` where you can. Plex is the exception: gofi only ever reaches it over https, or plain http on a private address. See [Plain http](/security/#plain-http).
+
+## Why does Last.fm need my own API key?
+
+gofi signs in to Last.fm with an API account you create, and keeps its key and shared secret in your secrets store. See [Scrobbling](/scrobbling/#lastfm).
+
+## Why does gofi not show cover art?
+
+Covers need the full layout, a terminal of 120×28 or more, and 256 colours or truecolor. See [No cover art](/troubleshooting/#no-cover-art).
+
+## Can I play a file without adding it to my library?
+
+Yes, with gofi running: `gofi play song.flac` plays files and folders by path, replacing the queue, and `gofi queue add` adds them to the end.
+
+## Does gofi play gaplessly?
+
+Yes, from every source and in every format, while one track follows another in the queue. See [Gapless playback](/playback/output/#gapless-playback).
+
+## Can two gofis run at once?
+
+One per data directory. A gofi started with another `--data-dir` has its own database, queue and socket. See [Another data directory](/files/#another-data-directory).
+
+## How do I start over?
+
+Close gofi and remove its directories, as [Starting over](/files/#starting-over) shows. To reset only the settings, run `gofi config reset`.
+
+## Where do I report a bug?
+
+On [GitHub](https://github.com/nicholas-fedor/gofi/issues), with the output of `gofi version --verbose` and `gofi doctor`. See [Reporting a bug](/troubleshooting/#reporting-a-bug).
