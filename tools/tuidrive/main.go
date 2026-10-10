@@ -1,0 +1,217 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+// Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read
+// one per line, printing the screen as text after each one. See [e2e.Drive] for the commands.
+//
+//	go run -tags e2e ./tools/tuidrive [flags] < commands
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/nicholas-fedor/gofi/internal/e2e"
+)
+
+// config holds the command-line flags.
+type config struct {
+	// binary is a prebuilt e2e gofi binary, or "" to build one.
+	binary string
+	// input is a file or FIFO to read commands from, or "" for standard input.
+	input string
+	// subsonic names a fake Subsonic server to add, or "" for none.
+	subsonic string
+	// width is the terminal width.
+	width int
+	// height is the terminal height.
+	height int
+	// library seeds the default local library.
+	library bool
+	// keep leaves the sandbox on disk.
+	keep bool
+}
+
+// passphrase locks the secrets file of the fake Subsonic server's credentials.
+const passphrase = "e2e"
+
+// main runs the driver and exits with its status.
+func main() {
+	os.Exit(run())
+}
+
+// run parses the flags, starts gofi and drives it.
+//
+// Returns:
+//   - int: 0 when gofi quit cleanly, 1 otherwise, 2 for bad flags.
+func run() int {
+	cfg, err := parse(os.Args[1:])
+	if err != nil {
+		return 2 //nolint:mnd // The flag package exits with 2 for bad flags.
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	err = drive(ctx, &cfg)
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, "tuidrive:", err)
+
+		return 1
+	}
+
+	return 0
+}
+
+// parse reads the flags.
+//
+// Parameters:
+//   - args: the arguments after the program name.
+//
+// Returns:
+//   - config: the flags.
+//   - error: the parse failure, which the flag package has reported.
+func parse(args []string) (config, error) {
+	var cfg config
+
+	flags := flag.NewFlagSet("tuidrive", flag.ContinueOnError)
+	flags.IntVar(&cfg.width, "width", 80, "terminal width")    //nolint:mnd // The compact layout's width.
+	flags.IntVar(&cfg.height, "height", 24, "terminal height") //nolint:mnd // The compact layout's height.
+	flags.BoolVar(&cfg.library, "library", true, "seed the default local library")
+	flags.StringVar(&cfg.subsonic, "subsonic", "", "add a fake Subsonic server with this name")
+	flags.StringVar(&cfg.input, "in", "", "read commands from this file or FIFO instead of standard input")
+	flags.StringVar(&cfg.binary, "binary", "", "use this gofi binary, built with -tags e2e, instead of building one")
+	flags.BoolVar(&cfg.keep, "keep", false, "keep the sandbox and print its path")
+
+	err := flags.Parse(args)
+	if err != nil {
+		return config{}, fmt.Errorf("parse flags: %w", err)
+	}
+
+	return cfg, nil
+}
+
+// drive builds gofi when needed, starts it with the fixtures and runs the commands.
+//
+// Parameters:
+//   - ctx: cancellation for the whole run.
+//   - cfg: the flags.
+//
+// Returns:
+//   - error: the build, start, input or drive failure.
+func drive(ctx context.Context, cfg *config) error {
+	binary := cfg.binary
+
+	if binary == "" {
+		dir, err := os.MkdirTemp("", "tuidrive-")
+		if err != nil {
+			return fmt.Errorf("create build directory: %w", err)
+		}
+
+		defer func() { _ = os.RemoveAll(dir) }()
+
+		binary, err = e2e.Build(ctx, dir)
+		if err != nil {
+			return err //nolint:wrapcheck // Build names what failed.
+		}
+	}
+
+	in, closeIn, err := input(cfg.input)
+	if err != nil {
+		return err
+	}
+
+	defer closeIn()
+
+	opts := e2e.Options{
+		Setup: nil, Binary: binary, Passphrase: "", Args: nil, Env: nil,
+		Width: cfg.width, Height: cfg.height, Keep: cfg.keep,
+	}
+
+	var server *e2e.Subsonic
+
+	if cfg.subsonic != "" {
+		server = e2e.NewSubsonic(e2e.RemoteLibrary())
+		defer server.Close()
+
+		opts.Passphrase = passphrase
+	}
+
+	opts.Setup = setup(cfg, server)
+
+	term, err := e2e.Launch(ctx, &opts)
+	if err != nil {
+		return err //nolint:wrapcheck // Launch names what failed.
+	}
+
+	if cfg.keep {
+		_, _ = fmt.Fprintln(os.Stderr, "tuidrive: sandbox", term.Sandbox().Root)
+	}
+
+	return e2e.Drive(ctx, term, in, os.Stdout) //nolint:wrapcheck // Drive names what failed.
+}
+
+// setup returns the sandbox setup the flags ask for.
+//
+// Parameters:
+//   - cfg: the flags.
+//   - server: the fake Subsonic server to add, or nil.
+//
+// Returns:
+//   - func(context.Context, *e2e.Sandbox) error: the setup.
+func setup(cfg *config, server *e2e.Subsonic) func(context.Context, *e2e.Sandbox) error {
+	return func(ctx context.Context, sb *e2e.Sandbox) error {
+		if cfg.library {
+			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if err != nil {
+				return err //nolint:wrapcheck // SeedLibrary names what failed.
+			}
+		}
+
+		if server != nil {
+			return e2e.AddSubsonic(ctx, sb, cfg.subsonic, server, passphrase)
+		}
+
+		return nil
+	}
+}
+
+// input opens where the commands come from. A FIFO is opened for writing too, so it stays open
+// between the writers that send commands to it.
+//
+// Parameters:
+//   - path: the file or FIFO, or "" for standard input.
+//
+// Returns:
+//   - [io.Reader]: the commands.
+//   - func(): closes the input.
+//   - error: the open failure.
+func input(path string) (io.Reader, func(), error) {
+	if path == "" {
+		return os.Stdin, func() {}, nil
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open commands: %w", err)
+	}
+
+	flags := os.O_RDONLY
+	if info.Mode()&os.ModeNamedPipe != 0 {
+		flags = os.O_RDWR
+	}
+
+	file, err := os.OpenFile(path, flags, 0)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open commands: %w", err)
+	}
+
+	return file, func() { _ = file.Close() }, nil
+}

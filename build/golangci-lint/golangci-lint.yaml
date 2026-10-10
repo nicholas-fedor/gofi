@@ -1614,6 +1614,10 @@ linters:
         # documentation uses. Without the alias the fixer rewrites references to v2.
         - pkg: charm.land/bubbletea/v2
           alias: tea
+        # The path ends in ultraviolet but the package clause is uv. Without the alias
+        # the fixer rewrites references to ultraviolet.
+        - pkg: github.com/charmbracelet/ultraviolet
+          alias: uv
         # The path ends in v2 but the package clause is json, so the alias
         # says which identifier to use instead of leaving the reader to
         # assume the path.

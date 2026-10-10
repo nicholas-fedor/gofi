@@ -1,0 +1,75 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package e2e drives the real gofi binary in a pseudo-terminal for end-to-end tests, the way a
+// browser test drives a web page.
+//
+// Every file but this one is behind the e2e build tag, so go build, go test and task check
+// leave the harness out. task e2e vets, lints and runs it:
+//
+//	go test -tags e2e -count=1 ./internal/e2e/...
+//
+// # Harness
+//
+// [Build] compiles gofi with the e2e tag, which swaps the audio device for a null sink that
+// pulls frames in real time, so playback advances on machines without audio and plays nothing
+// aloud. [Launch] gives gofi a [Sandbox], in which HOME, every XDG directory and the data
+// directory are temporary and the environment holds nothing else but PATH, runs
+// [Options.Setup] in it, and starts gofi in a pseudo-terminal. An in-memory terminal emulator
+// reads the output and answers gofi's terminal queries as a dark xterm would. A [Term] reads
+// the screen as text with [Term.Screen] and [Term.Text], and colors and attributes with
+// [Term.Cell]. [Term.Press], [Term.Type] and [Term.Resize] act as a person would, and
+// [Term.Wait] and [Term.WaitFor] wait for the screen. [Term.Close] quits with ctrl+c and
+// reports a panic or an exit with an error.
+//
+// Tests use [Start], whose [TUI] fails the test instead of returning errors and closes gofi
+// when the test ends:
+//
+//	func TestAlbums(t *testing.T) {
+//		tui := e2e.Start(t, e2e.Options{
+//			Binary: binary, // from e2e.Build in TestMain
+//			Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+//				return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+//			},
+//			Width: 80, Height: 24,
+//		})
+//		tui.WaitFor(t, "Mezzanine", 20*time.Second)
+//		tui.Press("/")
+//		tui.Type("mezz")
+//		tui.WaitFor(t, "Local 4", 10*time.Second)
+//		tui.Snapshot("search") // kept with go test -artifacts
+//	}
+//
+// # Fixtures
+//
+// [SeedLibrary] writes albums such as [DefaultLibrary] as silent WAV files with ID3v1 tags,
+// minutes long, and indexes them with gofi library scan. [NewSubsonic] serves albums such as
+// [RemoteLibrary] as a fake Subsonic server, and [AddSubsonic] adds it with gofi auth init
+// and gofi source add, keeping the credentials in an encrypted secrets file. gofi then asks
+// for the file's passphrase on the terminal at start, which [Options.Passphrase] answers.
+//
+// # Driver
+//
+// tools/tuidrive runs gofi the same way and reads [Drive] commands, one per line, from
+// standard input or a FIFO, printing the screen as text after each one:
+//
+//	printf 'wait Mezzanine 20s\nkeys /\ntype mezz\nwait Local\nresize 37 12\nquit\n' |
+//		go run -tags e2e ./tools/tuidrive
+//
+// For an interactive session, start it on a FIFO and write commands to it as they come:
+//
+//	mkfifo /tmp/gofi.in
+//	go run -tags e2e ./tools/tuidrive -in /tmp/gofi.in -subsonic Navidrome > /tmp/gofi.out &
+//	echo 'keys ]' > /tmp/gofi.in
+//	echo quit > /tmp/gofi.in
+//
+// Its flags are -width and -height for the terminal, -library=false to start without the
+// local library, -subsonic NAME to add the fake server, -binary to reuse a build, and -keep
+// to keep the sandbox for a look at the database and the log.
+//
+// # Limits
+//
+// The harness runs on Linux and macOS, where pseudo-terminals exist. Plex and Jellyfin have no
+// fake here: gofi source add plex signs in through plex.tv, which the command cannot point
+// elsewhere. The gofi binary is built without the race detector, which covers the harness only.
+package e2e

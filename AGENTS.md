@@ -111,7 +111,8 @@ The oto context is opened once per process. Tracks with a different sample rate 
   runtime. Neither is a build dependency. `gofi doctor` reports when neither is available. Do not
   add dependencies that need cgo.
 - **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use
-  `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`.
+  `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`. The e2e test tooling
+  (`internal/e2e`, `tools/tuidrive`) also runs the built gofi binary, behind the `e2e` build tag.
 
 ### 9. Secrets
 

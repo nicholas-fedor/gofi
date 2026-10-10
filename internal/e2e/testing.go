@@ -1,0 +1,216 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e
+
+import (
+	"context"
+	"path/filepath"
+	"strconv"
+	"testing"
+	"time"
+)
+
+// TUI is a [Term] bound to a test, which it fails instead of returning errors.
+type TUI struct {
+	// term is the running gofi.
+	term *Term
+	// tb is the test that started gofi.
+	tb testing.TB
+}
+
+// Start launches gofi for a test, failing it when gofi cannot start. gofi is closed when the
+// test ends, and the test fails if gofi then panics or exits with an error.
+//
+// Parameters:
+//   - tb: the test.
+//   - opts: the binary, the setup and the terminal.
+//
+// Returns:
+//   - *TUI: the running gofi.
+func Start(tb testing.TB, opts Options) *TUI {
+	tb.Helper()
+
+	term, err := Launch(tb.Context(), &opts)
+	if err != nil {
+		tb.Fatalf("start gofi: %v", err)
+	}
+
+	tui := &TUI{term: term, tb: tb}
+
+	tb.Cleanup(tui.Close)
+
+	return tui
+}
+
+// Cell returns the cell at a column and row, counted from 0, as [Term.Cell] does.
+//
+// Parameters:
+//   - x: the column.
+//   - y: the row.
+//
+// Returns:
+//   - Cell: the cell.
+//   - bool: false when the position is off the screen.
+func (u *TUI) Cell(x, y int) (Cell, bool) {
+	return u.term.Cell(x, y)
+}
+
+// Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an
+// error or panics. It runs again harmlessly when the test ends.
+func (u *TUI) Close() {
+	u.tb.Helper()
+
+	err := u.term.Close()
+	if err != nil {
+		u.tb.Errorf("close gofi: %v", err)
+	}
+}
+
+// Press sends key presses as [Term.Press] names them, failing the test on an error.
+//
+// Parameters:
+//   - keys: the key names.
+func (u *TUI) Press(keys ...string) {
+	u.tb.Helper()
+
+	err := u.term.Press(keys...)
+	if err != nil {
+		u.tb.Fatalf("press %v: %v", keys, err)
+	}
+}
+
+// Resize changes the terminal size, failing the test on an error.
+//
+// Parameters:
+//   - width: the new width in cells.
+//   - height: the new height in cells.
+func (u *TUI) Resize(width, height int) {
+	u.tb.Helper()
+
+	err := u.term.Resize(width, height)
+	if err != nil {
+		u.tb.Fatalf("resize to %dx%d: %v", width, height, err)
+	}
+}
+
+// Sandbox returns gofi's isolated home.
+//
+// Returns:
+//   - *Sandbox: the sandbox.
+func (u *TUI) Sandbox() *Sandbox {
+	return u.term.Sandbox()
+}
+
+// Screen returns the rows of the screen as [Term.Screen] does.
+//
+// Returns:
+//   - []string: one string per row.
+func (u *TUI) Screen() []string {
+	return u.term.Screen()
+}
+
+// Snapshot writes the screen to name.txt in the test's artifact directory, which go test
+// keeps when run with -artifacts, and logs the path.
+//
+// Parameters:
+//   - name: the file name without its extension.
+//
+// Returns:
+//   - string: the file's path.
+func (u *TUI) Snapshot(name string) string {
+	u.tb.Helper()
+
+	path := filepath.Join(u.tb.ArtifactDir(), name+".txt")
+
+	err := u.term.Snapshot(path)
+	if err != nil {
+		u.tb.Fatalf("snapshot %s: %v", name, err)
+	}
+
+	u.tb.Logf("snapshot %s:\n%s", path, u.term.Text())
+
+	return path
+}
+
+// Term returns the terminal under the test, for calls that return errors.
+//
+// Returns:
+//   - *Term: the terminal.
+func (u *TUI) Term() *Term {
+	return u.term
+}
+
+// Text returns the screen as [Term.Text] does.
+//
+// Returns:
+//   - string: the screen.
+func (u *TUI) Text() string {
+	return u.term.Text()
+}
+
+// Type types text one character at a time, failing the test on an error.
+//
+// Parameters:
+//   - text: the text.
+func (u *TUI) Type(text string) {
+	u.tb.Helper()
+
+	err := u.term.Type(text)
+	if err != nil {
+		u.tb.Fatalf("type %q: %v", text, err)
+	}
+}
+
+// WaitExit waits for gofi to exit on its own, such as after q, failing tb when it does not
+// within timeout, exits with an error or panics.
+//
+// Parameters:
+//   - tb: the test or subtest to fail.
+//   - timeout: how long to wait.
+func (u *TUI) WaitExit(tb testing.TB, timeout time.Duration) {
+	tb.Helper()
+
+	ctx, cancel := context.WithTimeout(tb.Context(), timeout)
+	defer cancel()
+
+	err := u.term.WaitExit(ctx)
+	if err != nil {
+		tb.Fatalf("wait for gofi to exit: %v\n%s%s", err, u.term.Text(), u.term.Sandbox().logReport())
+	}
+}
+
+// WaitFor waits until a row of the screen holds text, failing tb with the screen and the end
+// of the gofi log when it does not within timeout.
+//
+// Parameters:
+//   - tb: the test or subtest to fail.
+//   - text: the text to wait for.
+//   - timeout: how long to wait.
+func (u *TUI) WaitFor(tb testing.TB, text string, timeout time.Duration) {
+	tb.Helper()
+
+	u.WaitForFunc(tb, strconv.Quote(text), func(screen []string) bool { return Contains(screen, text) }, timeout)
+}
+
+// WaitForFunc waits until cond accepts the screen, failing tb with the screen and the end of
+// the gofi log when it does not within timeout.
+//
+// Parameters:
+//   - tb: the test or subtest to fail.
+//   - what: describes the wanted screen in the failure.
+//   - cond: reports whether the screen is as wanted.
+//   - timeout: how long to wait.
+func (u *TUI) WaitForFunc(tb testing.TB, what string, cond func(screen []string) bool, timeout time.Duration) {
+	tb.Helper()
+
+	ctx, cancel := context.WithTimeout(tb.Context(), timeout)
+	defer cancel()
+
+	err := u.term.Wait(ctx, cond)
+	if err != nil {
+		tb.Fatalf("wait for %s: %v\n%s%s", what, err, u.term.Text(), u.term.Sandbox().logReport())
+	}
+}

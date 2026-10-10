@@ -1,0 +1,164 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e
+
+import (
+	"context"
+	"fmt"
+	"image/color"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// channelShift turns a 16-bit color channel into 8 bits.
+const channelShift = 8
+
+// cell prints the text, colors and attributes of the cell at X Y.
+//
+// Parameters:
+//   - term: the running gofi.
+//   - args: the column and the row.
+//   - out: where the cell goes.
+//
+// Returns:
+//   - error: [ErrBadArguments], or the write failure.
+func cell(term *Term, args []string, out io.Writer) error {
+	col, row, err := pair(args)
+	if err != nil {
+		return err
+	}
+
+	found, ok := term.Cell(col, row)
+	if !ok {
+		return fmt.Errorf("%w: %d %d is off the screen", ErrBadArguments, col, row)
+	}
+
+	_, err = fmt.Fprintf(out, "cell %d %d: %q fg=%s bg=%s bold=%t faint=%t italic=%t reverse=%t underline=%t\n",
+		col, row, found.Text, hexColor(found.Fg), hexColor(found.Bg), found.Bold, found.Faint, found.Italic,
+		found.Reverse, found.Underline)
+	if err != nil {
+		return fmt.Errorf("print cell: %w", err)
+	}
+
+	return nil
+}
+
+// hexColor writes a color as #rrggbb.
+//
+// Parameters:
+//   - c: the color, or nil.
+//
+// Returns:
+//   - string: the hex color, or "default" for nil.
+func hexColor(c color.Color) string {
+	if c == nil {
+		return "default"
+	}
+
+	red, green, blue, _ := c.RGBA()
+
+	return fmt.Sprintf("#%02x%02x%02x", red>>channelShift, green>>channelShift, blue>>channelShift)
+}
+
+// pair parses the two numbers of the resize and cell commands.
+//
+// Parameters:
+//   - args: the arguments.
+//
+// Returns:
+//   - first: the first number.
+//   - second: the second number.
+//   - err: [ErrBadArguments].
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func pair(args []string) (first, second int, err error) {
+	if len(args) != sizeFields {
+		return 0, 0, fmt.Errorf("%w: want two numbers, got %q", ErrBadArguments, args)
+	}
+
+	first, firstErr := strconv.Atoi(args[0])
+	second, secondErr := strconv.Atoi(args[1])
+
+	if firstErr != nil || secondErr != nil {
+		return 0, 0, fmt.Errorf("%w: want two numbers, got %q", ErrBadArguments, args)
+	}
+
+	return first, second, nil
+}
+
+// resize resizes the terminal to W H.
+//
+// Parameters:
+//   - term: the running gofi.
+//   - args: the width and the height.
+//
+// Returns:
+//   - error: [ErrBadArguments], or the resize failure.
+func resize(term *Term, args []string) error {
+	width, height, err := pair(args)
+	if err != nil {
+		return err
+	}
+
+	return term.Resize(width, height)
+}
+
+// sleep pauses for a duration.
+//
+// Parameters:
+//   - ctx: cuts the pause short.
+//   - args: the duration, such as 500ms.
+//
+// Returns:
+//   - error: [ErrBadArguments], or ctx's error.
+func sleep(ctx context.Context, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("%w: want one duration, got %q", ErrBadArguments, args)
+	}
+
+	pause, err := time.ParseDuration(args[0])
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrBadArguments, err)
+	}
+
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("sleep: %w", ctx.Err())
+	case <-time.After(pause):
+		return nil
+	}
+}
+
+// wait waits for TEXT, whose last word is the timeout when it reads as a duration.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - term: the running gofi.
+//   - args: the words of the text, then the timeout if any.
+//
+// Returns:
+//   - error: [ErrBadArguments], or the [Term.WaitFor] failure.
+func wait(ctx context.Context, term *Term, args []string) error {
+	timeout := waitTimeout
+
+	if len(args) > 1 {
+		last, err := time.ParseDuration(args[len(args)-1])
+		if err == nil {
+			timeout, args = last, args[:len(args)-1]
+		}
+	}
+
+	if len(args) == 0 {
+		return fmt.Errorf("%w: want the text to wait for", ErrBadArguments)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	return term.WaitFor(ctx, strings.Join(args, " "))
+}
