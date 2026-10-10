@@ -115,6 +115,24 @@ func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
 	}
 }
 
+// markTableRows marks the visible rows of tbl that hold a value, each with the tag of its place
+// in the listing, so a click on a row selects it. Note rows, such as a loading row, get no zone.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - area: the inside of the panel.
+//   - tbl: the table as drawn.
+//   - first: the place of the first visible row in the listing.
+//   - tag: returns the tag of the row at a place in the listing.
+func markTableRows(cv *canvas.Canvas, area *rect, tbl *table, first int, tag func(index int) any) {
+	visible := area.height - headerRows
+	for i := 0; i < visible && i < len(tbl.rows); i++ {
+		if len(tbl.rows[i].note) == 0 {
+			cv.Mark(area.col, area.row+headerRows+i, area.width-1, 1, tag(first+i))
+		}
+	}
+}
+
 // drawNote draws the segments of a note row one after another.
 //
 // Parameters:

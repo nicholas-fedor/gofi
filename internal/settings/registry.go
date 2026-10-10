@@ -102,6 +102,14 @@ func Builtin() *Registry {
 			Restart: false,
 		},
 		{
+			Key:     "ui.mouse",
+			Doc:     "Whether gofi takes the mouse, or leaves it to the terminal's own selection",
+			Kind:    KindBool,
+			Default: "true",
+			Choices: nil,
+			Restart: true,
+		},
+		{
 			Key:     "secrets.backend",
 			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
 			Kind:    KindString,

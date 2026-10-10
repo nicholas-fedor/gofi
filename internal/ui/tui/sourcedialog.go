@@ -50,7 +50,7 @@ const (
 
 // drawConfirm draws a confirm dialog in the middle of area, over whatever is there. It is as
 // wide as its widest line needs, at least dialogMinWidth, and lines too long for area are cut
-// short.
+// short. Its buttons take clicks, and its box keeps the clicks on it from what is under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,6 +73,7 @@ func drawConfirm(cv *canvas.Canvas, area *rect, dialog *confirmDialog, pal *pale
 
 	surface := pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, &box, pal.style(theme.BorderFocus, theme.Surface, false), surface)
+	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
 
 	title := canvas.Fit(dialog.title, width-dialogInsets)
 	written := cv.Text(box.col+margin+1, box.row, title, pal.style(theme.Accent, theme.Surface, true), -1)
@@ -90,4 +91,6 @@ func drawConfirm(cv *canvas.Canvas, area *rect, dialog *confirmDialog, pal *pale
 
 	cv.Text(end, row, action, pal.style(theme.AccentFg, theme.Accent, true), -1)
 	cv.Text(end-dialogButtonGap-canvas.Width(cancel), row, cancel, surface, -1)
+	cv.Mark(end, row, canvas.Width(action), 1, dialogButtonZone{confirm: true})
+	cv.Mark(end-dialogButtonGap-canvas.Width(cancel), row, canvas.Width(cancel), 1, dialogButtonZone{confirm: false})
 }

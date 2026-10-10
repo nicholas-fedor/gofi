@@ -135,6 +135,33 @@ func TestBuiltinSearchLocal(t *testing.T) {
 	assert.False(t, on)
 }
 
+// TestBuiltinMouse covers the built-in ui.mouse setting, which keeps the mouse in gofi until it
+// is turned off, and takes effect when gofi starts.
+func TestBuiltinMouse(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	_, st := newSettings(t)
+	s := New(st, Builtin())
+
+	def, err := Builtin().Lookup("ui.mouse")
+	require.NoError(t, err)
+	assert.Equal(t, KindBool, def.Kind)
+	assert.True(t, def.Restart, "the mouse mode is set when gofi starts")
+	assert.NotEmpty(t, def.Doc)
+
+	on, err := s.Bool(ctx, "ui.mouse")
+	require.NoError(t, err)
+	assert.True(t, on, "gofi takes the mouse by default")
+
+	_, err = s.Set(ctx, "ui.mouse", []string{"false"})
+	require.NoError(t, err)
+
+	on, err = s.Bool(ctx, "ui.mouse")
+	require.NoError(t, err)
+	assert.False(t, on)
+}
+
 // TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
 // a key this registry does not know, as written by a newer gofi. The unknown key is
 // neither listed nor removed.

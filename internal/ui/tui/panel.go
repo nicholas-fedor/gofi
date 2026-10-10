@@ -127,20 +127,16 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 
 	col += cv.Text(col, area.row, " "+spec.title, pal.style(titleToken, spec.background, true), -1)
 
-	count := ""
 	if spec.count != "" {
-		count = " " + spec.count
-
-		col += cv.Text(col, area.row, count, pal.style(theme.TextDim, spec.background, false), -1)
+		col += cv.Text(col, area.row, " "+spec.count, pal.style(theme.TextDim, spec.background, false), -1)
 	}
 
 	col += cv.Text(col, area.row, " ", blank, 1)
 
 	if len(spec.toolbar) > 0 {
-		// The rule grows over the cells the count keeps free and leaves unused.
-		dashes := spec.dashes + max(spec.countCells-canvas.Width(count), 0)
+		cv.Text(col-1, area.row, " "+strings.Repeat(glyphRule, toolbarDashes(spec))+" ", edge, -1)
 
-		col += cv.Text(col-1, area.row, " "+strings.Repeat(glyphRule, dashes)+" ", edge, -1) - 1
+		col = toolbarCol(area, spec)
 
 		for _, seg := range spec.toolbar {
 			col += cv.Text(col, area.row, seg.text, seg.style, -1)
@@ -164,6 +160,41 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 	cv.Text(start, area.row, " ", blank, 1)
 }
 
+// toolbarCol returns the column where the toolbar of a panel starts: past the title, the count,
+// the space after them and the rule that follows.
+//
+// Parameters:
+//   - area: the panel area.
+//   - spec: what the borders show.
+//
+// Returns:
+//   - int: the column of the toolbar's first segment.
+func toolbarCol(area *rect, spec *panelSpec) int {
+	col := area.col + margin + canvas.Width(" "+spec.title) + 1
+	if spec.count != "" {
+		col += canvas.Width(" " + spec.count)
+	}
+
+	return col + toolbarDashes(spec) + 1
+}
+
+// toolbarDashes returns the length of the rule between a panel's count and its toolbar, which
+// grows over the cells the count keeps free and leaves unused.
+//
+// Parameters:
+//   - spec: what the borders show.
+//
+// Returns:
+//   - int: the rule's length in cells.
+func toolbarDashes(spec *panelSpec) int {
+	count := 0
+	if spec.count != "" {
+		count = canvas.Width(" " + spec.count)
+	}
+
+	return spec.dashes + max(spec.countCells-count, 0)
+}
+
 // menusCol returns the column where the menus of a panel start, so they end menuInset cells from
 // its right edge.
 //
@@ -174,12 +205,7 @@ func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.
 // Returns:
 //   - int: the column of the first menu.
 func menusCol(area *rect, menus []segment) int {
-	width := 0
-	for _, seg := range menus {
-		width += canvas.Width(seg.text)
-	}
-
-	return area.col + area.width - menuInset - width
+	return area.col + area.width - menuInset - menusWidth(menus)
 }
 
 // drawRule draws a horizontal line of width cells.

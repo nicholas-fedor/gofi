@@ -119,9 +119,9 @@ func (tr transport) shuffleCol() int {
 	return tr.prevCol() - tr.gap - 1
 }
 
-// drawTransport draws the controls tr places. Without a current track the skip controls are
-// dim and the button is muted. A radio station dims the previous control, since a live stream
-// cannot go back, and the next control while no entry follows it.
+// drawTransport draws the controls tr places, each of which a click works. Without a current
+// track the skip controls are dim and the button is muted. A radio station dims the previous
+// control, since a live stream cannot go back, and the next control while no entry follows it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -155,6 +155,7 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, next, skipWidth)
 
 	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), repeatStyle(st.Repeat, pal), -1)
+	markTransport(cv, tr, repeatGlyph(st.Repeat))
 
 	if tr.boxed {
 		drawBox(cv, tr, frame)
@@ -187,7 +188,8 @@ func drawBox(cv *canvas.Canvas, tr transport, style canvas.Style) {
 }
 
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the controls. It drops the note glyph first when space runs out.
+// after the controls, where the wheel turns it. It drops the note glyph first when space runs
+// out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -201,7 +203,9 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 	}
 
 	texts := []string{volumeText(st.Volume), percentText(st.Volume)}
-	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, texts, pal.muted)
+	width := drawRightOf(cv, tr.end(st.Repeat), end, tr.row, texts, pal.muted)
+
+	cv.Mark(end-width, tr.row, width, 1, volumeZone{})
 }
 
 // drawTimes draws the elapsed time left of the controls and the total time ending just before
@@ -244,15 +248,18 @@ func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State
 //   - row: the row to draw on.
 //   - texts: the candidates, widest first.
 //   - style: the style of the text.
-func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, style canvas.Style) {
+//
+// Returns:
+//   - int: the width of the text drawn, or 0 when none fits.
+func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, style canvas.Style) int {
 	for _, text := range texts {
 		start := end - canvas.Width(text)
 		if start > limit {
-			cv.Text(start, row, text, style, -1)
-
-			return
+			return cv.Text(start, row, text, style, -1)
 		}
 	}
+
+	return 0
 }
 
 // repeatGlyph returns the repeat glyph for a repeat mode.

@@ -68,6 +68,9 @@ type Options struct {
 	Sources []Source
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
+	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
+	// motion mode. Off, the terminal keeps the mouse for its own selection.
+	Mouse bool
 }
 
 // Model is the root Bubble Tea model.
@@ -84,6 +87,8 @@ type Model struct {
 	palette palette
 	// opts holds the settings the model was built with.
 	opts Options
+	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
+	pointer pointer
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
@@ -162,6 +167,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			typing:     false,
 		},
 		detected: theme.Dark,
+		pointer:  newPointer(time.Now),
 		unmuted:  0,
 		width:    0,
 		height:   0,
@@ -200,11 +206,12 @@ func (m *Model) Init() tea.Cmd {
 	return warnings
 }
 
-// Update handles one message. The help overlay takes every key press while it shows, but ctrl+c.
-// The Search view takes its own messages next, and every key press and paste while it shows.
-// Update then lists the sources as they are after the message, in the sidebar and the open
-// source menu, so a status or count that changes shows at once, and warns of each server that
-// now needs signing in to.
+// Update handles one message. The mouse messages go to the zones of the frame on screen first.
+// The help overlay takes every key press while it shows, but ctrl+c. The Search view takes its
+// own messages next, and every key press and paste while it shows. Update then lists the sources
+// as they are after the message, in the sidebar and the open source menu, so a status or count
+// that changes shows at once, keeps the zones of the frame the message leaves, and warns of each
+// server that now needs signing in to.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -215,11 +222,13 @@ func (m *Model) Init() tea.Cmd {
 //
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var cmd tea.Cmd
-
 	before := m.view.lineup
 
-	ok := m.helpMsg(msg)
+	cmd, ok := m.mouseMsg(msg)
+	if !ok {
+		ok = m.helpMsg(msg)
+	}
+
 	if !ok {
 		cmd, ok = m.searchMsg(msg)
 	}
@@ -233,21 +242,25 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	m.listSources()
+	m.keepZones()
 
 	return m, tea.Batch(cmd, m.signInToasts(before))
 }
 
-// View draws the current frame.
+// View draws the current frame. It changes nothing: the update loop keeps the frame's zones.
 //
 // Returns:
-//   - tea.View: the frame in the alternate screen, with the window title.
+//   - tea.View: the frame in the alternate screen, with the window title, and with the mouse
+//     in cell motion mode while ui.mouse is on.
 func (m *Model) View() tea.View {
-	frame := render(m.width, m.height, &m.state, &m.view, &m.palette)
-
-	out := tea.NewView(frame.Render())
+	out := tea.NewView(m.frame().Render())
 
 	out.AltScreen = true
 	out.WindowTitle = appName
+
+	if m.opts.Mouse {
+		out.MouseMode = tea.MouseModeCellMotion
+	}
 
 	if item, ok := current(&m.state); ok {
 		out.WindowTitle = item.Title + separator + appName
@@ -290,32 +303,6 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	}
 
 	return nil
-}
-
-// repaint picks the theme for the setting and appearance.
-func (m *Model) repaint() {
-	appearance := m.detected
-
-	switch m.opts.Appearance {
-	case appearanceDark:
-		appearance = theme.Dark
-	case appearanceLight:
-		appearance = theme.Light
-	default:
-		// Auto follows the detected terminal appearance.
-	}
-
-	chosen, err := theme.Resolve(m.opts.Themes, m.opts.Theme, appearance)
-	if err != nil {
-		m.log.Warn().Err(err).Msg("using the gofi theme")
-
-		chosen, err = theme.Resolve(m.opts.Themes, fallbackTheme, appearance)
-		if err != nil {
-			return
-		}
-	}
-
-	m.palette = newPalette(chosen)
 }
 
 // resize takes the new window size, keeps the album cursor in view and the search results

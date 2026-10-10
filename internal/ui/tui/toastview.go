@@ -40,7 +40,8 @@ const (
 // Each toast is a box in its kind's color, with the mark and title in the top border and the
 // body inside, on the surface color, and with a blank cell of the panel background on either
 // side. A panel too short for every toast shows the newest ones that fit, and a panel too
-// narrow for the full width gets narrower toasts with their texts cut short.
+// narrow for the full width gets narrower toasts with their texts cut short. A click on a toast
+// dismisses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -59,7 +60,8 @@ func drawToasts(cv *canvas.Canvas, area *rect, state *toastState, pal *palette) 
 		return
 	}
 
-	shown := state.shown[len(state.shown)-count:]
+	skipped := len(state.shown) - count
+	shown := state.shown[skipped:]
 
 	for i := range shown {
 		box := rect{
@@ -70,6 +72,7 @@ func drawToasts(cv *canvas.Canvas, area *rect, state *toastState, pal *palette) 
 		}
 
 		drawToast(cv, &box, &shown[i], pal)
+		cv.Mark(box.col, box.row, box.width, box.height, toastZone{index: skipped + i})
 	}
 }
 

@@ -91,6 +91,48 @@ func pair(args []string) (first, second int, err error) {
 	return first, second, nil
 }
 
+// point runs a mouse command: click X Y, dclick X Y, or wheel up or down X Y.
+//
+// Parameters:
+//   - term: the running gofi.
+//   - name: the command name.
+//   - args: the cell, after the way the wheel turns for wheel.
+//
+// Returns:
+//   - error: [ErrBadArguments], or the write failure.
+func point(term *Term, name string, args []string) error {
+	if name != "wheel" {
+		col, row, err := pair(args)
+		if err != nil {
+			return err
+		}
+
+		if name == "dclick" {
+			return term.DoubleClick(col, row)
+		}
+
+		return term.Click(col, row)
+	}
+
+	if len(args) == 0 {
+		return fmt.Errorf("%w: want up or down and a cell", ErrBadArguments)
+	}
+
+	col, row, err := pair(args[1:])
+	if err != nil {
+		return err
+	}
+
+	switch args[0] {
+	case "up":
+		return term.WheelUp(col, row)
+	case "down":
+		return term.WheelDown(col, row)
+	default:
+		return fmt.Errorf("%w: want up or down, got %q", ErrBadArguments, args[0])
+	}
+}
+
 // resize resizes the terminal to W H.
 //
 // Parameters:

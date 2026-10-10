@@ -143,7 +143,7 @@ func radioStationCount(rs *radioState) string {
 
 // drawRadioButtons draws the station buttons over the right of the panel's top border, ending
 // next to its corner as the board does. Buttons that would reach the title are left out, the
-// last one first.
+// last one first. A click on a button with a key does what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -179,8 +179,14 @@ func drawRadioButtons(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palet
 		if col-1 > titleEnd {
 			cv.Text(col-1, area.row, " ", pal.base, 1)
 
-			for _, seg := range buttons {
-				col += cv.Text(col, area.row, seg.text, seg.style, -1)
+			for i, seg := range buttons {
+				written := cv.Text(col, area.row, seg.text, seg.style, -1)
+
+				if key := radioButtonKey(i); key != "" {
+					cv.Mark(col, area.row, written, 1, radioButtonZone{key: key})
+				}
+
+				col += written
 			}
 
 			return
@@ -220,7 +226,7 @@ func radioLayout(inside *rect) radioColumns {
 }
 
 // drawRadioStations draws the visible stations below the list header, or the row that says they
-// failed to load.
+// failed to load. A click on a station selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -262,11 +268,30 @@ func drawRadioStations(cv *canvas.Canvas, rows *rect, rs *radioState, playing *p
 		}
 
 		drawRadioStation(cv, row, &cols, station, &styles)
+		cv.Mark(rows.col, row, rows.width-1, 1, radioRowZone{index: i})
 
 		shown++
 	}
 
 	return shown
+}
+
+// radioButtonKey returns the key a button of the Radio panel's border stands for.
+//
+// Parameters:
+//   - button: the button's place among the buttons and the rules between them.
+//
+// Returns:
+//   - string: the key of Add station or Import, or "" for a rule and for Browse, which has none.
+func radioButtonKey(button int) string {
+	switch button {
+	case 0:
+		return radioNewKey
+	case radioButtonStep:
+		return radioImportKey
+	default:
+		return ""
+	}
 }
 
 // drawRadioStation draws the cells of one station row.

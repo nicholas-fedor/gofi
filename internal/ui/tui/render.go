@@ -8,7 +8,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// render draws one frame of the given size, with the help overlay over it while it shows.
+// render draws one frame of the given size, with the help overlay over it while it shows. The
+// frame's zones say what a click on each part does, and the help overlay covers them all, so a
+// click anywhere closes it.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -45,6 +47,7 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 
 	if vw.help.open && browses(mode) {
 		drawHelp(cv, &rect{col: 0, row: 0, width: width, height: height - playerRows(mode)}, pal)
+		cv.Mark(0, 0, width, height, helpCloseZone{})
 	}
 
 	return cv

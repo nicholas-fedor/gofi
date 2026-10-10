@@ -1,0 +1,158 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// seekBar returns the zone of the progress bar on the rig's frame, failing the test when the
+// frame has none.
+func seekBar(t *testing.T, r *mouseRig) canvas.Zone {
+	t.Helper()
+
+	for _, zone := range r.m.pointer.zones {
+		if _, ok := zone.Tag.(seekZone); ok {
+			return zone
+		}
+	}
+
+	require.Fail(t, "no progress bar on the frame")
+
+	return canvas.Zone{}
+}
+
+// TestBarPosition covers the position each column of the bar stands for: the first column is
+// the start, each column a step of the length over the width, the last column a step short of
+// the end, and columns past either end stand for the ends.
+func TestBarPosition(t *testing.T) {
+	t.Parallel()
+
+	bar := rect{col: 10, row: 0, width: 20, height: 1}
+
+	// tests lists each column with the position it stands for in a 100 s track.
+	tests := []struct {
+		col  int
+		want time.Duration
+	}{
+		{col: 10, want: 0},
+		{col: 15, want: 25 * time.Second},
+		{col: 29, want: 95 * time.Second},
+		{col: 3, want: 0},
+		{col: 60, want: 95 * time.Second},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, barPosition(&bar, tt.col, 100*time.Second), "column %d", tt.col)
+	}
+
+	assert.Zero(t, barPosition(&rect{col: 0, row: 0, width: 0, height: 1}, 0, time.Minute), "a bar of no width")
+}
+
+// TestDragSeek covers dragging the progress bar: the press starts the drag, the bar and the
+// elapsed time follow the pointer while it moves, a move past the bar's end keeps to the bar,
+// and the release seeks once to the position under it. The knob the frame draws for that
+// position sits in the column released on.
+func TestDragSeek(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	bar := seekBar(t, r)
+	length := r.m.state.Duration
+	area := rect{col: bar.Col, row: bar.Row, width: bar.Width, height: bar.Height}
+
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: bar.Col + 10, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
+	require.True(t, r.m.pointer.drag.on)
+
+	drain(t, r.m, send(r.m, tea.MouseMotionMsg{X: bar.Col + 60, Y: bar.Row + 1, Button: tea.MouseLeft, Mod: 0}))
+
+	at := barPosition(&area, bar.Col+60, length)
+	assert.Equal(t, at, r.m.pointer.drag.pos)
+	assert.Contains(t, r.rows()[bar.Row], clock(at), "the elapsed time follows the drag")
+	assert.Equal(t, glyphKnob, string([]rune(r.rows()[bar.Row])[bar.Col+60]), "the knob follows the drag")
+
+	drain(t, r.m, send(r.m, tea.MouseMotionMsg{X: bar.Col + bar.Width + 9, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Equal(t, barPosition(&area, bar.Col+bar.Width-1, length), r.m.pointer.drag.pos, "the drag keeps to the bar")
+
+	end := barPosition(&area, bar.Col+40, length)
+	r.ctrl.EXPECT().Seek(mock.Anything, end).Return(nil).Once()
+
+	drain(t, r.m, send(r.m, tea.MouseReleaseMsg{X: bar.Col + 40, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
+	assert.False(t, r.m.pointer.drag.on)
+	assert.Contains(t, r.rows()[bar.Row], clock(r.m.state.Position), "the bar shows the state again")
+}
+
+// TestDragEndsOnPress covers a drag whose release never came: the next press ends it without a
+// seek.
+func TestDragEndsOnPress(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	bar := seekBar(t, r)
+
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: bar.Col + 5, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
+	require.True(t, r.m.pointer.drag.on)
+
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: bar.Col + 5, Y: bar.Row - 10, Button: tea.MouseRight, Mod: 0}))
+	assert.False(t, r.m.pointer.drag.on)
+	assert.Nil(t, send(r.m, tea.MouseReleaseMsg{X: bar.Col + 5, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
+}
+
+// TestNoSeekWithoutLength covers the players that have no bar to seek along: nothing current, a
+// track whose length is not known, and a radio station, which draws the live row.
+func TestNoSeekWithoutLength(t *testing.T) {
+	t.Parallel()
+
+	station := playback.State{
+		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
+			Source: radio.Name, Ref: "http://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
+			Year: 0, Duration: 0,
+		}}},
+		Current: 1, Status: playback.StatusPlaying, Volume: 1,
+	}
+	unknown := designState()
+	unknown.Duration = 0
+
+	for name, st := range map[string]playback.State{"idle": {}, "no length": unknown, "station": station} {
+		r := newMouseRig(t, 120, 36)
+		drain(t, r.m, send(r.m, stateMsg(st)))
+
+		for _, zone := range r.m.pointer.zones {
+			_, seeks := zone.Tag.(seekZone)
+			assert.False(t, seeks, name)
+		}
+	}
+}
+
+// TestWheelVolume covers the wheel over the volume: a step up turns it up and a step down turns
+// it down by the volume key's step, ending a mute, at both layouts that show it.
+func TestWheelVolume(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}, {60, 12}} {
+		r := newMouseRig(t, size[0], size[1])
+		col, row := r.cellOf(t, "♪ 72%", 0)
+
+		r.m.unmuted = 0.5
+
+		mock.InOrder(
+			r.ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once(),
+			r.ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.67)).Return(nil).Once(),
+		)
+
+		r.wheel(t, col, row, tea.MouseWheelUp)
+		r.wheel(t, col+4, row, tea.MouseWheelDown)
+		assert.Zero(t, r.m.unmuted, "the wheel ends a mute, %dx%d", size[0], size[1])
+	}
+}

@@ -121,7 +121,8 @@ func searchRows(height int) int {
 
 // drawAlbums draws the Albums panel and its visible rows, and the source or sort menu above them
 // while it is open. It changes nothing in vw: the update loop keeps the scroll position, and drawing only
-// makes sure the cursor row shows.
+// makes sure the cursor row shows. A click on a row selects it, a double-click opens it, and a
+// click on the title of a column that names an order lists the albums in that order.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -139,5 +140,8 @@ func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal
 	tbl := albumTable(&inside, vw, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
+	markAlbumsBorder(cv, area, &spec)
+	markColumns(cv, inside.row, tbl.columns, vw.sort.orders)
+	markTableRows(cv, &inside, &tbl, pos.offset, func(index int) any { return albumRowZone{index: index} })
 	drawAlbumMenus(cv, area, &spec, vw, pal)
 }

@@ -58,7 +58,8 @@ func boxOf(vw *view) searchBox {
 // drawSearchBox draws the search box on the header row. Closed, it shows the slash and the
 // placeholder, cut short when the box is narrow. Open, it shows an edge in the accent color, the
 // slash, the query, the caret and, at its right, the scope with a menu arrow. The end of a long
-// query stays next to the caret. The caret takes the accent color while the input has focus.
+// query stays next to the caret. The caret takes the accent color while the input has focus. A
+// click on the scope searches the next one.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -85,6 +86,7 @@ func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *palette
 	scope := canvas.Fit(box.scope, (end-textCol)/halves-canvas.Width(menuArrow)) + menuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.style(theme.TextMuted, theme.SurfaceAlt, false), -1)
+	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, searchScopeZone{})
 
 	query := canvas.FitTail(box.query, scopeCol-scopeGap-caretCells-textCol)
 	caretCol := textCol + cv.Text(textCol, 0, query, pal.style(theme.Text, theme.SurfaceAlt, false), -1)

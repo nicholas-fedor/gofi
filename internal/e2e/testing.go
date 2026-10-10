@@ -58,6 +58,32 @@ func (u *TUI) Cell(x, y int) (Cell, bool) {
 	return u.term.Cell(x, y)
 }
 
+// Click clicks a cell as [Term.Click] does, failing the test on an error.
+//
+// Parameters:
+//   - col: the column.
+//   - row: the row.
+func (u *TUI) Click(col, row int) {
+	u.tb.Helper()
+
+	err := u.term.Click(col, row)
+	if err != nil {
+		u.tb.Fatalf("click %d,%d: %v", col, row, err)
+	}
+}
+
+// ClickText clicks the first cell of the first place text shows on the screen, failing the
+// test when it shows nowhere.
+//
+// Parameters:
+//   - text: the text to click.
+func (u *TUI) ClickText(text string) {
+	u.tb.Helper()
+
+	col, row := u.Locate(text)
+	u.Click(col, row)
+}
+
 // Close quits gofi with ctrl+c and fails the test when gofi does not quit, exits with an
 // error or panics. It runs again harmlessly when the test ends.
 func (u *TUI) Close() {
@@ -67,6 +93,42 @@ func (u *TUI) Close() {
 	if err != nil {
 		u.tb.Errorf("close gofi: %v", err)
 	}
+}
+
+// DoubleClick double-clicks a cell as [Term.DoubleClick] does, failing the test on an error.
+//
+// Parameters:
+//   - col: the column.
+//   - row: the row.
+func (u *TUI) DoubleClick(col, row int) {
+	u.tb.Helper()
+
+	err := u.term.DoubleClick(col, row)
+	if err != nil {
+		u.tb.Fatalf("double-click %d,%d: %v", col, row, err)
+	}
+}
+
+// Locate returns the cell where text first shows on the screen, as [Locate] finds it, failing
+// the test with the screen when it shows nowhere.
+//
+// Parameters:
+//   - text: the text to find.
+//
+// Returns:
+//   - col: the column.
+//   - row: the row.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (u *TUI) Locate(text string) (col, row int) {
+	u.tb.Helper()
+
+	col, row, ok := Locate(u.term.Screen(), text)
+	if !ok {
+		u.tb.Fatalf("locate %q: not on the screen\n%s", text, u.term.Text())
+	}
+
+	return col, row
 }
 
 // Press sends key presses as [Term.Press] names them, failing the test on an error.
@@ -212,5 +274,19 @@ func (u *TUI) WaitForFunc(tb testing.TB, what string, cond func(screen []string)
 	err := u.term.Wait(ctx, cond)
 	if err != nil {
 		tb.Fatalf("wait for %s: %v\n%s%s", what, err, u.term.Text(), u.term.Sandbox().logReport())
+	}
+}
+
+// WheelDown turns the wheel a step down over a cell, failing the test on an error.
+//
+// Parameters:
+//   - col: the column.
+//   - row: the row.
+func (u *TUI) WheelDown(col, row int) {
+	u.tb.Helper()
+
+	err := u.term.WheelDown(col, row)
+	if err != nil {
+		u.tb.Fatalf("wheel down at %d,%d: %v", col, row, err)
 	}
 }

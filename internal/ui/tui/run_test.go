@@ -9,11 +9,13 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // TestUnreachable covers every account staying listed, in order and without a server, with
@@ -67,6 +69,47 @@ func TestRunError(t *testing.T) {
 			}
 
 			require.ErrorIs(t, err, tt.err)
+		})
+	}
+}
+
+// TestModelFromSettingsMouse covers reading the ui.mouse setting as the model is built: gofi
+// takes the mouse by default, and with the setting off the view leaves it to the terminal.
+func TestModelFromSettingsMouse(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each stored value, or "" for none, with the mouse mode the view asks for.
+	tests := []struct {
+		set  string
+		want tea.MouseMode
+	}{
+		{set: "", want: tea.MouseModeCellMotion},
+		{set: "false", want: tea.MouseModeNone},
+		{set: "true", want: tea.MouseModeCellMotion},
+	}
+
+	for _, tt := range tests {
+		t.Run("ui.mouse="+tt.set, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+
+			sess, err := session.Open(ctx, t.TempDir())
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, sess.Close()) })
+
+			if tt.set != "" {
+				_, err = sess.Settings.Set(ctx, "ui.mouse", []string{tt.set})
+				require.NoError(t, err)
+			}
+
+			log := zerolog.Nop()
+
+			m, err := modelFromSettings(ctx, nil, sess, nil, nil, nil, &log)
+			require.NoError(t, err)
+
+			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			assert.Equal(t, tt.want, m.View().MouseMode)
 		})
 	}
 }

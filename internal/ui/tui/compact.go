@@ -49,7 +49,8 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track
 // mirrored on the right. A radio station with no entry after it shows its description on the
-// right of the last info row, above the stream's format on the live row.
+// right of the last info row, above the stream's format on the live row. The info block opens the
+// Now playing view, and the next track opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -65,6 +66,8 @@ func drawCompactPlayer(cv *canvas.Canvas, row int, st *playback.State, pal *pale
 
 	area, tr := insetBlock(width, row+1, width/halves-compactShift)
 	free := drawBlockPlayer(cv, &area, tr, st, &surface)
+
+	markInfoBlock(cv, area.col, area.row, tr)
 
 	next, ok := nextItem(st)
 	if !ok {

@@ -42,7 +42,8 @@ const (
 	glyphInUse = "●"
 )
 
-// drawThemeList draws the visible theme rows. The theme in use is marked and named in bold.
+// drawThemeList draws the visible theme rows. The theme in use is marked and named in bold. A
+// click on a row previews its theme, and a double-click keeps it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -69,6 +70,7 @@ func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *pal
 		line := rect{col: rows.col, row: rows.row + i, width: rows.width, height: 1}
 
 		drawThemeRow(cv, &line, &state.choices[at], &look)
+		cv.Mark(line.col, line.row, line.width, 1, themeRowZone{index: at})
 	}
 }
 

@@ -52,7 +52,9 @@ const (
 	errorPrefix = "error: "
 )
 
-// drawSearch draws the Search panel: its title and counts, and the results of every group.
+// drawSearch draws the Search panel: its title and counts, and the results of every group. A
+// click on a result selects it and a double-click plays or opens it, and a click on a group's
+// header searches its source alone, or every source again while one is searched.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -83,6 +85,8 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 	for i := 0; i < inside.height && first+i < len(lines); i++ {
 		row, line := inside.row+i, &lines[first+i]
 
+		markSearchLine(cv, &inside, row, state, line)
+
 		switch {
 		case first+i == at:
 			cv.Fill(inside.col, row, inside.width-1, 1, pal.cursorBold)
@@ -96,6 +100,31 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 		default:
 			// Blank lines stay empty.
 		}
+	}
+}
+
+// markSearchLine marks a line of the results that takes clicks: a result, or a group's header.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - inside: the inside of the panel.
+//   - row: the canvas row of the line.
+//   - state: the search the line belongs to.
+//   - line: the line.
+func markSearchLine(cv *canvas.Canvas, inside *rect, row int, state *searchState, line *searchLine) {
+	key := state.groups[line.group].source.Key
+
+	switch line.what {
+	case lineItem:
+		pick := searchPick{key: key, kind: line.kind, index: line.index}
+
+		cv.Mark(inside.col, row, inside.width-1, 1, searchRowZone{pick: pick})
+	case lineHeader:
+		cv.Mark(inside.col, row, inside.width-1, 1, searchGroupZone{key: key})
+	case lineLabel, lineBlank:
+		// Labels and blank lines take no clicks.
+	default:
+		// No other lines exist.
 	}
 }
 

@@ -277,11 +277,17 @@ func modelFromSettings(
 		return nil, fmt.Errorf("read appearance: %w", err)
 	}
 
+	mouse, err := sess.Settings.Bool(ctx, "ui.mouse")
+	if err != nil {
+		return nil, fmt.Errorf("read mouse: %w", err)
+	}
+
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Themes:     themes,
 		Theme:      name.Text,
 		Appearance: appearance.Text,
+		Mouse:      mouse,
 		Log:        *log,
 		Store:      sess.Store,
 		FFmpeg:     ff,

@@ -126,7 +126,8 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pa
 // drawMenu draws an open menu over the top of a panel, on the row under its top border. The menu
 // hides the cells under it. Its names line up under the picker text, and it moves left when the
 // panel is too narrow for that. A panel too short for every entry shows the ones around the
-// cursor, and the cursor's entry shows in the selection colors.
+// cursor, and the cursor's entry shows in the selection colors. A click on an entry chooses it,
+// and the wheel moves the cursor.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -147,6 +148,7 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, &box, edge, fill)
+	cv.Mark(box.col, box.row, box.width, box.height, menuBoxZone{})
 
 	first := min(scrolled(0, layout.cursor, rows), len(layout.rows)-rows)
 	for i := range rows {
@@ -159,6 +161,7 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 		}
 
 		drawMenuRow(cv, &box, line, &shown, layout.inset)
+		cv.Mark(box.col+1, line, box.width-borderCells, 1, menuItemZone{index: index})
 	}
 }
 

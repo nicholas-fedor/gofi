@@ -132,3 +132,29 @@ func (pal *palette) style(fg, bg theme.Token, bold bool) canvas.Style {
 		Underline: false,
 	}
 }
+
+// repaint picks the theme for the setting and appearance.
+func (m *Model) repaint() {
+	appearance := m.detected
+
+	switch m.opts.Appearance {
+	case appearanceDark:
+		appearance = theme.Dark
+	case appearanceLight:
+		appearance = theme.Light
+	default:
+		// Auto follows the detected terminal appearance.
+	}
+
+	chosen, err := theme.Resolve(m.opts.Themes, m.opts.Theme, appearance)
+	if err != nil {
+		m.log.Warn().Err(err).Msg("using the gofi theme")
+
+		chosen, err = theme.Resolve(m.opts.Themes, fallbackTheme, appearance)
+		if err != nil {
+			return
+		}
+	}
+
+	m.palette = newPalette(chosen)
+}

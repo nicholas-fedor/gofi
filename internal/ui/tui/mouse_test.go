@@ -1,0 +1,309 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+)
+
+// gesture is what a board test does with the mouse over a zone.
+type gesture int
+
+// boardZone is one zone of the mouse zones board as a test reaches it: the text it shows, what
+// the mouse does there, and what that must change.
+type boardZone struct {
+	// expect sets up the controller calls the gesture makes, or is nil.
+	expect func(ctrl *mocks.MockControls)
+	// check asserts what the gesture changed, or is nil when expect says it all.
+	check func(r *mouseRig) bool
+	// name names the zone.
+	name string
+	// text is the text the gesture lands on, looked for from row from down.
+	text string
+	// from is the first row the text is looked for on.
+	from int
+	// how is the gesture.
+	how gesture
+}
+
+// The gestures of the board tests.
+const (
+	// click clicks the text.
+	click gesture = iota
+	// double double-clicks the text.
+	double
+	// wheelDown turns the wheel down over the text.
+	wheelDown
+	// wheelUp turns the wheel up over the text.
+	wheelUp
+)
+
+// TestMouseSetting covers the ui.mouse setting: on, the view asks for the mouse in cell motion
+// mode and a click acts. Off, the view leaves the mouse to the terminal, a click changes nothing
+// and no zones are kept.
+func TestMouseSetting(t *testing.T) {
+	t.Parallel()
+
+	on := newMouseRig(t, 120, 36)
+	assert.Equal(t, tea.MouseModeCellMotion, on.m.View().MouseMode)
+	assert.NotEmpty(t, on.m.pointer.zones)
+
+	off := newMouseRig(t, 120, 36)
+	off.m.opts.Mouse = false
+
+	drain(t, off.m, send(off.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+	assert.Equal(t, tea.MouseModeNone, off.m.View().MouseMode)
+	assert.Empty(t, off.m.pointer.zones)
+
+	col, row := on.cellOf(t, "Dummy", 0)
+
+	cmd := send(off.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
+	assert.Nil(t, cmd)
+	assert.Zero(t, off.m.view.albumList.cursor, "a click with the mouse off changes nothing")
+
+	on.click(t, col, row)
+	assert.Equal(t, 1, on.m.view.albumList.cursor, "a click with the mouse on selects the row")
+}
+
+// TestDoubleClick covers the double-click: a second click on the same row within 400 ms opens
+// it, a second click after that only selects, and a click on another row in between keeps the
+// next one from pairing.
+func TestDoubleClick(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	col, row := r.cellOf(t, "Moon Safari", 0)
+
+	r.click(t, col, row)
+	r.clock.now = r.clock.now.Add(doubleClick + 1)
+	r.press(t, col, row)
+	assert.Nil(t, r.m.view.detail, "a second click after 400 ms only selects")
+
+	r.click(t, col, row)
+	r.clock.now = r.clock.now.Add(clickQuick)
+	r.press(t, col, row+1)
+	r.clock.now = r.clock.now.Add(clickQuick)
+	r.press(t, col, row)
+	assert.Nil(t, r.m.view.detail, "a click on another row in between keeps the clicks apart")
+
+	r.clock.now = r.clock.now.Add(doubleClick)
+	r.press(t, col, row)
+	require.NotNil(t, r.m.view.detail, "a second click within 400 ms opens the album")
+	assert.Equal(t, "Moon Safari", r.m.view.detail.album.Title)
+}
+
+// TestOtherButtons covers the buttons that do not click: the right button and the middle button
+// change nothing, and a release or motion with no drag does nothing.
+func TestOtherButtons(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	col, row := r.cellOf(t, "Dummy", 0)
+
+	for _, button := range []tea.MouseButton{tea.MouseRight, tea.MouseMiddle} {
+		assert.Nil(t, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: button, Mod: 0}))
+	}
+
+	assert.Nil(t, send(r.m, tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, send(r.m, tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
+	assert.Zero(t, r.m.view.albumList.cursor)
+}
+
+// TestMenuTakesClicks covers an open menu taking the mouse: a click outside it closes it without
+// acting on what is under the pointer, a click on its border keeps it open, the wheel over it
+// moves its cursor and the wheel elsewhere does nothing, and a click on an entry chooses it.
+func TestMenuTakesClicks(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+
+	r.clickText(t, "Local ▾", 1)
+	require.True(t, r.m.view.menu.open)
+
+	col, row := r.cellOf(t, "Kind of Blue", 0)
+	r.click(t, col, row)
+	assert.False(t, r.m.view.menu.open, "a click outside the menu closes it")
+	assert.Zero(t, r.m.view.albumList.cursor, "and does not reach the row under it")
+
+	r.clickText(t, "Local ▾", 1)
+	r.wheel(t, col, row, tea.MouseWheelDown)
+	assert.Zero(t, r.m.view.menu.cursor, "the wheel outside the menu does nothing")
+	assert.Zero(t, r.m.view.albumList.cursor)
+
+	boxCol, boxRow := r.cellOf(t, "╭────────────────╮", 2)
+	r.click(t, boxCol, boxRow)
+	assert.True(t, r.m.view.menu.open, "a click on the menu's border keeps it open")
+
+	entryCol, entryRow := r.cellOf(t, "● server 1", 2)
+	r.wheel(t, entryCol, entryRow, tea.MouseWheelDown)
+	assert.Equal(t, 1, r.m.view.menu.cursor, "the wheel over the menu moves its cursor")
+
+	r.click(t, entryCol+2, entryRow)
+	assert.False(t, r.m.view.menu.open)
+	assert.Equal(t, 1, r.m.lineup.position(), "a click on an entry chooses it")
+}
+
+// TestHelpTakesClicks covers the help overlay: the header's hint opens it, the wheel does
+// nothing while it shows, and a click anywhere closes it without reaching what is under it.
+func TestHelpTakesClicks(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+
+	r.clickText(t, "help", 0)
+	require.True(t, r.m.view.help.open)
+
+	col, row := 60, 32
+	assert.Equal(t, helpCloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
+
+	r.wheel(t, col, row, tea.MouseWheelUp)
+	r.click(t, col, row)
+	assert.False(t, r.m.view.help.open)
+}
+
+// TestBoardZonesFull covers every zone of the mouse zones board at 120x36, by clicking or
+// scrolling it on the full layout of the Albums board.
+func TestBoardZonesFull(t *testing.T) {
+	t.Parallel()
+
+	zones := append(commonZones(36-nowPlayingRows), []boardZone{
+		{name: "view nav sources", text: "SOURCES", check: onTab(tabSources)},
+		{name: "view nav artists", text: "♫ Artists", check: onTab(tabArtists)},
+		{name: "view nav tracks", text: "♪ Tracks", check: onTab(tabTracks)},
+		{name: "view nav queue", text: "≡ Queue", check: onTab(tabQueue)},
+		{name: "view nav radio", text: "◎ Radio", check: onTab(tabRadio)},
+		{name: "source row", text: "server 1", check: func(r *mouseRig) bool { return r.m.lineup.position() == 1 }},
+		{name: "settings", text: "⚙ Settings", check: func(r *mouseRig) bool { return r.m.view.settings != nil }},
+	}...)
+
+	runBoardZones(t, 120, 36, zones)
+}
+
+// TestBoardZonesCompact covers the same zones on the compact layout at 80x24, which has the tab
+// strip in place of the sidebar and no cover art.
+func TestBoardZonesCompact(t *testing.T) {
+	t.Parallel()
+
+	zones := commonZones(24 - compactPlayerRows)
+	for _, each := range tabs() {
+		zones = append(zones, boardZone{name: "tab " + each.title(), text: each.key() + " " + each.title(), check: onTab(each)})
+	}
+
+	runBoardZones(t, 80, 24, zones)
+}
+
+// TestColumnSortZones covers the column titles at both layouts: Album, Artist and Year list the
+// albums in their order, as the sort menu does.
+func TestColumnSortZones(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}} {
+		for _, each := range []struct {
+			title string
+			order sources.AlbumSort
+		}{{"Album", sources.SortName}, {"Artist", sources.SortArtist}, {"Year", sources.SortYear}} {
+			r := newMouseRig(t, size[0], size[1])
+			_, header := r.cellOf(t, "Length", 0)
+			col, row := r.cellIn(t, each.title, header, mainPanelRect(size[0], size[1]).col)
+
+			r.click(t, col, row)
+			require.NotEmpty(t, r.local.queries)
+			assert.Equal(t, each.order, r.local.queries[len(r.local.queries)-1].Sort, "%s at %dx%d", each.title, size[0], size[1])
+			assert.Equal(t, each.order, r.m.view.sort.inUse(r.m.view.artist))
+		}
+	}
+}
+
+// runBoardZones runs each zone of a table on a rig of its own at a window size.
+func runBoardZones(t *testing.T, width, height int, zones []boardZone) {
+	t.Helper()
+
+	for _, tt := range zones {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newMouseRig(t, width, height)
+			if tt.expect != nil {
+				tt.expect(r.ctrl)
+			}
+
+			col, row := r.cellOf(t, tt.text, tt.from)
+
+			switch tt.how {
+			case click:
+				r.click(t, col, row)
+			case double:
+				r.doubleClick(t, col, row)
+			case wheelDown:
+				r.wheel(t, col, row, tea.MouseWheelDown)
+			case wheelUp:
+				r.wheel(t, col, row, tea.MouseWheelUp)
+			default:
+				require.Failf(t, "no such gesture", "%d", tt.how)
+			}
+
+			if tt.check != nil {
+				assert.True(t, tt.check(r), "%s at %dx%d", tt.name, width, height)
+			}
+		})
+	}
+}
+
+// commonZones returns the zones both layouts draw, the player's from its first row on.
+func commonZones(player int) []boardZone {
+	return []boardZone{
+		{name: "search", text: "Search artists", check: func(r *mouseRig) bool { return r.m.view.searching && r.m.view.typing }},
+		{name: "help", text: "help", check: func(r *mouseRig) bool { return r.m.view.help.open }},
+		{name: "grid", text: "▦ Grid", check: func(r *mouseRig) bool { return r.m.view.grid.on }},
+		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.grid.on }},
+		{name: "source picker", text: "Local ▾", check: func(r *mouseRig) bool { return r.m.view.menu.open }},
+		{name: "sort menu", text: "Recently added", check: func(r *mouseRig) bool { return r.m.view.sort.open }},
+		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.albumList.cursor == 1 }},
+		{name: "row double-click", text: "Dummy", how: double, check: func(r *mouseRig) bool {
+			return r.m.view.detail != nil && r.m.view.detail.album.Title == "Dummy"
+		}},
+		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.albumList.cursor == 1 }},
+		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {
+			return r.m.view.nowPlaying.open
+		}},
+		{name: "queue", text: "Man Next Door", from: player, check: onTab(tabQueue)},
+		{name: "shuffle", text: glyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		}},
+		{name: "prev track", text: glyphPrevBar + glyphPrev, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once()
+		}},
+		{name: "play / pause", text: glyphPauseLeft, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
+		}},
+		{name: "next track", text: glyphNext + glyphNextBar, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+		}},
+		{name: "repeat", text: glyphRepeat, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
+		}},
+		{name: "volume", text: "♪ 72%", from: player, how: wheelUp, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once()
+		}},
+		{name: "seek", text: glyphFill, from: player, expect: func(ctrl *mocks.MockControls) {
+			ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()
+		}},
+	}
+}
+
+// onTab returns the check that a view is open.
+func onTab(want tab) func(r *mouseRig) bool {
+	return func(r *mouseRig) bool { return r.m.view.tab == want && !covers(&r.m.view) }
+}

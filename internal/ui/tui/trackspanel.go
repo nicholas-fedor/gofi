@@ -34,7 +34,8 @@ const (
 // drawTracks draws the Tracks panel and its visible rows, and the source menu above them while it
 // is open. The artist and the album take the body text and only the length is muted, as the
 // 120x36 board shows them. It changes nothing in the state: the update loop keeps the scroll
-// position, and drawing only makes sure the cursor row shows.
+// position, and drawing only makes sure the cursor row shows. A click on a row selects it, a
+// double-click plays it, and a click on the source picker opens the source menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -52,13 +53,17 @@ func drawTracks(cv *canvas.Canvas, area *rect, st *playback.State, state *trackS
 	playing, _ := current(st)
 	columns := trackColumns(&inside)
 
-	drawTable(cv, &inside, &table{
+	tbl := table{
 		columns:   columns,
 		rows:      trackRows(state, pos.offset, visible, &playing, pal),
 		markerCol: inside.col,
 		cursor:    pos.cursor - pos.offset,
 		others:    len(columns) - 1,
-	}, pal)
+	}
+
+	drawTable(cv, &inside, &tbl, pal)
+	markTableRows(cv, &inside, &tbl, pos.offset, func(index int) any { return trackRowZone{index: index} })
+	markSourcePicker(cv, area, &spec)
 
 	if menu.open {
 		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), menu, pal)

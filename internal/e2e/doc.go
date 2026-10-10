@@ -18,8 +18,10 @@
 // [Options.Setup] in it, and starts gofi in a pseudo-terminal. An in-memory terminal emulator
 // reads the output and answers gofi's terminal queries as a dark xterm would. A [Term] reads
 // the screen as text with [Term.Screen] and [Term.Text], and colors and attributes with
-// [Term.Cell]. [Term.Press], [Term.Type] and [Term.Resize] act as a person would, and
-// [Term.Wait] and [Term.WaitFor] wait for the screen. [Term.Close] quits with ctrl+c and
+// [Term.Cell]. [Term.Press], [Term.Type], [Term.Resize] and the mouse calls [Term.Click],
+// [Term.DoubleClick], [Term.Drag], [Term.WheelUp] and [Term.WheelDown] act as a person would,
+// sending the mouse as an xterm does in SGR mode, and [Term.Wait] and [Term.WaitFor] wait for
+// the screen. [Locate] finds the cell to click from the screen's text. [Term.Close] quits with ctrl+c and
 // reports a panic or an exit with an error.
 //
 // Tests use [Start], whose [TUI] fails the test instead of returning errors and closes gofi

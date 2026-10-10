@@ -175,7 +175,7 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 
 // drawAppearanceChoice draws the appearance choice: its title at the left and Auto, Dark and Light at the
 // right, the chosen one on the accent. While the choice has focus, its row takes the selection
-// colors.
+// colors. A click on a choice previews its appearance.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -204,7 +204,11 @@ func drawAppearanceChoice(cv *canvas.Canvas, line *rect, state *settingsState, p
 		pills = append(pills, segment{style: style, text: " " + appearanceLabel(mode) + " "})
 	}
 
-	drawRightAligned(cv, line.col+line.width, line.row, pillGap, pills)
+	cols := drawRightAligned(cv, line.col+line.width, line.row, pillGap, pills)
+
+	for i, mode := range modes {
+		cv.Mark(cols[i], line.row, canvas.Width(pills[i].text), 1, appearanceZone{mode: mode})
+	}
 }
 
 // appearanceLabel returns how the appearance choice names a ui.appearance value.
@@ -234,15 +238,23 @@ func appearanceLabel(mode string) string {
 //   - row: the row.
 //   - gap: the blank cells between two segments.
 //   - segments: the segments, from left to right.
-func drawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []segment) {
+//
+// Returns:
+//   - []int: the first column of each segment.
+func drawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []segment) []int {
 	width := gap * (len(segments) - 1)
 	for _, seg := range segments {
 		width += canvas.Width(seg.text)
 	}
 
 	col := end - width
+	cols := make([]int, 0, len(segments))
 
 	for _, seg := range segments {
+		cols = append(cols, col)
+
 		col += cv.Text(col, row, seg.text, seg.style, -1) + gap
 	}
+
+	return cols
 }

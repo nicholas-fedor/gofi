@@ -49,6 +49,8 @@ const (
 	crumbSeparator = " › "
 	// searchPlaceholder is the hint in the empty search box.
 	searchPlaceholder = "Search artists, albums, tracks…"
+	// helpCopy follows the help key in the header.
+	helpCopy = "help"
 )
 
 // icon returns the glyph the sidebar shows before the view's name.
@@ -115,7 +117,8 @@ func tabs() []tab {
 
 // drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes
 // its place on the row, or starts further right when the breadcrumb reaches it. The breadcrumb is
-// cut short where it would leave the box too narrow for shortPlaceholder.
+// cut short where it would leave the box too narrow for shortPlaceholder. A click on the box opens
+// the search, and one on the hint opens the help overlay.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -130,10 +133,14 @@ func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *rect,
 	cv.Fill(0, 0, width, 1, pal.style(theme.Text, theme.Surface, false))
 
 	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-searchPadding-canvas.Width(shortPlaceholder)-crumbGap, pal)
-	drawSearchBox(cv, max(place.col, crumbsEnd+crumbGap), boxEnd, box, pal)
+	boxCol := max(place.col, crumbsEnd+crumbGap)
+
+	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, searchBoxZone{})
+	drawSearchBox(cv, boxCol, boxEnd, box, pal)
 
 	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
-	cv.Text(width-helpOffset+helpTextGap, 0, "help", pal.style(theme.TextDim, theme.Surface, false), -1)
+	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.style(theme.TextDim, theme.Surface, false), -1)
+	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, helpZone{})
 }
 
 // compactBoxPlace returns where the compact layout's search box goes: searchInset cells in from
@@ -169,7 +176,7 @@ func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *palette) int {
 	return col
 }
 
-// drawTabs draws the tab strip on row, highlighting active.
+// drawTabs draws the tab strip on row, highlighting active. A click on a tab opens its view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -191,7 +198,13 @@ func drawTabs(cv *canvas.Canvas, row int, active tab, pal *palette) {
 		}
 
 		// Each tab is " N Name " with one cell between tabs.
+		start := col
+
 		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)
-		col += cv.Text(col, row, each.title()+" ", nameStyle, -1) + tabGap
+		col += cv.Text(col, row, each.title()+" ", nameStyle, -1)
+
+		cv.Mark(start, row, col-start, 1, tabZone{tab: each})
+
+		col += tabGap
 	}
 }

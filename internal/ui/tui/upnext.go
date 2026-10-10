@@ -63,7 +63,7 @@ func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int,
 }
 
 // drawQueueRows draws up next entries from the top of area down, highlighting the cursor row
-// across the whole window.
+// across the whole window. A click on a row moves the cursor to it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -102,6 +102,7 @@ func drawQueueRows(cv *canvas.Canvas, area *rect, entries []playback.Entry, curs
 
 		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
 		cv.Text(end-canvas.Width(length), row, length, other, -1)
+		cv.Mark(0, row, width, 1, upNextRowZone{index: i})
 	}
 }
 
@@ -121,14 +122,18 @@ func drawDivider(cv *canvas.Canvas, row int, pal *palette) {
 	}
 }
 
-// drawNextLabel labels the divider "Next" at the right, mirroring "Now playing" at the left.
+// drawNextLabel labels the divider "Next" at the right, mirroring "Now playing" at the left. The
+// label opens the Queue view, as the next track below it does.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the row of the divider.
 //   - pal: the styles to draw with.
 func drawNextLabel(cv *canvas.Canvas, row int, pal *palette) {
-	cv.Text(cv.Width()-margin-canvas.Width(nextLabel), row, nextLabel, pal.mutedBold, -1)
+	col := cv.Width() - margin - canvas.Width(nextLabel)
+
+	cv.Text(col, row, nextLabel, pal.mutedBold, -1)
+	cv.Mark(col, row, canvas.Width(nextLabel), 1, queueViewZone{})
 }
 
 // upNext returns the entries after the current one, or the whole queue when nothing is current.

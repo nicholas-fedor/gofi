@@ -39,7 +39,9 @@ const (
 // drawSourcesPanel draws the Sources panel: the number of sources and the add source button in its
 // top border, then one card per source, the focused one in the focus colors. Cards that do not
 // fit page with the cursor, and the bottom border then shows the cards in view. While the
-// remove dialog is open, it shows over the cards and the panel loses its focus colors.
+// remove dialog is open, it shows over the cards and the panel loses its focus colors. A click on
+// a card focuses it, a double-click or a click on its button presses the button, and a click on
+// Add source asks to add one.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -58,14 +60,16 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 		footer = rangeText(first, visible, count, thousands(count))
 	}
 
+	menus := []segment{
+		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + glyphAdd + " " + addSourceCopy + " "},
+	}
 	inside := drawPanel(cv, area, &panelSpec{
 		title: sourcesTitle, count: thousands(count) + " " + configuredCopy, footer: footer,
-		background: theme.Background, toolbar: nil,
-		menus: []segment{
-			{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + glyphAdd + " " + addSourceCopy + " "},
-		},
-		countCells: 0, dashes: 0, focused: state.removing == "",
+		background: theme.Background, toolbar: nil, menus: menus, countCells: 0, dashes: 0,
+		focused: state.removing == "",
 	}, pal)
+
+	cv.Mark(menusCol(area, menus), area.row, menusWidth(menus), 1, addSourceZone{})
 
 	for i := first; i < min(first+visible, count); i++ {
 		box := rect{
@@ -73,7 +77,10 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 			height: cardHeight,
 		}
 
-		drawCard(cv, &box, &cards[i], pal)
+		cv.Mark(box.col, box.row, box.width, box.height, sourceCardZone{index: i})
+
+		button := drawCard(cv, &box, &cards[i], pal)
+		cv.Mark(button.col, button.row, button.width, button.height, cardButtonZone{index: i})
 	}
 
 	at := slices.IndexFunc(state.lineup.list, func(src Source) bool { return src.Key == state.removing })
@@ -100,7 +107,10 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 //   - box: where the card goes, including its border.
 //   - card: the card.
 //   - pal: the styles to draw with.
-func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) {
+//
+// Returns:
+//   - rect: where the card's button shows, or the zero rect when it has none.
+func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) rect {
 	status := card.status.mark + " " + card.status.word
 	room := box.width - cardTitleChrome - canvas.Width(card.kind) - canvas.Width(status)
 	name := canvas.Fit(card.name, max(room, 1))
@@ -130,17 +140,22 @@ func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) {
 	textCol, end := box.col+cardInset, box.col+box.width-cardInset
 	cv.Text(textCol, box.row+cardDetailsRow, canvas.Fit(card.details, end-textCol), pal.muted, end-textCol)
 
+	var shown rect
+
 	if card.button != "" {
 		button := " " + card.button + " "
 		start := end - canvas.Width(button)
 
 		cv.Text(start, box.row+cardCredentialsRow, button, pal.style(theme.Text, theme.SurfaceAlt, false), -1)
 
+		shown = rect{col: start, row: box.row + cardCredentialsRow, width: canvas.Width(button), height: 1}
 		end = start - 1
 	}
 
 	line := canvas.Fit(credentialsLine(card), end-textCol)
 	cv.Text(textCol, box.row+cardCredentialsRow, line, pal.dim, end-textCol)
+
+	return shown
 }
 
 // credentialsLine returns the second row of a card: where the credentials are kept.

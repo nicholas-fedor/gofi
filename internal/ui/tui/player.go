@@ -144,13 +144,26 @@ func drawBlockPlayer(cv *canvas.Canvas, area *rect, tr transport, st *playback.S
 		col := volumeEnd + tr.gap
 
 		volumeEnd = col + cv.Text(col, tr.row, volumeText(st.Volume), pal.muted, -1)
+		cv.Mark(col, tr.row, volumeEnd-col, 1, volumeZone{})
 	}
 
-	ends := [blockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
-	drawInfoBlock(cv, area.col, area.row, ends, st, pal)
+	drawInfoBlock(cv, area.col, area.row, infoEnds(tr), st, pal)
 	drawProgress(cv, area.col, area.row+blockRows, area.width, st, pal)
 
 	return [blockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+}
+
+// infoEnds returns where the rows of a block player's info block end, keeping a gutter from the
+// controls beside them: the title and album rows end at the play/pause button, and the artist row
+// at the shuffle control.
+//
+// Parameters:
+//   - tr: the controls beside the block.
+//
+// Returns:
+//   - [blockRows]int: the column just right of the space for each row.
+func infoEnds(tr transport) [blockRows]int {
+	return [blockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
 }
 
 // insetBlock returns the info area and the boxed controls of a block player that keeps inset
@@ -195,8 +208,9 @@ func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *pla
 	}
 }
 
-// drawNextBlock draws lines right-aligned to end from row down, each starting no further left
-// than its column in starts, such as the rows of the next track mirrored against the info block.
+// drawNextBlock draws the rows of the next track right-aligned to end from row down, mirrored
+// against the info block, each starting no further left than its column in starts. Each row's
+// text opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -207,7 +221,10 @@ func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *pla
 func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, lines []segment) {
 	for i, line := range lines {
 		text := canvas.Fit(line.text, end-starts[i])
-		cv.Text(end-canvas.Width(text), row+i, text, line.style, -1)
+		width := canvas.Width(text)
+
+		cv.Text(end-width, row+i, text, line.style, -1)
+		cv.Mark(end-width, row+i, width, 1, queueViewZone{})
 	}
 }
 
@@ -238,7 +255,8 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 }
 
 // drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
-// the empty bar alone, and a radio station, which has no length, draws the live row instead.
+// the empty bar alone, and a radio station, which has no length, draws the live row instead. The
+// bar of a track with a length seeks when clicked or dragged.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -267,6 +285,10 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		cv.Text(start, row, strings.Repeat(glyphTrack, length), pal.track, -1)
 
 		return
+	}
+
+	if st.Duration > 0 {
+		cv.Mark(start, row, length, 1, seekZone{})
 	}
 
 	cv.Text(col, row, left, pal.muted, -1)

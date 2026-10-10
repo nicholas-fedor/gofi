@@ -73,6 +73,18 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	}
 }
 
+// markAlbumsBorder marks the Albums panel's top border: the List and Grid buttons, and the source
+// and sort pickers.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - area: the panel area.
+//   - spec: the panel's borders, whose toolbar holds the List button and then the Grid button.
+func markAlbumsBorder(cv *canvas.Canvas, area *rect, spec *panelSpec) {
+	markToolbar(cv, area, spec, []any{viewToggleZone{grid: false}, viewToggleZone{grid: true}})
+	markPickers(cv, area, spec)
+}
+
 // sourcePicker returns the source picker of a panel's top border: the name of the source the
 // panel lists and the menu arrow, in the accent color while the source menu is open.
 //

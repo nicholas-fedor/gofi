@@ -33,7 +33,7 @@ const (
 // The cards hold the same albums as the list's rows: a loaded album shows its art, title, artist
 // and year, an album still loading shows its art and a dim ellipsis, and the loading and failure
 // notes take the place of the first card that did not load. The cursor draws an outline around
-// its card.
+// its card. A click on a card selects it, and a double-click opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -74,8 +74,10 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		}
 
 		drawAlbumCard(cv, &box, &rows[i], &styles, pal)
+		cv.Mark(box.col, box.row, box.width, box.height, gridCardZone{index: first + i})
 	}
 
+	markAlbumsBorder(cv, area, &spec)
 	drawAlbumMenus(cv, area, &spec, vw, pal)
 }
 

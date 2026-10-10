@@ -1,0 +1,147 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestTabZoneLeavesCovers covers a click on a view of the sidebar from the views that cover the
+// open view: the Search view stops, the Now playing view closes, and the Settings view closes,
+// putting back the theme it previewed.
+func TestTabZoneLeavesCovers(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+
+	r.clickText(t, "Search artists", 0)
+	require.True(t, r.m.view.searching)
+	r.clickText(t, "≡ Queue", 0)
+	assert.False(t, r.m.view.searching, "the search stops")
+	assert.Equal(t, tabQueue, r.m.view.tab)
+
+	r.clickText(t, "Dissolved Girl", 36-nowPlayingRows)
+	require.True(t, r.m.view.nowPlaying.open)
+	r.clickText(t, "♫ Artists", 0)
+	assert.False(t, r.m.view.nowPlaying.open, "the Now playing view closes")
+	assert.Equal(t, tabArtists, r.m.view.tab)
+
+	r.clickText(t, "⚙ Settings", 0)
+	require.NotNil(t, r.m.view.settings)
+
+	kept := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	col, row := r.cellOf(t, "gofi Light", 0)
+
+	r.click(t, col, row)
+
+	previewed := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	require.NotEqual(t, kept, previewed, "the click previews")
+
+	r.clickText(t, "◉ Albums", 0)
+	assert.Nil(t, r.m.view.settings, "the Settings view closes")
+
+	back := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	assert.Equal(t, kept, back, "and puts back the kept theme")
+	assert.Equal(t, tabAlbums, r.m.view.tab)
+}
+
+// TestTabZoneClosesDetail covers a click on the open view's own row, which goes back to the
+// album list from the album detail, as the view's key does.
+func TestTabZoneClosesDetail(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	col, row := r.cellOf(t, "Dummy", 0)
+
+	r.doubleClick(t, col, row)
+	require.NotNil(t, r.m.view.detail)
+
+	r.clickText(t, "◉ Albums", 0)
+	assert.Nil(t, r.m.view.detail)
+}
+
+// TestSettingsZone covers the sidebar's Settings row: it opens the Settings view in place of the
+// search or the Now playing view, closing them, and a second click closes it.
+func TestSettingsZone(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+
+	r.clickText(t, "Search artists", 0)
+	r.clickText(t, "⚙ Settings", 0)
+	assert.False(t, r.m.view.searching)
+	require.NotNil(t, r.m.view.settings)
+
+	r.clickText(t, "⚙ Settings", 0)
+	assert.Nil(t, r.m.view.settings)
+
+	r.clickText(t, "Dissolved Girl", 0)
+	r.clickText(t, "⚙ Settings", 0)
+	assert.False(t, r.m.view.nowPlaying.open)
+	assert.NotNil(t, r.m.view.settings)
+}
+
+// TestSearchBoxZone covers the search box: a click opens the Search view in place of the Now
+// playing view, and while the results have focus a click moves the focus back to the input. A
+// click on the open box's scope searches the next scope.
+func TestSearchBoxZone(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+
+	r.clickText(t, "Dissolved Girl", 0)
+	r.clickText(t, "Search artists", 0)
+	assert.False(t, r.m.view.nowPlaying.open)
+	require.True(t, r.m.view.searching)
+
+	r.m.view.typing = false
+	r.m.keepZones()
+
+	r.clickText(t, "/", 0)
+	assert.True(t, r.m.view.typing)
+
+	r.clickText(t, allSources, 0)
+	assert.Equal(t, r.m.lineup.all()[0].Key, r.m.view.search.scope, "the scope moves to the first source")
+}
+
+// TestSourceZones covers the sources of the sidebar: a click on a source makes it active and
+// lists it, a click on the active one changes nothing, and Add source asks to add one.
+func TestSourceZones(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	_, before := r.m.lineup.generation()
+
+	r.clickText(t, "● Local", 0)
+	_, after := r.m.lineup.generation()
+	assert.Equal(t, before, after, "the active source stays")
+
+	r.clickText(t, "server 1", 0)
+	assert.Equal(t, 1, r.m.lineup.position())
+	assert.Equal(t, "server 1", r.m.view.source)
+	assert.NotEmpty(t, r.server.queries, "the source is listed")
+
+	col, row := r.cellOf(t, "Add source", 0)
+	assert.Equal(t, addSourceZone{}, r.tagAt(col, row))
+	assert.Equal(t, addSourceMsg{}, r.clickMsg(t, col, row))
+}
+
+// TestHelpZoneCompact covers the help hint of the compact layout, which opens the overlay, and
+// the overlay closing on a click over the player below it.
+func TestHelpZoneCompact(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 80, 24)
+
+	r.clickText(t, "help", 0)
+	require.True(t, r.m.view.help.open)
+
+	r.click(t, 40, 21)
+	assert.False(t, r.m.view.help.open)
+	assert.Equal(t, tea.MouseModeCellMotion, r.m.View().MouseMode)
+}

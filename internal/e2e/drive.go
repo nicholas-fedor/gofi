@@ -42,6 +42,9 @@ var (
 //
 //	keys NAME...       press keys, named as [Term.Press] names them, such as keys / down enter
 //	type TEXT          type the rest of the line
+//	click X Y          click the left button at a cell, counted from 0
+//	dclick X Y         double-click a cell
+//	wheel up|down X Y  turn the wheel a step over a cell
 //	resize W H         resize the terminal
 //	screen             print the screen
 //	wait TEXT [DUR]    wait up to DUR, such as 5s, for a row to hold TEXT (default 10s)
@@ -162,6 +165,8 @@ func run(ctx context.Context, term *Term, line string, out io.Writer) error {
 		return term.Press(args...)
 	case "type":
 		return term.Type(rest)
+	case "click", "dclick", "wheel":
+		return point(term, name, args)
 	case "resize":
 		return resize(term, args)
 	case "sleep":

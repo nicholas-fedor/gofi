@@ -113,7 +113,9 @@ func detailTrackRows(height int) int {
 }
 
 // drawDetailHead draws the album's text right of the cover art: the title with the back hint at
-// the right edge, the artist, the meta row, the format row and the buttons.
+// the right edge, the artist, the meta row, the format row and the buttons. A click on the back
+// hint goes back to the album list. Play and Shuffle play the album from its first track, Shuffle
+// with shuffle turned on, and Add to queue adds the album.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -126,6 +128,7 @@ func drawDetailHead(cv *canvas.Canvas, inner *rect, detail *albumDetailState, pa
 	hintCol := end - canvas.Width(detailBackHint)
 
 	cv.Text(hintCol, inner.row+detailTitleRow, detailBackHint, pal.dim, -1)
+	cv.Mark(hintCol, inner.row+detailTitleRow, canvas.Width(detailBackHint), 1, detailBackZone{})
 	cv.Text(col, inner.row+detailTitleRow, canvas.Fit(detail.album.Title, hintCol-margin-col), pal.title, -1)
 	cv.Text(col, inner.row+detailArtistRow, canvas.Fit(detail.album.Artist, end-col), pal.accent, -1)
 	cv.Text(col, inner.row+detailMetaRow, canvas.Fit(detailMeta(detail), end-col), pal.muted, -1)
@@ -137,17 +140,23 @@ func drawDetailHead(cv *canvas.Canvas, inner *rect, detail *albumDetailState, pa
 		{style: pal.style(theme.Text, theme.SurfaceAlt, false), text: " " + detailAddGlyph + " Add to queue "},
 	}
 
-	for _, button := range buttons {
+	tags := []any{detailPlayZone{shuffle: false}, detailPlayZone{shuffle: true}, detailAddZone{}}
+
+	for i, button := range buttons {
 		if col+canvas.Width(button.text) > end {
 			return
 		}
 
-		col += cv.Text(col, inner.row+detailButtonsRow, button.text, button.style, -1) + detailButtonGap
+		written := cv.Text(col, inner.row+detailButtonsRow, button.text, button.style, -1)
+		cv.Mark(col, inner.row+detailButtonsRow, written, 1, tags[i])
+
+		col += written + detailButtonGap
 	}
 }
 
 // drawDetailTracks draws the header, the rule and the visible tracks. While the tracks load, or
-// after they failed to, one row says so.
+// after they failed to, one row says so. A click on a track selects it, and a double-click plays
+// the album from it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -213,6 +222,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 		}
 
 		drawTableRow(cv, row, &tbl, &data, &styles)
+		cv.Mark(area.col, row, area.width-1, 1, detailRowZone{index: at})
 	}
 }
 

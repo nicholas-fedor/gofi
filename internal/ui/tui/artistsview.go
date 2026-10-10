@@ -62,6 +62,8 @@ type artistsColumn struct {
 	lines []artistsLine
 	// area holds the column's cells, from its header down to the last row its divider reaches.
 	area rect
+	// first is the place in the column's listing of the row the first line shows.
+	first int
 	// cursor is the position of the cursor row in lines, which may fall outside them.
 	cursor int
 	// mark is how the cursor row stands out, or artistsPlain for no cursor.
@@ -193,8 +195,8 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 	offset := scrolled(pos.offset, pos.cursor, visible)
 
 	col := artistsColumn{
-		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, cursor: pos.cursor - offset,
-		mark: artistsPlain,
+		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, first: offset,
+		cursor: pos.cursor - offset, mark: artistsPlain,
 	}
 
 	switch {
@@ -272,7 +274,8 @@ func (s *artistsState) trackLines(first, visible int, playing *playback.Item) (s
 // source menu above them while it is open. The column in focus has the accent header and rule
 // and the selection on its cursor row. The columns left of it keep their cursor row on the
 // alternate surface, and the columns right of it show no cursor. It changes nothing in artists:
-// drawing only makes sure each cursor row shows.
+// drawing only makes sure each cursor row shows. A click on a row selects it in its column, a
+// double-click acts on it as enter does, and a click on the source picker opens the source menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -298,9 +301,14 @@ func drawArtists(cv *canvas.Canvas, area *rect, st *playback.State, artists *art
 	playing, _ := current(st)
 
 	for i, pane := range panes {
-		col := artists.column(artistsPaneArtists+artistsPane(i), &pane, &playing)
+		which := artistsPaneArtists + artistsPane(i)
+		col := artists.column(which, &pane, &playing)
+
 		drawArtistsColumn(cv, &col, pal)
+		markArtistsColumn(cv, which, &col)
 	}
+
+	markSourcePicker(cv, area, &spec)
 
 	if menu.open {
 		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), menu, pal)

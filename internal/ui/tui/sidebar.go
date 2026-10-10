@@ -62,7 +62,8 @@ const (
 // source are selected. No view is selected while the Search or the Now playing view shows in the
 // open view's place, Settings is selected while the Settings view shows, and the SOURCES header
 // is selected while the Sources view is open. Sources that do not fit above Settings are left
-// out.
+// out. A click on a view's row or the SOURCES header opens the view, one on a source makes it
+// active, and one on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -95,6 +96,7 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 		}
 
 		drawSidebarItem(cv, &inside, row, &item)
+		cv.Mark(inside.col, row, inside.width, 1, tabZone{tab: each})
 
 		row++
 	}
@@ -111,10 +113,12 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	}
 
 	drawSidebarItem(cv, &inside, settings, &gear)
+	cv.Mark(inside.col, settings, inside.width, 1, settingsZone{})
 }
 
 // drawSources draws the sources from the top of rows down, the active one selected, then the
-// row that adds a source, as far as rows reaches.
+// row that adds a source, as far as rows reaches. A click on a source makes it active, and one
+// on the last row asks to add a source.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -144,6 +148,7 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) 
 		}
 
 		drawSidebarItem(cv, inside, row, &item)
+		cv.Mark(inside.col, row, inside.width, 1, sourceZone{index: i})
 
 		row++
 	}
@@ -154,6 +159,7 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) 
 			noteStyle: surface.dim, labelStyle: surface.dim,
 		}
 		drawSidebarItem(cv, inside, row, &add)
+		cv.Mark(inside.col, row, inside.width, 1, addSourceZone{})
 	}
 }
 

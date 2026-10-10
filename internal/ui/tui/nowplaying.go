@@ -35,7 +35,8 @@ const (
 // current track's source below it, and the progress row across the info area. The panel's top
 // border is the divider, labeled Now playing on the left and Next on the right. A radio station
 // with no entry after it shows its description where the next track would be, and the live row
-// with the stream's format in place of the progress row.
+// with the stream's format in place of the progress row. The art and the info block open the
+// Now playing view, and the next track opens the Queue view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -55,6 +56,9 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 	area := rect{col: nowPlayingInfoCol, row: row + 1, width: end - nowPlayingInfoCol, height: artRows}
 	tr := transport{center: width/halves - 1, row: area.row + 1, gap: wideModeGap, boxed: true}
 	free := drawBlockPlayer(cv, &area, tr, st, &surface)
+
+	cv.Mark(artCol, row+1, artWidth, artRows, nowViewZone{})
+	markInfoBlock(cv, area.col, area.row, tr)
 
 	if next, ok := nextItem(st); ok {
 		lines := trackLines(&next, &surface)

@@ -57,7 +57,8 @@ const (
 // drawQueue draws the Queue panel: the track count and total time in the top border with the
 // toolbar, the played and up next counts in the bottom border, and the visible entries with the
 // cursor row highlighted. It changes nothing in state: the cursor and scroll position change
-// only in the update loop, and drawing only makes sure the cursor row shows.
+// only in the update loop, and drawing only makes sure the cursor row shows. A click on a row
+// selects it, a double-click plays it, and a click on a toolbar button does what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -85,7 +86,8 @@ func drawQueue(cv *canvas.Canvas, area *rect, st *playback.State, state *queueSt
 		titleEnd += canvas.Width(" " + count)
 	}
 
-	drawQueueToolbar(cv, area, titleEnd, queueToolbar(st, pal), pal)
+	toolbar := queueToolbar(st, pal)
+	markQueueToolbar(cv, area.row, drawQueueToolbar(cv, area, titleEnd, toolbar, pal), toolbar)
 	drawQueueList(cv, &inside, st, state, pal)
 }
 
@@ -157,24 +159,53 @@ func queueToolbar(st *playback.State, pal *palette) []segment {
 //   - titleEnd: the column just right of the title, its count and the space after them.
 //   - toolbar: the buttons and the rules between them.
 //   - pal: the styles to draw with.
-func drawQueueToolbar(cv *canvas.Canvas, area *rect, titleEnd int, toolbar []segment, pal *palette) {
-	width := 0
-	for _, seg := range toolbar {
-		width += canvas.Width(seg.text)
+//
+// Returns:
+//   - int: the column of the toolbar's first button, or -1 when the toolbar does not show.
+func drawQueueToolbar(cv *canvas.Canvas, area *rect, titleEnd int, toolbar []segment, pal *palette) int {
+	start := area.col + area.width - queueToolbarInset - menusWidth(toolbar)
+	if start-1-titleEnd < queueToolbarDashes {
+		return -1
 	}
 
-	col := area.col + area.width - queueToolbarInset - width
-	if col-1-titleEnd < queueToolbarDashes {
-		return
-	}
+	cv.Text(start-1, area.row, " ", pal.base, 1)
 
-	cv.Text(col-1, area.row, " ", pal.base, 1)
-
+	col := start
 	for _, seg := range toolbar {
 		col += cv.Text(col, area.row, seg.text, seg.style, -1)
 	}
 
 	cv.Text(col, area.row, " ", pal.base, 1)
+
+	return start
+}
+
+// markQueueToolbar marks the buttons of the Queue toolbar: shuffle, which shuffles the entries up
+// next, the repeat mode, which changes it, and clear, as their keys do.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - row: the toolbar's row.
+//   - col: the column of the first button, or -1 when the toolbar does not show.
+//   - toolbar: the buttons and the rules between them, as queueToolbar returns them.
+func markQueueToolbar(cv *canvas.Canvas, row, col int, toolbar []segment) {
+	if col < 0 {
+		return
+	}
+
+	tags := []any{
+		queueToolZone{key: queueShuffleKey}, nil, transportZone{key: "r"}, nil, queueToolZone{key: queueClearKey},
+	}
+
+	for i, seg := range toolbar {
+		width := canvas.Width(seg.text)
+
+		if i < len(tags) && tags[i] != nil {
+			cv.Mark(col, row, width, 1, tags[i])
+		}
+
+		col += width
+	}
 }
 
 // drawQueueHeader draws the column titles and the rule below them.
@@ -211,7 +242,7 @@ func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *q
 	cols := queueLayout(inside, len(entries))
 	visible := inside.height - headerRows
 	cursor := state.position(st)
-	first := min(scrolled(state.offset, cursor, visible), max(len(entries)-visible, 0))
+	first := state.top(st, visible)
 
 	drawQueueHeader(cv, inside, &cols, pal)
 
@@ -229,7 +260,32 @@ func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *q
 		}
 
 		cols.drawEntry(cv, row, at, &entries[at].Item, &styles)
+		cv.Mark(inside.col, row, inside.width-1, 1, queueRowZone{index: at})
 	}
+}
+
+// top returns the first entry the list shows: the one that keeps the cursor in view, with no
+// blank rows below the last entry.
+//
+// Parameters:
+//   - st: the playback state whose queue shows.
+//   - visible: how many entries the list shows.
+//
+// Returns:
+//   - int: the position of the first visible entry.
+func (s *queueState) top(st *playback.State, visible int) int {
+	return min(scrolled(s.offset, s.position(st), visible), max(len(st.Queue)-visible, 0))
+}
+
+// point puts the cursor on an entry a click picked, keeping the entries that show where they
+// are.
+//
+// Parameters:
+//   - st: the playback state whose queue shows.
+//   - at: the entry's position in play order.
+func (s *queueState) point(st *playback.State, at int) {
+	s.offset = s.top(st, s.rows)
+	s.place(st, at)
 }
 
 // drawEntry draws the number, title, artist, album and length of one entry in the columns.
