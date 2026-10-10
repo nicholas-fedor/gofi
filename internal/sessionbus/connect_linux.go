@@ -1,0 +1,95 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build linux
+
+package sessionbus
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/adrg/xdg"
+	"github.com/godbus/dbus/v5"
+)
+
+// addressVar names the environment variable that holds the session bus address.
+const addressVar = "DBUS_SESSION_BUS_ADDRESS"
+
+// Connect opens a private connection to the session bus. It never starts a bus.
+//
+// Parameters:
+//   - ctx: bounds the handshake. The connection outlives it, so the caller can release its names
+//     after ctx ends, and closes the connection when done.
+//
+// Returns:
+//   - *dbus.Conn: the connection, ready for calls.
+//   - error: a failure wrapping [ErrUnreachable].
+func Connect(ctx context.Context) (*dbus.Conn, error) {
+	address, err := locate(os.Getenv(addressVar), xdg.RuntimeDir)
+	if err != nil {
+		return nil, err
+	}
+
+	return Dial(ctx, address)
+}
+
+// Dial opens a private connection to the bus at address and says hello.
+//
+// Parameters:
+//   - ctx: bounds the handshake. The connection outlives it.
+//   - address: the bus address, such as unix:path=/run/user/1000/bus.
+//
+// Returns:
+//   - *dbus.Conn: the connection, ready for calls.
+//   - error: a failure wrapping [ErrUnreachable].
+func Dial(ctx context.Context, address string) (*dbus.Conn, error) {
+	conn, err := dbus.Dial(address)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+
+	// Closing the connection ends a handshake that ctx outlives.
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
+
+	err = conn.Auth(nil)
+	if err == nil {
+		err = conn.Hello()
+	}
+
+	if err != nil {
+		_ = conn.Close()
+
+		return nil, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+
+	return conn, nil
+}
+
+// locate finds the session bus: the address the environment names, or else the bus socket in
+// the runtime directory, where systemd and dbus-broker put it.
+//
+// Parameters:
+//   - env: the value of DBUS_SESSION_BUS_ADDRESS, or "".
+//   - runtimeDir: the XDG runtime directory.
+//
+// Returns:
+//   - string: the bus address.
+//   - error: [ErrUnreachable] when neither names a bus.
+func locate(env, runtimeDir string) (string, error) {
+	if env != "" {
+		return env, nil
+	}
+
+	socket := filepath.Join(runtimeDir, "bus")
+
+	info, err := os.Stat(socket)
+	if err != nil || info.Mode().Type() != os.ModeSocket {
+		return "", ErrUnreachable
+	}
+
+	return "unix:path=" + dbus.EscapeBusAddressValue(socket), nil
+}

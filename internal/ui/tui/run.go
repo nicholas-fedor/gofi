@@ -17,9 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
+	"github.com/nicholas-fedor/gofi/internal/mpris"
+	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -119,6 +122,8 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
+	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, log)) })
+	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(sess.Store, sess.Settings, creds, ctrl)
@@ -316,6 +321,27 @@ func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.S
 	if err != nil {
 		log.Error().Err(err).Msg("remote control stopped")
 	}
+}
+
+// desktopStopped logs why a desktop integration stopped, if it failed. A session without a bus
+// is logged at Info, because gofi runs on without the integration.
+//
+// Parameters:
+//   - log: the logger.
+//   - integration: names the integration, such as media controls.
+//   - err: what the integration's Run returned.
+func desktopStopped(log *zerolog.Logger, integration string, err error) {
+	if err == nil {
+		return
+	}
+
+	if errors.Is(err, sessionbus.ErrUnreachable) {
+		log.Info().Err(err).Str("integration", integration).Msg("desktop integration is off")
+
+		return
+	}
+
+	log.Warn().Err(err).Str("integration", integration).Msg("desktop integration stopped")
 }
 
 // forwardTitles hands what radio stations say is on air to the controller until ctx ends.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/notify"
 )
 
 // NewCommand creates the doctor command.
@@ -23,6 +24,7 @@ func NewCommand() *cobra.Command {
 			checks := []doctor.Check{
 				doctor.CheckAudio(cmd.Context(), openAudio, audio.DefaultSampleRate),
 				doctor.CheckFFmpeg(),
+				doctor.CheckDesktop(cmd.Context(), notify.Probe),
 			}
 
 			return doctor.Report(cmd.OutOrStdout(), checks)

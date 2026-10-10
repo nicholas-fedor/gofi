@@ -1,0 +1,273 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build linux
+
+package mpris
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/mpris/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// errBroken is a controller failure whose text no client may see.
+var errBroken = errors.New("open /home/someone/secret.flac: broken")
+
+// TestTransportMethods covers each transport method, which runs one controller command.
+func TestTransportMethods(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each method with the command it expects.
+	tests := []struct {
+		expect func(*mocks.MockController_Expecter)
+		method string
+	}{
+		{method: "Next", expect: func(e *mocks.MockController_Expecter) { e.Next(mock.Anything).Return(nil) }},
+		{method: "Previous", expect: func(e *mocks.MockController_Expecter) { e.Prev(mock.Anything).Return(nil) }},
+		{method: "Pause", expect: func(e *mocks.MockController_Expecter) { e.Pause(mock.Anything).Return(nil) }},
+		{method: "PlayPause", expect: func(e *mocks.MockController_Expecter) { e.Toggle(mock.Anything).Return(nil) }},
+		{method: "Stop", expect: func(e *mocks.MockController_Expecter) { e.Stop(mock.Anything).Return(nil) }},
+		{method: "Play", expect: func(e *mocks.MockController_Expecter) { e.Resume(mock.Anything).Return(nil) }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.method, func(t *testing.T) {
+			t.Parallel()
+
+			f := startPlayer(t, song(playback.StatusPlaying, 0))
+			tt.expect(f.ctrl.EXPECT())
+
+			require.NoError(t, f.call(t, ifacePlayer+"."+tt.method).Err)
+		})
+	}
+}
+
+// TestCommandFailures covers what clients hear of a failed command: nothing when there was
+// nothing to act on, and a generic failure, never the controller's own message, otherwise.
+func TestCommandFailures(t *testing.T) {
+	t.Parallel()
+
+	f := startPlayer(t, song(playback.StatusPlaying, 0))
+	f.ctrl.EXPECT().Next(mock.Anything).Return(playback.ErrNothingPlaying).Once()
+	f.ctrl.EXPECT().Next(mock.Anything).Return(errBroken).Once()
+
+	require.NoError(t, f.call(t, ifacePlayer+".Next").Err)
+
+	err := f.call(t, ifacePlayer+".Next").Err
+
+	var dbusErr dbus.Error
+	require.ErrorAs(t, err, &dbusErr)
+	assert.Equal(t, errFailed, dbusErr.Name)
+	assert.NotContains(t, dbusErr.Error(), "secret")
+}
+
+// TestRootMethods covers Raise and Quit, which do nothing because gofi can do neither, and
+// OpenUri, which gofi does not offer.
+func TestRootMethods(t *testing.T) {
+	t.Parallel()
+
+	f := startPlayer(t, song(playback.StatusPlaying, 0))
+
+	require.NoError(t, f.call(t, ifaceRoot+".Raise").Err)
+	require.NoError(t, f.call(t, ifaceRoot+".Quit").Err)
+
+	var dbusErr dbus.Error
+	require.ErrorAs(t, f.call(t, ifacePlayer+".OpenUri", "file:///music/a.flac").Err, &dbusErr)
+	assert.Equal(t, errNotSupported, dbusErr.Name)
+}
+
+// TestSeek covers relative seeks: forward and back within the entry, clamped at the start,
+// past the end as Next, and nothing for an entry that cannot seek.
+func TestSeek(t *testing.T) {
+	t.Parallel()
+
+	radio := song(playback.StatusPlaying, time.Minute)
+	radio.Duration = 0
+
+	// tests lists each offset with the command it expects, or none.
+	tests := []struct {
+		st     *playback.State
+		expect func(*mocks.MockController_Expecter)
+		name   string
+		offset int64
+	}{
+		{
+			name: "forward", st: song(playback.StatusPlaying, time.Minute), offset: 5_000_000,
+			expect: func(e *mocks.MockController_Expecter) { e.Seek(mock.Anything, 65*time.Second).Return(nil) },
+		},
+		{
+			name: "before the start", st: song(playback.StatusPaused, time.Minute), offset: -90_000_000,
+			expect: func(e *mocks.MockController_Expecter) { e.Seek(mock.Anything, time.Duration(0)).Return(nil) },
+		},
+		{
+			name: "past the end", st: song(playback.StatusPlaying, time.Minute), offset: 600_000_000,
+			expect: func(e *mocks.MockController_Expecter) { e.Next(mock.Anything).Return(nil) },
+		},
+		{name: "live stream", st: radio, offset: 5_000_000, expect: nil},
+		{name: "stopped", st: song(playback.StatusStopped, 0), offset: 5_000_000, expect: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := startPlayer(t, tt.st)
+			if tt.expect != nil {
+				tt.expect(f.ctrl.EXPECT())
+			}
+
+			require.NoError(t, f.call(t, ifacePlayer+".Seek", tt.offset).Err)
+		})
+	}
+}
+
+// TestSetPosition covers absolute seeks, which act only on the current track ID and within the
+// entry, as the spec has it.
+func TestSetPosition(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each target with whether it seeks.
+	tests := []struct {
+		name     string
+		track    dbus.ObjectPath
+		position int64
+		seeks    bool
+	}{
+		{name: "current", track: "/org/gofi/track/7", position: 30_000_000, seeks: true},
+		{name: "stale track", track: "/org/gofi/track/6", position: 30_000_000},
+		{name: "negative", track: "/org/gofi/track/7", position: -1},
+		{name: "past the end", track: "/org/gofi/track/7", position: 600_000_000},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := startPlayer(t, song(playback.StatusPlaying, time.Minute))
+			if tt.seeks {
+				f.ctrl.EXPECT().Seek(mock.Anything, 30*time.Second).Return(nil)
+			}
+
+			require.NoError(t, f.call(t, ifacePlayer+".SetPosition", tt.track, tt.position).Err)
+		})
+	}
+}
+
+// TestGetProperties covers reading properties, one at a time and all at once, from the latest
+// snapshot, and the errors for names the object does not have.
+func TestGetProperties(t *testing.T) {
+	t.Parallel()
+
+	st := song(playback.StatusPlaying, time.Minute)
+	f := startPlayer(t, st)
+
+	var all map[string]dbus.Variant
+	require.NoError(t, f.call(t, ifaceProps+".GetAll", ifacePlayer).Store(&all))
+	assert.Equal(t, playerProps(st), all)
+
+	for name, want := range playerProps(st) {
+		assert.Equal(t, want.Value(), f.get(t, ifacePlayer, name), name)
+	}
+
+	var root map[string]dbus.Variant
+	require.NoError(t, f.call(t, ifaceProps+".GetAll", ifaceRoot).Store(&root))
+	assert.Equal(t, rootProps(), root)
+	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
+
+	var dbusErr dbus.Error
+	require.ErrorAs(t, f.call(t, ifaceProps+".Get", ifacePlayer, "Color").Err, &dbusErr)
+	assert.Equal(t, errUnknownProperty, dbusErr.Name)
+
+	require.ErrorAs(t, f.call(t, ifaceProps+".GetAll", "org.example.Nope").Err, &dbusErr)
+	assert.Equal(t, errUnknownInterface, dbusErr.Name)
+
+	require.ErrorAs(t, f.call(t, ifaceProps+".Get", "org.example.Nope", "Identity").Err, &dbusErr)
+	assert.Equal(t, errUnknownInterface, dbusErr.Name)
+}
+
+// TestSetProperties covers writing properties: each writable one runs its controller command,
+// and the rest are refused with the error the spec names.
+func TestSetProperties(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each write with the command it expects, or the error it gets.
+	tests := []struct {
+		value   any
+		expect  func(*mocks.MockController_Expecter)
+		name    string
+		iface   string
+		prop    string
+		wantErr string
+	}{
+		{
+			name: "volume", iface: ifacePlayer, prop: "Volume", value: 0.25,
+			expect: func(e *mocks.MockController_Expecter) { e.SetVolume(mock.Anything, 0.25).Return(nil) },
+		},
+		{
+			name: "shuffle", iface: ifacePlayer, prop: "Shuffle", value: true,
+			expect: func(e *mocks.MockController_Expecter) { e.SetShuffle(mock.Anything, true).Return(nil) },
+		},
+		{
+			name: "loop track", iface: ifacePlayer, prop: "LoopStatus", value: "Track",
+			expect: func(e *mocks.MockController_Expecter) {
+				e.SetRepeat(mock.Anything, playback.RepeatOne).Return(nil)
+			},
+		},
+		{
+			name: "loop playlist", iface: ifacePlayer, prop: "LoopStatus", value: "Playlist",
+			expect: func(e *mocks.MockController_Expecter) {
+				e.SetRepeat(mock.Anything, playback.RepeatAll).Return(nil)
+			},
+		},
+		{
+			name: "loop none", iface: ifacePlayer, prop: "LoopStatus", value: "None",
+			expect: func(e *mocks.MockController_Expecter) {
+				e.SetRepeat(mock.Anything, playback.RepeatOff).Return(nil)
+			},
+		},
+		{
+			name: "rate zero", iface: ifacePlayer, prop: "Rate", value: 0.0,
+			expect: func(e *mocks.MockController_Expecter) { e.Pause(mock.Anything).Return(nil) },
+		},
+		{name: "rate", iface: ifacePlayer, prop: "Rate", value: 2.0},
+		{name: "read-only", iface: ifacePlayer, prop: "PlaybackStatus", value: "Paused", wantErr: errReadOnly},
+		{name: "root", iface: ifaceRoot, prop: "Identity", value: "other", wantErr: errReadOnly},
+		{name: "unknown", iface: ifacePlayer, prop: "Color", value: "red", wantErr: errUnknownProperty},
+		{name: "no interface", iface: "org.example.Nope", prop: "Volume", value: 1.0, wantErr: errUnknownInterface},
+		{name: "volume type", iface: ifacePlayer, prop: "Volume", value: "loud", wantErr: errInvalidArgs},
+		{name: "shuffle type", iface: ifacePlayer, prop: "Shuffle", value: "yes", wantErr: errInvalidArgs},
+		{name: "loop value", iface: ifacePlayer, prop: "LoopStatus", value: "Sometimes", wantErr: errInvalidArgs},
+		{name: "rate type", iface: ifacePlayer, prop: "Rate", value: "fast", wantErr: errInvalidArgs},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := startPlayer(t, song(playback.StatusPlaying, 0))
+			if tt.expect != nil {
+				tt.expect(f.ctrl.EXPECT())
+			}
+
+			err := f.call(t, ifaceProps+".Set", tt.iface, tt.prop, dbus.MakeVariant(tt.value)).Err
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+
+				return
+			}
+
+			var dbusErr dbus.Error
+			require.ErrorAs(t, err, &dbusErr)
+			assert.Equal(t, tt.wantErr, dbusErr.Name)
+		})
+	}
+}

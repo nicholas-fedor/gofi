@@ -58,9 +58,20 @@ var (
 	ErrInvalidValue = errors.New("invalid value")
 )
 
-// Builtin returns gofi's settings.
+// Builtin returns gofi's settings, in the order gofi config list shows them.
+//
+// Returns:
+//   - *Registry: the registry of every setting.
 func Builtin() *Registry {
-	return NewRegistry([]Def{
+	return NewRegistry(slices.Concat(libraryDefs(), interfaceDefs()))
+}
+
+// libraryDefs returns the settings of the audio output, the music folders and search.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func libraryDefs() []Def {
+	return []Def{
 		{
 			Key:     "audio.sample_rate",
 			Doc:     "Output sample rate in Hz",
@@ -85,6 +96,15 @@ func Builtin() *Registry {
 			Choices: nil,
 			Restart: true,
 		},
+	}
+}
+
+// interfaceDefs returns the settings of the TUI, the desktop integrations and the secrets store.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func interfaceDefs() []Def {
+	return []Def{
 		{
 			Key:     "ui.theme",
 			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
@@ -110,6 +130,14 @@ func Builtin() *Registry {
 			Restart: true,
 		},
 		{
+			Key:     "notifications.enabled",
+			Doc:     "Whether a desktop notification shows when the track changes",
+			Kind:    KindBool,
+			Default: "true",
+			Choices: nil,
+			Restart: false,
+		},
+		{
 			Key:     "secrets.backend",
 			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
 			Kind:    KindString,
@@ -117,7 +145,7 @@ func Builtin() *Registry {
 			Choices: []string{"keyring", "file"},
 			Restart: true,
 		},
-	})
+	}
 }
 
 // NewRegistry returns a registry of defs, in the given order.

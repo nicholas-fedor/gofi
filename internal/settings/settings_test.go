@@ -162,6 +162,34 @@ func TestBuiltinMouse(t *testing.T) {
 	assert.False(t, on)
 }
 
+// TestBuiltinNotificationsEnabled covers the built-in notifications.enabled setting, which shows
+// desktop notifications until it is turned off, and takes effect without a restart, because the
+// notifications read it before each one.
+func TestBuiltinNotificationsEnabled(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	_, st := newSettings(t)
+	s := New(st, Builtin())
+
+	def, err := Builtin().Lookup("notifications.enabled")
+	require.NoError(t, err)
+	assert.Equal(t, KindBool, def.Kind)
+	assert.NotEmpty(t, def.Doc)
+	assert.False(t, def.Restart)
+
+	on, err := s.Bool(ctx, "notifications.enabled")
+	require.NoError(t, err)
+	assert.True(t, on, "notifications start on")
+
+	_, err = s.Set(ctx, "notifications.enabled", []string{"false"})
+	require.NoError(t, err)
+
+	on, err = s.Bool(ctx, "notifications.enabled")
+	require.NoError(t, err)
+	assert.False(t, on)
+}
+
 // TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
 // a key this registry does not know, as written by a newer gofi. The unknown key is
 // neither listed nor removed.

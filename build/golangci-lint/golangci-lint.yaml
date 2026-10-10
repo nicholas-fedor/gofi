@@ -88,6 +88,8 @@ linters:
           files:
             - $all
             - "!**/internal/audio/ffmpeg*.go"
+            # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
+            - "!**/internal/sessionbus/sessionbustest/*.go"
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg*.go

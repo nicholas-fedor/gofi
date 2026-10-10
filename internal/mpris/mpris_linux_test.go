@@ -1,0 +1,190 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build linux
+
+package mpris
+
+import (
+	"os"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/mpris/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/sessionbus/sessionbustest"
+)
+
+// TestFollowSignals covers what clients hear as snapshots arrive: PropertiesChanged with the
+// properties that changed and never the position, and Seeked when the position jumps. A
+// snapshot that only moves the position signals nothing, so the next signal belongs to the
+// snapshot after it.
+func TestFollowSignals(t *testing.T) {
+	t.Parallel()
+
+	f := startPlayer(t, song(playback.StatusPaused, 10*time.Second))
+
+	playing := song(playback.StatusPlaying, 10*time.Second)
+	playing.Volume, playing.Shuffle, playing.Repeat = 0.75, true, playback.RepeatOne
+	f.push(playing)
+
+	sig := f.signal(t)
+	assert.Equal(t, ifaceProps+".PropertiesChanged", sig.Name)
+	require.Len(t, sig.Body, 3)
+	assert.Equal(t, ifacePlayer, sig.Body[0])
+	assert.Equal(t, map[string]dbus.Variant{
+		"PlaybackStatus": dbus.MakeVariant("Playing"),
+		"Volume":         dbus.MakeVariant(0.75),
+		"Shuffle":        dbus.MakeVariant(true),
+		"LoopStatus":     dbus.MakeVariant("Track"),
+		"CanGoNext":      dbus.MakeVariant(true),
+	}, sig.Body[1], "repeating the track gives Next an entry to play")
+	assert.Equal(t, []string{}, sig.Body[2])
+
+	assert.Equal(t, "Playing", f.get(t, ifacePlayer, "PlaybackStatus"), "reads follow the snapshots")
+
+	paused := song(playback.StatusPaused, 10*time.Second)
+	paused.Volume, paused.Shuffle, paused.Repeat = 0.75, true, playback.RepeatOne
+	f.push(paused)
+	f.signal(t)
+
+	f.push(&playback.State{
+		Err: nil, StreamTitle: "", Queue: paused.Queue, Stream: playback.Stream{}, Version: 4, Current: 7,
+		Position: 10 * time.Second, Duration: paused.Duration, Volume: 0.75, Status: playback.StatusPaused,
+		Repeat: playback.RepeatOne, Shuffle: true,
+	})
+
+	jumped := *paused
+	jumped.Position = 4 * time.Minute
+	f.push(&jumped)
+
+	sig = f.signal(t)
+	assert.Equal(t, ifacePlayer+".Seeked", sig.Name)
+	assert.Equal(t, []any{int64(240_000_000)}, sig.Body)
+}
+
+// TestServeReleasesName covers the end of a player: once its context ends, serve returns and
+// the bus name is free again.
+func TestServeReleasesName(t *testing.T) {
+	t.Parallel()
+
+	f := startPlayer(t, song(playback.StatusPlaying, 0))
+
+	require.NoError(t, f.stop(t))
+	assert.False(t, hasOwner(t, f.client, busName))
+}
+
+// TestServeInstanceName covers a second player on one bus, which takes the instance name the
+// spec allows, and a third, for which no name is left.
+func TestServeInstanceName(t *testing.T) {
+	t.Parallel()
+
+	address := sessionbustest.Start(t)
+	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+
+	other := sessionbustest.Dial(t, address)
+	_, err := other.RequestName(busName, dbus.NameFlagDoNotQueue)
+	require.NoError(t, err)
+
+	done := make(chan error, 1)
+
+	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), f.ctrl, nopLog()) }()
+
+	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
+	f.waitOwner(t, instance)
+
+	_, err = claim(t.Context(), other, os.Getpid())
+	require.ErrorIs(t, err, ErrNameTaken, "both names are owned")
+
+	f.cancel()
+	require.NoError(t, <-done)
+}
+
+// TestServeFailures covers a player that cannot start: the subscription fails, the controller
+// has stopped, or the connection is closed.
+func TestServeFailures(t *testing.T) {
+	t.Parallel()
+
+	address := sessionbustest.Start(t)
+
+	t.Run("subscribe", func(t *testing.T) {
+		t.Parallel()
+
+		ctrl := mocks.NewMockController(t)
+		ctrl.EXPECT().Subscribe(mock.Anything).Return(nil, playback.ErrClosed)
+
+		err := serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nopLog())
+		require.ErrorIs(t, err, playback.ErrClosed)
+	})
+
+	t.Run("controller stopped", func(t *testing.T) {
+		t.Parallel()
+
+		states := make(chan playback.State)
+		close(states)
+
+		ctrl := mocks.NewMockController(t)
+		ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil)
+
+		require.NoError(t, serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nopLog()))
+	})
+
+	t.Run("closed connection", func(t *testing.T) {
+		t.Parallel()
+
+		f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+
+		conn := sessionbustest.Dial(t, address)
+		require.NoError(t, conn.Close())
+
+		require.Error(t, serve(ctx, conn, f.ctrl, nopLog()))
+
+		select {
+		case _, open := <-f.states:
+			assert.False(t, open, "a player that fails to start ends its subscription")
+		case <-time.After(waitTimeout):
+			require.FailNow(t, "the subscription stayed open")
+		}
+	})
+}
+
+// TestRun covers the whole player on the bus the environment names, which serves until its
+// context ends.
+func TestRun(t *testing.T) {
+	address := sessionbustest.Start(t)
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
+
+	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+
+	done := make(chan error, 1)
+
+	go func() { done <- Run(ctx, f.ctrl, nopLog()) }()
+
+	f.waitOwner(t, busName)
+	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
+
+	f.cancel()
+
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(waitTimeout):
+		require.FailNow(t, "Run did not return")
+	}
+}
+
+// TestRunNoBus covers a session without a bus, which Run reports as unreachable so that gofi
+// runs on without media controls.
+func TestRunNoBus(t *testing.T) {
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
+
+	err := Run(t.Context(), mocks.NewMockController(t), nopLog())
+	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
+}
