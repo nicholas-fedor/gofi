@@ -272,6 +272,8 @@ func TestAlbumTracks(t *testing.T) {
 	angel := tracks[0]
 	assert.Equal(t, "Angel", angel.Name)
 	assert.Equal(t, "Mezzanine", angel.Album)
+	assert.Equal(t, "al3", angel.AlbumID)
+	assert.Empty(t, tracks[1].AlbumID, "a track the server lists without its album has no album ID")
 	assert.Equal(t, 1, angel.IndexNumber)
 	assert.Equal(t, 1, angel.ParentIndexNumber)
 	assert.Equal(t, 379*time.Second, angel.Length())

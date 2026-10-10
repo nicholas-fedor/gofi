@@ -195,12 +195,12 @@ func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
 //   - song: the song.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref is the song ID.
+//   - sources.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
 //   - bool: whether the song can be played, which takes an ID.
 func (s *subsonicServer) track(song *subsonic.Song) (sources.Track, bool) {
 	return sources.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
-		Genre: song.Genre,
+		AlbumRef: song.AlbumID, Genre: song.Genre,
 		Format: playback.Format{
 			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: max(song.BitRate, 0),
 		},

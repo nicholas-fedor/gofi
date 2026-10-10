@@ -60,7 +60,7 @@ func startPlayer(t *testing.T, first *playback.State) *fixture {
 	conn := sessionbustest.Dial(t, address)
 
 	go func() {
-		f.result = serve(ctx, conn, f.ctrl, nopLog())
+		f.result = serve(ctx, conn, f.ctrl, nil, nopLog())
 		close(f.done)
 	}()
 

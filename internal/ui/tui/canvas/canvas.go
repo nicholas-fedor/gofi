@@ -10,8 +10,8 @@ import (
 )
 
 // Style is how a cell is drawn. A color is an [ansi.BasicColor] for one of the terminal's 16
-// colors, nil for the terminal's default foreground or background, or any other [color.Color]
-// for a 24-bit color.
+// colors, an [ansi.IndexedColor] for one of the xterm palette's 256 colors, nil for the
+// terminal's default foreground or background, or any other [color.Color] for a 24-bit color.
 type Style struct {
 	// FG is the foreground color, or nil for the terminal's default foreground.
 	FG color.Color
@@ -256,7 +256,8 @@ func (c *Canvas) putCluster(col, row int, cluster string, width int, style Style
 // sgr returns the escape sequence that switches to style from any previous style. It always
 // sets both colors, so the terminal's own colors take the basic codes: 30 to 37 and 90 to 97
 // for a basic foreground, 40 to 47 and 100 to 107 for a basic background, and 39 and 49 for the
-// default foreground and background. Any other color takes the 24-bit codes 38;2 and 48;2.
+// default foreground and background. A color of the xterm palette, an [ansi.IndexedColor],
+// takes the 256-color codes 38;5 and 48;5, and any other color the 24-bit codes 38;2 and 48;2.
 //
 // Parameters:
 //   - style: the style to switch to.

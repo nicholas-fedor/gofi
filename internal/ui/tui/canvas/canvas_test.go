@@ -100,7 +100,8 @@ func TestRenderEmitsStyleChanges(t *testing.T) {
 
 // TestRenderColors covers the SGR sequence Render starts a cell with for each kind of color: the
 // basic codes for the 16 ANSI colors, 39 and 49 for the terminal's default foreground and
-// background, and the 24-bit codes only for other colors.
+// background, the 256-color codes for a color of the xterm palette, such as cover art draws in a
+// terminal of 256 colors, and the 24-bit codes only for other colors.
 func TestRenderColors(t *testing.T) {
 	t.Parallel()
 
@@ -121,6 +122,10 @@ func TestRenderColors(t *testing.T) {
 		{
 			name: "bright pair", style: Style{FG: ansi.BrightWhite, BG: ansi.BrightBlack, Bold: true},
 			want: "\x1b[0;97;100;1m",
+		},
+		{
+			name: "256 colors", style: Style{FG: ansi.IndexedColor(196), BG: ansi.IndexedColor(21)},
+			want: "\x1b[0;38;5;196;48;5;21m",
 		},
 		{
 			name: "truecolor", style: Style{FG: color.RGBA{R: 0xFF, A: 0xFF}, BG: color.RGBA{B: 0xFF, A: 0xFF}},

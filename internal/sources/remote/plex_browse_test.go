@@ -85,7 +85,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 }
 
 // TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
-// key, the album's hoisted details, their disc and track numbers and the codec without the
+// key, the album's hoisted details and rating key, their disc and track numbers and the codec without the
 // streams the listing leaves out, the first one playing, and the refs that list nothing or fail.
 func TestPlexAlbumTracks(t *testing.T) {
 	t.Parallel()
@@ -98,11 +98,13 @@ func TestPlexAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: plexKey, Ref: "/library/parts/332/1/file.flac", Title: "Track 3-1-1", Artist: "Artist 3-0",
-			Album: "Album 3-1", Format: plexListed, Year: 1998, Disc: 1, Number: 1, Duration: time.Minute,
+			Album: "Album 3-1", AlbumRef: "321", Format: plexListed, Year: 1998, Disc: 1, Number: 1,
+			Duration: time.Minute,
 		},
 		{
 			Source: plexKey, Ref: "/library/parts/333/1/file.flac", Title: "Track 3-1-2", Artist: "Artist 3-0",
-			Album: "Album 3-1", Format: plexListed, Year: 1998, Disc: 1, Number: 2, Duration: time.Minute,
+			Album: "Album 3-1", AlbumRef: "321", Format: plexListed, Year: 1998, Disc: 1, Number: 2,
+			Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/library/metadata/321/children"))
@@ -180,12 +182,14 @@ func TestPlexSearch(t *testing.T) {
 				Tracks: []sources.Track{
 					{
 						Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-						Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Year: 1998, Disc: 1,
 						Number: 1, Duration: time.Minute,
 					},
 					{
 						Source: plexKey, Ref: "/library/parts/331/1/file.flac", Title: "Track 3-0-2",
-						Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Year: 1998, Disc: 1,
 						Number: 2, Duration: time.Minute,
 					},
 				},
@@ -197,7 +201,8 @@ func TestPlexSearch(t *testing.T) {
 				Artists: []sources.Artist{}, Albums: []sources.Album{},
 				Tracks: []sources.Track{{
 					Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-					Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+					Year: 1998, Disc: 1,
 					Number: 1, Duration: time.Minute,
 				}},
 			},

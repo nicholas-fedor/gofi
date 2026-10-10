@@ -60,36 +60,41 @@ const (
 	nowViewEndInset = 1
 )
 
-// drawNowPlayingView draws the Now playing view in the main panel's place: the cover art
-// placeholder, the current track's title, artist and album, its format and source, and the
-// entries that play next. Nothing draws past the inside of the panel's border.
+// drawNowPlayingView draws the Now playing view in the main panel's place: the current track's
+// cover over the cover art placeholder, its title, artist and album, its format and source, and
+// the entries that play next. Nothing draws past the inside of the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
 //   - lineup: the sources as the sidebar lists them, which name the current track's source.
+//   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawNowPlayingView(cv *canvas.Canvas, area *rect, st *playback.State, lineup []menuEntry, pal *palette) {
+func drawNowPlayingView(
+	cv *canvas.Canvas, area *rect, st *playback.State, lineup []menuEntry, cover artTile, pal *palette,
+) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: nowViewTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
 		countCells: 0, dashes: 0, focused: true,
 	}, pal)
 
-	drawNowViewArt(cv, &inside, st, pal)
+	drawNowViewArt(cv, &inside, st, cover, pal)
 	drawNowViewInfo(cv, &inside, st, lineup, pal)
 	drawNowViewUpNext(cv, &inside, upNext(st), pal)
 }
 
-// drawNowViewArt fills the cover art placeholder, cut to the inside of the panel. Without a
-// current track it shows the note glyph in its middle, as the player's art does.
+// drawNowViewArt fills the cover art placeholder and draws the current track's cover over it once
+// it has loaded, cut to the inside of the panel. Without a current track the placeholder shows
+// the note glyph in its middle, as the player's art does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
+//   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, pal *palette) {
+func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover artTile, pal *palette) {
 	col, row := inside.col+nowViewArtCol, inside.row+nowViewArtRow
 	width := min(nowViewArtWidth, inside.width-nowViewArtCol)
 	height := min(nowViewArtHeight, inside.height-nowViewArtRow)
@@ -99,6 +104,7 @@ func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, pal *pa
 	}
 
 	cv.Fill(col, row, width, height, pal.art)
+	drawArtTile(cv, &rect{col: col, row: row, width: width, height: height}, cover)
 
 	if _, ok := current(st); !ok {
 		note := pal.style(theme.TextDim, theme.ArtPlaceholder, false)

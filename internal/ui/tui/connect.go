@@ -135,8 +135,8 @@ func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Log
 	return on
 }
 
-// localSource returns the source of the local files, which browses and searches the index and
-// lists albums in the orders the index supports.
+// localSource returns the source of the local files, which browses and searches the index,
+// lists albums in the orders the index supports, and fetches the covers the files hold.
 //
 // Parameters:
 //   - db: the index.
@@ -148,15 +148,16 @@ func localSource(db *store.Store, inSearch bool) Source {
 	catalog := library.NewCatalog(db, local.Name)
 
 	return Source{
-		Browser: catalog, Searcher: catalog, Err: nil, Sorts: library.AlbumSorts(), Key: local.Name,
+		Browser: catalog, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(), Key: local.Name,
 		Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: inSearch,
 	}
 }
 
-// serverSource returns the source of one server. A connected server browses through a cache
-// and searches live, and its status waits for its first call. A server that could not be
-// connected fails every call with its error, and its status says why. Either way it is in
-// search as its account says, and offers the album orders every server supports.
+// serverSource returns the source of one server. A connected server browses through a cache,
+// and searches and fetches its covers live, and its status waits for its first call. A server
+// that could not be connected fails every call with its error, has no covers, and its status
+// says why. Either way it is in search as its account says, and offers the album orders every
+// server supports.
 //
 // Parameters:
 //   - conn: the server's connection.
@@ -165,7 +166,7 @@ func localSource(db *store.Store, inSearch bool) Source {
 //   - Source: the source, registered under the account's [remote.Key].
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
-		Browser: nil, Searcher: nil, Err: conn.Err, Sorts: remote.AlbumSorts(), Key: remote.Key(&conn.Acct),
+		Browser: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(), Key: remote.Key(&conn.Acct),
 		Name: conn.Acct.Name, Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: conn.Acct.InSearch,
 	}
 
@@ -179,6 +180,7 @@ func serverSource(conn *remote.Connection) Source {
 
 	src.Browser = cache.Wrap(conn.Server, cache.DefaultTTL, cache.DefaultSize)
 	src.Searcher = conn.Server
+	src.Art = conn.Server
 
 	return src
 }

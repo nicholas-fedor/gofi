@@ -21,6 +21,10 @@ type Source struct {
 	// Searcher answers the source's searches. A server that could not be connected gets a
 	// searcher whose every call fails with Err.
 	Searcher search.Searcher
+	// Art fetches the covers of the source's albums: the local files' catalog, or the server
+	// itself rather than its cached browser. A server that could not be connected has none, so
+	// its albums show the art placeholder.
+	Art sources.ArtFetcher
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under in a [sources.Registry], such as "local" or

@@ -1,0 +1,275 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"errors"
+	"image"
+	"image/color"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
+)
+
+// CoverLoader loads album covers, as the art cache does: from its disk, or else from the
+// album's source.
+type CoverLoader interface {
+	// Load returns an album's cover.
+	//
+	// Parameters:
+	//   - ctx: bounds the wait.
+	//   - src: the album's source.
+	//   - key: the source's key, such as "local" or "navidrome:3".
+	//   - album: the album's Ref in its source.
+	//
+	// Returns:
+	//   - [image.Image]: the cover, which the caller must not change.
+	//   - error: [sources.ErrNoArt] for an album without a cover, or the failure to load it.
+	Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error)
+}
+
+// artwork holds the covers the TUI draws in its art tiles: the tiles drawn so far, the loads in
+// flight, the terminal's color depth, and the generation of the loads. A theme or color depth
+// that changes starts a new generation, which cancels the loads of the one before it and drops
+// the tiles they draw when they land, because those tiles show colors the screen has left.
+//
+// An artwork holds no lock, so only the update loop may use it. Loads run outside the loop and
+// hand their tiles back to it as a coverMsg.
+type artwork struct {
+	// parent is the context every generation's context derives from, the TUI's root context.
+	parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
+	// ctx bounds the loads of the current generation.
+	ctx context.Context //nolint:containedctx // A generation's loads stop together when the next one starts.
+	// cancel ends ctx.
+	cancel context.CancelFunc
+	// loader loads the covers, or nil to draw none.
+	loader CoverLoader
+	// theme is the theme the current generation draws for.
+	theme *theme.Theme
+	// memo keeps the tiles drawn so far.
+	memo *tileMemo
+	// pending holds the tiles the current generation is loading.
+	pending map[tileKey]bool
+	// gen counts the generations, starting at 1.
+	gen uint64
+	// profile is the color depth tiles are drawn in, or 0 until the terminal's is known or when
+	// it has fewer than 256 colors, which draws no covers.
+	profile art.Profile
+}
+
+// coverMsg delivers a tile a load drew, or why it drew none.
+type coverMsg struct {
+	// err is why the cover could not be loaded, or nil.
+	err error
+	// tile is the drawn cover, or nil when err is set.
+	tile artTile
+	// key names the tile.
+	key tileKey
+	// gen is the generation the load ran in.
+	gen uint64
+}
+
+// newArtwork returns the covers of a TUI that knows no color depth yet, so it draws none until
+// the terminal reports one.
+//
+// Parameters:
+//   - ctx: the context every generation of loads derives from. Canceling it ends them all.
+//   - loader: loads the covers, or nil to draw none.
+//
+// Returns:
+//   - *artwork: the covers, in their first generation.
+func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
+	genCtx, cancel := context.WithCancel(ctx)
+
+	return &artwork{
+		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, theme: nil, memo: newTileMemo(),
+		pending: map[tileKey]bool{}, gen: 1, profile: 0,
+	}
+}
+
+// artMsg takes in the terminal's color depth and the tiles loads drew. A load that failed for
+// another reason than the album having no cover is logged, and its tile keeps the placeholder.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - bool: whether the message was one of the covers'.
+func (m *Model) artMsg(msg tea.Msg) bool {
+	switch msg := msg.(type) {
+	case tea.ColorProfileMsg:
+		m.view.artwork.depth(msg.Profile)
+
+		return true
+	case coverMsg:
+		if m.view.artwork.land(&msg) && msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+			m.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
+		}
+
+		return true
+	default:
+		return false
+	}
+}
+
+// bump starts a new generation: it cancels the loads in flight, whose tiles are dropped when
+// they land.
+func (a *artwork) bump() {
+	a.cancel()
+
+	//nolint:fatcontext // Every generation derives from parent, never from the one before it.
+	a.ctx, a.cancel = context.WithCancel(a.parent)
+	a.gen++
+
+	a.pending = map[tileKey]bool{}
+}
+
+// depth takes the terminal's color depth: truecolor draws covers in 24-bit color and 256 colors
+// in the nearest colors of the xterm palette, while fewer colors draw none. A depth that changes
+// starts a new generation.
+//
+// Parameters:
+//   - profile: the terminal's color profile.
+func (a *artwork) depth(profile colorprofile.Profile) {
+	var next art.Profile
+
+	switch profile {
+	case colorprofile.TrueColor:
+		next = art.TrueColor
+	case colorprofile.ANSI256:
+		next = art.ANSI256
+	default:
+		// The 16 ANSI colors, and terminals without color, keep the placeholders.
+	}
+
+	if next != a.profile {
+		a.profile = next
+		a.bump()
+	}
+}
+
+// follow takes the theme the screen is painted in, starting a new generation when it changes.
+//
+// Parameters:
+//   - th: the theme.
+func (a *artwork) follow(th *theme.Theme) {
+	if th != a.theme {
+		a.theme = th
+		a.bump()
+	}
+}
+
+// key returns the key of a tile the current generation can draw: an album with a ref, in a color
+// depth of 256 colors or more, over a panel of a fixed color. A theme that draws on the
+// terminal's own background, such as the Terminal theme, keeps the placeholder.
+//
+// Parameters:
+//   - source: the key of the album's source.
+//   - album: the album's Ref, or "" when unknown.
+//   - size: the tile's size.
+//   - bg: the color of the panel behind the tile.
+//
+// Returns:
+//   - tileKey: the key.
+//   - bool: false when the tile keeps the placeholder.
+func (a *artwork) key(source, album string, size tileSize, bg color.Color) (tileKey, bool) {
+	back, fixed := bg.(color.RGBA)
+	if a == nil || a.loader == nil || a.profile == 0 || album == "" || !fixed {
+		return tileKey{}, false
+	}
+
+	return tileKey{source: source, album: album, size: size, profile: a.profile, bg: back}, true
+}
+
+// land keeps the tile a load drew, or remembers that the album has none to show, so it is not
+// loaded again while the memo keeps it. A tile of an older generation is dropped.
+//
+// Parameters:
+//   - msg: the load's outcome.
+//
+// Returns:
+//   - bool: whether the tile was kept, false for a stale one.
+func (a *artwork) land(msg *coverMsg) bool {
+	if msg.gen != a.gen {
+		return false
+	}
+
+	delete(a.pending, msg.key)
+	a.memo.put(msg.key, msg.tile)
+
+	return true
+}
+
+// load starts loading one tile under the current generation, marking it in flight. The command
+// loads the cover and draws it at the tile's size, outside the update loop.
+//
+// Parameters:
+//   - key: the tile, from key.
+//   - src: the album's source.
+//
+// Returns:
+//   - tea.Cmd: the command, whose message is a coverMsg.
+func (a *artwork) load(key tileKey, src sources.ArtFetcher) tea.Cmd {
+	ctx, gen, loader := a.ctx, a.gen, a.loader
+
+	a.pending[key] = true
+
+	return func() tea.Msg {
+		img, err := loader.Load(ctx, src, key.source, key.album)
+		if err != nil {
+			return coverMsg{err: err, tile: nil, key: key, gen: gen}
+		}
+
+		tile := art.Render(img, key.size.cols, key.size.rows, key.profile, key.bg)
+
+		return coverMsg{err: nil, tile: tile, key: key, gen: gen}
+	}
+}
+
+// playing returns the cover tile of the entry being heard, for drawing. It changes nothing.
+//
+// Parameters:
+//   - st: the playback state.
+//   - size: the tile's size.
+//   - bg: the color of the panel behind the tile.
+//
+// Returns:
+//   - artTile: the tile, or nil while the placeholder shows, as tile gives it, and when no
+//     entry is current.
+func (a *artwork) playing(st *playback.State, size tileSize, bg color.Color) artTile {
+	item, ok := current(st)
+	if !ok {
+		return nil
+	}
+
+	return a.tile(item.Source, item.AlbumRef, size, bg)
+}
+
+// tile returns a cover tile drawn so far, for drawing. It changes nothing.
+//
+// Parameters:
+//   - source: the key of the album's source.
+//   - album: the album's Ref, or "" when unknown.
+//   - size: the tile's size.
+//   - bg: the color of the panel behind the tile.
+//
+// Returns:
+//   - artTile: the tile, or nil while the placeholder shows: before the cover loads, for an
+//     album without one, and wherever key keeps the placeholder.
+func (a *artwork) tile(source, album string, size tileSize, bg color.Color) artTile {
+	key, ok := a.key(source, album, size, bg)
+	if !ok {
+		return nil
+	}
+
+	tile, _ := a.memo.get(key)
+
+	return tile
+}

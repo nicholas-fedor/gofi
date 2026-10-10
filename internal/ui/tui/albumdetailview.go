@@ -63,9 +63,9 @@ const (
 	detailAddGlyph = "+"
 )
 
-// drawAlbumDetail draws the album detail panel: the cover art placeholder, the title, artist and
-// meta row, the buttons, and the track table with the cursor and the playing marker. The track
-// count and length sit in the bottom border.
+// drawAlbumDetail draws the album detail panel: the album's cover over the cover art placeholder,
+// the title, artist and meta row, the buttons, and the track table with the cursor and the
+// playing marker. The track count and length sit in the bottom border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,8 +73,11 @@ const (
 //   - detail: the view's state.
 //   - st: the playback state, whose current item marks the track that plays when it comes from
 //     the album's source.
+//   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawAlbumDetail(cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, pal *palette) {
+func drawAlbumDetail(
+	cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, cover artTile, pal *palette,
+) {
 	spec := panelSpec{
 		title: detail.album.Title, count: "", footer: detailFooter(detail), background: theme.Background,
 		toolbar: nil, menus: nil, countCells: 0, dashes: 0, focused: true,
@@ -88,6 +91,9 @@ func drawAlbumDetail(cv *canvas.Canvas, area *rect, detail *albumDetailState, st
 	artWidth := min(detailArtCols, inner.width-detailArtInset)
 
 	cv.Fill(inner.col+detailArtInset, inner.row+detailArtInset, artWidth, detailArtRows, pal.art)
+	drawArtTile(cv, &rect{
+		col: inner.col + detailArtInset, row: inner.row + detailArtInset, width: artWidth, height: detailArtRows,
+	}, cover)
 	drawDetailHead(cv, &inner, detail, pal)
 
 	if inner.height <= detailHeadRows+headerRows {

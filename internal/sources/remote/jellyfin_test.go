@@ -19,15 +19,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
-// TestJellyfinTrack covers an audio item becoming a listed track, joining several artists and
-// falling back to the album artist, naming its codec from its container when it has no streams,
+// TestJellyfinTrack covers an audio item becoming a listed track with its album item's ID as its
+// album ref, joining several artists and falling back to the album artist, naming its codec from its container when it has no streams,
 // and an item without an ID, which cannot play.
 func TestJellyfinTrack(t *testing.T) {
 	t.Parallel()
 
 	server := &jellyfinServer{client: nil, userID: jellyfinUser, key: jellyfinKey}
 	item := jellyfin.Item{
-		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumArtist: "Massive Attack", Container: "mp3",
+		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumID: "j7", AlbumArtist: "Massive Attack", Container: "mp3",
 		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
 		ParentIndexNumber: 1, ProductionYear: 1998,
 	}
@@ -36,7 +36,8 @@ func TestJellyfinTrack(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, sources.Track{
 		Source: jellyfinKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
-		Album: "Mezzanine", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0}, Year: 1998, Disc: 1,
+		Album: "Mezzanine", AlbumRef: "j7", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
+		Year: 1998, Disc: 1,
 		Number: 3, Duration: 329 * time.Second,
 	}, track)
 
@@ -302,7 +303,7 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 }
 
 // TestJellyfinAlbumTracks covers an album's tracks becoming tracks keyed by item ID and
-// carrying the source key, their disc and track numbers, genre and format from their streams, an
+// carrying the source key, their album's ID, their disc and track numbers, genre and format from their streams, an
 // album the server does not have, an empty album ID that sends no request, and an item without
 // an ID being left out.
 func TestJellyfinAlbumTracks(t *testing.T) {
@@ -316,11 +317,11 @@ func TestJellyfinAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: jellyfinKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
+			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 
@@ -355,11 +356,11 @@ func TestJellyfinSearch(t *testing.T) {
 		Tracks: []sources.Track{
 			{
 				Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-				Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				AlbumRef: "j0", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 			{
 				Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-				Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 		},
 	}, results)

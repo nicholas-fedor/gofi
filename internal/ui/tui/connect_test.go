@@ -271,9 +271,9 @@ func TestLocalInSearch(t *testing.T) {
 	}
 }
 
-// TestLocalSource covers the local source browsing and searching the index through one
-// catalog, registered under the local key, in search as it is told, and offering the orders the
-// catalog lists albums in.
+// TestLocalSource covers the local source browsing, searching and fetching covers from the
+// index through one catalog, registered under the local key, in search as it is told, and
+// offering the orders the catalog lists albums in.
 func TestLocalSource(t *testing.T) {
 	t.Parallel()
 
@@ -290,6 +290,7 @@ func TestLocalSource(t *testing.T) {
 	assert.False(t, localSource(db, false).InSearch)
 	assert.IsType(t, &library.Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
+	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
 	assert.Equal(t, library.AlbumSorts(), src.Sorts)
 
 	page, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
@@ -297,9 +298,10 @@ func TestLocalSource(t *testing.T) {
 	assert.Empty(t, page.Items)
 }
 
-// TestServerSource covers a connected server browsing through a cache in front of it and
-// searching on it directly, and a server that could not be connected failing every call with
-// its connect error. Both are in search as their account says, and offer every server's orders.
+// TestServerSource covers a connected server browsing through a cache in front of it, and
+// searching and fetching covers on it directly, and a server that could not be connected failing
+// every call with its connect error and fetching no covers. Both are in search as their account
+// says, and offer every server's orders.
 func TestServerSource(t *testing.T) {
 	t.Parallel()
 
@@ -314,6 +316,7 @@ func TestServerSource(t *testing.T) {
 		assert.True(t, src.InSearch)
 		assert.IsType(t, &cache.Browser{}, src.Browser)
 		assert.Same(t, conn.Server, src.Searcher)
+		assert.Same(t, conn.Server, src.Art, "the server fetches its covers, past the cache")
 		assert.Equal(t, remote.AlbumSorts(), src.Sorts)
 	})
 
@@ -327,6 +330,7 @@ func TestServerSource(t *testing.T) {
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
+		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Equal(t, remote.AlbumSorts(), src.Sorts)
 
 		page, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})

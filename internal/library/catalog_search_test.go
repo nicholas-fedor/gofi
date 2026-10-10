@@ -281,7 +281,8 @@ func TestCatalogSearchRanking(t *testing.T) {
 }
 
 // TestCatalogSearchRefs covers the refs a search returns opening what they name: an artist's
-// ref lists its albums, and an album's ref lists its tracks.
+// ref lists its albums, an album's ref lists its tracks, and a track's album ref lists the
+// tracks of the album it is filed under, itself among them.
 func TestCatalogSearchRefs(t *testing.T) {
 	t.Parallel()
 
@@ -300,6 +301,14 @@ func TestCatalogSearchRefs(t *testing.T) {
 		tracks, err := catalog.AlbumTracks(t.Context(), album.Ref)
 		require.NoError(t, err)
 		assert.Len(t, tracks, album.Tracks, album.Title)
+	}
+
+	require.NotEmpty(t, res.Tracks)
+
+	for _, track := range res.Tracks {
+		tracks, err := catalog.AlbumTracks(t.Context(), track.AlbumRef)
+		require.NoError(t, err, track.Title)
+		assert.Contains(t, tracks, track, track.Title)
 	}
 }
 

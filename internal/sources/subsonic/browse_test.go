@@ -4,6 +4,7 @@
 package subsonic
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -14,23 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-)
-
-// Fake getAlbumList2 bodies.
-const (
-	// pageOfTwo is a getAlbumList2 page of two albums, with fields gofi does not read.
-	pageOfTwo = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
-		{"id":"al1","name":"Mezzanine","title":"Mezzanine","artist":"Massive Attack","artistId":"ar1",
-		 "year":1998,"songCount":11,"duration":3800,"coverArt":"al-al1","created":"2024-05-01T10:00:00Z",
-		 "genre":"Trip Hop"},
-		{"id":"al2","name":"Dummy","artist":"Portishead","artistId":"ar2","year":1994,"songCount":11,
-		 "duration":2940}
-	]}}}`
-	// pageOfOne is a getAlbumList2 page of one album.
-	pageOfOne = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
-		{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
-		 "songCount":11,"duration":3800,"created":"2024-05-01T10:00:00Z","genre":"Trip Hop"}
-	]}}}`
 )
 
 // TestAlbumList covers paging through getAlbumList2: the parameters sent and their clamping,
@@ -144,7 +128,8 @@ func TestAlbumList(t *testing.T) {
 }
 
 // TestAlbum covers reading an album with its songs kept in the server's order, with the bitrate
-// each song reports, an album with no songs, and answers that leave the album out.
+// and the album ID each song reports, an album with no songs, and answers that leave the album
+// out.
 func TestAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +146,8 @@ func TestAlbum(t *testing.T) {
 		name string
 		// body is the server's answer.
 		body string
-		// wantSongs describes the songs Album returns, in order, as disc.track, ID and bitrate.
+		// wantSongs describes the songs Album returns, in order, as disc.track, ID, bitrate and
+		// album ID, or - for a song without one.
 		wantSongs []string
 		// want is the album Album returns.
 		want Album
@@ -170,11 +156,13 @@ func TestAlbum(t *testing.T) {
 			name: "songs in the server's order",
 			body: `{"subsonic-response":{"status":"ok","album":{"id":"al1","name":"Mezzanine",
 				"artist":"Massive Attack","artistId":"ar1","year":1998,"songCount":3,"duration":1031,"song":[
-				{"id":"s9","title":"Angel","discNumber":1,"track":1,"duration":379,"suffix":"flac","bitRate":1011},
-				{"id":"s2","title":"Risingson","discNumber":1,"track":2,"duration":298,"suffix":"flac","bitRate":987},
+				{"id":"s9","title":"Angel","discNumber":1,"track":1,"duration":379,"suffix":"flac","bitRate":1011,
+					"albumId":"al1"},
+				{"id":"s2","title":"Risingson","discNumber":1,"track":2,"duration":298,"suffix":"flac","bitRate":987,
+					"albumId":"al1"},
 				{"id":"s5","title":"Teardrop","discNumber":2,"track":1,"duration":354,"suffix":"flac"}
 			]}}}`,
-			want: mezzanine, wantSongs: []string{"1.1 s9 1011", "1.2 s2 987", "2.1 s5 0"}, wantErr: nil,
+			want: mezzanine, wantSongs: []string{"1.1 s9 1011 al1", "1.2 s2 987 al1", "2.1 s5 0 -"}, wantErr: nil,
 		},
 		{
 			name: "album without songs",
@@ -209,7 +197,8 @@ func TestAlbum(t *testing.T) {
 
 			got := make([]string, 0, len(songs))
 			for i := range songs {
-				got = append(got, fmt.Sprintf("%d.%d %s %d", songs[i].DiscNumber, songs[i].Track, songs[i].ID, songs[i].BitRate))
+				got = append(got, fmt.Sprintf("%d.%d %s %d %s", songs[i].DiscNumber, songs[i].Track, songs[i].ID,
+					songs[i].BitRate, cmp.Or(songs[i].AlbumID, "-")))
 			}
 
 			assert.Equal(t, tt.wantSongs, got)

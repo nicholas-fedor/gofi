@@ -4,6 +4,7 @@
 package library
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -61,6 +62,20 @@ type Track struct {
 	BitDepth int
 	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
 	SampleRate int
+}
+
+// AlbumRef returns the ref of the album the catalog groups the track under, which
+// [Catalog.AlbumTracks] and [Catalog.Art] take: its album artist, or its artist when that tag is
+// empty, and its album title.
+//
+// Returns:
+//   - string: the ref, or "" for a track without an album title, which belongs to no album.
+func (t Track) AlbumRef() string {
+	if t.Album == "" {
+		return ""
+	}
+
+	return albumRef(cmp.Or(t.AlbumArtist, t.Artist), t.Album)
 }
 
 // Format returns how the track's file is encoded, for display. The codec is the one its stream

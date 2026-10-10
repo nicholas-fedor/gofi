@@ -112,7 +112,7 @@ func TestJellyfinListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{{
 		Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
-		Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 2001, Disc: 1, Number: 1,
+		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 2001, Disc: 1, Number: 1,
 		Duration: time.Minute,
 	}}, tracks.Items)
 }

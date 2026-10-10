@@ -93,7 +93,7 @@ func detailCanvas(t *testing.T, s *albumDetailState, st *playback.State, width, 
 	cv := canvas.New(width, height, pal.base)
 	area := rect{col: 0, row: 0, width: width, height: height}
 
-	drawAlbumDetail(cv, &area, s, st, pal)
+	drawAlbumDetail(cv, &area, s, st, nil, pal)
 
 	return cv
 }
@@ -125,7 +125,7 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 		cv := canvas.New(120, 36, pal.base)
 		area := detailPanelArea()
 
-		drawAlbumDetail(cv, &area, s, &st, pal)
+		drawAlbumDetail(cv, &area, s, &st, nil, pal)
 
 		for row, line := range strings.Split(cv.Plain(), "\n") {
 			cells := []rune(line)
@@ -275,7 +275,7 @@ func TestDrawAlbumDetailStaysInside(t *testing.T) {
 			cv := canvas.New(size.width+4, size.height+4, pal.base)
 			area := rect{col: 2, row: 2, width: size.width, height: size.height}
 
-			drawAlbumDetail(cv, &area, detailBoardState(t), &st, pal)
+			drawAlbumDetail(cv, &area, detailBoardState(t), &st, nil, pal)
 
 			for row, line := range strings.Split(cv.Plain(), "\n") {
 				cells := []rune(line)

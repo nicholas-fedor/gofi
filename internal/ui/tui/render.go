@@ -10,7 +10,8 @@ import (
 
 // render draws one frame of the given size, with the help overlay over it while it shows. The
 // frame's zones say what a click on each part does, and the help overlay covers them all, so a
-// click anywhere closes it.
+// click anywhere closes it. Only the full layout draws album covers, so the compact layout's
+// views keep their art placeholders, as its board shows them.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -32,7 +33,11 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 	case modeFull:
 		drawFull(cv, st, vw, pal)
 	case modeCompact:
-		drawCompact(cv, st, vw, pal)
+		plain := *vw
+
+		plain.artwork = nil
+
+		drawCompact(cv, st, &plain, pal)
 	case modeMini:
 		drawMini(cv, st, vw, pal)
 	default:

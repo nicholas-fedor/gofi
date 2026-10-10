@@ -1,0 +1,171 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+)
+
+// artWant is one art tile the frame shows: an album, the tile's size, and the panel behind it.
+type artWant struct {
+	// source is the key of the album's source.
+	source string
+	// album is the album's Ref, or "" when unknown.
+	album string
+	// bg is the color token of the panel behind the tile.
+	bg theme.Token
+	// size is the tile's size.
+	size tileSize
+}
+
+// loadArt loads the covers of the art tiles the frame shows that are neither drawn nor loading,
+// each from its album's source. A source the TUI does not list, such as internet radio, or one
+// that fetches no covers keeps the placeholder. A theme that changed starts a new generation of
+// loads first, and the tiles on screen are marked as just used, so the memo keeps them.
+//
+// Returns:
+//   - tea.Cmd: one command per cover to load, or nil.
+func (m *Model) loadArt() tea.Cmd {
+	covers := m.view.artwork
+	if covers == nil || covers.loader == nil {
+		return nil
+	}
+
+	covers.follow(m.palette.theme)
+
+	wanted := m.wantedArt()
+	covers.memo.bound(len(wanted))
+
+	var cmds []tea.Cmd
+
+	for _, want := range wanted {
+		key, ok := covers.key(want.source, want.album, want.size, m.palette.theme.Color(want.bg))
+		if !ok || covers.memo.touch(key) || covers.pending[key] {
+			continue
+		}
+
+		src, found := m.lineup.byKey(want.source)
+		if !found || src.Art == nil {
+			continue
+		}
+
+		cmds = append(cmds, covers.load(key, src.Art))
+	}
+
+	return tea.Batch(cmds...)
+}
+
+// wantedArt returns the art tiles the frame shows, as render draws them: in the full layout, the
+// current entry's cover in the Now playing panel, and in the main panel the cover of the Now
+// playing view, of the album detail, or of every album card the Albums grid shows. The compact
+// and mini layouts draw no cover.
+//
+// Returns:
+//   - []artWant: the tiles, in no particular order.
+func (m *Model) wantedArt() []artWant {
+	if modeFor(m.width, m.height) != modeFull {
+		return nil
+	}
+
+	var wanted []artWant
+
+	if item, playing := current(&m.state); playing {
+		wanted = append(wanted, artWant{
+			source: item.Source, album: item.AlbumRef, bg: theme.Surface, size: playerTile(),
+		})
+	}
+
+	return append(wanted, m.panelArt()...)
+}
+
+// panelArt returns the art tiles the main panel shows, as drawMainPanel picks what it draws.
+//
+// Returns:
+//   - []artWant: the tiles, or nil when the main panel shows none.
+func (m *Model) panelArt() []artWant {
+	vw := &m.view
+
+	switch {
+	case vw.welcome != nil, vw.searching:
+		return nil
+	case vw.nowPlaying.open:
+		item, playing := current(&m.state)
+		if !playing {
+			return nil
+		}
+
+		return []artWant{{source: item.Source, album: item.AlbumRef, bg: theme.Background, size: nowViewTile()}}
+	case vw.settings != nil, vw.tab != tabAlbums:
+		return nil
+	case vw.detail != nil:
+		album := &vw.detail.album
+
+		return []artWant{{source: album.Source, album: album.Ref, bg: theme.Background, size: detailTile()}}
+	case vw.grid.on:
+		return m.gridArt()
+	default:
+		return nil
+	}
+}
+
+// gridArt returns the art tiles of the album cards the Albums grid shows, as drawAlbumGrid lays
+// them out. A card whose album is still loading shows no cover yet.
+//
+// Returns:
+//   - []artWant: the tiles of the loaded albums in view.
+func (m *Model) gridArt() []artWant {
+	area := mainPanelRect(m.width, m.height)
+	size := gridSizeOf(area.width, area.height)
+	first := scrolled(m.view.grid.top, m.view.albumList.cursor/size.cols, size.rows) * size.cols
+	cards := size.cols * size.rows
+
+	wanted := make([]artWant, 0, cards)
+
+	for i := first; i < first+cards; i++ {
+		if album, ok := m.view.albums.row(i); ok {
+			wanted = append(wanted, artWant{
+				source: album.Source, album: album.Ref, bg: theme.Background, size: cardTile(),
+			})
+		}
+	}
+
+	return wanted
+}
+
+// cardTile returns the size of an album card's cover in the Albums grid, from the grid board.
+//
+// Returns:
+//   - tileSize: the size.
+func cardTile() tileSize {
+	return tileSize{cols: albumCardWidth, rows: albumCardArtRows}
+}
+
+// detailTile returns the size of the cover in the album detail, from the detail board. A panel
+// too narrow for it shows its left part.
+//
+// Returns:
+//   - tileSize: the size.
+func detailTile() tileSize {
+	return tileSize{cols: detailArtCols, rows: detailArtRows}
+}
+
+// nowViewTile returns the size of the cover in the Now playing view, from its board. A panel too
+// small for it shows its top left part.
+//
+// Returns:
+//   - tileSize: the size.
+func nowViewTile() tileSize {
+	return tileSize{cols: nowViewArtWidth, rows: nowViewArtHeight}
+}
+
+// playerTile returns the size of the cover in the Now playing panel of the full layout, from the
+// full layout boards.
+//
+// Returns:
+//   - tileSize: the size.
+func playerTile() tileSize {
+	return tileSize{cols: artWidth, rows: artRows}
+}

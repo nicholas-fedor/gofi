@@ -30,6 +30,8 @@ type server struct {
 	conn *dbus.Conn
 	// log receives the failures no client hears of.
 	log *zerolog.Logger
+	// art finds the file of the current entry's cover, or is nil to show none.
+	art ArtFinder
 	// now tells the time between snapshots, for telling seeks from playing.
 	now func() time.Time
 	// latest is the latest snapshot, which every property is read from.
@@ -63,12 +65,13 @@ var ErrNameTaken = errors.New("the MPRIS bus name is taken")
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - ctrl: the controller to watch and drive.
+//   - art: finds the file of the current entry's cover, or nil to show none.
 //   - log: receives the failures no client hears of.
 //
 // Returns:
 //   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or the
 //     export or subscription failure.
-func Run(ctx context.Context, ctrl Controller, log *zerolog.Logger) error {
+func Run(ctx context.Context, ctrl Controller, art ArtFinder, log *zerolog.Logger) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
@@ -76,7 +79,7 @@ func Run(ctx context.Context, ctrl Controller, log *zerolog.Logger) error {
 
 	defer func() { _ = conn.Close() }()
 
-	return serve(ctx, conn, ctrl, log)
+	return serve(ctx, conn, ctrl, art, log)
 }
 
 // serve exports the player on conn and follows the controller until ctx is canceled or the
@@ -86,11 +89,12 @@ func Run(ctx context.Context, ctrl Controller, log *zerolog.Logger) error {
 //   - ctx: cancellation for the player.
 //   - conn: the bus connection.
 //   - ctrl: the controller to watch and drive.
+//   - art: finds the file of the current entry's cover, or nil to show none.
 //   - log: receives the failures no client hears of.
 //
 // Returns:
 //   - error: the export or subscription failure.
-func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, log *zerolog.Logger) error {
+func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, art ArtFinder, log *zerolog.Logger) error {
 	// Ending the context on return ends the subscription when the player fails to start.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -105,7 +109,9 @@ func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, log *zerolog.L
 		return nil
 	}
 
-	srv := &server{ctrl: ctrl, conn: conn, log: log, now: time.Now, latest: atomic.Pointer[playback.State]{}}
+	srv := &server{
+		ctrl: ctrl, conn: conn, log: log, art: art, now: time.Now, latest: atomic.Pointer[playback.State]{},
+	}
 	srv.latest.Store(&first)
 
 	err = srv.export(ctx)
@@ -201,18 +207,19 @@ func (s *server) export(ctx context.Context) error {
 }
 
 // follow tells clients of every snapshot until the channel closes: PropertiesChanged for the
-// properties that changed, and Seeked when the position jumped.
+// properties that changed, and Seeked when the position jumped. A cover the art cache keeps
+// only after the entry started shows with the next snapshot.
 //
 // Parameters:
 //   - states: the subscription.
 //   - first: the snapshot the properties start from.
 func (s *server) follow(states <-chan playback.State, first *playback.State) {
-	before, beforeAt, props := first, s.now(), playerProps(first)
+	before, beforeAt, props := first, s.now(), s.player(first)
 
 	for st := range states {
 		s.latest.Store(&st)
 
-		now, next := s.now(), playerProps(&st)
+		now, next := s.now(), s.player(&st)
 
 		changed := changes(props, next)
 		if len(changed) > 0 {

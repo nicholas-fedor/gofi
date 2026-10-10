@@ -21,5 +21,5 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, Run(t.Context(), mocks.NewMockController(t), &log))
+	require.NoError(t, Run(t.Context(), mocks.NewMockController(t), nil, &log))
 }

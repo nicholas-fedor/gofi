@@ -32,6 +32,8 @@ const (
 	propLoop = "LoopStatus"
 	// propRate is the playback rate, which gofi keeps at 1.
 	propRate = "Rate"
+	// propMetadata is the current entry's metadata.
+	propMetadata = "Metadata"
 )
 
 // Loop statuses.
@@ -90,7 +92,7 @@ func playerProps(st *playback.State) map[string]dbus.Variant {
 		"MinimumRate":    dbus.MakeVariant(normalRate),
 		"MaximumRate":    dbus.MakeVariant(normalRate),
 		propShuffle:      dbus.MakeVariant(st.Shuffle),
-		"Metadata":       dbus.MakeVariant(metadata(st)),
+		propMetadata:     dbus.MakeVariant(metadata(st)),
 		propVolume:       dbus.MakeVariant(st.Volume),
 		propPosition:     dbus.MakeVariant(st.Position.Microseconds()),
 		"CanGoNext":      dbus.MakeVariant(canGoNext(st, idx)),
@@ -236,12 +238,23 @@ func fileURL(item *playback.Item) (string, bool) {
 		return "", false
 	}
 
+	return fileLink(item.Ref), true
+}
+
+// fileLink returns the file URL of a path.
+//
+// Parameters:
+//   - path: the absolute path.
+//
+// Returns:
+//   - string: the file URL, with the path escaped.
+func fileLink(path string) string {
 	link := url.URL{
 		Scheme:      "file",
 		Opaque:      "",
 		User:        nil,
 		Host:        "",
-		Path:        filepath.ToSlash(item.Ref),
+		Path:        filepath.ToSlash(path),
 		RawPath:     "",
 		OmitHost:    false,
 		ForceQuery:  false,
@@ -250,7 +263,7 @@ func fileURL(item *playback.Item) (string, bool) {
 		RawFragment: "",
 	}
 
-	return link.String(), true
+	return link.String()
 }
 
 // fromMicros converts microseconds from a client to a duration, saturating at the limits.

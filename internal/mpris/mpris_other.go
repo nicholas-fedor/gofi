@@ -16,10 +16,11 @@ import (
 // Parameters:
 //   - _: the context, unused.
 //   - _: the controller, unused.
+//   - _: the cover finder, unused.
 //   - _: the logger, unused.
 //
 // Returns:
 //   - error: always nil.
-func Run(context.Context, Controller, *zerolog.Logger) error {
+func Run(context.Context, Controller, ArtFinder, *zerolog.Logger) error {
 	return nil
 }

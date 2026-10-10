@@ -45,10 +45,11 @@
 // # Fixtures
 //
 // [SeedLibrary] writes albums such as [DefaultLibrary] as silent WAV files with ID3v1 tags,
-// minutes long, and indexes them with gofi library scan. [NewSubsonic] serves albums such as
-// [RemoteLibrary] as a fake Subsonic server, and [AddSubsonic] adds it with gofi auth init
-// and gofi source add, keeping the credentials in an encrypted secrets file. gofi then asks
-// for the file's passphrase on the terminal at start, which [Options.Passphrase] answers.
+// minutes long, and indexes them with gofi library scan. [SeedCoverLibrary] writes albums as
+// silent MP3 files whose ID3v2 tags hold a front cover in one color. [NewSubsonic] serves
+// albums such as [RemoteLibrary] as a fake Subsonic server, and [AddSubsonic] adds it with gofi
+// auth init and gofi source add, keeping the credentials in an encrypted secrets file. gofi then
+// asks for the file's passphrase on the terminal at start, which [Options.Passphrase] answers.
 // [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
 // headers and metadata, and [AddStation] adds it with gofi radio add.
 //

@@ -68,6 +68,28 @@ func fileName(key, album string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// Path returns the file that holds an album's cover, once the cache keeps it, such as for a
+// desktop's media controls to show. It reads nothing and changes nothing, so it neither fetches
+// the cover nor marks it as used. Eviction may remove the file after it returns.
+//
+// Parameters:
+//   - key: the source's key, such as "local" or "navidrome:3".
+//   - album: the album's Ref in its source.
+//
+// Returns:
+//   - string: the path of the cover, a PNG image.
+//   - bool: whether the cache keeps the cover now.
+func (c *Cache) Path(key, album string) (string, bool) {
+	path := filepath.Join(c.dir, fileName(key, album)+pngExt)
+
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
+
+	return path, true
+}
+
 // lookup returns the cache's answer for a cover: the kept cover, which it marks as used, or the
 // album's marker while it is fresh. A kept cover that does not decode and a stale marker are
 // removed, so the cover is fetched again.

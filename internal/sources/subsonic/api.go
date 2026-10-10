@@ -33,6 +33,8 @@ type Song struct {
 	Title string `json:"title"`
 	// Album is the album title.
 	Album string `json:"album"`
+	// AlbumID identifies the song's album on the server, as the album listings name it, or "".
+	AlbumID string `json:"albumId"`
 	// Artist is the track artist.
 	Artist string `json:"artist"`
 	// DisplayAlbumArtist is the album artist, from OpenSubsonic servers.

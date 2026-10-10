@@ -21,8 +21,8 @@ import (
 )
 
 // TestSubsonicAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
-// the source key, their disc and track numbers, genre and format, and an album the server does
-// not have.
+// the source key, their album's ID, their disc and track numbers, genre and format, and an album
+// the server does not have.
 func TestSubsonicAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -33,11 +33,11 @@ func TestSubsonicAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
+			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: subsonicKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
+			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/rest/getAlbum"))
@@ -75,12 +75,12 @@ func TestSubsonicSearch(t *testing.T) {
 				Tracks: []sources.Track{
 					{
 						Source: subsonicKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-						Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						AlbumRef: "al0", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 					{
 						Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-						Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 				},
@@ -143,16 +143,17 @@ func TestSubsonicSearchFailure(t *testing.T) {
 	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
 }
 
-// TestSubsonicServerTrack covers a song without an ID being left out, since it cannot be
-// opened.
+// TestSubsonicServerTrack covers a song keeping its album's ID as its album ref, and a song
+// without an ID being left out, since it cannot be opened.
 func TestSubsonicServerTrack(t *testing.T) {
 	t.Parallel()
 
 	server := &subsonicServer{client: nil, key: subsonicKey}
 
-	track, ok := server.track(&subsonic.Song{ID: "s1", Title: "Teardrop"})
+	track, ok := server.track(&subsonic.Song{ID: "s1", Title: "Teardrop", AlbumID: "al7"})
 	assert.True(t, ok)
 	assert.Equal(t, "s1", track.Ref)
+	assert.Equal(t, "al7", track.AlbumRef)
 
 	_, ok = server.track(&subsonic.Song{ID: "", Title: "Teardrop"})
 	assert.False(t, ok)

@@ -12,9 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestTrackItem covers Item carrying a track's source key, ref and the display metadata the
-// player shows, its format among them, into the queue item unchanged, whatever form the ref
-// takes, with unknown metadata left at its zero value rather than filled in.
+// TestTrackItem covers Item carrying a track's source key, ref, album ref and the display
+// metadata the player shows, its format among them, into the queue item unchanged, whatever form
+// the refs take, with unknown metadata left at its zero value rather than filled in.
 func TestTrackItem(t *testing.T) {
 	t.Parallel()
 
@@ -31,12 +31,12 @@ func TestTrackItem(t *testing.T) {
 			name: "server track with full metadata",
 			track: Track{
 				Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
-				Album: "Kind of Blue", Genre: "Jazz", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
+				Album: "Kind of Blue", AlbumRef: "al-7", Genre: "Jazz", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 				Year: 1959, Disc: 1, Number: 3, Duration: 5*time.Minute + 37*time.Second,
 			},
 			want: playback.Item{
 				Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
-				Album: "Kind of Blue", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
+				Album: "Kind of Blue", AlbumRef: "al-7", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 				Year: 1959, Duration: 5*time.Minute + 37*time.Second,
 			},
 		},
@@ -44,11 +44,13 @@ func TestTrackItem(t *testing.T) {
 			name: "local file keeps its path as the ref",
 			track: Track{
 				Source: "local", Ref: "/music/Kind of Blue/01 So What.flac", Title: "So What",
-				Artist: "Miles Davis", Album: "", Year: 0, Duration: 9*time.Minute + 22*time.Second,
+				Artist: "Miles Davis", Album: "Kind of Blue", AlbumRef: "Miles Davis\x1fKind of Blue", Year: 0,
+				Duration: 9*time.Minute + 22*time.Second,
 			},
 			want: playback.Item{
 				Source: "local", Ref: "/music/Kind of Blue/01 So What.flac", Title: "So What",
-				Artist: "Miles Davis", Album: "", Year: 0, Duration: 9*time.Minute + 22*time.Second,
+				Artist: "Miles Davis", Album: "Kind of Blue", AlbumRef: "Miles Davis\x1fKind of Blue", Year: 0,
+				Duration: 9*time.Minute + 22*time.Second,
 			},
 		},
 		{

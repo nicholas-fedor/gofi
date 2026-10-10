@@ -36,6 +36,45 @@ func TestFileName(t *testing.T) {
 	assert.NotContains(t, name, "Mezzanine")
 }
 
+// TestCachePath covers finding the file of a kept cover without fetching it: nothing before the
+// cover is loaded, the PNG file once it is, which decodes to the cover the load returned, and
+// nothing for an album remembered as having no cover or for one another source keeps.
+func TestCachePath(t *testing.T) {
+	t.Parallel()
+
+	cache, dir := newTestCache(t, Options{})
+	src := &fakeFetcher{covers: map[string][]byte{"a": fixture(t, "cover.png")}}
+
+	_, ok := cache.Path(testKey, "a")
+	assert.False(t, ok, "a cover not loaded yet has no file")
+	assert.Zero(t, src.calls.Load(), "finding the file fetches nothing")
+
+	img, err := cache.Load(t.Context(), src, testKey, "a")
+	require.NoError(t, err)
+
+	path, ok := cache.Path(testKey, "a")
+	require.True(t, ok)
+	assert.Equal(t, filepath.Join(dir, fileName(testKey, "a")+pngExt), path)
+
+	file, err := os.Open(path)
+	require.NoError(t, err)
+
+	defer file.Close()
+
+	kept, err := png.Decode(file)
+	require.NoError(t, err)
+	assert.Equal(t, img.Bounds(), kept.Bounds())
+
+	_, err = cache.Load(t.Context(), src, testKey, "b")
+	require.ErrorIs(t, err, sources.ErrNoArt)
+
+	_, ok = cache.Path(testKey, "b")
+	assert.False(t, ok, "an album without a cover has no file")
+
+	_, ok = cache.Path("local", "a")
+	assert.False(t, ok, "another source's album is another cover")
+}
+
 // TestTrimEvictsLeastRecentlyUsed covers the size budget: once a third cover does not fit, the
 // cover used longest ago goes, which a load of an older cover makes the other one.
 func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {

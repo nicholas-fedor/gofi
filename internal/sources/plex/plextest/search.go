@@ -70,7 +70,8 @@ func (l *library) serveSearch(resp http.ResponseWriter, req *http.Request) {
 	artists, albums, tracks := l.matches("artist", query, limit), l.matches("album", query, limit),
 		l.matches("track", query, limit)
 	playlists := []item{{
-		RatingKey: playlistKey, Type: "playlist", Title: "Mix", ParentTitle: "", GrandparentTitle: "", Media: nil,
+		RatingKey: playlistKey, Type: "playlist", Title: "Mix", ParentRatingKey: "", ParentTitle: "",
+		GrandparentTitle: "", Media: nil,
 		Genre: nil, LeafCount: 0, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: 0,
 		ViewCount: 0,
 	}}

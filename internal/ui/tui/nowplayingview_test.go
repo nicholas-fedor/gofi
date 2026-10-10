@@ -49,7 +49,7 @@ func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.
 	pal := gofiPalette(t)
 	cv := canvas.New(width, height, pal.base)
 
-	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, designMenu(), pal)
+	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, designMenu(), nil, pal)
 
 	return cv
 }

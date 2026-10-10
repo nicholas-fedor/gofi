@@ -30,10 +30,11 @@ const (
 // menu above them while it is open. It changes nothing: the grid's key handling keeps its scroll
 // position, and drawing only makes sure the cursor's row shows.
 //
-// The cards hold the same albums as the list's rows: a loaded album shows its art, title, artist
-// and year, an album still loading shows its art and a dim ellipsis, and the loading and failure
-// notes take the place of the first card that did not load. The cursor draws an outline around
-// its card. A click on a card selects it, and a double-click opens it.
+// The cards hold the same albums as the list's rows: a loaded album shows its cover once loaded,
+// or the art placeholder until then, and its title, artist and year, an album still loading
+// shows the placeholder and a dim ellipsis, and the loading and failure notes take the place of
+// the first card that did not load. The cursor draws an outline around its card. A click on a
+// card selects it, and a double-click opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,7 +74,10 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 			focusAlbumCard(cv, &box, &styles, pal)
 		}
 
-		drawAlbumCard(cv, &box, &rows[i], &styles, pal)
+		album, _ := vw.albums.row(first + i)
+		cover := vw.artwork.tile(album.Source, album.Ref, cardTile(), pal.theme.Color(theme.Background))
+
+		drawAlbumCard(cv, &box, &rows[i], &styles, cover, pal)
 		cv.Mark(box.col, box.row, box.width, box.height, gridCardZone{index: first + i})
 	}
 
@@ -104,20 +108,22 @@ func gridPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	return spec
 }
 
-// drawAlbumCard draws one album card: the art placeholder, then the title, the artist and the year
-// below it. The playing album's title follows the playing marker.
+// drawAlbumCard draws one album card: the album's cover over the art placeholder, then the
+// title, the artist and the year below it. The playing album's title follows the playing marker.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the card, including the cells of its outline.
 //   - data: the album's table row, whose cells are the title, the artist and the year.
 //   - styles: the styles of the card's lines, as albumCardStyles and focusAlbumCard leave them.
+//   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, pal *palette) {
+func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, cover artTile, pal *palette) {
 	col, row := box.col+1, box.row+albumCardTitleRow
 	titleCol, titleWidth := col, albumCardWidth
 
 	cv.Fill(col, box.row+1, albumCardWidth, albumCardArtRows, pal.art)
+	drawArtTile(cv, &rect{col: col, row: box.row + 1, width: albumCardWidth, height: albumCardArtRows}, cover)
 
 	if data.playing {
 		cv.Text(col, row, glyphPlaying+" ", styles.marker, playingMarkCells)

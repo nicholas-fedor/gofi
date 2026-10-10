@@ -292,10 +292,22 @@ func (c subsonicCatalog) ping(w http.ResponseWriter) {
 //   - subsonic.Album: the album.
 func subsonicAlbum(number int) subsonic.Album {
 	return subsonic.Album{
-		ID: "al" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), Artist: "Artist " + strconv.Itoa(number/2),
+		ID: subsonicAlbumID(number), Name: "Album " + strconv.Itoa(number), Artist: "Artist " + strconv.Itoa(number/2),
 		ArtistID: "ar" + strconv.Itoa(number/2), Genre: "Trip Hop", Created: "2024-05-01T10:00:00Z", Year: 2000,
 		SongCount: 2, Duration: 120, PlayCount: number % 3,
 	}
+}
+
+// subsonicAlbumID returns the ID of the album with the given number, which its songs name as
+// their album.
+//
+// Parameters:
+//   - number: the album's number.
+//
+// Returns:
+//   - string: the ID, such as al3.
+func subsonicAlbumID(number int) string {
+	return "al" + strconv.Itoa(number)
 }
 
 // subsonicSongs returns the songs of the album with the given number, in track order.
@@ -312,7 +324,7 @@ func subsonicSongs(number int) []subsonic.Song {
 		id := strconv.Itoa(number) + "-" + strconv.Itoa(track)
 
 		songs = append(songs, subsonic.Song{
-			ID: "s" + id, Title: "Song " + id, Album: "Album " + strconv.Itoa(number),
+			ID: "s" + id, Title: "Song " + id, Album: "Album " + strconv.Itoa(number), AlbumID: subsonicAlbumID(number),
 			Artist: "Artist " + strconv.Itoa(number/2), Genre: "Trip Hop", Suffix: "flac", Duration: 60, Track: track,
 			DiscNumber: 1, Year: 2000, BitDepth: 16, SamplingRate: 44100, BitRate: 1011,
 		})

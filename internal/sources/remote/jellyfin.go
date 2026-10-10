@@ -229,14 +229,14 @@ func (s *jellyfinServer) artist(item *jellyfin.Item) sources.Artist {
 //   - item: the audio item.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref is its item ID.
+//   - sources.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
 //   - bool: whether the item can be played, which takes an ID.
 func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 	stream := item.AudioStream()
 
 	return sources.Track{
 		Source: s.key, Ref: item.ID, Title: item.Name, Artist: jellyfinArtist(item), Album: item.Album,
-		Genre: item.Genre(),
+		AlbumRef: item.AlbumID, Genre: item.Genre(),
 		Format: playback.Format{
 			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
 		},

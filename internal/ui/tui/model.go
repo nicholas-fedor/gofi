@@ -58,6 +58,8 @@ type Options struct {
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
+	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
+	Covers CoverLoader
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg
@@ -143,7 +145,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	model := &Model{
 		ctrl:    ctrl,
-		run:     nil,
+		run:     runUnder(ctx),
 		lineup:  lineup,
 		log:     opts.Log,
 		opts:    *opts,
@@ -161,6 +163,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			welcome:    nil,
 			dialog:     nil,
 			toasts:     toastState{shown: nil},
+			artwork:    newArtwork(ctx, opts.Covers),
 			nowPlaying: nowPlayingView{open: false},
 			artists:    nil,
 			tracks:     nil,
@@ -185,7 +188,6 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		height:   0,
 	}
 
-	model.run = runUnder(ctx)
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
@@ -223,7 +225,7 @@ func (m *Model) Init() tea.Cmd {
 // view takes its own messages next, and every key press and paste while it shows. Update then
 // lists the sources as they are after the message, in the sidebar and the open source menu, so
 // a status or count that changes shows at once, keeps the zones of the frame the message leaves,
-// and warns of each server that now needs signing in to.
+// warns of each server that now needs signing in to, and loads the covers the frame shows.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -260,7 +262,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.listSources()
 	m.keepZones()
 
-	return m, tea.Batch(cmd, m.signInToasts(before))
+	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt())
 }
 
 // View draws the current frame. It changes nothing: the update loop keeps the frame's zones.

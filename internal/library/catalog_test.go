@@ -214,7 +214,8 @@ func TestCatalogAlbumTracks(t *testing.T) {
 
 // TestCatalogAlbumTracksFields covers the tags a listed track carries: the catalog's key, the
 // file path as the ref, the track's own artist rather than the album artist it is filed under,
-// its genre, disc and track number, and the format its header declares.
+// the ref of the album it is filed under, its genre, disc and track number, and the format its
+// header declares.
 func TestCatalogAlbumTracksFields(t *testing.T) {
 	t.Parallel()
 
@@ -227,6 +228,7 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 		Title:    "Black Milk",
 		Artist:   "Massive Attack feat. Elizabeth Fraser",
 		Album:    "Mezzanine",
+		AlbumRef: "Massive Attack\x1fMezzanine",
 		Genre:    "Trip Hop",
 		Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
 		Year:     1998,

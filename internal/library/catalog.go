@@ -200,7 +200,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, 
 		}
 
 		album.Source = c.key
-		album.Ref = album.Artist + albumRefSep + album.Title
+		album.Ref = albumRef(album.Artist, album.Title)
 		album.Added = time.Unix(0, mtimeNS)
 		album.Duration = time.Duration(durationMS) * time.Millisecond
 		albums = append(albums, album)
@@ -239,7 +239,7 @@ func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (i
 }
 
 // sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its
-// ref.
+// ref and the ref of the album it is grouped under.
 //
 // Parameters:
 //   - tracks: the indexed tracks.
@@ -258,6 +258,7 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 			Title:    track.Title,
 			Artist:   track.Artist,
 			Album:    track.Album,
+			AlbumRef: track.AlbumRef(),
 			Genre:    track.Genre,
 			Format:   track.Format(),
 			Year:     track.Year,
@@ -284,6 +285,18 @@ func albumFilter(artist string) (string, []any) {
 	}
 
 	return "t.album != '' AND " + byArtist, []any{artist, artist}
+}
+
+// albumRef returns the ref of an album: its artist and its title, joined by [albumRefSep].
+//
+// Parameters:
+//   - artist: the album artist, or the track artist of tracks without one.
+//   - title: the album title.
+//
+// Returns:
+//   - string: the ref.
+func albumRef(artist, title string) string {
+	return artist + albumRefSep + title
 }
 
 // codecName names an indexed track's codec for display, in upper case, when its stream header

@@ -107,7 +107,7 @@ func TestModelFromSettingsMouse(t *testing.T) {
 
 			log := zerolog.Nop()
 
-			m, err := modelFromSettings(ctx, nil, sess, nil, nil, nil, &log)
+			m, err := modelFromSettings(ctx, nil, sess, nil, nil, nil, nil, &log)
 			require.NoError(t, err)
 
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})

@@ -58,8 +58,8 @@ func TestChildren(t *testing.T) {
 	}
 }
 
-// TestAlbumTracks covers an album's tracks in order with their files, and the album, artist and
-// year the server hoisted onto the listing filled back in.
+// TestAlbumTracks covers an album's tracks in order with their files, and the album, its rating
+// key, artist and year the server hoisted onto the listing filled back in.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -72,6 +72,7 @@ func TestAlbumTracks(t *testing.T) {
 		assert.Equal(t, i+1, track.Index)
 		assert.Equal(t, 1, track.ParentIndex)
 		assert.Equal(t, "Album 3-0", track.ParentTitle)
+		assert.Equal(t, flexString("320"), track.ParentRatingKey)
 		assert.Equal(t, "Artist 3-0", track.Artist())
 		assert.Equal(t, 1998, track.ReleaseYear())
 		assert.Equal(t, time.Minute, track.Length())
@@ -207,9 +208,10 @@ func TestListingItems(t *testing.T) {
 	t.Parallel()
 
 	raw := `{"MediaContainer":{"parentTitle":"Mezzanine","grandparentTitle":"Massive Attack","parentYear":1998,
-		"parentIndex":1,"Metadata":[
+		"parentIndex":1,"parentRatingKey":"6","Metadata":[
 			{"ratingKey":"7","type":"track","title":"Angel"},
-			{"ratingKey":"8","type":"track","title":"Teardrop","parentTitle":"Single","parentIndex":2},
+			{"ratingKey":"8","type":"track","title":"Teardrop","parentTitle":"Single","parentIndex":2,
+				"parentRatingKey":5},
 			{"type":"track","title":"All tracks"}],
 		"Directory":[{"ratingKey":9,"type":"album","title":"Protection","parentTitle":"Massive Attack"}]}}`
 
@@ -226,6 +228,8 @@ func TestListingItems(t *testing.T) {
 		name string
 		// parent is the parent title the item should carry.
 		parent string
+		// parentKey is the parent rating key the item should carry.
+		parentKey string
 		// artist is the artist the item should report.
 		artist string
 		// item is the listed item.
@@ -235,9 +239,18 @@ func TestListingItems(t *testing.T) {
 		// disc is the parent index the item should carry.
 		disc int
 	}{
-		{name: "hoisted", parent: "Mezzanine", artist: "Massive Attack", item: items[0], year: 1998, disc: 1},
-		{name: "own fields win", parent: "Single", artist: "Massive Attack", item: items[1], year: 1998, disc: 2},
-		{name: "directory", parent: "Massive Attack", artist: "Massive Attack", item: items[2], year: 1998, disc: 1},
+		{
+			name: "hoisted", parent: "Mezzanine", parentKey: "6", artist: "Massive Attack", item: items[0],
+			year: 1998, disc: 1,
+		},
+		{
+			name: "own fields win", parent: "Single", parentKey: "5", artist: "Massive Attack", item: items[1],
+			year: 1998, disc: 2,
+		},
+		{
+			name: "directory", parent: "Massive Attack", parentKey: "6", artist: "Massive Attack", item: items[2],
+			year: 1998, disc: 1,
+		},
 	}
 
 	for _, tt := range tests {
@@ -245,6 +258,7 @@ func TestListingItems(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, tt.parent, tt.item.ParentTitle)
+			assert.Equal(t, flexString(tt.parentKey), tt.item.ParentRatingKey)
 			assert.Equal(t, tt.artist, tt.item.Artist())
 			assert.Equal(t, tt.year, tt.item.ParentYear)
 			assert.Equal(t, tt.disc, tt.item.ParentIndex)

@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -43,8 +44,12 @@ type RunOptions struct {
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
 
+// The art cache loads the covers the TUI draws.
+var _ CoverLoader = (*art.Cache)(nil)
+
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
-// queue is restored paused, and saved again on the way out.
+// queue is restored paused, and saved again on the way out. The album covers are kept in the
+// art cache, whose fetches in flight end before the session closes.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.
@@ -65,7 +70,16 @@ func Run(ctx context.Context, opts RunOptions) error {
 
 	log.Info().Str("data", sess.Dirs.Data).Msg("starting")
 
-	err = runPlayer(log.WithContext(ctx), sess, &log)
+	covers, err := art.New(art.Options{Dir: sess.Dirs.Art(), Budget: 0, MissTTL: 0, Timeout: 0})
+	if err != nil {
+		return errors.Join(fmt.Errorf("open the art cache: %w", err), logFile.Close(), sess.Close())
+	}
+
+	err = runPlayer(log.WithContext(ctx), sess, covers, &log)
+
+	// The player has stopped, so every fetch has lost its waiters and ends at once.
+	covers.Wait()
+
 	if err != nil {
 		log.Error().Err(err).Msg("stopped")
 	}
@@ -78,11 +92,12 @@ func Run(ctx context.Context, opts RunOptions) error {
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - sess: the open session with the settings and the store.
+//   - covers: the art cache, which the TUI draws covers from and the media controls show.
 //   - log: the logger for background failures.
 //
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
-func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) error {
+func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams := radio.NewTitles(), radio.NewStreams()
 	registry := localRegistry(titles, streams)
 
@@ -123,7 +138,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
-	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, log)) })
+	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
@@ -132,7 +147,7 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 		db: sess.Store, cfg: sess.Settings,
 	})
 
-	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, ff, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, ff, covers, log)
 	if err != nil {
 		return err
 	}
@@ -262,6 +277,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - admin: changes the sources the Sources view lists, and adds the servers the add flows
 //     ask for.
 //   - ff: the ffmpeg decoder, or nil when ffmpeg is not installed.
+//   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
 //
 // Returns:
@@ -270,7 +286,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - error: the theme or settings failure.
 func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin *accountAdmin,
-	ff *audio.FFmpeg, log *zerolog.Logger,
+	ff *audio.FFmpeg, covers CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
@@ -306,6 +322,7 @@ func modelFromSettings(
 		Mouse:      mouse,
 		Log:        *log,
 		Store:      sess.Store,
+		Covers:     covers,
 		FFmpeg:     ff,
 		Settings:   sess.Settings,
 		Admin:      admin,
@@ -357,42 +374,4 @@ func desktopStopped(log *zerolog.Logger, integration string, err error) {
 	}
 
 	log.Warn().Err(err).Str("integration", integration).Msg("desktop integration stopped")
-}
-
-// forwardTitles hands what radio stations say is on air to the controller until ctx ends.
-//
-// Parameters:
-//   - ctx: cancellation for the forwarding.
-//   - titles: the title box the radio source fills.
-//   - ctrl: the controller that shows the titles.
-func forwardTitles(ctx context.Context, titles *radio.Titles, ctrl *playback.Controller) {
-	for {
-		ref, title, ok := titles.Next(ctx)
-		if !ok {
-			return
-		}
-
-		// A controller that takes no more commands has stopped, and the run is ending.
-		err := ctrl.SetStreamTitle(ctx, radio.Name, ref, title)
-		if err != nil {
-			return
-		}
-	}
-}
-
-// bridge forwards the latest playback state to the program until ctx is canceled.
-//
-// Parameters:
-//   - ctx: cancellation for the subscription.
-//   - ctrl: the controller whose state is forwarded.
-//   - program: the program that receives the state.
-func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program) {
-	states, err := ctrl.Subscribe(ctx)
-	if err != nil {
-		return
-	}
-
-	for st := range states {
-		program.Send(stateMsg(st))
-	}
 }

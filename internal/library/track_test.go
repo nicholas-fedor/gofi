@@ -38,6 +38,52 @@ func TestLeadingNumber(t *testing.T) {
 	}
 }
 
+// TestTrackAlbumRef covers the ref of the album a track is filed under, which the catalog's
+// album listing gives that album: its album artist, or its own artist without one, then its
+// album title, and no ref for a track without an album title, which belongs to no album.
+func TestTrackAlbumRef(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each indexed track and its album ref.
+	tests := []struct {
+		// name names the case.
+		name string
+		// track is the indexed track.
+		track Track
+		// want is the album ref.
+		want string
+	}{
+		{
+			name:  "album artist",
+			track: Track{Artist: "Massive Attack feat. Elizabeth Fraser", AlbumArtist: "Massive Attack", Album: "Mezzanine"},
+			want:  "Massive Attack\x1fMezzanine",
+		},
+		{
+			name:  "track artist without an album artist",
+			track: Track{Artist: "Björk", AlbumArtist: "", Album: "Homogenic"},
+			want:  "Björk\x1fHomogenic",
+		},
+		{
+			name:  "no artist at all",
+			track: Track{Artist: "", AlbumArtist: "", Album: "Demos"},
+			want:  "\x1fDemos",
+		},
+		{
+			name:  "no album",
+			track: Track{Artist: "Björk", AlbumArtist: "Björk", Album: ""},
+			want:  "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.track.AlbumRef())
+		})
+	}
+}
+
 // TestTrackFormat covers the format a track shows: the codec its header names, such as ALAC in
 // an M4A file, with the bit depth and sample rate, and a name from its decoder or extension when
 // the header named no codec.

@@ -26,6 +26,23 @@ const (
 	testAPIKey = "key-123"
 )
 
+// Fake getAlbumList2 bodies.
+const (
+	// pageOfTwo is a getAlbumList2 page of two albums, with fields gofi does not read.
+	pageOfTwo = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
+		{"id":"al1","name":"Mezzanine","title":"Mezzanine","artist":"Massive Attack","artistId":"ar1",
+		 "year":1998,"songCount":11,"duration":3800,"coverArt":"al-al1","created":"2024-05-01T10:00:00Z",
+		 "genre":"Trip Hop"},
+		{"id":"al2","name":"Dummy","artist":"Portishead","artistId":"ar2","year":1994,"songCount":11,
+		 "duration":2940}
+	]}}}`
+	// pageOfOne is a getAlbumList2 page of one album.
+	pageOfOne = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
+		{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
+		 "songCount":11,"duration":3800,"created":"2024-05-01T10:00:00Z","genre":"Trip Hop"}
+	]}}}`
+)
+
 // fakeServer answers like a Subsonic server: it checks credentials the way real servers do and
 // hands each authenticated request to handle.
 //

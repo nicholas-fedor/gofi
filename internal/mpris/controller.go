@@ -10,6 +10,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
+// ArtFinder returns the file that holds the cover of an album, such as the art cache's Path,
+// once the cover is kept on disk. It never fetches anything, so it may be called on every
+// snapshot.
+//
+// Parameters:
+//   - source: the key of the album's source, such as "local" or "navidrome:3".
+//   - album: the album's ref in its source.
+//
+// Returns:
+//   - string: the cover's path.
+//   - bool: whether a file holds the cover now.
+type ArtFinder func(source, album string) (string, bool)
+
 // Controller is the part of the playback controller the media controls watch and drive.
 type Controller interface {
 	Player

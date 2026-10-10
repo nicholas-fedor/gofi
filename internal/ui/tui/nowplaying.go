@@ -50,7 +50,7 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 
 	drawRoundBox(cv, &rect{col: 0, row: row, width: width, height: nowPlayingRows}, surface.border, surface.base)
 	cv.Text(margin, row, nowPlayingLabel, surface.mutedBold, -1)
-	drawArt(cv, row+1, st, pal)
+	drawArt(cv, row+1, st, vw.artwork.playing(st, playerTile(), pal.theme.Color(theme.Surface)), pal)
 
 	end := width - nowPlayingEndInset
 	area := rect{col: nowPlayingInfoCol, row: row + 1, width: end - nowPlayingInfoCol, height: artRows}
@@ -72,16 +72,18 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 	drawSourceLine(cv, free[blockRows-1], end, row+blockRows, st, vw, &surface)
 }
 
-// drawArt draws the cover art placeholder. Without a current track it shows the note glyph in
-// its middle.
+// drawArt draws the current track's cover over the cover art placeholder once it has loaded.
+// Without a current track the placeholder shows the note glyph in its middle.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - row: the first row of the art.
 //   - st: the playback state.
+//   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawArt(cv *canvas.Canvas, row int, st *playback.State, pal *palette) {
+func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover artTile, pal *palette) {
 	cv.Fill(artCol, row, artWidth, artRows, pal.art)
+	drawArtTile(cv, &rect{col: artCol, row: row, width: artWidth, height: artRows}, cover)
 
 	if _, ok := current(st); !ok {
 		note := pal.style(theme.TextDim, theme.ArtPlaceholder, false)

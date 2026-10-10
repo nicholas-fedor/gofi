@@ -44,6 +44,8 @@ type Item struct {
 	Name string `json:"Name"`
 	// Album is a track's album title.
 	Album string `json:"Album"`
+	// AlbumID identifies a track's album item, or "".
+	AlbumID string `json:"AlbumId"`
 	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
 	// Container is a track's file format, such as flac, or a list of the formats it may be, such

@@ -15,7 +15,8 @@ import (
 )
 
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
-// track. Each track's Ref is its file's part key, and tracks without a file are left out.
+// track. Each track's Ref is its file's part key, and tracks without a file are left out. Each
+// track's AlbumRef is album, also for a track the server lists without its album's rating key.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -31,7 +32,13 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 		return nil, err
 	}
 
-	return playable(tracks, s.track), nil
+	listed := playable(tracks, s.track)
+
+	for i := range listed {
+		listed[i].AlbumRef = cmp.Or(listed[i].AlbumRef, album)
+	}
+
+	return listed, nil
 }
 
 // Search finds the artists, albums and tracks that match query across every library, through
@@ -186,15 +193,16 @@ func (s *plexServer) fillFiles(ctx context.Context, tracks []plex.Metadata) erro
 //   - track: the track.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref is its file's part key.
+//   - sources.Track: the track, whose Ref is its file's part key and whose AlbumRef is its
+//     album's rating key.
 //   - bool: whether the track can be played, which takes a file.
 func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 	part, ok := track.File()
 
 	return sources.Track{
 		Source: s.key, Ref: part.Key, Title: track.Title, Artist: track.Artist(), Album: track.ParentTitle,
-		Genre: track.Genre(), Format: plexFormat(track), Year: track.ReleaseYear(), Disc: track.ParentIndex,
-		Number: track.Index, Duration: track.Length(),
+		AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(), Format: plexFormat(track),
+		Year: track.ReleaseYear(), Disc: track.ParentIndex, Number: track.Index, Duration: track.Length(),
 	}, ok && part.Key != ""
 }
 

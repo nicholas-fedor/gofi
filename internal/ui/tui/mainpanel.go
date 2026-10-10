@@ -63,7 +63,9 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 	case vw.searching:
 		drawSearch(cv, area, vw.search, pal)
 	case vw.nowPlaying.open:
-		drawNowPlayingView(cv, area, st, vw.lineup, pal)
+		cover := vw.artwork.playing(st, nowViewTile(), pal.theme.Color(theme.Background))
+
+		drawNowPlayingView(cv, area, st, vw.lineup, cover, pal)
 	default:
 		drawSettings(cv, area, vw.settings, pal)
 	}
@@ -81,7 +83,10 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	switch {
 	case vw.detail != nil:
-		drawAlbumDetail(cv, area, vw.detail, st, pal)
+		album := &vw.detail.album
+		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.theme.Color(theme.Background))
+
+		drawAlbumDetail(cv, area, vw.detail, st, cover, pal)
 	case vw.grid.on:
 		drawAlbumGrid(cv, area, st, vw, &vw.grid, pal)
 	default:

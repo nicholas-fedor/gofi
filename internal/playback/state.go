@@ -27,6 +27,10 @@ type Item struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
+	// AlbumRef identifies the item's album within its source, as the source's album listing
+	// names it, so its cover art can be fetched, or "" when unknown. It is opaque and never
+	// carries credentials.
+	AlbumRef string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
 	Format Format
 	// Year is the release year, or 0 when unknown.

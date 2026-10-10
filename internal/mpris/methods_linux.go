@@ -135,7 +135,7 @@ func (s *server) props(iface string) (map[string]dbus.Variant, *dbus.Error) {
 	case ifaceRoot:
 		return rootProps(), nil
 	case ifacePlayer:
-		return playerProps(s.latest.Load()), nil
+		return s.player(s.latest.Load()), nil
 	default:
 		return nil, dbus.NewError(errUnknownInterface, []any{iface})
 	}

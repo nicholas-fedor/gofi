@@ -49,6 +49,8 @@ type view struct {
 	source string
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
+	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
+	artwork *artwork
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// album count. The model lists them again after every message.
 	lineup []menuEntry

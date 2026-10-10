@@ -23,8 +23,8 @@ import (
 const fixtureMusic = "../../library/testdata/music"
 
 // TestStoreLibrary covers the store-backed resolver turning paths into queue items, with
-// indexed tags or, for files the index lacks, the file name, and a closed store failing the
-// lookup.
+// indexed tags and the ref of the album the catalog files them under or, for files the index
+// lacks, the file name and no album, and a closed store failing the lookup.
 func TestStoreLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -53,6 +53,8 @@ func TestStoreLibrary(t *testing.T) {
 	assert.Equal(t, "Teardrop", items[0].Title)
 	assert.Equal(t, track.Format(), items[0].Format, "an indexed file keeps its stream format")
 	assert.NotZero(t, items[0].Format.SampleRate, "the scan read the stream header")
+	assert.Equal(t, "Massive Attack\x1fMezzanine", items[0].AlbumRef, "an indexed file names its album")
+	assert.Empty(t, items[1].AlbumRef, "a file outside the index has no album")
 	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
 
 	require.NoError(t, db.Close())

@@ -45,6 +45,8 @@ type item struct {
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
 	Title string `json:"title"`
+	// ParentRatingKey identifies an album's artist or a track's album.
+	ParentRatingKey string `json:"parentRatingKey,omitempty"`
 	// ParentTitle is an album's artist or a track's album.
 	ParentTitle string `json:"parentTitle,omitempty"`
 	// GrandparentTitle is a track's album artist.
@@ -85,8 +87,11 @@ type listing struct {
 }
 
 // listingBody is the body of a response that lists items. Like a real server, the fake hoists
-// the album, artist and year of an album's tracks onto the body instead of repeating them.
+// the album, its rating key, artist and year of an album's tracks onto the body instead of
+// repeating them.
 type listingBody struct {
+	// ParentRatingKey is the rating key of an album's tracks' album.
+	ParentRatingKey string `json:"parentRatingKey,omitempty"`
 	// ParentTitle is the album of an album's tracks.
 	ParentTitle string `json:"parentTitle,omitempty"`
 	// GrandparentTitle is the artist of an album's tracks.
@@ -178,7 +183,7 @@ func (l *library) add(it *item) *entry {
 func (l *library) addAlbum(section string, number int, artist string) *entry {
 	album := l.add(&item{
 		RatingKey: section + albumDigit + strconv.Itoa(number), Type: "album", Title: label("Album", section, number),
-		ParentTitle: artist, GrandparentTitle: "", Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
+		ParentRatingKey: "", ParentTitle: artist, GrandparentTitle: "", Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
 		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: albumYear, ParentYear: 0,
 		Duration: albumTracks * trackLength, AddedAt: trackAdded - number, ViewCount: number % playCycle,
 	})
@@ -190,7 +195,7 @@ func (l *library) addAlbum(section string, number int, artist string) *entry {
 
 		album.children = append(album.children, l.add(&item{
 			RatingKey: key, Type: "track", Title: label("Track", section, number, track+1),
-			ParentTitle: album.item.Title, GrandparentTitle: artist,
+			ParentRatingKey: album.item.RatingKey, ParentTitle: album.item.Title, GrandparentTitle: artist,
 			Media: fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
 			ParentIndex: 1, Year: 0, ParentYear: albumYear, Duration: trackLength, AddedAt: album.item.AddedAt,
 			ViewCount: 0,
@@ -212,9 +217,9 @@ func (l *library) addArtist(section string, first, end int) {
 	number := first / artistAlbums
 	artist := l.add(&item{
 		RatingKey: section + artistDigit + strconv.Itoa(number), Type: "artist",
-		Title: label("Artist", section, number), ParentTitle: "", GrandparentTitle: "", Media: nil, Genre: nil,
-		LeafCount: (end - first) * albumTracks, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0,
-		AddedAt: trackAdded - first, ViewCount: 0,
+		Title: label("Artist", section, number), ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "",
+		Media: nil, Genre: nil, LeafCount: (end - first) * albumTracks, Index: 0, ParentIndex: 0, Year: 0,
+		ParentYear: 0, Duration: 0, AddedAt: trackAdded - first, ViewCount: 0,
 	})
 
 	l.artists[section] = append(l.artists[section], artist)
@@ -250,7 +255,7 @@ func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 }
 
 // serveChildren answers an item's children: an artist's albums, or an album's tracks with their
-// album, artist and year hoisted onto the body. A track has none.
+// album, its rating key, artist and year hoisted onto the body. A track has none.
 //
 // Parameters:
 //   - resp: the response.
@@ -265,16 +270,18 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 	}
 
 	body := listingBody{
-		ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(parent.children), ParentYear: 0,
-		Size: len(parent.children), TotalSize: 0,
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(parent.children),
+		ParentYear: 0, Size: len(parent.children), TotalSize: 0,
 	}
 
 	if parent.item.Type == "album" {
 		body.ParentTitle, body.GrandparentTitle, body.ParentYear = parent.item.Title, parent.item.ParentTitle,
 			parent.item.Year
+		body.ParentRatingKey = parent.item.RatingKey
 
 		for i := range body.Metadata {
 			body.Metadata[i].ParentTitle, body.Metadata[i].GrandparentTitle, body.Metadata[i].ParentYear = "", "", 0
+			body.Metadata[i].ParentRatingKey = ""
 		}
 	}
 
@@ -311,7 +318,8 @@ func (l *library) serveItems(resp http.ResponseWriter, req *http.Request, keys s
 	}
 
 	writeListing(resp, &listingBody{
-		ParentTitle: "", GrandparentTitle: "", Metadata: items, ParentYear: 0, Size: len(found), TotalSize: 0,
+		ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", Metadata: items, ParentYear: 0,
+		Size: len(found), TotalSize: 0,
 	})
 }
 

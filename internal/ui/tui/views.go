@@ -207,7 +207,8 @@ func (m *Model) gridKey(key string) (tea.Cmd, bool) {
 // viewMsg handles the messages of the views other than the Search view: the artists, albums
 // and tracks the Artists view asked for, the pages of the Tracks view, the stations the Radio
 // view asked for, the tracks and the way back of the album detail, the outcomes of the Sources
-// view's calls, and the changes they make to the source list.
+// view's calls, the changes they make to the source list, and the terminal's color depth and
+// the covers the art tiles asked for.
 //
 // Parameters:
 //   - msg: the message.
@@ -252,20 +253,25 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// otherViewMsg handles the messages of the Artists, Tracks and Settings views, which viewMsg
-// leaves: the artists, albums and tracks the Artists view asked for, the pages of the Tracks
-// view, and the outcome of keeping a theme, whose failure is logged. They arrive whether the
-// views show or not.
+// otherViewMsg handles the messages of the Artists, Tracks and Settings views and of the art
+// tiles, which viewMsg leaves: the artists, albums and tracks the Artists view asked for, the
+// pages of the Tracks view, the outcome of keeping a theme, whose failure is logged, and the
+// terminal's color depth and the covers the art tiles asked for. They arrive whether the views
+// show or not.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists, Tracks or Settings view's.
+//   - bool: whether the message was the Artists, Tracks or Settings view's, or the art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.update(msg); ok {
 		return cmd, true
+	}
+
+	if m.artMsg(msg) {
+		return nil, true
 	}
 
 	switch msg := msg.(type) {

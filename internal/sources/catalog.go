@@ -59,6 +59,9 @@ type Track struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
+	// AlbumRef is the [Album.Ref] of the track's album in its source, which [ArtFetcher.Art]
+	// takes, or "" when unknown. It is opaque and never carries credentials.
+	AlbumRef string
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
@@ -84,8 +87,8 @@ type Results struct {
 }
 
 // Item returns the queue item that plays the track. It carries the source key and the ref for a
-// [Registry] to open, and the display metadata the player shows: the title, artist, album,
-// format, year and length.
+// [Registry] to open, the album's ref that its cover art is fetched by, and the display metadata
+// the player shows: the title, artist, album, format, year and length.
 //
 // Returns:
 //   - playback.Item: the item.
@@ -96,6 +99,7 @@ func (t Track) Item() playback.Item {
 		Title:    t.Title,
 		Artist:   t.Artist,
 		Album:    t.Album,
+		AlbumRef: t.AlbumRef,
 		Format:   t.Format,
 		Year:     t.Year,
 		Duration: t.Duration,

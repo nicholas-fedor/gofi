@@ -221,7 +221,7 @@ func (c jellyfinCatalog) albumItems(artistID string) []jellyfin.Item {
 		}
 
 		albums = append(albums, jellyfin.Item{
-			ID: "j" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), AlbumArtist: artist.Name,
+			ID: jellyfinAlbumID(number), Name: "Album " + strconv.Itoa(number), AlbumArtist: artist.Name,
 			AlbumArtists: []jellyfin.NameID{artist}, ProductionYear: 2001, Genres: []string{"Trip Hop", "Dub"},
 			DateCreated: "2024-05-01T10:00:00.0000000Z", RunTimeTicks: int64(2 * time.Minute / 100),
 		})
@@ -327,6 +327,18 @@ func (c jellyfinCatalog) reply(w http.ResponseWriter, query url.Values, items []
 	_, _ = w.Write(raw)
 }
 
+// jellyfinAlbumID returns the item ID of the album with the given number, which its tracks name
+// as their album.
+//
+// Parameters:
+//   - number: the album's number.
+//
+// Returns:
+//   - string: the ID, such as j3.
+func jellyfinAlbumID(number int) string {
+	return "j" + strconv.Itoa(number)
+}
+
 // trackItems returns an album's tracks in order, or every album's.
 //
 // Parameters:
@@ -346,7 +358,7 @@ func (c jellyfinCatalog) trackItems(number int) []jellyfin.Item {
 			id := strconv.Itoa(album) + "-" + strconv.Itoa(track)
 
 			tracks = append(tracks, jellyfin.Item{
-				ID: "t" + id, Name: "Song " + id, Album: "Album " + strconv.Itoa(album),
+				ID: "t" + id, Name: "Song " + id, Album: "Album " + strconv.Itoa(album), AlbumID: jellyfinAlbumID(album),
 				AlbumArtist: "Artist " + strconv.Itoa(album/2), Artists: []string{"Artist " + strconv.Itoa(album/2)},
 				Container: "flac", RunTimeTicks: int64(time.Minute / 100), IndexNumber: track, ParentIndexNumber: 1,
 				ProductionYear: 2001, Genres: []string{"Trip Hop"}, MediaStreams: []jellyfin.MediaStream{

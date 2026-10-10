@@ -135,7 +135,20 @@ func SeedLibrary(ctx context.Context, sb *Sandbox, albums []Album) error {
 		return err
 	}
 
-	_, err = sb.Run(ctx, "", "config", "set", "library.paths", sb.Music)
+	return indexLibrary(ctx, sb)
+}
+
+// indexLibrary makes the sandbox's music folder the library folder and indexes it with gofi
+// library scan.
+//
+// Parameters:
+//   - ctx: bounds the commands.
+//   - sb: the sandbox.
+//
+// Returns:
+//   - error: the command failure.
+func indexLibrary(ctx context.Context, sb *Sandbox) error {
+	_, err := sb.Run(ctx, "", "config", "set", "library.paths", sb.Music)
 	if err != nil {
 		return err
 	}
