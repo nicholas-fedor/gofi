@@ -201,7 +201,7 @@ func TestRunWatchLimit(t *testing.T) {
 
 // TestRunFolderChanges covers new and removed folders in a watched folder: a new folder is
 // watched at once and rescanned whole, a removed one loses its watches and is rescanned, and
-// a music folder that went away is checked on a timer.
+// a music folder that went away is missing and checked on a timer.
 func TestRunFolderChanges(t *testing.T) {
 	t.Parallel()
 
@@ -243,7 +243,8 @@ func TestRunFolderChanges(t *testing.T) {
 		r.fs.events <- fsnotify.Event{Name: root, Op: fsnotify.Remove}
 
 		synctest.Wait()
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, r.statuses.last())
+		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: true}, r.statuses.last(),
+			"a music folder that went away is missing")
 		assert.Empty(t, r.fs.folders())
 
 		stop()
@@ -304,24 +305,32 @@ func TestRunFailures(t *testing.T) {
 }
 
 // TestScanJob covers what one rescan asks of the indexer: every folder whole, the paths of each
-// folder in order, and nothing for a full rescan of no folder, which would drop every track.
+// folder in order, with the folders the scans found missing, and nothing for a full rescan of
+// no folder, which would drop every track.
 func TestScanJob(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(nil)
 
-	require.NoError(t, r.watcher.scan(t.Context(), &job{paths: nil, roots: nil, full: true}))
+	assert.Equal(t, outcome{err: nil, missing: nil}, r.watcher.scan(t.Context(), &job{paths: nil, roots: nil, full: true}))
 	assert.Empty(t, r.index.take())
 
-	require.NoError(t, r.watcher.scan(t.Context(), &job{
+	r.index.lost("/b", true)
+
+	got := r.watcher.scan(t.Context(), &job{
 		paths: map[string][]string{"/b": {"/b/x"}, "/a": {"/a/y", "/a/z"}}, roots: nil, full: false,
-	}))
+	})
+	require.NoError(t, got.err)
+	assert.Equal(t, []string{"/b"}, got.missing)
 	assert.Equal(t, []call{
 		{root: "/a", paths: []string{"/a/y", "/a/z"}, roots: nil}, {root: "/b", paths: []string{"/b/x"}, roots: nil},
 	}, r.index.take())
 
 	r.index.err = errFake
-	require.ErrorIs(t, r.watcher.scan(t.Context(), &job{paths: nil, roots: []string{"/a"}, full: true}), errFake)
+
+	got = r.watcher.scan(t.Context(), &job{paths: nil, roots: []string{"/a", "/b"}, full: true})
+	require.ErrorIs(t, got.err, errFake)
+	assert.Equal(t, []string{"/b"}, got.missing)
 }
 
 // TestRecovered covers the watcher logging a panic it recovers from, and nothing when nothing

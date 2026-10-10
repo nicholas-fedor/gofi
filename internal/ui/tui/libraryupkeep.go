@@ -113,18 +113,19 @@ func (m *scanMeter) step(found, total int) {
 //   - roots: the music folders.
 //
 // Returns:
+//   - []string: the music folders the scan found missing, whose tracks it kept.
 //   - error: the cancellation of ctx, or the count or scan failure.
-func (u *libraryUpkeep) ScanAll(ctx context.Context, roots []string) error {
+func (u *libraryUpkeep) ScanAll(ctx context.Context, roots []string) ([]string, error) {
 	res, err := u.admin.scanAll(ctx, roots, newScanMeter(u.send, nil))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	u.log.Info().Int("added", res.Added).Int("updated", res.Updated).Int("removed", res.Removed).
 		Strs("missing", res.Missing).Msg("rescanned the music folders")
 	u.landed(&res)
 
-	return nil
+	return res.Missing, nil
 }
 
 // ScanDirs indexes the paths that changed inside the music folder root once no other scan
@@ -136,18 +137,19 @@ func (u *libraryUpkeep) ScanAll(ctx context.Context, roots []string) error {
 //   - paths: the folders and files that changed.
 //
 // Returns:
+//   - []string: the music folder when the scan found it missing, whose tracks it kept.
 //   - error: the cancellation of ctx, or the scan failure.
-func (u *libraryUpkeep) ScanDirs(ctx context.Context, root string, paths []string) error {
+func (u *libraryUpkeep) ScanDirs(ctx context.Context, root string, paths []string) ([]string, error) {
 	res, err := u.admin.scanDirs(ctx, root, paths)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	u.log.Debug().Str("folder", root).Int("added", res.Added).Int("updated", res.Updated).
 		Int("removed", res.Removed).Msg("rescanned the paths that changed")
 	u.landed(&res)
 
-	return nil
+	return res.Missing, nil
 }
 
 // landed tells the TUI that a rescan changed the index, so it lists the local files again.

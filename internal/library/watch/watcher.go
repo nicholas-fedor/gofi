@@ -15,12 +15,14 @@ import (
 )
 
 // Indexer rescans the music folders, as the running gofi's library admin does. Its calls wait
-// for any scan that runs already, so the index is only ever scanned once at a time.
+// for any scan that runs already, so the index is only ever scanned once at a time. Each returns
+// the music folders the scan found missing, as [library.Result.Missing] lists them: folders that
+// could not be opened, and folders that hold nothing while the index holds tracks under them.
 type Indexer interface {
 	// ScanAll indexes roots whole, and drops the tracks of folders that are not in roots.
-	ScanAll(ctx context.Context, roots []string) error
+	ScanAll(ctx context.Context, roots []string) ([]string, error)
 	// ScanDirs indexes the folders and files paths names inside the music folder root.
-	ScanDirs(ctx context.Context, root string, paths []string) error
+	ScanDirs(ctx context.Context, root string, paths []string) ([]string, error)
 }
 
 // Settings reads the library settings, as [settings.Settings] does.
@@ -40,6 +42,9 @@ type Status struct {
 	PollEvery time.Duration
 	// Watching reports whether gofi watches every music folder for changes.
 	Watching bool
+	// Missing reports whether a music folder is missing, such as a share that is not mounted.
+	// Its tracks are kept, and it is checked on a timer until it holds files again.
+	Missing bool
 }
 
 // Options configures [New].
@@ -187,25 +192,32 @@ func (w *Watcher) recovered(cause any) {
 //   - next: what to rescan.
 //
 // Returns:
-//   - error: the failures of the scans, joined.
-func (w *Watcher) scan(ctx context.Context, next *job) error {
+//   - outcome: the music folders the scans found missing, and their failures, joined.
+func (w *Watcher) scan(ctx context.Context, next *job) outcome {
 	switch {
 	case next.full && len(next.roots) == 0:
-		return nil
+		return outcome{err: nil, missing: nil}
 	case next.full:
-		return w.indexer.ScanAll(ctx, next.roots) //nolint:wrapcheck // The indexer says what failed.
+		missing, err := w.indexer.ScanAll(ctx, next.roots)
+
+		return outcome{err: err, missing: missing}
 	default:
 		// The paths that changed are rescanned below.
 	}
 
-	var errs []error
+	var (
+		errs    []error
+		missing []string
+	)
 
 	for _, root := range slices.Sorted(maps.Keys(next.paths)) {
-		err := w.indexer.ScanDirs(ctx, root, next.paths[root])
+		gone, err := w.indexer.ScanDirs(ctx, root, next.paths[root])
 		if err != nil {
 			errs = append(errs, err)
 		}
+
+		missing = append(missing, gone...)
 	}
 
-	return errors.Join(errs...)
+	return outcome{err: errors.Join(errs...), missing: missing}
 }

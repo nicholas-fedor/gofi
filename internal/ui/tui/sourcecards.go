@@ -61,6 +61,10 @@ const (
 	pollingLead = "checking every "
 	// pollingUnit follows the minutes between checks.
 	pollingUnit = " min"
+	// missingFolderCopy says a music folder is missing, such as a share that is not mounted.
+	missingFolderCopy = "folder missing"
+	// tracksKeptCopy follows missingFolderCopy: the missing folder's tracks stay in the library.
+	tracksKeptCopy = "tracks kept"
 	// inSearchCopy says a search of every source asks the source.
 	inSearchCopy = "in search"
 	// notInSearchCopy says a search of every source leaves the source out.
@@ -144,7 +148,8 @@ func (s *sourcesState) cards() []sourceCard {
 // has counted them, how they are kept current and whether they are in search, with the scan as
 // the status while it runs. The folders read watching for changes while gofi watches every one,
 // and checking every 15 min, or the minutes the settings hold, while it checks any on a timer.
-// With library.watch off, they read neither.
+// A missing folder, such as a share that is not mounted, reads folder missing and tracks kept in
+// place of either. With library.watch off, they read none of it.
 //
 // Parameters:
 //   - src: the local files.
@@ -167,6 +172,8 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 	watching := ""
 
 	switch {
+	case s.local.missing:
+		watching = joinDetails(missingFolderCopy, tracksKeptCopy)
 	case s.local.watching:
 		watching = watchingCopy
 	case s.local.poll > 0:

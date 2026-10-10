@@ -6,6 +6,7 @@
 package e2e_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -69,5 +70,30 @@ func TestLibraryWatch(t *testing.T) {
 
 	tui.Press("6")
 	tui.WaitForFunc(t, "the Local card", containsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
+		screenTimeout)
+}
+
+// TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index
+// holds its tracks, as the mount point of a share that is not mounted is: the albums stay, and
+// the Local card says the folder is missing and its tracks are kept.
+func TestLibraryMissingFolder(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", func(_ context.Context, sb *e2e.Sandbox) error {
+		// The share's files go elsewhere, and its empty mount point stays, as when it is
+		// unmounted.
+		err := os.Rename(sb.Music, sb.Music+"-share")
+		if err != nil {
+			return err
+		}
+
+		return os.Mkdir(sb.Music, 0o700)
+	})
+	sb := tui.Sandbox()
+
+	waitLog(t, sb, "rescanned the music folders", watchTimeout)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the missing folder", containsAll("╭─ Local ─ files", "3 albums", "folder missing · tracks kept"),
 		screenTimeout)
 }

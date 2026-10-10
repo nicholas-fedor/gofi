@@ -107,18 +107,19 @@ func (l *loop) replan(ctx context.Context) {
 }
 
 // status returns how the folders are kept current: watched while every folder is, and checked
-// on a timer while any is, with nothing to show while watching is off or there is no folder.
+// on a timer while any is, with any folder that is missing, and nothing to show while watching
+// is off or there is no folder.
 //
 // Returns:
 //   - Status: the status.
 func (l *loop) status() Status {
 	switch {
 	case !l.plan.watch || len(l.plan.roots) == 0:
-		return Status{PollEvery: 0, Watching: false}
+		return Status{PollEvery: 0, Watching: false, Missing: false}
 	case len(l.polled) > 0:
-		return Status{PollEvery: l.plan.poll, Watching: false}
+		return Status{PollEvery: l.plan.poll, Watching: false, Missing: len(l.missing) > 0}
 	default:
-		return Status{PollEvery: 0, Watching: true}
+		return Status{PollEvery: 0, Watching: true, Missing: false}
 	}
 }
 

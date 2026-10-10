@@ -50,20 +50,31 @@ func (_m *MockIndexer) EXPECT() *MockIndexer_Expecter {
 }
 
 // ScanAll provides a mock function for the type MockIndexer
-func (_mock *MockIndexer) ScanAll(ctx context.Context, roots []string) error {
+func (_mock *MockIndexer) ScanAll(ctx context.Context, roots []string) ([]string, error) {
 	ret := _mock.Called(ctx, roots)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ScanAll")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) error); ok {
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]string, error)); ok {
+		return returnFunc(ctx, roots)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []string); ok {
 		r0 = returnFunc(ctx, roots)
 	} else {
-		r0 = ret.Error(0)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
+		r1 = returnFunc(ctx, roots)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockIndexer_ScanAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ScanAll'
@@ -96,31 +107,42 @@ func (_c *MockIndexer_ScanAll_Call) Run(run func(ctx context.Context, roots []st
 	return _c
 }
 
-func (_c *MockIndexer_ScanAll_Call) Return(err error) *MockIndexer_ScanAll_Call {
-	_c.Call.Return(err)
+func (_c *MockIndexer_ScanAll_Call) Return(strings []string, err error) *MockIndexer_ScanAll_Call {
+	_c.Call.Return(strings, err)
 	return _c
 }
 
-func (_c *MockIndexer_ScanAll_Call) RunAndReturn(run func(ctx context.Context, roots []string) error) *MockIndexer_ScanAll_Call {
+func (_c *MockIndexer_ScanAll_Call) RunAndReturn(run func(ctx context.Context, roots []string) ([]string, error)) *MockIndexer_ScanAll_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // ScanDirs provides a mock function for the type MockIndexer
-func (_mock *MockIndexer) ScanDirs(ctx context.Context, root string, paths []string) error {
+func (_mock *MockIndexer) ScanDirs(ctx context.Context, root string, paths []string) ([]string, error) {
 	ret := _mock.Called(ctx, root, paths)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ScanDirs")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) error); ok {
+	var r0 []string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) ([]string, error)); ok {
+		return returnFunc(ctx, root, paths)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) []string); ok {
 		r0 = returnFunc(ctx, root, paths)
 	} else {
-		r0 = ret.Error(0)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]string)
+		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []string) error); ok {
+		r1 = returnFunc(ctx, root, paths)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockIndexer_ScanDirs_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ScanDirs'
@@ -159,12 +181,12 @@ func (_c *MockIndexer_ScanDirs_Call) Run(run func(ctx context.Context, root stri
 	return _c
 }
 
-func (_c *MockIndexer_ScanDirs_Call) Return(err error) *MockIndexer_ScanDirs_Call {
-	_c.Call.Return(err)
+func (_c *MockIndexer_ScanDirs_Call) Return(strings []string, err error) *MockIndexer_ScanDirs_Call {
+	_c.Call.Return(strings, err)
 	return _c
 }
 
-func (_c *MockIndexer_ScanDirs_Call) RunAndReturn(run func(ctx context.Context, root string, paths []string) error) *MockIndexer_ScanDirs_Call {
+func (_c *MockIndexer_ScanDirs_Call) RunAndReturn(run func(ctx context.Context, root string, paths []string) ([]string, error)) *MockIndexer_ScanDirs_Call {
 	_c.Call.Return(run)
 	return _c
 }

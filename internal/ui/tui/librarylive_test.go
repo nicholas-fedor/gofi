@@ -116,14 +116,17 @@ func TestLandLibrary(t *testing.T) {
 	m, _ := tabsModel(t, 80, 24, listingBrowser(local.Name, 3, 3))
 
 	m.Update(scanProgressMsg{percent: 62, running: true})
-	assert.Equal(t, localActivity{percent: 62, poll: 0, scanning: true, watching: false}, m.view.sources.local)
+	assert.Equal(t, localActivity{percent: 62, poll: 0, scanning: true, watching: false, missing: false},
+		m.view.sources.local)
 
 	m.Update(scanProgressMsg{percent: 100, running: false})
-	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false}})
-	assert.Equal(t, localActivity{percent: 100, poll: 15, scanning: false, watching: false}, m.view.sources.local)
+	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
+	assert.Equal(t, localActivity{percent: 100, poll: 15, scanning: false, watching: false, missing: true},
+		m.view.sources.local)
 
-	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}})
-	assert.Equal(t, localActivity{percent: 100, poll: 0, scanning: false, watching: true}, m.view.sources.local)
+	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true, Missing: false}})
+	assert.Equal(t, localActivity{percent: 100, poll: 0, scanning: false, watching: true, missing: false},
+		m.view.sources.local)
 
 	assert.False(t, m.landLibrary(stationsChangedMsg{}))
 }

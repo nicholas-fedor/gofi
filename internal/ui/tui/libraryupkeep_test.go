@@ -73,28 +73,42 @@ func TestLibraryUpkeep(t *testing.T) {
 	log := zerolog.New(&logs)
 	upkeep := &libraryUpkeep{admin: setup, send: func(msg tea.Msg) { sent = append(sent, msg) }, log: &log}
 
-	require.NoError(t, upkeep.ScanAll(t.Context(), []string{tree}))
+	missing, err := upkeep.ScanAll(t.Context(), []string{tree})
+	require.NoError(t, err)
+	assert.Empty(t, missing)
 	assert.Equal(t, scanProgressMsg{percent: 0, running: true}, sent[0])
 	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, sent[len(sent)-1])
 	assert.Contains(t, logs.String(), "rescanned the music folders")
 
 	sent = nil
 
-	require.NoError(t, upkeep.ScanAll(t.Context(), []string{tree}))
+	_, err = upkeep.ScanAll(t.Context(), []string{tree})
+	require.NoError(t, err)
 	assert.NotContains(t, sent, libraryScannedMsg{err: nil, changed: true}, "nothing changed")
 
 	sent = nil
 
 	require.NoError(t, os.RemoveAll(filepath.Join(tree, "Björk")))
-	require.NoError(t, upkeep.ScanDirs(t.Context(), tree, []string{filepath.Join(tree, "Björk")}))
+	missing, err = upkeep.ScanDirs(t.Context(), tree, []string{filepath.Join(tree, "Björk")})
+	require.NoError(t, err)
+	assert.Empty(t, missing)
 	assert.Equal(t, []tea.Msg{libraryScannedMsg{err: nil, changed: true}}, sent)
+
+	gone := filepath.Join(filepath.Dir(tree), "unmounted")
+
+	missing, err = upkeep.ScanDirs(t.Context(), gone, []string{gone})
+	require.NoError(t, err)
+	assert.Equal(t, []string{gone}, missing, "a folder that cannot be opened is missing")
 
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	require.True(t, setup.scanning.take())
-	require.ErrorIs(t, upkeep.ScanAll(canceled, []string{tree}), context.Canceled)
-	require.ErrorIs(t, upkeep.ScanDirs(canceled, tree, []string{tree}), context.Canceled)
+	_, err = upkeep.ScanAll(canceled, []string{tree})
+	require.ErrorIs(t, err, context.Canceled)
+
+	_, err = upkeep.ScanDirs(canceled, tree, []string{tree})
+	require.ErrorIs(t, err, context.Canceled)
 	setup.scanning.done()
 
 	sent = nil

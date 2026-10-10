@@ -78,6 +78,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 	case libraryWatchMsg:
 		m.view.sources.local.watching = msg.status.Watching
 		m.view.sources.local.poll = int(msg.status.PollEvery / time.Minute)
+		m.view.sources.local.missing = msg.status.Missing
 	case localCountMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not count the local albums")

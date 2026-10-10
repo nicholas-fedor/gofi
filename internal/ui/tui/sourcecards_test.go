@@ -158,8 +158,8 @@ func TestLocalCard(t *testing.T) {
 }
 
 // TestLocalCardStates covers the Local card in each state of the scan and the watch: watching
-// every folder, checking one on a timer, watching off, and a scan running, whose percentage
-// replaces the status in the accent, as the Sources board draws it.
+// every folder, checking one on a timer, a folder missing, watching off, and a scan running,
+// whose percentage replaces the status in the accent, as the Sources board draws it.
 func TestLocalCardStates(t *testing.T) {
 	t.Parallel()
 
@@ -187,6 +187,10 @@ func TestLocalCardStates(t *testing.T) {
 		{
 			name: "watch off", local: localActivity{percent: 0, poll: 0, scanning: false, watching: false},
 			details: "~/Music · 1,046 albums · in search", status: ready,
+		},
+		{
+			name: "missing", local: localActivity{percent: 0, poll: 15, scanning: false, watching: false, missing: true},
+			details: "~/Music · 1,046 albums · folder missing · tracks kept · in search", status: ready,
 		},
 		{
 			name: "scanning", local: localActivity{percent: 7, poll: 5, scanning: true, watching: false},

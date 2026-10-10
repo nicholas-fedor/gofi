@@ -13,6 +13,14 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
+// outcome is what one rescan found.
+type outcome struct {
+	// err is the rescan's failure, or nil.
+	err error
+	// missing are the music folders the rescan found missing.
+	missing []string
+}
+
 // loop is the state of one [Watcher.Run], which only the goroutine of Run uses. Rescans run on
 // a goroutine of their own, one at a time, so the loop goes on taking in changes meanwhile.
 type loop struct {
@@ -25,13 +33,16 @@ type loop struct {
 	watched map[string]string
 	// polled holds the music folders checked on a timer rather than watched.
 	polled map[string]bool
+	// missing holds the polled music folders a scan found missing, which a check looks into
+	// before it rescans them.
+	missing map[string]bool
 	// timer fires when the pending rescan is due.
 	timer *time.Timer
 	// ticker fires the checks of the polled folders, or is nil while none is polled.
 	ticker *time.Ticker
 	// done receives the outcome of the rescan that runs. It has room for the one rescan that
 	// runs at a time, so the rescan never waits to hand its outcome over.
-	done chan error
+	done chan outcome
 	// changes receives a value after each change of the settings, or is nil once it closed.
 	changes <-chan struct{}
 	// pending is what changed since the last rescan started.
@@ -68,10 +79,11 @@ func newLoop(w *Watcher, changes <-chan struct{}) *loop {
 	timer.Stop()
 
 	return &loop{
-		w: w, fs: nil, watched: map[string]string{}, polled: map[string]bool{}, timer: timer, ticker: nil,
-		done: make(chan error, 1), changes: changes, pending: newBatch(), plan: plan{roots: nil, poll: 0, watch: false},
-		scans: sync.WaitGroup{}, tickEvery: 0, reported: Status{PollEvery: 0, Watching: false}, running: false,
-		announced: false, opened: false, limitLogged: false,
+		w: w, fs: nil, watched: map[string]string{}, polled: map[string]bool{}, missing: map[string]bool{},
+		timer: timer, ticker: nil, done: make(chan outcome, 1), changes: changes, pending: newBatch(),
+		plan: plan{roots: nil, poll: 0, watch: false}, scans: sync.WaitGroup{}, tickEvery: 0,
+		reported: Status{PollEvery: 0, Watching: false, Missing: false}, running: false, announced: false,
+		opened: false, limitLogged: false,
 	}
 }
 
@@ -104,16 +116,21 @@ func (l *loop) events() <-chan fsnotify.Event {
 	return l.fs.Events()
 }
 
-// finished takes in the outcome of the rescan that ran, which is logged when it failed, and
-// arms the timer for what changed meanwhile.
+// finished takes in the outcome of the rescan that ran: its failure is logged, the music
+// folders it found missing are checked on a timer until they hold files again, and the timer is
+// armed for what changed meanwhile.
 //
 // Parameters:
-//   - err: the rescan's failure, or nil.
-func (l *loop) finished(err error) {
+//   - out: the rescan's outcome.
+func (l *loop) finished(out outcome) {
 	l.running = false
 
-	if err != nil && !errors.Is(err, context.Canceled) {
-		l.w.log.Warn().Err(err).Msg("could not rescan the music folders")
+	if out.err != nil && !errors.Is(out.err, context.Canceled) {
+		l.w.log.Warn().Err(out.err).Msg("could not rescan the music folders")
+	}
+
+	for _, root := range out.missing {
+		l.lose(root)
 	}
 
 	if !l.pending.empty() {
@@ -137,7 +154,7 @@ func (l *loop) fire(ctx context.Context) {
 	l.scans.Go(func() {
 		defer func() {
 			if cause := recover(); cause != nil {
-				l.done <- fmt.Errorf("%w: %v", errPanicked, cause)
+				l.done <- outcome{err: fmt.Errorf("%w: %v", errPanicked, cause), missing: nil}
 			}
 		}()
 
@@ -156,16 +173,22 @@ func (l *loop) mark(root, path string) {
 	l.arm()
 }
 
-// pollRoots queues a rescan of every polled folder whole, due at once.
-func (l *loop) pollRoots() {
+// pollRoots queues a rescan of every polled folder whole, due at once. A missing folder is
+// rescanned only once it holds files again, when it is watched again if its file system allows.
+//
+// Parameters:
+//   - ctx: stops the walk of a folder watched again.
+func (l *loop) pollRoots(ctx context.Context) {
 	now := time.Now()
 
 	for _, root := range l.plan.roots {
-		if l.polled[root] {
+		if l.polled[root] && (!l.missing[root] || l.found(ctx, root)) {
 			l.pending.add(root, root, now, 0, 0)
 		}
 	}
 
+	l.resetTicker()
+	l.report()
 	l.arm()
 }
 
@@ -213,7 +236,7 @@ func (l *loop) step(ctx context.Context) bool {
 	case <-l.timer.C:
 		l.fire(ctx)
 	case <-l.tick():
-		l.pollRoots()
+		l.pollRoots(ctx)
 	case err := <-l.done:
 		l.finished(err)
 	}

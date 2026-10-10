@@ -101,8 +101,8 @@ func (l *loop) lost() {
 
 // removed takes in a path that went away from a watched folder, removed or moved out. A watched
 // folder loses its watches and every track under it, and a file its track. A music folder that
-// itself went away is checked on a timer, which keeps its tracks while it is not there and
-// picks up what it holds when it comes back.
+// itself went away is missing, checked on a timer until it holds files again, and its tracks are
+// kept meanwhile.
 //
 // Parameters:
 //   - root: the music folder.
@@ -112,9 +112,7 @@ func (l *loop) removed(root, path string) {
 
 	switch {
 	case path == root:
-		l.fallBack(root, errGone)
-		l.resetTicker()
-		l.report()
+		l.lose(root)
 	case folder:
 		l.unwatchTree(path)
 		l.mark(root, path)

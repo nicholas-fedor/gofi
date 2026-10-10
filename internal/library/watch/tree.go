@@ -17,8 +17,9 @@ import (
 
 // Why a music folder is checked on a timer rather than watched.
 var (
-	// errGone reports a music folder that was removed, moved or unmounted while it was watched.
-	errGone = errors.New("the music folder went away")
+	// errGone reports a music folder that went away, or that a scan found missing, such as a
+	// share that is not mounted.
+	errGone = errors.New("the music folder is missing")
 	// errNoWatch reports that the folders cannot be watched at all.
 	errNoWatch = errors.New("no watch could be opened")
 )
@@ -98,6 +99,7 @@ func (l *loop) unwatchAll() {
 	}
 
 	clear(l.polled)
+	clear(l.missing)
 }
 
 // unwatch drops the watch of one folder.
@@ -126,33 +128,42 @@ func (l *loop) unwatchTree(dir string) {
 	}
 }
 
-// watchAll watches every music folder, or checks it on a timer: a folder on a network or FUSE
-// file system, whose changes made on other hosts raise no events, a folder that cannot be read,
-// and every folder once the watch limit is reached or no watch can be opened. The type of each
-// folder's file system is one statfs call, which ctx does not stop.
+// watchAll watches every music folder, or checks it on a timer, as watchRoot does each.
 //
 // Parameters:
 //   - ctx: stops the walks.
 func (l *loop) watchAll(ctx context.Context) {
 	for _, root := range l.plan.roots {
-		if !l.ready() {
-			l.fallBack(root, errNoWatch)
+		l.watchRoot(ctx, root)
+	}
+}
 
-			continue
-		}
+// watchRoot watches a music folder, or checks it on a timer: a folder on a network or FUSE file
+// system, whose changes made on other hosts raise no events, a folder that cannot be read, and
+// every folder once the watch limit is reached or no watch can be opened. The type of the
+// folder's file system is one statfs call, which ctx does not stop.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - root: the music folder.
+func (l *loop) watchRoot(ctx context.Context, root string) {
+	if !l.ready() {
+		l.fallBack(root, errNoWatch)
 
-		remote, err := l.w.network(root)
+		return
+	}
 
-		switch {
-		case err != nil:
+	remote, err := l.w.network(root)
+
+	switch {
+	case err != nil:
+		l.fallBack(root, err)
+	case remote:
+		l.polled[root] = true
+	default:
+		err = l.watchTree(ctx, root, root)
+		if err != nil {
 			l.fallBack(root, err)
-		case remote:
-			l.polled[root] = true
-		default:
-			err = l.watchTree(ctx, root, root)
-			if err != nil {
-				l.fallBack(root, err)
-			}
 		}
 	}
 }

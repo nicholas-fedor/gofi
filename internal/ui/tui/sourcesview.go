@@ -69,6 +69,9 @@ type localActivity struct {
 	scanning bool
 	// watching reports whether every folder is watched for changes.
 	watching bool
+	// missing reports whether a folder is missing, such as a share that is not mounted, whose
+	// tracks are kept.
+	missing bool
 }
 
 // sourcesState is the state of the Sources view: the card under the cursor, the calls in
@@ -182,7 +185,7 @@ func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zer
 		admin: admin, lineup: lineup, run: run, log: log, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		details:  sourceDetails{servers: map[string]serverDetails{}, backend: "", folders: nil},
 		removing: "",
-		local:    localActivity{percent: 0, poll: 0, scanning: false, watching: false},
+		local:    localActivity{percent: 0, poll: 0, scanning: false, watching: false, missing: false},
 		cursor:   0,
 	}
 }
