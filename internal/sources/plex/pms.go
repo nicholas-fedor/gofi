@@ -40,6 +40,8 @@ type Section struct {
 
 // Media is one encoding of a track.
 type Media struct {
+	// AudioCodec is the encoding's codec, such as flac, or "".
+	AudioCodec string `json:"audioCodec"`
 	// Part lists the files of the encoding.
 	Part []Part `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
@@ -50,8 +52,23 @@ type Part struct {
 	Key string `json:"key"`
 	// Container is the file format, such as flac.
 	Container string `json:"container"`
+	// Stream lists the file's streams. The server lists them for an item's own metadata, and
+	// usually not in listings.
+	Stream []Stream `json:"Stream"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
+}
+
+// Stream is one stream of a file.
+type Stream struct {
+	// Codec is the stream's codec, such as flac, or "".
+	Codec string `json:"codec"`
+	// StreamType is the kind of stream, where 2 is audio.
+	StreamType int `json:"streamType"`
+	// BitDepth is the number of bits per sample, or 0.
+	BitDepth int `json:"bitDepth"`
+	// SamplingRate is the number of samples per second, or 0.
+	SamplingRate int `json:"samplingRate"`
 }
 
 // flexString decodes an ID Plex sends as a number or a string.
@@ -77,6 +94,9 @@ type mediaContainer struct {
 
 // MusicSection is the section type of music libraries, named for the artists at their top.
 const MusicSection = ItemArtist
+
+// streamAudio is the [Stream.StreamType] of audio streams.
+const streamAudio = 2
 
 // NewServer returns a client for a server at one of its connections.
 //

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -97,4 +98,58 @@ func TestSourceOpen(t *testing.T) {
 
 	_, err = source.Open(t.Context(), "s3")
 	require.ErrorIs(t, err, ErrNotFound)
+}
+
+// TestItemAdded covers reading when the server added an item, in the seven fractional digits
+// Jellyfin sends, and the zero time for a missing or malformed date.
+func TestItemAdded(t *testing.T) {
+	t.Parallel()
+
+	want := time.Date(2024, time.May, 1, 10, 0, 0, 123456700, time.UTC)
+	assert.Equal(t, want, (&Item{DateCreated: "2024-05-01T10:00:00.1234567Z"}).Added().UTC())
+	assert.Zero(t, (&Item{}).Added())
+	assert.Zero(t, (&Item{DateCreated: "yesterday"}).Added())
+}
+
+// TestItemCodec covers naming a track's codec from its audio stream, from its container when
+// the response lists no streams, and naming nothing for a container that lists several formats.
+func TestItemCodec(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each item and the name Codec should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// item is the track.
+		item Item
+		// want is the name.
+		want string
+	}{
+		{
+			name: "audio stream",
+			item: Item{Container: "mov,mp4,m4a", MediaStreams: []MediaStream{
+				{Type: "EmbeddedImage", Codec: "mjpeg"}, {Type: "Audio", Codec: "alac"},
+			}},
+			want: "ALAC",
+		},
+		{name: "container", item: Item{Container: "flac"}, want: "FLAC"},
+		{name: "several containers", item: Item{Container: "mov,mp4,m4a"}, want: ""},
+		{name: "stream without a codec", item: Item{MediaStreams: []MediaStream{{Type: "Audio"}}}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.item.Codec())
+		})
+	}
+}
+
+// TestItemGenre covers an item's first genre, and an item without genres.
+func TestItemGenre(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Trip Hop", (&Item{Genres: []string{"Trip Hop", "Electronic"}}).Genre())
+	assert.Empty(t, (&Item{}).Genre())
 }

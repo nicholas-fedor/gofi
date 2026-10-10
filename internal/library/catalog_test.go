@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -212,8 +213,9 @@ func TestCatalogAlbumTracks(t *testing.T) {
 }
 
 // TestCatalogAlbumTracksFields covers the tags a listed track carries: the catalog's key, the
-// file path as the ref, and the track's own artist rather than the album artist it is filed
-// under.
+// file path as the ref, the track's own artist rather than the album artist it is filed under,
+// its genre, disc and track number, and its codec in upper case without a bit depth or sample
+// rate, which the index does not hold.
 func TestCatalogAlbumTracksFields(t *testing.T) {
 	t.Parallel()
 
@@ -226,7 +228,11 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 		Title:    "Black Milk",
 		Artist:   "Massive Attack feat. Elizabeth Fraser",
 		Album:    "Mezzanine",
+		Genre:    "Trip Hop",
+		Format:   playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
 		Year:     1998,
+		Disc:     1,
+		Number:   2,
 		Duration: 380 * time.Second,
 	}, tracks[1])
 }
@@ -347,6 +353,38 @@ func TestCatalogClosedStore(t *testing.T) {
 			require.Error(t, err)
 			require.NotErrorIs(t, err, ErrBadAlbumQuery)
 			require.NotErrorIs(t, err, ErrBadAlbumRef)
+		})
+	}
+}
+
+// TestCodecName covers naming a track's codec in upper case, and naming the files that ffmpeg
+// decodes, or whose codec is unknown, by their extensions, since the index records only the
+// decoder for them.
+func TestCodecName(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each indexed codec and path, and the name it should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// codec is the codec the index holds.
+		codec string
+		// path is the file path.
+		path string
+		// want is the name.
+		want string
+	}{
+		{name: "decoded codec", codec: "vorbis", path: "/music/a.ogg", want: "VORBIS"},
+		{name: "ffmpeg file", codec: "ffmpeg", path: "/music/a.m4a", want: "M4A"},
+		{name: "unknown codec", codec: "unknown", path: "/music/a.Opus", want: "OPUS"},
+		{name: "no extension", codec: "ffmpeg", path: "/music/a", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, codecName(&Track{Codec: tt.codec, Path: tt.path}))
 		})
 	}
 }

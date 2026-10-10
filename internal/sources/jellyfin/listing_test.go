@@ -76,8 +76,8 @@ func pagedLibrary(t *testing.T, items []Item) *httptest.Server {
 
 // TestListingQuery covers the exact request each listing sends. The artist listing sends no
 // Recursive, IncludeItemTypes or Fields, since an item type would make the server count every
-// artist's items. The track listing sends no Fields, because the server fills in every field a
-// track needs without them.
+// artist's items. The track listing asks for the tracks' genres and not their streams, which
+// the server would look up for every track on the page.
 func TestListingQuery(t *testing.T) {
 	t.Parallel()
 
@@ -112,6 +112,7 @@ func TestListingQuery(t *testing.T) {
 				"IncludeItemTypes": {typeAudio},
 				"Recursive":        {"true"},
 				"SortBy":           {"AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"},
+				"Fields":           {"Genres"},
 			},
 			call: (*Client).Tracks, name: "tracks", path: "/Items",
 		},

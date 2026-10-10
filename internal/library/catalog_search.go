@@ -117,8 +117,8 @@ func (c *Catalog) Search(ctx context.Context, query string, limit int) (sources.
 	return sources.Results{Artists: artists, Albums: albums, Tracks: tracks}, nil
 }
 
-// searchAlbums returns the albums that match a search, best first. Their track counts, lengths
-// and years cover all of their local tracks, not only the ones that match.
+// searchAlbums returns the albums that match a search, best first. Their track counts, lengths,
+// years, genres and added times cover all of their local tracks, not only the ones that match.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -132,7 +132,7 @@ func (c *Catalog) searchAlbums(ctx context.Context, find *finder) ([]sources.Alb
 	// index.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		WITH `+find.albums+`
-		SELECT h.who, h.album, MAX(t.year), COUNT(*), SUM(t.duration_ms)
+		SELECT h.who, h.album, `+albumTotals+`
 		FROM hits h JOIN tracks t
 			ON t.album = h.album AND t.album_artist IN (h.who, '') AND `+albumArtist+` = h.who
 		GROUP BY h.who, h.album

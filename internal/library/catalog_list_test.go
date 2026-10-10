@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -152,7 +153,8 @@ func TestCatalogTracks(t *testing.T) {
 }
 
 // TestCatalogTracksFields covers the tags a listed track carries: the catalog's key, the file
-// path as the ref, and the track's own artist rather than the album artist it is filed under.
+// path as the ref, the track's own artist rather than the album artist it is filed under, its
+// genre, disc and track number, and its codec.
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 
@@ -164,7 +166,11 @@ func TestCatalogTracksFields(t *testing.T) {
 		Title:    "Black Milk",
 		Artist:   "Massive Attack feat. Elizabeth Fraser",
 		Album:    "Mezzanine",
+		Genre:    "Trip Hop",
+		Format:   playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
 		Year:     1998,
+		Disc:     1,
+		Number:   2,
 		Duration: 380 * time.Second,
 	}}, Total: len(listOrder)}, page)
 }

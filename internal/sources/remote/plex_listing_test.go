@@ -122,7 +122,8 @@ func TestPlexListings(t *testing.T) {
 
 // TestPlexListingsCarryKey covers a listed artist and a listed track carrying the source key:
 // the artist with its rating key as its ref, which selects its albums, and no album count, and
-// the track with its file's part key as its ref and its own album, artist and year.
+// the track with its file's part key as its ref, its own album, artist and year, its disc and
+// track numbers, and the codec its encoding names.
 func TestPlexListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +142,7 @@ func TestPlexListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{{
 		Source: plexKey, Ref: "/library/parts/431/1/file.flac", Title: "Track 4-0-2", Artist: "Artist 4-0",
-		Album: "Album 4-0", Year: 1998, Duration: time.Minute,
+		Album: "Album 4-0", Format: plexListed, Year: 1998, Disc: 1, Number: 2, Duration: time.Minute,
 	}}, tracks.Items)
 	assert.Equal(t, 2, tracks.Total)
 }

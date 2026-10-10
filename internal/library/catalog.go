@@ -8,9 +8,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -39,6 +42,11 @@ const (
 	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case, and
 	// then by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
+	// albumTotals sums up an album's tracks for collectAlbums: the latest year, the track count,
+	// the length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The
+	// genre is the greatest of the tracks' genres, which is the one genre they share when they
+	// agree, and an empty genre loses to any other.
+	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 	// albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
 	// separator, a control character that tags do not hold.
 	albumRefSep = "\x1f"
@@ -127,8 +135,7 @@ func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 
 	// The window count runs over the groups before LIMIT applies, so it counts the listing.
 	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT `+albumArtist+` AS who, t.album, MAX(t.year), COUNT(*), SUM(t.duration_ms),
-			COUNT(*) OVER ()
+		SELECT `+albumArtist+` AS who, t.album, `+albumTotals+`, COUNT(*) OVER ()
 		FROM tracks t
 		WHERE `+filter+`
 		GROUP BY who, t.album
@@ -156,8 +163,9 @@ func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 	return sources.Page[sources.Album]{Items: albums, Total: total}, nil
 }
 
-// collectAlbums reads every album row and closes rows. A row holds an album's artist, title,
-// latest year, track count and length in milliseconds, then the columns extra scans into.
+// collectAlbums reads every album row and closes rows. A row holds an album's artist and title,
+// then the [albumTotals] columns, then the columns extra scans into. An album's Added is the
+// latest change to any of its files.
 //
 // Parameters:
 //   - rows: the album rows.
@@ -170,12 +178,14 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, 
 	defer rows.Close()
 
 	var (
-		albums     []sources.Album
-		album      sources.Album
-		durationMS int64
+		albums              []sources.Album
+		album               sources.Album
+		durationMS, mtimeNS int64
 	)
 
-	dest := append([]any{&album.Artist, &album.Title, &album.Year, &album.Tracks, &durationMS}, extra...)
+	dest := append([]any{
+		&album.Artist, &album.Title, &album.Year, &album.Tracks, &durationMS, &album.Genre, &mtimeNS,
+	}, extra...)
 
 	for rows.Next() {
 		err := rows.Scan(dest...)
@@ -185,6 +195,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, 
 
 		album.Source = c.key
 		album.Ref = album.Artist + albumRefSep + album.Title
+		album.Added = time.Unix(0, mtimeNS)
 		album.Duration = time.Duration(durationMS) * time.Millisecond
 		albums = append(albums, album)
 	}
@@ -241,7 +252,11 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 			Title:    track.Title,
 			Artist:   track.Artist,
 			Album:    track.Album,
+			Genre:    track.Genre,
+			Format:   playback.Format{Codec: codecName(track), BitDepth: 0, SampleRate: 0},
 			Year:     track.Year,
+			Disc:     track.DiscNo,
+			Number:   track.TrackNo,
 			Duration: track.Duration,
 		})
 	}
@@ -263,4 +278,22 @@ func albumFilter(artist string) (string, []any) {
 	}
 
 	return "t.album != '' AND " + byArtist, []any{artist, artist}
+}
+
+// codecName names an indexed track's codec for display, in upper case. A file that ffmpeg
+// decodes, or whose codec is unknown, is named by its extension, such as M4A or OPUS, because
+// the index records only the decoder.
+//
+// Parameters:
+//   - track: the indexed track.
+//
+// Returns:
+//   - string: the name, or "" when the file has no extension.
+func codecName(track *Track) string {
+	switch track.Codec {
+	case audio.CodecFFmpeg.String(), audio.CodecUnknown.String():
+		return strings.ToUpper(strings.TrimPrefix(filepath.Ext(track.Path), "."))
+	default:
+		return strings.ToUpper(track.Codec)
+	}
 }

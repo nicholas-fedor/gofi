@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
@@ -190,7 +191,8 @@ func TestPlexBrowseFailures(t *testing.T) {
 }
 
 // TestPlexAlbumsCarryKey covers an album becoming a listed album with the source key, its
-// rating key as its ref, and the details the listing gives.
+// rating key as its ref, and the details the listing gives, including its first genre and when
+// the server added it.
 func TestPlexAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -200,16 +202,16 @@ func TestPlexAlbumsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, sources.Page[sources.Album]{
 		Items: []sources.Album{{
-			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Year: 1998, Tracks: 2,
-			Duration: 2 * time.Minute,
+			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
+			Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 		}},
 		Total: 1,
 	}, page)
 }
 
 // TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
-// key and the album's hoisted details, the first one playing, and the refs that list nothing or
-// fail.
+// key, the album's hoisted details, their disc and track numbers and the codec without the
+// streams the listing leaves out, the first one playing, and the refs that list nothing or fail.
 func TestPlexAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -221,11 +223,11 @@ func TestPlexAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: plexKey, Ref: "/library/parts/332/1/file.flac", Title: "Track 3-1-1", Artist: "Artist 3-0",
-			Album: "Album 3-1", Year: 1998, Duration: time.Minute,
+			Album: "Album 3-1", Format: plexListed, Year: 1998, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: plexKey, Ref: "/library/parts/333/1/file.flac", Title: "Track 3-1-2", Artist: "Artist 3-0",
-			Album: "Album 3-1", Year: 1998, Duration: time.Minute,
+			Album: "Album 3-1", Format: plexListed, Year: 1998, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/library/metadata/321/children"))
@@ -272,8 +274,8 @@ func TestPlexServerTrack(t *testing.T) {
 }
 
 // TestPlexSearch covers the hubs search finding artists, albums and tracks that carry the source
-// key, the tracks it returns without files getting them in one batch call, the limit, and
-// queries that send nothing.
+// key, the tracks it returns without files getting them in one batch call along with the streams
+// that give their bit depth and sample rate, the limit, and queries that send nothing.
 func TestPlexSearch(t *testing.T) {
 	t.Parallel()
 
@@ -297,17 +299,19 @@ func TestPlexSearch(t *testing.T) {
 			want: sources.Results{
 				Artists: []sources.Artist{{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0}},
 				Albums: []sources.Album{{
-					Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Year: 1998, Tracks: 2,
-					Duration: 2 * time.Minute,
+					Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
+					Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 				}},
 				Tracks: []sources.Track{
 					{
 						Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-						Artist: "Artist 3-0", Album: "Album 3-0", Year: 1998, Duration: time.Minute,
+						Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+						Number: 1, Duration: time.Minute,
 					},
 					{
 						Source: plexKey, Ref: "/library/parts/331/1/file.flac", Title: "Track 3-0-2",
-						Artist: "Artist 3-0", Album: "Album 3-0", Year: 1998, Duration: time.Minute,
+						Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+						Number: 2, Duration: time.Minute,
 					},
 				},
 			},
@@ -318,7 +322,8 @@ func TestPlexSearch(t *testing.T) {
 				Artists: []sources.Artist{}, Albums: []sources.Album{},
 				Tracks: []sources.Track{{
 					Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-					Artist: "Artist 3-0", Album: "Album 3-0", Year: 1998, Duration: time.Minute,
+					Artist: "Artist 3-0", Album: "Album 3-0", Format: plexStreamed, Year: 1998, Disc: 1,
+					Number: 1, Duration: time.Minute,
 				}},
 			},
 		},
@@ -362,4 +367,18 @@ func TestPlexSearch(t *testing.T) {
 			assert.Equal(t, tt.searches+lookups+min(tt.searches, 1), count.total())
 		})
 	}
+}
+
+// TestPlexFormat covers a track's codec falling back from its encoding's to its audio stream's
+// and then to its container, and a track without a file.
+func TestPlexFormat(t *testing.T) {
+	t.Parallel()
+
+	stream := plex.Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000}
+	track := plex.Metadata{Media: []plex.Media{{Part: []plex.Part{{Key: "/p", Container: "m4a", Stream: []plex.Stream{stream}}}}}}
+	assert.Equal(t, playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000}, plexFormat(&track))
+
+	track.Media[0].Part[0].Stream = nil
+	assert.Equal(t, playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0}, plexFormat(&track))
+	assert.Equal(t, playback.Format{}, plexFormat(&plex.Metadata{}))
 }

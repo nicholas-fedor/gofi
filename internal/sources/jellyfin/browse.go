@@ -21,15 +21,47 @@ type NameID struct {
 	Name string `json:"Name"`
 }
 
+// MediaStream is one stream of a track's file, as [Item] lists them.
+//
+//nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
+type MediaStream struct {
+	// Type is the kind of stream, such as Audio or Lyric.
+	Type string `json:"Type"`
+	// Codec is the stream's codec, such as flac, or "".
+	Codec string `json:"Codec"`
+	// BitDepth is the number of bits per sample, or 0.
+	BitDepth int `json:"BitDepth"`
+	// SampleRate is the number of samples per second, or 0.
+	SampleRate int `json:"SampleRate"`
+}
+
 // Item types the listings ask for.
 const (
 	// typeAlbum is the item type of albums.
 	typeAlbum = "MusicAlbum"
 	// typeAudio is the item type of tracks.
 	typeAudio = "Audio"
+	// streamAudio is the type of an audio stream, which Jellyfin spells as it spells the item
+	// type of tracks.
+	streamAudio = typeAudio
 )
 
-// Albums returns one page of the user's albums, the most recently added first.
+// Optional fields the requests ask for, beyond the ones the server sends unasked. Genres and
+// DateCreated come from the item's own record. MediaStreams costs a lookup of each item's
+// streams, so only requests that return a bounded number of tracks ask for it.
+const (
+	// albumFields asks for an album's genres and when the server added it.
+	albumFields = "Genres,DateCreated"
+	// trackFields asks for a track's genres and its streams, which give its bit depth and sample
+	// rate. An album's tracks and a search's tracks ask for them.
+	trackFields = "Genres,MediaStreams"
+	// listedTrackFields asks for a track's genres only. A page of the whole track listing skips
+	// the streams, so its tracks name their container but no bit depth or sample rate.
+	listedTrackFields = "Genres"
+)
+
+// Albums returns one page of the user's albums, the most recently added first, with their
+// genres and when the server added them.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -51,6 +83,7 @@ func (c *Client) Albums(ctx context.Context, userID string, offset, limit int, a
 	query.Set("StartIndex", strconv.Itoa(offset))
 	query.Set("Limit", strconv.Itoa(limit))
 	query.Set("EnableTotalRecordCount", "true")
+	query.Set("Fields", albumFields)
 
 	if artistID != "" {
 		query.Set("AlbumArtistIds", artistID)
@@ -66,9 +99,9 @@ func (c *Client) Albums(ctx context.Context, userID string, offset, limit int, a
 	return result.Items, result.TotalRecordCount, nil
 }
 
-// AlbumTracks returns an album's tracks in disc and track order. The request covers the whole
-// album, because the server keeps the tracks of an album stored in disc folders below those
-// folders rather than below the album.
+// AlbumTracks returns an album's tracks in disc and track order, with their genres and
+// streams. The request covers the whole album, because the server keeps the tracks of an album
+// stored in disc folders below those folders rather than below the album.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -89,6 +122,7 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 	// SortName orders the tracks that have no disc or track number.
 	query.Set("SortBy", "ParentIndexNumber,IndexNumber,SortName")
 	query.Set("EnableTotalRecordCount", "false")
+	query.Set("Fields", trackFields)
 
 	var result itemsResult
 

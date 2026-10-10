@@ -144,12 +144,12 @@ func TestSearch(t *testing.T) {
 				"TotalRecordCount":0}`)
 		case kindAlbums:
 			assert.Equal(t, "true", query.Get("Recursive"))
-			assert.Empty(t, query.Get("Fields"))
+			assert.Equal(t, "Genres,DateCreated", query.Get("Fields"))
 			writeJSON(w, `{"Items":[{"Name":"Angel Dust","Id":"al9","Type":"MusicAlbum",
 				"AlbumArtists":[{"Name":"Faith No More","Id":"ar6"}]}]}`)
 		case kindTracks:
 			assert.Equal(t, "true", query.Get("Recursive"))
-			assert.False(t, query.Has("Fields"))
+			assert.Equal(t, "Genres,MediaStreams", query.Get("Fields"))
 			writeJSON(w, `{"Items":[{"Name":"Angel","Id":"s1","Type":"Audio"},
 				{"Name":"Angel Eyes","Id":"s8","Type":"Audio"}]}`)
 		default:

@@ -32,6 +32,8 @@ type Metadata struct {
 	OriginalTitle string `json:"originalTitle"`
 	// Media lists a track's files.
 	Media []Media `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
+	// Genres lists the item's genres. Listings usually carry them for albums only.
+	Genres []Tag `json:"Genre"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Duration is the length in milliseconds.
 	Duration int64 `json:"duration"`
 	// AddedAt is when the server added the item, in epoch seconds.
@@ -46,6 +48,12 @@ type Metadata struct {
 	Year int `json:"year"`
 	// ParentYear is a track's album's release year, or 0.
 	ParentYear int `json:"parentYear"`
+}
+
+// Tag is one tag of an item, such as a genre.
+type Tag struct {
+	// Tag is the tag's name, such as Trip Hop.
+	Tag string `json:"tag"`
 }
 
 // listing is the wrapper around a response that lists items.
@@ -153,13 +161,40 @@ func (m *Metadata) Artist() string {
 //   - Part: the file.
 //   - bool: whether the track has a file.
 func (m *Metadata) File() (Part, bool) {
+	media, ok := m.FileMedia()
+	if !ok {
+		return Part{}, false
+	}
+
+	return media.Part[0], true
+}
+
+// FileMedia returns the encoding that holds a track's first file, which [Metadata.File]
+// returns.
+//
+// Returns:
+//   - Media: the encoding, with at least one file.
+//   - bool: whether the track has a file.
+func (m *Metadata) FileMedia() (Media, bool) {
 	for _, media := range m.Media {
 		if len(media.Part) > 0 {
-			return media.Part[0], true
+			return media, true
 		}
 	}
 
-	return Part{}, false
+	return Media{}, false
+}
+
+// Genre returns the item's first genre.
+//
+// Returns:
+//   - string: the genre, or "" when the response names none.
+func (m *Metadata) Genre() string {
+	if len(m.Genres) == 0 {
+		return ""
+	}
+
+	return m.Genres[0].Tag
 }
 
 // Length returns the item's length.
@@ -176,6 +211,20 @@ func (m *Metadata) Length() time.Duration {
 //   - int: the year, or 0.
 func (m *Metadata) ReleaseYear() int {
 	return cmp.Or(m.Year, m.ParentYear)
+}
+
+// AudioStream returns the file's first audio stream.
+//
+// Returns:
+//   - Stream: the stream, or the zero stream when the response lists none.
+func (p *Part) AudioStream() Stream {
+	for _, stream := range p.Stream {
+		if stream.StreamType == streamAudio {
+			return stream
+		}
+	}
+
+	return Stream{}
 }
 
 // items returns the listed items that have a rating key, with the fields the server hoisted

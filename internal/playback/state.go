@@ -27,6 +27,8 @@ type Item struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
+	// Format is how the track's file is encoded, with unknown fields at their zero values.
+	Format Format
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Duration is the track length, or 0 when unknown.

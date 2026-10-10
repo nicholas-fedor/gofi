@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -188,8 +189,8 @@ func (s *subsonicServer) Source() sources.Source { //nolint:ireturn // The Serve
 //   - sources.Album: the album, whose Ref is its ID.
 func (s *subsonicServer) album(album *subsonic.Album) sources.Album {
 	return sources.Album{
-		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Year: album.Year,
-		Tracks: album.SongCount, Duration: album.Length(),
+		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
+		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
 	}
 }
 
@@ -267,6 +268,10 @@ func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
 func (s *subsonicServer) track(song *subsonic.Song) (sources.Track, bool) {
 	return sources.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
-		Year: song.Year, Duration: song.Length(),
+		Genre: song.Genre,
+		Format: playback.Format{
+			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate,
+		},
+		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
 	}, song.ID != ""
 }

@@ -292,6 +292,44 @@ func TestSourceInSearchMigration(t *testing.T) {
 	assert.Equal(t, map[string]int64{"home": 1, "den": 1, "later": 1}, inSearch)
 }
 
+// TestQueueFormatMigration covers migrating a version 11 database: the queue gains the format
+// columns after its own, and an entry queued before reads with an unknown format.
+func TestQueueFormatMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 11)})
+	require.NoError(t, err)
+	exec(t, old, `INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year, duration_ms)
+		VALUES (1, 0, 'local', CAST('/music/teardrop.flac' AS BLOB), 'Teardrop', 'Massive Attack', 'Mezzanine',
+			1998, 329000)`)
+	require.NoError(t, old.Close())
+
+	// Migration 12 alone is under test, so later migrations stay out.
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 12)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	assert.Equal(t, []string{
+		"seq", "play_pos", "source", "ref", "title", "artist", "album", "year", "duration_ms", "codec",
+		"bit_depth", "sample_rate",
+	}, columns(t, db, "queue"))
+
+	var (
+		codec                string
+		bitDepth, sampleRate int
+	)
+
+	require.NoError(t, db.Read().QueryRowContext(ctx, "SELECT codec, bit_depth, sample_rate FROM queue").
+		Scan(&codec, &bitDepth, &sampleRate))
+	assert.Empty(t, codec)
+	assert.Zero(t, bitDepth)
+	assert.Zero(t, sampleRate)
+}
+
 // addSource adds a source named name.
 //
 // Parameters:

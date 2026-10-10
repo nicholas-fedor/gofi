@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
@@ -25,6 +26,15 @@ const (
 	plexSecond = "/library/sections/4/all"
 	// plexKey is the source key of the Plex server the browse tests connect to.
 	plexKey = "plex:2"
+)
+
+// The formats of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz.
+var (
+	// plexListed is a track's format as listings give it: the codec, without the streams that
+	// carry the bit depth and sample rate.
+	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0}
+	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
+	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
 )
 
 // plexBrowser starts a fake Plex whose two music libraries hold sizes albums and connects to

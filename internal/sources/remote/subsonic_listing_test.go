@@ -161,7 +161,7 @@ func TestSubsonicTracks(t *testing.T) {
 
 // TestSubsonicTracksSplitsLargePages covers a page larger than one search3 call returns asking
 // for the rest where the first call ended, every call asking for songs alone, and each track
-// carrying the source key and its song ID as its ref.
+// carrying the source key, its song ID as its ref, and its numbers, genre and format.
 func TestSubsonicTracksSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +183,8 @@ func TestSubsonicTracksSplitsLargePages(t *testing.T) {
 	}
 
 	assert.Equal(t, sources.Track{
-		Source: subsonicKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50", Year: 2000,
-		Duration: time.Minute,
+		Source: subsonicKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
+		Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 	}, page.Items[0])
 }
 

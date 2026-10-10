@@ -4,9 +4,11 @@
 package remote
 
 import (
+	"cmp"
 	"context"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -123,7 +125,8 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 func (s *plexServer) album(album *plex.Metadata) sources.Album {
 	return sources.Album{
 		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
-		Year: album.Year, Tracks: album.LeafCount, Duration: album.Length(),
+		Genre: album.Genre(), Added: album.Added(), Year: album.Year, Tracks: album.LeafCount,
+		Duration: album.Length(),
 	}
 }
 
@@ -247,6 +250,31 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 
 	return sources.Track{
 		Source: s.key, Ref: part.Key, Title: track.Title, Artist: track.Artist(), Album: track.ParentTitle,
-		Year: track.ReleaseYear(), Duration: track.Length(),
+		Genre: track.Genre(), Format: plexFormat(track), Year: track.ReleaseYear(), Disc: track.ParentIndex,
+		Number: track.Index, Duration: track.Length(),
 	}, ok && part.Key != ""
+}
+
+// plexFormat returns how a track's first file is encoded: the codec its encoding names, or else
+// its audio stream's or its container, and the bit depth and sample rate of its audio stream.
+// Listings usually carry no streams, so those are mostly 0.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - playback.Format: the format, or the zero format for a track without a file.
+func plexFormat(track *plex.Metadata) playback.Format {
+	media, ok := track.FileMedia()
+	if !ok {
+		return playback.Format{Codec: "", BitDepth: 0, SampleRate: 0}
+	}
+
+	part := media.Part[0]
+	stream := part.AudioStream()
+
+	return playback.Format{
+		Codec:    strings.ToUpper(cmp.Or(media.AudioCodec, stream.Codec, part.Container)),
+		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate,
+	}
 }

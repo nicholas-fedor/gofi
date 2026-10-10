@@ -123,7 +123,8 @@ func TestSubsonicAlbums(t *testing.T) {
 }
 
 // TestSubsonicAlbumsSplitsLargePages covers a page larger than one getAlbumList2 call returns
-// asking for the rest where the first call ended, and each album carrying the source key.
+// asking for the rest where the first call ended, and each album carrying the source key, its
+// genre and when the server added it.
 func TestSubsonicAlbumsSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -145,13 +146,14 @@ func TestSubsonicAlbumsSplitsLargePages(t *testing.T) {
 	assert.Equal(t, []string{"600", "100"}, []string{second.Get("offset"), second.Get("size")})
 
 	assert.Equal(t, sources.Album{
-		Source: subsonicKey, Ref: "al100", Title: "Album 100", Artist: "Artist 50", Year: 2000, Tracks: 2,
-		Duration: 2 * time.Minute,
+		Source: subsonicKey, Ref: "al100", Title: "Album 100", Artist: "Artist 50", Genre: "Trip Hop",
+		Added: subsonicAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 	}, page.Items[0])
 }
 
 // TestSubsonicAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
-// the source key, and an album the server does not have.
+// the source key, their disc and track numbers, genre and format, and an album the server does
+// not have.
 func TestSubsonicAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -161,12 +163,12 @@ func TestSubsonicAlbumTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{
 		{
-			Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1", Year: 2000,
-			Duration: time.Minute,
+			Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+			Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: subsonicKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1", Year: 2000,
-			Duration: time.Minute,
+			Source: subsonicKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
+			Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/rest/getAlbum"))
@@ -198,17 +200,19 @@ func TestSubsonicSearch(t *testing.T) {
 			want: sources.Results{
 				Artists: []sources.Artist{{Source: subsonicKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
 				Albums: []sources.Album{{
-					Source: subsonicKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Year: 2000, Tracks: 2,
-					Duration: 2 * time.Minute,
+					Source: subsonicKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+					Added: subsonicAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 				}},
 				Tracks: []sources.Track{
 					{
 						Source: subsonicKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-						Year: 2000, Duration: time.Minute,
+						Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						Duration: time.Minute,
 					},
 					{
 						Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-						Year: 2000, Duration: time.Minute,
+						Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						Duration: time.Minute,
 					},
 				},
 			},

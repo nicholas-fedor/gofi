@@ -72,7 +72,8 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 	}
 
 	return playback.Item{
-		Source: radio.Name, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: radio.Name, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Format: playback.Format{},
+		Year: 0, Duration: 0,
 	}, nil
 }
 

@@ -104,7 +104,8 @@ func current(st *playback.State) string {
 }
 
 // TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including non-UTF-8
-// refs and every player setting, and that a second Save replaces the first queue.
+// refs, a track's format and every player setting, and that a second Save replaces the first
+// queue.
 func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -117,6 +118,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 				Title:    "a",
 				Artist:   "Air",
 				Album:    "Moon Safari",
+				Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000},
 				Year:     1998,
 				Duration: 5*time.Minute + 7*time.Second,
 			},

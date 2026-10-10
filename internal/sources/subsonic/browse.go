@@ -22,6 +22,11 @@ type Album struct {
 	Artist string `json:"artist"`
 	// ArtistID identifies the album artist, or "" when the server does not say.
 	ArtistID string `json:"artistId"`
+	// Genre is the album's genre, or "".
+	Genre string `json:"genre"`
+	// Created is when the server added the album, in ISO 8601, or "". It stays text so that a
+	// server's odd date cannot fail the whole response.
+	Created string `json:"created"`
 	// Year is the release year, or 0.
 	Year int `json:"year"`
 	// SongCount is how many songs the album holds.
@@ -63,6 +68,20 @@ const (
 	// totalHeader is the response header in which Navidrome sends a list's total.
 	totalHeader = "X-Total-Count"
 )
+
+// Added returns when the server added the album.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
+//     is not RFC 3339.
+func (a Album) Added() time.Time {
+	added, err := time.Parse(time.RFC3339Nano, a.Created)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return added
+}
 
 // Length returns the album's length.
 //

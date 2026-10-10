@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -45,10 +46,18 @@ type Item struct {
 	Album string `json:"Album"`
 	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
-	// Container is a track's file format, such as flac.
+	// Container is a track's file format, such as flac, or a list of the formats it may be, such
+	// as mov,mp4,m4a.
 	Container string `json:"Container"`
+	// DateCreated is when the server added the item, in ISO 8601, when the request asks for it.
+	// It stays text so that an odd date cannot fail the whole response.
+	DateCreated string `json:"DateCreated"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
+	// Genres names the item's genres, when the request asks for them.
+	Genres []string `json:"Genres"`
+	// MediaStreams lists the streams of a track's file, when the request asks for them.
+	MediaStreams []MediaStream `json:"MediaStreams"`
 	// ArtistItems are a track's artists, with the IDs of their artist items.
 	ArtistItems []NameID `json:"ArtistItems"`
 	// AlbumArtists are the album artists of a track or an album, with the IDs of their artist
@@ -208,6 +217,63 @@ func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error)
 	}
 
 	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
+}
+
+// Added returns when the server added the item.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the response does not say or sends a date
+//     that is not RFC 3339.
+func (it *Item) Added() time.Time {
+	added, err := time.Parse(time.RFC3339Nano, it.DateCreated)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return added
+}
+
+// AudioStream returns the first audio stream of a track's file.
+//
+// Returns:
+//   - MediaStream: the stream, or the zero stream when the response lists none.
+func (it *Item) AudioStream() MediaStream {
+	for _, stream := range it.MediaStreams {
+		if stream.Type == streamAudio {
+			return stream
+		}
+	}
+
+	return MediaStream{}
+}
+
+// Codec names a track's codec in upper case, such as FLAC: its audio stream's codec, or its
+// container when the response lists no streams and the container names a single format.
+//
+// Returns:
+//   - string: the name, or "" when unknown.
+func (it *Item) Codec() string {
+	if codec := it.AudioStream().Codec; codec != "" {
+		return strings.ToUpper(codec)
+	}
+
+	if strings.Contains(it.Container, ",") {
+		return ""
+	}
+
+	return strings.ToUpper(it.Container)
+}
+
+// Genre returns the item's first genre.
+//
+// Returns:
+//   - string: the genre, or "" when the response names none.
+func (it *Item) Genre() string {
+	if len(it.Genres) == 0 {
+		return ""
+	}
+
+	return it.Genres[0]
 }
 
 // Length returns the item's length. An album's covers all its tracks.

@@ -58,7 +58,8 @@ func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
 		assert.Equal(t, "true", query.Get("Recursive"))
 		assert.Equal(t, "DateCreated,SortName", query.Get("SortBy"))
 		assert.Equal(t, "Descending,Ascending", query.Get("SortOrder"))
-		assert.Empty(t, query.Get("Fields"), "the child count counts disc folders, so it is not asked for")
+		assert.Equal(t, "Genres,DateCreated", query.Get("Fields"),
+			"the child count counts disc folders, so it is not asked for")
 		assert.Equal(t, "true", query.Get("EnableTotalRecordCount"))
 		assert.Equal(t, "false", query.Get("EnableImages"))
 		assert.Equal(t, "false", query.Get("EnableUserData"))
@@ -174,13 +175,16 @@ func TestAlbumTracks(t *testing.T) {
 		assert.False(t, query.Has("SortOrder"))
 		assert.Equal(t, "false", query.Get("EnableTotalRecordCount"))
 		assert.False(t, query.Has("Limit"))
+		assert.Equal(t, "Genres,MediaStreams", query.Get("Fields"))
 
 		writeJSON(w, `{"Items":[
 			{"Name":"Angel","Id":"s1","RunTimeTicks":3790000000,"ProductionYear":1998,"IndexNumber":1,
 			"ParentIndexNumber":1,"Type":"Audio","Artists":["Massive Attack"],
 			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"}],"Album":"Mezzanine","AlbumId":"al3",
 			"AlbumArtist":"Massive Attack","AlbumArtists":[{"Name":"Massive Attack","Id":"ar1"}],
-			"Container":"flac"},
+			"Container":"flac","Genres":["Trip Hop","Electronic"],"MediaStreams":[
+				{"Type":"Lyric","Codec":"lrc"},
+				{"Type":"Audio","Codec":"flac","BitDepth":16,"SampleRate":44100,"Channels":2}]},
 			{"Name":"Teardrop","Id":"s3","RunTimeTicks":3290000000,"IndexNumber":3,"ParentIndexNumber":1,
 			"Type":"Audio","Artists":["Massive Attack","Elizabeth Fraser"],
 			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"},{"Name":"Elizabeth Fraser","Id":"ar7"}],
@@ -198,6 +202,8 @@ func TestAlbumTracks(t *testing.T) {
 	assert.Equal(t, 1, angel.IndexNumber)
 	assert.Equal(t, 1, angel.ParentIndexNumber)
 	assert.Equal(t, 379*time.Second, angel.Length())
+	assert.Equal(t, []string{"Trip Hop", "Electronic"}, angel.Genres)
+	assert.Equal(t, MediaStream{Type: "Audio", Codec: "flac", BitDepth: 16, SampleRate: 44100}, angel.AudioStream())
 
 	assert.Equal(t, []NameID{{ID: "ar1", Name: "Massive Attack"}, {ID: "ar7", Name: "Elizabeth Fraser"}},
 		tracks[1].ArtistItems)

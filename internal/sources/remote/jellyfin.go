@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -194,7 +195,7 @@ func (s *jellyfinServer) album(item *jellyfin.Item) sources.Album {
 	return sources.Album{
 		Source: s.key, Ref: item.ID, Title: item.Name,
 		Artist: cmp.Or(item.AlbumArtist, strings.Join(item.Artists, ", ")),
-		Year:   item.ProductionYear, Tracks: 0, Duration: item.Length(),
+		Genre:  item.Genre(), Added: item.Added(), Year: item.ProductionYear, Tracks: 0, Duration: item.Length(),
 	}
 }
 
@@ -219,9 +220,14 @@ func (s *jellyfinServer) artist(item *jellyfin.Item) sources.Artist {
 //   - sources.Track: the track, whose Ref is its item ID.
 //   - bool: whether the item can be played, which takes an ID.
 func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
+	stream := item.AudioStream()
+
 	return sources.Track{
 		Source: s.key, Ref: item.ID, Title: item.Name, Artist: jellyfinArtist(item), Album: item.Album,
-		Year: item.ProductionYear, Duration: item.Length(),
+		Genre:  item.Genre(),
+		Format: playback.Format{Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate},
+		Year:   item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
+		Duration: item.Length(),
 	}, item.ID != ""
 }
 

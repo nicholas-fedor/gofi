@@ -13,6 +13,36 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestSongCodec covers naming a song's format from its suffix, or from its media type when the
+// server sends no suffix, and naming nothing when it sends neither.
+func TestSongCodec(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each song and the name Codec should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// song is the song.
+		song Song
+		// want is the name.
+		want string
+	}{
+		{name: "suffix", song: Song{Suffix: "flac", ContentType: "audio/flac"}, want: "FLAC"},
+		{name: "media type", song: Song{ContentType: "audio/x-flac; charset=binary"}, want: "FLAC"},
+		{name: "mpeg media type", song: Song{ContentType: "audio/mpeg"}, want: "MP3"},
+		{name: "malformed media type", song: Song{ContentType: "audio/flac;="}, want: ""},
+		{name: "neither", song: Song{}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.song.Codec())
+		})
+	}
+}
+
 // TestSongLength covers a song's length in seconds, and a song whose length is unknown.
 func TestSongLength(t *testing.T) {
 	t.Parallel()

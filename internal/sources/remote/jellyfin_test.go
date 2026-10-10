@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
@@ -18,7 +19,8 @@ import (
 )
 
 // TestJellyfinTrack covers an audio item becoming a listed track, joining several artists and
-// falling back to the album artist, and an item without an ID, which cannot play.
+// falling back to the album artist, naming its codec from its container when it has no streams,
+// and an item without an ID, which cannot play.
 func TestJellyfinTrack(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +35,8 @@ func TestJellyfinTrack(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, sources.Track{
 		Source: jellyfinKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
-		Album: "Mezzanine", Year: 1998, Duration: 329 * time.Second,
+		Album: "Mezzanine", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0}, Year: 1998, Disc: 1,
+		Number: 3, Duration: 329 * time.Second,
 	}, track)
 
 	item.Artists = nil
@@ -160,7 +163,8 @@ func TestJellyfinAlbums(t *testing.T) {
 }
 
 // TestJellyfinAlbumsCarryKey covers an album item becoming an album that carries the source key,
-// falling back to the album's artists when it names no album artist, and a refused token.
+// its first genre and when the server added it, falling back to the album's artists when it
+// names no album artist, and a refused token.
 func TestJellyfinAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +173,8 @@ func TestJellyfinAlbumsCarryKey(t *testing.T) {
 	page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Album{{
-		Source: jellyfinKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Year: 2001, Tracks: 0,
-		Duration: 2 * time.Minute,
+		Source: jellyfinKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Genre: "Trip Hop", Added: jellyfinAdded,
+		Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 	}}, page.Items)
 
 	album := server.album(&jellyfin.Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
@@ -183,8 +187,9 @@ func TestJellyfinAlbumsCarryKey(t *testing.T) {
 }
 
 // TestJellyfinAlbumTracks covers an album's tracks becoming tracks keyed by item ID and
-// carrying the source key, an album the server does not have, an empty album ID that sends no
-// request, and an item without an ID being left out.
+// carrying the source key, their disc and track numbers, genre and format from their streams, an
+// album the server does not have, an empty album ID that sends no request, and an item without
+// an ID being left out.
 func TestJellyfinAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -195,12 +200,12 @@ func TestJellyfinAlbumTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{
 		{
-			Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1", Year: 2001,
-			Duration: time.Minute,
+			Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+			Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: jellyfinKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1", Year: 2001,
-			Duration: time.Minute,
+			Source: jellyfinKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
+			Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 
@@ -216,7 +221,8 @@ func TestJellyfinAlbumTracks(t *testing.T) {
 }
 
 // TestJellyfinSearch covers the three searches finding album artists, albums and tracks that
-// carry the source key, a blank query sending nothing, and a refused token failing the search.
+// carry the source key, albums with their genres and added dates and tracks with their formats,
+// a blank query sending nothing, and a refused token failing the search.
 func TestJellyfinSearch(t *testing.T) {
 	t.Parallel()
 
@@ -228,17 +234,17 @@ func TestJellyfinSearch(t *testing.T) {
 	assert.Equal(t, sources.Results{
 		Artists: []sources.Artist{{Source: jellyfinKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
 		Albums: []sources.Album{{
-			Source: jellyfinKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Year: 2001, Tracks: 0,
-			Duration: 2 * time.Minute,
+			Source: jellyfinKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+			Added: jellyfinAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 		}},
 		Tracks: []sources.Track{
 			{
-				Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Year: 2001,
-				Duration: time.Minute,
+				Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
+				Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 			{
-				Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1", Year: 2001,
-				Duration: time.Minute,
+				Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+				Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 		},
 	}, results)

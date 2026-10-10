@@ -11,10 +11,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
@@ -33,6 +35,13 @@ type subsonicCatalog struct {
 
 // subsonicKey is the source key of the Subsonic server the tests connect to.
 const subsonicKey = "navidrome:3"
+
+var (
+	// subsonicAdded is when the fake server added every album.
+	subsonicAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
+	// subsonicFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz.
+	subsonicFormat = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
+)
 
 // subsonicBrowser starts a fake server holding catalog and connects to it, through a client
 // that counts requests.
@@ -328,7 +337,8 @@ func (c subsonicCatalog) ping(w http.ResponseWriter) {
 func subsonicAlbum(number int) subsonic.Album {
 	return subsonic.Album{
 		ID: "al" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), Artist: "Artist " + strconv.Itoa(number/2),
-		ArtistID: "ar" + strconv.Itoa(number/2), Year: 2000, SongCount: 2, Duration: 120,
+		ArtistID: "ar" + strconv.Itoa(number/2), Genre: "Trip Hop", Created: "2024-05-01T10:00:00Z", Year: 2000,
+		SongCount: 2, Duration: 120,
 	}
 }
 
@@ -347,8 +357,8 @@ func subsonicSongs(number int) []subsonic.Song {
 
 		songs = append(songs, subsonic.Song{
 			ID: "s" + id, Title: "Song " + id, Album: "Album " + strconv.Itoa(number),
-			Artist: "Artist " + strconv.Itoa(number/2), Suffix: "flac", Duration: 60, Track: track, DiscNumber: 1,
-			Year: 2000,
+			Artist: "Artist " + strconv.Itoa(number/2), Genre: "Trip Hop", Suffix: "flac", Duration: 60, Track: track,
+			DiscNumber: 1, Year: 2000, BitDepth: 16, SamplingRate: 44100,
 		})
 	}
 

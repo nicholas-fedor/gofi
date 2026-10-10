@@ -37,8 +37,8 @@ type searchCall struct {
 //
 // Returns:
 //   - artists: the matching album artists, whose IDs select their albums in [Client.Albums].
-//   - albums: the matching albums.
-//   - tracks: the matching tracks.
+//   - albums: the matching albums, with their genres and when the server added them.
+//   - tracks: the matching tracks, with their genres and streams.
 //   - err: the first failure.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -53,7 +53,10 @@ func (c *Client) Search(
 	// The artist listing takes no Recursive parameter, because it always covers the library.
 	artistQuery := withSearch(userQuery(userID), term, limit)
 	albumQuery := withSearch(listQuery(userID, typeAlbum), term, limit)
+	albumQuery.Set("Fields", albumFields)
+
 	trackQuery := withSearch(listQuery(userID, typeAudio), term, limit)
+	trackQuery.Set("Fields", trackFields)
 
 	err = c.searchAll(ctx, []searchCall{
 		{items: &artists, query: artistQuery, kind: "artists", path: "/Artists/AlbumArtists"},

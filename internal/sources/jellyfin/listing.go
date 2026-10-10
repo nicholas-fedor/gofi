@@ -40,8 +40,8 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, offset, limit 
 }
 
 // Tracks returns one page of the user's tracks, sorted by album artist, album, disc number and
-// track number. The server fills in every field a track needs without being asked, so the
-// request names no Fields.
+// track number. The request asks for the tracks' genres on top of the fields the server sends
+// unasked, and not for their streams, so each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -59,6 +59,7 @@ func (c *Client) Tracks(ctx context.Context, userID string, offset, limit int) (
 	// ties, so adjacent pages never repeat or skip a track. One sort order covers every key.
 	query.Set("SortBy", "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName")
 	query.Set("SortOrder", "Ascending")
+	query.Set("Fields", listedTrackFields)
 
 	items, total, err := c.page(ctx, "/Items", query, offset, limit)
 	if err != nil {

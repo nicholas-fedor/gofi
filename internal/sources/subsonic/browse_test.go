@@ -19,14 +19,15 @@ const (
 	// pageOfTwo is a getAlbumList2 page of two albums, with fields gofi does not read.
 	pageOfTwo = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
 		{"id":"al1","name":"Mezzanine","title":"Mezzanine","artist":"Massive Attack","artistId":"ar1",
-		 "year":1998,"songCount":11,"duration":3800,"coverArt":"al-al1","created":"2024-05-01T10:00:00Z"},
+		 "year":1998,"songCount":11,"duration":3800,"coverArt":"al-al1","created":"2024-05-01T10:00:00Z",
+		 "genre":"Trip Hop"},
 		{"id":"al2","name":"Dummy","artist":"Portishead","artistId":"ar2","year":1994,"songCount":11,
 		 "duration":2940}
 	]}}}`
 	// pageOfOne is a getAlbumList2 page of one album.
 	pageOfOne = `{"subsonic-response":{"status":"ok","albumList2":{"album":[
 		{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
-		 "songCount":11,"duration":3800}
+		 "songCount":11,"duration":3800,"created":"2024-05-01T10:00:00Z","genre":"Trip Hop"}
 	]}}}`
 )
 
@@ -37,8 +38,8 @@ func TestAlbumList(t *testing.T) {
 	t.Parallel()
 
 	mezzanine := Album{
-		ID: "al1", Name: "Mezzanine", Artist: "Massive Attack", ArtistID: "ar1",
-		Year: 1998, SongCount: 11, Duration: 3800,
+		ID: "al1", Name: "Mezzanine", Artist: "Massive Attack", ArtistID: "ar1", Genre: "Trip Hop",
+		Created: "2024-05-01T10:00:00Z", Year: 1998, SongCount: 11, Duration: 3800,
 	}
 	dummy := Album{
 		ID: "al2", Name: "Dummy", Artist: "Portishead", ArtistID: "ar2",
@@ -222,6 +223,18 @@ func TestAlbumLength(t *testing.T) {
 	assert.Zero(t, Album{}.Length())
 }
 
+// TestAlbumAdded covers reading when the server added an album, with fractional seconds or an
+// offset, and the zero time for a missing or malformed date.
+func TestAlbumAdded(t *testing.T) {
+	t.Parallel()
+
+	added := time.Date(2023, time.March, 10, 2, 19, 35, 0, time.UTC)
+	assert.Equal(t, added.Add(784818075), Album{Created: "2023-03-10T02:19:35.784818075Z"}.Added().UTC())
+	assert.Equal(t, added, Album{Created: "2023-03-10T03:19:35+01:00"}.Added().UTC())
+	assert.Zero(t, Album{}.Added())
+	assert.Zero(t, Album{Created: "10 March 2023"}.Added())
+}
+
 // TestArtist covers listing every album of an artist in the server's order, an artist with no
 // albums, and an answer that leaves the artist out.
 func TestArtist(t *testing.T) {
@@ -232,8 +245,8 @@ func TestArtist(t *testing.T) {
 		Year: 2010, SongCount: 10, Duration: 3280,
 	}
 	mezzanine := Album{
-		ID: "al1", Name: "Mezzanine", Artist: "Massive Attack", ArtistID: "ar1",
-		Year: 1998, SongCount: 11, Duration: 3800,
+		ID: "al1", Name: "Mezzanine", Artist: "Massive Attack", ArtistID: "ar1", Genre: "Trip Hop",
+		Created: "2024-05-01T10:00:00Z", Year: 1998, SongCount: 11, Duration: 3800,
 	}
 
 	// tests lists what the server answers for artist ar1 and what Artist makes of it.
@@ -254,7 +267,7 @@ func TestArtist(t *testing.T) {
 					{"id":"al3","name":"Heligoland","artist":"Massive Attack","artistId":"ar1","year":2010,
 					 "songCount":10,"duration":3280},
 					{"id":"al1","name":"Mezzanine","artist":"Massive Attack","artistId":"ar1","year":1998,
-					 "songCount":11,"duration":3800}
+					 "songCount":11,"duration":3800,"genre":"Trip Hop","created":"2024-05-01T10:00:00Z"}
 				]}}}`,
 			want: []Album{heligoland, mezzanine}, wantErr: nil,
 		},

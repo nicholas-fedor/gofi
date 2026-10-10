@@ -51,6 +51,8 @@ type item struct {
 	GrandparentTitle string `json:"grandparentTitle,omitempty"`
 	// Media holds a track's file.
 	Media []fakeMedia `json:"Media,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
+	// Genre lists an album's genres.
+	Genre []fakeTag `json:"Genre,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// LeafCount is an artist's or album's track count.
 	LeafCount int `json:"leafCount,omitempty"`
 	// Index is a track's number.
@@ -65,6 +67,12 @@ type item struct {
 	Duration int `json:"duration,omitempty"`
 	// AddedAt is when the server added the item, in epoch seconds.
 	AddedAt int `json:"addedAt,omitempty"`
+}
+
+// fakeTag is one tag of an item, such as a genre.
+type fakeTag struct {
+	// Tag is the tag's name.
+	Tag string `json:"tag"`
 }
 
 // listing is the wrapper around a response that lists items.
@@ -100,6 +108,8 @@ const (
 	albumTracks = 2
 	// albumYear is every album's year.
 	albumYear = 1998
+	// albumGenre is every album's genre.
+	albumGenre = "Trip Hop"
 	// artistDigit marks an artist's rating key.
 	artistDigit = "1"
 	// albumDigit marks an album's rating key.
@@ -162,8 +172,9 @@ func (l *library) add(it *item) *entry {
 func (l *library) addAlbum(section string, number int, artist string) *entry {
 	album := l.add(&item{
 		RatingKey: section + albumDigit + strconv.Itoa(number), Type: "album", Title: label("Album", section, number),
-		ParentTitle: artist, GrandparentTitle: "", Media: nil, LeafCount: albumTracks, Index: 0, ParentIndex: 0,
-		Year: albumYear, ParentYear: 0, Duration: albumTracks * trackLength, AddedAt: trackAdded - number,
+		ParentTitle: artist, GrandparentTitle: "", Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
+		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: albumYear, ParentYear: 0,
+		Duration: albumTracks * trackLength, AddedAt: trackAdded - number,
 	})
 
 	l.albums[section] = append(l.albums[section], album)
@@ -174,7 +185,7 @@ func (l *library) addAlbum(section string, number int, artist string) *entry {
 		album.children = append(album.children, l.add(&item{
 			RatingKey: key, Type: "track", Title: label("Track", section, number, track+1),
 			ParentTitle: album.item.Title, GrandparentTitle: artist,
-			Media: []fakeMedia{{Part: []fakePart{filePart(key)}}}, LeafCount: 0, Index: track + 1,
+			Media: fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
 			ParentIndex: 1, Year: 0, ParentYear: albumYear, Duration: trackLength, AddedAt: album.item.AddedAt,
 		}))
 	}
@@ -194,7 +205,7 @@ func (l *library) addArtist(section string, first, end int) {
 	number := first / artistAlbums
 	artist := l.add(&item{
 		RatingKey: section + artistDigit + strconv.Itoa(number), Type: "artist",
-		Title: label("Artist", section, number), ParentTitle: "", GrandparentTitle: "", Media: nil,
+		Title: label("Artist", section, number), ParentTitle: "", GrandparentTitle: "", Media: nil, Genre: nil,
 		LeafCount: (end - first) * albumTracks, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0,
 		AddedAt: trackAdded - first,
 	})
@@ -261,7 +272,8 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 }
 
 // serveItems answers the items with the given rating keys, leaving out the ones the library
-// does not have, or 404 when it has none of them.
+// does not have, or 404 when it has none of them. Like a real server, it lists the streams of
+// each track's file, which listings leave out.
 //
 // Parameters:
 //   - resp: the response.
@@ -282,9 +294,14 @@ func (l *library) serveItems(resp http.ResponseWriter, req *http.Request, keys s
 		return
 	}
 
+	items := itemsOf(found)
+
+	for i := range items {
+		items[i].Media = withStreams(items[i].Media)
+	}
+
 	writeListing(resp, &listingBody{
-		ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(found), ParentYear: 0, Size: len(found),
-		TotalSize: 0,
+		ParentTitle: "", GrandparentTitle: "", Metadata: items, ParentYear: 0, Size: len(found), TotalSize: 0,
 	})
 }
 

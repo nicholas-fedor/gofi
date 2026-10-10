@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
@@ -38,6 +40,14 @@ const (
 	jellyfinToken = "tok-1"
 	// jellyfinKey is the source key of the connected server.
 	jellyfinKey = "jellyfin:7"
+)
+
+var (
+	// jellyfinAdded is when the fake server added every album.
+	jellyfinAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
+	// jellyfinFormat is the format of every track on the fake server, as its streams give it: a
+	// 24-bit FLAC at 96 kHz.
+	jellyfinFormat = playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}
 )
 
 // jellyfinBrowser starts a fake server holding catalog and connects to it with token, through
@@ -121,15 +131,15 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	case query.Get("userId") != jellyfinUser:
 		http.Error(w, "unknown user", http.StatusBadRequest)
 	case r.URL.Path == "/Artists/AlbumArtists" && query.Has("searchTerm"):
-		c.reply(w, c.matches(query, c.artistItems()), 0)
+		c.reply(w, query, c.matches(query, c.artistItems()), 0)
 	case r.URL.Path == "/Artists/AlbumArtists":
 		c.page(w, query, "SortName", c.artistItems())
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum" && query.Has("searchTerm"):
-		c.reply(w, c.matches(query, c.albumItems("")), 0)
+		c.reply(w, query, c.matches(query, c.albumItems("")), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum":
 		c.page(w, query, "DateCreated,SortName", c.albumItems(query.Get("AlbumArtistIds")))
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("searchTerm"):
-		c.reply(w, c.matches(query, c.trackItems(-1)), 0)
+		c.reply(w, query, c.matches(query, c.trackItems(-1)), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("ParentId"):
 		number, err := strconv.Atoi(strings.TrimPrefix(query.Get("ParentId"), "j"))
 		if err != nil || number < 0 || number >= c.albums {
@@ -138,7 +148,7 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		c.reply(w, c.trackItems(number), 0)
+		c.reply(w, query, c.trackItems(number), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio":
 		c.page(w, query, "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName", c.trackItems(-1))
 	default:
@@ -164,8 +174,8 @@ func (c jellyfinCatalog) albumItems(artistID string) []jellyfin.Item {
 
 		albums = append(albums, jellyfin.Item{
 			ID: "j" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), AlbumArtist: artist.Name,
-			AlbumArtists: []jellyfin.NameID{artist}, ProductionYear: 2001,
-			RunTimeTicks: int64(2 * time.Minute / 100),
+			AlbumArtists: []jellyfin.NameID{artist}, ProductionYear: 2001, Genres: []string{"Trip Hop", "Dub"},
+			DateCreated: "2024-05-01T10:00:00.0000000Z", RunTimeTicks: int64(2 * time.Minute / 100),
 		})
 	}
 
@@ -230,16 +240,34 @@ func (c jellyfinCatalog) page(w http.ResponseWriter, query url.Values, sortBy st
 
 	from := min(start, len(items))
 
-	c.reply(w, items[from:from+min(limit, len(items)-from)], len(items))
+	c.reply(w, query, items[from:from+min(limit, len(items)-from)], len(items))
 }
 
-// reply writes a listing, or a server error when it cannot be encoded.
+// reply writes a listing, or a server error when it cannot be encoded. Like Jellyfin, it
+// leaves out the genres, added dates and streams the request's Fields do not ask for.
 //
 // Parameters:
 //   - w: the response.
-//   - items: the listed items.
+//   - query: the request parameters.
+//   - items: the listed items, which reply changes.
 //   - total: the listing's total.
-func (c jellyfinCatalog) reply(w http.ResponseWriter, items []jellyfin.Item, total int) {
+func (c jellyfinCatalog) reply(w http.ResponseWriter, query url.Values, items []jellyfin.Item, total int) {
+	fields := strings.Split(query.Get("Fields"), ",")
+
+	for i := range items {
+		if !slices.Contains(fields, "Genres") {
+			items[i].Genres = nil
+		}
+
+		if !slices.Contains(fields, "DateCreated") {
+			items[i].DateCreated = ""
+		}
+
+		if !slices.Contains(fields, "MediaStreams") {
+			items[i].MediaStreams = nil
+		}
+	}
+
 	raw, err := json.Marshal(map[string]any{"Items": items, "TotalRecordCount": total})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -273,7 +301,9 @@ func (c jellyfinCatalog) trackItems(number int) []jellyfin.Item {
 				ID: "t" + id, Name: "Song " + id, Album: "Album " + strconv.Itoa(album),
 				AlbumArtist: "Artist " + strconv.Itoa(album/2), Artists: []string{"Artist " + strconv.Itoa(album/2)},
 				Container: "flac", RunTimeTicks: int64(time.Minute / 100), IndexNumber: track, ParentIndexNumber: 1,
-				ProductionYear: 2001,
+				ProductionYear: 2001, Genres: []string{"Trip Hop"}, MediaStreams: []jellyfin.MediaStream{
+					{Type: "Audio", Codec: "flac", BitDepth: 24, SampleRate: 96000},
+				},
 			})
 		}
 	}

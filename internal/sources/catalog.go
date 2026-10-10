@@ -24,6 +24,8 @@ type Artist struct {
 
 // Album is an album a source lists.
 type Album struct {
+	// Added is when the source added the album, or the zero time when unknown.
+	Added time.Time
 	// Source is the key of the source that lists the album, such as "local" or "navidrome:3".
 	Source string
 	// Ref identifies the album within its source, for [Browser.AlbumTracks]. It is opaque and
@@ -33,6 +35,8 @@ type Album struct {
 	Title string
 	// Artist is the album artist, or "" when unknown.
 	Artist string
+	// Genre is the album's genre, or "" when unknown.
+	Genre string
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Tracks is how many tracks the album holds, or 0 when unknown.
@@ -55,8 +59,16 @@ type Track struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
+	// Genre is the track's genre, or "" when unknown.
+	Genre string
+	// Format is how the track's file is encoded, with unknown fields at their zero values.
+	Format playback.Format
 	// Year is the release year, or 0 when unknown.
 	Year int
+	// Disc is the disc number, or 0 when unknown.
+	Disc int
+	// Number is the track number on its disc, or 0 when unknown.
+	Number int
 	// Duration is the track length, or 0 when unknown.
 	Duration time.Duration
 }
@@ -72,7 +84,8 @@ type Results struct {
 }
 
 // Item returns the queue item that plays the track. It carries the source key and the ref for a
-// [Registry] to open, and the track's display metadata.
+// [Registry] to open, and the display metadata the player shows: the title, artist, album,
+// format, year and length.
 //
 // Returns:
 //   - playback.Item: the item.
@@ -83,6 +96,7 @@ func (t Track) Item() playback.Item {
 		Title:    t.Title,
 		Artist:   t.Artist,
 		Album:    t.Album,
+		Format:   t.Format,
 		Year:     t.Year,
 		Duration: t.Duration,
 	}

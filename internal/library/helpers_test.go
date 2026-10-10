@@ -227,31 +227,32 @@ func catalogAlbums() map[string]sources.Album {
 	return map[string]sources.Album{
 		"Mezzanine": {
 			Source: testKey, Ref: "Massive Attack\x1fMezzanine", Title: "Mezzanine",
-			Artist: "Massive Attack", Year: 2019, Tracks: 4, Duration: 1_490 * time.Second,
+			Artist: "Massive Attack", Genre: "Trip Hop", Added: time.Unix(0, 400), Year: 2019, Tracks: 4,
+			Duration: 1_490 * time.Second,
 		},
 		"Blue Lines": {
 			Source: testKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines",
-			Artist: "Massive Attack", Year: 1991, Tracks: 2, Duration: 604 * time.Second,
+			Artist: "Massive Attack", Added: time.Unix(0, 200), Year: 1991, Tracks: 2, Duration: 604 * time.Second,
 		},
 		"Protection": {
 			Source: testKey, Ref: "Massive Attack\x1fProtection", Title: "Protection",
-			Artist: "Massive Attack", Year: 1994, Tracks: 1, Duration: 470 * time.Second,
+			Artist: "Massive Attack", Added: time.Unix(0, 200), Year: 1994, Tracks: 1, Duration: 470 * time.Second,
 		},
 		"THE BOOK": {
-			Source: testKey, Ref: "YOASOBI\x1fTHE BOOK", Title: "THE BOOK", Artist: "YOASOBI",
-			Year: 2021, Tracks: 1, Duration: 261 * time.Second,
+			Source: testKey, Ref: "YOASOBI\x1fTHE BOOK", Title: "THE BOOK", Artist: "YOASOBI", Genre: "J-Pop",
+			Added: time.Unix(0, 150), Year: 2021, Tracks: 1, Duration: 261 * time.Second,
 		},
 		"First Love": {
 			Source: testKey, Ref: "宇多田ヒカル\x1fFirst Love", Title: "First Love", Artist: "宇多田ヒカル",
-			Year: 1999, Tracks: 1, Duration: 306 * time.Second,
+			Added: time.Unix(0, 120), Year: 1999, Tracks: 1, Duration: 306 * time.Second,
 		},
 		"Homogenic": {
 			Source: testKey, Ref: "Björk\x1fHomogenic", Title: "Homogenic", Artist: "Björk",
-			Year: 1997, Tracks: 1, Duration: 305 * time.Second,
+			Added: time.Unix(0, 100), Year: 1997, Tracks: 1, Duration: 305 * time.Second,
 		},
 		"Demos": {
-			Source: testKey, Ref: "\x1fDemos", Title: "Demos", Artist: "", Year: 0, Tracks: 2,
-			Duration: 3 * time.Second,
+			Source: testKey, Ref: "\x1fDemos", Title: "Demos", Artist: "", Added: time.Unix(0, 50), Year: 0,
+			Tracks: 2, Duration: 3 * time.Second,
 		},
 	}
 }

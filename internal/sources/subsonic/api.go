@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -52,6 +53,10 @@ type Song struct {
 	DiscNumber int `json:"discNumber"`
 	// Year is the release year, or 0.
 	Year int `json:"year"`
+	// BitDepth is the number of bits per sample, from OpenSubsonic servers, or 0.
+	BitDepth int `json:"bitDepth"`
+	// SamplingRate is the number of samples per second, from OpenSubsonic servers, or 0.
+	SamplingRate int `json:"samplingRate"`
 }
 
 // Stream is an open song stream.
@@ -60,6 +65,32 @@ type Stream struct {
 	Body io.ReadCloser
 	// ContentType is the media type the server sent.
 	ContentType string
+}
+
+// Codec names the song's file format in upper case, such as FLAC: its suffix, or the subtype of
+// its media type when the server sends no suffix, with audio/mpeg named MP3.
+//
+// Returns:
+//   - string: the name, or "" when the server sends neither.
+func (s *Song) Codec() string {
+	if s.Suffix != "" {
+		return strings.ToUpper(s.Suffix)
+	}
+
+	mediaType, _, err := mime.ParseMediaType(s.ContentType)
+	if err != nil {
+		return ""
+	}
+
+	_, subtype, _ := strings.Cut(mediaType, "/")
+
+	subtype = strings.TrimPrefix(subtype, "x-")
+
+	if subtype == "mpeg" {
+		return "MP3"
+	}
+
+	return strings.ToUpper(subtype)
 }
 
 // Length returns the song's length.
