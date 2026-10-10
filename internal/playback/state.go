@@ -33,6 +33,8 @@ type Item struct {
 	AlbumRef string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
 	Format Format
+	// Gain is the track's ReplayGain data, with unknown values flagged as such.
+	Gain Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the item's disc on an album of several discs, or 0 on an album of one disc and
@@ -65,6 +67,8 @@ type State struct {
 	// Stream is what the current entry's live stream said about itself when it opened, or the
 	// zero Stream when the current entry is not a live stream or its stream has not said.
 	Stream Stream
+	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
+	Gain AppliedGain
 	// Version increases with every published snapshot.
 	Version uint64
 	// Current is the ID of the entry being heard, or 0 when none.

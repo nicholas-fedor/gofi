@@ -204,6 +204,8 @@ func (s *subsonicServer) track(song *subsonic.Song) (sources.Track, bool) {
 		Format: playback.Format{
 			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: max(song.BitRate, 0),
 		},
+		Gain: playback.NewGain(song.ReplayGain.TrackGain, song.ReplayGain.TrackPeak, song.ReplayGain.AlbumGain,
+			song.ReplayGain.AlbumPeak),
 		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
 	}, song.ID != ""
 }

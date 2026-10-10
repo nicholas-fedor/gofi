@@ -11,14 +11,16 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // trackColumns lists the columns collectTracks reads, in order. A format column the header did
-// not give reads as an empty string or 0.
+// not give reads as an empty string or 0, and a gain column the tags did not give as NULL.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
 	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms,
-	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0)`
+	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0),
+	t.track_gain, t.track_peak, t.album_gain, t.album_peak`
 
 // Search returns up to limit tracks matching every word of query, best matches first. Each
 // word matches as a prefix, so partial words find results while typing.
@@ -130,6 +132,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		path     []byte
 		mtime    int64
 		duration int64
+		gain     [4]sql.NullFloat64
 	)
 
 	dest := append([]any{
@@ -151,6 +154,10 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		&track.StreamCodec,
 		&track.BitDepth,
 		&track.SampleRate,
+		&gain[0],
+		&gain[1],
+		&gain[2],
+		&gain[3],
 	}, extra...)
 
 	for rows.Next() {
@@ -162,6 +169,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		track.Path = string(path)
 		track.ModTime = time.Unix(0, mtime)
 		track.Duration = time.Duration(duration) * time.Millisecond
+		track.Gain = playback.NewGain(nullable(gain[0]), nullable(gain[1]), nullable(gain[2]), nullable(gain[3]))
 		tracks = append(tracks, track)
 	}
 

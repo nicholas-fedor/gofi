@@ -4,6 +4,7 @@
 package subsonic
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
@@ -49,6 +50,46 @@ func TestSongLength(t *testing.T) {
 
 	assert.Equal(t, 379*time.Second, (&Song{Duration: 379}).Length())
 	assert.Zero(t, (&Song{}).Length())
+}
+
+// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain: every value the server
+// sends, the values it leaves out, the base and fallback gains, which are not read, and a song
+// from a server without the extension.
+func TestSongReplayGain(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each song as the server sends it and the replay gain it decodes to.
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the song's JSON.
+		body string
+		// want is the replay gain.
+		want ReplayGain
+	}{
+		{
+			name: "full",
+			body: `{"id": "s1", "replayGain": {"trackGain": -7.1, "albumGain": -6.5, "trackPeak": 0.98,
+				"albumPeak": 1, "baseGain": 2, "fallbackGain": -8}}`,
+			want: ReplayGain{TrackGain: new(-7.1), AlbumGain: new(-6.5), TrackPeak: new(0.98), AlbumPeak: new(1.0)},
+		},
+		{
+			name: "partial",
+			body: `{"id": "s1", "replayGain": {"trackGain": 0}}`,
+			want: ReplayGain{TrackGain: new(0.0)},
+		},
+		{name: "absent", body: `{"id": "s1"}`, want: ReplayGain{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var song Song
+			require.NoError(t, json.Unmarshal([]byte(tt.body), &song))
+			assert.Equal(t, tt.want, song.ReplayGain)
+		})
+	}
 }
 
 // TestStream covers a song streaming its original file, and the server answering with an error

@@ -19,6 +19,8 @@ type Kind int
 
 // Def defines one setting.
 type Def struct {
+	// Bounds, when set, is the range a number must lie in.
+	Bounds *Bounds
 	// Key is the dotted name, such as "audio.sample_rate".
 	Key string
 	// Doc is a one-line description.
@@ -31,6 +33,14 @@ type Def struct {
 	Kind Kind
 	// Restart reports whether a change takes effect only after gofi restarts.
 	Restart bool
+}
+
+// Bounds is the range of a number setting, ends included.
+type Bounds struct {
+	// Min is the least value.
+	Min float64
+	// Max is the greatest value.
+	Max float64
 }
 
 // Registry is an ordered set of setting definitions.
@@ -52,6 +62,8 @@ const (
 	KindString
 	// KindPaths is a list of absolute paths. "~" and relative paths are expanded when set.
 	KindPaths
+	// KindFloat is a decimal number, such as a gain in dB, within Bounds when they are set.
+	KindFloat
 )
 
 var (
@@ -66,29 +78,22 @@ var (
 // Returns:
 //   - *Registry: the registry of every setting.
 func Builtin() *Registry {
-	return NewRegistry(slices.Concat(libraryDefs(), interfaceDefs(), scrobbleDefs()))
+	return NewRegistry(slices.Concat(audioDefs(), libraryDefs(), interfaceDefs(), scrobbleDefs()))
 }
 
-// libraryDefs returns the settings of the audio output, the music folders and search.
+// libraryDefs returns the settings of the music folders and search.
 //
 // Returns:
 //   - []Def: the settings, in list order.
 func libraryDefs() []Def {
 	return []Def{
 		{
-			Key:     "audio.sample_rate",
-			Doc:     "Output sample rate in Hz",
-			Kind:    KindInt,
-			Default: "44100",
-			Choices: []string{"44100", "48000", "96000"},
-			Restart: true,
-		},
-		{
 			Key:     "library.paths",
 			Doc:     "Folders scanned for music",
 			Kind:    KindPaths,
 			Default: "[]",
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -97,6 +102,7 @@ func libraryDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: true,
 		},
 	}
@@ -114,6 +120,7 @@ func interfaceDefs() []Def {
 			Kind:    KindString,
 			Default: "gofi",
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -122,6 +129,7 @@ func interfaceDefs() []Def {
 			Kind:    KindString,
 			Default: "auto",
 			Choices: []string{"auto", "dark", "light"},
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -130,6 +138,7 @@ func interfaceDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: true,
 		},
 		{
@@ -138,6 +147,7 @@ func interfaceDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -146,6 +156,7 @@ func interfaceDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -154,6 +165,7 @@ func interfaceDefs() []Def {
 			Kind:    KindString,
 			Default: "keyring",
 			Choices: []string{"keyring", "file"},
+			Bounds:  nil,
 			Restart: true,
 		},
 	}
@@ -173,6 +185,7 @@ func scrobbleDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -181,6 +194,7 @@ func scrobbleDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 		{
@@ -189,6 +203,7 @@ func scrobbleDefs() []Def {
 			Kind:    KindBool,
 			Default: textOn,
 			Choices: nil,
+			Bounds:  nil,
 			Restart: false,
 		},
 	}
@@ -238,6 +253,8 @@ func (d *Def) Decode(text string) (any, error) {
 		return b, nil
 	case KindString:
 		return text, nil
+	case KindFloat:
+		return d.decodeFloat(text)
 	case KindPaths:
 		var paths []string
 
@@ -293,6 +310,8 @@ func (d *Def) canonical(arg string) (string, error) {
 		}
 
 		return strconv.FormatBool(b), nil
+	case KindFloat:
+		return d.canonicalFloat(arg)
 	case KindString, KindPaths:
 		return arg, nil
 	default:

@@ -184,7 +184,7 @@ func TestSubsonicTracksSplitsLargePages(t *testing.T) {
 
 	assert.Equal(t, sources.Track{
 		Source: subsonicKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
-		AlbumRef: "al50", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
+		AlbumRef: "al50", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 	}, page.Items[0])
 }
 

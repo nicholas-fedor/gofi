@@ -26,6 +26,9 @@ type Options struct {
 	Rand *rand.Rand
 	// Tick is how often the position is refreshed. Zero means 250 ms.
 	Tick time.Duration
+	// Gain configures ReplayGain until [Controller.SetReplayGain] changes it. The zero value
+	// turns it off.
+	Gain GainSettings
 }
 
 // command is a closure run on the controller goroutine. Commands that only read state set
@@ -56,6 +59,8 @@ type Controller struct {
 	done    chan struct{}
 	loaded  map[*audio.Track]uint64
 	retired map[*audio.Track]bool
+	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
+	applied map[*audio.Track]trackGain
 	unsubs  chan *subscriber
 	// liveKey names the stream liveTitle came from, as streamKey builds it.
 	liveKey string
@@ -69,6 +74,8 @@ type Controller struct {
 	tick    time.Duration
 	// resumeAt is where Resume starts the current entry after a Restore.
 	resumeAt time.Duration
+	// gain configures ReplayGain.
+	gain GainSettings
 }
 
 // defaultTick is how often the position is refreshed while playing.
@@ -114,6 +121,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		done:      make(chan struct{}),
 		loaded:    make(map[*audio.Track]uint64),
 		retired:   make(map[*audio.Track]bool),
+		applied:   make(map[*audio.Track]trackGain),
 		subs:      nil,
 		liveKey:   "",
 		liveTitle: "",
@@ -122,6 +130,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 			Err:         nil,
 			StreamTitle: "",
 			Stream:      Stream{},
+			Gain:        AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
 			Queue:       nil,
 			Version:     0,
 			Current:     0,
@@ -134,6 +143,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		},
 		tick:     tick,
 		resumeAt: 0,
+		gain:     opts.Gain.sanitized(),
 	}
 }
 
@@ -158,6 +168,7 @@ func (c *Controller) Run(ctx context.Context) error {
 			cmd.reply <- cmd.fn(ctx)
 
 			if !cmd.readOnly {
+				c.syncGain()
 				c.refresh()
 				c.publish()
 			}
@@ -166,6 +177,7 @@ func (c *Controller) Run(ctx context.Context) error {
 		case <-c.engine.Events():
 			c.collect()
 			c.syncNext(ctx)
+			c.syncGain()
 			c.refresh()
 			c.publish()
 		case <-ticker.C:

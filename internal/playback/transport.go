@@ -260,6 +260,7 @@ func (c *Controller) follow(pos audio.Position) {
 		c.state.Current = c.loaded[pos.Track]
 		c.state.Position = pos.Elapsed
 		c.state.Duration = c.length(c.state.Current, pos.Track)
+		c.state.Gain = c.applied[pos.Track].gain
 	case c.state.Status == StatusPlaying:
 		if cur, _ := c.engine.Tracks(); cur == nil {
 			// The queue ran out and its last audio has been heard. Resume starts over.
@@ -289,6 +290,7 @@ func (c *Controller) load(ctx context.Context, id uint64, offset time.Duration) 
 	c.state.Current = id
 	c.state.Position = offset
 	c.state.Duration = c.length(id, track)
+	c.state.Gain = c.applied[track].gain
 
 	return nil
 }
@@ -330,9 +332,11 @@ func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) 
 		}
 	}
 
-	track := audio.NewTrack(dec)
+	gain := c.gainFor(id)
+	track := audio.NewTrack(dec, gain.Multiplier())
 
 	c.loaded[track] = id
+	c.applied[track] = trackGain{gain: gain, settings: c.gain}
 
 	return track, nil
 }
@@ -344,6 +348,7 @@ func (c *Controller) pruneRetired(heard *audio.Track) {
 		if track != heard {
 			delete(c.retired, track)
 			delete(c.loaded, track)
+			delete(c.applied, track)
 		}
 	}
 }
@@ -365,7 +370,7 @@ func (c *Controller) refresh() bool {
 	c.pruneRetired(pos.Track)
 
 	return c.state.Current != before.Current || c.state.Position != before.Position ||
-		c.state.Status != before.Status || !errors.Is(c.state.Err, before.Err)
+		c.state.Status != before.Status || c.state.Gain != before.Gain || !errors.Is(c.state.Err, before.Err)
 }
 
 // resumePlayback implements Resume on the controller goroutine.
@@ -464,6 +469,7 @@ func (c *Controller) stopPlayback() {
 
 	c.state.Status = StatusStopped
 	c.state.Position = 0
+	c.state.Gain = AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
 }
 
 // syncNext makes sure the engine has the right track queued after the one being decoded.

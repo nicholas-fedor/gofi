@@ -182,12 +182,12 @@ func TestReadFailures(t *testing.T) {
 
 	defer dir.Close()
 
-	missing := job{rel: "gone.flac", path: filepath.Join(root, "gone.flac"), existed: true, headerOnly: false}
+	missing := job{rel: "gone.flac", path: filepath.Join(root, "gone.flac"), existed: true, refresh: refresh{header: true}}
 
 	_, err = readFile(t.Context(), dir, missing, nil)
 	require.ErrorIs(t, err, os.ErrNotExist)
 
-	_, err = probeFile(t.Context(), dir, missing)
+	_, err = refreshFile(t.Context(), dir, missing)
 	require.ErrorIs(t, err, os.ErrNotExist)
 
 	path := filepath.Join("testdata", "music", "Massive Attack", "Mezzanine", "01 Angel.flac")

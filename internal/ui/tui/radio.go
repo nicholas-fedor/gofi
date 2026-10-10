@@ -369,8 +369,8 @@ func radioItem(station *radioStation) playback.Item {
 func stationItem(name, url, codec string, kbps int) playback.Item {
 	return playback.Item{
 		Source: radio.Name, Ref: url, Title: name, Artist: "", Album: "", AlbumRef: "",
-		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Year: 0, Disc: 0, Number: 0,
-		TrackCount: 0, Duration: 0,
+		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: playback.Gain{},
+		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 }
 

@@ -38,6 +38,13 @@ type Server struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type Item struct {
+	// NormalizationGain is a track's gain in dB to the ReplayGain reference of -18 LUFS, from
+	// the ReplayGain tags or the server's own loudness scan, or nil when the server has none.
+	// The server sends no peaks.
+	NormalizationGain *float64 `json:"NormalizationGain"`
+	// AlbumNormalizationGain is the gain of a track's album, which servers released from 2026
+	// send, or nil.
+	AlbumNormalizationGain *float64 `json:"AlbumNormalizationGain"`
 	// ID identifies the item.
 	ID string `json:"Id"`
 	// Name is the track or album title, or the artist's name.

@@ -94,7 +94,7 @@ func seqTrack(id float64, frames, rate int) (*Track, *seqStream) {
 		Seekable: true,
 	}
 
-	return NewTrack(dec), stream
+	return NewTrack(dec, 1), stream
 }
 
 // pull streams total frames in uneven chunks, like a device read loop.

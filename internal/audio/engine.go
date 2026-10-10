@@ -16,6 +16,9 @@ import (
 type Track struct {
 	dec      *Decoded
 	streamer beep.Streamer
+	// level is the gain stage the track's frames pass through. The engine lock guards it once
+	// the track is handed to the engine.
+	level level
 }
 
 // Finished reports a track that the engine stopped decoding.
@@ -76,8 +79,16 @@ var (
 var _ FrameSource = (*Engine)(nil)
 
 // NewTrack wraps an open decoder for the engine.
-func NewTrack(dec *Decoded) *Track {
-	return &Track{dec: dec, streamer: nil}
+//
+// Parameters:
+//   - dec: the decoder.
+//   - gain: the factor every sample is multiplied by, such as the track's ReplayGain, where 1
+//     leaves the samples as they are. [Engine.SetGain] changes it later.
+//
+// Returns:
+//   - *Track: the track, which plays at gain from its first frame.
+func NewTrack(dec *Decoded, gain float64) *Track {
+	return &Track{dec: dec, streamer: nil, level: level{gain: gain, target: gain, step: 0, left: 0}}
 }
 
 // Close closes the track's decoder and its source.
@@ -291,12 +302,15 @@ func (e *Engine) cursorLocked() int64 {
 	return e.written + e.pending
 }
 
-// fillLocked fills chunk and advances the write cursor.
+// fillLocked fills chunk and advances the write cursor. Each track's frames get that track's
+// gain, so a gapless change of track changes the gain on the exact frame.
 func (e *Engine) fillLocked(chunk [][2]float64) {
 	filled := 0
 
 	for filled < len(chunk) && e.cur != nil {
 		streamed, ok := e.cur.streamer.Stream(chunk[filled:])
+
+		e.cur.level.apply(chunk[filled : filled+streamed])
 
 		filled += streamed
 

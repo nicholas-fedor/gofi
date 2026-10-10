@@ -11,8 +11,8 @@ import (
 	"io"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pelletier/go-toml/v2"
@@ -30,11 +30,15 @@ type Value struct {
 	Default bool
 }
 
-// Settings reads and writes settings in the store.
+// Settings reads and writes settings in the store. It is safe for concurrent use.
 type Settings struct {
 	store    *store.Store
 	registry *Registry
 	now      func() time.Time
+	// watchers receive a value after each change, as [Settings.Changes] hands them out.
+	watchers []chan struct{}
+	// mu guards watchers.
+	mu sync.Mutex
 }
 
 // ErrWrongKind is returned by a typed getter used on a setting of another kind.
@@ -42,7 +46,7 @@ var ErrWrongKind = errors.New("setting has a different type")
 
 // New returns settings backed by st and defined by registry.
 func New(st *store.Store, registry *Registry) *Settings {
-	return &Settings{store: st, registry: registry, now: time.Now}
+	return &Settings{store: st, registry: registry, now: time.Now, watchers: nil, mu: sync.Mutex{}}
 }
 
 // Display formats the value for people. Path lists are shown one per line.
@@ -175,6 +179,8 @@ func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
 		return nil, fmt.Errorf("import settings: %w", err)
 	}
 
+	s.changed()
+
 	return keys, nil
 }
 
@@ -244,6 +250,8 @@ func (s *Settings) Reset(ctx context.Context, key string) error {
 		return fmt.Errorf("reset settings: %w", err)
 	}
 
+	s.changed()
+
 	return nil
 }
 
@@ -266,6 +274,8 @@ func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, e
 	if err != nil {
 		return Value{}, fmt.Errorf("set %s: %w", key, err)
 	}
+
+	s.changed()
 
 	return Value{Text: text, Def: def, Default: text == def.Default}, nil
 }
@@ -348,70 +358,4 @@ func typed[T any](ctx context.Context, s *Settings, key string, kind Kind) (T, e
 	}
 
 	return out, nil
-}
-
-// setNested stores value under the path of keys, creating tables as needed.
-func setNested(doc map[string]any, path []string, value any) {
-	for _, part := range path[:len(path)-1] {
-		next, ok := doc[part].(map[string]any)
-		if !ok {
-			next = make(map[string]any)
-			doc[part] = next
-		}
-
-		doc = next
-	}
-
-	doc[path[len(path)-1]] = value
-}
-
-// flatten turns nested tables into dotted keys.
-func flatten(prefix string, doc, out map[string]any) {
-	for key, value := range doc {
-		full := dotted(prefix, key)
-
-		if table, ok := value.(map[string]any); ok {
-			flatten(full, table, out)
-
-			continue
-		}
-
-		out[full] = value
-	}
-}
-
-// dotted joins key to prefix with a dot, or returns key alone when prefix is empty.
-func dotted(prefix, key string) string {
-	if prefix == "" {
-		return key
-	}
-
-	return prefix + "." + key
-}
-
-// importArgs converts a decoded TOML value to the arguments Parse expects.
-func importArgs(key string, raw any) ([]string, error) {
-	switch typedValue := raw.(type) {
-	case string:
-		return []string{typedValue}, nil
-	case int64:
-		return []string{strconv.FormatInt(typedValue, 10)}, nil
-	case bool:
-		return []string{strconv.FormatBool(typedValue)}, nil
-	case []any:
-		args := make([]string, 0, len(typedValue))
-
-		for _, item := range typedValue {
-			text, ok := item.(string)
-			if !ok {
-				return nil, fmt.Errorf("%w: %s must be a list of text", ErrInvalidValue, key)
-			}
-
-			args = append(args, text)
-		}
-
-		return args, nil
-	default:
-		return nil, fmt.Errorf("%w: %s has an unsupported type", ErrInvalidValue, key)
-	}
 }

@@ -94,10 +94,10 @@ type Options struct {
 
 // Model is the root Bubble Tea model.
 type Model struct {
-	// ctx is the model's lifetime, which the flows' waits derive from.
-	ctx context.Context //nolint:containedctx // A flow's wait stops on its own when its dialog closes.
 	// log receives errors.
 	log zerolog.Logger
+	// ctx is the model's lifetime, which the flows' waits derive from.
+	ctx context.Context //nolint:containedctx // A flow's wait stops on its own when its dialog closes.
 	// ctrl receives the playback commands.
 	ctrl Controls
 	// run turns work into a command that runs outside the update loop.
@@ -110,10 +110,10 @@ type Model struct {
 	opts Options
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
-	// state is the latest playback snapshot.
-	state playback.State
 	// view is the state of the TUI itself.
 	view view
+	// state is the latest playback snapshot.
+	state playback.State
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
 	// unmuted is the volume to restore when mute ends, or zero when not muted.

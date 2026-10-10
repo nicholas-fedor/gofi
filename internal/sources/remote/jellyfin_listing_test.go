@@ -98,7 +98,8 @@ func TestJellyfinListings(t *testing.T) {
 
 // TestJellyfinListingsCarryKey covers a listed artist and a listed track carrying the source
 // key and their details. The track listing asks for no streams, so a track's format is the
-// codec its container names, without a bitrate.
+// codec its container names, without a bitrate. Its normalization gains need no streams, so it
+// carries them.
 func TestJellyfinListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -112,8 +113,8 @@ func TestJellyfinListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{{
 		Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
-		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 2001, Disc: 1, Number: 1,
-		Duration: time.Minute,
+		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: jellyfinGain,
+		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 	}}, tracks.Items)
 }
 

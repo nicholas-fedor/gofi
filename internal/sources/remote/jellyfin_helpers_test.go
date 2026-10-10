@@ -50,6 +50,9 @@ var (
 	// jellyfinFormat is the format of every track on the fake server, as its streams give it: a
 	// 24-bit FLAC at 96 kHz and 2,304 kbps.
 	jellyfinFormat = playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
+	// jellyfinGain is the gain data of every track on the fake server: its own normalization
+	// gain and its album's, without peaks, which the server does not send.
+	jellyfinGain = playback.Gain{TrackGain: -7.1, AlbumGain: -6.5, TrackGainKnown: true, AlbumGainKnown: true}
 )
 
 // jellyfinBrowser starts a fake server holding catalog and connects to it with token, through
@@ -369,6 +372,7 @@ func (c jellyfinCatalog) trackItems(number int) []jellyfin.Item {
 				ProductionYear: 2001, Genres: []string{"Trip Hop"}, MediaStreams: []jellyfin.MediaStream{
 					{Type: "Audio", Codec: "flac", BitDepth: 24, SampleRate: 96000, BitRate: 2304123},
 				},
+				NormalizationGain: new(-7.1), AlbumNormalizationGain: new(-6.5),
 			})
 		}
 	}

@@ -15,14 +15,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // TestSubsonicAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
-// the source key, their album's ID, their disc and track numbers, genre and format, and an album
-// the server does not have.
+// the source key, their album's ID, their disc and track numbers, genre, format and replay gain,
+// and an album the server does not have.
 func TestSubsonicAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -33,11 +34,11 @@ func TestSubsonicAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
+			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: subsonicKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
+			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/rest/getAlbum"))
@@ -75,12 +76,12 @@ func TestSubsonicSearch(t *testing.T) {
 				Tracks: []sources.Track{
 					{
 						Source: subsonicKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-						AlbumRef: "al0", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						AlbumRef: "al0", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 					{
 						Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-						AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Year: 2000, Disc: 1, Number: 1,
+						AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 				},
@@ -143,17 +144,23 @@ func TestSubsonicSearchFailure(t *testing.T) {
 	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
 }
 
-// TestSubsonicServerTrack covers a song keeping its album's ID as its album ref, and a song
-// without an ID being left out, since it cannot be opened.
+// TestSubsonicServerTrack covers a song keeping its album's ID as its album ref, its replay gain
+// becoming gain data with the values the server leaves out, and a peak of 0, missing, and a
+// song without an ID being left out, since it cannot be opened.
 func TestSubsonicServerTrack(t *testing.T) {
 	t.Parallel()
 
 	server := &subsonicServer{client: nil, key: subsonicKey}
 
-	track, ok := server.track(&subsonic.Song{ID: "s1", Title: "Teardrop", AlbumID: "al7"})
+	track, ok := server.track(&subsonic.Song{
+		ID: "s1", Title: "Teardrop", AlbumID: "al7",
+		ReplayGain: subsonic.ReplayGain{TrackGain: new(-3.5), AlbumGain: nil, TrackPeak: new(0.0), AlbumPeak: new(0.9)},
+	})
 	assert.True(t, ok)
 	assert.Equal(t, "s1", track.Ref)
 	assert.Equal(t, "al7", track.AlbumRef)
+	assert.Equal(t, playback.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
+	assert.Equal(t, track.Gain, track.Item().Gain, "the queue item carries the gain data")
 
 	_, ok = server.track(&subsonic.Song{ID: "", Title: "Teardrop"})
 	assert.False(t, ok)

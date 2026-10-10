@@ -29,6 +29,14 @@ type fakePart struct {
 type fakeStream struct {
 	// Codec is the stream's codec.
 	Codec string `json:"codec"`
+	// Gain is the track gain in dB, as text, the way the server's analysis sends its values.
+	Gain string `json:"gain"`
+	// AlbumGain is the album gain in dB, as text.
+	AlbumGain string `json:"albumGain"`
+	// Peak is the track peak, as text.
+	Peak string `json:"peak"`
+	// AlbumPeak is the album peak, as text.
+	AlbumPeak string `json:"albumPeak"`
 	// StreamType is the kind of stream, 2 for audio.
 	StreamType int `json:"streamType"`
 	// BitDepth is the number of bits per sample.
@@ -37,7 +45,9 @@ type fakeStream struct {
 	SamplingRate int `json:"samplingRate"`
 }
 
-// The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz and 1,011 kbps.
+// The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz and 1,011 kbps, whose
+// loudness analysis gives a track gain of -7.10 dB at a peak of 0.98 and an album gain of
+// -6.50 dB at a peak of 1.
 const (
 	// streamCodec is the stream's codec.
 	streamCodec = "flac"
@@ -49,6 +59,14 @@ const (
 	streamSamplingRate = 44100
 	// mediaBitrate is the encoding's bitrate in kbps.
 	mediaBitrate = 1011
+	// streamGain is the track gain, as the server's text.
+	streamGain = "-7.10"
+	// streamAlbumGain is the album gain, as the server's text.
+	streamAlbumGain = "-6.50"
+	// streamPeak is the track peak, as the server's text.
+	streamPeak = "0.98"
+	// streamAlbumPeak is the album peak, as the server's text.
+	streamAlbumPeak = "1"
 )
 
 // fileMedia returns the encoding of a generated track, which names its codec and bitrate and
@@ -95,6 +113,7 @@ func withStreams(media []fakeMedia) []fakeMedia {
 		for _, part := range encoding.Part {
 			part.Stream = []fakeStream{{
 				Codec: streamCodec, StreamType: streamAudio, BitDepth: streamBitDepth, SamplingRate: streamSamplingRate,
+				Gain: streamGain, AlbumGain: streamAlbumGain, Peak: streamPeak, AlbumPeak: streamAlbumPeak,
 			}}
 			parts = append(parts, part)
 		}

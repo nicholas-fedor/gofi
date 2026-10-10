@@ -14,8 +14,9 @@ import (
 )
 
 // TestWalkerQueue covers what the walker does with each file: a new file and a changed one are
-// read whole, an unchanged one that was probed is skipped, an unchanged one that never was has
-// only its header read, a file that vanished is an error, and a folder is passed over.
+// read whole, an unchanged one that was probed and had its loudness tags read is skipped, an
+// unchanged one that lacks either has only that read, a file that vanished is an error, and a
+// folder is passed over.
 func TestWalkerQueue(t *testing.T) {
 	t.Parallel()
 
@@ -48,17 +49,28 @@ func TestWalkerQueue(t *testing.T) {
 	}{
 		{
 			name: "new", known: map[string]indexed{},
-			want: &job{rel: "a.flac", path: path, existed: false, headerOnly: false},
+			want: &job{rel: "a.flac", path: path, existed: false},
 		},
 		{
-			name: "changed", known: map[string]indexed{path: {version: stamp{size: 1, mtime: 1}, probed: true}},
-			want: &job{rel: "a.flac", path: path, existed: true, headerOnly: false},
+			name: "changed", known: map[string]indexed{path: {version: stamp{size: 1, mtime: 1}, probed: true, gainRead: true}},
+			want: &job{rel: "a.flac", path: path, existed: true},
 		},
 		{
-			name: "unprobed", known: map[string]indexed{path: {version: same, probed: false}},
-			want: &job{rel: "a.flac", path: path, existed: true, headerOnly: true},
+			name: "unprobed", known: map[string]indexed{path: {version: same, probed: false, gainRead: true}},
+			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{header: true}},
 		},
-		{name: "unchanged", known: map[string]indexed{path: {version: same, probed: true}}, unchanged: 1},
+		{
+			name: "gain unread", known: map[string]indexed{path: {version: same, probed: true, gainRead: false}},
+			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{gain: true}},
+		},
+		{
+			name: "both unread", known: map[string]indexed{path: {version: same}},
+			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{header: true, gain: true}},
+		},
+		{
+			name: "unchanged", known: map[string]indexed{path: {version: same, probed: true, gainRead: true}},
+			unchanged: 1,
+		},
 	}
 
 	for _, tt := range tests {

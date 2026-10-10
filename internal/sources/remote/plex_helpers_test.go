@@ -35,6 +35,12 @@ var (
 	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
 	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	// plexAnalyzed is a track's gain data as the loudness analysis on its streams gives it, which the
+	// fake sends as text.
+	plexAnalyzed = playback.Gain{
+		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
+		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
+	}
 )
 
 // plexBrowser starts a fake Plex whose two music libraries hold sizes albums and connects to

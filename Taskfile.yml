@@ -74,10 +74,11 @@ tasks:
       - go generate ./...
 
   fixtures:
-    desc: "Regenerate the audio, library and cover art test fixtures (needs ffmpeg, flac and metaflac)"
+    desc: "Regenerate the audio, library, ReplayGain and cover art test fixtures (needs ffmpeg, flac, metaflac and python3)"
     cmds:
       - ./internal/audio/testdata/generate.sh
       - ./internal/library/testdata/generate.sh
+      - ./internal/library/testdata/gain/generate.sh
       - ./internal/library/testdata/art/generate.sh
       - ./internal/art/testdata/generate.sh
 

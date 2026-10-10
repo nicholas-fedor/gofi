@@ -86,7 +86,8 @@ func TestPlexBrowseFailures(t *testing.T) {
 
 // TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
 // key, the album's hoisted details and rating key, their disc and track numbers and the codec without the
-// streams the listing leaves out, the first one playing, and the refs that list nothing or fail.
+// streams the listing leaves out, and so without gain data, the first one playing, and the refs that list
+// nothing or fail.
 func TestPlexAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -152,7 +153,7 @@ func TestPlexServerTrack(t *testing.T) {
 
 // TestPlexSearch covers the hubs search finding artists, albums and tracks that carry the source
 // key, the tracks it returns without files getting them in one batch call along with the streams
-// that give their bit depth and sample rate, the limit, and queries that send nothing.
+// that give their bit depth, sample rate and gain data, the limit, and queries that send nothing.
 func TestPlexSearch(t *testing.T) {
 	t.Parallel()
 
@@ -182,13 +183,13 @@ func TestPlexSearch(t *testing.T) {
 				Tracks: []sources.Track{
 					{
 						Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 						Year: 1998, Disc: 1,
 						Number: 1, Duration: time.Minute,
 					},
 					{
 						Source: plexKey, Ref: "/library/parts/331/1/file.flac", Title: "Track 3-0-2",
-						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 						Year: 1998, Disc: 1,
 						Number: 2, Duration: time.Minute,
 					},
@@ -201,7 +202,7 @@ func TestPlexSearch(t *testing.T) {
 				Artists: []sources.Artist{}, Albums: []sources.Album{},
 				Tracks: []sources.Track{{
 					Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
-					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 					Year: 1998, Disc: 1,
 					Number: 1, Duration: time.Minute,
 				}},

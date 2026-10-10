@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"sync"
 
+	"github.com/dhowden/tag"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -50,6 +52,17 @@ type indexed struct {
 	version stamp
 	// probed reports whether the file's stream header was read, recognized or not.
 	probed bool
+	// gainRead reports whether the file's loudness tags were read, set or not.
+	gainRead bool
+}
+
+// refresh lists what a scan reads of an unchanged file, whose index entry predates the columns
+// that record it. Nothing listed means the file is read whole.
+type refresh struct {
+	// header means the file's stream header is read, for its format.
+	header bool
+	// gain means the file's loudness tags are read, for its gain data.
+	gain bool
 }
 
 // job is a file that needs reading.
@@ -58,10 +71,10 @@ type job struct {
 	rel string
 	// path is the file's full path, which the index holds it under.
 	path string
+	// refresh lists what is read of an unchanged file, or nothing to read the file whole.
+	refresh refresh
 	// existed reports whether the index already holds the file.
 	existed bool
-	// headerOnly means the file is unchanged and only its stream header needs reading.
-	headerOnly bool
 }
 
 // outcome is the result of reading one file.
@@ -70,10 +83,11 @@ type outcome struct {
 	err error
 	// track is what was read.
 	track Track
+	// refresh lists what track holds besides its path, for an unchanged file, or nothing for
+	// a file read whole.
+	refresh refresh
 	// existed reports whether the index already held the file.
 	existed bool
-	// headerOnly means track holds only the file's path and format.
-	headerOnly bool
 }
 
 const (
@@ -91,7 +105,8 @@ func NewScanner(db *store.Store) *Scanner {
 }
 
 // Scan indexes every folder in roots. Unchanged files are skipped, apart from reading the stream
-// header of an unchanged file once when the index has never recorded its format. Tracks under a
+// header of an unchanged file once when the index has never recorded its format, and its
+// loudness tags once when the index has never recorded its gain data. Tracks under a
 // folder that was fully scanned but no longer has the file are removed, and so are tracks under
 // folders that are no longer in roots.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
@@ -120,8 +135,8 @@ func (s *Scanner) UseFFmpeg(ff *audio.FFmpeg) {
 	s.ffmpeg = ff
 }
 
-// collect writes read tracks and probed formats in batches and counts the outcomes. A file
-// whose header alone was read counts as unchanged.
+// collect writes read tracks and refreshed files in batches and counts the outcomes. A file
+// whose header or loudness tags alone were read counts as unchanged.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -132,18 +147,9 @@ func (s *Scanner) UseFFmpeg(ff *audio.FFmpeg) {
 //   - error: the first write failure. Later batches are not written after one.
 func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Result) error {
 	tracks := make([]Track, 0, batchSize)
-	formats := make([]Track, 0, batchSize)
+	refreshed := make([]outcome, 0, batchSize)
 
 	var writeErr error
-
-	// flush saves batch with save, unless an earlier write failed, and empties it.
-	flush := func(batch []Track, save func(context.Context, []Track) error) []Track {
-		if len(batch) > 0 && writeErr == nil {
-			writeErr = save(ctx, batch)
-		}
-
-		return batch[:0]
-	}
 
 	for out := range outcomes {
 		switch {
@@ -151,10 +157,10 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Res
 			res.Failed++
 
 			res.Errors = appendCapped(res.Errors, out.err)
-		case out.headerOnly:
+		case out.refresh != (refresh{}):
 			res.Unchanged++
 
-			formats = append(formats, out.track)
+			refreshed = append(refreshed, out)
 		case out.existed:
 			res.Updated++
 
@@ -166,16 +172,16 @@ func (s *Scanner) collect(ctx context.Context, outcomes <-chan outcome, res *Res
 		}
 
 		if len(tracks) == batchSize {
-			tracks = flush(tracks, s.upsert)
+			tracks, writeErr = flush(ctx, tracks, s.upsert, writeErr)
 		}
 
-		if len(formats) == batchSize {
-			formats = flush(formats, s.saveFormats)
+		if len(refreshed) == batchSize {
+			refreshed, writeErr = flush(ctx, refreshed, s.saveRefreshed, writeErr)
 		}
 	}
 
-	flush(tracks, s.upsert)
-	flush(formats, s.saveFormats)
+	_, writeErr = flush(ctx, tracks, s.upsert, writeErr)
+	_, writeErr = flush(ctx, refreshed, s.saveRefreshed, writeErr)
 
 	return writeErr
 }
@@ -253,7 +259,8 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result) error 
 	return err
 }
 
-// work reads queued files: whole, or only the header of a file that needs only its format.
+// work reads queued files: whole, or only what an unchanged file needs, its header or its
+// loudness tags.
 //
 // Parameters:
 //   - ctx: bounds the reads, and stops the worker when it is done.
@@ -268,8 +275,8 @@ func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-ch
 			err   error
 		)
 
-		if queued.headerOnly {
-			track, err = probeFile(ctx, dir, queued)
+		if queued.refresh != (refresh{}) {
+			track, err = refreshFile(ctx, dir, queued)
 		} else {
 			track, err = readFile(ctx, dir, queued, s.ffmpeg)
 		}
@@ -277,7 +284,7 @@ func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-ch
 		track.Root = root
 
 		select {
-		case outcomes <- outcome{track: track, err: err, existed: queued.existed, headerOnly: queued.headerOnly}:
+		case outcomes <- outcome{track: track, err: err, existed: queued.existed, refresh: queued.refresh}:
 		case <-ctx.Done():
 			return
 		}
@@ -301,19 +308,22 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (
 	return readTrack(ctx, file, queued.path, info, ff)
 }
 
-// probeFile reads only the stream header of one queued file, for a file the index holds the
-// tags of but not the format.
+// refreshFile reads what the index lacks of one unchanged queued file: its stream header, for a
+// file the index holds the tags of but not the format, and its loudness tags, for a file the
+// index holds the tags of but not the gain data.
 //
 // Parameters:
 //   - ctx: checked before the header is read.
 //   - dir: the folder being scanned.
-//   - queued: the file.
+//   - queued: the file, with what to read of it.
 //
 // Returns:
-//   - Track: the track's path and format, with the other fields unset.
+//   - Track: the track's path, and its format or gain data as queued asks, with the other
+//     fields unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize
-//     is not an error, so the file is recorded as probed with no format.
-func probeFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
+//     is not an error, so the file is recorded as probed with no format, and neither are tags
+//     that do not parse, so the file is recorded with no gain data.
+func refreshFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
 	file, err := dir.Open(queued.rel)
 	if err != nil {
 		return Track{}, readError(queued.path, err)
@@ -321,19 +331,49 @@ func probeFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
 
 	defer file.Close()
 
-	format, err := probe(ctx, file)
-	if err != nil {
-		return Track{}, readError(queued.path, err)
-	}
-
 	var track Track
 
 	track.Path = queued.path
-	track.StreamCodec = format.Codec
-	track.BitDepth = format.BitDepth
-	track.SampleRate = format.SampleRate
+
+	if queued.refresh.header {
+		format, probeErr := probe(ctx, file)
+		if probeErr != nil {
+			return Track{}, readError(queued.path, probeErr)
+		}
+
+		track.StreamCodec = format.Codec
+		track.BitDepth = format.BitDepth
+		track.SampleRate = format.SampleRate
+	}
+
+	if queued.refresh.gain {
+		// The probe reads at offsets, so the tag reader still starts at the beginning.
+		meta, tagErr := tag.ReadFrom(file)
+		if tagErr == nil {
+			track.Gain = readGain(meta)
+		}
+	}
 
 	return track, nil
+}
+
+// flush saves batch with save, unless an earlier write failed, and returns it emptied.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - batch: the batch to save.
+//   - save: writes the batch.
+//   - failed: the first write failure so far, or nil.
+//
+// Returns:
+//   - []T: batch with its length at 0, to fill again.
+//   - error: the first write failure, failed or else the save's.
+func flush[T any](ctx context.Context, batch []T, save func(context.Context, []T) error, failed error) ([]T, error) {
+	if len(batch) > 0 && failed == nil {
+		failed = save(ctx, batch)
+	}
+
+	return batch[:0], failed
 }
 
 // appendCapped appends errs to list, keeping at most maxErrors.

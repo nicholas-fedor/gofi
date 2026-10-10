@@ -45,6 +45,11 @@ func TestJellyfinTrack(t *testing.T) {
 	track, _ = server.track(&item)
 	assert.Equal(t, "Massive Attack", track.Artist)
 
+	item.NormalizationGain = new(-4.25)
+	track, _ = server.track(&item)
+	assert.Equal(t, playback.Gain{TrackGain: -4.25, TrackGainKnown: true}, track.Gain,
+		"a server without album gains gives the track gain alone")
+
 	item.ID = ""
 	_, ok = server.track(&item)
 	assert.False(t, ok)
@@ -303,7 +308,8 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 }
 
 // TestJellyfinAlbumTracks covers an album's tracks becoming tracks keyed by item ID and
-// carrying the source key, their album's ID, their disc and track numbers, genre and format from their streams, an
+// carrying the source key, their album's ID, their disc and track numbers, genre, format from their streams and
+// normalization gains, an
 // album the server does not have, an empty album ID that sends no request, and an item without
 // an ID being left out.
 func TestJellyfinAlbumTracks(t *testing.T) {
@@ -317,11 +323,11 @@ func TestJellyfinAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: jellyfinKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
+			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 
@@ -356,11 +362,11 @@ func TestJellyfinSearch(t *testing.T) {
 		Tracks: []sources.Track{
 			{
 				Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-				AlbumRef: "j0", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				AlbumRef: "j0", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 			{
 				Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-				AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 		},
 	}, results)

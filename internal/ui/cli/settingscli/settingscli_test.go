@@ -39,22 +39,30 @@ func TestListGetSet(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, List(ctx, &out, s))
-	assert.Equal(t, "audio.sample_rate      44100    default\n"+
-		"library.paths          (none)   default\n"+
-		"search.local           true     default\n"+
-		"ui.theme               gofi     default\n"+
-		"ui.appearance          auto     default\n"+
-		"ui.mouse               true     default\n"+
-		"ui.first_run           true     default\n"+
-		"notifications.enabled  true     default\n"+
-		"secrets.backend        keyring  default\n"+
-		"scrobble.listenbrainz  true     default\n"+
-		"scrobble.lastfm        true     default\n"+
-		"scrobble.servers       true     default\n", out.String())
+	assert.Equal(t, "audio.sample_rate          44100    default\n"+
+		"audio.replaygain           off      default\n"+
+		"audio.replaygain_preamp    0        default\n"+
+		"audio.replaygain_clip      true     default\n"+
+		"audio.replaygain_fallback  0        default\n"+
+		"library.paths              (none)   default\n"+
+		"search.local               true     default\n"+
+		"ui.theme                   gofi     default\n"+
+		"ui.appearance              auto     default\n"+
+		"ui.mouse                   true     default\n"+
+		"ui.first_run               true     default\n"+
+		"notifications.enabled      true     default\n"+
+		"secrets.backend            keyring  default\n"+
+		"scrobble.listenbrainz      true     default\n"+
+		"scrobble.lastfm            true     default\n"+
+		"scrobble.servers           true     default\n", out.String())
 
 	out.Reset()
 	require.NoError(t, Set(ctx, &out, s, "audio.sample_rate", []string{"48000"}))
 	assert.Equal(t, "audio.sample_rate = 48000 (applies after restart)\n", out.String())
+
+	out.Reset()
+	require.NoError(t, Set(ctx, &out, s, "audio.replaygain_preamp", []string{"+3.50"}))
+	assert.Equal(t, "audio.replaygain_preamp = 3.5\n", out.String(), "a ReplayGain setting applies at once")
 
 	out.Reset()
 	require.NoError(t, Set(ctx, &out, s, "library.paths", []string{"/a", "/b"}))
@@ -85,6 +93,7 @@ func TestExportImportFiles(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, Set(ctx, &out, src, "audio.sample_rate", []string{"96000"}))
+	require.NoError(t, Set(ctx, &out, src, "audio.replaygain_fallback", []string{"-6.5"}))
 	require.NoError(t, Export(ctx, &out, src, path))
 
 	info, err := os.Stat(path)
@@ -94,6 +103,7 @@ func TestExportImportFiles(t *testing.T) {
 	out.Reset()
 	require.NoError(t, Export(ctx, &out, src, ""))
 	assert.Contains(t, out.String(), "sample_rate = 96000")
+	assert.Contains(t, out.String(), "replaygain_fallback = -6.5")
 
 	dst := newSettings(t)
 
@@ -105,6 +115,10 @@ func TestExportImportFiles(t *testing.T) {
 	rate, err := dst.Int(ctx, "audio.sample_rate")
 	require.NoError(t, err)
 	assert.Equal(t, 96000, rate)
+
+	fallback, err := dst.Float(ctx, "audio.replaygain_fallback")
+	require.NoError(t, err)
+	assert.InDelta(t, -6.5, fallback, 0, "a decimal setting survives the round trip")
 
 	require.Error(t, Import(ctx, &out, dst, filepath.Join(t.TempDir(), "missing.toml")))
 	require.Error(t, Export(ctx, &out, src, filepath.Join(t.TempDir(), "no", "dir.toml")))

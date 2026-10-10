@@ -66,6 +66,9 @@ type Track struct {
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
 	Format playback.Format
+	// Gain is the track's ReplayGain data, as its tags or its server give it, with the values
+	// they do not give flagged.
+	Gain playback.Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the disc number, or 0 when unknown.
@@ -87,10 +90,11 @@ type Results struct {
 }
 
 // Item returns the queue item that plays the track. It carries the source key and the ref for a
-// [Registry] to open, the album's ref that its cover art is fetched by, and the display metadata
-// the player shows: the title, artist, album, format, year, track number and length. A disc past
-// the first says the album has several, so the item keeps it, while disc 1 and an unknown disc
-// leave it at 0. The disc's track count needs the whole album, so it stays unknown.
+// [Registry] to open, the album's ref that its cover art is fetched by, the ReplayGain data the
+// player applies, and the display metadata the player shows: the title, artist, album, format,
+// year, track number and length. A disc past the first says the album has several, so the item
+// keeps it, while disc 1 and an unknown disc leave it at 0. The disc's track count needs the
+// whole album, so it stays unknown.
 //
 // Returns:
 //   - playback.Item: the item.
@@ -108,6 +112,7 @@ func (t Track) Item() playback.Item {
 		Album:      t.Album,
 		AlbumRef:   t.AlbumRef,
 		Format:     t.Format,
+		Gain:       t.Gain,
 		Year:       t.Year,
 		Disc:       disc,
 		Number:     t.Number,

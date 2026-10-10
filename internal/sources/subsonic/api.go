@@ -27,6 +27,8 @@ type Server struct {
 
 // Song is one track on the server.
 type Song struct {
+	// ReplayGain is the song's loudness data, from OpenSubsonic servers.
+	ReplayGain ReplayGain `json:"replayGain"`
 	// ID identifies the song on the server.
 	ID string `json:"id"`
 	// Title is the track title.
@@ -61,6 +63,21 @@ type Song struct {
 	SamplingRate int `json:"samplingRate"`
 	// BitRate is the file's bitrate in kilobits per second, or 0.
 	BitRate int `json:"bitRate"`
+}
+
+// ReplayGain is a song's loudness data, as OpenSubsonic servers send it. Each value is nil when
+// the server leaves it out. The baseGain field is not read, because it is the Opus header's
+// output gain, which the decoder already applies, and neither is fallbackGain, because gofi's own
+// audio.replaygain_fallback setting covers songs without gains.
+type ReplayGain struct {
+	// TrackGain is the track gain in dB.
+	TrackGain *float64 `json:"trackGain,omitempty"`
+	// AlbumGain is the album gain in dB.
+	AlbumGain *float64 `json:"albumGain,omitempty"`
+	// TrackPeak is the track peak, where 1 is full scale.
+	TrackPeak *float64 `json:"trackPeak,omitempty"`
+	// AlbumPeak is the album peak, where 1 is full scale.
+	AlbumPeak *float64 `json:"albumPeak,omitempty"`
 }
 
 // Stream is an open song stream.

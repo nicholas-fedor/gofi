@@ -62,6 +62,6 @@ func TestFFmpegLengthNeedsFFmpeg(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	_, err = ffmpegLength(t.Context(), file, Track{Path: path}, nil)
+	_, err = ffmpegLength(t.Context(), file, &Track{Path: path}, nil)
 	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
 }

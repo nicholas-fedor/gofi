@@ -62,6 +62,8 @@ type Track struct {
 	BitDepth int
 	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
 	SampleRate int
+	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
+	Gain playback.Gain
 }
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which
@@ -70,7 +72,7 @@ type Track struct {
 //
 // Returns:
 //   - string: the ref, or "" for a track without an album title, which belongs to no album.
-func (t Track) AlbumRef() string {
+func (t *Track) AlbumRef() string {
 	if t.Album == "" {
 		return ""
 	}
@@ -83,10 +85,10 @@ func (t Track) AlbumRef() string {
 //
 // Returns:
 //   - playback.Format: the format, with the bit depth and sample rate at 0 when unknown.
-func (t Track) Format() playback.Format {
+func (t *Track) Format() playback.Format {
 	codec := t.StreamCodec
 	if codec == "" {
-		codec = codecName(&t)
+		codec = codecName(t)
 	}
 
 	return playback.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
@@ -136,6 +138,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		Year:        0,
 		BitDepth:    format.BitDepth,
 		SampleRate:  format.SampleRate,
+		Gain:        playback.Gain{},
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
@@ -146,7 +149,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
 	if codec == audio.CodecFFmpeg {
-		return ffmpegLength(ctx, file, track, ff)
+		return ffmpegLength(ctx, file, &track, ff)
 	}
 
 	_, err = file.Seek(0, io.SeekStart)
@@ -177,13 +180,13 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 // Parameters:
 //   - ctx: bounds ffmpeg.
 //   - file: the open file, closed here.
-//   - track: the track so far, with its tags.
+//   - track: the track so far, with its tags, which gains its length.
 //   - ff: ffmpeg, or nil when it is not installed.
 //
 // Returns:
 //   - Track: the track with its length.
 //   - error: [audio.ErrNeedsFFmpeg], or the length failure.
-func ffmpegLength(ctx context.Context, file *os.File, track Track, ff *audio.FFmpeg) (Track, error) {
+func ffmpegLength(ctx context.Context, file *os.File, track *Track, ff *audio.FFmpeg) (Track, error) {
 	err := file.Close()
 	if err != nil {
 		return Track{}, readError(track.Path, err)
@@ -198,7 +201,7 @@ func ffmpegLength(ctx context.Context, file *os.File, track Track, ff *audio.FFm
 		return Track{}, readError(track.Path, err)
 	}
 
-	return track, nil
+	return *track, nil
 }
 
 // probe reads how file is encoded from its stream header, without decoding it. A header the
@@ -224,7 +227,7 @@ func probe(ctx context.Context, file io.ReaderAt) (header.Info, error) {
 	}
 }
 
-// applyTags copies the tags that are set.
+// applyTags copies the tags that are set, and the gain data the loudness tags give.
 func applyTags(track *Track, meta tag.Metadata) {
 	if title := strings.TrimSpace(meta.Title()); title != "" {
 		track.Title = title
@@ -237,6 +240,7 @@ func applyTags(track *Track, meta tag.Metadata) {
 	track.Year = meta.Year()
 	track.TrackNo, _ = meta.Track()
 	track.DiscNo, _ = meta.Disc()
+	track.Gain = readGain(meta)
 
 	// dhowden/tag reads Vorbis comments with a plain Atoi, so the common "1/11" form comes back
 	// as 0. Parse the raw comment in that case.

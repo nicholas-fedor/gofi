@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/mpris"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -138,19 +139,14 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 		log.Warn().Err(err).Msg("could not restore the saved queue")
 	}
 
-	wg.Go(func() {
-		saveErr := resume.Run(ctx, ctrl, sess.Store, resume.DefaultInterval)
-		if saveErr != nil {
-			log.Error().Err(saveErr).Msg("could not save the queue")
-		}
-	})
-
+	wg.Go(func() { saveQueue(ctx, ctrl, sess, log) })
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, feed, log))
+	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(&adminDeps{
@@ -213,10 +209,10 @@ func runError(err error) error {
 }
 
 // newController opens the audio device at the configured sample rate and builds the playback
-// controller on it, playing from registry.
+// controller on it, playing from registry with the configured ReplayGain.
 //
 // Parameters:
-//   - ctx: cancellation for the settings read and the device open.
+//   - ctx: cancellation for the settings reads and the device open.
 //   - sess: the session with the settings.
 //   - registry: the sources the controller plays from, which take ffmpeg when it is installed.
 //
@@ -231,6 +227,12 @@ func newController(
 	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
 	if err != nil {
 		return nil, playerDevices{}, fmt.Errorf("read sample rate: %w", err)
+	}
+
+	// The first track plays at its gain from its first frame, before the watch starts.
+	gain, err := replaygain.Read(ctx, sess.Settings)
+	if err != nil {
+		return nil, playerDevices{}, fmt.Errorf("read ReplayGain: %w", err)
 	}
 
 	engine := audio.NewEngine(rate)
@@ -254,7 +256,7 @@ func newController(
 
 	devices := playerDevices{ff: ff, output: sink.Device()}
 
-	return playback.New(sink, engine, registry, playback.Options{}), devices, nil
+	return playback.New(sink, engine, registry, playback.Options{Rand: nil, Tick: 0, Gain: gain}), devices, nil
 }
 
 // restore loads the saved queue into the controller.
@@ -348,6 +350,20 @@ func modelFromSettings(
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil
+}
+
+// saveQueue saves the queue as it changes until ctx is canceled, and once more then.
+//
+// Parameters:
+//   - ctx: cancellation for the saver.
+//   - ctrl: the controller whose queue is saved.
+//   - sess: the session whose store holds the saved queue.
+//   - log: the logger for save failures.
+func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger) {
+	err := resume.Run(ctx, ctrl, sess.Store, resume.DefaultInterval)
+	if err != nil {
+		log.Error().Err(err).Msg("could not save the queue")
+	}
 }
 
 // serveRemote answers gofi commands on the session's socket until ctx is canceled. Playback

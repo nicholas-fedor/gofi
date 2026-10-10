@@ -41,6 +41,10 @@ func TestIndexFailures(t *testing.T) {
 		ModTime: time.Unix(0, 1), BitDepth: 16, SampleRate: 44_100,
 	}
 
+	// header and gains are an unchanged file whose header, or whose loudness tags, were read.
+	header := outcome{track: track, refresh: refresh{header: true}}
+	gains := outcome{track: track, refresh: refresh{gain: true}}
+
 	// tests lists each index call and how the index is broken before it.
 	tests := []struct {
 		// name names the case.
@@ -60,15 +64,26 @@ func TestIndexFailures(t *testing.T) {
 			call:   func(ctx context.Context, s *Scanner) error { return s.upsert(ctx, []Track{track}) },
 		},
 		{
-			name: "formats prepare", broken: "DROP TABLE tracks",
-			call: func(ctx context.Context, s *Scanner) error { return s.saveFormats(ctx, []Track{track}) },
+			name: "refreshed prepare", broken: "DROP TABLE tracks",
+			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{header}) },
+		},
+		{
+			name: "refreshed gains prepare", broken: "ALTER TABLE tracks DROP COLUMN gain_read",
+			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{header}) },
 		},
 		{
 			name: "formats row",
 			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title)
 					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a');
 				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
-			call: func(ctx context.Context, s *Scanner) error { return s.saveFormats(ctx, []Track{track}) },
+			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{header}) },
+		},
+		{
+			name: "gains row",
+			broken: `INSERT INTO tracks (root, path, size, mtime, codec, title)
+					VALUES ('/music', CAST('/music/a.flac' AS BLOB), 1, 1, 'flac', 'a');
+				CREATE TRIGGER refuse BEFORE UPDATE ON tracks BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{gains}) },
 		},
 		{
 			name: "known", broken: "DROP TABLE tracks",

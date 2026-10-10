@@ -13,7 +13,7 @@ import (
 )
 
 // walker visits the files of one folder and queues the ones that changed, and the unchanged
-// ones whose header was never read.
+// ones whose header or loudness tags were never read.
 type walker struct {
 	// known is the index's entry for every track under the folder, by path.
 	known map[string]indexed
@@ -53,8 +53,8 @@ func newWalker(
 }
 
 // queue sends a regular file to the workers when it changed since the last scan, to be read
-// whole, or when it is unchanged but its header was never read, to read only that. A file that
-// cannot be found is an error of the walk, which goes on.
+// whole, or when it is unchanged but its header or its loudness tags were never read, to read
+// only those. A file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
 //   - ctx: stops the walk while it waits for a worker.
@@ -81,17 +81,18 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string) error {
 	w.seen[path] = true
 
 	old, existed := w.known[path]
-	queued := job{rel: rel, path: path, existed: existed, headerOnly: false}
+	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, gain: false}}
 
 	if existed && old.version == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
-		if old.probed {
+		// The index holds the file's current tags, but no scan may have read its header or its
+		// loudness tags yet.
+		queued.refresh = refresh{header: !old.probed, gain: !old.gainRead}
+
+		if queued.refresh == (refresh{}) {
 			w.unchanged++
 
 			return nil
 		}
-
-		// The index holds the file's current tags, but no scan has read its header.
-		queued.headerOnly = true
 	}
 
 	select {

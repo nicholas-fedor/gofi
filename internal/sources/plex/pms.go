@@ -73,6 +73,15 @@ type Stream struct {
 	SamplingRate int `json:"samplingRate"`
 	// Bitrate is the stream's bitrate in kilobits per second, or 0.
 	Bitrate int `json:"bitrate"`
+	// Gain is the track's gain in dB from the server's loudness analysis, which brings its
+	// loudness to -18 LUFS, the ReplayGain reference.
+	Gain Level `json:"gain"`
+	// AlbumGain is the gain of the track's album in dB.
+	AlbumGain Level `json:"albumGain"`
+	// Peak is the track's peak, where 1 is full scale.
+	Peak Level `json:"peak"`
+	// AlbumPeak is the peak of the track's album.
+	AlbumPeak Level `json:"albumPeak"`
 }
 
 // flexString decodes an ID Plex sends as a number or a string.

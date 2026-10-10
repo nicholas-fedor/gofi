@@ -202,8 +202,31 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 	return sources.Track{
 		Source: s.key, Ref: part.Key, Title: track.Title, Artist: track.Artist(), Album: track.ParentTitle,
 		AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(), Format: plexFormat(track),
-		Year: track.ReleaseYear(), Disc: track.ParentIndex, Number: track.Index, Duration: track.Length(),
+		Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex, Number: track.Index,
+		Duration: track.Length(),
 	}, ok && part.Key != ""
+}
+
+// plexGain returns the gain data of a track's first file, from the server's loudness analysis
+// on its audio stream: the track and album gains in dB to -18 LUFS, the ReplayGain reference,
+// and the track and album peaks. The server lists streams for a track's own metadata and not in
+// album listings, so a listed track usually has no gain data.
+//
+// Parameters:
+//   - track: the track.
+//
+// Returns:
+//   - playback.Gain: the gain data, with every value missing for a track without an analyzed
+//     audio stream.
+func plexGain(track *plex.Metadata) playback.Gain {
+	part, ok := track.File()
+	if !ok {
+		return playback.Gain{}
+	}
+
+	stream := part.AudioStream()
+
+	return playback.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
 }
 
 // plexFormat returns how a track's first file is encoded: the codec its encoding names, or else

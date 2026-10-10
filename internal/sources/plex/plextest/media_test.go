@@ -32,8 +32,10 @@ func TestWithStreams(t *testing.T) {
 	assert.Equal(t, 1011, media[0].Bitrate, "listings carry the bitrate")
 	assert.Equal(t, 1011, streamed[0].Bitrate)
 	require.Len(t, streamed[0].Part, 1)
-	assert.Equal(t, []fakeStream{{Codec: "flac", StreamType: 2, BitDepth: 16, SamplingRate: 44100}},
-		streamed[0].Part[0].Stream)
+	assert.Equal(t, []fakeStream{{
+		Codec: "flac", StreamType: 2, BitDepth: 16, SamplingRate: 44100, Gain: "-7.10", AlbumGain: "-6.50", Peak: "0.98",
+		AlbumPeak: "1",
+	}}, streamed[0].Part[0].Stream)
 	assert.Nil(t, media[0].Part[0].Stream, "the listed encodings keep no streams")
 	assert.Nil(t, withStreams(nil))
 }

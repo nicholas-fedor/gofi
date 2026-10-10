@@ -240,6 +240,7 @@ func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 		Format: playback.Format{
 			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
 		},
+		Gain: playback.NewGain(item.NormalizationGain, nil, item.AlbumNormalizationGain, nil),
 		Year: item.ProductionYear, Disc: item.ParentIndexNumber, Number: item.IndexNumber,
 		Duration: item.Length(),
 	}, item.ID != ""

@@ -261,6 +261,7 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 			AlbumRef: track.AlbumRef(),
 			Genre:    track.Genre,
 			Format:   track.Format(),
+			Gain:     track.Gain,
 			Year:     track.Year,
 			Disc:     track.DiscNo,
 			Number:   track.TrackNo,

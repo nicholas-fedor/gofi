@@ -45,6 +45,11 @@ var (
 	// subsonicFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz
 	// and 1,011 kbps.
 	subsonicFormat = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	// subsonicGain is the gain data of every song on the fake server, from its replayGain.
+	subsonicGain = playback.Gain{
+		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
+		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
+	}
 )
 
 // subsonicBrowser starts a fake server holding catalog and connects to it, through a client
@@ -347,6 +352,7 @@ func subsonicSongs(number int) []subsonic.Song {
 			ID: "s" + id, Title: "Song " + id, Album: "Album " + strconv.Itoa(number), AlbumID: subsonicAlbumID(number),
 			Artist: "Artist " + strconv.Itoa(number/2), Genre: "Trip Hop", Suffix: "flac", Duration: 60, Track: track,
 			DiscNumber: 1, Year: 2000, BitDepth: 16, SamplingRate: 44100, BitRate: 1011,
+			ReplayGain: subsonic.ReplayGain{TrackGain: new(-7.1), AlbumGain: new(-6.5), TrackPeak: new(0.98), AlbumPeak: new(1.0)},
 		})
 	}
 

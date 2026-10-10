@@ -54,12 +54,16 @@ func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 			_, err = tx.ExecContext(ctx, `
 				INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
 					duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref, disc,
-					track_number, track_count)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					track_number, track_count, track_gain, track_peak, album_gain, album_peak)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
 				item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,
 				item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef,
-				item.Disc, item.Number, item.TrackCount)
+				item.Disc, item.Number, item.TrackCount,
+				nullFloat(item.Gain.TrackGain, item.Gain.TrackGainKnown),
+				nullFloat(item.Gain.TrackPeak, item.Gain.TrackPeakKnown),
+				nullFloat(item.Gain.AlbumGain, item.Gain.AlbumGainKnown),
+				nullFloat(item.Gain.AlbumPeak, item.Gain.AlbumPeakKnown))
 			if err != nil {
 				return fmt.Errorf("save queue: %w", err)
 			}
@@ -100,7 +104,8 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	rows, err := db.Read().QueryContext(ctx,
 		`SELECT play_pos, source, ref, title, artist, album, year, duration_ms, codec,
-			bit_depth, sample_rate, bitrate, album_ref, disc, track_number, track_count
+			bit_depth, sample_rate, bitrate, album_ref, disc, track_number, track_count, track_gain,
+			track_peak, album_gain, album_peak
 		 FROM queue ORDER BY seq`)
 	if err != nil {
 		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
@@ -116,17 +121,19 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 			ref        []byte
 			pos        int
 			durationMS int64
+			gain       [4]sql.NullFloat64
 		)
 
 		err = rows.Scan(&pos, &item.Source, &ref, &item.Title, &item.Artist, &item.Album,
 			&item.Year, &durationMS, &item.Format.Codec, &item.Format.BitDepth,
 			&item.Format.SampleRate, &item.Format.Bitrate, &item.AlbumRef, &item.Disc, &item.Number,
-			&item.TrackCount)
+			&item.TrackCount, &gain[0], &gain[1], &gain[2], &gain[3])
 		if err != nil {
 			return playback.Saved{}, fmt.Errorf("load queue: %w", err)
 		}
 
 		item.Ref = string(ref)
+		item.Gain = playback.NewGain(nullable(gain[0]), nullable(gain[1]), nullable(gain[2]), nullable(gain[3]))
 		item.Duration = time.Duration(durationMS) * time.Millisecond
 		saved.Items = append(saved.Items, item)
 		playPos = append(playPos, pos)
@@ -296,4 +303,31 @@ func changed(a, b *playback.State) bool {
 	return a.Current != b.Current || a.Status != b.Status || a.Volume != b.Volume ||
 		a.Repeat != b.Repeat || a.Shuffle != b.Shuffle ||
 		!slices.Equal(a.Queue, b.Queue)
+}
+
+// nullFloat returns a value for a nullable column.
+//
+// Parameters:
+//   - value: the value.
+//   - known: whether the value is known.
+//
+// Returns:
+//   - [sql.NullFloat64]: value, or NULL when it is not known.
+func nullFloat(value float64, known bool) sql.NullFloat64 {
+	return sql.NullFloat64{Float64: value, Valid: known}
+}
+
+// nullable returns a nullable column's value.
+//
+// Parameters:
+//   - value: the column.
+//
+// Returns:
+//   - *float64: the value, or nil for NULL.
+func nullable(value sql.NullFloat64) *float64 {
+	if !value.Valid {
+		return nil
+	}
+
+	return &value.Float64
 }

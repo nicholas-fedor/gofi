@@ -39,6 +39,7 @@ func Item(path string) playback.Item {
 		Album:      "",
 		AlbumRef:   "",
 		Format:     playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:       playback.Gain{},
 		Year:       0,
 		Disc:       0,
 		Number:     0,

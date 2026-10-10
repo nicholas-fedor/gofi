@@ -37,7 +37,7 @@ func openTrack(t *testing.T, name string) *audio.Track {
 	dec, err := audio.Decode(t.Context(), f, audio.CodecForName(name))
 	require.NoError(t, err)
 
-	return audio.NewTrack(dec)
+	return audio.NewTrack(dec, 1)
 }
 
 // closeFinished closes every track the engine has finished and returns how many it closed.

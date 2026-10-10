@@ -80,7 +80,8 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 //   - track: the indexed track.
 //
 // Returns:
-//   - playback.Item: the item, with the track's display metadata and the ref of its album.
+//   - playback.Item: the item, with the track's display metadata, the ref of its album and its
+//     ReplayGain data.
 func trackItem(track *library.Track) playback.Item {
 	item := local.Item(track.Path)
 
@@ -91,6 +92,7 @@ func trackItem(track *library.Track) playback.Item {
 	item.Year = track.Year
 	item.Duration = track.Duration
 	item.Format = track.Format()
+	item.Gain = track.Gain
 
 	return item
 }
