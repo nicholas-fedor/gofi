@@ -1,0 +1,123 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package radio
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// backoff paces the redials of a dropped station: the first waits first, each wait after a
+// failure doubles up to limit, and the redials give up once giveUp has passed since the drop.
+type backoff struct {
+	// first is the wait before the first redial.
+	first time.Duration
+	// limit is the longest wait.
+	limit time.Duration
+	// giveUp is how long after the drop the redials give up.
+	giveUp time.Duration
+	// stall is how long a new connection may take to send its first audio.
+	stall time.Duration
+}
+
+// Redialing a dropped station.
+const (
+	// redialFirst is the wait before the first redial.
+	redialFirst = time.Second
+	// redialLimit is the longest wait between redials.
+	redialLimit = 30 * time.Second
+	// redialGiveUp is how long after a drop the redials give up.
+	redialGiveUp = 2 * time.Minute
+	// redialStall is how long a new connection may take to send its first audio.
+	redialStall = 10 * time.Second
+	// redialPrime is how much audio a new connection must send to count as connected.
+	redialPrime = 4 << 10
+	// backoffFactor is how much longer each wait is than the one before.
+	backoffFactor = 2
+)
+
+var (
+	// ErrDropped ends a station whose connection dropped and that did not answer again within
+	// [redialGiveUp].
+	ErrDropped = errors.New("the station stopped answering")
+	// errSilent is returned for a new connection that ends before it sends any audio.
+	errSilent = errors.New("the station sent no audio")
+)
+
+// answer connects to a station and waits for its first audio.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the station's stream URL.
+//
+// Returns:
+//   - *sources.Stream: the audio, read ahead.
+//   - error: errSilent for a connection that sends no audio, or the connect failure.
+func (s *Source) answer(ctx context.Context, ref string) (*sources.Stream, error) {
+	conn, err := s.connect(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	waitCtx, cancel := context.WithTimeout(ctx, s.backoff.stall)
+
+	err = conn.ahead.Prime(waitCtx, redialPrime)
+
+	cancel()
+
+	if err != nil || conn.ahead.Buffered() == 0 {
+		_ = conn.ahead.Close()
+
+		return nil, errSilent
+	}
+
+	return conn.stream, nil
+}
+
+// redial connects to a dropped station again, waiting longer after each failure, and gives up
+// once [backoff.giveUp] has passed since the drop. A connection counts only once it sends
+// audio, so a station that answers and hangs up at once keeps failing.
+//
+// Parameters:
+//   - ctx: ends the redials, and bounds the new stream for as long as it plays.
+//   - ref: the station's stream URL.
+//
+// Returns:
+//   - *sources.Stream: the new connection's audio, read ahead.
+//   - error: [ErrDropped] wrapping the last failure, or ctx's error.
+func (s *Source) redial(ctx context.Context, ref string) (*sources.Stream, error) {
+	dropped := time.Now()
+	wait := s.backoff.first
+
+	for {
+		timer := time.NewTimer(wait)
+
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+
+			return nil, fmt.Errorf("redial station: %w", ctx.Err())
+		case <-timer.C:
+		}
+
+		opened, err := s.answer(ctx, ref)
+		if err == nil {
+			return opened, nil
+		}
+
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("redial station: %w", ctx.Err())
+		}
+
+		if time.Since(dropped) >= s.backoff.giveUp {
+			return nil, fmt.Errorf("%w: %w", ErrDropped, err)
+		}
+
+		wait = min(wait*backoffFactor, s.backoff.limit)
+	}
+}

@@ -60,5 +60,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
 	}
 
-	return &sources.Stream{Body: httpx.NewReadAhead(stream.Body, 0), Name: ref + ext}, nil
+	return &sources.Stream{
+		Body: httpx.NewReadAhead(stream.Body, 0), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
+	}, nil
 }

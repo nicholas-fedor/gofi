@@ -66,8 +66,19 @@ type response struct {
 	Type string `json:"type"`
 	// ServerVersion is the server software's version.
 	ServerVersion string `json:"serverVersion"`
+	// Extensions lists the OpenSubsonic extensions the server supports.
+	//nolint:tagliatelle // The OpenSubsonic wire format names it so.
+	Extensions []extension `json:"openSubsonicExtensions"`
 	// OpenSubsonic reports support for the OpenSubsonic extensions.
 	OpenSubsonic bool `json:"openSubsonic"`
+}
+
+// extension is an OpenSubsonic extension the server supports.
+type extension struct {
+	// Name names the extension, such as transcodeOffset.
+	Name string `json:"name"`
+	// Versions lists the versions of the extension the server supports.
+	Versions []int `json:"versions"`
 }
 
 // searchResult holds what a search3 call found.
@@ -233,6 +244,25 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 //   - *[http.Response]: the response, whose body the caller closes.
 //   - error: the redacted transport failure.
 func (c *Client) send(ctx context.Context, method string, params url.Values) (*http.Response, error) {
+	return c.sendWith(ctx, method, params, nil)
+}
+
+// sendWith sends one signed request with extra headers, such as a Range header, whatever status
+// it gets back. The signature goes in the query, as the Subsonic API requires, so a failure's
+// URL is redacted before it is returned.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the method name.
+//   - params: the method's parameters, or nil.
+//   - header: the extra headers, or nil.
+//
+// Returns:
+//   - *[http.Response]: the response, whose body the caller closes.
+//   - error: the redacted transport failure.
+func (c *Client) sendWith(
+	ctx context.Context, method string, params url.Values, header http.Header,
+) (*http.Response, error) {
 	query := url.Values{}
 	maps.Copy(query, params)
 
@@ -253,6 +283,8 @@ func (c *Client) send(ctx context.Context, method string, params url.Values) (*h
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", method, httpx.Redact(err))
 	}
+
+	maps.Copy(req.Header, header)
 
 	resp, err := c.http.Do(req)
 	if err != nil {

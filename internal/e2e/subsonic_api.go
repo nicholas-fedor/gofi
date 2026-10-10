@@ -6,6 +6,7 @@
 package e2e
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"math/rand/v2"
@@ -230,12 +231,14 @@ func (s *Subsonic) search(resp http.ResponseWriter, query string) {
 	}}))
 }
 
-// stream answers stream with the song's audio.
+// stream answers stream with the song's audio, or the part of it a Range header asks for, as
+// Navidrome serves a raw file. Each Range header is recorded.
 //
 // Parameters:
 //   - resp: the response.
+//   - req: the request, whose Range header asks for part of the file.
 //   - id: the song ID.
-func (s *Subsonic) stream(resp http.ResponseWriter, id string) {
+func (s *Subsonic) stream(resp http.ResponseWriter, req *http.Request, id string) {
 	index, track, found := s.songIndex(id)
 	if !found {
 		writeSubsonic(resp, failed(codeNotFound, "Song not found"))
@@ -243,9 +246,16 @@ func (s *Subsonic) stream(resp http.ResponseWriter, id string) {
 		return
 	}
 
+	if ranged := req.Header.Get("Range"); ranged != "" {
+		s.mu.Lock()
+
+		s.ranges = append(s.ranges, ranged)
+		s.mu.Unlock()
+	}
+
 	resp.Header().Set("Content-Type", wavType)
 
-	_, _ = resp.Write(wavFile(&s.albums[index], track)) //nolint:errcheck // A client that hung up needs no song.
+	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(wavFile(&s.albums[index], track)))
 }
 
 // songIndex reads the album and track indexes from a song ID.

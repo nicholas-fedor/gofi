@@ -5,6 +5,7 @@ package httpx
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/url"
 	"testing"
@@ -127,4 +128,52 @@ func TestReadAheadCloseWhileStalled(t *testing.T) {
 
 	require.NoError(t, reader.Close())
 	require.ErrorIs(t, <-done, errReadAheadClosed)
+}
+
+// TestReadAheadPrime covers waiting for the buffer to fill: Prime returns once the bytes asked
+// for are buffered, at the end of a shorter body, at once for more than the buffer holds once it
+// is full, and with ctx's error on a stalled body.
+func TestReadAheadPrime(t *testing.T) {
+	t.Parallel()
+
+	t.Run("fills", func(t *testing.T) {
+		t.Parallel()
+
+		data := bytes.Repeat([]byte("x"), 10000)
+		reader := NewReadAhead(io.NopCloser(bytes.NewReader(data)), 4096)
+		t.Cleanup(func() { _ = reader.Close() })
+
+		require.NoError(t, reader.Prime(t.Context(), 1<<20), "a request past the buffer waits for a full buffer")
+
+		reader.mu.Lock()
+		buffered := reader.buf.Len()
+		reader.mu.Unlock()
+
+		assert.GreaterOrEqual(t, buffered, 4096, "the buffer holds at least its limit")
+	})
+
+	t.Run("short body", func(t *testing.T) {
+		t.Parallel()
+
+		reader := NewReadAhead(io.NopCloser(bytes.NewReader([]byte("abc"))), 0)
+		t.Cleanup(func() { _ = reader.Close() })
+
+		require.NoError(t, reader.Prime(t.Context(), 1000))
+
+		got, err := io.ReadAll(reader)
+		require.NoError(t, err)
+		assert.Equal(t, "abc", string(got))
+	})
+
+	t.Run("stalled", func(t *testing.T) {
+		t.Parallel()
+
+		reader := NewReadAhead(&blockingBody{closed: make(chan struct{})}, 0)
+		t.Cleanup(func() { _ = reader.Close() })
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		require.ErrorIs(t, reader.Prime(ctx, 10), context.Canceled)
+	})
 }

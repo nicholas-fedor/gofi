@@ -1,0 +1,222 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package splice
+
+import (
+	"bytes"
+	"encoding/binary"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// The test MP3 frames: MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or
+// padding, whose zero side information and main data decode to silence.
+const (
+	// mp3FrameSize is a frame's size: 144 * 128,000 / 44,100 bytes.
+	mp3FrameSize = 417
+	// mp3BytesPerSecond is 128 kbit/s in bytes.
+	mp3BytesPerSecond = 16000
+	// mp3InfoAt is where a Xing header goes in a mono MPEG-1 frame.
+	mp3InfoAt = 21
+)
+
+// mp3Options shapes a test MP3 file.
+type mp3Options struct {
+	// toc, when set, gives the first frame a Xing header with this table of contents.
+	toc []byte
+	// frames is how many frames of audio the file holds.
+	frames int
+	// tag is the size of an ID3v2 tag in front, or 0 for none.
+	tag int
+}
+
+// mp3Frame returns one silent frame.
+func mp3Frame() []byte {
+	frame := make([]byte, mp3FrameSize)
+	copy(frame, []byte{0xff, 0xfb, 0x90, 0xc0})
+
+	return frame
+}
+
+// makeMP3 returns a test MP3 file and where its first frame starts.
+func makeMP3(opts mp3Options) ([]byte, int64) {
+	var out bytes.Buffer
+
+	if opts.tag > 0 {
+		size := opts.tag - id3HeaderSize
+		out.WriteString("ID3\x04\x00\x00")
+		out.Write([]byte{byte(size >> 21 & 0x7f), byte(size >> 14 & 0x7f), byte(size >> 7 & 0x7f), byte(size & 0x7f)})
+		out.Write(make([]byte, size))
+	}
+
+	start := int64(out.Len())
+
+	if opts.toc != nil {
+		first := mp3Frame()
+		copy(first[mp3InfoAt:], xingMagic)
+		binary.BigEndian.PutUint32(first[mp3InfoAt+4:], xingHasFrames|xingHasSize|xingHasTOC)
+		binary.BigEndian.PutUint32(first[mp3InfoAt+8:], uint32(opts.frames))
+		binary.BigEndian.PutUint32(first[mp3InfoAt+12:], uint32((opts.frames+1)*mp3FrameSize))
+		copy(first[mp3InfoAt+16:], opts.toc)
+		out.Write(first)
+	}
+
+	for range opts.frames {
+		out.Write(mp3Frame())
+	}
+
+	return out.Bytes(), start
+}
+
+// TestMP3 covers splicing an MP3 file: the bitrate of a constant-bitrate file or the table of
+// contents of a variable-bitrate one gives the byte, the range starts at the next frame there,
+// the stream starts one frame before the offset for the caller to drop, the length is left to
+// the metadata, and the stream decodes.
+func TestMP3(t *testing.T) {
+	t.Parallel()
+
+	// skewed puts the first half of the track in the first quarter of the file.
+	skewed := make([]byte, tocSize)
+	for i := range skewed {
+		skewed[i] = byte(i * 64 / 50)
+		if i >= 50 {
+			skewed[i] = byte(64 + (i-50)*192/50)
+		}
+	}
+
+	frameTime := time.Duration(1152) * time.Second / 44100
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// opts shapes the file.
+		opts mp3Options
+		// offset is where to start.
+		offset time.Duration
+		// want is the byte offset from the first frame asked for.
+		want int64
+	}{
+		{name: "constant bitrate", opts: mp3Options{frames: 1000}, offset: 10 * time.Second, want: 10 * mp3BytesPerSecond},
+		{
+			name: "tag past the head", opts: mp3Options{frames: 1000, tag: 100 << 10}, offset: 10 * time.Second,
+			want: 10 * mp3BytesPerSecond,
+		},
+		{
+			name: "table of contents", opts: mp3Options{frames: 1000, toc: skewed},
+			offset: 1000 * frameTime / 4, want: 32 * 1001 * mp3FrameSize / 256,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			file, start := makeMP3(tt.opts)
+			fake := &fakeFile{contentType: "audio/mpeg", data: file}
+
+			stream, err := Open(t.Context(), fake, tt.offset)
+			require.NoError(t, err)
+
+			assert.Equal(t, mp3Name, stream.Name)
+			assert.Equal(t, tt.offset-frameTime, stream.Start)
+			assert.Zero(t, stream.Length)
+
+			asked := fake.requests()
+			assert.InDelta(t, start+tt.want, asked[len(asked)-1], 1)
+
+			frames, _ := decodeAll(t, stream, audio.CodecMP3)
+			assert.NotEmpty(t, frames)
+		})
+	}
+}
+
+// TestMP3Align covers starting a range at a frame: a range that starts mid-frame skips to the
+// next frame, a header the next frame does not confirm is passed over, and a range with no
+// frame fails.
+func TestMP3Align(t *testing.T) {
+	t.Parallel()
+
+	first, ok := header.ParseMPEGFrame(mp3Frame())
+	require.True(t, ok)
+
+	frames := bytes.Repeat(mp3Frame(), 10)
+
+	t.Run("mid-frame", func(t *testing.T) {
+		t.Parallel()
+
+		aligned, err := mp3Align(first)(bytes.NewReader(frames[100:]))
+		require.NoError(t, err)
+
+		got := make([]byte, 4)
+		_, err = aligned.Read(got)
+		require.NoError(t, err)
+		assert.Equal(t, []byte{0xff, 0xfb, 0x90, 0xc0}, got)
+	})
+
+	t.Run("false sync", func(t *testing.T) {
+		t.Parallel()
+
+		// A header by chance, 10 bytes before a real frame, whose length points into nothing.
+		fake := append([]byte{0xff, 0xfb, 0x90, 0xc0}, make([]byte, 6)...)
+
+		at, _, found := findFrame(append(fake, frames...), &first)
+		require.True(t, found)
+		assert.Equal(t, len(fake), at)
+	})
+
+	t.Run("no frame", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := mp3Align(first)(bytes.NewReader(make([]byte, 2*syncWindow)))
+		require.ErrorIs(t, err, errBadHeader)
+	})
+}
+
+// TestOpenRefuses covers files a splice cannot open: a server that sends the whole file in
+// place of a range, a format no splice reads, and MP3 audio without a frame.
+func TestOpenRefuses(t *testing.T) {
+	t.Parallel()
+
+	mp3, _ := makeMP3(mp3Options{frames: 10})
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// fake is the file.
+		fake *fakeFile
+		// want is the error.
+		want error
+	}{
+		{name: "no ranges", fake: &fakeFile{contentType: "audio/mpeg", data: mp3, whole: true}, want: httpx.ErrNoRanges},
+		{name: "ogg", fake: &fakeFile{contentType: "audio/ogg", data: []byte("OggS\x00\x02rest of the page")}, want: ErrUnspliceable},
+		{name: "no frame", fake: &fakeFile{contentType: "audio/mpeg", data: make([]byte, 1000)}, want: errBadHeader},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := Open(t.Context(), tt.fake, time.Second)
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+// TestID3End covers finding where the audio starts after an ID3v2 tag, with and without a
+// footer, and in a file without a tag.
+func TestID3End(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, int64(10+0x81), id3End([]byte("ID3\x04\x00\x00\x00\x00\x01\x01")))
+	assert.Equal(t, int64(20+0x81), id3End([]byte("ID3\x04\x00\x10\x00\x00\x01\x01")))
+	assert.Zero(t, id3End([]byte("fLaC\x00\x00\x00\x22\x00\x00")))
+	assert.Zero(t, id3End([]byte("ID3")))
+}

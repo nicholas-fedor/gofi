@@ -9,7 +9,9 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -139,4 +141,44 @@ func TestStationThroughRadioSource(t *testing.T) {
 	_, title, ok := titles.Next(t.Context())
 	require.True(t, ok)
 	assert.Equal(t, "Bonobo - Kerala", title)
+}
+
+// TestStationDropOnce covers the drop-and-recover mode: the first listener hears about the audio
+// asked for, paced after a burst, and is cut off without a clean end, the next is refused, and
+// the one after plays again.
+func TestStationDropOnce(t *testing.T) {
+	t.Parallel()
+
+	station := NewStation()
+	t.Cleanup(station.Close)
+
+	station.DropOnce(1500*time.Millisecond, 1)
+
+	start := time.Now()
+
+	resp, err := http.Get(station.URL()) //nolint:noctx // The test's station closes with the test.
+	require.NoError(t, err)
+
+	body, err := io.ReadAll(resp.Body)
+	require.Error(t, err, "the connection ends without a clean end")
+	require.NoError(t, resp.Body.Close())
+
+	assert.GreaterOrEqual(t, len(body), 3*stationBytesPerSecond/2)
+	assert.GreaterOrEqual(t, time.Since(start), 400*time.Millisecond, "the stream is paced after its burst")
+
+	refused, err := http.Get(station.URL()) //nolint:noctx // See above.
+	require.NoError(t, err)
+	require.NoError(t, refused.Body.Close())
+	assert.Equal(t, http.StatusServiceUnavailable, refused.StatusCode)
+
+	again, err := http.Get(station.URL()) //nolint:noctx // See above.
+	require.NoError(t, err)
+
+	got := make([]byte, frameSize)
+	_, err = io.ReadFull(again.Body, got)
+	require.NoError(t, err)
+	require.NoError(t, again.Body.Close())
+
+	assert.Equal(t, http.StatusOK, again.StatusCode)
+	assert.Equal(t, 3, station.Connections())
 }

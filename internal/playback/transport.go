@@ -79,7 +79,7 @@ func (c *Controller) Prev(ctx context.Context) error {
 				return ErrNothingPlaying
 			}
 
-			return c.seekHeard(ctx, 0)
+			return c.seekHeard(ctx, 0, nil)
 		}
 
 		return c.startPlaying(ctx, prev, 0)
@@ -150,11 +150,18 @@ func (c *Controller) Resume(ctx context.Context) error {
 	return c.do(ctx, c.resumePlayback)
 }
 
-// Seek moves the current entry to pos.
+// Seek moves the current entry to pos. A track that cannot seek in place, such as a song a
+// media server streams, reopens at pos while it keeps playing, and the call returns once the
+// reopened track plays, or once a later seek replaces this one.
 func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
-	return c.do(ctx, func(ctx context.Context) error {
-		return c.seekHeard(ctx, max(pos, 0))
-	})
+	reply := make(chan error, 1)
+	cmd := command{
+		fn:       func(ctx context.Context) error { return c.seekHeard(ctx, max(pos, 0), reply) },
+		reply:    reply,
+		readOnly: false,
+	}
+
+	return c.send(ctx, cmd)
 }
 
 // SetRepeat sets the repeat mode.

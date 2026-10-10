@@ -9,6 +9,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,6 +71,35 @@ func TestRadioLive(t *testing.T) {
 	assert.Equal(t, "●", badge.Text)
 	assert.NotNil(t, badge.Bg, "the badge has a background of its own")
 	assert.NotEqual(t, after.Bg, badge.Bg, "the badge stands out from the panel")
+}
+
+// TestRadioReconnects covers a station whose connection drops mid-frame and that refuses the
+// first redial: the live player shows the reconnecting mark in place of the listening time
+// while gofi redials, keeps the title on air, and plays on once the station answers again.
+func TestRadioReconnects(t *testing.T) {
+	t.Parallel()
+
+	station := e2e.NewStation()
+	t.Cleanup(station.Close)
+
+	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+	})
+
+	station.DropOnce(3*time.Second, 1)
+
+	tui.Press("5")
+	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+	tui.WaitForFunc(t, "the reconnecting mark", containsAll("Bonobo - Kerala", liveBadge, "◐ reconnecting"),
+		screenTimeout)
+	tui.WaitForFunc(t, "the station back", func(screen []string) bool {
+		return containsAll("Bonobo - Kerala", liveBadge, "listening")(screen) && !e2e.Contains(screen, "reconnecting")
+	}, screenTimeout)
+
+	assert.GreaterOrEqual(t, station.Connections(), 3, "the station dropped, refused and answered again")
 }
 
 // rowWith returns the first screen row that holds text.

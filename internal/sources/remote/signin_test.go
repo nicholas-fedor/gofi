@@ -10,13 +10,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -333,4 +336,30 @@ func TestServerSignIn(t *testing.T) {
 			}
 		})
 	}
+}
+
+// plainSource is a playback source that cannot open tracks partway through.
+type plainSource struct{}
+
+// refusingSeeker is a playback source whose server refuses its token.
+type refusingSeeker struct{ plainSource }
+
+// Open fails.
+func (plainSource) Open(context.Context, string) (*sources.Stream, error) { return nil, errUnreachable }
+
+// OpenAt fails as a server that refuses the token does.
+func (refusingSeeker) OpenAt(context.Context, string, time.Duration) (*sources.Stream, error) {
+	return nil, jellyfin.ErrBadCredentials
+}
+
+// TestSignInSourceOpenAt covers opening partway through a source wrapped for sign-in failures: a
+// refused token matches ErrSignIn, and a source that cannot open partway through says so.
+func TestSignInSourceOpenAt(t *testing.T) {
+	t.Parallel()
+
+	_, err := signInSource{source: refusingSeeker{}}.OpenAt(t.Context(), "song", time.Second)
+	require.ErrorIs(t, err, ErrSignIn)
+
+	_, err = signInSource{source: plainSource{}}.OpenAt(t.Context(), "song", time.Second)
+	require.ErrorIs(t, err, audio.ErrNotSeekable)
 }

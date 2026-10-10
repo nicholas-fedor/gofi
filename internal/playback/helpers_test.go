@@ -40,9 +40,11 @@ type fakeOpener struct {
 	frames map[string]int
 	// lengthless names refs whose decoded stream reports no length.
 	lengthless map[string]bool
-	opened     int
-	closed     int
-	mu         sync.Mutex
+	// remote names refs that stream from a server, so they cannot seek in place.
+	remote map[string]bool
+	opened int
+	closed int
+	mu     sync.Mutex
 }
 
 // seqStream yields frames whose left channel is the frame index.
@@ -117,7 +119,7 @@ func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error)
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Codec:    audio.CodecFLAC,
 		Frames:   length,
-		Seekable: length > 0,
+		Seekable: length > 0 && !f.remote[item.Ref],
 	}, nil
 }
 
@@ -142,9 +144,18 @@ type harness struct {
 func newHarness(t *testing.T, frames map[string]int) *harness {
 	t.Helper()
 
+	opener := &fakeOpener{frames: frames}
+
+	return newHarnessFor(t, opener, opener)
+}
+
+// newHarnessFor starts a controller on a fake sink that opens items through opener, which wraps
+// fake, and checks on cleanup that every track fake opened was closed.
+func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
+	t.Helper()
+
 	engine := audio.NewEngine(testRate)
 	sink := audiotest.NewSink(engine, testRate, testAhead)
-	opener := &fakeOpener{frames: frames}
 	ctrl := New(sink, engine, opener, Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour})
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -155,7 +166,7 @@ func newHarness(t *testing.T, frames map[string]int) *harness {
 		assert.NoError(t, ctrl.Run(ctx))
 	})
 
-	h := &harness{c: ctrl, sink: sink, opener: opener}
+	h := &harness{c: ctrl, sink: sink, opener: fake}
 	h.stop = sync.OnceFunc(func() {
 		cancel()
 		wg.Wait()
@@ -164,7 +175,7 @@ func newHarness(t *testing.T, frames map[string]int) *harness {
 	t.Cleanup(func() {
 		h.stop()
 
-		opened, closed := opener.counts()
+		opened, closed := fake.counts()
 		assert.Equal(t, opened, closed, "every opened track is closed")
 	})
 
@@ -272,4 +283,25 @@ func refs(st *State) []string {
 	}
 
 	return out
+}
+
+// waitState settles the controller until its state passes check, and fails the test when it
+// does not within [eventually].
+func (h *harness) waitState(t *testing.T, check func(st *State) bool) State {
+	t.Helper()
+
+	deadline := time.Now().Add(eventually)
+
+	for {
+		st := h.settle(t)
+		if check(&st) {
+			return st
+		}
+
+		if time.Now().After(deadline) {
+			require.FailNow(t, "the state never matched", "last state: %+v", st)
+		}
+
+		time.Sleep(time.Millisecond)
+	}
 }

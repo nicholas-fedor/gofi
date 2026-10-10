@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Server talks to one Plex Media Server.
@@ -131,6 +132,29 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 	base.RawQuery, base.User = "", nil
 
 	return &Server{http: guarded(client), base: base, token: token, id: identity{clientID: clientID}}, nil
+}
+
+// FileRange opens part of a track's file by its part key: bytes first through last, with the
+// token in a header and never in the URL.
+//
+// Parameters:
+//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - partKey: the part key, such as /library/parts/7/1700000000/file.flac.
+//   - first: the first byte.
+//   - last: the last byte, or a negative number for the end of the file.
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
+//   - error: [ErrExpired], [ErrNotFound], [ErrInsecure], or the request failure.
+func (s *Server) FileRange(ctx context.Context, partKey string, first, last int64) (*http.Response, error) {
+	req, err := newRequest(ctx, s.id, http.MethodGet, s.base.JoinPath(partKey), s.token)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Range", httpx.RangeHeader(first, last))
+
+	return exchange(s.http, req)
 }
 
 // Identity returns the server's machine identifier and version.

@@ -12,8 +12,10 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // Subsonic is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
@@ -28,6 +30,10 @@ type Subsonic struct {
 	Password string
 	// albums are the albums the server holds, newest first.
 	albums []Album
+	// ranges lists the Range headers of the stream calls that asked for part of a song.
+	ranges []string
+	// mu guards ranges.
+	mu sync.Mutex
 }
 
 // subsonicAlbum is an album as the Subsonic API describes it.
@@ -110,7 +116,9 @@ const (
 // Returns:
 //   - *Subsonic: the running server.
 func NewSubsonic(albums []Album) *Subsonic {
-	fake := &Subsonic{server: nil, User: fakeUser, Password: subsonicPassword, albums: albums}
+	fake := &Subsonic{
+		server: nil, User: fakeUser, Password: subsonicPassword, albums: albums, ranges: nil, mu: sync.Mutex{},
+	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /rest/{method}", fake.serve)
@@ -149,6 +157,18 @@ func AddSubsonic(ctx context.Context, sb *Sandbox, name string, server *Subsonic
 // Close stops the server.
 func (s *Subsonic) Close() {
 	s.server.Close()
+}
+
+// Ranges returns the Range headers of the stream calls that asked for part of a song, such as a
+// seek's.
+//
+// Returns:
+//   - []string: the headers, in order.
+func (s *Subsonic) Ranges() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return slices.Clone(s.ranges)
 }
 
 // URL returns the server's address.
@@ -209,7 +229,7 @@ func (s *Subsonic) serve(resp http.ResponseWriter, req *http.Request) {
 	case "search3":
 		s.search(resp, query.Get("query"))
 	case "stream":
-		s.stream(resp, query.Get("id"))
+		s.stream(resp, req, query.Get("id"))
 	default:
 		writeSubsonic(resp, failed(codeNotFound, "Unknown method "+method))
 	}

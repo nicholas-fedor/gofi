@@ -77,5 +77,5 @@ func (*Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 		return nil, fmt.Errorf("open %q: %w", ref, ErrNotRegular)
 	}
 
-	return &sources.Stream{Body: file, Name: ref}, nil
+	return &sources.Stream{Body: file, Redial: nil, Name: ref, Start: 0, Length: 0}, nil
 }

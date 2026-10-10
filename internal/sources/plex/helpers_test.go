@@ -4,12 +4,15 @@
 package plex
 
 import (
+	"bytes"
+	"encoding/binary"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,6 +47,8 @@ type fakePlex struct {
 	serverToken string
 	// server is the HTTP server.
 	server *httptest.Server
+	// ranges lists the Range header of each request for a part served by byte ranges.
+	ranges []string
 }
 
 // newFakePlex starts the fake, closed when the test ends.
@@ -169,6 +174,18 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	case "/library/parts/7/1700000000/file.flac":
 		w.Header().Set("Content-Type", "audio/flac")
 		_, _ = w.Write([]byte("fLaC"))
+	case "/library/parts/8/1/file.wav", "/library/parts/9/1/file.ogg":
+		f.mu.Lock()
+		f.ranges = append(f.ranges, r.Header.Get("Range"))
+		f.mu.Unlock()
+
+		file := append([]byte("OggS"), make([]byte, 5000)...)
+		if strings.HasSuffix(r.URL.Path, ".wav") {
+			file = wav8(5000)
+		}
+
+		w.Header().Set("Content-Type", "application/octet-stream")
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(file))
 	default:
 		http.NotFound(w, r)
 	}
@@ -336,4 +353,29 @@ func identityServer(t *testing.T, machine string) string {
 	t.Cleanup(server.Close)
 
 	return server.URL
+}
+
+// wav8 returns an 8-bit mono WAV file at 1 kHz of frames frames.
+//
+// Parameters:
+//   - frames: how many frames.
+//
+// Returns:
+//   - []byte: the file.
+func wav8(frames int) []byte {
+	var out bytes.Buffer
+
+	out.WriteString("RIFF")
+	_ = binary.Write(&out, binary.LittleEndian, uint32(36+frames))
+	out.WriteString("WAVEfmt ")
+
+	for _, field := range []any{uint32(16), uint16(1), uint16(1), uint32(1000), uint32(1000), uint16(1), uint16(8)} {
+		_ = binary.Write(&out, binary.LittleEndian, field)
+	}
+
+	out.WriteString("data")
+	_ = binary.Write(&out, binary.LittleEndian, uint32(frames))
+	out.Write(make([]byte, frames))
+
+	return out.Bytes()
 }

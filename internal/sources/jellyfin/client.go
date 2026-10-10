@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -106,7 +107,7 @@ func (c *Client) authorization() string {
 //   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
 //     failure.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any) (*http.Response, error) {
-	return c.send(ctx, method, path, query, body, jsonType)
+	return c.send(ctx, method, path, query, body, http.Header{"Accept": {jsonType}})
 }
 
 // getJSON sends a GET and decodes the JSON response into result.
@@ -138,14 +139,14 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, res
 //   - path: the API path, such as /System/Info.
 //   - query: the query parameters, or nil.
 //   - body: a value to send as JSON, or nil.
-//   - accept: the media types the response may have, such as application/json.
+//   - header: the headers to add, such as Accept with the media types the response may have.
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
 //   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
 //     failure.
 func (c *Client) send(
-	ctx context.Context, method, path string, query url.Values, body any, accept string,
+	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
 ) (*http.Response, error) {
 	target := c.base.JoinPath(path)
 
@@ -167,8 +168,8 @@ func (c *Client) send(
 		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
 	}
 
+	maps.Copy(req.Header, header)
 	req.Header.Set("Authorization", c.authorization())
-	req.Header.Set("Accept", accept)
 
 	if body != nil {
 		req.Header.Set("Content-Type", jsonType)

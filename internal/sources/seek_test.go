@@ -1,0 +1,254 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"errors"
+	"io"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// seekRate is the sample rate of the test WAV streams: one frame per millisecond.
+const seekRate = 1000
+
+// errStationGone is what a test redial fails with.
+var errStationGone = errors.New("station gone")
+
+// seekingSource serves 8-bit mono WAV streams whose samples count up from where they start,
+// and opens them partway through from a chosen point before the offset, as a server's
+// whole-second offset or a FLAC seek point does.
+type seekingSource struct {
+	// lead is how far before the offset the stream starts.
+	lead time.Duration
+	// length is the track's length.
+	length time.Duration
+}
+
+// plainSource opens streams but cannot open them partway through.
+type plainSource struct{}
+
+// primedBody is a stream body that records being primed.
+type primedBody struct {
+	io.ReadCloser
+
+	// primed counts the calls to Prime.
+	primed *atomic.Int32
+}
+
+// liveSource serves a live stream whose first connection holds firstFrames frames and whose
+// redials hand out the bodies the test queues, or fail once the queue is empty.
+type liveSource struct {
+	// redials receives the body of each new connection.
+	redials chan []byte
+	// first is the first connection's body.
+	first []byte
+}
+
+// wavFrom returns an 8-bit mono WAV file at [seekRate] of frames frames whose samples count up
+// from from.
+func wavFrom(from, frames int) []byte {
+	var out bytes.Buffer
+
+	out.WriteString("RIFF")
+	_ = binary.Write(&out, binary.LittleEndian, uint32(36+frames))
+	out.WriteString("WAVEfmt ")
+
+	for _, field := range []any{uint32(16), uint16(1), uint16(1), uint32(seekRate), uint32(seekRate), uint16(1), uint16(8)} {
+		_ = binary.Write(&out, binary.LittleEndian, field)
+	}
+
+	out.WriteString("data")
+	_ = binary.Write(&out, binary.LittleEndian, uint32(frames))
+
+	for i := range frames {
+		out.WriteByte(byte((from + i) % 256))
+	}
+
+	return out.Bytes()
+}
+
+// sample is the value an 8-bit WAV sample decodes to.
+func sample(value int) float64 {
+	return float64(value%256)/(1<<8)*2 - 1
+}
+
+// Open serves the stream from its start.
+func (s *seekingSource) Open(context.Context, string) (*Stream, error) {
+	frames := int(s.length / time.Millisecond)
+
+	return &Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, frames))), Name: "track.wav"}, nil
+}
+
+// OpenAt serves the stream from lead before offset.
+func (s *seekingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*Stream, error) {
+	start := offset - s.lead
+	from := int(start / time.Millisecond)
+	frames := int(s.length/time.Millisecond) - from
+
+	return &Stream{
+		Body: io.NopCloser(bytes.NewReader(wavFrom(from, frames))), Name: "track.wav", Start: start, Length: s.length,
+	}, nil
+}
+
+// Open serves a short stream.
+func (plainSource) Open(context.Context, string) (*Stream, error) {
+	return &Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 10))), Name: "track.wav"}, nil
+}
+
+// Prime records the call.
+func (b *primedBody) Prime(context.Context, int) error {
+	b.primed.Add(1)
+
+	return nil
+}
+
+// Open serves the first connection, which redials when it ends.
+func (l *liveSource) Open(context.Context, string) (*Stream, error) {
+	return &Stream{Body: io.NopCloser(bytes.NewReader(l.first)), Name: "station.wav", Redial: l.redial}, nil
+}
+
+// redial hands out the next queued connection.
+func (l *liveSource) redial(context.Context) (*Stream, error) {
+	select {
+	case body := <-l.redials:
+		return &Stream{Body: io.NopCloser(bytes.NewReader(body)), Name: "station.wav", Redial: l.redial}, nil
+	default:
+		return nil, errStationGone
+	}
+}
+
+// TestRegistryOpenAt covers opening partway through: a stream that starts before the offset is
+// decoded up to it, so it starts at the offset exactly, its length is the track's, and an
+// offset of zero opens the track from its start.
+func TestRegistryOpenAt(t *testing.T) {
+	t.Parallel()
+
+	reg := NewRegistry()
+	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
+
+	item := &playback.Item{Source: "server", Ref: "song"}
+	require.True(t, reg.Reopens(item))
+
+	dec, start, err := reg.OpenAt(t.Context(), item, 1500*time.Millisecond)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = dec.Stream.Close() })
+
+	assert.Equal(t, 1500*time.Millisecond, start)
+	assert.Equal(t, 3000, dec.Frames, "the length is the track's")
+
+	out := make([][2]float64, 1)
+	n, ok := dec.Stream.Stream(out)
+	require.True(t, ok)
+	require.Equal(t, 1, n)
+	assert.InDelta(t, sample(1500), out[0][0], 1e-9)
+
+	whole, start, err := reg.OpenAt(t.Context(), item, 0)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = whole.Stream.Close() })
+
+	assert.Zero(t, start)
+	assert.Equal(t, 3000, whole.Frames)
+}
+
+// TestRegistryOpenAtPrimes covers the read-ahead of a reopened stream being filled before the
+// decoder is handed back.
+func TestRegistryOpenAtPrimes(t *testing.T) {
+	t.Parallel()
+
+	primed := &atomic.Int32{}
+	reg := NewRegistry()
+	reg.Register("server", primingSource{primed: primed})
+
+	dec, _, err := reg.OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = dec.Stream.Close() })
+
+	assert.Equal(t, int32(1), primed.Load())
+}
+
+// primingSource serves a reopened stream whose body records being primed.
+type primingSource struct {
+	// primed counts the calls to Prime.
+	primed *atomic.Int32
+}
+
+// Open serves a short stream.
+func (p primingSource) Open(ctx context.Context, ref string) (*Stream, error) {
+	return plainSource{}.Open(ctx, ref)
+}
+
+// OpenAt serves a stream that starts at offset.
+func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*Stream, error) {
+	body := &primedBody{ReadCloser: io.NopCloser(bytes.NewReader(wavFrom(0, 100))), primed: p.primed}
+
+	return &Stream{Body: body, Name: "track.wav", Start: offset}, nil
+}
+
+// TestRegistryOpenAtRefuses covers items that cannot open partway through: a source that is not
+// a seeker, and an unknown source.
+func TestRegistryOpenAtRefuses(t *testing.T) {
+	t.Parallel()
+
+	reg := NewRegistry()
+	reg.Register("plain", plainSource{})
+
+	plain := &playback.Item{Source: "plain", Ref: "x"}
+	assert.False(t, reg.Reopens(plain))
+
+	_, _, err := reg.OpenAt(t.Context(), plain, time.Second)
+	require.ErrorIs(t, err, audio.ErrNotSeekable)
+
+	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
+	assert.False(t, reg.Reopens(unknown))
+
+	_, _, err = reg.OpenAt(t.Context(), unknown, time.Second)
+	require.ErrorIs(t, err, ErrUnknownSource)
+}
+
+// TestRegistryOpenLive covers a live stream: it plays its first connection, plays the next one
+// after it redials, and ends with the redial's error once the source gives up.
+func TestRegistryOpenLive(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		src := &liveSource{redials: make(chan []byte, 1), first: wavFrom(0, 50)}
+		src.redials <- wavFrom(100, 50)
+
+		reg := NewRegistry()
+		reg.Register("radio", src)
+
+		dec, err := reg.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		out := make([][2]float64, 100)
+		n, ok := dec.Stream.Stream(out)
+		require.True(t, ok)
+		require.Equal(t, 100, n)
+		assert.InDelta(t, sample(0), out[0][0], 1e-9, "the first connection plays")
+		assert.InDelta(t, sample(100), out[50][0], 1e-9, "then the redialed one")
+
+		n, ok = dec.Stream.Stream(out)
+		assert.Zero(t, n)
+		assert.False(t, ok)
+		require.ErrorIs(t, dec.Stream.Err(), errStationGone)
+		require.NoError(t, dec.Stream.Close())
+	})
+}

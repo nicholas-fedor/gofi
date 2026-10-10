@@ -12,13 +12,15 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
 // which also strips the ICY metadata and reports titles. What a station says about its stream
-// in its response headers is reported as the stream opens.
+// in its response headers is reported as the stream opens. A station whose connection drops is
+// redialed with backoff while it plays silence, and the title and details it reported stay.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
@@ -26,6 +28,18 @@ type Source struct {
 	titles *Titles
 	// streams receives what each station says about its stream, or nil to drop it.
 	streams *Streams
+	// backoff paces the redials of a dropped station.
+	backoff backoff
+}
+
+// connection is one connection to a station.
+type connection struct {
+	// stream is the connection's audio.
+	stream *sources.Stream
+	// ahead reads the audio ahead.
+	ahead *httpx.ReadAhead
+	// info is what the station says about its stream.
+	info playback.Stream
 }
 
 // stream is a station's audio with its metadata stripped, closed through the response body.
@@ -57,10 +71,14 @@ var _ sources.Source = (*Source)(nil)
 // Returns:
 //   - *Source: the source.
 func NewSource(client *http.Client, titles *Titles) *Source {
-	return &Source{http: client, titles: titles, streams: nil}
+	return &Source{
+		http: client, titles: titles, streams: nil,
+		backoff: backoff{first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall},
+	}
 }
 
-// Open starts a station's stream, asking for ICY metadata.
+// Open starts a station's stream, asking for ICY metadata. The stream redials when its
+// connection drops.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -70,6 +88,41 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 //   - *sources.Stream: the audio, read ahead, named so its extension gives the codec.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+	conn, err := s.connect(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+
+	// Open runs on the playback controller's goroutine, so the report must not wait.
+	if s.streams != nil {
+		s.streams.Set(ref, conn.info)
+	}
+
+	return conn.stream, nil
+}
+
+// UseStreams reports what each station says about its stream to streams as the stream opens:
+// its name, genre, description, codec and bitrate, and whether it sends ICY metadata. Call it
+// before playback starts, because Open reads the box on the controller's goroutine without a
+// lock.
+//
+// Parameters:
+//   - streams: receives the reports.
+func (s *Source) UseStreams(streams *Streams) {
+	s.streams = streams
+}
+
+// connect asks a station for its stream and starts reading it ahead, with its ICY metadata
+// stripped by a parser of its own, which starts at the connection's first metadata interval.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the station's stream URL.
+//
+// Returns:
+//   - *connection: the connection, whose audio redials when the connection drops.
+//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
+func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -94,26 +147,14 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		}
 	})
 
-	body := httpx.NewReadAhead(stream{Reader: audio, Closer: resp.Body}, 0)
 	name := "station" + ext
-
-	// Open runs on the playback controller's goroutine, so the report must not wait.
-	if s.streams != nil {
-		s.streams.Set(ref, streamInfo(resp.Header, name, metaint))
+	ahead := httpx.NewReadAhead(stream{Reader: audio, Closer: resp.Body}, 0)
+	opened := &sources.Stream{
+		Body: ahead, Name: name, Start: 0, Length: 0,
+		Redial: func(ctx context.Context) (*sources.Stream, error) { return s.redial(ctx, ref) },
 	}
 
-	return &sources.Stream{Body: body, Name: name}, nil
-}
-
-// UseStreams reports what each station says about its stream to streams as the stream opens:
-// its name, genre, description, codec and bitrate, and whether it sends ICY metadata. Call it
-// before playback starts, because Open reads the box on the controller's goroutine without a
-// lock.
-//
-// Parameters:
-//   - streams: receives the reports.
-func (s *Source) UseStreams(streams *Streams) {
-	s.streams = streams
+	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, name, metaint)}, nil
 }
 
 // request asks a station for its stream with ICY metadata.

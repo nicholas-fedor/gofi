@@ -7,16 +7,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Source plays songs from one server. Each stream is read ahead on its own goroutine, so the
-// audio thread never waits on the network.
+// audio thread never waits on the network, and a song seeks by opening again partway through.
 type Source struct {
 	// client calls the server.
 	client *Client
+	// offsets records whether the server starts a transcode partway through.
+	offsets offsetSupport
 }
 
 // ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
@@ -32,7 +35,7 @@ var _ sources.Source = (*Source)(nil)
 // Returns:
 //   - *Source: the source.
 func NewSource(client *Client) *Source {
-	return &Source{client: client}
+	return &Source{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
 }
 
 // Open streams a song.
@@ -57,5 +60,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
 	}
 
-	return &sources.Stream{Body: httpx.NewReadAhead(stream.Body, 0), Name: ref + ext}, nil
+	return &sources.Stream{
+		Body: httpx.NewReadAhead(stream.Body, 0), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
+	}, nil
 }

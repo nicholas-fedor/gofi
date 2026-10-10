@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -18,8 +19,17 @@ import (
 type Stream struct {
 	// Body is the encoded audio. It implements io.Seeker when the stream can seek.
 	Body io.ReadCloser
+	// Redial connects to a live stream again after its connection ends, retrying until it gives
+	// up, such as an internet radio station's. Nil for a stream that ends with its connection.
+	Redial func(ctx context.Context) (*Stream, error)
 	// Name is a file name whose extension identifies the codec.
 	Name string
+	// Start is where Body starts in the track, for a stream [Seeker.OpenAt] opened partway
+	// through, or 0.
+	Start time.Duration
+	// Length is the whole track's length, for a stream that starts partway through it, or 0 when
+	// the stream does not say.
+	Length time.Duration
 }
 
 // Source opens items by reference.
@@ -40,6 +50,11 @@ type Registry struct {
 	mu sync.RWMutex
 }
 
+// wholeReader fills each read completely until the stream ends.
+type wholeReader struct {
+	io.ReadCloser
+}
+
 // ErrUnknownSource is returned for an item whose source is not registered.
 var ErrUnknownSource = errors.New("unknown source")
 
@@ -50,16 +65,12 @@ func NewRegistry() *Registry {
 	return &Registry{sources: make(map[string]Source), ffmpeg: nil, mu: sync.RWMutex{}}
 }
 
-// Open opens item through its source and decodes it.
+// Open opens item through its source and decodes it. A live stream, such as an internet radio
+// station's, redials when its connection ends and plays silence meanwhile.
 func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decoded, error) {
-	r.mu.RLock()
-
-	src, ok := r.sources[item.Source]
-	ff := r.ffmpeg
-	r.mu.RUnlock()
-
-	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, item.Source)
+	src, ff, err := r.lookup(item.Source)
+	if err != nil {
+		return nil, err
 	}
 
 	stream, err := src.Open(ctx, item.Ref)
@@ -67,21 +78,19 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	codec := audio.CodecForName(stream.Name)
-
-	var decoded *audio.Decoded
-
-	if codec == audio.CodecFFmpeg && ff != nil {
-		decoded, err = ff.Decode(ctx, stream.Body)
-	} else {
-		decoded, err = audio.Decode(ctx, stream.Body, codec)
-	}
-
+	decoded, err := decode(ctx, stream, ff)
 	if err != nil {
-		return nil, fmt.Errorf("decode: %w", err)
+		return nil, err
 	}
 
-	return decoded, nil
+	if stream.Redial == nil {
+		return decoded, nil
+	}
+
+	// A live stream outlasts its connections: it redials when one ends.
+	feed := audio.Feed{Decoded: decoded, Stop: stream.Body}
+
+	return audio.NewLive(ctx, feed, &redialer{redial: stream.Redial, ff: ff}), nil
 }
 
 // Register adds src under name, replacing any source with the same name.
@@ -99,4 +108,83 @@ func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
 	defer r.mu.Unlock()
 
 	r.ffmpeg = ff
+}
+
+// lookup returns the source named name and the ffmpeg decoder.
+//
+// Parameters:
+//   - name: the source name.
+//
+// Returns:
+//   - Source: the source.
+//   - *audio.FFmpeg: the ffmpeg decoder, or nil.
+//   - error: [ErrUnknownSource].
+//
+//nolint:ireturn // Sources register as the interface.
+func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	src, ok := r.sources[name]
+	if !ok {
+		return nil, nil, fmt.Errorf("%w: %q", ErrUnknownSource, name)
+	}
+
+	return src, r.ffmpeg, nil
+}
+
+// decode decodes a stream by the codec its name gives.
+//
+// Parameters:
+//   - ctx: bounds an ffmpeg decode for as long as it plays.
+//   - stream: the stream, whose body the decoder takes over.
+//   - ff: the ffmpeg decoder, or nil.
+//
+// Returns:
+//   - *audio.Decoded: the decoder.
+//   - error: the decode failure.
+func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg) (*audio.Decoded, error) {
+	codec := audio.CodecForName(stream.Name)
+	body := stream.Body
+
+	// The WAV decoder reads frames with one Read and drops a frame cut short, so a stream that
+	// reads ahead, and returns what it holds, is read in whole frames. A file reads whole already.
+	if _, seeks := body.(io.Seeker); codec == audio.CodecWAV && !seeks {
+		body = wholeReader{ReadCloser: body}
+	}
+
+	var (
+		decoded *audio.Decoded
+		err     error
+	)
+
+	if codec == audio.CodecFFmpeg && ff != nil {
+		decoded, err = ff.Decode(ctx, body)
+	} else {
+		decoded, err = audio.Decode(ctx, body, codec)
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
+
+	return decoded, nil
+}
+
+// Read fills dst completely, unless the stream ends first.
+//
+// Parameters:
+//   - dst: where the bytes go.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: a bare [io.EOF] at the end, or the stream's failure.
+func (w wholeReader) Read(dst []byte) (int, error) {
+	read, err := io.ReadFull(w.ReadCloser, dst)
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		// The last bytes come now, and the next read reports the end.
+		return read, nil
+	}
+
+	return read, err //nolint:wrapcheck // io.EOF must stay bare.
 }

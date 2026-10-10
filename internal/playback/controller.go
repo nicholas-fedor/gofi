@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -51,31 +52,41 @@ type subscriber struct {
 // All state lives on the goroutine running [Controller.Run]. Other goroutines call the
 // controller's methods, which run on that goroutine and wait for the result.
 type Controller struct {
-	sink    audio.Sink
-	opener  Opener
-	engine  *audio.Engine
-	queue   *queue
-	cmds    chan command
-	done    chan struct{}
-	loaded  map[*audio.Track]uint64
-	retired map[*audio.Track]bool
+	sink   audio.Sink
+	opener Opener
+	// reopener opens tracks partway through for seeks they cannot make in place, or is nil.
+	reopener Reopener
+	engine   *audio.Engine
+	queue    *queue
+	cmds     chan command
+	done     chan struct{}
+	loaded   map[*audio.Track]uint64
+	retired  map[*audio.Track]bool
 	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
 	applied map[*audio.Track]trackGain
 	unsubs  chan *subscriber
+	// streams holds what each live stream said about itself when it opened, by streamKey, for
+	// the streams queue entries still play.
+	streams map[string]Stream
+	// reopening is the seek waiting for its track to reopen, or nil.
+	reopening *reopen
+	// reopened receives what each reopen's goroutine opened.
+	reopened chan reopenResult
 	// liveKey names the stream liveTitle came from, as streamKey builds it.
 	liveKey string
 	// liveTitle is the latest title a live stream reported.
 	liveTitle string
-	// streams holds what each live stream said about itself when it opened, by streamKey, for
-	// the streams queue entries still play.
-	streams map[string]Stream
-	subs    []*subscriber
-	state   State
-	tick    time.Duration
-	// resumeAt is where Resume starts the current entry after a Restore.
-	resumeAt time.Duration
+	subs      []*subscriber
+	state     State
 	// gain configures ReplayGain.
 	gain GainSettings
+	// seeks tracks the reopen goroutines.
+	seeks sync.WaitGroup
+	tick  time.Duration
+	// resumeAt is where Resume starts the current entry after a Restore.
+	resumeAt time.Duration
+	// reopenSeq numbers the reopens, so a result can be matched to its seek.
+	reopenSeq uint64
 }
 
 // defaultTick is how often the position is refreshed while playing.
@@ -111,6 +122,11 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		tick = defaultTick
 	}
 
+	reopener, ok := opener.(Reopener)
+	if !ok {
+		reopener = nil
+	}
+
 	return &Controller{
 		sink:      sink,
 		opener:    opener,
@@ -127,23 +143,29 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		liveTitle: "",
 		streams:   make(map[string]Stream),
 		state: State{
-			Err:         nil,
-			StreamTitle: "",
-			Stream:      Stream{},
-			Gain:        AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
-			Queue:       nil,
-			Version:     0,
-			Current:     0,
-			Position:    0,
-			Duration:    0,
-			Volume:      1,
-			Status:      StatusStopped,
-			Repeat:      RepeatOff,
-			Shuffle:     false,
+			Err:          nil,
+			StreamTitle:  "",
+			Stream:       Stream{},
+			Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
+			Queue:        nil,
+			Version:      0,
+			Current:      0,
+			Position:     0,
+			Duration:     0,
+			Volume:       1,
+			Status:       StatusStopped,
+			Repeat:       RepeatOff,
+			Shuffle:      false,
+			Reconnecting: false,
 		},
-		tick:     tick,
-		resumeAt: 0,
-		gain:     opts.Gain.sanitized(),
+		tick:      tick,
+		resumeAt:  0,
+		gain:      opts.Gain.sanitized(),
+		reopener:  reopener,
+		reopening: nil,
+		reopened:  make(chan reopenResult),
+		seeks:     sync.WaitGroup{},
+		reopenSeq: 0,
 	}
 }
 
@@ -165,15 +187,14 @@ func (c *Controller) Run(ctx context.Context) error {
 
 			return nil
 		case cmd := <-c.cmds:
-			cmd.reply <- cmd.fn(ctx)
-
-			if !cmd.readOnly {
-				c.syncGain()
-				c.refresh()
-				c.publish()
-			}
+			c.execute(ctx, &cmd)
 		case sub := <-c.unsubs:
 			c.unsubscribe(sub)
+		case res := <-c.reopened:
+			c.finishReopen(ctx, &res)
+			c.syncGain()
+			c.refresh()
+			c.publish()
 		case <-c.engine.Events():
 			c.collect()
 			c.syncNext(ctx)
@@ -240,6 +261,25 @@ func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error)
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
 
+// execute runs one command and replies to it, unless its reply comes later, then publishes a
+// snapshot for a command that changes state.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//   - cmd: the command.
+func (c *Controller) execute(ctx context.Context, cmd *command) {
+	err := cmd.fn(ctx)
+	if !errors.Is(err, errDeferred) {
+		cmd.reply <- err
+	}
+
+	if !cmd.readOnly {
+		c.syncGain()
+		c.refresh()
+		c.publish()
+	}
+}
+
 // publish sends a new snapshot to every subscriber.
 func (c *Controller) publish() {
 	c.state.Version++
@@ -283,8 +323,12 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 	}
 }
 
-// shutdown stops playback, closes every track, and closes subscriber channels.
+// shutdown stops playback, abandons a seek waiting for its track, closes every track, and
+// closes subscriber channels.
 func (c *Controller) shutdown() {
+	c.cancelReopen(ErrClosed)
+	c.seeks.Wait()
+
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })
 	c.collect()

@@ -1,0 +1,306 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package audio
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"testing/synctest"
+
+	"github.com/gopxl/beep/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// errGaveUp is the error fakeRedialer returns once it gives up.
+var errGaveUp = errors.New("station gone")
+
+// fakeRedialer hands out the feeds the test sends, one per redial, and gives up when the test
+// sends an error.
+type fakeRedialer struct {
+	// feeds receives the next connection.
+	feeds chan Feed
+	// errs receives the error to give up with.
+	errs chan error
+	// calls counts the redials.
+	calls int
+	// mu guards calls.
+	mu sync.Mutex
+}
+
+// panicStream panics on its first read, as a decoder may on corrupt input.
+type panicStream struct {
+	seqStream
+}
+
+// blockedStream waits in Stream until its connection is stopped, as a decoder does on a stalled
+// network read.
+type blockedStream struct {
+	seqStream
+
+	// stopped is closed when the connection is stopped.
+	stopped chan struct{}
+}
+
+// stopper closes a channel, as closing a read-ahead ends a read that waits on it.
+type stopper struct {
+	// ch is closed by Close.
+	ch chan struct{}
+	// once guards the close.
+	once sync.Once
+}
+
+// newFakeRedialer returns a redialer that waits for the test.
+func newFakeRedialer() *fakeRedialer {
+	return &fakeRedialer{feeds: make(chan Feed), errs: make(chan error)}
+}
+
+// Redial waits for the next feed or error from the test, or for ctx to end.
+func (f *fakeRedialer) Redial(ctx context.Context) (Feed, error) {
+	f.mu.Lock()
+	f.calls++
+	f.mu.Unlock()
+
+	select {
+	case feed := <-f.feeds:
+		return feed, nil
+	case err := <-f.errs:
+		return Feed{}, err
+	case <-ctx.Done():
+		return Feed{}, ctx.Err()
+	}
+}
+
+// redials returns how many times the stream redialed.
+func (f *fakeRedialer) redials() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.calls
+}
+
+// Stream panics.
+func (p *panicStream) Stream([][2]float64) (int, bool) {
+	panic("corrupt frame")
+}
+
+// Stream waits until the connection is stopped, then ends.
+func (b *blockedStream) Stream([][2]float64) (int, bool) {
+	<-b.stopped
+
+	return 0, false
+}
+
+// Close closes the channel once.
+func (s *stopper) Close() error {
+	s.once.Do(func() { close(s.ch) })
+
+	return nil
+}
+
+// seqFeed returns a feed of frames frames at rate whose right channel is id.
+func seqFeed(id float64, frames, rate int) (Feed, *seqStream) {
+	stream := &seqStream{id: id, frames: frames}
+
+	return Feed{Decoded: seqDecoded(stream, rate), Stop: nil}, stream
+}
+
+// seqDecoded wraps stream as a decoder at rate.
+func seqDecoded(stream beep.StreamSeekCloser, rate int) *Decoded {
+	return &Decoded{
+		Stream: stream, Format: beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},
+		Codec: CodecMP3,
+	}
+}
+
+// TestLiveRedials covers a live stream through a dropped connection: it plays the first
+// connection's frames, then silence while it redials and reports reconnecting, then the new
+// connection's frames. The ended connection's decoder is closed off the audio thread, and Close
+// stops the stream and closes the decoder in use.
+func TestLiveRedials(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		redialer := newFakeRedialer()
+		first, firstStream := seqFeed(1, 300, testRate)
+
+		dec := NewLive(t.Context(), first, redialer)
+		live, ok := dec.Stream.(*Live)
+		require.True(t, ok)
+
+		assert.False(t, dec.Seekable)
+		assert.Zero(t, dec.Frames)
+
+		synctest.Wait()
+		assert.True(t, live.Reconnecting(), "the first connection ended")
+		assert.True(t, firstStream.closed, "the ended connection is closed")
+		assert.Equal(t, 1, redialer.redials())
+
+		out := make([][2]float64, 500)
+		n, ok := live.Stream(out)
+		require.True(t, ok)
+		require.Equal(t, 500, n)
+		assert.Equal(t, [2]float64{299, 1}, out[299], "the buffered frames play out")
+		assert.Equal(t, [2]float64{}, out[300], "then silence while the stream redials")
+		assert.Equal(t, [2]float64{}, out[499])
+
+		second, secondStream := seqFeed(2, 5000, testRate)
+		redialer.feeds <- second
+
+		synctest.Wait()
+		assert.False(t, live.Reconnecting(), "the new connection plays")
+
+		n, ok = live.Stream(out[:10])
+		require.True(t, ok)
+		require.Equal(t, 10, n)
+		assert.Equal(t, [2]float64{0, 2}, out[0])
+		assert.Equal(t, [2]float64{9, 2}, out[9])
+
+		require.NoError(t, live.Close())
+		require.NoError(t, live.Close(), "a second close is harmless")
+		assert.True(t, secondStream.closed)
+		require.NoError(t, live.Err())
+	})
+}
+
+// TestLiveGivesUp covers a stream whose redialer gives up: the buffered frames still play, then
+// the stream ends with the redialer's error, which the engine reports as the track's failure.
+func TestLiveGivesUp(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		redialer := newFakeRedialer()
+		first, _ := seqFeed(1, 100, testRate)
+
+		dec := NewLive(t.Context(), first, redialer)
+		live, ok := dec.Stream.(*Live)
+		require.True(t, ok)
+
+		synctest.Wait()
+		redialer.errs <- errGaveUp
+
+		synctest.Wait()
+		assert.False(t, live.Reconnecting())
+
+		out := make([][2]float64, 60)
+		n, ok := live.Stream(out)
+		assert.Equal(t, 60, n)
+		assert.True(t, ok)
+
+		n, ok = live.Stream(out)
+		assert.Equal(t, 40, n, "the last buffered frames play")
+		assert.True(t, ok)
+
+		n, ok = live.Stream(out)
+		assert.Zero(t, n)
+		assert.False(t, ok, "then the stream ends")
+		require.ErrorIs(t, live.Err(), errGaveUp)
+		require.NoError(t, live.Close())
+	})
+}
+
+// TestLiveResamples covers a new connection at another rate, which plays at the stream's rate:
+// half-rate frames take twice as many frames.
+func TestLiveResamples(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		redialer := newFakeRedialer()
+		first, _ := seqFeed(1, 0, testRate)
+
+		dec := NewLive(t.Context(), first, redialer)
+		live, ok := dec.Stream.(*Live)
+		require.True(t, ok)
+
+		synctest.Wait()
+
+		second, _ := seqFeed(2, 100, testRate/2)
+		redialer.feeds <- second
+
+		synctest.Wait()
+
+		live.mu.Lock()
+		size := live.size
+		live.mu.Unlock()
+
+		assert.InDelta(t, 200, size, 8, "the half-rate connection fills twice its frames")
+		require.NoError(t, live.Close())
+	})
+}
+
+// TestLiveCloseStopsBlockedRead covers closing a stream whose decoder waits on a stalled
+// connection: Close stops the connection, so the decode goroutine ends instead of waiting on.
+func TestLiveCloseStopsBlockedRead(t *testing.T) {
+	t.Parallel()
+
+	stopped := make(chan struct{})
+	stream := &blockedStream{stopped: stopped}
+	feed := Feed{Decoded: seqDecoded(stream, testRate), Stop: &stopper{ch: stopped}}
+
+	dec := NewLive(t.Context(), feed, newFakeRedialer())
+
+	out := make([][2]float64, 10)
+	n, ok := dec.Stream.Stream(out)
+	assert.Equal(t, 10, n, "a stalled connection plays silence")
+	assert.True(t, ok)
+
+	require.NoError(t, dec.Stream.Close())
+	assert.True(t, stream.closed)
+}
+
+// TestLivePanicEnds covers a decoder that panics: the stream ends with an error instead of
+// taking gofi down.
+func TestLivePanicEnds(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		feed := Feed{Decoded: seqDecoded(&panicStream{}, testRate), Stop: nil}
+		dec := NewLive(t.Context(), feed, newFakeRedialer())
+
+		synctest.Wait()
+
+		n, ok := dec.Stream.Stream(make([][2]float64, 4))
+		assert.Zero(t, n)
+		assert.False(t, ok)
+		require.ErrorIs(t, dec.Stream.Err(), errLivePanic)
+		require.NoError(t, dec.Stream.Close())
+	})
+}
+
+// TestLiveFixedAnswers covers what a live stream reports about seeking: no length, no
+// position, and a refused seek.
+func TestLiveFixedAnswers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		first, _ := seqFeed(1, 0, testRate)
+		live, ok := NewLive(t.Context(), first, newFakeRedialer()).Stream.(*Live)
+		require.True(t, ok)
+
+		assert.Zero(t, live.Len())
+		assert.Zero(t, live.Position())
+		require.ErrorIs(t, live.Seek(10), ErrNotSeekable)
+		require.NoError(t, live.Close())
+	})
+}
+
+// TestTrackReconnecting covers that a track reports reconnecting only for a live stream that is
+// redialing.
+func TestTrackReconnecting(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		first, _ := seqFeed(1, 0, testRate)
+		live := NewTrack(NewLive(t.Context(), first, newFakeRedialer()), 1)
+
+		synctest.Wait()
+		assert.True(t, live.Reconnecting())
+		require.NoError(t, live.Close())
+
+		plain, _ := seqTrack(1, 10, testRate)
+		assert.False(t, plain.Reconnecting())
+	})
+}

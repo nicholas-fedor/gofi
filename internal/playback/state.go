@@ -85,6 +85,9 @@ type State struct {
 	Repeat Repeat
 	// Shuffle reports whether shuffle mode is on.
 	Shuffle bool
+	// Reconnecting reports whether the current entry's live stream lost its connection and is
+	// being redialed, while it plays silence.
+	Reconnecting bool
 }
 
 // Transport statuses. StatusStopped is the zero value.

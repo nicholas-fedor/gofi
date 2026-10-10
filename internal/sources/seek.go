@@ -1,0 +1,198 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// Seeker is a source whose items open partway through, such as a media server's songs, which
+// stream forward only and so seek by opening again at the new position.
+type Seeker interface {
+	// OpenAt returns ref's stream from offset, or from a point before it the stream allows,
+	// with [Stream.Start] saying where. It fails with an error wrapping [audio.ErrNotSeekable]
+	// when the item cannot open partway through. The caller closes the stream.
+	OpenAt(ctx context.Context, ref string, offset time.Duration) (*Stream, error)
+}
+
+// prefiller is a stream body that can wait until it has read ahead, as [httpx.ReadAhead] can.
+type prefiller interface {
+	// Prime waits until n bytes are read ahead, or the body has ended.
+	Prime(ctx context.Context, n int) error
+}
+
+// redialer decodes each new connection of a live stream.
+type redialer struct {
+	// redial connects to the stream again.
+	redial func(ctx context.Context) (*Stream, error)
+	// ff is the ffmpeg decoder, or nil.
+	ff *audio.FFmpeg
+}
+
+// Reopening a stream partway through.
+const (
+	// primeBytes is how much of a reopened stream is read ahead before it plays, about 3 seconds
+	// of 320 kbit/s MP3, so the audio thread finds it in memory.
+	primeBytes = 128 << 10
+	// skipChunk is the most frames decoded at a time while skipping to the offset.
+	skipChunk = 4096
+)
+
+var (
+	_ playback.Reopener = (*Registry)(nil)
+	_ audio.Redialer    = (*redialer)(nil)
+)
+
+// OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
+// place. The decoder starts at offset exactly when the stream starts before it, as a FLAC seek
+// point or a server's whole-second offset does: the frames between are decoded and dropped
+// here, off the audio thread. Its read-ahead is filled before it is returned.
+//
+// Parameters:
+//   - ctx: bounds the open, and the stream for as long as it plays.
+//   - item: the item.
+//   - offset: where to start.
+//
+// Returns:
+//   - *audio.Decoded: the decoder, whose length is the whole track's when the stream says it.
+//   - [time.Duration]: where the decoder starts in the track.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open
+//     partway through, or the open failure.
+func (r *Registry) OpenAt(
+	ctx context.Context, item *playback.Item, offset time.Duration,
+) (*audio.Decoded, time.Duration, error) {
+	src, ff, err := r.lookup(item.Source)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	seeker, ok := src.(Seeker)
+	if !ok {
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, audio.ErrNotSeekable)
+	}
+
+	if offset <= 0 {
+		dec, openErr := r.Open(ctx, item)
+		if openErr != nil {
+			return nil, 0, openErr
+		}
+
+		return dec, 0, nil
+	}
+
+	stream, err := seeker.OpenAt(ctx, item.Ref, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
+	}
+
+	dec, err := decode(ctx, stream, ff)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	start, err := skipTo(dec, stream.Start, offset)
+	if err != nil {
+		_ = dec.Stream.Close()
+
+		return nil, 0, err
+	}
+
+	dec.Frames = dec.Format.SampleRate.N(stream.Length)
+
+	if body, ok := stream.Body.(prefiller); ok {
+		err = body.Prime(ctx, primeBytes)
+		if err != nil {
+			_ = dec.Stream.Close()
+
+			return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
+		}
+	}
+
+	return dec, start, nil
+}
+
+// Reopens reports whether item's source opens items partway through.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - bool: whether the source is a [Seeker].
+func (r *Registry) Reopens(item *playback.Item) bool {
+	src, _, err := r.lookup(item.Source)
+	if err != nil {
+		return false
+	}
+
+	_, ok := src.(Seeker)
+
+	return ok
+}
+
+// Redial connects to the live stream again and decodes the new connection.
+//
+// Parameters:
+//   - ctx: bounds the redial, and the connection for as long as it plays.
+//
+// Returns:
+//   - audio.Feed: the new connection.
+//   - error: the redial or decode failure.
+func (d *redialer) Redial(ctx context.Context) (audio.Feed, error) {
+	stream, err := d.redial(ctx)
+	if err != nil {
+		return audio.Feed{}, err
+	}
+
+	dec, err := decode(ctx, stream, d.ff)
+	if err != nil {
+		return audio.Feed{}, err
+	}
+
+	return audio.Feed{Decoded: dec, Stop: stream.Body}, nil
+}
+
+// skipTo decodes and drops the frames from where a stream starts to offset.
+//
+// Parameters:
+//   - dec: the decoder, at start.
+//   - start: where the stream starts in the track.
+//   - offset: where playback is to start.
+//
+// Returns:
+//   - [time.Duration]: where the decoder now is, offset unless the stream ended first or started
+//     after it.
+//   - error: the decode failure.
+func skipTo(dec *audio.Decoded, start, offset time.Duration) (time.Duration, error) {
+	rate := dec.Format.SampleRate
+	left := rate.N(offset - start)
+
+	if left <= 0 {
+		return start, nil
+	}
+
+	scratch := make([][2]float64, 0, skipChunk)[:min(left, skipChunk)]
+	skipped := 0
+
+	for skipped < left {
+		read, ok := dec.Stream.Stream(scratch[:min(left-skipped, len(scratch))])
+
+		skipped += read
+
+		if !ok || read == 0 {
+			break
+		}
+	}
+
+	err := dec.Stream.Err()
+	if err != nil {
+		return 0, fmt.Errorf("decode: %w", err)
+	}
+
+	return start + rate.D(skipped), nil
+}

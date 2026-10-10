@@ -1,0 +1,23 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package splice opens a remote audio file partway through by fetching byte ranges of it, for
+// seeking in a song a media server streams forward only. It reads the file's header, works out
+// the byte where the offset lies, fetches the file from there, and puts a header in front, so a
+// decoder reads the range as a file of its own. The strategy depends on the codec:
+//
+//   - WAV is exact. The offset becomes a byte from the frame size, and the header in front is
+//     the file's own with its sizes cut to the range.
+//   - FLAC is exact. The SEEKTABLE gives the frame at or before the offset, the header in front
+//     is the STREAMINFO block, and the frames up to the offset are decoded and dropped by the
+//     caller. A file without a SEEKTABLE cannot be spliced, because finding a frame without one
+//     means reading the file up to it.
+//   - MP3 is close, to within a frame or two. The Xing table of contents of a variable-bitrate
+//     file, or the bitrate of a constant-bitrate one, gives the byte. The range starts at a
+//     frame header that the next frame's header confirms, and its first frame, whose bit
+//     reservoir lies before the range, is decoded and dropped by the caller.
+//
+// Other formats, such as Ogg Vorbis and those only ffmpeg decodes, cannot be spliced. Their
+// sources fall back to a server's time offset where the server has one. Every fetch runs on the
+// caller's goroutine, never on the audio thread, and the range is read ahead.
+package splice

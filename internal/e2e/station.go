@@ -7,11 +7,15 @@ package e2e
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"sync"
+	"time"
 )
 
 // Station is a fake internet radio station, such as SomaFM, that streams silent MP3 audio until
@@ -30,6 +34,39 @@ type Station struct {
 	Title string
 	// Kbps is the bitrate the station gives, in kilobits per second.
 	Kbps int
+	// drop is the drop to come, set by [Station.DropOnce].
+	drop drop
+	// conns counts the connections since the drop was set.
+	conns int
+	// mu guards drop and conns.
+	mu sync.Mutex
+}
+
+// drop is a station's drop and recovery: the first listener after it is set is cut off
+// mid-frame after a while, the next few are refused, and later ones play on.
+type drop struct {
+	// after is how much audio the cut-off listener hears.
+	after time.Duration
+	// refuse is how many listeners are refused after the cut.
+	refuse int
+	// on reports whether a drop is set.
+	on bool
+}
+
+// pacer writes to a listener no faster than the station's bitrate after a first burst, as an
+// Icecast server does, so the listener holds only a few seconds of audio. It fails once limit
+// bytes are out, when limit is set.
+type pacer struct {
+	// ctx ends the waits.
+	ctx context.Context //nolint:containedctx // The pacer lives for one listener's request.
+	// w is the listener.
+	w http.ResponseWriter
+	// start is when the stream started.
+	start time.Time
+	// sent counts the bytes written.
+	sent int
+	// limit is how many bytes go out before the pacer fails, or 0 for no limit.
+	limit int
 }
 
 // The fake station's stream: silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono,
@@ -53,7 +90,16 @@ const (
 	icyBlock = 16
 	// mpegType is the media type of the stream.
 	mpegType = "audio/mpeg"
+	// stationBytesPerSecond is the stream's bitrate in bytes.
+	stationBytesPerSecond = stationKbps * 1000 / 8
+	// stationBurst is how much a paced stream sends at once when a listener connects.
+	stationBurst = stationBytesPerSecond
+	// cutAt is how much of a frame a cut-off listener gets.
+	cutAt = frameSize / 2
 )
+
+// errCut is what a pacer fails with once its listener is to be cut off.
+var errCut = errors.New("listener cut off")
 
 // NewStation starts a fake station that names itself Groove Salad, an ambient station, and says
 // Bonobo - Kerala is on air. The caller closes it.
@@ -63,7 +109,8 @@ const (
 func NewStation() *Station {
 	station := &Station{
 		server: nil, Name: "Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Title: "Bonobo - Kerala", Kbps: stationKbps,
+		Title: "Bonobo - Kerala", Kbps: stationKbps, drop: drop{after: 0, refuse: 0, on: false}, conns: 0,
+		mu: sync.Mutex{},
 	}
 
 	mux := http.NewServeMux()
@@ -96,6 +143,33 @@ func (s *Station) Close() {
 	s.server.Close()
 }
 
+// Connections returns how many listeners connected since [Station.DropOnce].
+//
+// Returns:
+//   - int: the connections.
+func (s *Station) Connections() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.conns
+}
+
+// DropOnce makes the station drop its next listener mid-frame after after of audio, as a
+// station whose connection drops does, then refuse the next refuse listeners with 503 Service
+// Unavailable, and then take listeners again. From then on the station sends at its bitrate
+// after a burst of a second, as a real station does, so a listener notices the drop within
+// seconds.
+//
+// Parameters:
+//   - after: how much audio the dropped listener hears.
+//   - refuse: how many listeners are refused after the drop.
+func (s *Station) DropOnce(after time.Duration, refuse int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.drop, s.conns = drop{after: after, refuse: refuse, on: true}, 0
+}
+
 // URL returns the station's stream address.
 //
 // Returns:
@@ -124,9 +198,80 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 		header.Set("Icy-Metaint", strconv.Itoa(metaint))
 	}
 
-	resp.WriteHeader(http.StatusOK)
+	s.mu.Lock()
 
-	play(req.Context(), resp, metaint, s.Title)
+	s.conns++
+
+	conn, planned := s.conns, s.drop
+	s.mu.Unlock()
+
+	if !planned.on {
+		resp.WriteHeader(http.StatusOK)
+		play(req.Context(), resp, metaint, s.Title)
+
+		return
+	}
+
+	switch {
+	case conn == 1:
+		resp.WriteHeader(http.StatusOK)
+
+		limit := int(planned.after.Seconds() * stationBytesPerSecond)
+		cut := &pacer{ctx: req.Context(), w: resp, start: time.Now(), sent: 0, limit: limit}
+
+		play(req.Context(), cut, metaint, s.Title)
+
+		// The listener gets part of one more frame, then the connection ends, as a drop ends it.
+		_, _ = resp.Write(silentFrame()[:cutAt]) //nolint:errcheck // The listener is cut off next anyway.
+		_ = http.NewResponseController(resp).Flush()
+
+		panic(http.ErrAbortHandler)
+	case conn <= 1+planned.refuse:
+		resp.WriteHeader(http.StatusServiceUnavailable)
+	default:
+		resp.WriteHeader(http.StatusOK)
+		play(req.Context(), &pacer{ctx: req.Context(), w: resp, start: time.Now(), sent: 0, limit: 0}, metaint, s.Title)
+	}
+}
+
+// Write sends chunk once the bitrate allows, and fails once the limit is out.
+//
+// Parameters:
+//   - chunk: the bytes.
+//
+// Returns:
+//   - int: how many bytes were written.
+//   - error: errCut at the limit, ctx's error, or the write failure.
+func (p *pacer) Write(chunk []byte) (int, error) {
+	if p.limit > 0 && p.sent >= p.limit {
+		return 0, errCut
+	}
+
+	due := p.start.Add(time.Duration(p.sent-stationBurst) * time.Second / stationBytesPerSecond)
+
+	timer := time.NewTimer(time.Until(due))
+	defer timer.Stop()
+
+	select {
+	case <-timer.C:
+	case <-p.ctx.Done():
+		return 0, fmt.Errorf("pace: %w", p.ctx.Err())
+	}
+
+	written, err := p.w.Write(chunk)
+
+	p.sent += written
+
+	if err != nil {
+		return written, fmt.Errorf("pace: %w", err)
+	}
+
+	err = http.NewResponseController(p.w).Flush()
+	if err != nil {
+		return written, fmt.Errorf("pace: %w", err)
+	}
+
+	return written, nil
 }
 
 // play writes silent frames to w until a write fails or ctx ends. With a metadata interval, an

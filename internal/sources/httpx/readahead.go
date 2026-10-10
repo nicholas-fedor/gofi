@@ -5,6 +5,7 @@ package httpx
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -72,6 +73,17 @@ func NewReadAhead(body io.ReadCloser, limit int) *ReadAhead {
 	return ahead
 }
 
+// Buffered returns how many bytes are read ahead and not yet read.
+//
+// Returns:
+//   - int: the bytes in the buffer.
+func (r *ReadAhead) Buffered() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.buf.Len()
+}
+
 // Close stops reading ahead, closes the body and waits for the filler to finish.
 //
 // Returns:
@@ -96,6 +108,40 @@ func (r *ReadAhead) Close() error {
 
 	if err != nil {
 		return fmt.Errorf("close stream: %w", err)
+	}
+
+	return nil
+}
+
+// Prime waits until the buffer holds want bytes, or as many as it can hold, or the body has
+// ended, so that whoever reads next, such as the audio thread, finds data in memory.
+//
+// Parameters:
+//   - ctx: ends the wait.
+//   - want: how many bytes to wait for.
+//
+// Returns:
+//   - error: ctx's error when it ended first.
+func (r *ReadAhead) Prime(ctx context.Context, want int) error {
+	stop := context.AfterFunc(ctx, func() {
+		r.mu.Lock()
+		r.cond.Broadcast()
+		r.mu.Unlock()
+	})
+	defer stop()
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	want = min(want, r.limit)
+
+	for r.buf.Len() < want && r.err == nil && !r.closed {
+		err := ctx.Err()
+		if err != nil {
+			return fmt.Errorf("fill read-ahead: %w", err)
+		}
+
+		r.cond.Wait()
 	}
 
 	return nil

@@ -6,11 +6,16 @@ package plex
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
 	"path"
+	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/splice"
 )
 
 // Connector hands out the server to talk to, and a fresh one when its token has expired.
@@ -28,7 +33,19 @@ type Source struct {
 	conn Connector
 }
 
-var _ sources.Source = (*Source)(nil)
+// partFile is a track's file, read by byte ranges of its part.
+type partFile struct {
+	// server serves the part.
+	server *Server
+	// key is the part key.
+	key string
+}
+
+var (
+	_ sources.Source = (*Source)(nil)
+	_ sources.Seeker = (*Source)(nil)
+	_ splice.Fetcher = partFile{server: nil, key: ""}
+)
 
 // NewSource returns a source that streams from the server conn hands out.
 //
@@ -58,7 +75,51 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, err
 	}
 
-	return &sources.Stream{Body: httpx.NewReadAhead(body, 0), Name: "track" + path.Ext(ref)}, nil
+	return &sources.Stream{
+		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
+	}, nil
+}
+
+// OpenAt opens a track partway through by byte ranges of its file, renewing the token once if
+// the server says it expired. MP3, FLAC and WAV files open at the byte where the offset lies.
+// Other formats cannot, since a file part has no time offset.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the part key.
+//   - offset: where to start.
+//
+// Returns:
+//   - *sources.Stream: the stream, read ahead, with where it starts.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
+//     the request failure.
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+	stream, err := WithRefresh(ctx, s.conn, func(server *Server) (*sources.Stream, error) {
+		return splice.Open(ctx, partFile{server: server, key: ref}, offset)
+	})
+
+	switch {
+	case err == nil:
+		return stream, nil
+	case errors.Is(err, splice.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
+		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
+	default:
+		return nil, err
+	}
+}
+
+// Fetch reads a byte range of the part's file.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - first: the first byte.
+//   - last: the last byte, or a negative number for the end of the file.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: the request failure.
+func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
+	return f.server.FileRange(ctx, f.key, first, last)
 }
 
 // WithRefresh runs call on the current server, and once more on a refreshed one when the

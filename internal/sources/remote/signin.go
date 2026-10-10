@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -42,6 +44,7 @@ var (
 	_ Server          = signInServer{server: nil}
 	_ search.Searcher = signInServer{server: nil}
 	_ sources.Source  = signInSource{source: nil}
+	_ sources.Seeker  = signInSource{source: nil}
 )
 
 // AlbumTracks returns an album's tracks.
@@ -116,6 +119,27 @@ func (s signInServer) Source() sources.Source { //nolint:ireturn // The Server i
 //   - error: the source's failure, matching [ErrSignIn] when signing in again fixes it.
 func (s signInSource) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 	return marked(s.source.Open(ctx, ref))
+}
+
+// OpenAt returns the stream for ref from offset, when the server's source opens items partway
+// through. The caller closes it.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the track's Ref.
+//   - offset: where to start.
+//
+// Returns:
+//   - *sources.Stream: the stream.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a source that cannot, or the source's
+//     failure, matching [ErrSignIn] when signing in again fixes it.
+func (s signInSource) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+	seeker, ok := s.source.(sources.Seeker)
+	if !ok {
+		return nil, fmt.Errorf("open at %s: %w", offset, audio.ErrNotSeekable)
+	}
+
+	return marked(seeker.OpenAt(ctx, ref, offset))
 }
 
 // marked returns a call's result, or the zero value and the call's failure passed through

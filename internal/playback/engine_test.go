@@ -99,7 +99,7 @@ func TestOpenSeekErrors(t *testing.T) {
 	err := ctrl.view(t.Context(), func(ctx context.Context) error {
 		ctrl.queue.replace(items("a"), 0)
 
-		_, openErr := ctrl.open(ctx, 999, 0)
+		_, _, openErr := ctrl.open(ctx, 999, 0)
 		require.ErrorIs(t, openErr, ErrNotFound)
 
 		return nil
@@ -135,4 +135,89 @@ func TestUnknownLengthUsesMetadata(t *testing.T) {
 	st = h.settle(t)
 	assert.Equal(t, "silent", current(&st))
 	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
+}
+
+// liveOpener opens live streams whose first connection ends at once and which redial with
+// redialer.
+type liveOpener struct {
+	*fakeOpener
+
+	// redialer reopens the streams.
+	redialer audio.Redialer
+}
+
+// waitingRedialer redials until ctx ends, so a stream stays reconnecting.
+type waitingRedialer struct{}
+
+// failingRedialer gives up at once.
+type failingRedialer struct{}
+
+// Open returns a live stream whose first connection holds no frames.
+func (l *liveOpener) Open(ctx context.Context, _ *Item) (*audio.Decoded, error) {
+	l.mu.Lock()
+	l.opened++
+	l.mu.Unlock()
+
+	feed := audio.Feed{
+		Decoded: &audio.Decoded{
+			Stream: &seqStream{opener: l.fakeOpener, frames: 0},
+			Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
+			Codec:  audio.CodecMP3,
+		},
+		Stop: nil,
+	}
+
+	return audio.NewLive(ctx, feed, l.redialer), nil
+}
+
+// Redial gives up.
+func (failingRedialer) Redial(context.Context) (audio.Feed, error) {
+	return audio.Feed{}, errMissing
+}
+
+// Redial waits until ctx ends.
+func (waitingRedialer) Redial(ctx context.Context) (audio.Feed, error) {
+	<-ctx.Done()
+
+	return audio.Feed{}, ctx.Err()
+}
+
+// TestReconnectingState covers a live stream whose connection ended: the state reports it as
+// reconnecting while it redials.
+func TestReconnectingState(t *testing.T) {
+	t.Parallel()
+
+	live := &liveOpener{fakeOpener: &fakeOpener{}, redialer: waitingRedialer{}}
+	h := newHarnessFor(t, live, live.fakeOpener)
+
+	require.NoError(t, h.c.Play(t.Context(), items("station"), 0))
+
+	st := h.waitState(t, func(st *State) bool { return st.Reconnecting })
+	assert.Equal(t, StatusPlaying, st.Status)
+}
+
+// TestLiveGiveUpStops covers a live stream whose redials give up: the stream ends with the
+// redial's error, which the state reports, and playback stops, as for a track that fails.
+func TestLiveGiveUpStops(t *testing.T) {
+	t.Parallel()
+
+	live := &liveOpener{fakeOpener: &fakeOpener{}, redialer: failingRedialer{}}
+	h := newHarnessFor(t, live, live.fakeOpener)
+
+	require.NoError(t, h.c.Play(t.Context(), items("station"), 0))
+
+	// The stream ends on the audio thread, so the device plays until it does.
+	var st State
+
+	for deadline := time.Now().Add(eventually); ; time.Sleep(time.Millisecond) {
+		st = h.play(t, 10)
+		if st.Status == StatusStopped {
+			break
+		}
+
+		require.True(t, time.Now().Before(deadline), "playback never stopped")
+	}
+
+	require.ErrorIs(t, st.Err, errMissing)
+	assert.False(t, st.Reconnecting)
 }

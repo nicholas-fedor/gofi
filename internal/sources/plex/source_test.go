@@ -7,10 +7,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // errDown stands in for a connector that cannot reach the server.
@@ -88,4 +92,33 @@ func TestSourceRefreshes(t *testing.T) {
 	conn.fail = true
 	_, err = source.Open(t.Context(), ref)
 	require.ErrorIs(t, err, errDown)
+}
+
+// TestSourceOpenAt covers a track opening partway through by byte ranges of its part, with the
+// token in a header only and renewed once when it expired, and a format no byte range can open
+// partway through being refused.
+func TestSourceOpenAt(t *testing.T) {
+	t.Parallel()
+
+	fake := newFakePlex(t)
+	conn := &fakeConnector{stale: newTestServer(t, fake, "old"), fresh: newTestServer(t, fake, testServerToken)}
+	source := NewSource(conn)
+
+	stream, err := source.OpenAt(t.Context(), "/library/parts/8/1/file.wav", 1500*time.Millisecond)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = stream.Body.Close() })
+
+	assert.Equal(t, 1500*time.Millisecond, stream.Start)
+	assert.Equal(t, 5*time.Second, stream.Length)
+	assert.Equal(t, 1, conn.refreshes)
+
+	fake.mu.Lock()
+	ranges := slices.Clone(fake.ranges)
+	fake.mu.Unlock()
+
+	assert.Equal(t, []string{"bytes=0-65535", "bytes=1544-5043"}, ranges)
+
+	_, err = source.OpenAt(t.Context(), "/library/parts/9/1/file.ogg", time.Second)
+	require.ErrorIs(t, err, audio.ErrNotSeekable)
 }

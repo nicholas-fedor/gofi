@@ -28,14 +28,26 @@ func (c *Controller) collect() {
 	}
 }
 
-// follow updates the current entry and position from what is being heard.
+// follow updates the current entry and position from what is being heard. While a seek waits
+// for its track to reopen, the position shows the seek's target, and a seek whose track is no
+// longer heard is abandoned.
 func (c *Controller) follow(pos audio.Position) {
+	if r := c.reopening; r != nil && pos.Track != r.heard {
+		c.cancelReopen(audio.ErrNotCurrent)
+	}
+
+	c.state.Reconnecting = pos.Track != nil && pos.Track.Reconnecting()
+
 	switch {
 	case pos.Track != nil:
 		c.state.Current = c.loaded[pos.Track]
 		c.state.Position = pos.Elapsed
 		c.state.Duration = c.length(c.state.Current, pos.Track)
 		c.state.Gain = c.applied[pos.Track].gain
+
+		if c.reopening != nil {
+			c.state.Position = c.reopening.target
+		}
 	case c.state.Status == StatusPlaying:
 		if cur, _ := c.engine.Tracks(); cur == nil {
 			// The queue ran out and its last audio has been heard. Resume starts over.
@@ -47,23 +59,25 @@ func (c *Controller) follow(pos audio.Position) {
 	}
 }
 
-// load opens entry id at offset and makes it the only loaded track. The caller sets the
-// transport status.
+// load opens entry id at offset and makes it the only loaded track. A seek waiting for its
+// track to reopen is abandoned. The caller sets the transport status.
 func (c *Controller) load(ctx context.Context, id uint64, offset time.Duration) error {
-	track, err := c.open(ctx, id, offset)
+	c.cancelReopen(audio.ErrNotCurrent)
+
+	track, start, err := c.open(ctx, id, offset)
 	if err != nil {
 		c.state.Err = err
 
 		return err
 	}
 
-	c.sink.Flush(func() { c.engine.Load(track, offset) })
+	c.sink.Flush(func() { c.engine.Load(track, start) })
 	c.collect()
 
 	c.resumeAt = 0
 	c.state.Err = nil
 	c.state.Current = id
-	c.state.Position = offset
+	c.state.Position = start
 	c.state.Duration = c.length(id, track)
 	c.state.Gain = c.applied[track].gain
 
@@ -86,16 +100,36 @@ func (c *Controller) length(id uint64, track *audio.Track) time.Duration {
 	return entry.Item.Duration
 }
 
-// open opens entry id and seeks it to offset.
-func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) (*audio.Track, error) {
+// open opens entry id at offset. A track that cannot seek in place opens partway through when
+// its source can open it there, such as a remote song resumed after a restore.
+//
+// Parameters:
+//   - ctx: bounds the open.
+//   - id: the entry.
+//   - offset: where to start.
+//
+// Returns:
+//   - *audio.Track: the track.
+//   - [time.Duration]: where the track starts, which is offset unless the stream starts near it.
+//   - error: [ErrNotFound], or the open failure.
+func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) (*audio.Track, time.Duration, error) {
 	entry, ok := c.queue.entry(id)
 	if !ok {
-		return nil, ErrNotFound
+		return nil, 0, ErrNotFound
+	}
+
+	if offset > 0 && c.reopener != nil && c.reopener.Reopens(&entry.Item) {
+		dec, start, err := c.reopenAt(ctx, &entry, offset)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		return c.newTrack(id, dec), start, nil
 	}
 
 	dec, err := c.opener.Open(ctx, &entry.Item)
 	if err != nil {
-		return nil, fmt.Errorf("open %q: %w", entry.Item.Title, err)
+		return nil, 0, fmt.Errorf("open %q: %w", entry.Item.Title, err)
 	}
 
 	if offset > 0 {
@@ -103,17 +137,11 @@ func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) 
 		if err != nil {
 			_ = dec.Stream.Close()
 
-			return nil, fmt.Errorf("open %q: %w", entry.Item.Title, err)
+			return nil, 0, fmt.Errorf("open %q: %w", entry.Item.Title, err)
 		}
 	}
 
-	gain := c.gainFor(id)
-	track := audio.NewTrack(dec, gain.Multiplier())
-
-	c.loaded[track] = id
-	c.applied[track] = trackGain{gain: gain, settings: c.gain}
-
-	return track, nil
+	return c.newTrack(id, dec), offset, nil
 }
 
 // pruneRetired forgets retired tracks other than heard. Retired tracks stay mapped while their
@@ -145,7 +173,8 @@ func (c *Controller) refresh() bool {
 	c.pruneRetired(pos.Track)
 
 	return c.state.Current != before.Current || c.state.Position != before.Position ||
-		c.state.Status != before.Status || c.state.Gain != before.Gain || !errors.Is(c.state.Err, before.Err)
+		c.state.Status != before.Status || c.state.Gain != before.Gain || !errors.Is(c.state.Err, before.Err) ||
+		c.state.Reconnecting != before.Reconnecting
 }
 
 // resumePlayback implements Resume on the controller goroutine.
@@ -175,11 +204,25 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	}
 }
 
-// seekHeard moves the track being heard to pos.
-func (c *Controller) seekHeard(ctx context.Context, pos time.Duration) error {
+// seekHeard moves the track being heard to pos. A track that cannot seek in place reopens at
+// pos on a goroutine of its own when its source can open it there.
+//
+// Parameters:
+//   - ctx: the controller's context.
+//   - pos: the position to seek to.
+//   - reply: receives the result of a reopen, or nil when nobody waits for it.
+//
+// Returns:
+//   - error: the seek failure, [errDeferred] when reply will get the result of a reopen, or
+//     [audio.ErrNotSeekable].
+func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
 	heard := c.engine.Position(c.sink.Buffered()).Track
 	if heard == nil {
 		return ErrNothingPlaying
+	}
+
+	if !heard.Decoded().Seekable && c.reopener != nil {
+		return c.startReopen(ctx, heard, pos, reply)
 	}
 
 	var err error
@@ -236,8 +279,9 @@ func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Du
 	return nil
 }
 
-// stopPlayback unloads every track and pauses output.
+// stopPlayback abandons a seek waiting for its track, unloads every track and pauses output.
 func (c *Controller) stopPlayback() {
+	c.cancelReopen(audio.ErrNotCurrent)
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })
 	c.collect()
@@ -268,7 +312,7 @@ func (c *Controller) syncNext(ctx context.Context) {
 			return
 		}
 
-		track, err := c.open(ctx, want, 0)
+		track, _, err := c.open(ctx, want, 0)
 		if err == nil {
 			// If the decoding track finished meanwhile, the engine starts this one at once.
 			c.engine.Enqueue(track)

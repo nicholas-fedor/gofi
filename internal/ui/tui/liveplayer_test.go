@@ -342,6 +342,34 @@ func TestDrawLiveTimes(t *testing.T) {
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }
 
+// TestLiveReconnecting covers a station whose stream redials: the reconnecting mark, in the
+// accent, takes the listening time's place, and only the mark shows where the text does not fit.
+func TestLiveReconnecting(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	st := radioScreenPlayback()
+	st.Reconnecting = true
+
+	for width, want := range map[int]string{
+		48: " ● LIVE  ◐ reconnecting     MP3 · 128 kbps · ICY", 23: " ● LIVE  ◐ reconnecting", 22: " ● LIVE  ◐", 8: " ● LIVE",
+	} {
+		cv := canvas.New(width, 1, pal.base)
+		drawLiveRow(cv, 0, 0, width, &st, pal)
+		assert.Equal(t, want, strings.TrimRight(cv.Plain(), " "), "width %d", width)
+	}
+
+	cv := canvas.New(48, 1, pal.base)
+	drawLiveRow(cv, 0, 0, 48, &st, pal)
+
+	assert.Equal(t, pal.accent, cv.StyleAt(9, 0), "the mark is in the accent")
+
+	low := canvas.New(49, 1, pal.base)
+	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false}
+	drawLiveTimes(low, tr, margin, 49, &st, pal)
+	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
+}
+
 // TestUnlistedStatus covers internet radio showing as connected, and any other source the
 // sidebar does not list as not checked yet.
 func TestUnlistedStatus(t *testing.T) {
