@@ -61,8 +61,9 @@ const streamBuffer = 150 * time.Millisecond
 var _ CoverLoader = (*art.Cache)(nil)
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
-// queue is restored paused, and saved again on the way out. The album covers are kept in the
-// art cache, whose fetches in flight end before the session closes.
+// queue is restored stopped, with the current entry at its saved position for play to resume
+// from, and saved again on the way out. The album covers are kept in the art cache, whose
+// fetches in flight end before the session closes.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.

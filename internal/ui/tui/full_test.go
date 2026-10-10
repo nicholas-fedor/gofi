@@ -95,8 +95,9 @@ func detailState() playback.State {
 
 // stateFor returns the playback state a design board shows, chosen by its file name: the
 // Queue board's own queue, the Radio board's station streaming, nothing queued on the first run
-// board, the history state for the other boards of the full layout, played from Navidrome where the Now playing panel names it, from
-// FLAC files on the 200x50 boards, and with the Refs the Artists and Tracks boards mark the
+// board, the Now playing board's track with its format and ReplayGain, the history state for the
+// other boards of the full layout, played from Navidrome where the Now playing panel names it,
+// from FLAC files on the 200x50 boards, and with the Refs the Artists and Tracks boards mark the
 // playing track by, and the design state for the rest.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
@@ -104,6 +105,8 @@ func stateFor(file string) playback.State {
 	switch {
 	case board == "queue-120x36":
 		return queueBoardState()
+	case board == "now-playing-120x36":
+		return nowViewState()
 	case board == "notifications-errors-120x36":
 		st := historyState()
 		st.Status = playback.StatusPaused

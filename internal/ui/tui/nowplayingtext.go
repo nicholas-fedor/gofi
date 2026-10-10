@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -18,6 +19,29 @@ const (
 	placeTrack = "track "
 	// placeOf comes between a track's number and its disc's track count, as in track 6 of 11.
 	placeOf = " of "
+)
+
+// Now playing view copy for the ReplayGain row, from the 120x36 design board, which reads
+// album  −7.1 dB  (peak 0.98).
+const (
+	// gainGap is the blank cells between the parts of the ReplayGain row.
+	gainGap = "  "
+	// gainMinus comes before a gain below zero: the minus sign, U+2212, as the board writes it.
+	gainMinus = "−"
+	// gainPlus comes before a gain above zero.
+	gainPlus = "+"
+	// gainUnit follows the gain.
+	gainUnit = " dB"
+	// gainPeakOpen comes before the peak.
+	gainPeakOpen = "(peak "
+	// gainPeakClose follows the peak.
+	gainPeakClose = ")"
+	// gainLimited follows a gain the clip limit lowered.
+	gainLimited = "limited"
+	// gainTenths is how many steps a dB of gain shows in: one decimal place.
+	gainTenths = 10
+	// peakDecimals is how many decimal places the peak shows.
+	peakDecimals = 2
 )
 
 // trackPlace says where a track sits on its album, such as track 6 of 11. On an album of
@@ -77,4 +101,53 @@ func nowViewSource(lineup []menuEntry, key string) string {
 //   - string: the known parts joined by separator, or "" for the zero device.
 func outputText(device audio.Device) string {
 	return joinDetails(device.Backend, rateText(device.SampleRate), device.Format)
+}
+
+// gainText describes the ReplayGain applied to the current track, such as
+// album  −7.1 dB  (peak 0.98): the gain's source, the gain in dB to one decimal place, and the
+// peak once it is known. A gain the clip limit lowered gets a note, · limited, which the view
+// draws dimmer than the rest.
+//
+// Parameters:
+//   - gain: the gain applied.
+//
+// Returns:
+//   - value: the source, the gain and the peak.
+//   - note: the limited note, or "" for a gain the clip limit left as it was.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func gainText(gain playback.AppliedGain) (value, note string) {
+	value = gain.Source.String() + gainGap + decibelText(gain.DB)
+
+	if gain.Peak > 0 {
+		value += gainGap + gainPeakOpen + strconv.FormatFloat(gain.Peak, 'f', peakDecimals, 64) + gainPeakClose
+	}
+
+	if gain.Limited {
+		note = separator + gainLimited
+	}
+
+	return value, note
+}
+
+// decibelText formats a gain to one decimal place, such as −7.1 dB or +3.2 dB, with the minus
+// sign the board writes. A gain that rounds to zero reads 0.0 dB, with no sign.
+//
+// Parameters:
+//   - db: the gain in dB.
+//
+// Returns:
+//   - string: the gain.
+func decibelText(db float64) string {
+	tenths := math.Round(db * gainTenths)
+	text := strconv.FormatFloat(math.Abs(tenths)/gainTenths, 'f', 1, 64) + gainUnit
+
+	switch {
+	case tenths < 0:
+		return gainMinus + text
+	case tenths > 0:
+		return gainPlus + text
+	default:
+		return text
+	}
 }

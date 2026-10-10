@@ -148,19 +148,19 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 		{
 			name: "queued and counted", width: nowViewBoardWidth, st: &st,
 			report: nowViewReport(&st, scrobble.PlayQueued, scrobble.PlayCounted),
-			wants:  map[int]string{9: "Output ALSA default · 44.1 kHz · float32", 10: "Scrobble ◐ Last.fm ▲ ListenBrainz", 11: ""},
+			wants:  map[int]string{10: "Output ALSA default · 44.1 kHz · float32", 11: "Scrobble ◐ Last.fm ▲ ListenBrainz", 12: ""},
 		},
 		{
 			name: "a track without a format", width: nowViewBoardWidth, st: &bare, report: nowViewScrobbled(&bare),
-			wants: map[int]string{8: "Output ALSA default · 44.1 kHz · float32", 9: "Scrobble ✓ Last.fm ✓ ListenBrainz", 10: ""},
+			wants: map[int]string{9: "Output ALSA default · 44.1 kHz · float32", 10: "Scrobble ✓ Last.fm ✓ ListenBrainz", 11: ""},
 		},
 		{
 			name: "nothing linked", width: nowViewBoardWidth, st: &st, report: nil,
-			wants: map[int]string{9: "Output ALSA default · 44.1 kHz · float32", 10: ""},
+			wants: map[int]string{10: "Output ALSA default · 44.1 kHz · float32", 11: ""},
 		},
 		{
 			name: "a narrow panel", width: 70, st: &st, report: nowViewScrobbled(&st),
-			wants: map[int]string{10: "Scrobble ✓ Last.fm ✓ Lis…"},
+			wants: map[int]string{11: "Scrobble ✓ Last.fm ✓ Lis…"},
 		},
 	}
 
@@ -175,7 +175,7 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 				assert.Equal(t, want, nowViewWords(rows[row]), "row %d", row)
 			}
 
-			assert.True(t, strings.HasSuffix(rows[10], " │"), "the border stays whole: %q", rows[10])
+			assert.True(t, strings.HasSuffix(rows[11], " │"), "the border stays whole: %q", rows[11])
 		})
 	}
 }
@@ -214,7 +214,7 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 			t.Parallel()
 
 			from := nowViewFrom(nowViewOutput, tt.report)
-			row := strings.Split(nowViewCanvasFrom(t, nowViewBoardWidth, nowViewBoardHeight, &st, from).Render(), "\n")[10]
+			row := strings.Split(nowViewCanvasFrom(t, nowViewBoardWidth, nowViewBoardHeight, &st, from).Render(), "\n")[11]
 			marks := scrobbleMarks(tt.report, &st)
 			split := strings.Index(row, lastfmName)
 
@@ -258,7 +258,7 @@ func TestScrobbleLegend(t *testing.T) {
 
 			from := nowViewFrom(nowViewOutput, nowViewReport(&st, tt.play, tt.play))
 			cv := nowViewCanvasFrom(t, nowViewBoardWidth, nowViewBoardHeight, &st, from)
-			row := []rune(strings.Split(cv.Plain(), "\n")[10])
+			row := []rune(strings.Split(cv.Plain(), "\n")[11])
 
 			label := 1 + nowViewInfoCol
 			first := label + nowViewValueCol
@@ -270,7 +270,7 @@ func TestScrobbleLegend(t *testing.T) {
 			for col, tone := range map[int]theme.Token{
 				label: theme.TextDim, first: tt.tone, first + 2: theme.TextMuted, second: tt.tone, second + 2: theme.TextMuted,
 			} {
-				assert.Equal(t, pal.style(tone, theme.Background, false), cv.StyleAt(col, 10), "column %d", col)
+				assert.Equal(t, pal.style(tone, theme.Background, false), cv.StyleAt(col, 11), "column %d", col)
 			}
 		})
 	}

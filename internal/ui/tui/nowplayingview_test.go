@@ -4,14 +4,10 @@
 package tui
 
 import (
-	"os"
-	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -34,15 +30,16 @@ const (
 var nowViewOutput = audio.Device{Backend: "ALSA default", Format: "float32", SampleRate: 44100}
 
 // nowViewState is the sample state of the now playing board: the history state of the full
-// layout boards, with Dissolved Girl, track 6 of the 11 on Mezzanine, coming from the Navidrome
-// server as a 16-bit FLAC at 44.1 kHz and 1,011 kbps.
+// layout boards played from the Navidrome server, with Dissolved Girl, track 6 of the 11 on
+// Mezzanine, as a 16-bit FLAC at 44.1 kHz and 1,011 kbps, playing at its album gain of
+// −7.1 dB with a peak of 0.98.
 func nowViewState() playback.State {
-	st := historyState()
+	st := serverState()
 	item := &st.Queue[st.Index()].Item
 
-	item.Source = boardServerKey
 	item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	item.Number, item.TrackCount = 6, 11
+	st.Gain = playback.AppliedGain{DB: -7.1, Peak: 0.98, Source: playback.GainFromAlbum, Limited: false}
 
 	return st
 }
@@ -76,17 +73,9 @@ func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 func nowViewBoard(t *testing.T) []string {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", "design", "next", "now-playing-120x36.txt"))
-	require.NoError(t, err)
-
-	rows := strings.Split(string(data), "\n")
-	region := make([]string, 0, nowViewBoardHeight)
-
-	for _, row := range rows[fullTop : fullTop+nowViewBoardHeight] {
-		region = append(region, string([]rune(row)[sidebarWidth:]))
-	}
-
-	return region
+	return frameRegion(t, "now-playing-120x36.txt", &rect{
+		col: sidebarWidth, row: fullTop, width: nowViewBoardWidth, height: nowViewBoardHeight,
+	})
 }
 
 // nowViewWords returns the words of a plain row from the info column to the right border, one
@@ -98,24 +87,15 @@ func nowViewWords(row string) string {
 }
 
 // TestNowPlayingViewBoard covers the view against the main panel of the 120x36 board, cell for
-// cell: the track's place on its album, the format row with its bitrate, the source with the
-// server's host, the audio output, and the play sent to Last.fm and ListenBrainz. The view
-// draws no ReplayGain row yet, so the Source, Output and Scrobble rows move up into its place,
-// and the row below them stays blank.
+// cell: the track's place on its album, the format row with its bitrate, the album gain with
+// its peak, the source with the server's host, the audio output, and the play sent to Last.fm
+// and ListenBrainz.
 func TestNowPlayingViewBoard(t *testing.T) {
 	t.Parallel()
 
 	st := nowViewState()
-	board := nowViewBoard(t)
-	blank := board[1]
 
-	require.Contains(t, board[8], "ReplayGain")
-	require.Contains(t, board[11], "Scrobble")
-
-	want := slices.Clone(board)
-	want[8], want[9], want[10], want[11] = board[9], board[10], board[11], blank
-
-	assert.Equal(t, want, nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st))
+	assert.Equal(t, nowViewBoard(t), nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st))
 }
 
 // TestNowPlayingViewColors covers the styles of the 120x36 board: the focused border with the
@@ -146,10 +126,12 @@ func TestNowPlayingViewColors(t *testing.T) {
 		{row: 5, text: "Mezzanine · 1998 · track 6 of 11", style: on(theme.TextMuted, false)},
 		{row: 7, text: "Format", style: on(theme.TextDim, false)},
 		{row: 7, text: "FLAC · 16-bit · 44.1 kHz", style: on(theme.TextMuted, false)},
-		{row: 8, text: "Source", style: on(theme.TextDim, false)},
-		{row: 8, text: "Navidrome · music.home.lan", style: on(theme.TextMuted, false)},
-		{row: 9, text: "Output", style: on(theme.TextDim, false)},
-		{row: 9, text: "ALSA default · 44.1 kHz · float32", style: on(theme.TextMuted, false)},
+		{row: 8, text: "ReplayGain", style: on(theme.TextDim, false)},
+		{row: 8, text: "album  −7.1 dB  (peak 0.98)", style: on(theme.TextMuted, false)},
+		{row: 9, text: "Source", style: on(theme.TextDim, false)},
+		{row: 9, text: "Navidrome · music.home.lan", style: on(theme.TextMuted, false)},
+		{row: 10, text: "Output", style: on(theme.TextDim, false)},
+		{row: 10, text: "ALSA default · 44.1 kHz · float32", style: on(theme.TextMuted, false)},
 		{row: 14, text: "UP NEXT", style: on(theme.TextDim, true)},
 		{row: 15, text: "Man Next Door", style: on(theme.Text, true)},
 		{row: 15, text: "5:55", style: on(theme.TextDim, false)},
@@ -165,7 +147,8 @@ func TestNowPlayingViewColors(t *testing.T) {
 // or a queue not started, a radio station, a source the sidebar does not list, a track without
 // a format, a track on an album of several discs, an output that cannot tell its backend, no
 // output, the last entry, a short up next list, and long titles cut before the panel's end.
-// TestTrackPlace, TestNowViewSource and TestOutputText cover the other texts of the rows.
+// TestTrackPlace, TestNowViewSource, TestOutputText and TestGainText cover the other texts of
+// the rows, and TestNowPlayingViewGain the ReplayGain row's.
 func TestNowPlayingViewStates(t *testing.T) {
 	t.Parallel()
 
@@ -231,11 +214,14 @@ func TestNowPlayingViewStates(t *testing.T) {
 		},
 		{
 			name: "a source the sidebar does not list", st: &unknown, output: nowViewOutput,
-			wants: map[int]string{7: "Format MP3", 8: "Source Jellyfin"},
+			wants: map[int]string{7: "Format MP3", 9: "Source Jellyfin"},
 		},
 		{
 			name: "a track without a format", st: &bare, output: nowViewOutput,
-			wants: map[int]string{7: "Source Navidrome · music.home.lan", 8: "Output ALSA default · 44.1 kHz · float32", 9: ""},
+			wants: map[int]string{
+				7: "ReplayGain album −7.1 dB (peak 0.98)", 8: "Source Navidrome · music.home.lan",
+				9: "Output ALSA default · 44.1 kHz · float32", 10: "",
+			},
 		},
 		{
 			name: "an album of several discs", st: &discs, output: nowViewOutput,
@@ -243,11 +229,11 @@ func TestNowPlayingViewStates(t *testing.T) {
 		},
 		{
 			name: "an output that cannot tell its backend", st: &st, output: rateOnly,
-			wants: map[int]string{9: "Output 48 kHz · float32"},
+			wants: map[int]string{10: "Output 48 kHz · float32"},
 		},
 		{
 			name: "no output", st: &st, output: none,
-			wants: map[int]string{8: "Source Navidrome · music.home.lan", 9: ""},
+			wants: map[int]string{9: "Source Navidrome · music.home.lan", 10: ""},
 		},
 		{
 			name: "the last entry", st: &last, output: nowViewOutput,

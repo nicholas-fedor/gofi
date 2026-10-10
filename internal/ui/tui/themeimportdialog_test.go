@@ -17,24 +17,41 @@ import (
 // boardThemeFile is the file the Import theme board names.
 const boardThemeFile = "~/.config/ghostty/themes/rose-pine-moon"
 
-// fakeThemeKeeper reads every file as imported and records the themes kept.
+// fakeThemeKeeper reads every file as imported and records the themes kept and exported.
 type fakeThemeKeeper struct {
 	// readErr is what every read returns.
 	readErr error
 	// keepErr is what every keep returns.
 	keepErr error
+	// exportErr is what every export returns.
+	exportErr error
 	// loadErr is what every load of the themes directory returns.
 	loadErr error
 	// imported is what every read gives.
 	imported *theme.Imported
+	// exportPath is the path every export gives.
+	exportPath string
 	// reads are the paths read.
 	reads []string
 	// kept are the themes kept.
 	kept []*theme.Theme
+	// exported are the themes exported.
+	exported []*theme.Theme
 	// loaded is what every load of the themes directory gives.
 	loaded []*theme.Theme
 	// loads is how many times the themes directory was loaded.
 	loads int
+}
+
+// ExportTheme records the theme and returns exportPath, or exportErr.
+func (f *fakeThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.exported = append(f.exported, th)
+
+	if f.exportErr != nil {
+		return "", f.exportErr
+	}
+
+	return f.exportPath, nil
 }
 
 // KeepTheme records the theme and returns keepErr.

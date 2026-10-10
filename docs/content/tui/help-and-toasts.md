@@ -73,6 +73,8 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **Navidrome needs sign in**, **Open Sources to sign in**         | A server refused its stored credentials. Sign in again from the [Sources view](/sources/#signing-in-again)                     |
 | **Plex not linked**, **Open Sources to sign in**                 | The same for a Plex server                                                                                                     |
 | **3 scrobbles queued**, **Sent when Last.fm is reachable**       | Plays wait in the [offline queue](/scrobbling/#the-offline-queue)                                                              |
+| **Exported** and the theme's name, with the file's path          | **Export…** in Settings › Appearance saved the theme under the cursor                                                          |
+| **Could not export theme**, **Details in gofi.log**              | The export failed                                                                                                              |
 
 The sign-in toasts name the server, and the scrobble toast names the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
 

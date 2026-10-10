@@ -59,3 +59,73 @@ func TestThemeFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "/abs/path", path)
 }
+
+// TestThemeFilesExport covers exporting a built-in theme as gofi TOML into the themes
+// directory's exported folder, which only the user can open and read, writing it again over
+// the first export, and the themes directory still loading without a failure afterwards, since
+// gofi does not read the exported folder as kept themes. A folder that cannot be made fails.
+func TestThemeFilesExport(t *testing.T) {
+	t.Parallel()
+
+	themes := builtinThemes(t)
+	mocha, err := theme.Resolve(themes, "catppuccin-mocha", theme.Dark)
+	require.NoError(t, err)
+
+	files := themeFiles{dir: filepath.Join(t.TempDir(), "themes")}
+
+	path, err := files.ExportTheme(t.Context(), mocha)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(files.dir, "exported", "catppuccin-mocha.toml"), path)
+
+	_, err = files.ExportTheme(t.Context(), mocha)
+	require.NoError(t, err, "a theme exported before is written again")
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, mocha.Encode(), data)
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+
+	folder, err := os.Stat(filepath.Dir(path))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o700), folder.Mode().Perm())
+
+	parsed, err := theme.Parse(mocha.ID, data)
+	require.NoError(t, err)
+	assert.Equal(t, mocha.Name, parsed.Name)
+
+	kept, err := theme.LoadDir(files.dir, themes)
+	require.NoError(t, err, "the exported folder holds no kept themes")
+	assert.Empty(t, kept)
+
+	blocked := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocked, nil, 0o600))
+
+	_, err = themeFiles{dir: blocked}.ExportTheme(t.Context(), mocha)
+	require.Error(t, err)
+}
+
+// TestShortenHome covers a path in the home directory shown from ~/, and paths outside it, such
+// as one whose start only looks like the home directory's, shown as they are.
+func TestShortenHome(t *testing.T) {
+	t.Parallel()
+
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
+
+	tests := map[string]string{
+		filepath.Join(home, ".config", "gofi", "themes", "exported", "nord.toml"): "~/.config/gofi/themes/exported/nord.toml",
+		home + "-other/nord.toml": home + "-other/nord.toml",
+		"/elsewhere/nord.toml":    "/elsewhere/nord.toml",
+	}
+
+	for path, want := range tests {
+		t.Run(want, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, shortenHome(path))
+		})
+	}
+}

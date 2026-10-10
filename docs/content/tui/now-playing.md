@@ -8,12 +8,13 @@ weight: 5
 
 It shows the cover large, the title, the artist, and a line with the album, the year and the track number, such as `track 6 of 11`, or `disc 2 · track 3 of 9` on an album of several discs. Below them, as far as gofi knows them:
 
-| Row      | Shows                                                                   |
-|----------|-------------------------------------------------------------------------|
-| Format   | The file's codec and quality                                            |
-| Source   | The source, and the server's host, such as `Navidrome · music.home.lan` |
-| Output   | The audio output, its sample rate and sample format                     |
-| Scrobble | A mark for Last.fm and for ListenBrainz, when each is linked and on     |
+| Row        | Shows                                                                                                                                                                   |
+|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Format     | The file's codec and quality                                                                                                                                            |
+| ReplayGain | The gain gofi applies and where it comes from, such as `album  −7.1 dB  (peak 0.98)`, with `· limited` when the clip limit lowered it. Left out while ReplayGain is off |
+| Source     | The source, and the server's host, such as `Navidrome · music.home.lan`                                                                                                 |
+| Output     | The audio output, its sample rate and sample format                                                                                                                     |
+| Scrobble   | A mark for Last.fm and for ListenBrainz, when each is linked and on                                                                                                     |
 
 The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has counted yet, and whether it was sent, queued or refused.
 

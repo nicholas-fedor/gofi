@@ -14,10 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
-// featureBoard sets up the TUI state of the add source menu, find and sidebar focus boards: the
-// Sources board with the menu open on Jellyfin, the Albums board with the find of the Local
-// albums for "blue" in its place, and the Albums board with the sidebar in focus and its cursor
-// on Radio.
+// featureBoard sets up the TUI state of the add source menu, find, sidebar focus and now playing
+// boards: the Sources board with the menu open on Jellyfin, the Albums board with the find of
+// the Local albums for "blue" in its place, the Albums board with the sidebar in focus and its
+// cursor on Radio, and the Now playing view with the board's audio output and the play sent to
+// Last.fm and ListenBrainz.
 //
 // Parameters:
 //   - t: the test.
@@ -46,6 +47,10 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		// Radio, the fifth row.
 		vw.albumList.cursor = 2
 		vw.focus, vw.sidebar = focusSidebar, 4
+	case "now-playing-120x36":
+		st := nowViewState()
+		vw.nowPlaying = nowPlayingView{output: nowViewOutput, open: true}
+		vw.scrobble.report = *nowViewScrobbled(&st)
 	default:
 		return false
 	}

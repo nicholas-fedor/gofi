@@ -172,10 +172,13 @@ func TestModelSearchDebounce(t *testing.T) {
 
 // TestSearchStatusReports covers an answer to the current query setting its source's status
 // as a page of albums does: matches mark it connected, refused credentials ask to sign in, and
-// a failure or a timeout marks it offline. A canceled search and an answer to an older query
-// say nothing about the source, and the older answer does not land.
+// a failure marks it offline. A search that timed out, a canceled search and an answer to an
+// older query say nothing about the source, so a connected source stays connected and an
+// offline one offline, and the older answer does not land.
 func TestSearchStatusReports(t *testing.T) {
 	t.Parallel()
+
+	timedOut := fmt.Errorf("%w after 5s", search.ErrTimedOut)
 
 	// tests lists each answer with the status Navidrome should end up with.
 	tests := []struct {
@@ -183,6 +186,9 @@ func TestSearchStatusReports(t *testing.T) {
 		err error
 		// name names the case.
 		name string
+		// before lists the outcomes of calls made for Navidrome before the search, such as a page
+		// of albums that loaded or failed, which set its status first.
+		before []error
 		// want is the status Navidrome should end with.
 		want Status
 		// stale is whether a newer query replaces the one the answer is for.
@@ -190,8 +196,11 @@ func TestSearchStatusReports(t *testing.T) {
 	}{
 		{name: "matches", want: StatusConnected},
 		{name: "failed", err: errHTTP500, want: StatusOffline},
+		{name: "failed while connected", err: errHTTP500, before: []error{nil}, want: StatusOffline},
 		{name: "refused credentials", err: fmt.Errorf("search3: %w", remote.ErrSignIn), want: StatusSignIn},
-		{name: "timed out", err: fmt.Errorf("%w after 5s", search.ErrTimedOut), want: StatusOffline},
+		{name: "timed out", err: timedOut, want: StatusUnchecked},
+		{name: "timed out while connected", err: timedOut, before: []error{nil}, want: StatusConnected},
+		{name: "timed out while offline", err: timedOut, before: []error{errHTTP500}, want: StatusOffline},
 		{name: "canceled", err: fmt.Errorf("search: %w", context.Canceled), want: StatusUnchecked},
 		{name: "older query", err: errHTTP500, want: StatusUnchecked, stale: true},
 	}
@@ -201,6 +210,11 @@ func TestSearchStatusReports(t *testing.T) {
 			t.Parallel()
 
 			m, _, _ := searchModel(t)
+
+			for _, err := range tt.before {
+				_, gen := m.lineup.generation()
+				m.lineup.report(gen, navidromeKey, err)
+			}
 
 			send(m, keyRune('/'))
 			typed(m, "boards")

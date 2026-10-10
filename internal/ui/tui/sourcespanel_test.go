@@ -18,7 +18,7 @@ import (
 // Expected panels.
 const (
 	// sourcesPanel is rows 1 to 29 and columns 24 to 119 of the Sources board at 120x36, the
-	// Sources panel, as testdata/design/next/sources-120x36.txt holds them.
+	// Sources panel, as testdata/design/sources-120x36.txt holds them.
 	sourcesPanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
 │                                                                                              │
 │╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │

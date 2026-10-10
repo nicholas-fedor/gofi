@@ -11,6 +11,8 @@ import (
 	"unicode"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/search"
 )
 
 // Keys that open the Search view and change its scope.
@@ -61,28 +63,32 @@ func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // landAnswer takes in one source's answer to the search. An answer to the current query sets
 // the source's status, as a page of albums does, and its failure is logged. A canceled search
-// says nothing about the source. Answers to an older query are dropped.
+// says nothing about the source, and neither does one that ran out of time: a slow source may
+// still be up, so a timeout is logged and the status stays as it was. Answers to an older query
+// are dropped.
 //
 // Parameters:
 //   - msg: the answer.
 func (m *Model) landAnswer(msg *searchAnswerMsg) {
-	search := m.view.search
-	if msg.gen != search.gen {
+	state := m.view.search
+	if msg.gen != state.gen {
 		return
 	}
 
 	err := msg.answer.Err
 	if !errors.Is(err, context.Canceled) {
-		// The search has its own generations, so the report carries the source set's.
-		_, gen := m.lineup.generation()
-		m.lineup.report(gen, msg.key, err)
+		if !errors.Is(err, search.ErrTimedOut) {
+			// The search has its own generations, so the report carries the source set's.
+			_, gen := m.lineup.generation()
+			m.lineup.report(gen, msg.key, err)
+		}
 
 		if err != nil {
 			m.log.Warn().Err(err).Str("source", msg.key).Msg("could not search")
 		}
 	}
 
-	search.answer(msg)
+	state.answer(msg)
 }
 
 // openSearch shows the Search view over the open tab, with the input in focus.
@@ -141,23 +147,23 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the debounce of a changed query, the commands of closing the view, or nil.
 func (m *Model) typeKey(key, text string) tea.Cmd {
-	search := m.view.search
+	state := m.view.search
 
 	switch key {
 	case "esc":
 		return m.closeSearch()
 	case "backspace":
-		return search.backspace()
+		return state.backspace()
 	case downKey, nextPanelKey, enterKey:
-		_, ok := search.selected()
+		_, ok := state.selected()
 
 		m.view.typing = !ok
 
 		return nil
 	case "space":
-		return search.insert(" ")
+		return state.insert(" ")
 	default:
-		return search.insert(text)
+		return state.insert(text)
 	}
 }
 
@@ -171,21 +177,21 @@ func (m *Model) typeKey(key, text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) resultKey(key string) tea.Cmd {
-	search := m.view.search
+	state := m.view.search
 
 	switch key {
 	case "esc", searchOpenKey:
 		m.view.typing = true
 	case "up", "k":
-		if search.atTop() {
+		if state.atTop() {
 			m.view.typing = true
 		} else {
-			search.move(key)
+			state.move(key)
 		}
 	case "down", "j", "pgup", "pgdown", "home", "end", "g", "G":
-		search.move(key)
+		state.move(key)
 	case "tab":
-		search.nextGroup()
+		state.nextGroup()
 	case "[", "]", seeAllKey, allSourcesKey:
 		return m.scopeKey(key)
 	default:

@@ -50,6 +50,72 @@ func (_m *MockThemeKeeper) EXPECT() *MockThemeKeeper_Expecter {
 	return &MockThemeKeeper_Expecter{mock: &_m.Mock}
 }
 
+// ExportTheme provides a mock function for the type MockThemeKeeper
+func (_mock *MockThemeKeeper) ExportTheme(ctx context.Context, th *theme.Theme) (string, error) {
+	ret := _mock.Called(ctx, th)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ExportTheme")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) (string, error)); ok {
+		return returnFunc(ctx, th)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) string); ok {
+		r0 = returnFunc(ctx, th)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *theme.Theme) error); ok {
+		r1 = returnFunc(ctx, th)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockThemeKeeper_ExportTheme_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ExportTheme'
+type MockThemeKeeper_ExportTheme_Call struct {
+	*mock.Call
+}
+
+// ExportTheme is a helper method to define mock.On call
+//   - ctx context.Context
+//   - th *theme.Theme
+func (_e *MockThemeKeeper_Expecter) ExportTheme(ctx any, th any) *MockThemeKeeper_ExportTheme_Call {
+	return &MockThemeKeeper_ExportTheme_Call{Call: _e.mock.On("ExportTheme", ctx, th)}
+}
+
+func (_c *MockThemeKeeper_ExportTheme_Call) Run(run func(ctx context.Context, th *theme.Theme)) *MockThemeKeeper_ExportTheme_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *theme.Theme
+		if args[1] != nil {
+			arg1 = args[1].(*theme.Theme)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockThemeKeeper_ExportTheme_Call) Return(s string, err error) *MockThemeKeeper_ExportTheme_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockThemeKeeper_ExportTheme_Call) RunAndReturn(run func(ctx context.Context, th *theme.Theme) (string, error)) *MockThemeKeeper_ExportTheme_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // KeepTheme provides a mock function for the type MockThemeKeeper
 func (_mock *MockThemeKeeper) KeepTheme(ctx context.Context, th *theme.Theme) error {
 	ret := _mock.Called(ctx, th)

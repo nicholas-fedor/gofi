@@ -13,14 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// nowViewDetail is one row of the Now playing view's details: a label and its value.
-type nowViewDetail struct {
-	// label names the detail, such as Format.
-	label string
-	// value is what the detail says.
-	value string
-}
-
 // nowViewSources is what the Now playing view's details read beside the current track: the
 // sources that name its source, the audio output, and the scrobbler's latest report.
 type nowViewSources struct {
@@ -32,17 +24,9 @@ type nowViewSources struct {
 	output audio.Device
 }
 
-// Now playing view copy, from the 120x36 design board.
-const (
-	// nowViewTitle names the view in its panel's top border and in the header breadcrumb.
-	nowViewTitle = "Now playing"
-	// nowViewFormatLabel names the format detail.
-	nowViewFormatLabel = "Format"
-	// nowViewSourceLabel names the source detail.
-	nowViewSourceLabel = "Source"
-	// nowViewOutputLabel names the audio output detail.
-	nowViewOutputLabel = "Output"
-)
+// nowViewTitle names the Now playing view in its panel's top border and in the header
+// breadcrumb, from the 120x36 design board.
+const nowViewTitle = "Now playing"
 
 // Now playing view geometry, from the 120x36 design board. Offsets count from the inside of the
 // panel's border.
@@ -77,8 +61,8 @@ const (
 
 // drawNowPlayingView draws the Now playing view in the main panel's place: the current track's
 // cover over the cover art placeholder, its title, artist and album with where it sits on the
-// album, its format, source and the audio output, how the scrobbler stands with it, and the
-// entries that play next. Nothing draws past the inside of the panel's border.
+// album, its format, ReplayGain, source and the audio output, how the scrobbler stands with it,
+// and the entries that play next. Nothing draws past the inside of the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -162,55 +146,10 @@ func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *
 		nowViewText(cv, inside, row+i, line.text, line.style)
 	}
 
-	details := nowViewDetails(&item, from)
+	details := nowViewDetails(&item, st.Gain, from)
 
 	drawNowViewDetails(cv, inside, details, pal)
 	drawNowViewScrobble(cv, inside, inside.row+nowViewDetailRow+len(details), scrobbleMarks(from.scrobble, st), pal)
-}
-
-// nowViewDetails returns the details the Now playing view lists for a track: its format when
-// the source reports any of it, its source, and the audio output once it is known. A detail
-// with nothing to say takes no row, so the ones below it move up.
-//
-// Parameters:
-//   - item: the current track.
-//   - from: the sources and the audio output.
-//
-// Returns:
-//   - []nowViewDetail: the details, in display order.
-func nowViewDetails(item *playback.Item, from *nowViewSources) []nowViewDetail {
-	var details []nowViewDetail
-
-	if format := formatText(item.Format); format != "" {
-		details = append(details, nowViewDetail{label: nowViewFormatLabel, value: format})
-	}
-
-	details = append(details, nowViewDetail{label: nowViewSourceLabel, value: nowViewSource(from.lineup, item.Source)})
-
-	if output := outputText(from.output); output != "" {
-		details = append(details, nowViewDetail{label: nowViewOutputLabel, value: output})
-	}
-
-	return details
-}
-
-// drawNowViewDetails draws the details from the first detail row down, each label dim and its
-// value muted after it.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - inside: the inside of the panel.
-//   - details: the details, in display order.
-//   - pal: the styles to draw with.
-func drawNowViewDetails(cv *canvas.Canvas, inside *rect, details []nowViewDetail, pal *palette) {
-	col := inside.col + nowViewInfoCol
-
-	for i, detail := range details {
-		row := inside.row + nowViewDetailRow + i
-
-		nowViewTextAt(cv, inside, col, row, canvas.Fit(detail.label, nowViewValueCol-1), pal.dim)
-		nowViewTextAt(cv, inside, col+nowViewValueCol, row, detail.value, pal.muted)
-	}
 }
 
 // drawNowViewUpNext draws the up next header and at most nowViewUpNextMax entries below it, as

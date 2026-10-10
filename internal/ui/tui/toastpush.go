@@ -26,7 +26,10 @@ const (
 	toastLogBody = "Details in gofi.log"
 	// toastDeviceTitle reports the audio device failing.
 	toastDeviceTitle = "Audio device unavailable"
-	// toastDeviceBody points at gofi doctor, which checks the audio device.
+	// toastDeviceBody points at gofi doctor, which checks the audio device. The boards show a
+	// cause before it, as in ALSA: device busy · run gofi doctor, but the audio output reports
+	// its failures as text alone, naming neither the backend nor a cause the toast could state
+	// in fixed copy, so the body is the advice alone.
 	toastDeviceBody = "Run gofi doctor"
 	// toastFFmpegTitle reports a track or a stream that needs ffmpeg, which is not installed.
 	toastFFmpegTitle = "ffmpeg not installed"

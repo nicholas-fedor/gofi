@@ -100,3 +100,74 @@ func TestOutputText(t *testing.T) {
 		})
 	}
 }
+
+// TestGainText covers the ReplayGain row's texts: the board's album gain with its peak, each
+// source's name, no peak while it is not known, and the limited note of a gain the clip limit
+// lowered.
+func TestGainText(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each gain with the value and the note it reads.
+	tests := []struct {
+		name  string
+		value string
+		note  string
+		gain  playback.AppliedGain
+	}{
+		{
+			name: "the board", value: "album  −7.1 dB  (peak 0.98)", note: "",
+			gain: playback.AppliedGain{DB: -7.1, Peak: 0.98, Source: playback.GainFromAlbum, Limited: false},
+		},
+		{
+			name: "a track gain", value: "track  +3.2 dB  (peak 0.71)", note: "",
+			gain: playback.AppliedGain{DB: 3.2, Peak: 0.712, Source: playback.GainFromTrack, Limited: false},
+		},
+		{
+			name: "a fallback gain", value: "fallback  −6.0 dB", note: "",
+			gain: playback.AppliedGain{DB: -6, Peak: 0, Source: playback.GainFromFallback, Limited: false},
+		},
+		{
+			name: "a limited gain", value: "track  −0.4 dB  (peak 1.05)", note: " · limited",
+			gain: playback.AppliedGain{DB: -0.42, Peak: 1.05, Source: playback.GainFromTrack, Limited: true},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			value, note := gainText(tt.gain)
+
+			assert.Equal(t, tt.value, value)
+			assert.Equal(t, tt.note, note)
+		})
+	}
+}
+
+// TestDecibelText covers the gain in dB: one decimal place, the minus sign U+2212 below zero
+// and a plus sign above it, and no sign for a gain that rounds to zero from either side.
+func TestDecibelText(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each gain with the text it reads.
+	tests := []struct {
+		name string
+		want string
+		db   float64
+	}{
+		{name: "below zero", db: -7.1, want: "−7.1 dB"},
+		{name: "rounded", db: -12.06, want: "−12.1 dB"},
+		{name: "above zero", db: 3.25, want: "+3.3 dB"},
+		{name: "just above zero", db: 0.04, want: "0.0 dB"},
+		{name: "just below zero", db: -0.04, want: "0.0 dB"},
+		{name: "zero", db: 0, want: "0.0 dB"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, decibelText(tt.db))
+		})
+	}
+}

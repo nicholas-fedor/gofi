@@ -181,6 +181,8 @@ Pick it in Settings, or run gofi config set ui.theme tomorrow-night.
 
 In the TUI, press `i` in Settings, or click **Import…**. Type or paste the file's path, and the dialog shows the theme's format, name, variant and swatches, and how readable it is: **✓ Readable**, with the number of colours it would adjust, or **× Hard to read**. **Import & apply** saves the theme with its adjusted colours and switches to it. **Keep original** saves and switches to it with the file's colours unchanged.
 
+To export from the TUI, click **Export…** in Settings › Appearance. gofi writes the theme under the cursor as gofi TOML to `exported/<id>.toml` in its themes folder, `$XDG_CONFIG_HOME/gofi/themes/`, and a toast names the file. Export has no key.
+
 gofi tells the format from the file's content:
 
 - **gofi TOML**, read as described above.

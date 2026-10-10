@@ -77,7 +77,7 @@ The servers you added before the switch need signing in again. See [Security and
 
 ### A server reads offline
 
-`× offline` means the server did not answer, or answered with an error. Check that it runs and that its address is right with `gofi source test NAME`, then press `ctrl+r` in the TUI to browse it again. A search that times out marks a server offline too, until it next answers.
+`× offline` means the server did not answer, or answered with an error. Check that it runs and that its address is right with `gofi source test NAME`, then press `ctrl+r` in the TUI to browse it again. A search that times out leaves the server's status as it was.
 
 ### A server needs a sign-in
 

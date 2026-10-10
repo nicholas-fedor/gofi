@@ -161,6 +161,7 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 		{style: pal.accentBold, text: keptName},
 	})
 	cv.Mark(cols[0], titleRow, canvas.Width(themeImportCopy), 1, themeImportZone{})
+	cv.Mark(cols[1], titleRow, canvas.Width(themeExportCopy), 1, themeExportZone{})
 	cv.Text(pane.col, titleRow+1, canvas.Fit(themeNote, pane.width), pal.dim, -1)
 
 	listTop := pane.row + themeListTop

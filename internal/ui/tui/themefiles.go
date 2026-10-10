@@ -14,29 +14,76 @@ import (
 )
 
 // ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports,
-// and reads the themes directory again for a ui.theme the TUI does not know. Its calls run
-// outside the update loop.
+// writes the themes the Settings view exports, and reads the themes directory again for a
+// ui.theme the TUI does not know. Its calls run outside the update loop.
 type ThemeKeeper interface {
 	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
 	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
+	// ExportTheme writes a theme as gofi TOML, as gofi theme export does, and returns the path
+	// of the file.
+	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
 	// LoadThemes reads the themes the themes directory keeps, such as one gofi theme import kept
 	// while the TUI runs.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
-// themeFiles keeps imported themes in the themes directory.
+// themeFiles keeps imported themes in the themes directory, and writes exported themes to its
+// exported folder.
 type themeFiles struct {
 	// dir is the themes directory.
 	dir string
 }
 
-// homePrefix starts a path in the user's home directory, as a shell writes it.
-const homePrefix = "~/"
+// Where exported themes go, and the paths shown for them.
+const (
+	// homePrefix starts a path in the user's home directory, as a shell writes it.
+	homePrefix = "~/"
+	// exportDir is the folder of the themes directory that exported themes go to. gofi reads
+	// only the files of the themes directory itself as kept themes, so an exported built-in
+	// theme never collides there with the built-in theme of its ID.
+	exportDir = "exported"
+	// exportExt is the extension of an exported theme.
+	exportExt = ".toml"
+	// exportDirMode is the mode of the exported folder, which only the user can open.
+	exportDirMode = 0o700
+	// exportFileMode is the mode of an exported theme, which only the user can read, as gofi
+	// theme export writes it.
+	exportFileMode = 0o600
+)
 
 // The themes directory keeps the imported themes.
 var _ ThemeKeeper = themeFiles{dir: ""}
+
+// ExportTheme writes th as gofi TOML to the themes directory's exported folder, in a file named
+// by its ID, which only the user can read. The folder is made when it is not there, and a theme
+// exported before is written again.
+//
+// Parameters:
+//   - _: the context, which writing the file does not need.
+//   - th: the theme.
+//
+// Returns:
+//   - string: the file's path.
+//   - error: the write failure.
+func (f themeFiles) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
+	dir := filepath.Join(f.dir, exportDir)
+
+	err := os.MkdirAll(dir, exportDirMode)
+	if err != nil {
+		return "", fmt.Errorf("export theme: %w", err)
+	}
+
+	path := filepath.Join(dir, th.ID+exportExt)
+
+	err = os.WriteFile(path, th.Encode(), exportFileMode)
+	if err != nil {
+		return "", fmt.Errorf("export theme %s: %w", th.ID, err)
+	}
+
+	return path, nil
+}
 
 // KeepTheme keeps th in the themes directory as gofi TOML.
 //
@@ -110,4 +157,27 @@ func expandHome(path string) (string, error) {
 	}
 
 	return filepath.Join(home, rest), nil
+}
+
+// shortenHome puts ~/ in place of the user's home directory at the start of a path, as the
+// Import theme dialog writes a path.
+//
+// Parameters:
+//   - path: the path.
+//
+// Returns:
+//   - string: the path, with ~/ in place of the home directory, or the path as it is when it
+//     lies outside the home directory or the home directory is not known.
+func shortenHome(path string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return path
+	}
+
+	rest, ok := strings.CutPrefix(path, home+string(filepath.Separator))
+	if !ok {
+		return path
+	}
+
+	return homePrefix + filepath.ToSlash(rest)
 }
