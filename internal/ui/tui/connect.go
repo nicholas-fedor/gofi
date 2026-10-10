@@ -71,7 +71,7 @@ func (u unavailable) Albums(context.Context, sources.AlbumQuery) (sources.Page[s
 //   - sources.Results: no matches.
 //   - error: the reason.
 func (u unavailable) Search(context.Context, string, int) (sources.Results, error) {
-	return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, u.err
+	return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.err
 }
 
 // connectSources returns the sources the TUI lists: the local files first, then every server
@@ -224,11 +224,11 @@ func statusOf(err error) Status {
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []remote.Connection: one connection for each account. When the secrets store or the
+//   - []remote.Connection: one connection for each server account. When the secrets store or the
 //     servers cannot be opened, each account still comes back, with the reason as its error.
 //     It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, which the Sources view removes credentials
-//     from, or nil when there are no accounts or the store could not be opened.
+//     from, or nil when there are no server accounts or the store could not be opened.
 //
 //nolint:ireturn // The secrets backend is chosen at run time.
 func registerRemote(
@@ -241,6 +241,9 @@ func registerRemote(
 		return nil, nil
 	}
 
+	// A YouTube source keeps no credentials and registers through registerYouTube, so an
+	// instance with YouTube and no server never opens the secrets store.
+	all = slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind == accounts.KindYouTube })
 	if len(all) == 0 {
 		return nil, nil
 	}

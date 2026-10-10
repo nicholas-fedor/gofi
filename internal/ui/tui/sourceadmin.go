@@ -180,14 +180,19 @@ func (a *accountAdmin) Folders(ctx context.Context) ([]string, error) {
 //   - error: errNoSecrets or the failure to open the secrets store, [accounts.ErrNoAccount],
 //     or the secrets, database or controller failure.
 func (a *accountAdmin) Remove(ctx context.Context, key string) error {
-	creds, err := a.creds.get(ctx)
-	if err != nil {
-		return fmt.Errorf("remove %s: %w", key, err)
-	}
-
 	acct, err := a.find(ctx, key)
 	if err != nil {
 		return err
+	}
+
+	// A source with no credentials, such as YouTube, is removed without the secrets store.
+	var creds secrets.Store
+
+	if len(acct.Fields) > 0 {
+		creds, err = a.creds.get(ctx)
+		if err != nil {
+			return fmt.Errorf("remove %s: %w", key, err)
+		}
 	}
 
 	err = accounts.Remove(ctx, a.db, creds, &acct)

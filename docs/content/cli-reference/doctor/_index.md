@@ -7,7 +7,7 @@ type: docs
 
 Check that gofi can run on this system
 
-Check the audio output at the audio.sample_rate setting, ffmpeg for the formats gofi has no decoder of its own for, the session bus for media controls and notifications, and the OS keyring (Secret Service, the macOS Keychain or Windows Credential Manager) unless secrets.backend is file. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. A locked keyring may ask to be unlocked, as it does when gofi starts.
+Check the audio output at the audio.sample_rate setting, ffmpeg for the formats gofi has no decoder of its own for, the session bus for media controls and notifications, and the OS keyring (Secret Service, the macOS Keychain or Windows Credential Manager) unless secrets.backend is file. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. A locked keyring may ask to be unlocked, as it does when gofi starts. For YouTube, it reports yt-dlp, its yt-dlp-ejs scripts and the JavaScript runtimes yt-dlp can use, as warnings only.
 
 ## Usage
 

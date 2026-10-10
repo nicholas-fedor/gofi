@@ -106,7 +106,7 @@ func (c *Catalog) Search(ctx context.Context, query string, limit int) (sources.
 		return sources.Results{}, err
 	}
 
-	return sources.Results{Artists: artists, Albums: albums, Tracks: tracks}, nil
+	return sources.Results{Artists: artists, Albums: albums, Tracks: tracks, Playlists: nil}, nil
 }
 
 // SearchKind returns up to limit of the local matches of one kind for query, as Search finds

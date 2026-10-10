@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // SettingReader reads one setting. [settingscli.Reader] is the production implementation.
@@ -33,6 +34,9 @@ type Probes struct {
 	Desktop DesktopProbe
 	// Keyring asks the OS keyring whether it answers.
 	Keyring KeyringProbe
+	// YouTube finds yt-dlp and the JavaScript runtimes it can use, or is nil to leave the YouTube
+	// checks out.
+	YouTube func(ctx context.Context) youtube.Toolchain
 }
 
 // prefs are the settings the checks follow.
@@ -66,7 +70,7 @@ const (
 func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) error {
 	current, err := readPrefs(ctx, read)
 
-	checks := make([]Check, 0, 5) //nolint:mnd // One settings warning and the four checks.
+	checks := make([]Check, 0, 8) //nolint:mnd // One settings warning, the four checks and YouTube's three.
 	if err != nil {
 		checks = append(checks, Check{
 			Err: nil, Name: "settings", Detail: "", Warn: "not read, so the checks use the defaults: " + err.Error(),
@@ -79,6 +83,12 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 		CheckDesktop(ctx, probes.Desktop),
 		CheckKeyring(ctx, probes.Keyring, current.backend),
 	)
+
+	if probes.YouTube != nil {
+		tools := probes.YouTube(ctx)
+
+		checks = append(checks, CheckYouTube(&tools)...)
+	}
 
 	return Report(out, checks)
 }

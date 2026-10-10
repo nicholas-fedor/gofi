@@ -107,15 +107,15 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 func (s *Source) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	found, err := podcasts.SearchPodcasts(ctx, s.db, query, limit)
 	if err != nil {
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, fmt.Errorf("search podcasts: %w", err)
+		return noResults(), fmt.Errorf("search podcasts: %w", err)
 	}
 
 	episodes, err := podcasts.SearchEpisodes(ctx, s.db, query, limit)
 	if err != nil {
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, fmt.Errorf("search episodes: %w", err)
+		return noResults(), fmt.Errorf("search episodes: %w", err)
 	}
 
-	results := sources.Results{Artists: nil, Albums: nil, Tracks: nil}
+	results := noResults()
 
 	for i := range found {
 		results.Albums = append(results.Albums, albumOf(&found[i]))
@@ -128,7 +128,7 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 		if !ok {
 			owner, err = podcasts.Get(ctx, s.db, episodes[i].PodcastID)
 			if err != nil {
-				return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, fmt.Errorf("search episodes: %w", err)
+				return noResults(), fmt.Errorf("search episodes: %w", err)
 			}
 
 			owners[owner.ID] = owner
@@ -199,4 +199,12 @@ func trackOf(podcast *podcasts.Podcast, episode *podcasts.Episode) sources.Track
 		AlbumRef: item.AlbumRef, Genre: "", Format: item.Format, Gain: item.Gain, Year: item.Year, Disc: 0, Number: 0,
 		Duration: item.Duration,
 	}
+}
+
+// noResults returns search results with no match of any kind.
+//
+// Returns:
+//   - sources.Results: the empty results.
+func noResults() sources.Results {
+	return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
 }

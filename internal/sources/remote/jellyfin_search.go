@@ -80,8 +80,9 @@ func (s *jellyfinServer) searchWithin(
 	}
 
 	return sources.Results{
-		Artists: each(artists, s.artist),
-		Albums:  each(albums, s.album),
-		Tracks:  playable(tracks, s.track),
+		Artists:   each(artists, s.artist),
+		Albums:    each(albums, s.album),
+		Tracks:    playable(tracks, s.track),
+		Playlists: nil,
 	}, nil
 }

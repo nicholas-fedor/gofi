@@ -50,6 +50,11 @@ type Account struct {
 // take it, in any case.
 const LocalName = "local"
 
+// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
+// yt-dlp. It is no library server: it has no credentials of its own, and it registers through
+// the youtube source package rather than as a server.
+const KindYouTube = "youtube"
+
 // columns lists the account columns scanAccounts reads, in order.
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 

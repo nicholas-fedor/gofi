@@ -1,0 +1,136 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"io"
+	"net/http"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestResolve covers reading the chosen format: its URL and headers stay in memory, its size,
+// its chunk size and its length come from yt-dlp, and it resolves through the video's watch
+// page with the format asked for.
+func TestResolve(t *testing.T) {
+	t.Parallel()
+
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234, false)})
+	src := newTestSource(t, yt, nil)
+
+	found, err := src.resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	require.NoError(t, err)
+
+	assert.Equal(t, "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=1", found.url)
+	assert.Equal(t, "Mozilla/5.0 (fake)", found.header.Get("User-Agent"))
+	assert.Equal(t, "251", found.formatID)
+	assert.Equal(t, int64(1234), found.size)
+	assert.Equal(t, int64(maxChunk), found.chunk)
+	assert.Equal(t, 45*time.Second, found.duration)
+	assert.True(t, found.fetchable())
+	assert.Equal(t, "youtube.webm", found.name())
+
+	runs := yt.runs(t)
+	require.Len(t, runs, 1)
+	assert.Equal(t, audioFormat, runs[0][slices.Index(runs[0], "--format")+1])
+	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", runs[0][len(runs[0])-1])
+}
+
+// TestResolveCookies covers a format whose URL needs cookies, which gofi leaves to yt-dlp, and
+// one whose size and extension yt-dlp does not give.
+func TestResolveCookies(t *testing.T) {
+	t.Parallel()
+
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "", 0, true)})
+
+	found, err := newTestSource(t, yt, nil).resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	require.NoError(t, err)
+
+	assert.False(t, found.fetchable())
+	assert.Equal(t, int64(-1), found.size)
+	assert.Equal(t, "youtube.webm", found.name())
+}
+
+// TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot
+// read, and a failed run.
+func TestResolveFails(t *testing.T) {
+	t.Parallel()
+
+	yt := newFake(t, fakeRule{Match: "badoutput0x", Stdout: "{not json\n"},
+		fakeRule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
+	src := newTestSource(t, yt, nil)
+
+	_, err := src.resolve(t.Context(), "-x", audioFormat)
+	require.ErrorIs(t, err, ErrBadRef)
+	assert.Empty(t, yt.runs(t))
+
+	_, err = src.resolve(t.Context(), "badoutput0x", audioFormat)
+	require.ErrorIs(t, err, ErrBadOutput)
+
+	_, err = src.resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	require.ErrorIs(t, err, ErrUnavailable)
+}
+
+// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files without
+// cookies.
+func TestFetchable(t *testing.T) {
+	t.Parallel()
+
+	file := media{url: "https://x", protocol: "https"}
+	assert.True(t, file.fetchable())
+
+	for _, other := range []media{
+		{url: "https://x", protocol: "m3u8_native"},
+		{url: "", protocol: "https"},
+		{url: "https://x", protocol: "https", cookies: true},
+	} {
+		assert.False(t, other.fetchable(), "%+v", other)
+	}
+}
+
+// TestGetRange covers a range request: the format's headers and the Range header go with it, a
+// partial answer passes, and a refusal is a StatusError, which 403 and 410 mark as expired.
+func TestGetRange(t *testing.T) {
+	t.Parallel()
+
+	server := newMediaServer(t, []byte("0123456789"))
+	server.refuse("old", http.StatusForbidden)
+	server.refuse("gone", http.StatusGone)
+	server.refuse("busy", http.StatusTooManyRequests)
+
+	src := newTestSource(t, newFake(t), server)
+	file := &media{url: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", header: http.Header{}}
+
+	resp, err := src.getRange(t.Context(), file, 2, 4)
+	require.NoError(t, err)
+
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	assert.Equal(t, "234", string(body))
+
+	ranges, _ := server.requests()
+	assert.Equal(t, []string{"bytes=2-4"}, ranges)
+
+	for sig, isExpired := range map[string]bool{"old": true, "gone": true, "busy": false} {
+		file.url = "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=" + sig
+
+		_, err = src.getRange(t.Context(), file, 0, 4) //nolint:bodyclose // A refusal has no body to close.
+		require.ErrorIs(t, err, ErrRefused)
+		assert.Equal(t, isExpired, expired(err), sig)
+		assert.NotContains(t, err.Error(), "sig=")
+	}
+}
+
+// TestLastLine covers taking the last line yt-dlp printed.
+func TestLastLine(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "{}", string(lastLine([]byte("noise\n{}\n\n"))))
+	assert.Empty(t, string(lastLine(nil)))
+}

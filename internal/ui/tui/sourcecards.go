@@ -11,6 +11,7 @@ import (
 
 	"github.com/adrg/xdg"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -312,6 +313,8 @@ func kindCopy(kind string) string {
 		return "Jellyfin"
 	case remote.KindPlex:
 		return "Plex"
+	case accounts.KindYouTube:
+		return "YouTube"
 	default:
 		return kind
 	}

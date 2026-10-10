@@ -1,0 +1,167 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sourcecli
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/resume"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli/mocks"
+)
+
+// errSecretsOpened is what the tests' secrets store returns, since no YouTube command opens it.
+var errSecretsOpened = errors.New("the secrets store was opened")
+
+// answering returns a yt-dlp that answers its version without running anything.
+//
+// Parameters:
+//   - t: the test.
+//   - version: the version it answers.
+//   - err: the failure it answers, or nil.
+//
+// Returns:
+//   - *mocks.MockYtdlp: the yt-dlp.
+func answering(t *testing.T, version string, err error) *mocks.MockYtdlp {
+	t.Helper()
+
+	ytdlp := mocks.NewMockYtdlp(t)
+	ytdlp.EXPECT().Version(mock.Anything).Return(version, err)
+
+	return ytdlp
+}
+
+// youTubeOptions returns options whose yt-dlp is ytdlp, and whose secrets store fails the test
+// that opens it.
+//
+// Parameters:
+//   - ytdlp: the yt-dlp found, or nil for none.
+//
+// Returns:
+//   - *Options: the options.
+func youTubeOptions(ytdlp Ytdlp) *Options {
+	return &Options{
+		Secrets: func(context.Context) (secrets.Store, error) { return nil, errSecretsOpened },
+		Ask:     answers(),
+		HTTP:    nil,
+		Ytdlp: func() (Ytdlp, error) {
+			if ytdlp == nil {
+				return nil, youtube.ErrNoYtdlp
+			}
+
+			return ytdlp, nil
+		},
+	}
+}
+
+// TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with
+// no credentials, then listing and testing it, and turning it off, which drops its videos from
+// the saved queue. No step opens the secrets store.
+func TestYouTubeLifecycle(t *testing.T) {
+	t.Parallel()
+
+	sess, _, _ := fixture(t)
+	opts := youTubeOptions(answering(t, "2026.08.19", nil))
+	ctx := t.Context()
+
+	var out bytes.Buffer
+
+	require.NoError(t, AddYouTube(ctx, &out, sess, "", opts))
+	assert.Equal(t, "Added youtube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next "+
+		"start.\n", out.String())
+
+	acct, err := accounts.Find(ctx, sess.Store, YouTubeName)
+	require.NoError(t, err)
+	assert.Equal(t, accounts.KindYouTube, acct.Kind)
+	assert.Empty(t, acct.Fields)
+	assert.True(t, acct.InSearch)
+
+	out.Reset()
+	require.NoError(t, List(ctx, &out, sess))
+	assert.Regexp(t, `^youtube +youtube +https://www\.youtube\.com`, out.String())
+
+	out.Reset()
+	require.NoError(t, Test(ctx, &out, sess, YouTubeName, opts))
+	assert.Equal(t, "youtube works (yt-dlp 2026.08.19).\n", out.String())
+
+	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
+	queued := playback.Saved{
+		Items:   []playback.Item{{Source: remote.Key(&acct), Ref: "dQw4w9WgXcQ", Title: "b"}, local},
+		Order:   []int{0, 1},
+		Current: 1,
+		Volume:  1,
+	}
+	require.NoError(t, resume.Save(ctx, sess.Store, &queued))
+
+	out.Reset()
+	require.NoError(t, Remove(ctx, &out, sess, YouTubeName, opts))
+	assert.Equal(t, "Removed youtube.\n", out.String())
+
+	loaded, err := resume.Load(ctx, sess.Store)
+	require.NoError(t, err)
+	assert.Equal(t, []playback.Item{local}, loaded.Items)
+
+	_, err = accounts.Find(ctx, sess.Store, YouTubeName)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+}
+
+// TestAddYouTubeRefuses covers turning YouTube on without yt-dlp, with a yt-dlp that does not
+// run, under a name no source may take, and twice under one name. None leaves a source behind.
+func TestAddYouTubeRefuses(t *testing.T) {
+	t.Parallel()
+
+	sess, _, _ := fixture(t)
+	ctx := t.Context()
+
+	var out bytes.Buffer
+
+	err := AddYouTube(ctx, &out, sess, "", youTubeOptions(nil))
+	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	assert.Contains(t, err.Error(), "install yt-dlp")
+
+	broken := errors.New("exit status 1")
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", youTubeOptions(answering(t, "", broken))), broken)
+
+	working := youTubeOptions(answering(t, "2026.08.19", nil))
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "Local", working), accounts.ErrReservedName)
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "bad name", working), accounts.ErrBadName)
+
+	all, err := accounts.List(ctx, sess.Store)
+	require.NoError(t, err)
+	assert.Empty(t, all)
+
+	require.NoError(t, AddYouTube(ctx, &out, sess, "yt", working))
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "yt", working), accounts.ErrExists)
+}
+
+// TestTestYouTubeFails covers testing a YouTube source whose yt-dlp is gone.
+func TestTestYouTubeFails(t *testing.T) {
+	t.Parallel()
+
+	sess, _, _ := fixture(t)
+
+	var out bytes.Buffer
+
+	require.NoError(t, AddYouTube(t.Context(), &out, sess, "", youTubeOptions(answering(t, "1", nil))))
+	require.ErrorIs(t, Test(t.Context(), &out, sess, YouTubeName, youTubeOptions(nil)), youtube.ErrNoYtdlp)
+}
+
+// TestFindYtdlpMissing covers looking for yt-dlp on a PATH without it.
+func TestFindYtdlpMissing(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	_, err := FindYtdlp()
+	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+}

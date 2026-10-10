@@ -121,6 +121,11 @@ func TestCommands(t *testing.T) {
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()
 
+	video := playback.Item{Source: "youtube:2", Ref: "dQw4w9WgXcQ", Title: "Night Drive"}
+	items.EXPECT().Links(mock.Anything, []string{"https://youtu.be/dQw4w9WgXcQ"}).
+		Return([]playback.Item{video}, 0, nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{video}, 0).Return(nil).Once()
+
 	for _, name := range []string{"Pause", "Resume", "Toggle", "Stop", "Next", "Prev"} {
 		ctrl.On(name, mock.Anything).Return(nil).Once()
 	}
@@ -138,6 +143,7 @@ func TestCommands(t *testing.T) {
 
 	for _, args := range [][]string{
 		{"play", track},
+		{"play", "https://youtu.be/dQw4w9WgXcQ"},
 		{"queue", "add", track},
 		{"pause"},
 		{"resume"},

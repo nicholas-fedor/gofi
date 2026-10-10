@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -364,6 +365,8 @@ func sourceLabel(source string) string {
 		return "Jellyfin"
 	case "plex":
 		return "Plex"
+	case accounts.KindYouTube:
+		return "YouTube"
 	case "radio":
 		return "Internet radio"
 	case "":

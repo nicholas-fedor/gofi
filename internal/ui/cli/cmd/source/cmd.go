@@ -36,7 +36,7 @@ const (
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
-		Short: "Add, list, test and remove music servers, and choose what search asks",
+		Short: "Add, list, test and remove music servers and YouTube, and choose what search asks",
 		Args:  cobra.NoArgs,
 	}
 
@@ -46,7 +46,10 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	add.AddCommand(addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags), addPlexCommand(rootFlags))
+	add.AddCommand(
+		addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags), addPlexCommand(rootFlags),
+		addYouTubeCommand(rootFlags),
+	)
 
 	cmd.AddCommand(
 		add,
@@ -176,8 +179,38 @@ func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
 	return cmd
 }
 
+// addYouTubeCommand returns source add youtube.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "youtube [NAME]",
+		Short: "Turn on YouTube and YouTube Music, played through the yt-dlp you install",
+		Long: "Turn on YouTube and YouTube Music, played through the yt-dlp you install, which needs a " +
+			"JavaScript runtime such as Deno. gofi doctor checks both. The source is called youtube unless " +
+			"you name it, keeps no credentials, and shows in gofi from its next start. gofi source remove " +
+			"youtube turns it off.",
+		Example: "  gofi source add youtube",
+		Args:    cobra.MaximumNArgs(1),
+		RunE: withSession(rootFlags, sourcecli.ErrAddYouTubeWhileRunning,
+			func(cmd *cobra.Command, args []string, sess *session.Session) error {
+				name := ""
+				if len(args) > 0 {
+					name = args[0]
+				}
+
+				return sourcecli.AddYouTube(cmd.Context(), cmd.OutOrStdout(), sess, name, options(cmd, sess))
+			},
+		),
+	}
+}
+
 // options returns the outside world the source commands use: the terminal for questions, the
-// credential store the settings name, and an HTTP client.
+// credential store the settings name, an HTTP client, and the yt-dlp a YouTube source runs.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions.
@@ -188,7 +221,9 @@ func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
 func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 
-	return &sourcecli.Options{Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient()}
+	return &sourcecli.Options{
+		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Ytdlp: sourcecli.FindYtdlp,
+	}
 }
 
 // adding opens the session for the length of one source add command, which handles credentials,

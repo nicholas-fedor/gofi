@@ -31,6 +31,7 @@ func (s *Server) handlers() map[string]handler {
 		methodRepeat:         withParams(s.repeat),
 		methodShuffle:        withParams(s.shuffle),
 		methodPlay:           withParams(s.play),
+		methodPlayLinks:      withParams(s.playLinks),
 		methodQueueAdd:       withParams(s.add),
 		methodQueueRemove:    withParams(s.remove),
 		methodQueueJump:      withParams(s.jump),

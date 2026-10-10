@@ -62,7 +62,7 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 //   - error: the call failure.
 func (s *plexServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, nil
+		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
 	hubs, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Hub, error) {
@@ -89,9 +89,10 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 	}
 
 	return sources.Results{
-		Artists: each(window(found[plex.ItemArtist], 0, limit), s.artist),
-		Albums:  each(window(found[plex.ItemAlbum], 0, limit), s.album),
-		Tracks:  playable(tracks, s.track),
+		Artists:   each(window(found[plex.ItemArtist], 0, limit), s.artist),
+		Albums:    each(window(found[plex.ItemAlbum], 0, limit), s.album),
+		Tracks:    playable(tracks, s.track),
+		Playlists: nil,
 	}, nil
 }
 

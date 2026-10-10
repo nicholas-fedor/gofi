@@ -118,6 +118,80 @@ func (_c *MockResolver_Items_Call) RunAndReturn(run func(ctx context.Context, pa
 	return _c
 }
 
+// Links provides a mock function for the type MockResolver
+func (_mock *MockResolver) Links(ctx context.Context, links []string) ([]playback.Item, int, error) {
+	ret := _mock.Called(ctx, links)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Links")
+	}
+
+	var r0 []playback.Item
+	var r1 int
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]playback.Item, int, error)); ok {
+		return returnFunc(ctx, links)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []playback.Item); ok {
+		r0 = returnFunc(ctx, links)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]playback.Item)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) int); ok {
+		r1 = returnFunc(ctx, links)
+	} else {
+		r1 = ret.Get(1).(int)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, []string) error); ok {
+		r2 = returnFunc(ctx, links)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockResolver_Links_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Links'
+type MockResolver_Links_Call struct {
+	*mock.Call
+}
+
+// Links is a helper method to define mock.On call
+//   - ctx context.Context
+//   - links []string
+func (_e *MockResolver_Expecter) Links(ctx any, links any) *MockResolver_Links_Call {
+	return &MockResolver_Links_Call{Call: _e.mock.On("Links", ctx, links)}
+}
+
+func (_c *MockResolver_Links_Call) Run(run func(ctx context.Context, links []string)) *MockResolver_Links_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []string
+		if args[1] != nil {
+			arg1 = args[1].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockResolver_Links_Call) Return(items []playback.Item, n int, err error) *MockResolver_Links_Call {
+	_c.Call.Return(items, n, err)
+	return _c
+}
+
+func (_c *MockResolver_Links_Call) RunAndReturn(run func(ctx context.Context, links []string) ([]playback.Item, int, error)) *MockResolver_Links_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Station provides a mock function for the type MockResolver
 func (_mock *MockResolver) Station(ctx context.Context, name string) (playback.Item, error) {
 	ret := _mock.Called(ctx, name)

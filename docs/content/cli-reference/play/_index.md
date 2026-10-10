@@ -1,16 +1,23 @@
 ---
 title: "gofi play"
 linkTitle: "play"
-description: "Play files and folders, replacing the queue, or resume with no paths"
+description: "Play files and folders, or YouTube links, replacing the queue, or resume with neither"
 type: docs
 ---
 
-Play files and folders, replacing the queue, or resume with no paths
+Play files and folders, or YouTube links, replacing the queue, or resume with neither
 
 ## Usage
 
 ```text
-gofi play [PATH...] [flags]
+gofi play [PATH...|LINK...] [flags]
+```
+
+## Examples
+
+```bash
+gofi play ~/Music/Mezzanine
+gofi play https://youtu.be/dQw4w9WgXcQ
 ```
 
 ## Global flags

@@ -10,10 +10,15 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// ErrBadShuffle is returned for a shuffle argument other than on or off.
-var ErrBadShuffle = errors.New("shuffle must be on or off")
+var (
+	// ErrBadShuffle is returned for a shuffle argument other than on or off.
+	ErrBadShuffle = errors.New("shuffle must be on or off")
+	// ErrMixedArgs is returned by [Play] for files and links together.
+	ErrMixedArgs = errors.New("play takes files or links, not both")
+)
 
 // Add appends files to the queue.
 //
@@ -75,18 +80,36 @@ func Move(ctx context.Context, remote Remote, idArg, offsetArg string) error {
 	return wrap("move in queue", remote.Move(ctx, id, offset))
 }
 
-// Play replaces the queue with files and plays them. With no files it resumes.
+// Play replaces the queue with files and plays them, or with what links name, such as YouTube
+// videos and playlists, which the running gofi reads. With no arguments it resumes.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - remote: the running instance.
-//   - args: files and directories, or none.
+//   - args: files and directories, links, or none.
 //
 // Returns:
-//   - error: the path or call failure.
+//   - error: [ErrMixedArgs] for files and links together, or the path or call failure.
 func Play(ctx context.Context, remote Remote, args []string) error {
 	if len(args) == 0 {
 		return wrap("resume", remote.Resume(ctx))
+	}
+
+	links := 0
+
+	for _, arg := range args {
+		if youtube.IsLink(arg) {
+			links++
+		}
+	}
+
+	switch {
+	case links == len(args):
+		return wrap("play", remote.PlayLinks(ctx, args))
+	case links > 0:
+		return ErrMixedArgs
+	default:
+		// Every argument is a file or a folder.
 	}
 
 	paths, err := Expand(args)

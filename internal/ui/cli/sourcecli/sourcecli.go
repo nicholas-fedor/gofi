@@ -26,6 +26,8 @@ type Options struct {
 	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
+	// Ytdlp finds the yt-dlp a YouTube source runs, such as [FindYtdlp].
+	Ytdlp func() (Ytdlp, error)
 }
 
 // SubsonicLogin is how a Subsonic source logs in.
@@ -111,7 +113,8 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 }
 
 // Remove deletes a source and its credentials, then drops its songs from the saved queue. A
-// source whose credentials cannot be deleted stays, and so do its queued songs.
+// source whose credentials cannot be deleted stays, and so do its queued songs. A source with no
+// credentials, such as YouTube, never opens the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -128,9 +131,13 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	store, err := opts.Secrets(ctx)
-	if err != nil {
-		return err
+	var store secrets.Store
+
+	if len(acct.Fields) > 0 {
+		store, err = opts.Secrets(ctx)
+		if err != nil {
+			return err
+		}
 	}
 
 	err = accounts.Remove(ctx, sess.Store, store, &acct)
@@ -166,6 +173,10 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 	acct, err := accounts.Find(ctx, sess.Store, name)
 	if err != nil {
 		return err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	if acct.Kind == accounts.KindYouTube {
+		return testYouTube(ctx, out, &acct, opts)
 	}
 
 	store, err := opts.Secrets(ctx)

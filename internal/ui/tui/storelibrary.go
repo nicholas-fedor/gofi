@@ -17,14 +17,16 @@ import (
 )
 
 // storeLibrary resolves the paths and station names of remote commands through the session's
-// store.
+// store, and the links they name through the YouTube source.
 type storeLibrary struct {
 	// db is the open store.
 	db *store.Store
+	// paste reads the links remote commands name, or is nil while no YouTube source is on.
+	paste linker
 }
 
 // storeLibrary resolves what remote commands name.
-var _ ipc.Resolver = storeLibrary{db: nil}
+var _ ipc.Resolver = storeLibrary{db: nil, paste: nil}
 
 // Items returns a queue item for each path, with the indexed tags when the library holds the
 // file and the file name as its title when it does not.

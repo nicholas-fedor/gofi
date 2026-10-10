@@ -292,6 +292,8 @@ func answered(source search.Participant, answer *search.Answer) searchGroup {
 			Artists: slices.Clone(answer.Results.Artists),
 			Albums:  slices.Clone(answer.Results.Albums),
 			Tracks:  slices.Clone(answer.Results.Tracks),
+			// The Search view lists no playlists yet, so they are dropped.
+			Playlists: nil,
 		}
 	case errors.Is(answer.Err, search.ErrTimedOut):
 		group.status = searchTimedOut

@@ -47,8 +47,12 @@ func TestActionsCallTheRemote(t *testing.T) {
 	remote.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	remote.EXPECT().PlayStation(mock.Anything, "Groove Salad").Return(nil).Once()
 
+	links := []string{"https://youtu.be/dQw4w9WgXcQ", "HTTPS://music.youtube.com/playlist?list=OLAK5uy_x"}
+	remote.EXPECT().PlayLinks(mock.Anything, links).Return(nil).Once()
+
 	require.NoError(t, Play(ctx, remote, nil))
 	require.NoError(t, Play(ctx, remote, []string{track}))
+	require.NoError(t, Play(ctx, remote, links), "links go to the running gofi as they are")
 	require.NoError(t, Add(ctx, remote, []string{track}))
 	require.NoError(t, Jump(ctx, remote, "9"))
 	require.NoError(t, Remove(ctx, remote, "10"))
@@ -72,6 +76,7 @@ func TestActionsRejectArguments(t *testing.T) {
 	remote.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Twice()
 
 	require.ErrorIs(t, Play(ctx, remote, []string{t.TempDir()}), ErrNoAudio)
+	require.ErrorIs(t, Play(ctx, remote, []string{"https://youtu.be/dQw4w9WgXcQ", t.TempDir()}), ErrMixedArgs)
 	require.ErrorIs(t, Add(ctx, remote, []string{t.TempDir()}), ErrNoAudio)
 	require.ErrorIs(t, Jump(ctx, remote, "x"), ErrBadID)
 	require.ErrorIs(t, Remove(ctx, remote, "0"), ErrBadID)

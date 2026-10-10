@@ -163,7 +163,8 @@ func Connect(
 
 // Register builds the server of every account and adds its playback source to registrar under
 // the account's [Key]. Building a server sends it no request. An account whose server cannot be
-// built is still returned, with the reason, and the others still register.
+// built is still returned, with the reason, and the others still register. A YouTube account
+// ([accounts.KindYouTube]) is no server, so it is left out, and the youtube source registers it.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -173,8 +174,8 @@ func Connect(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - []Connection: one connection for each account, in the order [accounts.List] gives, whose
-//     Err matches [ErrSignIn] when signing in again fixes it.
+//   - []Connection: one connection for each server account, in the order [accounts.List] gives,
+//     whose Err matches [ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
@@ -187,6 +188,10 @@ func Register(
 	conns := make([]Connection, 0, len(all))
 
 	for i := range all {
+		if all[i].Kind == accounts.KindYouTube {
+			continue
+		}
+
 		conns = append(conns, Enlist(ctx, creds, &all[i], registrar, client))
 	}
 

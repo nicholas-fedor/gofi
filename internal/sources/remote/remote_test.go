@@ -87,9 +87,10 @@ func TestKey(t *testing.T) {
 	assert.Equal(t, "subsonic:4", Key(&accounts.Account{Kind: "subsonic", ID: 4}))
 }
 
-// TestRegister covers every account coming back in name order with its server or the reason it
-// has none, only the servers that connect registering their playback sources under their keys,
-// no server being contacted, and a database that cannot list the accounts.
+// TestRegister covers every server account coming back in name order with its server or the
+// reason it has none, a YouTube account left out, only the servers that connect registering
+// their playback sources under their keys, no server being contacted, and a database that
+// cannot list the accounts.
 func TestRegister(t *testing.T) {
 	t.Parallel()
 
@@ -118,6 +119,8 @@ func TestRegister(t *testing.T) {
 		Kind: KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: KindPlex,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: "machine-1"},
 	}, map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")})
+	// A YouTube account is no server, so it is left out.
+	add(&accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
 
 	client, count := countingClient()
 	registered := recorder{}

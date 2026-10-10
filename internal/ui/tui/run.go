@@ -130,7 +130,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
-	registry := localRegistry(titles, streams)
+	registry, videos := newRegistry(ctx, sess.Store, titles, streams, log)
 	pods := registerPodcasts(sess, registry)
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
@@ -165,7 +165,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	}
 	followers.follow(ctx, &wg)
 
-	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
+	lineup := withServices(connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log)), videos.list)
 	sender := &programSender{program: nil}
 	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send, links)
 
@@ -181,7 +181,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	sender.program = program
 
-	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, admins.keeper, log)
+	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
 	srv.UsePodcasts(pods)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })

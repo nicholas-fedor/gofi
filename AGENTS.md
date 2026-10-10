@@ -85,10 +85,10 @@ Code called from the sink's read goroutine (the `audio.Engine` and everything be
 
 The oto context is opened once per process. Tracks with a different sample rate are resampled.
 
-### 8. No cgo, and `os/exec` Only for ffmpeg
+### 8. No cgo, and `os/exec` Only for ffmpeg and yt-dlp
 
 - **No cgo.** Every release target builds with `CGO_ENABLED=0`. On Linux, oto talks to PulseAudio (and PipeWire) natively and falls back to loading `libasound.so.2` through purego at runtime. Neither is a build dependency. `gofi doctor` reports when neither is available. Do not add dependencies that need cgo.
-- **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`. The e2e test tooling (`internal/e2e`, `tools/tuidrive`) also runs the built gofi binary, behind the `e2e` build tag.
+- **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`. The e2e test tooling (`internal/e2e`, `tools/tuidrive`) also runs the built gofi binary, behind the `e2e` build tag. The opt-in YouTube source also runs the user's yt-dlp, only from `internal/sources/youtube/ytdlp*.go`, under the same rules and with `--` before every link.
 
 ### 9. Secrets
 

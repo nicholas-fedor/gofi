@@ -21,6 +21,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
@@ -191,6 +192,7 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 			args: []string{"add", "jellyfin", "den", "https://jellyfin.example", "--quick-connect"},
 		},
 		{want: sourcecli.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
+		{want: sourcecli.ErrAddYouTubeWhileRunning, args: []string{"add", "youtube"}},
 		{want: sourcecli.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
 	}
 
@@ -233,4 +235,19 @@ func TestSourceReadsOutdated(t *testing.T) {
 	_, err = gofi(t, locked, "source", "list")
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
 	assert.Contains(t, err.Error(), "source: already running")
+}
+
+// TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed: the
+// command says so and records no source. The PATH holds nothing, so no real program runs.
+func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	data := t.TempDir()
+
+	_, err := gofi(t, data, "source", "add", "youtube")
+	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+
+	out, err := gofi(t, data, "source", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No sources yet")
 }

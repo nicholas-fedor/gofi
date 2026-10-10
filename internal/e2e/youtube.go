@@ -1,0 +1,257 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec" //nolint:depguard // The harness checks for ffmpeg, which YouTube's audio needs.
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+// YouTube is a fake of what gofi's YouTube source reaches: a yt-dlp on the sandbox's PATH that
+// answers the runs gofi makes from fixtures, and a media server that serves a WebM file by byte
+// ranges, as YouTube's media hosts do. Nothing reaches YouTube.
+type YouTube struct {
+	// server serves the media.
+	server *httptest.Server
+	// dir holds the fake yt-dlp.
+	dir string
+	// data is the media file.
+	data []byte
+	// ranges are the Range headers of the media requests, in order.
+	ranges []string
+	// mu guards ranges.
+	mu sync.Mutex
+}
+
+// The fake YouTube's videos.
+const (
+	// YouTubeFirst is the ID of the first video the search finds.
+	YouTubeFirst = "e2eVideoA01"
+	// YouTubeFirstTitle is its title.
+	YouTubeFirstTitle = "Fake Night Drive"
+	// YouTubeSecond is the ID of the second video, which a link names.
+	YouTubeSecond = "e2eVideoB02"
+	// YouTubeSecondTitle is its title.
+	YouTubeSecondTitle = "Fake Highway"
+	// youtubeMedia is the fixture the media server serves, from the module root.
+	youtubeMedia = "internal/sources/youtube/testdata/dash.webm"
+	// youtubeLength is the fixture's length in seconds.
+	youtubeLength = 45.0
+	// youtubeChunk is the most bytes yt-dlp says one media request may ask for.
+	youtubeChunk = 10 << 20
+	// scriptMode is the mode of the fake yt-dlp, which runs.
+	scriptMode = 0o700
+)
+
+// fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
+// verbs are what it prints for a search, for a resolve and for the second video's metadata.
+const fakeYtdlp = `#!/bin/sh
+# A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
+args="$*"
+case "$args" in
+*--version*)
+	echo 2026.08.19
+	;;
+*ytsearch*)
+	cat <<'JSON'
+%[1]s
+JSON
+	;;
+*search_query*)
+	echo '{"_type": "playlist", "entries": []}'
+	;;
+*cookies*)
+	cat <<'JSON'
+%[2]s
+JSON
+	;;
+*` + YouTubeSecond + `*)
+	cat <<'JSON'
+%[3]s
+JSON
+	;;
+*)
+	echo "ERROR: the fake yt-dlp has no answer for: $args" >&2
+	exit 2
+	;;
+esac
+`
+
+// ErrNoFFmpeg is returned by [NewYouTube] where ffmpeg, which decodes YouTube's audio, is not
+// installed.
+var ErrNoFFmpeg = errors.New("ffmpeg is not installed")
+
+// NewYouTube starts the media server and writes the fake yt-dlp. The caller closes it.
+//
+// Returns:
+//   - *YouTube: the fake.
+//   - error: [ErrNoFFmpeg], [ErrNoModule], or the fixture or file failure.
+func NewYouTube() (*YouTube, error) {
+	_, err := exec.LookPath("ffmpeg")
+	if err != nil {
+		return nil, ErrNoFFmpeg
+	}
+
+	root, err := ModuleRoot()
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := os.ReadFile(filepath.Join(root, youtubeMedia))
+	if err != nil {
+		return nil, fmt.Errorf("read the YouTube fixture: %w", err)
+	}
+
+	dir, err := os.MkdirTemp("", "gofi-e2e-yt-")
+	if err != nil {
+		return nil, fmt.Errorf("create the fake yt-dlp: %w", err)
+	}
+
+	yt := &YouTube{server: nil, dir: dir, data: data, ranges: nil, mu: sync.Mutex{}}
+
+	yt.server = httptest.NewServer(http.HandlerFunc(yt.serve))
+
+	script, err := yt.script()
+	if err == nil {
+		err = os.WriteFile(filepath.Join(dir, "yt-dlp"), []byte(script), scriptMode)
+	}
+
+	if err != nil {
+		yt.Close()
+
+		return nil, fmt.Errorf("write the fake yt-dlp: %w", err)
+	}
+
+	return yt, nil
+}
+
+// AddYouTube turns YouTube on in the sandbox with gofi source add youtube, which runs the fake
+// yt-dlp for its version.
+//
+// Parameters:
+//   - ctx: bounds the command.
+//   - sb: the sandbox, whose PATH holds the fake.
+//
+// Returns:
+//   - error: the command failure.
+func AddYouTube(ctx context.Context, sb *Sandbox) error {
+	_, err := sb.Run(ctx, "", "source", "add", "youtube")
+
+	return err
+}
+
+// Close stops the media server and removes the fake yt-dlp.
+func (y *YouTube) Close() {
+	y.server.Close()
+
+	_ = os.RemoveAll(y.dir)
+}
+
+// Env returns the environment that puts the fake yt-dlp first on the PATH, for
+// [Options.Env].
+//
+// Returns:
+//   - []string: the PATH entry.
+func (y *YouTube) Env() []string {
+	return []string{"PATH=" + y.dir + string(os.PathListSeparator) + os.Getenv("PATH")}
+}
+
+// Ranges returns the Range headers of the media requests so far, in order.
+//
+// Returns:
+//   - []string: the headers, such as bytes=0-65535.
+func (y *YouTube) Ranges() []string {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+
+	return append([]string(nil), y.ranges...)
+}
+
+// record keeps the Range header of a media request.
+//
+// Parameters:
+//   - header: the header, or "" for a request of the whole file.
+func (y *YouTube) record(header string) {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+
+	y.ranges = append(y.ranges, header)
+}
+
+// script returns the fake yt-dlp, whose answers are what the real one prints: a flat search, a
+// resolve through gofi's media template, and a video's metadata.
+//
+// Returns:
+//   - string: the script.
+//   - error: the encoding failure.
+func (y *YouTube) script() (string, error) {
+	video := func(id, title, channel string) map[string]any {
+		return map[string]any{
+			"_type": "url", "ie_key": "Youtube", "id": id, "url": "https://www.youtube.com/watch?v=" + id,
+			"title": title, "duration": youtubeLength, "channel": channel, "uploader": channel,
+		}
+	}
+
+	search := map[string]any{
+		"_type": "playlist", "id": "fake drive",
+		"entries": []any{
+			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
+			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
+		},
+	}
+
+	resolve := map[string]any{
+		"format": map[string]any{
+			"format_id": "251", "url": y.server.URL + "/videoplayback?expire=1&sig=fake", "ext": "webm",
+			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.data),
+			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
+			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},
+		},
+		"cookies": false,
+	}
+
+	second := map[string]any{
+		"id": YouTubeSecond, "title": YouTubeSecondTitle, "channel": "E2E Band", "duration": youtubeLength,
+	}
+
+	replies := []any{search, resolve, second}
+	answers := make([]any, 0, len(replies))
+
+	for _, answer := range replies {
+		data, err := json.Marshal(answer)
+		if err != nil {
+			return "", fmt.Errorf("encode the fake's answers: %w", err)
+		}
+
+		answers = append(answers, string(data))
+	}
+
+	return fmt.Sprintf(fakeYtdlp, answers...), nil
+}
+
+// serve answers a media request with the bytes it asks for.
+func (y *YouTube) serve(resp http.ResponseWriter, req *http.Request) {
+	if !strings.HasSuffix(req.URL.Path, "/videoplayback") {
+		resp.WriteHeader(http.StatusNotFound)
+
+		return
+	}
+
+	y.record(req.Header.Get("Range"))
+
+	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(y.data))
+}

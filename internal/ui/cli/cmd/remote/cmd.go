@@ -26,9 +26,10 @@ const moveArgs = 2
 func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 	commands := []*cobra.Command{
 		{
-			Use:   "play [PATH...]",
-			Short: "Play files and folders, replacing the queue, or resume with no paths",
-			RunE:  withArgs(rootFlags, remotecli.Play),
+			Use:     "play [PATH...|LINK...]",
+			Short:   "Play files and folders, or YouTube links, replacing the queue, or resume with neither",
+			Example: "  gofi play ~/Music/Mezzanine\n  gofi play https://youtu.be/dQw4w9WgXcQ",
+			RunE:    withArgs(rootFlags, remotecli.Play),
 		},
 		transport(rootFlags, "pause", "Pause playback", remotecli.Remote.Pause),
 		transport(rootFlags, "resume", "Resume playback", remotecli.Remote.Resume),

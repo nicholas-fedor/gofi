@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/settingscli"
 )
@@ -33,10 +34,14 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			"decoder of its own for, the session bus for media controls and notifications, and the OS keyring " +
 			"(Secret Service, the macOS Keychain or Windows Credential Manager) unless secrets.backend is file. " +
 			"The keyring check reads only an item gofi never writes, so it reads no credential and writes " +
-			"nothing. A locked keyring may ask to be unlocked, as it does when gofi starts.",
+			"nothing. A locked keyring may ask to be unlocked, as it does when gofi starts. For YouTube, it reports " +
+			"yt-dlp, its yt-dlp-ejs scripts and the JavaScript runtimes yt-dlp can use, as warnings only.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			probes := &doctor.Probes{Audio: openAudio, Desktop: notify.Probe, Keyring: secrets.NewKeyring(0).Check}
+			probes := &doctor.Probes{
+				Audio: openAudio, Desktop: notify.Probe, Keyring: secrets.NewKeyring(0).Check,
+				YouTube: youtube.Probe,
+			}
 
 			return doctor.Run(cmd.Context(), cmd.OutOrStdout(), readSettings(rootFlags.DataDir), probes)
 		},

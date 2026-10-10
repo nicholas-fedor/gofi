@@ -111,7 +111,7 @@ type moveParams struct {
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 5
+	ProtoVersion = 6
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes.
@@ -160,6 +160,9 @@ const (
 	methodShuffle = "shuffle"
 	// methodPlay replaces the queue and plays it.
 	methodPlay = "play"
+	// methodPlayLinks replaces the queue with what links name, such as YouTube videos, and
+	// plays it.
+	methodPlayLinks = "play.links"
 	// methodQueueAdd appends to the queue.
 	methodQueueAdd = "queue.add"
 	// methodQueueRemove deletes a queue entry.

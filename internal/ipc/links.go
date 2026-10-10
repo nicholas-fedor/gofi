@@ -1,0 +1,55 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ipc
+
+import (
+	"context"
+	"fmt"
+)
+
+// linksParams names links to play, such as YouTube videos and playlists.
+type linksParams struct {
+	// Links are the links, in order. They are public page links, never signed media URLs.
+	Links []string `json:"links"`
+}
+
+// PlayLinks replaces the queue with what the links name, such as a YouTube video or playlist,
+// which the instance resolves, and plays it.
+//
+// Parameters:
+//   - ctx: bounds the call, which waits while the instance reads the links.
+//   - links: the links, in order.
+//
+// Returns:
+//   - error: the call failure, such as no source that plays the links.
+func (c *Client) PlayLinks(ctx context.Context, links []string) error {
+	return c.call(ctx, methodPlayLinks, linksParams{Links: links}, nil)
+}
+
+// playLinks replaces the queue with what the links name and plays it, from the track the first
+// link names to start at.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the links.
+//
+// Returns:
+//   - error: an invalid params error for no links or links that name nothing to play, or the
+//     resolve or controller failure.
+func (s *Server) playLinks(ctx context.Context, params linksParams) error {
+	if len(params.Links) == 0 {
+		return &Error{Message: "no links", Code: CodeInvalidParams}
+	}
+
+	items, start, err := s.items.Links(ctx, params.Links)
+	if err != nil {
+		return fmt.Errorf("read links: %w", err)
+	}
+
+	if len(items) == 0 {
+		return &Error{Message: "the links name nothing to play", Code: CodeInvalidParams}
+	}
+
+	return failed("play", s.ctrl.Play(ctx, items, min(max(start, 0), len(items)-1)))
+}

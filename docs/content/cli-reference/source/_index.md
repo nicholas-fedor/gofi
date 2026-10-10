@@ -1,11 +1,11 @@
 ---
 title: "gofi source"
 linkTitle: "source"
-description: "Add, list, test and remove music servers, and choose what search asks"
+description: "Add, list, test and remove music servers and YouTube, and choose what search asks"
 type: docs
 ---
 
-Add, list, test and remove music servers, and choose what search asks
+Add, list, test and remove music servers and YouTube, and choose what search asks
 
 ## Usage
 

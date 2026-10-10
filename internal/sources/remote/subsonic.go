@@ -232,9 +232,10 @@ func (s *subsonicServer) searchCounts(
 	}
 
 	return sources.Results{
-		Artists: each(found.Artists, s.artist),
-		Albums:  each(found.Albums, s.album),
-		Tracks:  playable(found.Songs, s.track),
+		Artists:   each(found.Artists, s.artist),
+		Albums:    each(found.Albums, s.album),
+		Tracks:    playable(found.Songs, s.track),
+		Playlists: nil,
 	}, nil
 }
 

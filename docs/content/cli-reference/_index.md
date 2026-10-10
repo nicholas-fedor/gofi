@@ -41,7 +41,7 @@ gofi [command]
 | [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |
-| [gofi play](/cli-reference/play/) | Play files and folders, replacing the queue, or resume with no paths |
+| [gofi play](/cli-reference/play/) | Play files and folders, or YouTube links, replacing the queue, or resume with neither |
 | [gofi podcast](/cli-reference/podcast/) | Add, list, refresh, play and remove podcasts |
 | [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
 | [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |
@@ -78,11 +78,12 @@ gofi [command]
 | [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
 | [gofi seek](/cli-reference/seek/) | Seek to a position such as 1:30, or by an offset such as +10s |
 | [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
-| [gofi source](/cli-reference/source/) | Add, list, test and remove music servers, and choose what search asks |
+| [gofi source](/cli-reference/source/) | Add, list, test and remove music servers and YouTube, and choose what search asks |
 | [gofi source add](/cli-reference/source/add/) | Add a music server |
 | [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |
 | [gofi source add plex](/cli-reference/source/add/plex/) | Add a Plex Media Server, approving gofi on plex.tv |
 | [gofi source add subsonic](/cli-reference/source/add/subsonic/) | Add a Navidrome or other Subsonic-compatible server |
+| [gofi source add youtube](/cli-reference/source/add/youtube/) | Turn on YouTube and YouTube Music, played through the yt-dlp you install |
 | [gofi source list](/cli-reference/source/list/) | List the music servers |
 | [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
 | [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |

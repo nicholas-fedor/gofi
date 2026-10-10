@@ -66,11 +66,11 @@ var _ Searcher = narrowed{src: nil, kind: KindAll}
 func (k Kind) Keep(results sources.Results) sources.Results {
 	switch k {
 	case KindArtists:
-		return sources.Results{Artists: results.Artists, Albums: nil, Tracks: nil}
+		return sources.Results{Artists: results.Artists, Albums: nil, Tracks: nil, Playlists: nil}
 	case KindAlbums:
-		return sources.Results{Artists: nil, Albums: results.Albums, Tracks: nil}
+		return sources.Results{Artists: nil, Albums: results.Albums, Tracks: nil, Playlists: nil}
 	case KindTracks:
-		return sources.Results{Artists: nil, Albums: nil, Tracks: results.Tracks}
+		return sources.Results{Artists: nil, Albums: nil, Tracks: results.Tracks, Playlists: nil}
 	case KindAll:
 		return results
 	default:

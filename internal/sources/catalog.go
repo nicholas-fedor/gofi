@@ -87,6 +87,9 @@ type Results struct {
 	Albums []Album
 	// Tracks are the playable tracks that match.
 	Tracks []Track
+	// Playlists are the playlists that match, from a source that has playlists, such as
+	// YouTube. Sources organized around albums leave it empty.
+	Playlists []Playlist
 }
 
 // Item returns the queue item that plays the track. It carries the source key and the ref for a
