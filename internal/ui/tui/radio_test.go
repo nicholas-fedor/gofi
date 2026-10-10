@@ -234,9 +234,9 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	}
 }
 
-// TestRadioKeysLeftToTheCaller covers enter and a doing nothing on an empty list, the keys the
-// view does not bind staying with the caller, and n, e and i, which have no flow, taking no
-// action and going no further.
+// TestRadioKeysLeftToTheCaller covers enter and a doing nothing on an empty list, and the keys
+// the list does not bind staying with the caller, which n, e, i and b, the keys of the dialogs
+// and Browse that the model takes first, are too.
 func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	t.Parallel()
 
@@ -258,9 +258,9 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 		assert.Nil(t, cmd, key)
 	}
 
-	for _, key := range []string{"n", "e", "i"} {
+	for _, key := range []string{radioNewKey, radioEditKey, radioImportKey, radioBrowseKey} {
 		cmd, handled := radioPress(empty, key)
-		assert.True(t, handled, "the Radio view keeps %s from the global keys", key)
+		assert.False(t, handled, "the model takes %s first", key)
 		assert.Nil(t, cmd, key)
 	}
 }

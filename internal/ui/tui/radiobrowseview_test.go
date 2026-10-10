@@ -1,0 +1,154 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
+//
+// Parameters:
+//   - t: the test.
+//   - bs: Browse.
+//   - width: the panel's width.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+//   - []string: its plain rows.
+func drawnBrowse(t *testing.T, bs *browseState, width int) (*canvas.Canvas, []string) {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(width, radioBoardHeight, pal.base)
+	st := playback.State{}
+
+	drawBrowse(cv, &rect{col: 0, row: 0, width: width, height: radioBoardHeight}, &st, bs, pal)
+
+	return cv, strings.Split(cv.Plain(), "\n")
+}
+
+// zoneTags returns the tags of the zones marked on a canvas.
+//
+// Parameters:
+//   - cv: the canvas.
+//
+// Returns:
+//   - []any: the tags, in the order they were marked.
+func zoneTags(cv *canvas.Canvas) []any {
+	zones := cv.Zones()
+	tags := make([]any, 0, len(zones))
+
+	for _, zone := range zones {
+		tags = append(tags, zone.Tag)
+	}
+
+	return tags
+}
+
+// TestBrowseSearchField covers the search field: the hint while it is empty, the search text
+// once typed, the caret while it has focus, and the view keys at the right of the row.
+func TestBrowseSearchField(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	settle(t, r.bs, r.bs.start())
+
+	_, rows := drawnBrowse(t, r.bs, radioBoardWidth)
+	assert.Contains(t, rows[1], "/ "+browseSearchCopy)
+	assert.True(t, strings.HasSuffix(rows[1], strings.Join(browseHints, separator)+" │"), rows[1])
+	assert.Contains(t, rows[0], "Browse 100+ stations")
+	assert.Contains(t, rows[0], "sort Popular ▾")
+	assert.Contains(t, rows[radioBoardHeight-1], "1–22 of 100+")
+
+	r.bs.query = newTextField("nts")
+	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
+	assert.Contains(t, rows[1], "/ nts ")
+
+	r.bs.typing = true
+	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
+	assert.Contains(t, rows[1], "/ nts"+glyphCaret)
+
+	r.bs.query = newTextField(strings.Repeat("x", 40))
+	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
+	assert.Contains(t, rows[1], "…"+strings.Repeat("x", browseSearchWidth-browseSearchText-2)+glyphCaret)
+}
+
+// TestBrowseNarrow covers a narrow panel leaving out the view keys and the pickers that do not
+// fit.
+func TestBrowseNarrow(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	cv, rows := drawnBrowse(t, r.bs, 50)
+
+	assert.NotContains(t, rows[1], browseBackHint)
+	assert.Contains(t, rows[2], "tag any ▾ · country any ▾ · language any ▾")
+	assert.NotContains(t, rows[2], "codec")
+	assert.NotContains(t, zoneTags(cv), browseBackZone{})
+}
+
+// TestBrowseMenus covers the open picker's menu under it: the tag picker's in the accent, with
+// each tag's count, and the sort picker's under the top border.
+func TestBrowseMenus(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	pal := gofiPalette(t)
+	r.dir.tags = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}}
+
+	settle(t, r.bs, r.bs.openPicker(pickTag))
+
+	cv, rows := drawnBrowse(t, r.bs, radioBoardWidth)
+	value := strings.Index(rows[2], "any ▾")
+	require.Positive(t, value)
+
+	assert.Equal(t, pal.style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
+	assert.Contains(t, rows[4], anyCopy)
+	assert.Contains(t, rows[5], "eclectic  1,523")
+	assert.Contains(t, zoneTags(cv), menuItemZone{index: 1})
+
+	r.bs.openPicker(pickSort)
+
+	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
+	assert.Contains(t, rows[2], popularCopy)
+	assert.Contains(t, rows[3], clickedCopy)
+	assert.Contains(t, rows[4], nameCopy)
+}
+
+// TestBrowseZones covers the zones Browse marks: the search field, the pickers, the back hint and
+// the stations.
+func TestBrowseZones(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	settle(t, r.bs, r.bs.start())
+
+	cv, _ := drawnBrowse(t, r.bs, radioBoardWidth)
+	tags := zoneTags(cv)
+
+	for _, want := range []any{
+		browseSearchZone{},
+		browseBackZone{},
+		browsePickerZone{kind: pickTag},
+		browsePickerZone{kind: pickCodec},
+		browsePickerZone{kind: pickSort},
+		browseRowZone{index: 0},
+		browseRowZone{index: r.bs.rows - 1},
+	} {
+		assert.Contains(t, tags, want)
+	}
+
+	assert.NotContains(t, tags, browseRowZone{index: r.bs.rows})
+	assert.Empty(t, browseCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
+}

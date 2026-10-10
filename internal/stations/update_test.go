@@ -1,0 +1,137 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package stations
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// ntsURL is the stream URL of the station the update tests change.
+const ntsURL = "https://stream-relay-geo.ntslive.net/stream"
+
+// ntsUUID is the radio-browser.info ID of the station the update tests change.
+const ntsUUID = "961e6cac-0601-11e8-ae97-52543be04c81"
+
+// TestUpdateKeepsTheStream covers a change of the name, the genre and the country alone: the
+// change reads back through Find, the details the stream reported and the directory's ID stay,
+// the old name names no station, and an emptied genre is unknown again.
+func TestUpdateKeepsTheStream(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	added, err := AddDetailed(ctx, db, "NTS 1", ntsURL, Details{
+		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
+	})
+	require.NoError(t, err)
+
+	changed, err := Update(ctx, db, "NTS 1", Change{Name: " NTS Radio 1 ", URL: ntsURL, Genre: "", Country: "uk"})
+	require.NoError(t, err)
+
+	assert.Equal(t, added.ID, changed.ID)
+	assert.Equal(t, "NTS Radio 1", changed.Name, "names are trimmed")
+	assert.Empty(t, changed.Genre, "an emptied genre is unknown")
+	assert.Equal(t, "UK", changed.Country)
+	assert.Equal(t, "MP3", changed.Codec, "the stream's details stay")
+	assert.Equal(t, 256, changed.Kbps)
+	assert.Equal(t, ntsUUID, changed.UUID, "the directory's ID stays with the stream")
+	assert.Equal(t, "https://www.nts.live", changed.Homepage)
+
+	_, err = Find(ctx, db, "NTS 1")
+	require.ErrorIs(t, err, ErrNoStation)
+
+	id, err := UUIDOf(ctx, db, ntsURL)
+	require.NoError(t, err)
+	assert.Equal(t, ntsUUID, id)
+}
+
+// TestUpdateNewStream covers a change of the stream URL: the old stream's codec, bitrate and
+// description and the directory's ID are forgotten, so the new stream fills them, while the
+// homepage stays and a play of the new stream tells the directory nothing.
+func TestUpdateNewStream(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	_, err := AddDetailed(ctx, db, "NTS Radio 1", ntsURL, Details{
+		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
+	})
+	require.NoError(t, err)
+	require.NoError(t, Fill(ctx, db, ntsURL, grooveReport))
+
+	changed, err := Update(ctx, db, "NTS Radio 1", Change{
+		Name: "NTS Radio 1", URL: ntsURL + "2", Genre: "Eclectic", Country: "GB",
+	})
+	require.NoError(t, err)
+
+	assert.Equal(t, ntsURL+"2", changed.URL)
+	assert.Equal(t, "Eclectic", changed.Genre)
+	assert.Empty(t, changed.Codec, "the new stream reports its codec")
+	assert.Zero(t, changed.Kbps)
+	assert.Empty(t, changed.Description)
+	assert.Empty(t, changed.UUID, "the new stream is not the directory's")
+	assert.Equal(t, "https://www.nts.live", changed.Homepage)
+
+	id, err := UUIDOf(ctx, db, ntsURL+"2")
+	require.NoError(t, err)
+	assert.Empty(t, id)
+
+	require.NoError(t, Fill(ctx, db, ntsURL+"2", grooveReport))
+
+	filled, err := Find(ctx, db, "NTS Radio 1")
+	require.NoError(t, err)
+	assert.Equal(t, "MP3", filled.Codec, "the new stream fills what was forgotten")
+}
+
+// TestUpdateRefusals covers a name no station has, a name another station has, a bad name, URL,
+// genre and country, and a closed database, none of which changes a station.
+func TestUpdateRefusals(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	_, err := Add(ctx, db, "a", "http://radio.example/a")
+	require.NoError(t, err)
+
+	_, err = Add(ctx, db, "b", "http://radio.example/b")
+	require.NoError(t, err)
+
+	// tests lists a change of station a and the error it ends in.
+	tests := []struct {
+		name   string
+		change Change
+		want   error
+	}{
+		{"taken name", Change{Name: "b", URL: "http://radio.example/a"}, ErrExists},
+		{"empty name", Change{Name: " ", URL: "http://radio.example/a"}, ErrBadName},
+		{"long name", Change{Name: strings.Repeat("x", maxName+1), URL: "http://radio.example/a"}, ErrBadName},
+		{"bad URL", Change{Name: "a", URL: "ftp://radio.example/a"}, ErrBadURL},
+		{"long genre", Change{Name: "a", URL: "http://radio.example/a", Genre: strings.Repeat("x", maxName+1)}, ErrBadGenre},
+		{"bad country", Change{Name: "a", URL: "http://radio.example/a", Country: "USA"}, ErrBadCountry},
+	}
+
+	for _, tt := range tests {
+		_, err = Update(ctx, db, "a", tt.change)
+		require.ErrorIs(t, err, tt.want, tt.name)
+	}
+
+	_, err = Update(ctx, db, "c", Change{Name: "c", URL: "http://radio.example/c"})
+	require.ErrorIs(t, err, ErrNoStation)
+
+	kept, err := Find(ctx, db, "a")
+	require.NoError(t, err)
+	assert.Equal(t, "http://radio.example/a", kept.URL, "a refused change changes nothing")
+
+	require.NoError(t, db.Close())
+
+	_, err = Update(ctx, db, "a", Change{Name: "a", URL: "http://radio.example/a"})
+	require.Error(t, err)
+}

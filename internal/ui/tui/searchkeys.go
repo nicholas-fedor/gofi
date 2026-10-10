@@ -46,7 +46,7 @@ func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case tea.PasteMsg:
 		if !m.view.searching || !m.view.typing {
-			return nil, true
+			return m.radioPaste(msg.Content), true
 		}
 
 		return m.view.search.insert(flatten(msg.Content)), true

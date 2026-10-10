@@ -185,6 +185,10 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
+		if cmd, ok := m.radioOutcome(msg); ok {
+			return cmd, true
+		}
+
 		return m.secretsOutcome(msg)
 	}
 }

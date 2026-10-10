@@ -33,6 +33,7 @@ func testAdmins(sess *session.Session) *instanceAdmins {
 	return &instanceAdmins{
 		accounts: nil,
 		library:  newLibraryAdmin(sess.Store, sess.Settings, nil),
+		radio:    radioLinks{directory: nil, picks: nil},
 	}
 }
 

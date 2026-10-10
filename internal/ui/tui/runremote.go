@@ -32,6 +32,8 @@ type instanceAdmins struct {
 	// keeper makes the changes the commands ask for over the socket, and scans the folders for
 	// the Settings view, telling the TUI of each.
 	keeper *instanceKeeper
+	// radio is the radio-browser.info client and the stations played from Browse.
+	radio radioLinks
 }
 
 // programSender hands messages to the program, which is made after the admins that send them.
@@ -52,12 +54,13 @@ type programSender struct {
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
+//   - radio: the radio-browser.info client and the stations played from Browse.
 //
 // Returns:
 //   - *instanceAdmins: the admins.
 func newAdmins(
 	sess *session.Session, creds secrets.Store, registry *sources.Registry, ctrl *playback.Controller,
-	ff *audio.FFmpeg, send func(tea.Msg),
+	ff *audio.FFmpeg, send func(tea.Msg), radio radioLinks,
 ) *instanceAdmins {
 	admins := &instanceAdmins{
 		accounts: newAccountAdmin(&adminDeps{
@@ -67,6 +70,7 @@ func newAdmins(
 		}),
 		library: newLibraryAdmin(sess.Store, sess.Settings, ff),
 		keeper:  nil,
+		radio:   radio,
 	}
 
 	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}

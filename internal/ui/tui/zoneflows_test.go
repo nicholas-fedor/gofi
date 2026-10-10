@@ -142,7 +142,7 @@ func TestStationDialogClicks(t *testing.T) {
 	assert.Equal(t, stationURLControl, d.focus.at)
 
 	d.name, d.url = newTextField("FIP"), newTextField("https://icecast.radiofrance.fr/fip-hifi.aac")
-	rig.clickZone(t, formZone{index: stationAddControl})
+	rig.clickZone(t, formZone{index: stationFields + 1})
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Len(t, rig.setup.stations, 1)

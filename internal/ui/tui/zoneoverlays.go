@@ -97,6 +97,10 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 		model.view.adding.cursor = z.index
 
 		return model.addPress(enterKey)
+	case model.view.radio.picking():
+		model.view.radio.browse.picker.cursor = z.index
+
+		return model.view.radio.browse.pickKey(enterKey)
 	default:
 		return nil
 	}

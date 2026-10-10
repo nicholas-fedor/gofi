@@ -4,30 +4,30 @@
 package tui
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/stations"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
 // TestStationDialogAdd covers adding a station: the name, enter, the stream address pasted in,
-// and enter adding it through the setup, which closes the dialog.
+// the genre and the country, and enter in the last field adding it through the setup with the
+// genre and country it gave, which closes the dialog.
 func TestStationDialogAdd(t *testing.T) {
 	t.Parallel()
 
 	setup := newFakeSetup()
 	d := newStationDialog(setup, testRun(t))
 
-	for _, char := range "FIP" {
-		d.key(string(char), string(char))
-	}
-
+	typeKeys(d, "FIP")
 	d.key(enterKey, "")
 	d.paste("https://icecast.radiofrance.fr/fip-hifi.aac")
+	d.key(nextPanelKey, "")
+	typeKeys(d, "Jazz")
+	d.key(nextPanelKey, "")
+	typeKeys(d, "fr")
 
 	cmd, closed := d.key(enterKey, "")
 	require.False(t, closed)
@@ -40,6 +40,28 @@ func TestStationDialogAdd(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, setup.stations)
+	assert.Equal(t, "Jazz", setup.details[0].Genre)
+	assert.Equal(t, "fr", setup.details[0].Country)
+}
+
+// TestStationDialogURLEnter covers enter in the Stream URL field adding the station, as in the
+// first run, with no genre and no country.
+func TestStationDialogURLEnter(t *testing.T) {
+	t.Parallel()
+
+	setup := newFakeSetup()
+	d := newStationDialog(setup, testRun(t))
+
+	typeKeys(d, "FIP")
+	d.key(enterKey, "")
+	typeKeys(d, "https://fip.example/live")
+
+	cmd, _ := d.key(enterKey, "")
+	require.NotNil(t, cmd)
+
+	_, closed, _ := d.land(cmd())
+	assert.True(t, closed)
+	assert.Equal(t, stations.Details{}, setup.details[0])
 }
 
 // TestStationDialogFailures covers a field left empty, a station the setup refuses, which keeps
@@ -51,12 +73,16 @@ func TestStationDialogFailures(t *testing.T) {
 	setup := newFakeSetup()
 	d := newStationDialog(setup, testRun(t))
 
-	d.focus.at = stationAddControl
+	d.focus.at = stationFields + 1
 	cmd, _ := d.key(enterKey, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the station name", tone: toneFailed}, d.status)
 
 	d.name = newTextField("FIP")
+	cmd, _ = d.key(enterKey, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, flowStatus{text: "Enter the stream URL", tone: toneFailed}, d.status)
+
 	d.url = newTextField("ftp://fip")
 	setup.stationErr = stations.ErrBadURL
 
@@ -75,8 +101,7 @@ func TestStationDialogFailures(t *testing.T) {
 	d.key(backspaceKey, "")
 	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
 
-	d.key(nextPanelKey, "")
-	d.key("x", "x")
+	d.focus.at = stationFields
 	d.paste("x")
 
 	_, closed = d.key(enterKey, "")
@@ -87,21 +112,71 @@ func TestStationDialogFailures(t *testing.T) {
 	d.release()
 }
 
-// TestStationDialogDraw covers the dialog's two fields and its buttons, drawn as the Add
-// Navidrome / Subsonic dialog is.
-func TestStationDialogDraw(t *testing.T) {
+// TestEditStationDialog covers the Edit station dialog: its fields filled from the station, Save
+// changing the station under its old name, a refusal kept in the status line, and Remove asking
+// for the remove dialog.
+func TestEditStationDialog(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-	cv := canvas.New(80, 19, pal.base)
-	area := rect{col: 0, row: 0, width: 80, height: 19}
+	editor := newFakeEditor()
+	station := radioBoardStations()[2]
+	d := newEditStationDialog(editor, testRun(t), &station)
 
-	newStationDialog(newFakeSetup(), testRun(t)).draw(cv, &area, pal)
+	assert.Equal(t, "NTS Radio 1", d.name.text())
+	assert.Equal(t, "Eclectic", d.genre.text())
+	assert.Equal(t, "UK", d.country.text())
+	assert.Equal(t, editStationCopy, d.title())
 
-	text := cv.Plain()
-	for _, want := range []string{"╭─ Add station ─", "Name", "Stream URL", "Cancel    Add station"} {
-		assert.Contains(t, text, want)
+	d.name = newTextField("NTS 1")
+	d.focus.at = stationCountryControl
+	d.country = newTextField("GB")
+
+	cmd, _ := d.key(enterKey, "")
+	assert.Equal(t, flowStatus{text: savingCopy, tone: toneBusy}, d.status)
+
+	editor.updateErr = stations.ErrExists
+
+	_, closed, ok := d.land(cmd())
+	require.True(t, ok)
+	assert.False(t, closed)
+	assert.Equal(t, toneFailed, d.status.tone)
+
+	editor.updateErr = nil
+	cmd, _ = d.click(stationFields + 2)
+
+	_, closed, _ = d.land(cmd())
+	assert.True(t, closed)
+	require.Len(t, editor.updates, 2)
+	assert.Equal(t, "NTS Radio 1", editor.updates[1].was, "the station is saved under its old name")
+	assert.Equal(t, stations.Change{Name: "NTS 1", URL: station.url, Genre: "Eclectic", Country: "GB"},
+		editor.updates[1].change)
+
+	cmd, closed = d.click(stationFields)
+	assert.False(t, closed)
+	require.NotNil(t, cmd)
+	assert.Equal(t, stationRemoveAskMsg{station: station}, cmd())
+
+	cmd, closed = d.click(stationFields + 1)
+	assert.Nil(t, cmd)
+	assert.True(t, closed, "Cancel closes the dialog")
+
+	cmd, closed = d.click(stationNameControl)
+	assert.Nil(t, cmd)
+	assert.False(t, closed, "a click on a field focuses it")
+	assert.Equal(t, stationNameControl, d.focus.at)
+
+	cmd, closed = d.click(stationFields + 3)
+	assert.Nil(t, cmd)
+	assert.False(t, closed, "a click past the controls does nothing")
+}
+
+// typeKeys types text into a flow dialog's control in focus, one key press per character.
+//
+// Parameters:
+//   - d: the dialog.
+//   - text: the text.
+func typeKeys(d flowDialog, text string) {
+	for _, char := range text {
+		d.key(string(char), string(char))
 	}
-
-	assert.Len(t, strings.Split(strings.TrimSpace(text), "\n"), formHeight(stationFields))
 }

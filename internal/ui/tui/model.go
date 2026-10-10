@@ -67,6 +67,8 @@ type Options struct {
 	Setup LibrarySetup
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
+	// Radio holds what the Radio view's dialogs and Browse work with.
+	Radio RadioOptions
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
@@ -183,6 +185,9 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.nextList = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
+	model.view.radio.finder = radioFinder{
+		root: ctx, dir: opts.Radio.Directory, noter: opts.Radio.Picks, adder: opts.Radio.Stations,
+	}
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
 	model.view.tracks = newTrackState(lineup, ctrl, model.call, model.loadAlbum, &model.log)
@@ -352,7 +357,8 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	m.view.search.resize(searchRows(height))
 	m.view.queue.resize(panelHeight(height))
-	m.view.radio.resize(panelHeight(height) - borderCells)
+
+	browsed := m.view.radio.resize(panelHeight(height) - borderCells)
 
 	if m.view.detail != nil {
 		m.view.detail.resize(panelHeight(height))
@@ -365,7 +371,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.view.grid.fit(mainPanelWidth(width, height), panelHeight(height))
 
 	return tea.Batch(
-		m.loadAlbums(), m.view.artists.resize(artistsRows(height)), m.view.tracks.resize(listRows(height)),
+		m.loadAlbums(), m.view.artists.resize(artistsRows(height)), m.view.tracks.resize(listRows(height)), browsed,
 	)
 }
 

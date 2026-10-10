@@ -53,11 +53,29 @@ type playerDevices struct {
 	output audio.Device
 }
 
+// radioLinks are what the Radio view's Browse shares with the clicks that follow its plays: the
+// radio-browser.info client, and the stations played straight from it.
+type radioLinks struct {
+	// directory is the radio-browser.info client, which finds its servers at its first request.
+	directory *browser.Client
+	// picks are the stations played from Browse without being added.
+	picks *stations.Picks
+}
+
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
 
 // The art cache loads the covers the TUI draws.
 var _ CoverLoader = (*art.Cache)(nil)
+
+// radioOptions returns what the Radio view's dialogs and Browse work with: the library admin,
+// which keeps the stations, and the radio-browser.info client and the picks.
+//
+// Returns:
+//   - RadioOptions: the options.
+func (a *instanceAdmins) radioOptions() RadioOptions {
+	return RadioOptions{Stations: a.library, Directory: a.radio.directory, Picks: a.radio.picks}
+}
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored stopped, with the current entry at its saved position for play to resume
@@ -144,10 +162,10 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	// answered rather than finding no gofi. The server starts with the TUI, which shows the
 	// changes the commands make.
 	ln := listenRemote(ctx, sess, log)
+	links := followStations(ctx, &wg, sess, streams, ctrl, log)
 
 	wg.Go(func() { saveQueue(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
-	followStations(ctx, &wg, sess, streams, ctrl, log)
 	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, feed, log))
@@ -155,7 +173,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	sender := &programSender{program: nil}
-	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send)
+	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send, links)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
@@ -230,7 +248,8 @@ func runError(err error) error {
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
 //   - admins: change the sources the Sources view lists, add the servers the add flows ask for,
-//     and keep what the first run picks.
+//     keep what the first run picks and the stations the Radio view changes, and hold the
+//     radio-browser.info client the Radio view's Browse asks.
 //   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
 //   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
@@ -290,6 +309,7 @@ func modelFromSettings(
 		Plex:       admin,
 		Setup:      admins.library,
 		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
+		Radio:      admins.radioOptions(),
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil
@@ -311,8 +331,10 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 
 // followStations runs what follows the stations on wg until ctx is canceled: the fill of each
 // station's unknown details from what its stream reports as it opens, and the clicks that tell
-// radio-browser.info of each start of a station picked from it. The directory's servers are found
-// at the first such start, so a run that plays none never reaches the directory.
+// radio-browser.info of each start of a station picked from it, added or played from Browse. The
+// client names gofi and its version as the CLI's does, and finds the directory's servers at its
+// first request: the first such start, or the first query of Browse once it opens, so a run that
+// does neither never reaches the directory.
 //
 // Parameters:
 //   - ctx: cancellation for both.
@@ -321,14 +343,19 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 //   - streams: the report box the radio source fills.
 //   - ctrl: the controller that takes the reports and whose plays count.
 //   - log: the logger for fills and clicks that fail.
+//
+// Returns:
+//   - radioLinks: the client and the picks, which Browse shares.
 func followStations(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, streams *radio.Streams,
 	ctrl *playback.Controller, log *zerolog.Logger,
-) {
-	directory := browser.NewDefault(metadata.GetInfo().Version)
+) radioLinks {
+	links := radioLinks{directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks()}
 
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
-	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, directory, log) })
+	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, links.directory, links.picks, log) })
+
+	return links
 }
 
 // desktopStopped logs why a desktop integration stopped, if it failed. A session without a bus

@@ -95,7 +95,7 @@ func TestSendClicks(t *testing.T) {
 
 	log := zerolog.New(&logged).Level(zerolog.DebugLevel)
 
-	SendClicks(ctx, db, player, clicker, &log)
+	SendClicks(ctx, db, player, clicker, nil, &log)
 
 	assert.Contains(t, logged.String(), "could not tell radio-browser the station started")
 	assert.Contains(t, logged.String(), errClick.Error())
@@ -110,7 +110,7 @@ func TestSendClicksStopped(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), &log)
+	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), nil, &log)
 }
 
 // TestUUIDOf covers finding the directory's ID of a station by its stream, a stream no station
@@ -141,5 +141,5 @@ func TestUUIDOf(t *testing.T) {
 	require.Error(t, err)
 
 	state := playing(2, playback.StatusPlaying)
-	require.Error(t, click(ctx, db, mocks.NewMockClicker(t), &state), "a failed lookup sends no click")
+	require.Error(t, click(ctx, db, mocks.NewMockClicker(t), nil, &state), "a failed lookup sends no click")
 }

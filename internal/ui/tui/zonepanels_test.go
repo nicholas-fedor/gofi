@@ -47,8 +47,8 @@ func TestQueueZones(t *testing.T) {
 }
 
 // TestRadioZones covers the Radio view: a click selects a station, the wheel moves the cursor, a
-// double-click plays a station, and the buttons with keys take clicks as their keys do, which
-// start nothing yet.
+// double-click plays a station, and the buttons take clicks as their keys do, which open nothing
+// in a model with no station editor and no directory.
 func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
@@ -78,7 +78,9 @@ func TestRadioZones(t *testing.T) {
 	assert.Equal(t, radioButtonZone{key: radioImportKey}, r.tagAt(col, row))
 
 	col, row = r.cellOf(t, "Browse", 0)
-	assert.Nil(t, r.tagAt(col, row), "Browse has no key")
+	assert.Equal(t, radioButtonZone{key: radioBrowseKey}, r.tagAt(col, row))
+	assert.Nil(t, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.False(t, r.m.view.radio.browsing(), "a model with no directory offers no Browse")
 }
 
 // TestDetailButtons covers the album detail's buttons: Play plays the album from its first

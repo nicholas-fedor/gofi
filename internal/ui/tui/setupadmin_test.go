@@ -95,19 +95,22 @@ func TestLibraryAdminKeepAndScan(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestLibraryAdminAddStation covers adding a station, which the Radio view then lists, and
-// refusing a stream address that is not http or https.
+// TestLibraryAdminAddStation covers adding a station with the genre and country the user gave,
+// which the Radio view then lists, and refusing a stream address that is not http or https.
 func TestLibraryAdminAddStation(t *testing.T) {
 	t.Parallel()
 
 	admin, db, _ := setupFixture(t)
 	ctx := t.Context()
 
-	require.NoError(t, admin.AddStation(ctx, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac"))
-	require.ErrorIs(t, admin.AddStation(ctx, "Bad", "ftp://radio"), stations.ErrBadURL)
+	require.NoError(t, admin.AddStation(ctx, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac",
+		stations.Details{Genre: "Jazz / eclectic", Country: "fr"}))
+	require.ErrorIs(t, admin.AddStation(ctx, "Bad", "ftp://radio", stations.Details{}), stations.ErrBadURL)
 
 	all, err := stations.List(ctx, db)
 	require.NoError(t, err)
 	require.Len(t, all, 1)
 	assert.Equal(t, "FIP", all[0].Name)
+	assert.Equal(t, "Jazz / eclectic", all[0].Genre)
+	assert.Equal(t, "FR", all[0].Country)
 }

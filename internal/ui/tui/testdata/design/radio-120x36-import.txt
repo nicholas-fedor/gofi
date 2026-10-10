@@ -1,0 +1,36 @@
+  gofi › Radio                         / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Radio 9 stations ───────────────────────────────  + Add station ─ Import M3U/PLS ─ Browse › ╮
+│  ♫ Artists         1 ││  Station                        Genre                    Codec    kbps  Ctry  Decoder        │
+│  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││▶ SomaFM · Groove Salad          Ambient / downtempo      MP3       128  US    ✓ native       │
+│  ≡ Queue 18        4 │╭─ Import M3U/PLS ─────────────────────────────────────────────────────╮  US    ✓ native       │
+│▎ ◎ Radio           5 ││                                                                      │  UK    ▸ ffmpeg       │
+│                      ││  File                                                                │  US    ▸ ffmpeg       │
+│  SOURCES           6 ││   ~/Music/radio/stations.m3u                                         │  FR    ✓ native       │
+│▎ ● Local       1,046 ││                                                                      │  US    ✓ native       │
+│  ● Jellyfin          ││                                                                      │  US    ✓ native       │
+│  ● Navidrome   2,104 ││  ■ SomaFM · Secret Agent        https://ice1.somafm.com/secretagen…  │  US    ✓ native       │
+│  ▲ Plex      sign in ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  UK    × needs ffmpeg │
+│  + Add source        ││  ■ Radio Paradise · Mellow Mix  https://stream.radioparadise.com/m…  │                       │
+│                      ││  ■ NTS Radio 2                  https://stream-relay-geo.ntslive.n…  │                       │
+│                      ││  □ SomaFM · Groove Salad        https://ice1.somafm.com/groovesala…  │                       │
+│                      ││  □ KEXP 90.3                    https://kexp.streamguys1.com/kexp1…  │                       │
+│                      ││                                                                      │                       │
+│                      ││  ✓ 6 stations · 2 already added                                      │                       │
+│                      ││                                                                      │                       │
+│                      ││                                                                      │                       │
+│                      ││                                                   Cancel    Import   │                       │
+│                      ││                                                                      │                       │
+│                      │╰──────────────────────────────────────────────────────────────────────╯                       │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad            ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%         Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
+│            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

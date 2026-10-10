@@ -1,0 +1,183 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/stations"
+)
+
+// TestStationBrowsePlay covers enter playing the station under the cursor from its resolved stream,
+// titled with its name and with its codec and bitrate, after noting its ID so its start tells the
+// directory, and enter on no loaded station doing nothing.
+func TestStationBrowsePlay(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+
+	cmd, ok := r.bs.key(enterKey)
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "nothing has loaded to play")
+
+	r.dir.found[0].ResolvedURL = "https://stream.radioparadise.com/aac-320"
+	settle(t, r.bs, r.bs.start())
+
+	cmd, ok = r.bs.key(enterKey)
+	require.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Nil(t, cmd())
+
+	require.Len(t, r.player.played, 1)
+	item := r.player.played[0][0]
+	assert.Equal(t, radio.Name, item.Source)
+	assert.Equal(t, "https://stream.radioparadise.com/aac-320", item.Ref, "the resolved stream plays")
+	assert.Equal(t, "Radio Paradise Main Mix (EU) 320k AAC", item.Title)
+	assert.Equal(t, "AAC", item.Format.Codec)
+	assert.Equal(t, 320, item.Format.Bitrate)
+	assert.Equal(t, []string{"https://stream.radioparadise.com/aac-320=" + r.dir.found[0].UUID}, r.noter.notes)
+
+	r.player.err = errRadio
+
+	failed, ok := r.bs.play()().(errMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, failed.err, errRadio)
+}
+
+// TestStationBrowseAdd covers a adding the station under the cursor with what the directory lists of
+// it: its genre from its first tags, its country, its codec, its bitrate and its ID.
+func TestStationBrowseAdd(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	settle(t, r.bs, r.bs.start())
+
+	settle(t, r.bs, r.bs.point(browseBoardCursor))
+
+	cmd, ok := r.bs.key(addKey)
+	require.True(t, ok)
+	assert.Equal(t, browseAddedMsg{err: nil, name: "NTS Radio 1"}, cmd())
+
+	nts := r.dir.found[browseBoardCursor]
+	assert.Equal(t, []string{"NTS Radio 1=" + nts.URL}, r.editor.added)
+	assert.Equal(t, stations.Details{
+		Genre: "community radio / dj sets", Country: "GB", Codec: "MP3", UUID: nts.UUID, Kbps: 256,
+	}, r.editor.details[0])
+
+	r.bs.finder.adder = nil
+	assert.Nil(t, r.bs.add(), "nothing adds stations")
+}
+
+// TestStationBrowseKeys covers the keys Browse takes and the ones it leaves: / puts the focus in the
+// search field, f opens the tag picker and ctrl+o the sort picker, the list keys move the cursor,
+// and the playback keys go to the caller.
+func TestStationBrowseKeys(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	settle(t, r.bs, r.bs.start())
+
+	_, ok := r.bs.key(browseSearchKey)
+	assert.True(t, ok)
+	assert.True(t, r.bs.typing)
+
+	r.bs.typing = false
+
+	_, ok = r.bs.key(browseFilterKey)
+	assert.True(t, ok)
+	assert.Equal(t, browsePicker{kind: pickTag, cursor: 0, open: true}, r.bs.picker)
+
+	_, ok = r.bs.key(sortMenuKey)
+	assert.True(t, ok)
+	assert.Equal(t, pickSort, r.bs.picker.kind)
+
+	r.bs.picker.open = false
+
+	_, ok = r.bs.key(downKey)
+	assert.True(t, ok)
+	assert.Equal(t, 1, r.bs.pos.cursor)
+
+	for _, key := range []string{spaceKey, "n", "q", escKey} {
+		_, ok = r.bs.key(key)
+		assert.False(t, ok, key)
+	}
+}
+
+// TestStationBrowseTyping covers the search field: text keys edit the search and start a pause, the
+// pause of the last edit alone starting the search, enter starting it at once, and esc, tab and
+// down giving the focus back to the list.
+func TestStationBrowseTyping(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	settle(t, r.bs, r.bs.start())
+
+	r.bs.typing = true
+
+	require.NotNil(t, r.bs.typeKey("n", "n"))
+	require.NotNil(t, r.bs.typeKey("t", "t"))
+	assert.Nil(t, r.bs.typeKey(leftKey, ""), "moving the caret starts no pause")
+	assert.Nil(t, r.bs.typeKey("ctrl+x", ""), "a key that types nothing starts no pause")
+	assert.Nil(t, r.bs.typeKey(rightKey, ""))
+	require.NotNil(t, r.bs.typeKey("s", "s"))
+	assert.Equal(t, "nts", r.bs.query.text())
+
+	cmd, _ := r.bs.update(browseTickMsg{typed: r.bs.typed - 1})
+	assert.Nil(t, cmd, "an older pause starts nothing")
+
+	cmd, _ = r.bs.update(browseTickMsg{typed: r.bs.typed})
+	settle(t, r.bs, cmd)
+
+	asked := r.dir.asked()
+	assert.Equal(t, "nts", asked[len(asked)-1].Name)
+
+	r.bs.typeKey(backspaceKey, "")
+	settle(t, r.bs, r.bs.typeKey(enterKey, ""))
+	assert.False(t, r.bs.typing)
+
+	asked = r.dir.asked()
+	assert.Equal(t, "nt", asked[len(asked)-1].Name, "enter searches at once")
+
+	r.bs.typing = true
+	assert.Nil(t, r.bs.typeKey(enterKey, ""), "enter with the search unchanged asks nothing")
+
+	for _, key := range []string{escKey, nextPanelKey, downKey} {
+		r.bs.typing = true
+		assert.Nil(t, r.bs.typeKey(key, ""), key)
+		assert.False(t, r.bs.typing, key)
+	}
+
+	assert.Nil(t, r.bs.paste("x"), "a paste without the focus lands nowhere")
+
+	r.bs.typing = true
+	assert.NotNil(t, r.bs.paste("x"))
+	assert.Equal(t, "ntx", r.bs.query.text())
+}
+
+// TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and the sort
+// by name running up.
+func TestStationBrowseCountryQuery(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	r.dir.countries = []browser.Count{{Name: "The United Kingdom", Code: "GB", Stations: 4000}}
+
+	settle(t, r.bs, r.bs.openPicker(pickCountry))
+	settle(t, r.bs, r.bs.pickKey(downKey))
+	settle(t, r.bs, r.bs.pickKey(enterKey))
+
+	settle(t, r.bs, r.bs.openPicker(pickSort))
+	r.bs.picker.cursor = int(browseByName) - 1
+	settle(t, r.bs, r.bs.pickKey(enterKey))
+
+	asked := r.dir.asked()
+	require.NotEmpty(t, asked)
+	assert.Equal(t, browser.Query{CountryCode: "GB", Order: browser.OrderName, Limit: defaultPageSize},
+		asked[len(asked)-1])
+}

@@ -1,0 +1,36 @@
+  gofi › Radio › Browse                / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Browse ──────────────────────────────────────────────────────────────────── sort Popular ▾ ─╮
+│  ♫ Artists         1 ││  / Search stations…                                enter play · a add to stations · esc back │
+│  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
+│  ♪ Tracks          3 ││                                                                                              │
+│  ≡ Queue 18        4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
+│▎ ◎ Radio           5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│                      ││  ◐ loading stations from radio-browser.info…                                                 │
+│  SOURCES           6 ││                                                                                              │
+│▎ ● Local       1,046 ││                                                                                              │
+│  ● Jellyfin          ││                                                                                              │
+│  ● Navidrome   2,104 ││                                                                                              │
+│  ▲ Plex      sign in ││                                                                                              │
+│  + Add source        ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad            ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%         Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
+│            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,103 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's
+// panel, with the zero item playing unless playing names one.
+//
+// Parameters:
+//   - t: the test.
+//   - bs: Browse.
+//   - playing: the current station's item.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+//   - []string: its plain rows.
+func drawnBrowseRows(t *testing.T, bs *browseState, playing *playback.Item) (*canvas.Canvas, []string) {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(radioBoardWidth, bs.rows, pal.base)
+	rows := rect{col: 1, row: 0, width: radioBoardWidth - borderCells, height: bs.rows}
+
+	drawBrowseRows(cv, &rows, bs, 0, playing, pal)
+
+	return cv, strings.Split(cv.Plain(), "\n")
+}
+
+// TestBrowseRowNotes covers the rows that hold no station: the first stations on their way, a
+// query that found none, a directory that did not answer, a station still loading below the
+// loaded ones, and a later page that failed.
+func TestBrowseRowNotes(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	none := playback.Item{}
+
+	r.bs.results.missing(0, r.bs.rows)
+	_, rows := drawnBrowseRows(t, r.bs, &none)
+	assert.Contains(t, rows[0], glyphLoading+browseLoadingCopy)
+
+	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: nil, Total: sources.TotalUnknown})
+	_, rows = drawnBrowseRows(t, r.bs, &none)
+	assert.Contains(t, rows[0], noBrowseCopy)
+
+	r.bs.results.reset()
+	r.bs.results.missing(0, r.bs.rows)
+	r.bs.results.fail(0, errDirectory)
+	_, rows = drawnBrowseRows(t, r.bs, &none)
+	assert.Contains(t, rows[0], glyphFailed+" "+browseOfflineCopy+separator+refreshKey)
+
+	r.bs.results.reset()
+	r.bs.rows = 3
+	r.bs.results.size = 2
+	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: browseBoardStations()[:2], Total: 9})
+	_, rows = drawnBrowseRows(t, r.bs, &none)
+	assert.Equal(t, glyphPending, strings.TrimSpace(rows[2]), "a station still loading")
+
+	r.bs.results.missing(2, r.bs.rows)
+	r.bs.results.fail(1, errDirectory)
+	_, rows = drawnBrowseRows(t, r.bs, &none)
+	assert.Contains(t, rows[2], browseOfflineCopy, "a later page that failed")
+}
+
+// TestBrowseRowLooks covers the station under the cursor in the selection colors, the playing
+// station's marker and name in the playing color, and the country in text-dim.
+func TestBrowseRowLooks(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	pal := gofiPalette(t)
+	found := browseBoardStations()
+
+	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: found[:3], Total: 3})
+	r.bs.pos.cursor = 1
+
+	playing := playback.Item{Ref: found[0].StreamURL()}
+	cv, rows := drawnBrowseRows(t, r.bs, &playing)
+
+	cols := browseLayout(&rect{col: 1, row: 0, width: radioBoardWidth - borderCells, height: 1})
+
+	require.True(t, strings.HasPrefix(rows[0], " "+glyphPlaying+" "+found[0].Name[:10]), rows[0])
+	assert.Equal(t, pal.style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.col, 0))
+	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(cols.station.col, 1))
+
+	assert.Equal(t, pal.style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.col, 2))
+	assert.Equal(t, pal.style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.col, 2))
+	assert.Len(t, rows, r.bs.rows)
+}

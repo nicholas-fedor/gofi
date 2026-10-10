@@ -15,16 +15,18 @@ import (
 // ctrl+s, which opens the source menu.
 const sortMenuKey = "ctrl+o"
 
-// menuOpen reports whether the source menu or the sort menu is open. Either takes every key press
-// while it shows, and the two never show together.
+// menuOpen reports whether the source, sort or add source menu, or the menu of a picker of the
+// Radio view's Browse, is open. Each takes every key press while it shows, and no two show
+// together.
 //
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open || vw.adding.open
+	return vw.menu.open || vw.sort.open || vw.adding.open || vw.radio.picking()
 }
 
-// menuKey hands a key press to the open menu: the source menu or the sort menu.
+// menuKey hands a key press to the open menu: the source, sort or add source menu, or the menu
+// of a picker of Browse.
 //
 // Parameters:
 //   - key: the key press.
@@ -40,6 +42,8 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.sortPress(key), true
 	case m.view.adding.open:
 		return m.addPress(key), true
+	case m.view.radio.picking():
+		return m.view.radio.browse.pickKey(key), true
 	default:
 		return nil, false
 	}

@@ -11,6 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/stations"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,16 +52,16 @@ func (_m *MockLibrarySetup) EXPECT() *MockLibrarySetup_Expecter {
 }
 
 // AddStation provides a mock function for the type MockLibrarySetup
-func (_mock *MockLibrarySetup) AddStation(ctx context.Context, name string, rawURL string) error {
-	ret := _mock.Called(ctx, name, rawURL)
+func (_mock *MockLibrarySetup) AddStation(ctx context.Context, name string, rawURL string, details stations.Details) error {
+	ret := _mock.Called(ctx, name, rawURL, details)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddStation")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
-		r0 = returnFunc(ctx, name, rawURL)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, stations.Details) error); ok {
+		r0 = returnFunc(ctx, name, rawURL, details)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -76,11 +77,12 @@ type MockLibrarySetup_AddStation_Call struct {
 //   - ctx context.Context
 //   - name string
 //   - rawURL string
-func (_e *MockLibrarySetup_Expecter) AddStation(ctx any, name any, rawURL any) *MockLibrarySetup_AddStation_Call {
-	return &MockLibrarySetup_AddStation_Call{Call: _e.mock.On("AddStation", ctx, name, rawURL)}
+//   - details stations.Details
+func (_e *MockLibrarySetup_Expecter) AddStation(ctx any, name any, rawURL any, details any) *MockLibrarySetup_AddStation_Call {
+	return &MockLibrarySetup_AddStation_Call{Call: _e.mock.On("AddStation", ctx, name, rawURL, details)}
 }
 
-func (_c *MockLibrarySetup_AddStation_Call) Run(run func(ctx context.Context, name string, rawURL string)) *MockLibrarySetup_AddStation_Call {
+func (_c *MockLibrarySetup_AddStation_Call) Run(run func(ctx context.Context, name string, rawURL string, details stations.Details)) *MockLibrarySetup_AddStation_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -94,10 +96,15 @@ func (_c *MockLibrarySetup_AddStation_Call) Run(run func(ctx context.Context, na
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
+		var arg3 stations.Details
+		if args[3] != nil {
+			arg3 = args[3].(stations.Details)
+		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -108,7 +115,7 @@ func (_c *MockLibrarySetup_AddStation_Call) Return(err error) *MockLibrarySetup_
 	return _c
 }
 
-func (_c *MockLibrarySetup_AddStation_Call) RunAndReturn(run func(ctx context.Context, name string, rawURL string) error) *MockLibrarySetup_AddStation_Call {
+func (_c *MockLibrarySetup_AddStation_Call) RunAndReturn(run func(ctx context.Context, name string, rawURL string, details stations.Details) error) *MockLibrarySetup_AddStation_Call {
 	_c.Call.Return(run)
 	return _c
 }

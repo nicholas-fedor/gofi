@@ -18,6 +18,8 @@ const (
 	radioStreamInset = 1
 	// radioButtonStep is a button and the rule before it, which leave the border together.
 	radioButtonStep = 2
+	// radioBrowseAt is the place of the Browse button among the buttons and the rules.
+	radioBrowseAt = 2 * radioButtonStep
 )
 
 // Radio view copy, from the 120x36 Radio board.
@@ -35,8 +37,8 @@ const (
 )
 
 // drawRadio draws the Radio panel: the station list, and below it the NOW STREAMING block while
-// a station is current. It changes nothing in rs. The update loop keeps the scroll position,
-// and drawing only makes sure the cursor row shows.
+// a station is current, or Browse in its place while it shows. It changes nothing in rs. The
+// update loop keeps the scroll position, and drawing only makes sure the cursor row shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -45,6 +47,12 @@ const (
 //   - rs: the Radio view's state.
 //   - pal: the styles to draw with.
 func drawRadio(cv *canvas.Canvas, area *rect, st *playback.State, rs *radioState, pal *palette) {
+	if rs.browsing() {
+		drawBrowse(cv, area, st, rs.browse, pal)
+
+		return
+	}
+
 	spec := panelSpec{
 		title: tabRadio.title(), count: radioStationCount(rs), footer: "", background: theme.Background, toolbar: nil,
 		menus: nil, countCells: 0, dashes: 0, focused: true,
@@ -237,13 +245,15 @@ func drawRadioStations(cv *canvas.Canvas, rows *rect, rs *radioState, playing *p
 //   - button: the button's place among the buttons and the rules between them.
 //
 // Returns:
-//   - string: the key of Add station or Import, or "" for a rule and for Browse, which has none.
+//   - string: the key of Add station, Import or Browse, or "" for a rule.
 func radioButtonKey(button int) string {
 	switch button {
 	case 0:
 		return radioNewKey
 	case radioButtonStep:
 		return radioImportKey
+	case radioBrowseAt:
+		return radioBrowseKey
 	default:
 		return ""
 	}

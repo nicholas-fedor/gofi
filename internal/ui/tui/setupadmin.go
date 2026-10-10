@@ -24,8 +24,8 @@ type LibrarySetup interface {
 	KeepFolders(ctx context.Context, folders []string) error
 	// Scan indexes the music folders.
 	Scan(ctx context.Context) (library.Result, error)
-	// AddStation adds an internet radio station.
-	AddStation(ctx context.Context, name, rawURL string) error
+	// AddStation adds an internet radio station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
 }
 
 // libraryAdmin sets up the library of the running gofi in-process, as gofi config set,
@@ -64,18 +64,19 @@ func newLibraryAdmin(db *store.Store, cfg *settings.Settings, ff *audio.FFmpeg) 
 	return &libraryAdmin{db: db, cfg: cfg, ff: ff, lastFull: nil, scanning: newScanTurn(), fulls: atomic.Uint64{}}
 }
 
-// AddStation adds an internet radio station through [stations.Add].
+// AddStation adds an internet radio station through [stations.AddDetailed].
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - name: the station name.
 //   - rawURL: the stream address.
+//   - details: what is known of the station, such as the genre and the country the user gave.
 //
 // Returns:
 //   - error: a stations error such as [stations.ErrExists] or [stations.ErrBadURL], or the
 //     write failure.
-func (a *libraryAdmin) AddStation(ctx context.Context, name, rawURL string) error {
-	_, err := stations.Add(ctx, a.db, name, rawURL)
+func (a *libraryAdmin) AddStation(ctx context.Context, name, rawURL string, details stations.Details) error {
+	_, err := stations.AddDetailed(ctx, a.db, name, rawURL, details)
 
 	return err //nolint:wrapcheck // stations errors already say what failed.
 }

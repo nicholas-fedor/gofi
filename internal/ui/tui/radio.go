@@ -67,6 +67,11 @@ type radioState struct {
 	lister radioLister
 	// player receives the play and add commands.
 	player queuer
+	// browse is Browse, once it has opened, or nil before. It keeps its search while the list
+	// shows.
+	browse *browseState
+	// finder is what Browse works with.
+	finder radioFinder
 	// err is why the stations could not be loaded, or nil.
 	err error
 	// run turns work into a command that runs outside the update loop.
@@ -89,6 +94,8 @@ type radioState struct {
 	// streaming reports whether the current entry is a radio station, which shows the NOW
 	// STREAMING block below the list.
 	streaming bool
+	// browseOpen reports whether Browse shows in place of the list.
+	browseOpen bool
 }
 
 // radioStreamKey identifies a stream title by the queue entry that carried it, so the same
@@ -104,12 +111,14 @@ type radioStreamKey struct {
 const (
 	// radioAddKey adds the station under the cursor to the queue.
 	radioAddKey = "a"
-	// radioNewKey is the key the board gives to adding a station.
+	// radioNewKey opens the Add station dialog.
 	radioNewKey = "n"
-	// radioEditKey is the key the board gives to editing the station under the cursor.
+	// radioEditKey opens the Edit station dialog of the station under the cursor.
 	radioEditKey = "e"
-	// radioImportKey is the key the board gives to importing stations from a playlist.
+	// radioImportKey opens the Import M3U/PLS dialog.
 	radioImportKey = "i"
+	// radioBrowseKey opens Browse, which finds stations in radio-browser.info.
+	radioBrowseKey = "b"
 )
 
 // Radio view layout.
@@ -133,16 +142,16 @@ const (
 //   - *radioState: the view, which loads nothing until load is called.
 func newRadioState(lister radioLister, player queuer, run runFunc, now func() time.Time) *radioState {
 	return &radioState{
-		lister: lister, player: player, err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{},
-		title: radioStreamKey{title: "", entry: 0}, stream: playback.Stream{}, stations: nil,
-		pos: list{cursor: 0, offset: 0}, rows: 0, loaded: false, streaming: false,
+		lister: lister, player: player, browse: nil, finder: radioFinder{root: nil, dir: nil, noter: nil, adder: nil},
+		err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{}, title: radioStreamKey{title: "", entry: 0},
+		stream: playback.Stream{}, stations: nil, pos: list{cursor: 0, offset: 0}, rows: 0, loaded: false,
+		streaming: false, browseOpen: false,
 	}
 }
 
-// key handles a key press of the Radio view: the list keys move the cursor, enter plays the
-// station under it, a adds it to the queue and ctrl+r loads the stations again. The view also
-// takes the keys the keymap board gives to adding, editing and importing stations, which do
-// nothing, so that n does not skip to the next track while the Radio view shows.
+// key handles a key press of the Radio view's list: the list keys move the cursor, enter plays
+// the station under it, a adds it to the queue and ctrl+r loads the stations again. The model
+// takes the keys that open the dialogs and Browse first.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -159,8 +168,6 @@ func (s *radioState) key(key string) (tea.Cmd, bool) {
 		return s.withStation(radioQueue), true
 	case refreshKey:
 		return s.load(), true
-	case radioNewKey, radioEditKey, radioImportKey:
-		return nil, true
 	default:
 		if !listMoves(key) {
 			return nil, false
@@ -272,14 +279,23 @@ func (s *radioState) observe(st *playback.State) tea.Cmd {
 	return reload
 }
 
-// resize takes the number of rows inside the panel, which pages the cursor.
+// resize takes the number of rows inside the panel, which pages the cursor and fits Browse.
 //
 // Parameters:
 //   - rows: the rows inside the panel's border.
-func (s *radioState) resize(rows int) {
+//
+// Returns:
+//   - tea.Cmd: the commands for the stations Browse may now show, or nil.
+func (s *radioState) resize(rows int) tea.Cmd {
 	s.rows = rows
 
 	s.move("")
+
+	if s.browse == nil {
+		return nil
+	}
+
+	return s.browse.resize(rows - browseHead)
 }
 
 // withStation hands the station under the cursor to fn as a queue item, outside the update loop.
@@ -305,42 +321,6 @@ func (s *radioState) withStation(fn radioAction) tea.Cmd {
 
 		return nil
 	})
-}
-
-// radioPlay replaces the queue with a station and plays it, as gofi radio play does.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - player: the controller.
-//   - item: the station.
-//
-// Returns:
-//   - error: the controller failure.
-func radioPlay(ctx context.Context, player queuer, item playback.Item) error {
-	err := player.Play(ctx, []playback.Item{item}, 0)
-	if err != nil {
-		return fmt.Errorf("play station: %w", err)
-	}
-
-	return nil
-}
-
-// radioQueue appends a station to the queue.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - player: the controller.
-//   - item: the station.
-//
-// Returns:
-//   - error: the controller failure.
-func radioQueue(ctx context.Context, player queuer, item playback.Item) error {
-	err := player.Add(ctx, []playback.Item{item})
-	if err != nil {
-		return fmt.Errorf("add station: %w", err)
-	}
-
-	return nil
 }
 
 // radioItem returns the queue item that plays a station from its stream URL, as the remote

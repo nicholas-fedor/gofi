@@ -141,7 +141,8 @@ func (m *Model) addPress(key string) tea.Cmd {
 	return nil
 }
 
-// closeMenus closes the source, sort and add source menus.
+// closeMenus closes the source, sort and add source menus, and the menu of Browse's open picker.
 func (vw *view) closeMenus() {
 	vw.menu.open, vw.sort.open, vw.adding.open = false, false, false
+	vw.radio.closePicker()
 }

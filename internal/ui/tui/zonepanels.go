@@ -184,7 +184,7 @@ func (radioRowZone) scroll(model *Model, key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (z radioButtonZone) click(model *Model) tea.Cmd {
-	cmd, _ := model.view.radio.key(z.key)
+	cmd, _ := model.radioKey(z.key)
 
 	return cmd
 }

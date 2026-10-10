@@ -117,7 +117,7 @@ func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
 	return browses(modeFor(m.width, m.height)) && !vw.menuOpen() && vw.sources.removing == "" &&
-		(!vw.searching || !vw.typing)
+		(!vw.searching || !vw.typing) && !m.radioTyping()
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then
@@ -155,9 +155,10 @@ func (m *Model) press(key string) tea.Cmd {
 // viewKey hands a key press to the open view before the global keys, for the views that bind
 // keys they also use: the arrows move between the Artists view's columns and between the cards
 // of the Albums grid rather than seek, n adds a source on the Sources view, whose remove dialog
-// takes every key but ctrl+c, and the Radio view keeps n from skipping the track and ctrl+r from
-// refreshing the active source. The Albums tab takes the view toggle key, but not while the album
-// detail shows. The source or sort menu, when open, and the mini layout take the key instead.
+// takes every key but ctrl+c, and the Radio view takes n to add a station rather than skip the
+// track, ctrl+r to load its stations rather than refresh the active source, and the keys of
+// Browse. The Albums tab takes the view toggle key, but not while the album detail shows. The
+// source or sort menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -176,7 +177,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	case tabAlbums:
 		return m.gridKey(key)
 	case tabRadio:
-		return m.view.radio.key(key)
+		return m.radioKey(key)
 	case tabSources:
 		return m.view.sources.key(key)
 	case tabTracks, tabQueue:
@@ -254,26 +255,31 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// otherViewMsg handles the messages of the Artists, Tracks, Now playing and Settings views and
-// of the art tiles, which viewMsg leaves: the artists, albums and tracks the Artists view asked
-// for, what the Settings view read and wrote and what its sections ask for, the pages of the
-// Tracks view, the scrobbler's reports, which the Now playing view shows, the outcome of keeping
-// a theme, whose failure is logged, and the terminal's color depth and the covers the art tiles
-// asked for. They arrive whether the views show or not.
+// otherViewMsg handles the messages of the Artists, Tracks, Now playing and Settings views, of the
+// Radio view's Browse and of the art tiles, which viewMsg leaves: the artists, albums and tracks
+// the Artists view asked for, what the Settings view read and wrote and what its sections ask for,
+// the pages of the Tracks view, Browse's messages and the keys its search field takes, the
+// scrobbler's reports, which the Now playing view shows, the outcome of keeping a theme, whose
+// failure is logged, and the terminal's color depth and the covers the art tiles asked for. They
+// arrive whether the views show or not.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists, Tracks, Now playing or Settings view's, or the
-//     art tiles'.
+//   - bool: whether the message was the Artists, Tracks, Now playing or Settings view's,
+//     Browse's, or the art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.update(msg); ok {
 		return cmd, true
 	}
 
 	if cmd, ok := m.settingsMsg(msg); ok {
+		return cmd, true
+	}
+
+	if cmd, ok := m.radioMsg(msg); ok {
 		return cmd, true
 	}
 

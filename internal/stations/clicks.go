@@ -40,21 +40,24 @@ var (
 	_ Subscriber = (*playback.Controller)(nil)
 )
 
-// SendClicks tells radio-browser.info each time the user starts a station added from there, as
-// the directory asks, until ctx ends or player stops. A start is a station's queue entry heard
-// while playing: pausing and resuming it, or its stream redialing, starts nothing, while
-// stopping and playing it again, or playing it anew, does. A stream opened ahead of time for
-// gapless playback is not a start, since nobody hears it yet. The clicks are sent one at a time
-// on the caller's goroutine, off the audio path and the controller's, and a click that fails is
-// logged at debug level and dropped.
+// SendClicks tells radio-browser.info each time the user starts a station added from there, or
+// one played straight from it that picks remembers, as the directory asks, until ctx ends or
+// player stops. A start is a station's queue entry heard while playing: pausing and resuming
+// it, or its stream redialing, starts nothing, while stopping and playing it again, or playing
+// it anew, does. A stream opened ahead of time for gapless playback is not a start, since nobody
+// hears it yet. The clicks are sent one at a time on the caller's goroutine, off the audio path
+// and the controller's, and a click that fails is logged at debug level and dropped.
 //
 // Parameters:
 //   - ctx: ends the clicks.
 //   - db: the database whose stations hold their UUIDs.
 //   - player: the playback controller.
 //   - clicker: tells the directory, usually a [browser.Client].
+//   - picks: the stations played from the directory without being added, or nil for none.
 //   - log: the logger for clicks that fail.
-func SendClicks(ctx context.Context, db *store.Store, player Subscriber, clicker Clicker, log *zerolog.Logger) {
+func SendClicks(
+	ctx context.Context, db *store.Store, player Subscriber, clicker Clicker, picks *Picks, log *zerolog.Logger,
+) {
 	states, err := player.Subscribe(ctx)
 	if err != nil {
 		return
@@ -72,7 +75,7 @@ func SendClicks(ctx context.Context, db *store.Store, player Subscriber, clicker
 		default:
 			started = state.Current
 
-			err = click(ctx, db, clicker, &state)
+			err = click(ctx, db, clicker, picks, &state)
 			if err != nil && ctx.Err() == nil {
 				log.Debug().Err(err).Msg("could not tell radio-browser the station started")
 			}
@@ -107,25 +110,36 @@ func UUIDOf(ctx context.Context, db *store.Store, rawURL string) (string, error)
 }
 
 // click tells the directory of the start of the current entry, when it is a station added from
-// the directory.
+// the directory, or one played straight from it.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the click.
 //   - db: the database.
 //   - clicker: tells the directory.
+//   - picks: the stations played from the directory without being added, or nil.
 //   - state: the snapshot whose current entry started.
 //
 // Returns:
 //   - error: the lookup or click failure.
-func click(ctx context.Context, db *store.Store, clicker Clicker, state *playback.State) error {
+func click(ctx context.Context, db *store.Store, clicker Clicker, picks *Picks, state *playback.State) error {
 	i := state.Index()
 	if i < 0 || state.Queue[i].Item.Source != radio.Name {
 		return nil
 	}
 
-	id, err := UUIDOf(ctx, db, state.Queue[i].Item.Ref)
-	if err != nil || id == "" {
+	ref := state.Queue[i].Item.Ref
+
+	id, err := UUIDOf(ctx, db, ref)
+	if err != nil {
 		return err
+	}
+
+	if id == "" {
+		id = picks.id(ref)
+	}
+
+	if id == "" {
+		return nil
 	}
 
 	clickCtx, cancel := context.WithTimeout(ctx, clickTimeout)

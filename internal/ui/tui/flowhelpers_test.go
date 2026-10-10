@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -50,6 +51,8 @@ type fakeSetup struct {
 	kept [][]string
 	// stations records each station added, as name=url.
 	stations []string
+	// details records the details of each station added, in order.
+	details []stations.Details
 	// found is what CountFiles returns.
 	found library.FileCount
 	// scans counts the calls to Scan.
@@ -139,19 +142,21 @@ func (f *fakeAdder) TestSubsonic(
 	return f.login, f.testErr
 }
 
-// AddStation records the station and returns stationErr.
+// AddStation records the station and its details and returns stationErr.
 //
 // Parameters:
 //   - name: the station name.
 //   - rawURL: the stream address.
+//   - details: what is known of the station.
 //
 // Returns:
 //   - error: stationErr.
-func (f *fakeSetup) AddStation(_ context.Context, name, rawURL string) error {
+func (f *fakeSetup) AddStation(_ context.Context, name, rawURL string, details stations.Details) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.stations = append(f.stations, name+"="+rawURL)
+	f.details = append(f.details, details)
 
 	return f.stationErr
 }

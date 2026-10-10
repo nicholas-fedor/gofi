@@ -125,7 +125,7 @@ func stateFor(file string) playback.State {
 		return tracksBoardPlayback()
 	case board == "album-detail-120x36":
 		return detailState()
-	case board == "radio-120x36":
+	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return historyState()
