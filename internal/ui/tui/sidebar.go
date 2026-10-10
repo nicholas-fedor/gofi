@@ -59,7 +59,8 @@ const (
 
 // drawSidebar draws the sidebar: the Library views with their icons and keys, the sources with
 // their status and album count, and Settings on the last row. The open view and the active
-// source are selected. No view is selected while the Search view shows, and the SOURCES header
+// source are selected. No view is selected while the Search or the Now playing view shows in the
+// open view's place, Settings is selected while the Settings view shows, and the SOURCES header
 // is selected while the Sources view is open. Sources that do not fit above Settings are left
 // out.
 //
@@ -77,7 +78,7 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	surface := paletteOn(pal.theme, theme.Surface)
 	open := vw.tab
 
-	if vw.searching {
+	if covers(vw) {
 		open = 0
 	}
 
@@ -105,6 +106,10 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.muted,
 		nameStyle: surface.text, noteStyle: surface.dim, labelStyle: surface.dim,
 	}
+	if vw.settings != nil {
+		gear = selectRow(cv, &inside, settings, &gear, pal)
+	}
+
 	drawSidebarItem(cv, &inside, settings, &gear)
 }
 

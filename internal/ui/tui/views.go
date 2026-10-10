@@ -107,8 +107,11 @@ func (m *Model) helpAllowed() bool {
 		(!vw.searching || !vw.typing)
 }
 
-// press handles a key press outside the Search view. The open view of the compact and full
-// layouts takes it first when it binds keys the global keys also use, and the rest go to key.
+// press handles a key press outside the Search view. What covers the open tab of the compact and
+// full layouts takes it first: the toasts, and the Now playing and Settings views. While one of
+// those views shows, the keys it leaves are the global keys, which skip the tab it hides.
+// Otherwise the open view takes the key when it binds keys the global keys also use, and the rest
+// go to key.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -116,6 +119,14 @@ func (m *Model) helpAllowed() bool {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) press(key string) tea.Cmd {
+	if cmd, ok := m.coverKey(key); ok {
+		return cmd
+	}
+
+	if covers(&m.view) {
+		return m.key(key)
+	}
+
 	if cmd, ok := m.viewKey(key); ok {
 		return cmd
 	}
@@ -224,12 +235,13 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		return m.browseMsg(msg)
+		return m.otherViewMsg(msg)
 	}
 }
 
-// browseMsg handles the messages of the Artists and Tracks views: the artists, albums and
-// tracks the Artists view asked for, and the pages of the Tracks view. They arrive whether the
+// otherViewMsg handles the messages of the Artists, Tracks and Settings views, which viewMsg
+// leaves: the artists, albums and tracks the Artists view asked for, the pages of the Tracks
+// view, and the outcome of keeping a theme, whose failure is logged. They arrive whether the
 // views show or not.
 //
 // Parameters:
@@ -237,18 +249,24 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists or the Tracks view's.
-func (m *Model) browseMsg(msg tea.Msg) (tea.Cmd, bool) {
+//   - bool: whether the message was the Artists, Tracks or Settings view's.
+func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.update(msg); ok {
 		return cmd, true
 	}
 
-	page, ok := msg.(trackPageMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case trackPageMsg:
+		return m.view.tracks.land(&msg), true
+	case settingsSavedMsg:
+		if msg.err != nil {
+			m.log.Warn().Err(msg.err).Msg("could not keep the theme")
+		}
+
+		return nil, true
+	default:
 		return nil, false
 	}
-
-	return m.view.tracks.land(&page), true
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks

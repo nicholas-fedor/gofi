@@ -182,10 +182,7 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, rs *radioSt
 	return cv
 }
 
-// radioBoardRegion returns the Radio panel's rows cut from the 120x36 frame, with the board's
-// two defects corrected. The board leaves out the top right corner, because its Browse button
-// runs into the corner's column, and it drops the dot from the station's name in the NOW
-// STREAMING line, which the list spells SomaFM · Groove Salad.
+// radioBoardRegion returns the Radio panel's rows cut from the 120x36 frame.
 //
 // Parameters:
 //   - t: the test.
@@ -206,23 +203,11 @@ func radioBoardRegion(t *testing.T) []string {
 		region = append(region, string(runes[radioBoardCol:radioBoardCol+radioBoardWidth]))
 	}
 
-	top := []rune(region[0])
-	require.Equal(t, ' ', top[radioBoardWidth-1], "the board leaves out the top right corner")
-
-	top[radioBoardWidth-1] = []rune(cornerTopRight)[0]
-	region[0] = string(top)
-
-	const boardLine = "SomaFM Groove Salad · MP3 128 kbps · title updated 0:42 ago  "
-
-	require.Contains(t, region[16], boardLine)
-
-	region[16] = strings.Replace(region[16], boardLine, "SomaFM · Groove Salad · MP3 128 kbps · title updated 0:42 ago", 1)
-
 	return region
 }
 
 // TestDrawRadioMatchesBoard covers the Radio panel reproducing the panel region of the 120x36
-// Radio board, with the board's corner and station name corrected.
+// Radio board cell for cell.
 func TestDrawRadioMatchesBoard(t *testing.T) {
 	t.Parallel()
 

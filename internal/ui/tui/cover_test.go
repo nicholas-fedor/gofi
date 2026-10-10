@@ -1,0 +1,199 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"image/color"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+)
+
+// TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
+// tab, whose breadcrumb, tab and sidebar row give way to it, the arrows seek rather than move
+// between the hidden tab's columns, the hidden tab's other keys do nothing, the settings key
+// opens Settings in its place, and a tab key closes it and opens that tab.
+func TestNowPlayingInModel(t *testing.T) {
+	t.Parallel()
+
+	m, ctrl := fullTestModel(t)
+
+	press(t, m, keyRune('1'))
+	press(t, m, keyRune('o'))
+	require.True(t, m.view.nowPlaying.open)
+
+	frame := strings.Split(plainFrame(m), "\n")
+
+	assert.Equal(t, []string{nowViewTitle}, crumbsOf(&m.view))
+	assert.Contains(t, frame[fullTop], "╮╭─ Now playing ")
+	assert.True(t, covers(&m.view))
+
+	for row := fullTop + 1; row <= 8; row++ {
+		assert.False(t, strings.HasPrefix(frame[row], "│▎"), "row %d selects no view", row)
+	}
+
+	ctrl.EXPECT().Seek(mock.Anything, mock.Anything).Return(nil).Once()
+
+	assert.Nil(t, press(t, m, keyCode(tea.KeyRight)), "right seeks")
+	assert.Equal(t, artistsPaneArtists, m.view.artists.focus, "the hidden columns stay put")
+
+	// The mock expects no Add, so a key that reached the hidden tab fails the test.
+	assert.Nil(t, press(t, m, keyRune('a')))
+
+	press(t, m, keyRune(','))
+	assert.False(t, m.view.nowPlaying.open)
+	require.NotNil(t, m.view.settings, "the settings key opens Settings in its place")
+
+	press(t, m, keyRune('o'))
+	assert.Nil(t, m.view.settings, "the Now playing key closes Settings")
+	require.True(t, m.view.nowPlaying.open)
+
+	press(t, m, keyRune('3'))
+	assert.False(t, m.view.nowPlaying.open)
+	assert.Equal(t, tabTracks, m.view.tab)
+
+	press(t, m, keyRune('o'))
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.False(t, m.view.nowPlaying.open, "esc closes it")
+}
+
+// TestSettingsInModel covers the Settings view in the model: the settings key opens it on the
+// theme in use, with its breadcrumb and the sidebar's Settings row selected, a move previews the
+// theme under the cursor in the whole TUI, esc puts the kept theme back and esc again closes the
+// view, and a tab key closes it after putting back a preview. Enter keeps a preview, which a
+// model without a settings store keeps for the session.
+func TestSettingsInModel(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+
+	press(t, m, keyRune(','))
+	require.NotNil(t, m.view.settings)
+
+	frame := strings.Split(plainFrame(m), "\n")
+
+	assert.Equal(t, []string{settingsCopy, appearanceTitle}, crumbsOf(&m.view))
+	assert.Contains(t, frame[fullTop], "╮╭─ Settings ")
+	assert.True(t, strings.HasPrefix(frame[panelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
+	assert.Equal(t, "gofi-dark", m.palette.theme.ID)
+
+	press(t, m, keyCode(tea.KeyDown))
+	assert.Equal(t, "gofi-light", m.palette.theme.ID, "the preview paints the whole TUI")
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "esc puts the kept theme back")
+	require.NotNil(t, m.view.settings, "esc with a preview keeps the view open")
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.Nil(t, m.view.settings, "esc with nothing to put back closes the view")
+
+	press(t, m, keyRune(','))
+	press(t, m, keyCode(tea.KeyDown))
+	press(t, m, keyRune('4'))
+	assert.Nil(t, m.view.settings)
+	assert.Equal(t, tabQueue, m.view.tab)
+	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "leaving the view puts the preview back")
+
+	press(t, m, keyRune(','))
+	press(t, m, keyCode(tea.KeyDown))
+	assert.Nil(t, press(t, m, keyCode(tea.KeyEnter)), "without a store the keep writes nothing")
+	press(t, m, keyRune(','))
+	assert.Nil(t, m.view.settings)
+	assert.Equal(t, "gofi-light", m.palette.theme.ID, "the kept theme stays")
+	assert.Equal(t, themePick{name: "gofi", mode: appearanceLight}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
+}
+
+// TestSettingsFollowsTheTerminal covers the Settings view while the terminal reports its
+// background: the view previews auto with the appearance it reports.
+func TestSettingsFollowsTheTerminal(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+
+	press(t, m, keyRune(','))
+	m.Update(tea.BackgroundColorMsg{Color: color.White})
+
+	require.NotNil(t, m.view.settings)
+	assert.Equal(t, theme.Light, m.view.settings.resolver.detected)
+}
+
+// TestCoversCloseInTheMiniLayout covers a resize to the mini layout closing the Now playing and
+// the Settings views, which only the compact and full layouts draw, and putting back a theme
+// preview.
+func TestCoversCloseInTheMiniLayout(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+
+	press(t, m, keyRune(','))
+	press(t, m, keyCode(tea.KeyDown))
+	require.Equal(t, "gofi-light", m.palette.theme.ID)
+
+	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
+	assert.Nil(t, m.view.settings)
+	assert.Equal(t, "gofi-dark", m.palette.theme.ID)
+
+	m.Update(tea.WindowSizeMsg{Width: fullMinWidth, Height: 36})
+	press(t, m, keyRune('o'))
+	require.True(t, m.view.nowPlaying.open)
+
+	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
+	assert.False(t, m.view.nowPlaying.open)
+
+	press(t, m, keyRune('o'))
+	assert.False(t, m.view.nowPlaying.open, "the mini layout opens no view")
+}
+
+// TestCoverKeySets covers the keys that close the Now playing and Settings views, and the keys
+// that reach the model past them.
+func TestCoverKeySets(t *testing.T) {
+	t.Parallel()
+
+	for _, key := range []string{"1", "6", searchOpenKey, settingsOpenKey, nowViewKey, sourceMenuKey} {
+		assert.True(t, coverLeaves(key), key)
+	}
+
+	for _, key := range []string{"a", "j", enterKey, "[", viewToggleKey, spaceKey} {
+		assert.False(t, coverLeaves(key), key)
+	}
+
+	for _, key := range []string{spaceKey, "n", leftKey, "shift+right", "-", "m", helpKey, "q", quitKey, refreshKey} {
+		assert.True(t, coverPasses(key), key)
+	}
+
+	for _, key := range []string{"a", "A", "j", downKey, enterKey, "[", "]", viewToggleKey, escKey} {
+		assert.False(t, coverPasses(key), key)
+	}
+}
+
+// TestCoversLeaveTheRemoveDialog covers the Sources view's remove dialog keeping every key from
+// what covers the open tab: o and the settings key open nothing over it, and esc closes the
+// dialog rather than dismiss a toast.
+func TestCoversLeaveTheRemoveDialog(t *testing.T) {
+	t.Parallel()
+
+	m, _ := sourcesModel(t)
+
+	pressAndLoad(t, m, keyRune('6'))
+	pressAndLoad(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyRune('x'))
+	require.Equal(t, boardServerKey, m.view.sources.removing)
+
+	m.view.toasts.push(toastError, toastPlayTitle, toastLogBody)
+
+	press(t, m, keyRune('o'))
+	press(t, m, keyRune(','))
+	assert.False(t, m.view.nowPlaying.open)
+	assert.Nil(t, m.view.settings)
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.Empty(t, m.view.sources.removing, "esc closes the dialog")
+	assert.Equal(t, []string{toastPlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
+}

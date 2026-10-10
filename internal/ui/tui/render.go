@@ -37,6 +37,12 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 		// modeFor returns only the modes above.
 	}
 
+	if browses(mode) {
+		area := mainPanelRect(width, height)
+
+		drawToasts(cv, &area, &vw.toasts, pal)
+	}
+
 	if vw.help.open && browses(mode) {
 		drawHelp(cv, &rect{col: 0, row: 0, width: width, height: height - playerRows(mode)}, pal)
 	}

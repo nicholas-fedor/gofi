@@ -32,6 +32,9 @@ const (
 	leftKey = "left"
 	// rightKey seeks forward, or moves right where a view lays its rows out across.
 	rightKey = "right"
+	// nextPanelKey moves to the next panel, as the help overlay lists it, and moves the Search
+	// view's focus from the input to the results.
+	nextPanelKey = "tab"
 	// addKey adds what the cursor is on to the queue, such as an album, an artist's tracks or a
 	// track.
 	addKey = "a"

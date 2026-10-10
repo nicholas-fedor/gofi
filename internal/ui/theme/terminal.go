@@ -54,7 +54,9 @@ const (
 //   - art-placeholder: bright black, a gray tile on light and dark terminals.
 //
 // The terminal sets the values of these colors, so the theme is exempt from the contrast policy
-// the other themes meet.
+// the other themes meet. The theme picker shows it by a sample of the terminal's palette, black,
+// red, green, blue and white, as the Settings › Appearance board does, since its background and
+// text are the terminal's defaults.
 //
 // Returns:
 //   - *Theme: the Terminal theme, with appearance [Auto].
@@ -86,4 +88,13 @@ func terminal() *Theme {
 			ArtPlaceholder: ansi.BrightBlack,
 		},
 	}
+}
+
+// paletteSample returns the colors of the terminal's palette that the theme picker shows a theme
+// in the terminal's own colors by, as the Settings › Appearance board shows the Terminal theme.
+//
+// Returns:
+//   - []color.Color: black, red, green, blue and white.
+func paletteSample() []color.Color {
+	return []color.Color{ansi.Black, ansi.Red, ansi.Green, ansi.Blue, ansi.White}
 }

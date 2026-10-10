@@ -85,6 +85,15 @@ var (
 	ErrUnknownTheme = errors.New("unknown theme")
 )
 
+// swatchTokens returns the tokens whose colors the theme picker shows a theme by, from left to
+// right, as the Settings › Appearance board shows them.
+//
+// Returns:
+//   - []Token: the background, surface, accent, second accent and text tokens.
+func swatchTokens() []Token {
+	return []Token{Background, Surface, Accent, AccentAlt, Text}
+}
+
 // Tokens returns every token in design order.
 //
 // Returns:
@@ -269,4 +278,26 @@ func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
 	rgb, ok := t.colors[tok].(color.RGBA)
 
 	return rgb, ok
+}
+
+// Swatches returns the colors the theme picker shows the theme by, from left to right: its
+// background, surface, accent, second accent and text colors. A theme drawn on the terminal's
+// default background, such as the Terminal theme, has colors a swatch cannot show, so it shows a
+// sample of the terminal's palette instead.
+//
+// Returns:
+//   - []color.Color: the colors.
+func (t *Theme) Swatches() []color.Color {
+	if t.Color(Background) == nil {
+		return paletteSample()
+	}
+
+	tokens := swatchTokens()
+	colors := make([]color.Color, 0, len(tokens))
+
+	for _, tok := range tokens {
+		colors = append(colors, t.Color(tok))
+	}
+
+	return colors
 }

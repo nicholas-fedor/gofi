@@ -1,5 +1,5 @@
   gofi › Radio                         / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Radio 9 stations ───────────────────────────────  + Add station ─ Import M3U/PLS ─ Browse ›  
+╭─ Library ────────────╮╭─ Radio 9 stations ───────────────────────────────  + Add station ─ Import M3U/PLS ─ Browse › ╮
 │  ♫ Artists         1 ││  Station                        Genre                    Codec    kbps  Ctry  Decoder        │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ SomaFM · Groove Salad          Ambient / downtempo      MP3       128  US    ✓ native       │
@@ -15,7 +15,7 @@
 │                      ││                                                                                              │
 │                      ││ NOW STREAMING                                                                                │
 │                      ││ Bonobo - Kerala                                                                              │
-│                      ││ SomaFM Groove Salad · MP3 128 kbps · title updated 0:42 ago                                  │
+│                      ││ SomaFM · Groove Salad · MP3 128 kbps · title updated 0:42 ago                                │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

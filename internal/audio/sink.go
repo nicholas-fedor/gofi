@@ -4,6 +4,7 @@
 package audio
 
 import (
+	"errors"
 	"time"
 )
 
@@ -32,8 +33,8 @@ type Sink interface {
 	Buffered() int
 	// SampleRate returns the output sample rate in frames per second.
 	SampleRate() int
-	// Err returns a fatal device or stream error, if any. A sink that reports an error is no
-	// longer usable.
+	// Err returns a fatal device or stream error, if any, which wraps [ErrDevice]. A sink that
+	// reports an error is no longer usable.
 	Err() error
 }
 
@@ -53,6 +54,10 @@ type Options struct {
 // DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
 // at 44.1 kHz, so this avoids resampling in the common case.
 const DefaultSampleRate = 44100
+
+// ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as
+// when it is unplugged or another program holds it.
+var ErrDevice = errors.New("audio device failed")
 
 // sampleRate returns the configured output rate, or the default.
 func (o *Options) sampleRate() int {

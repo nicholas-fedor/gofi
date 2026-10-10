@@ -22,34 +22,42 @@ type view struct {
 	// detail is the album detail the Albums tab shows in place of the album list, or nil while the
 	// list shows.
 	detail *albumDetailState
+	// settings is the Settings view, which shows in place of the open tab, or nil while it is
+	// closed.
+	settings *settingsState
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
 	artists *artistsState
 	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
 	// scroll position.
 	tracks *trackState
-	// grid is the cover grid of the Albums tab, which shows in place of the album list while it
-	// is on.
-	grid albumGrid
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter
 	// source is the display name of the active source, such as "Local".
 	source string
+	// toasts is the stack of notifications drawn over the main panel.
+	toasts toastState
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// album count. The model lists them again after every message.
 	lineup []menuEntry
-	// menu is the source menu of the Albums tab.
+	// grid is the cover grid of the Albums tab, which shows in place of the album list while it
+	// is on.
+	grid albumGrid
+	// menu is the source menu, which opens over the Albums, Artists and Tracks panels.
 	menu sourceMenu
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
-	// tab is the open view of the compact and full layouts. While the Search view shows, it is
-	// the view the Search view goes back to.
+	// tab is the open view of the compact and full layouts. While the Search, Now playing or
+	// Settings view shows in its place, it is the view that view goes back to.
 	tab tab
 	// active is the position of the active source in lineup.
 	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
 	cursor int
+	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
+	// while it is open.
+	nowPlaying nowPlayingView
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help helpState
 	// searching reports whether the Search view shows in place of the open tab.

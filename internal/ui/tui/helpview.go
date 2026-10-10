@@ -125,7 +125,9 @@ func drawHelpFooter(cv *canvas.Canvas, layout *helpLayout, top int, pal *palette
 // backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
 // keep their colors, and so do colors from outside the theme, such as cover art. A theme color
 // can be nil, the terminal's default, so text in the Terminal theme's default foreground dims
-// too. Under a theme without a default color, a nil foreground stays as it is.
+// too. Under a theme without a default color, a nil foreground stays as it is. The art
+// placeholder and the note drawn on it keep their background, even under a theme whose art
+// placeholder shares the cursor row's color, as the Terminal theme's bright black does.
 //
 // Parameters:
 //   - pal: the styles of the theme.
@@ -142,14 +144,17 @@ func dimmer(pal *palette) func(canvas.Style) canvas.Style {
 	}
 
 	lit := map[color.Color]bool{th.Color(theme.SelectionBg): true, th.Color(theme.Accent): true}
-	dim, alt := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt)
+	dim, alt, art := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt), th.Color(theme.ArtPlaceholder)
 
 	return func(style canvas.Style) canvas.Style {
+		// The art placeholder has no text, and only the dim note glyph is drawn on it.
+		placeholder := style.BG == art && (style.FG == nil || style.FG == dim)
+
 		if themed[style.FG] {
 			style.FG = dim
 		}
 
-		if style.BG != nil && lit[style.BG] {
+		if style.BG != nil && lit[style.BG] && !placeholder {
 			style.BG = alt
 		}
 

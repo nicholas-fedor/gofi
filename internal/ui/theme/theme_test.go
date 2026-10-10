@@ -141,3 +141,30 @@ func TestAppearance(t *testing.T) {
 	_, err := ParseAppearance("dim")
 	require.ErrorIs(t, err, ErrInvalidTheme)
 }
+
+// TestSwatches covers the colors the theme picker shows a theme by: a theme's background,
+// surface, accent, second accent and text colors, and for the Terminal theme, whose background
+// is the terminal's default, black, red, green, blue and white from the terminal's palette, as
+// the Settings › Appearance board shows them. A parsed copy of the Terminal theme shows the same.
+func TestSwatches(t *testing.T) {
+	t.Parallel()
+
+	for _, th := range builtins(t) {
+		if th.ID == TerminalID {
+			continue
+		}
+
+		want := []color.Color{
+			th.Color(Background), th.Color(Surface), th.Color(Accent), th.Color(AccentAlt), th.Color(Text),
+		}
+		assert.Equal(t, want, th.Swatches(), th.ID)
+	}
+
+	sample := []color.Color{ansi.Black, ansi.Red, ansi.Green, ansi.Blue, ansi.White}
+
+	assert.Equal(t, sample, terminal().Swatches())
+
+	parsed, err := Parse(TerminalID, terminal().Encode())
+	require.NoError(t, err)
+	assert.Equal(t, sample, parsed.Swatches())
+}

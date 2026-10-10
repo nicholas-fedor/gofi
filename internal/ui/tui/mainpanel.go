@@ -8,8 +8,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// drawMainPanel draws the main panel of the compact and full layouts: the Search view while it
-// shows, or else the open view's panel.
+// drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
+// playing view or the Settings view while it shows in place of the open tab, or else the open
+// view's panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -18,8 +19,8 @@ import (
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
-	if vw.searching {
-		drawSearch(cv, area, vw.search, pal)
+	if covers(vw) {
+		drawCover(cv, area, st, vw, pal)
 
 		return
 	}
@@ -39,6 +40,26 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		drawSourcesPanel(cv, area, vw.sources, pal)
 	default:
 		// No other views exist.
+	}
+}
+
+// drawCover draws the view that shows in place of the open tab: the Search, the Now playing or
+// the Settings view.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes.
+//   - st: the playback state, which the Now playing view shows.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+	switch {
+	case vw.searching:
+		drawSearch(cv, area, vw.search, pal)
+	case vw.nowPlaying.open:
+		drawNowPlayingView(cv, area, st, vw.lineup, pal)
+	default:
+		drawSettings(cv, area, vw.settings, pal)
 	}
 }
 

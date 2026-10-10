@@ -80,11 +80,11 @@ func (s *Output) Buffered() int {
 	return s.player.BufferedSize() / bytesPerFrame
 }
 
-// Err returns a fatal device or stream error, if any.
+// Err returns a fatal device or stream error, if any, which wraps [ErrDevice].
 func (s *Output) Err() error {
 	err := errors.Join(s.ctx.Err(), s.player.Err())
 	if err != nil {
-		return fmt.Errorf("audio output: %w", err)
+		return fmt.Errorf("audio output: %w: %w", ErrDevice, err)
 	}
 
 	return nil

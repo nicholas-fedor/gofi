@@ -304,8 +304,10 @@ func TestMoved(t *testing.T) {
 }
 
 // TestTrackReports covers loading an album's tracks for play or add setting the status of its
-// source. A failure of the controller call after a good load still marks the source connected,
-// and a canceled load or one from an old generation says nothing.
+// source, and the toasts the outcome shows. A failure of the controller call after a good load
+// still marks the source connected, and a canceled load or one from an old generation sets no
+// status. Each failure but the canceled load shows an error toast, and refused credentials warn
+// that the source needs signing in to, with the warning's timer.
 func TestTrackReports(t *testing.T) {
 	t.Parallel()
 
@@ -317,17 +319,28 @@ func TestTrackReports(t *testing.T) {
 		playErr error
 		// name names the case.
 		name string
+		// toasts are the titles of the toasts shown after it, oldest first.
+		toasts []string
 		// want is the status the source should end with.
 		want Status
 		// stale is whether the outcome carries the generation before the current one.
 		stale bool
 	}{
 		{name: "loaded", want: StatusConnected},
-		{name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected},
-		{name: "refused credentials", loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), want: StatusSignIn},
-		{name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline},
+		{
+			name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected,
+			toasts: []string{toastPlayTitle},
+		},
+		{
+			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), want: StatusSignIn,
+			toasts: []string{toastAlbumTitle, localName + toastSignInSuffix},
+		},
+		{
+			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline,
+			toasts: []string{toastAlbumTitle},
+		},
 		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked},
+		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toastAlbumTitle}},
 	}
 
 	for _, tt := range tests {
@@ -342,7 +355,8 @@ func TestTrackReports(t *testing.T) {
 			}
 
 			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: local.Name, gen: gen})
-			assert.Nil(t, cmd)
+			assert.Equal(t, tt.want == StatusSignIn, cmd != nil, "only the warning has a timer")
+			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 
 			src, ok := m.lineup.active()
 			require.True(t, ok)

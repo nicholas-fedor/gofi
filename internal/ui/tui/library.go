@@ -128,20 +128,29 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 }
 
 // landTracks takes in the outcome of loading an album's tracks for play or add. The load sets
-// the source's status, as a page of albums does, and either failure is logged.
+// the source's status, as a page of albums does, and either failure is logged and shows as a
+// toast.
 //
 // Parameters:
 //   - msg: the outcome.
-func (m *Model) landTracks(msg *tracksMsg) {
+//
+// Returns:
+//   - tea.Cmd: nil, since an error toast has no timer.
+func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 	m.lineup.report(msg.gen, msg.key, msg.loadErr)
 
 	switch {
 	case msg.loadErr != nil:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load album")
+
+		return m.failed(msg.loadErr, toastAlbumTitle)
 	case msg.playErr != nil:
 		m.log.Warn().Err(msg.playErr).Msg("playback command failed")
+
+		return m.failed(msg.playErr, toastPlayTitle)
 	default:
 		// The album plays or joins the queue.
+		return nil
 	}
 }
 

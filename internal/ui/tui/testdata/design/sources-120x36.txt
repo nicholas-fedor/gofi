@@ -6,7 +6,7 @@
 │  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
 │  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
-│  SOURCES           6 ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
+│▎ SOURCES           6 ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
 │▎ ● Local       1,046 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
 │  ● Jellyfin      498 │││ Credentials OS keyring                                                              Test  │ │
 │  ● Navidrome   2,104 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │

@@ -6,6 +6,7 @@ package tui
 import (
 	"fmt"
 	"testing"
+	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -199,43 +200,47 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 func TestMenuLiveUpdates(t *testing.T) {
 	t.Parallel()
 
-	m, browsers := menuModel(t)
-	browsers[1].err = fmt.Errorf("albums: %w", remote.ErrSignIn)
+	// The refused credentials warn of the server, and the warning's timer runs on the bubble's
+	// clock as the commands drain.
+	synctest.Test(t, func(t *testing.T) {
+		m, browsers := menuModel(t)
+		browsers[1].err = fmt.Errorf("albums: %w", remote.ErrSignIn)
 
-	press(t, m, ctrlKey('s'))
-	press(t, m, keyRune('j'))
-	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
-	press(t, m, ctrlKey('s'))
+		press(t, m, ctrlKey('s'))
+		press(t, m, keyRune('j'))
+		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
+		press(t, m, ctrlKey('s'))
 
-	want := []menuEntry{
-		{key: "local", name: localName, count: 40, status: StatusConnected, counted: true},
-		{key: "server:1", name: "server 1", count: 0, status: StatusSignIn, counted: false},
-		{key: "server:2", name: "server 2", count: 0, status: StatusUnchecked, counted: false},
-	}
+		want := []menuEntry{
+			{key: "local", name: localName, count: 40, status: StatusConnected, counted: true},
+			{key: "server:1", name: "server 1", count: 0, status: StatusSignIn, counted: false},
+			{key: "server:2", name: "server 2", count: 0, status: StatusUnchecked, counted: false},
+		}
 
-	assert.Equal(t, want, m.view.menu.entries)
-	assert.Contains(t, plainFrame(m), "▲ server 1  sign in")
+		assert.Equal(t, want, m.view.menu.entries)
+		assert.Contains(t, plainFrame(m), "▲ server 1  sign in")
 
-	_, gen := m.lineup.generation()
+		_, gen := m.lineup.generation()
 
-	m.Update(albumPageMsg{
-		err: fmt.Errorf("load albums: %w", errRefused), key: "server:1", page: listingPage(nil, 0, 0), index: 0,
-		gen: gen,
+		m.Update(albumPageMsg{
+			err: fmt.Errorf("load albums: %w", errRefused), key: "server:1", page: listingPage(nil, 0, 0), index: 0,
+			gen: gen,
+		})
+
+		want[1].status = StatusOffline
+		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
+		assert.Contains(t, plainFrame(m), "× server 1  offline")
+
+		m.view.albums.reset()
+		m.view.albums.missing(0, listRows(24))
+		m.Update(albumPageMsg{
+			err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
+		})
+
+		want[1].status, want[1].count, want[1].counted = StatusConnected, 30, true
+		assert.Equal(t, want, m.view.menu.entries)
+		assert.Contains(t, plainFrame(m), "● server 1  30")
 	})
-
-	want[1].status = StatusOffline
-	assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
-	assert.Contains(t, plainFrame(m), "× server 1  offline")
-
-	m.view.albums.reset()
-	m.view.albums.missing(0, listRows(24))
-	m.Update(albumPageMsg{
-		err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
-	})
-
-	want[1].status, want[1].count, want[1].counted = StatusConnected, 30, true
-	assert.Equal(t, want, m.view.menu.entries)
-	assert.Contains(t, plainFrame(m), "● server 1  30")
 }
 
 // TestMenuEntries covers the entries listing every source in display order, with its status and

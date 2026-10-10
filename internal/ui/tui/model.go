@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -51,6 +52,9 @@ type Options struct {
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
+	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
+	// session only.
+	Settings *settings.Settings
 	// Theme is the ui.theme setting.
 	Theme string
 	// Appearance is the ui.appearance setting: auto, dark or light.
@@ -127,26 +131,29 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		palette: palette{},
 		state:   playback.State{},
 		view: view{
-			albums:    newWindow[sources.Album](defaultPageSize),
-			search:    newSearchState(ctx, lineup.participants()),
-			queue:     nil,
-			radio:     nil,
-			sources:   nil,
-			detail:    nil,
-			artists:   nil,
-			tracks:    nil,
-			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
-			help:      helpState{open: false},
-			artist:    artistFilter{ref: "", name: ""},
-			source:    "",
-			lineup:    nil,
-			menu:      sourceMenu{entries: nil, cursor: 0, open: false},
-			albumList: list{cursor: 0, offset: 0},
-			tab:       tabAlbums,
-			active:    0,
-			cursor:    0,
-			searching: false,
-			typing:    false,
+			albums:     newWindow[sources.Album](defaultPageSize),
+			search:     newSearchState(ctx, lineup.participants()),
+			queue:      nil,
+			radio:      nil,
+			sources:    nil,
+			detail:     nil,
+			settings:   nil,
+			toasts:     toastState{shown: nil},
+			nowPlaying: nowPlayingView{open: false},
+			artists:    nil,
+			tracks:     nil,
+			grid:       albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
+			help:       helpState{open: false},
+			artist:     artistFilter{ref: "", name: ""},
+			source:     "",
+			lineup:     nil,
+			menu:       sourceMenu{entries: nil, cursor: 0, open: false},
+			albumList:  list{cursor: 0, offset: 0},
+			tab:        tabAlbums,
+			active:     0,
+			cursor:     0,
+			searching:  false,
+			typing:     false,
 		},
 		detected: theme.Dark,
 		unmuted:  0,
@@ -171,23 +178,27 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	return model
 }
 
-// Init asks the terminal for its background color when the appearance follows it. It asks no
-// source for anything: the first window size starts loading the active source's albums.
+// Init asks the terminal for its background color when the appearance follows it, and warns of
+// the servers that need signing in to. It asks no source for anything: the first window size
+// starts loading the active source's albums.
 //
 // Returns:
-//   - tea.Cmd: the background color request, or nil.
+//   - tea.Cmd: the background color request and the warnings' timers, or nil.
 func (m *Model) Init() tea.Cmd {
-	if m.opts.Appearance == "auto" {
-		return tea.RequestBackgroundColor
+	warnings := m.signInToasts(nil)
+
+	if m.opts.Appearance == appearanceAuto {
+		return tea.Batch(tea.RequestBackgroundColor, warnings)
 	}
 
-	return nil
+	return warnings
 }
 
 // Update handles one message. The help overlay takes every key press while it shows, but ctrl+c.
 // The Search view takes its own messages next, and every key press and paste while it shows.
 // Update then lists the sources as they are after the message, in the sidebar and the open
-// source menu, so a status or count that changes shows at once.
+// source menu, so a status or count that changes shows at once, and warns of each server that
+// now needs signing in to.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -199,6 +210,8 @@ func (m *Model) Init() tea.Cmd {
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
+
+	before := m.view.lineup
 
 	ok := m.helpMsg(msg)
 	if !ok {
@@ -215,7 +228,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	m.listSources()
 
-	return m, cmd
+	return m, tea.Batch(cmd, m.signInToasts(before))
 }
 
 // View draws the current frame.
@@ -249,21 +262,21 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 		return m.resize(msg.Width, msg.Height)
 	case tea.BackgroundColorMsg:
-		m.detected = theme.Light
-		if msg.IsDark() {
-			m.detected = theme.Dark
-		}
-
-		m.repaint()
+		m.background(&msg)
 	case stateMsg:
 		st := playback.State(msg)
-		m.setState(&st)
+
+		return m.setState(&st)
 	case albumPageMsg:
 		return m.landAlbums(&msg)
 	case tracksMsg:
-		m.landTracks(&msg)
+		return m.landTracks(&msg)
 	case errMsg:
 		m.log.Warn().Err(msg.err).Msg("playback command failed")
+
+		return m.failed(msg.err, toastPlayTitle)
+	case toastTickMsg:
+		m.view.toasts.tick(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
 	default:
@@ -278,9 +291,9 @@ func (m *Model) repaint() {
 	appearance := m.detected
 
 	switch m.opts.Appearance {
-	case "dark":
+	case appearanceDark:
 		appearance = theme.Dark
-	case "light":
+	case appearanceLight:
 		appearance = theme.Light
 	default:
 		// Auto follows the detected terminal appearance.
@@ -300,10 +313,11 @@ func (m *Model) repaint() {
 }
 
 // resize takes the new window size, keeps the album cursor in view and the search results
-// fitted to their panel, fits the Albums grid to the main panel, and asks for the albums,
-// artists and tracks the larger lists may now show. The first size starts loading the active
-// source. A size whose layout has no main panel closes the source menu and the help overlay and
-// stops the search, which only the compact and full layouts draw.
+// fitted to their panel, fits the Albums grid and the Settings view to the main panel, and asks
+// for the albums, artists and tracks the larger lists may now show. The first size starts loading
+// the active source. A size whose layout has no main panel closes the source menu, the help
+// overlay and the Now playing and Settings views, putting back a theme preview, and stops the
+// search, which only the compact and full layouts draw.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -318,6 +332,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	if !browses(modeFor(width, height)) {
 		m.view.menu.open = false
 		m.view.help.open = false
+		m.closeCovers()
 
 		if m.view.searching {
 			m.endSearch()
@@ -332,6 +347,10 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.detail.resize(panelHeight(height))
 	}
 
+	if m.view.settings != nil {
+		m.view.settings.resize(panelHeight(height))
+	}
+
 	m.view.grid.fit(mainPanelWidth(width, height), panelHeight(height))
 
 	return tea.Batch(
@@ -339,16 +358,26 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	)
 }
 
-// setState stores a snapshot, keeps the cursor in range and logs new playback errors.
+// setState stores a snapshot, keeps the cursor in range, and logs each new playback error and
+// shows it as a toast.
 //
 // Parameters:
 //   - st: the new playback snapshot.
-func (m *Model) setState(st *playback.State) {
+//
+// Returns:
+//   - tea.Cmd: nil, since an error toast has no timer.
+func (m *Model) setState(st *playback.State) tea.Cmd {
+	var cmd tea.Cmd
+
 	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
 		m.log.Error().Err(st.Err).Msg("playback")
+
+		cmd = m.failed(st.Err, toastPlayTitle)
 	}
 
 	m.state = *st
 	m.view.cursor = min(m.view.cursor, max(len(upNext(&m.state))-1, 0))
 	m.view.radio.observe(&m.state)
+
+	return cmd
 }

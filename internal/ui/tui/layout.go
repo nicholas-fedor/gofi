@@ -78,6 +78,24 @@ func showsUpNext(width, height int) bool {
 	return modeFor(width, height) == modeFull && width >= upNextMinWidth
 }
 
+// mainPanelRect returns where the main panel goes, border included: below the header and the tab
+// strip across the window in the compact layout, and below the header right of the sidebar in
+// the full layout.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - rect: the main panel.
+func mainPanelRect(width, height int) rect {
+	if modeFor(width, height) != modeFull {
+		return rect{col: 0, row: compactTop, width: width, height: panelHeight(height)}
+	}
+
+	return rect{col: sidebarWidth, row: fullTop, width: mainPanelWidth(width, height), height: panelHeight(height)}
+}
+
 // mainPanelWidth returns the width of the main panel, border included: the whole window in the
 // compact layout, and in the full layout the window less the sidebar, and less the Up next panel
 // where it shows.

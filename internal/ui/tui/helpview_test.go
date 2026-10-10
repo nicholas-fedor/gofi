@@ -266,8 +266,8 @@ func TestDimmer(t *testing.T) {
 // TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme,
 // whose text and backgrounds are the terminal's default, nil in a style: default text dims to
 // bright black like any theme color, and the bright black cursor row turns to the default
-// background of surface-alt. The art tile shares the cursor row's bright black, so it turns to
-// the background with it.
+// background of surface-alt. The art tile shares the cursor row's bright black but keeps it, as
+// does the note drawn on it.
 func TestDimmerTerminal(t *testing.T) {
 	t.Parallel()
 
@@ -292,7 +292,11 @@ func TestDimmerTerminal(t *testing.T) {
 			name: "accent background", style: pal.style(theme.AccentFg, theme.Accent, true),
 			want: canvas.Style{FG: ansi.BrightBlack, Bold: true},
 		},
-		{name: "art placeholder", style: pal.art, want: canvas.Style{FG: ansi.BrightBlack}},
+		{name: "art placeholder", style: pal.art, want: canvas.Style{FG: ansi.BrightBlack, BG: ansi.BrightBlack}},
+		{
+			name: "note on the art", style: pal.style(theme.TextDim, theme.ArtPlaceholder, false),
+			want: canvas.Style{FG: ansi.BrightBlack, BG: ansi.BrightBlack},
+		},
 		{name: "cover art", style: canvas.Style{FG: art, BG: art}, want: canvas.Style{FG: art, BG: art}},
 	}
 

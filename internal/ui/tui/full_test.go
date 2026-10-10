@@ -91,12 +91,17 @@ func stateFor(file string) playback.State {
 	switch {
 	case board == "queue-120x36":
 		return queueBoardState()
+	case board == "notifications-errors-120x36":
+		st := historyState()
+		st.Status = playback.StatusPaused
+
+		return st
+	case board == "sources-120x36", board == "settings-appearance-120x36":
+		return serverState()
 	case board == "artists-120x36":
 		return artistsBoardPlayback()
 	case board == "tracks-120x36":
 		return tracksBoardPlayback()
-	case board == "sources-120x36":
-		return serverState()
 	case board == "album-detail-120x36":
 		return detailState()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):

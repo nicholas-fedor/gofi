@@ -1,0 +1,157 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// themeRowLook is how one row of the theme list is drawn.
+type themeRowLook struct {
+	// marker marks the theme in use, or is "" on the other rows.
+	marker string
+	// fill is the row's background and the style of the gaps between its swatches.
+	fill canvas.Style
+	// mark is the style of the marker.
+	mark canvas.Style
+	// name is the style of the theme's name.
+	name canvas.Style
+	// mode is the style of the theme's appearance.
+	mode canvas.Style
+}
+
+// Theme row layout, from the 120x36 settings board.
+const (
+	// themeMarkInset is where a theme row's mark of the theme in use starts in the section.
+	themeMarkInset = 1
+	// themeNameInset is where a theme row's name starts in the section.
+	themeNameInset = 3
+	// themeModeInset is where a theme row's appearance starts in the section.
+	themeModeInset = 24
+	// swatchCells is the width of one swatch.
+	swatchCells = 2
+	// swatchGap is the blank cells between two swatches.
+	swatchGap = 1
+	// swatchInset is the blank cells between the last swatch and the end of the section.
+	swatchInset = 1
+	// swatchCount is how many swatches a theme row shows.
+	swatchCount = 5
+	// glyphInUse marks the theme in use.
+	glyphInUse = "●"
+)
+
+// drawThemeList draws the visible theme rows. The theme in use is marked and named in bold.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - rows: where the rows go.
+//   - state: the Settings view.
+//   - pal: the styles to draw with.
+func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *palette) {
+	kept := state.rowOf(state.kept)
+	offset := state.scroll(rows.height)
+
+	for i := range min(rows.height, len(state.choices)) {
+		at := offset + i
+
+		look := themePlainLook(pal)
+		if at == state.list.cursor {
+			look = themeCursorLook(state.focus, pal)
+		}
+
+		if at == kept {
+			look.marker = glyphInUse
+			look.name.Bold = true
+		}
+
+		line := rect{col: rows.col, row: rows.row + i, width: rows.width, height: 1}
+
+		drawThemeRow(cv, &line, &state.choices[at], &look)
+	}
+}
+
+// themeCursorLook returns how the cursor row of the theme list is drawn: in the selection
+// colors while the list has focus, and on the alternate surface while the appearance choice has
+// it.
+//
+// Parameters:
+//   - focus: the control that has focus.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - themeRowLook: the row's styles, with no marker.
+func themeCursorLook(focus settingsFocus, pal *palette) themeRowLook {
+	if focus == focusThemes {
+		return themeRowLook{
+			marker: "", fill: pal.cursor, mark: pal.style(theme.Accent, theme.SelectionBg, false),
+			name: pal.cursorBold, mode: pal.cursor,
+		}
+	}
+
+	return themeRowLook{
+		marker: "",
+		fill:   pal.style(theme.Text, theme.SurfaceAlt, false),
+		mark:   pal.style(theme.Accent, theme.SurfaceAlt, false),
+		name:   pal.style(theme.Text, theme.SurfaceAlt, true),
+		mode:   pal.style(theme.TextDim, theme.SurfaceAlt, false),
+	}
+}
+
+// themePlainLook returns how a theme row away from the cursor is drawn.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - themeRowLook: the row's styles, with no marker.
+func themePlainLook(pal *palette) themeRowLook {
+	return themeRowLook{marker: "", fill: pal.base, mark: pal.accent, name: pal.text, mode: pal.dim}
+}
+
+// drawThemeRow draws one theme row: the marker, the name, the appearance, and the theme's
+// swatches at the right.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - line: where the row goes.
+//   - choice: the row's theme.
+//   - look: the row's styles.
+func drawThemeRow(cv *canvas.Canvas, line *rect, choice *themeChoice, look *themeRowLook) {
+	swatches := line.col + line.width - swatchInset - swatchesWidth()
+	name := canvas.Fit(choice.theme.Name, themeModeInset-themeNameInset-1)
+	mode := canvas.Fit(choice.mode, swatches-line.col-themeModeInset-1)
+
+	cv.Fill(line.col, line.row, line.width, 1, look.fill)
+	cv.Text(line.col+themeMarkInset, line.row, look.marker, look.mark, 1)
+	cv.Text(line.col+themeNameInset, line.row, name, look.name, -1)
+	cv.Text(line.col+themeModeInset, line.row, mode, look.mode, -1)
+	drawSwatches(cv, swatches, line.row, choice.theme)
+}
+
+// swatchesWidth returns the width of a theme row's swatches and the gaps between them.
+//
+// Returns:
+//   - int: the width in cells.
+func swatchesWidth() int {
+	return swatchCount*swatchCells + (swatchCount-1)*swatchGap
+}
+
+// drawSwatches draws a theme's swatches as blank cells on the colors the theme picker shows it
+// by, as the board draws them in its plain-text frame. The gaps keep the row's background.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the column of the first swatch.
+//   - row: the row.
+//   - shown: the theme the swatches show.
+func drawSwatches(cv *canvas.Canvas, col, row int, shown *theme.Theme) {
+	swatches := shown.Swatches()
+
+	for i := range min(len(swatches), swatchCount) {
+		cv.Fill(col+i*(swatchCells+swatchGap), row, swatchCells, 1, canvas.Style{
+			FG: nil, BG: swatches[i], Bold: false, Italic: false, Underline: false,
+		})
+	}
+}

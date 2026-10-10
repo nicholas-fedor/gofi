@@ -97,7 +97,7 @@ func helpGroups() []helpGroup {
 			{caps: helpKey, text: "this help", keys: []string{helpKey}},
 			{caps: searchOpenKey, text: "search", keys: []string{searchOpenKey}},
 			{caps: views[0].key() + viewsDash + views[len(views)-1].key(), text: "library views", keys: viewKeys},
-			{caps: "tab", text: "next panel", keys: []string{"tab"}},
+			{caps: nextPanelKey, text: "next panel", keys: []string{nextPanelKey}},
 			{caps: "q", text: "quit", keys: []string{"q"}},
 			{caps: refreshKey, text: "refresh source", keys: []string{refreshKey}},
 			{caps: sourceMenuKey, text: "source menu", keys: []string{sourceMenuKey}},

@@ -49,7 +49,7 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 		drawUpNextPanel(cv, &rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}, st, pal)
 	}
 
-	main := rect{col: sidebarWidth, row: fullTop, width: mainPanelWidth(width, height), height: rows}
+	main := mainPanelRect(width, height)
 
 	drawMainPanel(cv, &main, st, vw, pal)
 	drawNowPlaying(cv, height-nowPlayingRows, st, vw, pal)

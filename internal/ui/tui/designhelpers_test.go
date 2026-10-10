@@ -8,9 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
@@ -132,6 +134,18 @@ func designView(t *testing.T, file string) view {
 		vw.grid = newAlbumGrid(nil)
 		vw.grid.on = true
 		vw.lineup[1].status = StatusOffline
+	case "notifications-errors-120x36":
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
+		vw.albumList.cursor = 2
+		vw.toasts = boardToasts()
+	case "settings-appearance-120x36":
+		vw.settings = boardCursorRig(t).state
+	case "search-120x36":
+		vw.search = wideSearchState(t, searchRows(36))
+		// The board highlights the first album, one row below the artist.
+		vw.search.move("down")
+		vw.searching = true
 	case "artists-120x36":
 		vw.tab = tabArtists
 		vw.artists, _, _ = artistsBoardState(t)
@@ -169,4 +183,31 @@ func designMenu() []menuEntry {
 		{key: boardServerKey, name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
 		{key: "plex:2", name: "Plex", count: 0, status: StatusSignIn, counted: false},
 	}
+}
+
+// wideSearchState returns the search the 120x36 board shows for "boards": Local answered in
+// 18 ms, Jellyfin is still searching, Navidrome timed out and Plex is out of search.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the lines inside the panel.
+//
+// Returns:
+//   - *searchState: the search.
+func wideSearchState(t *testing.T, rows int) *searchState {
+	t.Helper()
+
+	s := newSearchState(t.Context(), idleMembers(t))
+	s.resize(rows)
+	require.NotNil(t, s.setQuery("boards"))
+	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 3)
+
+	for _, msg := range []searchAnswerMsg{
+		{key: "local", answer: search.Answer{Results: boardResults(), Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
+	} {
+		s.answer(&msg)
+	}
+
+	return s
 }

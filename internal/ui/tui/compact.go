@@ -21,7 +21,8 @@ const (
 )
 
 // drawCompact draws the compact layout: the header, the tab strip, the open tab's panel or the
-// Search view, and the player. While the Search view shows, no tab is highlighted.
+// view in its place, and the player. While the Search, Now playing or Settings view shows in the
+// open tab's place, no tab is highlighted.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -34,14 +35,14 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 	place := compactBoxPlace(width)
 
 	active := vw.tab
-	if vw.searching {
+	if covers(vw) {
 		active = 0
 	}
 
 	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
 	drawTabs(cv, 1, active, pal)
 
-	area := rect{col: 0, row: compactTop, width: width, height: panelHeight(height)}
+	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)
 	drawCompactPlayer(cv, height-compactPlayerRows, st, pal)
 }

@@ -258,6 +258,7 @@ func modelFromSettings(
 		Appearance: appearance.Text,
 		Log:        *log,
 		Store:      sess.Store,
+		Settings:   sess.Settings,
 		Admin:      admin,
 	}), nil
 }

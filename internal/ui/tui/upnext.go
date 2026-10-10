@@ -25,6 +25,8 @@ const (
 	nowPlayingLabel = " Now playing "
 	// nextLabel names the next track at the right of the divider.
 	nextLabel = " Next "
+	// upNextHeader heads the up next list of the mini player and of the Now playing view.
+	upNextHeader = "UP NEXT"
 )
 
 // drawQueueArea draws the title bar, the up next header and the up next rows above the
@@ -49,7 +51,7 @@ func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int,
 	next := upNext(st)
 
 	if height >= headerMinHeight {
-		cv.Text(margin, top, "UP NEXT", pal.dimBold, -1)
+		cv.Text(margin, top, upNextHeader, pal.dimBold, -1)
 
 		summary := queueSummary(next)
 		cv.Text(end-canvas.Width(summary), top, summary, pal.dim, -1)

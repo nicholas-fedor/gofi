@@ -146,7 +146,7 @@ func (m *Model) typeKey(key, text string) tea.Cmd {
 		return m.closeSearch()
 	case "backspace":
 		return search.backspace()
-	case "down", "tab", enterKey:
+	case downKey, nextPanelKey, enterKey:
 		_, ok := search.selected()
 
 		m.view.typing = !ok
