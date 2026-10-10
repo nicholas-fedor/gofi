@@ -72,6 +72,7 @@ func (l *library) serveSearch(resp http.ResponseWriter, req *http.Request) {
 	playlists := []item{{
 		RatingKey: playlistKey, Type: "playlist", Title: "Mix", ParentTitle: "", GrandparentTitle: "", Media: nil,
 		Genre: nil, LeafCount: 0, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: 0,
+		ViewCount: 0,
 	}}
 
 	groups := []hub{

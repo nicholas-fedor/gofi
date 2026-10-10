@@ -95,7 +95,7 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]sources.Tr
 //   - sources.Page[sources.Album]: the page.
 //   - error: the injected failure.
 func (f *fakeBrowser) Albums(_ context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	req := albumsReq(q.Artist, q.Offset, q.Limit)
+	req := request{ref: q.Artist, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums}
 
 	err := f.called(req)
 	if err != nil {
@@ -200,7 +200,7 @@ func (f *fakeBrowser) called(req request) error {
 // Returns:
 //   - request: the request.
 func albumsReq(artist string, offset, limit int) request {
-	return request{ref: artist, offset: offset, limit: limit, kind: kindAlbums}
+	return request{ref: artist, offset: offset, limit: limit, sort: sources.SortAdded, kind: kindAlbums}
 }
 
 // tracksReq returns the request for the tracks of an album.
@@ -211,12 +211,13 @@ func albumsReq(artist string, offset, limit int) request {
 // Returns:
 //   - request: the request.
 func tracksReq(album string) request {
-	return request{ref: album, offset: 0, limit: 0, kind: kindAlbumTracks}
+	return request{ref: album, offset: 0, limit: 0, sort: sources.SortAdded, kind: kindAlbumTracks}
 }
 
 // answerTo returns what the fake browser answers to req. A page of albums, artists or tracks
 // holds up to its limit of entries, numbered from its offset out of fakeTotal, so a page at or
-// past the end is empty. An album has two tracks.
+// past the end is empty. A page of albums in an order other than the default titles its albums
+// after the order. An album has two tracks.
 //
 // Parameters:
 //   - req: the request.
@@ -250,9 +251,14 @@ func answerTo(req request) answer {
 			}
 		})}
 	default:
+		order := ""
+		if req.sort != sources.SortAdded {
+			order = " by " + req.sort.String()
+		}
+
 		return answer{albums: fakePage(req, func(n int) sources.Album {
 			return sources.Album{
-				Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n),
+				Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
 				Artist: req.ref, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
 			}
 		})}
@@ -291,7 +297,7 @@ func fakePage[T any](req request, entry func(n int) T) sources.Page[T] {
 func ask(ctx context.Context, b sources.Browser, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
-		page, err := b.Albums(ctx, sources.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit})
+		page, err := b.Albums(ctx, sources.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort})
 
 		return answer{albums: page, tracks: nil}, err
 	case kindAlbumTracks:

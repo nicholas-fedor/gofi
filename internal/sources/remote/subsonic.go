@@ -89,42 +89,6 @@ func (s *subsonicServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 	return playable(songs, s.track), nil
 }
 
-// Albums returns one page of the server's albums, the most recently added first. When
-// query.Artist is set, the page holds that artist's albums in the server's order, cut from the
-// whole list one getArtist call returns.
-//
-// Parameters:
-//   - ctx: bounds the calls, within the API timeout.
-//   - query: the page, whose Artist is an artist ID, or "" for every album.
-//
-// Returns:
-//   - sources.Page[sources.Album]: the albums, with the total Navidrome sends or
-//     [sources.TotalUnknown], and the artist's album count for an artist's albums.
-//   - error: [ErrBadAlbumQuery], [subsonic.ErrNotFound] for an artist the server does not have,
-//     or the call failure.
-func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	err := checkAlbumQuery(query)
-	if err != nil {
-		return sources.Page[sources.Album]{}, err
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	if query.Artist == "" {
-		return s.newest(ctx, query)
-	}
-
-	albums, err := s.client.Artist(ctx, query.Artist)
-	if err != nil {
-		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return sources.Page[sources.Album]{
-		Items: each(window(albums, query.Offset, query.Limit), s.album), Total: len(albums),
-	}, nil
-}
-
 // Describe pings the server, and records whether it reports the OpenSubsonic extensions.
 //
 // Parameters:
@@ -203,38 +167,6 @@ func (s *subsonicServer) album(album *subsonic.Album) sources.Album {
 //   - sources.Artist: the artist, whose Ref is its ID.
 func (s *subsonicServer) artist(artist *subsonic.Artist) sources.Artist {
 	return sources.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
-}
-
-// newest returns one page of the server's albums, the most recently added first, in as many
-// getAlbumList2 calls as the server's page limit takes.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - query: the page, already checked.
-//
-// Returns:
-//   - sources.Page[sources.Album]: the albums, with the total the last call reported.
-//   - error: the call failure.
-func (s *subsonicServer) newest(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	page := sources.Page[sources.Album]{Items: nil, Total: sources.TotalUnknown}
-
-	for len(page.Items) < query.Limit {
-		want := min(query.Limit-len(page.Items), subsonicPage)
-
-		albums, total, err := s.client.AlbumList(ctx, subsonic.ListNewest, query.Offset+len(page.Items), want)
-		if err != nil {
-			return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
-		}
-
-		// The client reports an unknown total as subsonic.TotalUnknown, which has the same value.
-		page.Items, page.Total = append(page.Items, each(albums, s.album)...), total
-
-		if len(albums) < want {
-			break
-		}
-	}
-
-	return page, nil
 }
 
 // ping pings the server and records whether it reports the OpenSubsonic extensions. A failed

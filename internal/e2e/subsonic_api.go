@@ -6,8 +6,12 @@
 package e2e
 
 import (
+	"cmp"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,24 +60,108 @@ func (s *Subsonic) album(resp http.ResponseWriter, id string) {
 	writeSubsonic(resp, ok(map[string]any{"album": subsonicAlbumSongs{subsonicAlbum: s.listed(index), Song: songs}}))
 }
 
-// albumList answers getAlbumList2 with one page of albums, newest first, and the total in the
-// header Navidrome sends it in.
+// albumList answers getAlbumList2 with one page of a list, in the list's order, and the list's
+// total in the header Navidrome sends it in. The lists follow Navidrome: the newest albums,
+// which is the order the server holds them in, by name or by artist and name ignoring case, by
+// year from fromYear to toYear, the albums played at least once by play count, or a new random
+// order on every call. A list type the server does not know, or a byYear list without both
+// years, gets an error.
 //
 // Parameters:
 //   - resp: the response.
-//   - offset: how many albums to skip.
-//   - size: the page size.
-func (s *Subsonic) albumList(resp http.ResponseWriter, offset, size string) {
-	start := min(max(atoi(offset, 0), 0), len(s.albums))
-	end := min(start+max(atoi(size, defaultPage), 0), len(s.albums))
+//   - query: the request parameters.
+func (s *Subsonic) albumList(resp http.ResponseWriter, query url.Values) {
+	order, known := s.listOrder(query)
+	if !known {
+		writeSubsonic(resp, failed(codeGeneric, "type '"+query.Get("type")+"' not implemented"))
+
+		return
+	}
+
+	start := min(max(atoi(query.Get("offset"), 0), 0), len(order))
+	end := min(start+max(atoi(query.Get("size"), defaultPage), 0), len(order))
 
 	page := make([]subsonicAlbum, 0, end-start)
-	for index := start; index < end; index++ {
+	for _, index := range order[start:end] {
 		page = append(page, s.listed(index))
 	}
 
-	resp.Header().Set("X-Total-Count", strconv.Itoa(len(s.albums)))
+	resp.Header().Set("X-Total-Count", strconv.Itoa(len(order)))
 	writeSubsonic(resp, ok(map[string]any{"albumList2": map[string]any{"album": page}}))
+}
+
+// listOrder returns the indexes of the albums of a getAlbumList2 list, in the list's order.
+//
+// Parameters:
+//   - query: the request parameters.
+//
+// Returns:
+//   - []int: the album indexes.
+//   - bool: whether the server knows the list.
+func (s *Subsonic) listOrder(query url.Values) ([]int, bool) {
+	order := make([]int, 0, len(s.albums))
+	for index := range s.albums {
+		order = append(order, index)
+	}
+
+	byTitle := func(a, b int) int { return foldCompare(s.albums[a].Title, s.albums[b].Title) }
+
+	switch query.Get("type") {
+	case "newest":
+	case "alphabeticalByName":
+		slices.SortStableFunc(order, byTitle)
+	case "alphabeticalByArtist":
+		slices.SortStableFunc(order, func(a, b int) int {
+			return cmp.Or(foldCompare(s.albums[a].Artist, s.albums[b].Artist), byTitle(a, b))
+		})
+	case "byYear":
+		return s.yearOrder(order, query)
+	case "frequent":
+		order = slices.DeleteFunc(order, func(index int) bool { return s.albums[index].Plays == 0 })
+		slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(s.albums[b].Plays, s.albums[a].Plays) })
+	case "random":
+		//nolint:gosec // A random album order needs no cryptographic randomness.
+		rand.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
+	default:
+		return nil, false
+	}
+
+	return order, true
+}
+
+// yearOrder returns the indexes of the albums released from the fromYear to the toYear of a
+// byYear list, oldest first, or newest first when fromYear is the later, and by title within a
+// year.
+//
+// Parameters:
+//   - order: the indexes of every album.
+//   - query: the request parameters.
+//
+// Returns:
+//   - []int: the album indexes.
+//   - bool: whether the request names both years.
+func (s *Subsonic) yearOrder(order []int, query url.Values) ([]int, bool) {
+	from, fromErr := strconv.Atoi(query.Get("fromYear"))
+	to, toErr := strconv.Atoi(query.Get("toYear"))
+
+	if fromErr != nil || toErr != nil {
+		return nil, false
+	}
+
+	order = slices.DeleteFunc(order, func(index int) bool {
+		return s.albums[index].Year < min(from, to) || s.albums[index].Year > max(from, to)
+	})
+
+	slices.SortStableFunc(order, func(first, second int) int {
+		byYear := cmp.Compare(s.albums[first].Year, s.albums[second].Year)
+		if from > to {
+			byYear = -byYear
+		}
+
+		return cmp.Or(byYear, foldCompare(s.albums[first].Title, s.albums[second].Title))
+	})
+
+	return order, true
 }
 
 // artist answers getArtist with every album of an artist.
@@ -263,7 +351,7 @@ func (s *Subsonic) listed(index int) subsonicAlbum {
 	return subsonicAlbum{
 		ID: albumPrefix + strconv.Itoa(index), Name: album.Title, Artist: album.Artist,
 		ArtistID: artistPrefix + strconv.Itoa(s.artistIndex(album.Artist)), Year: album.Year,
-		SongCount: len(album.Tracks), Duration: int(length / time.Second),
+		SongCount: len(album.Tracks), Duration: int(length / time.Second), PlayCount: album.Plays,
 	}
 }
 
@@ -283,4 +371,16 @@ func (s *Subsonic) song(index, track int) subsonicSong {
 		Album: album.Title, Artist: album.Artist, Suffix: "wav", ContentType: wavType,
 		Duration: int(album.Tracks[track].Length / time.Second), Track: track + 1, Year: album.Year,
 	}
+}
+
+// foldCompare compares two names ignoring case, and then exactly, as the name lists sort.
+//
+// Parameters:
+//   - a: the first name.
+//   - b: the second name.
+//
+// Returns:
+//   - int: negative when a comes first, positive when b does, 0 for the same name.
+func foldCompare(a, b string) int {
+	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }

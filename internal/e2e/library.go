@@ -25,6 +25,9 @@ type Album struct {
 	Tracks []Track
 	// Year is the release year.
 	Year int
+	// Plays is how many times a fake music server says the album was played, which orders its
+	// most played list. Local files keep no play counts, so the library ignores it.
+	Plays int
 }
 
 // Track is a track of a fixture album.
@@ -98,16 +101,16 @@ const (
 //nolint:mnd // Release years are fixture data.
 func DefaultLibrary() []Album {
 	return []Album{
-		{Title: "Mezzanine", Artist: "Massive Attack", Year: 1998, Tracks: []Track{
+		{Title: "Mezzanine", Artist: "Massive Attack", Year: 1998, Plays: 0, Tracks: []Track{
 			{Title: "Angel", Length: 6*time.Minute + 19*time.Second},
 			{Title: "Risingson", Length: 4*time.Minute + 58*time.Second},
 			{Title: "Teardrop", Length: 5*time.Minute + 29*time.Second},
 		}},
-		{Title: "Blue Lines", Artist: "Massive Attack", Year: 1991, Tracks: []Track{
+		{Title: "Blue Lines", Artist: "Massive Attack", Year: 1991, Plays: 0, Tracks: []Track{
 			{Title: "Safe from Harm", Length: 5*time.Minute + 18*time.Second},
 			{Title: "Unfinished Sympathy", Length: 5*time.Minute + 8*time.Second},
 		}},
-		{Title: "Homogenic", Artist: "Björk", Year: 1997, Tracks: []Track{
+		{Title: "Homogenic", Artist: "Björk", Year: 1997, Plays: 0, Tracks: []Track{
 			{Title: "Hunter", Length: 4*time.Minute + 15*time.Second},
 			{Title: "Jóga", Length: 5*time.Minute + 5*time.Second},
 		}},
@@ -149,11 +152,11 @@ func SeedLibrary(ctx context.Context, sb *Sandbox, albums []Album) error {
 //nolint:mnd // Release years are fixture data.
 func RemoteLibrary() []Album {
 	return []Album{
-		{Title: "Geogaddi", Artist: "Boards of Canada", Year: 2002, Tracks: []Track{
+		{Title: "Geogaddi", Artist: "Boards of Canada", Year: 2002, Plays: 3, Tracks: []Track{
 			{Title: "Music Is Math", Length: 5*time.Minute + 21*time.Second},
 			{Title: "Dawn Chorus", Length: 3*time.Minute + 53*time.Second},
 		}},
-		{Title: "Heligoland", Artist: "Massive Attack", Year: 2010, Tracks: []Track{
+		{Title: "Heligoland", Artist: "Massive Attack", Year: 2010, Plays: 7, Tracks: []Track{
 			{Title: "Paradise Circus", Length: 4*time.Minute + 57*time.Second},
 		}},
 	}

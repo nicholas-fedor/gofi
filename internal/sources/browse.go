@@ -13,10 +13,10 @@ import "context"
 //
 //nolint:iface // Browser is the plug-in contract. Its implementers and consumers live in other packages.
 type Browser interface {
-	// Albums returns one page of the source's albums, most recently added first. When q.Artist
-	// is set, the page holds only the albums of the artist whose Ref it is, in the order the
-	// source lists them. A page shorter than q.Limit ends the listing, and an offset at or past
-	// the end returns an empty page.
+	// Albums returns one page of the source's albums, in the order q.Sort names. When q.Artist
+	// is set, the page holds only the albums of the artist whose Ref it is, in the same order. A
+	// page shorter than q.Limit ends the listing, and an offset at or past the end returns an
+	// empty page. A [SortRandom] listing holds a single page, as [SortRandom] describes.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -24,7 +24,8 @@ type Browser interface {
 	//
 	// Returns:
 	//   - Page[Album]: the albums, with the full count of the listing or [TotalUnknown].
-	//   - error: the failure to list the albums.
+	//   - error: [ErrUnsupportedSort] for an order the source does not support, or the failure
+	//     to list the albums.
 	Albums(ctx context.Context, q AlbumQuery) (Page[Album], error)
 	// AlbumTracks returns the playable tracks of the album whose Ref is album, in disc and track
 	// order. Tracks the source cannot open are left out.
@@ -47,6 +48,9 @@ type AlbumQuery struct {
 	Offset int
 	// Limit is the most albums the page holds.
 	Limit int
+	// Sort is the order of the listing. The zero value, [SortAdded], lists the most recently
+	// added albums first.
+	Sort AlbumSort
 }
 
 // Page is one page of a listing, such as the albums [Browser.Albums] returns.

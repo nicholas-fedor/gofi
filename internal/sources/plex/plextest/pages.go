@@ -4,11 +4,15 @@
 package plextest
 
 import (
+	"cmp"
+	"math/rand/v2"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 )
 
-// Item types and sorts of a music library's listings. Each listing accepts only the sort gofi
+// Item types and sorts of a music library's listings. Each listing accepts only the sorts gofi
 // asks for, so a client that asks for another is caught.
 const (
 	// artistType is the item type of artists in a library query.
@@ -19,16 +23,26 @@ const (
 	trackType = "10"
 	// byTitle is the sort the fake lists artists in.
 	byTitle = "titleSort"
-	// newestFirst is the sort the fake lists albums in.
+	// newestFirst is the sort that lists albums newest first, the order they were made in.
 	newestFirst = "addedAt:desc"
+	// byArtistAlbums is the sort that lists albums by artist and then by title, a server's
+	// Album Artist sort of albums.
+	byArtistAlbums = "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt"
+	// oldestFirst is the sort that lists albums by year, oldest first, and then by title.
+	oldestFirst = "year,titleSort"
+	// mostPlayed is the sort that lists albums by play count, most first.
+	mostPlayed = "viewCount:desc"
+	// shuffled is the sort that lists albums in a random order, a new one on every request.
+	shuffled = "random"
 	// byAlbumArtist is the sort the fake lists tracks in, a server's Album Artist sort of tracks.
 	byAlbumArtist = "artist.titleSort,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort," +
 		"track.id"
 )
 
 // serveListing answers one page of a music library's artists, albums or tracks, with the
-// listing's total, or 400 for another item type. Tracks come with their files and carry their
-// own album, artist and year, because a page of them spans albums.
+// listing's total, or 400 for another item type. Albums list in any of the album sorts gofi
+// asks for. Tracks come with their files and carry their own album, artist and year, because a
+// page of them spans albums.
 //
 // Parameters:
 //   - resp: the response.
@@ -39,7 +53,16 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 	case artistType:
 		servePage(resp, req, l.artists[key], byTitle)
 	case albumType:
-		servePage(resp, req, l.albums[key], newestFirst)
+		sort := req.URL.Query().Get("sort")
+
+		albums, ok := sortAlbums(l.albums[key], sort)
+		if !ok {
+			http.Error(resp, "unknown album sort", http.StatusBadRequest)
+
+			return
+		}
+
+		servePage(resp, req, albums, sort)
 	case trackType:
 		servePage(resp, req, l.tracks[key], byAlbumArtist)
 	default:
@@ -93,4 +116,44 @@ func servePage(resp http.ResponseWriter, req *http.Request, entries []*entry, so
 		ParentTitle: "", GrandparentTitle: "", Metadata: itemsOf(page), ParentYear: 0, Size: len(page),
 		TotalSize: len(entries),
 	})
+}
+
+// sortAlbums returns a music library's albums in the order of an album sort. Titles and
+// artists compare as their bytes do, so Album 3-10 lists before Album 3-2. Albums that tie keep
+// the order they were made in, newest first.
+//
+// Parameters:
+//   - albums: the albums, newest first.
+//   - sort: the sort parameter.
+//
+// Returns:
+//   - []*entry: the albums in the sort's order, in a new slice.
+//   - bool: whether the sort is one the fake lists albums in.
+func sortAlbums(albums []*entry, sort string) ([]*entry, bool) {
+	sorted := slices.Clone(albums)
+
+	switch sort {
+	case newestFirst:
+	case byTitle:
+		slices.SortStableFunc(sorted, func(a, b *entry) int { return strings.Compare(a.item.Title, b.item.Title) })
+	case byArtistAlbums:
+		slices.SortStableFunc(sorted, func(a, b *entry) int {
+			return cmp.Or(
+				strings.Compare(a.item.ParentTitle, b.item.ParentTitle), strings.Compare(a.item.Title, b.item.Title),
+			)
+		})
+	case oldestFirst:
+		slices.SortStableFunc(sorted, func(a, b *entry) int {
+			return cmp.Or(cmp.Compare(a.item.Year, b.item.Year), strings.Compare(a.item.Title, b.item.Title))
+		})
+	case mostPlayed:
+		slices.SortStableFunc(sorted, func(a, b *entry) int { return cmp.Compare(b.item.ViewCount, a.item.ViewCount) })
+	case shuffled:
+		//nolint:gosec // A random album order needs no cryptographic randomness.
+		rand.Shuffle(len(sorted), func(i, j int) { sorted[i], sorted[j] = sorted[j], sorted[i] })
+	default:
+		return nil, false
+	}
+
+	return sorted, true
 }

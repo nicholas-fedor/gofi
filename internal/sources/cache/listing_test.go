@@ -106,12 +106,15 @@ func TestWrap(t *testing.T) {
 }
 
 // TestWrapHitsAndMisses covers the cache asking for each listing page once and answering
-// repeats itself. Pages differ by offset and limit, a page past the end is kept like any other,
-// and the listings never stand in for each other, even for pages with the same offset and limit.
+// repeats itself. Pages differ by offset and limit, album pages by their order too, a page past
+// the end is kept like any other, and the listings never stand in for each other, even for
+// pages with the same offset and limit.
 func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
 	artists, tracks := artistsReq(0, 10), trackPageReq(0, 10)
+	byYear := request{ref: "", offset: 0, limit: 10, sort: sources.SortYear, kind: kindAlbums}
+	random := request{ref: "", offset: 0, limit: 10, sort: sources.SortRandom, kind: kindAlbums}
 
 	// tests lists the requests each case makes in order.
 	tests := []struct {
@@ -139,6 +142,10 @@ func TestWrapHitsAndMisses(t *testing.T) {
 		{
 			name: "listings with one offset and limit stay apart",
 			reqs: []request{albumsReq("", 0, 10), artists, tracks, albumsReq("", 0, 10), artists, tracks},
+		},
+		{
+			name: "album pages in other orders stay apart",
+			reqs: []request{albumsReq("", 0, 10), byYear, random, albumsReq("", 0, 10), byYear, random},
 		},
 		{
 			name: "the track listing and an album's tracks stay apart",

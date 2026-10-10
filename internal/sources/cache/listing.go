@@ -149,7 +149,7 @@ func (c listingCache) Tracks(ctx context.Context, query sources.ListQuery) (sour
 func (b *Browser) listArtists(
 	ctx context.Context, lister sources.ArtistBrowser, query sources.ListQuery,
 ) (sources.Page[sources.Artist], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, kind: kindArtists}
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: sources.SortAdded, kind: kindArtists}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -182,7 +182,7 @@ func (b *Browser) listArtists(
 func (b *Browser) listTracks(
 	ctx context.Context, lister sources.TrackBrowser, query sources.ListQuery,
 ) (sources.Page[sources.Track], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, kind: kindTracks}
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: sources.SortAdded, kind: kindTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {

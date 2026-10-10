@@ -101,28 +101,40 @@ func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 	return playable(items, s.track), nil
 }
 
-// Albums returns one page of the user's albums, the most recently added first. When
-// query.Artist is set, the page holds only that album artist's albums.
+// Albums returns one page of the user's albums, in the order query.Sort names, one of
+// [AlbumSorts]. When query.Artist is set, the page holds only that album artist's albums, which
+// the server sorts in the same order. A random listing holds one sample, as
+// [sources.SortRandom] describes. The most played order reads each album's own play count.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the page, whose Artist is an artist's item ID, or "" for every album.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the albums, and how many the listing holds.
-//   - error: [ErrBadAlbumQuery], or the call failure.
+//   - sources.Page[sources.Album]: the albums, and how many the listing or a random sample
+//     holds.
+//   - error: [ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call, or the call
+//     failure.
 func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := checkAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
+	if pastSample(query) {
+		return afterSample(), nil
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	items, total, err := s.client.Albums(ctx, s.userID, query.Offset, query.Limit, query.Artist)
+	items, total, err := s.client.Albums(ctx, s.userID, query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	if query.Sort == sources.SortRandom {
+		return sampled(each(items, s.album)), nil
 	}
 
 	return sources.Page[sources.Album]{Items: each(items, s.album), Total: total}, nil

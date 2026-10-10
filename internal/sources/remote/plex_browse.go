@@ -34,40 +34,6 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 	return playable(tracks, s.track), nil
 }
 
-// Albums returns one page of the albums of every music library: each library's albums newest
-// first, and the libraries in the server's order, walked as [plexServer.walk] describes. When
-// query.Artist is set, the page holds that artist's albums, cut from the whole list one call
-// returns.
-//
-// Parameters:
-//   - ctx: bounds the calls, each within its own timeout.
-//   - query: the page, whose Artist is an artist's rating key, or "" for every album.
-//
-// Returns:
-//   - sources.Page[sources.Album]: the albums, and how many the libraries hold together, or
-//     how many the artist has.
-//   - error: [ErrBadAlbumQuery], [plex.ErrBadKey] for an artist that is not a rating key,
-//     [plex.ErrNotFound] for an artist the server does not have, or the call failure.
-func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	err := checkAlbumQuery(query)
-	if err != nil {
-		return sources.Page[sources.Album]{}, err
-	}
-
-	if query.Artist != "" {
-		return s.artistAlbums(ctx, query)
-	}
-
-	listed, err := s.walk(ctx, "albums", (*plex.Server).Albums, sources.ListQuery{
-		Offset: query.Offset, Limit: query.Limit,
-	})
-	if err != nil {
-		return sources.Page[sources.Album]{}, err
-	}
-
-	return sources.Page[sources.Album]{Items: each(listed.Items, s.album), Total: listed.Total}, nil
-}
-
 // Search finds the artists, albums and tracks that match query across every library, through
 // one hubs search. The tracks it returns without their files are looked up together in one
 // more call, and tracks still without a file are left out.
@@ -140,29 +106,6 @@ func (s *plexServer) album(album *plex.Metadata) sources.Album {
 //   - sources.Artist: the artist, whose Ref is its rating key.
 func (s *plexServer) artist(artist *plex.Metadata) sources.Artist {
 	return sources.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
-}
-
-// artistAlbums returns one page of an artist's albums in the server's order, cut from the whole
-// list one call returns.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - query: the page, already checked, whose Artist is the artist's rating key.
-//
-// Returns:
-//   - sources.Page[sources.Album]: the albums, and how many the artist has.
-//   - error: [plex.ErrBadKey], [plex.ErrNotFound], or the call failure.
-func (s *plexServer) artistAlbums(
-	ctx context.Context, query sources.AlbumQuery,
-) (sources.Page[sources.Album], error) {
-	albums, err := s.children(ctx, query.Artist)
-	if err != nil {
-		return sources.Page[sources.Album]{}, err
-	}
-
-	return sources.Page[sources.Album]{
-		Items: each(window(albums, query.Offset, query.Limit), s.album), Total: len(albums),
-	}, nil
 }
 
 // children returns an item's children, an artist's albums or an album's tracks, renewing the

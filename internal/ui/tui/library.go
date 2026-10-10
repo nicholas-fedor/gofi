@@ -79,7 +79,9 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		query := sources.AlbumQuery{Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size}
+		query := sources.AlbumQuery{
+			Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size, Sort: sources.SortAdded,
+		}
 
 		cmds = append(cmds, askAlbums(ctx, gen, &src, index, query))
 	}

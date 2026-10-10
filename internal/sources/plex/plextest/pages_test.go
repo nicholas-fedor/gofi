@@ -114,8 +114,83 @@ func TestServeListingTracks(t *testing.T) {
 	}
 }
 
+// albumKeys returns the rating keys of music library 3's albums with the given numbers.
+//
+// Parameters:
+//   - numbers: the albums' numbers, in order.
+//
+// Returns:
+//   - []string: the rating keys.
+func albumKeys(numbers ...int) []string {
+	keys := make([]string, 0, len(numbers))
+
+	for _, number := range numbers {
+		keys = append(keys, "32"+strconv.Itoa(number))
+	}
+
+	return keys
+}
+
+// TestServeListingAlbumSorts covers albums listing in each album sort gofi asks for. Titles
+// compare as bytes, so Album 3-10 lists before Album 3-2, and with eleven artists Artist 3-10
+// lists before Artist 3-2. Every album shares a year, so the year sort falls back on titles.
+// Play counts cycle through 0, 1 and 2, and ties keep the newest first. A random listing holds
+// every album once.
+func TestServeListingAlbumSorts(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, 0, [2]int{22, 0})
+
+	byTitles := albumKeys(0, 1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 2, 20, 21, 3, 4, 5, 6, 7, 8, 9)
+
+	// tests lists each sort and the albums it lists.
+	tests := []struct {
+		// sort is the sort asked for.
+		sort string
+		// want are the rating keys listed.
+		want []string
+	}{
+		{sort: newestFirst, want: albumKeys(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21)},
+		{sort: byTitle, want: byTitles},
+		{
+			sort: byArtistAlbums,
+			want: albumKeys(0, 1, 2, 3, 20, 21, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19),
+		},
+		{sort: oldestFirst, want: byTitles},
+		{sort: mostPlayed, want: albumKeys(2, 5, 8, 11, 14, 17, 20, 1, 4, 7, 10, 13, 16, 19, 0, 3, 6, 9, 12, 15, 18, 21)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.sort, func(t *testing.T) {
+			t.Parallel()
+
+			listed := decode[listing](t, get(t, fake, listingTarget("3", albumType, tt.sort, 0, 50))).MediaContainer
+			assert.Equal(t, tt.want, keysOf(listed.Metadata))
+			assert.Equal(t, 22, listed.TotalSize)
+		})
+	}
+
+	t.Run(shuffled, func(t *testing.T) {
+		t.Parallel()
+
+		listed := decode[listing](t, get(t, fake, listingTarget("3", albumType, shuffled, 0, 50))).MediaContainer
+		assert.ElementsMatch(t, byTitles, keysOf(listed.Metadata))
+		assert.Equal(t, 22, listed.TotalSize)
+	})
+
+	t.Run("play counts", func(t *testing.T) {
+		t.Parallel()
+
+		listed := decode[listing](t, get(t, fake, listingTarget("3", albumType, newestFirst, 0, 3))).MediaContainer
+		require.Len(t, listed.Metadata, 3)
+		assert.Equal(t, []int{0, 1, 2}, []int{
+			listed.Metadata[0].ViewCount, listed.Metadata[1].ViewCount, listed.Metadata[2].ViewCount,
+		})
+	})
+}
+
 // TestServeListingRefusals covers the listings the fake refuses: no sort, a sort other than the
-// one gofi asks for, no page, and an item type it does not list.
+// ones gofi asks for, no page, and an item type it does not list.
 func TestServeListingRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -129,7 +204,8 @@ func TestServeListingRefusals(t *testing.T) {
 		target string
 	}{
 		{name: "no sort", target: listingTarget("3", albumType, "", 0, 5)},
-		{name: "albums by title", target: listingTarget("3", albumType, byTitle, 0, 5)},
+		{name: "albums in the track sort", target: listingTarget("3", albumType, byAlbumArtist, 0, 5)},
+		{name: "albums newest last", target: listingTarget("3", albumType, "addedAt", 0, 5)},
 		{name: "artists newest first", target: listingTarget("3", artistType, newestFirst, 0, 5)},
 		{name: "tracks by title", target: listingTarget("3", trackType, byTitle, 0, 5)},
 		{name: "a page of none", target: listingTarget("3", trackType, byAlbumArtist, 0, 0)},

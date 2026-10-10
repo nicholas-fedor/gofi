@@ -16,6 +16,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // fakeAlbums returns the fake library's albums, the most recently added first. Massive Attack
@@ -123,7 +125,9 @@ func TestAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			albums, total, err := client.Albums(t.Context(), testUserID, tt.offset, tt.limit, tt.artistID)
+			albums, total, err := client.Albums(t.Context(), testUserID, sources.AlbumQuery{
+				Artist: tt.artistID, Offset: tt.offset, Limit: tt.limit, Sort: sources.SortAdded,
+			})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, ids(albums))
 			assert.Equal(t, tt.total, total)
@@ -145,7 +149,9 @@ func TestAlbumsDecode(t *testing.T) {
 			"TotalRecordCount":1,"StartIndex":0}`)
 	})
 
-	albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID, 0, 100, "")
+	albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID, sources.AlbumQuery{
+		Artist: "", Offset: 0, Limit: 100, Sort: sources.SortAdded,
+	})
 	require.NoError(t, err)
 	require.Len(t, albums, 1)
 	assert.Equal(t, 1, total)
@@ -156,6 +162,73 @@ func TestAlbumsDecode(t *testing.T) {
 	assert.Equal(t, []NameID{{ID: "ar1", Name: "Massive Attack"}}, album.AlbumArtists)
 	assert.Equal(t, 1998, album.ProductionYear)
 	assert.Equal(t, 3851*time.Second, album.Length())
+}
+
+// TestAlbumsSorts covers the SortBy and SortOrder each album order sends, with SortName
+// breaking every tie but the random order's, for every album and for one album artist, whose
+// albums the server sorts too. The paging and the other parameters stay as the default order
+// sends them. A value that names no order is refused before any request.
+func TestAlbumsSorts(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order and the parameters it should send.
+	tests := []struct {
+		// sortBy and sortOrder are the parameters the server should see.
+		sortBy, sortOrder string
+		// sort is the order asked for.
+		sort sources.AlbumSort
+	}{
+		{sort: sources.SortAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
+		{sort: sources.SortName, sortBy: "SortName", sortOrder: "Ascending"},
+		{sort: sources.SortArtist, sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending"},
+		{sort: sources.SortYear, sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending"},
+		{sort: sources.SortPlays, sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending"},
+		{sort: sources.SortRandom, sortBy: "Random", sortOrder: "Ascending"},
+	}
+
+	for _, tt := range tests {
+		for _, artist := range []string{"", "ar1"} {
+			t.Run(tt.sort.String()+"/"+artist, func(t *testing.T) {
+				t.Parallel()
+
+				server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+					query := r.URL.Query()
+					assert.Equal(t, tt.sortBy, query.Get("SortBy"))
+					assert.Equal(t, tt.sortOrder, query.Get("SortOrder"))
+					assert.Equal(t, artist, query.Get("AlbumArtistIds"))
+					assert.Equal(t, []string{"4", "2", "true", typeAlbum}, []string{
+						query.Get("StartIndex"), query.Get("Limit"), query.Get("EnableTotalRecordCount"),
+						query.Get("IncludeItemTypes"),
+					})
+					writeJSON(w, `{"Items":[{"Id":"al3","Name":"Mezzanine"}],"TotalRecordCount":5}`)
+				})
+
+				albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
+					sources.AlbumQuery{Artist: artist, Offset: 4, Limit: 2, Sort: tt.sort})
+				require.NoError(t, err)
+				assert.Equal(t, []string{"al3"}, ids(albums))
+				assert.Equal(t, 5, total)
+			})
+		}
+	}
+
+	t.Run("unknown order", func(t *testing.T) {
+		t.Parallel()
+
+		var calls atomic.Int32
+
+		server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			writeJSON(w, `{"Items":[],"TotalRecordCount":0}`)
+		})
+
+		albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
+			sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2, Sort: sources.AlbumSort(99)})
+		require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+		assert.Nil(t, albums)
+		assert.Zero(t, total)
+		assert.Zero(t, calls.Load())
+	})
 }
 
 // TestAlbumTracks covers listing an album's tracks through every folder below it, in disc and
@@ -262,7 +335,7 @@ func TestBrowseErrors(t *testing.T) {
 
 			defer cancel()
 
-			_, _, err := client.Albums(ctx, testUserID, 0, 100, "ar1")
+			_, _, err := client.Albums(ctx, testUserID, sources.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 100, Sort: sources.SortAdded})
 			require.ErrorIs(t, err, tt.want)
 			require.ErrorContains(t, err, "albums: ")
 			assert.NotContains(t, err.Error(), testToken)

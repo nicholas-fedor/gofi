@@ -13,8 +13,8 @@ import (
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in, the way the method expressions (*plex.Server).Albums,
-// (*plex.Server).Artists and (*plex.Server).AllTracks do.
+// order that kind lists in, the way the method expressions (*plex.Server).Artists and
+// (*plex.Server).AllTracks do, and [albumLister] does for albums in one order.
 type sectionLister func(
 	server *plex.Server, ctx context.Context, sectionKey string, start, size int,
 ) ([]plex.Metadata, int, error)

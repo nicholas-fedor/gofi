@@ -42,6 +42,8 @@ type Browser struct {
 }
 
 // request identifies one call to the browser behind a cache, and keys the answer kept for it.
+// An Albums call fills in every field of its query, so two queries that differ in any of them,
+// such as their order, never share an answer.
 type request struct {
 	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, or "" for
 	// the artist and track listings.
@@ -50,6 +52,8 @@ type request struct {
 	offset int
 	// limit is the most entries the page of a listing holds, or 0 for AlbumTracks.
 	limit int
+	// sort is the order of an Albums call, or [sources.SortAdded] for the other methods.
+	sort sources.AlbumSort
 	// kind is the method called.
 	kind kind
 }
@@ -132,7 +136,7 @@ func New(next sources.Browser, ttl time.Duration, size int) *Browser {
 //   - []sources.Track: the tracks, which the caller may change.
 //   - error: the failure next returned.
 func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
-	req := request{ref: album, offset: 0, limit: 0, kind: kindAlbumTracks}
+	req := request{ref: album, offset: 0, limit: 0, sort: sources.SortAdded, kind: kindAlbumTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -153,7 +157,8 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 }
 
 // Albums returns one page of albums. It answers from the cache when it holds a fresh answer to
-// the same query, and asks next otherwise.
+// the same query, in the same order, and asks next otherwise. A [sources.SortRandom] page is
+// kept like any other, so the same sample comes back until it goes stale or Refresh drops it.
 //
 // Parameters:
 //   - ctx: bounds the call to next.
@@ -163,7 +168,7 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 //   - sources.Page[sources.Album]: the page, whose albums the caller may change.
 //   - error: the failure next returned.
 func (b *Browser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	req := request{ref: query.Artist, offset: query.Offset, limit: query.Limit, kind: kindAlbums}
+	req := request{ref: query.Artist, offset: query.Offset, limit: query.Limit, sort: query.Sort, kind: kindAlbums}
 
 	held, gen, ok := b.lookup(req)
 	if ok {

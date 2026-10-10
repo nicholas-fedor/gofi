@@ -40,6 +40,9 @@ type Metadata struct {
 	AddedAt int64 `json:"addedAt"`
 	// LeafCount is the number of tracks of an album or an artist.
 	LeafCount int `json:"leafCount"`
+	// ViewCount is how many times the item was played, or 0 when the server does not say,
+	// which it does not for an item never played.
+	ViewCount int `json:"viewCount"`
 	// Index is a track's number.
 	Index int `json:"index"`
 	// ParentIndex is a track's disc number.

@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Item types and sorts of a music library's listings. Each listing is one request for one page,
@@ -24,6 +26,17 @@ const (
 	byTitle = "titleSort"
 	// newestFirst sorts a listing by when the server added each item, newest first.
 	newestFirst = "addedAt:desc"
+	// byArtistAlbums sorts albums by album artist and then by title, the key servers advertise
+	// for their Album Artist sort of albums, which ends with fields that break every tie.
+	byArtistAlbums = "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt"
+	// oldestFirst sorts albums by year, oldest first, and then by title. A field without a
+	// direction sorts ascending.
+	oldestFirst = "year,titleSort"
+	// mostPlayed sorts albums by how many times they were played, most first.
+	mostPlayed = "viewCount:desc"
+	// shuffled lists items in a random order, shuffled again on every request. Servers do not
+	// advertise it among their album sorts, but other Plex clients rely on it.
+	shuffled = "random"
 	// byAlbumArtist sorts tracks by album artist, album, album year, disc, track number and title,
 	// then by ID so that pages never share or skip a track. It is the key servers advertise for
 	// their default Album Artist sort of tracks, so it needs no fallback to [byTitle]. Fields
@@ -33,20 +46,30 @@ const (
 		"track.id"
 )
 
-// Albums returns one page of a music library's albums, newest first.
+// Albums returns one page of a music library's albums, in an order. A random order is
+// shuffled again on every request.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
+//   - sort: the order of the listing.
 //   - start: how many albums to skip.
 //   - size: the most albums to return, at least 1.
 //
 // Returns:
 //   - []Metadata: the albums, none past the end.
 //   - int: the number of albums in the library.
-//   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
-func (s *Server) Albums(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
-	return s.sectionPage(ctx, sectionKey, albumType, newestFirst, start, size)
+//   - error: [ErrBadKey], [ErrBadPage] or [sources.ErrUnsupportedSort] for a value that names
+//     no order, all before any request, or the call failure.
+func (s *Server) Albums(
+	ctx context.Context, sectionKey string, sort sources.AlbumSort, start, size int,
+) ([]Metadata, int, error) {
+	order, err := albumOrder(sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return s.sectionPage(ctx, sectionKey, albumType, order, start, size)
 }
 
 // AllTracks returns one page of a music library's tracks with their files, sorted by album
@@ -81,6 +104,33 @@ func (s *Server) AllTracks(ctx context.Context, sectionKey string, start, size i
 //   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
 func (s *Server) Artists(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 	return s.sectionPage(ctx, sectionKey, artistType, byTitle, start, size)
+}
+
+// albumOrder returns the sort parameter that lists a music library's albums in an order.
+//
+// Parameters:
+//   - sort: the order.
+//
+// Returns:
+//   - string: the sort parameter, such as [newestFirst].
+//   - error: [sources.ErrUnsupportedSort] for a value that names no order.
+func albumOrder(sort sources.AlbumSort) (string, error) {
+	switch sort {
+	case sources.SortAdded:
+		return newestFirst, nil
+	case sources.SortName:
+		return byTitle, nil
+	case sources.SortArtist:
+		return byArtistAlbums, nil
+	case sources.SortYear:
+		return oldestFirst, nil
+	case sources.SortPlays:
+		return mostPlayed, nil
+	case sources.SortRandom:
+		return shuffled, nil
+	default:
+		return "", fmt.Errorf("list albums: %w: %s", sources.ErrUnsupportedSort, sort)
+	}
 }
 
 // sectionPage returns one page of a music library's items of one type, in one order, through a

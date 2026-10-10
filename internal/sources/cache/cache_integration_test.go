@@ -109,7 +109,7 @@ func (s *server) called(key any) {
 }
 
 // pageOf returns the page q asks for of the server's listing, numbered from q.Offset, so a page
-// at or past the end is empty.
+// at or past the end is empty. Each order other than the default titles its albums after it.
 //
 // Parameters:
 //   - q: the page.
@@ -120,9 +120,14 @@ func pageOf(q sources.AlbumQuery) sources.Page[sources.Album] {
 	end := min(q.Offset+q.Limit, listingSize)
 	items := make([]sources.Album, 0, max(end-q.Offset, 0))
 
+	order := ""
+	if q.Sort != sources.SortAdded {
+		order = " by " + q.Sort.String()
+	}
+
 	for n := q.Offset; n < end; n++ {
 		items = append(items, sources.Album{
-			Source: "srv", Ref: q.Artist + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n),
+			Source: "srv", Ref: q.Artist + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
 			Artist: q.Artist, Year: 2000 + n%25, Tracks: 10, Duration: 40 * time.Minute,
 		})
 	}
@@ -150,11 +155,12 @@ func tracksOf(album string) []sources.Track {
 //   - artist: the artist Ref, or "" for every album.
 //   - offset: how many albums come before the page.
 //   - limit: the most albums the page holds.
+//   - sort: the order of the listing.
 //
 // Returns:
 //   - call: the call.
-func albumsCall(artist string, offset, limit int) call {
-	q := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: limit}
+func albumsCall(artist string, offset, limit int, sort sources.AlbumSort) call {
+	q := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: sort}
 	run := func(ctx context.Context, b sources.Browser) (any, error) { return b.Albums(ctx, q) }
 
 	return call{key: q, want: pageOf(q), run: run}
@@ -209,14 +215,18 @@ func scribble(got any) {
 }
 
 // TestBrowserHitsAndMisses covers the cache asking the server once per request and answering
-// repeats itself with the same answer. Pages differ by artist, offset and limit, an empty page
-// past the end is kept like any other, and a page never stands in for the tracks of an album
-// that shares its ref.
+// repeats itself with the same answer. Pages differ by artist, offset, limit and order, so two
+// orders never share an answer, an empty page past the end is kept like any other, and a page
+// never stands in for the tracks of an album that shares its ref.
 func TestBrowserHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
-	// all is the first page of every album.
-	all := albumsCall("", 0, 100)
+	// page returns the call for a page of the most recently added albums, and all is the first.
+	page := func(artist string, offset, limit int) call {
+		return albumsCall(artist, offset, limit, sources.SortAdded)
+	}
+	all := page("", 0, 100)
+	byName, random := albumsCall("", 0, 100, sources.SortName), albumsCall("", 0, 100, sources.SortRandom)
 
 	// tests lists the calls each case makes in order.
 	tests := []struct {
@@ -226,17 +236,18 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 		calls []call
 	}{
 		{name: "a repeated page is asked for once", calls: []call{all, all, all}},
-		{name: "pages at other offsets are apart", calls: []call{all, albumsCall("", 100, 100), all, albumsCall("", 100, 100)}},
-		{name: "pages with other limits are apart", calls: []call{all, albumsCall("", 0, 50), all, albumsCall("", 0, 50)}},
+		{name: "pages at other offsets are apart", calls: []call{all, page("", 100, 100), all, page("", 100, 100)}},
+		{name: "pages with other limits are apart", calls: []call{all, page("", 0, 50), all, page("", 0, 50)}},
+		{name: "pages in other orders are apart", calls: []call{all, byName, random, all, byName, random}},
 		{
 			name:  "an artist's albums are apart from every album",
-			calls: []call{all, albumsCall("ar-1", 0, 100), albumsCall("ar-2", 0, 100), albumsCall("ar-1", 0, 100)},
+			calls: []call{all, page("ar-1", 0, 100), page("ar-2", 0, 100), page("ar-1", 0, 100)},
 		},
-		{name: "a page past the end is kept", calls: []call{albumsCall("", listingSize, 100), albumsCall("", listingSize, 100)}},
+		{name: "a page past the end is kept", calls: []call{page("", listingSize, 100), page("", listingSize, 100)}},
 		{name: "album tracks are kept by album", calls: []call{tracksCall("al-1"), tracksCall("al-2"), tracksCall("al-1")}},
 		{
 			name:  "a page and an album's tracks with one ref stay apart",
-			calls: []call{albumsCall("x", 0, 0), tracksCall("x"), albumsCall("x", 0, 0), tracksCall("x")},
+			calls: []call{page("x", 0, 0), tracksCall("x"), page("x", 0, 0), tracksCall("x")},
 		},
 	}
 
@@ -292,7 +303,7 @@ func TestBrowserTTL(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				srv := newServer()
 				cached := cache.New(srv, ttl, cache.DefaultSize)
-				calls := []call{albumsCall("", 0, 100), tracksCall("al-1")}
+				calls := []call{albumsCall("", 0, 100, sources.SortAdded), tracksCall("al-1")}
 
 				runAll(t, cached, calls...)
 
@@ -334,7 +345,7 @@ func TestBrowserRefresh(t *testing.T) {
 
 			srv := newServer()
 			cached := cache.New(srv, cache.DefaultTTL, cache.DefaultSize)
-			calls := []call{albumsCall("", 0, 100), albumsCall("", 100, 100), tracksCall("al-1")}
+			calls := []call{albumsCall("", 0, 100, sources.SortAdded), albumsCall("", 100, 100, sources.SortAdded), tracksCall("al-1")}
 
 			runAll(t, cached, calls...)
 
@@ -364,7 +375,7 @@ func TestBrowserCopies(t *testing.T) {
 		// call is the call made.
 		call call
 	}{
-		{name: "albums", call: albumsCall("", 0, 3)},
+		{name: "albums", call: albumsCall("", 0, 3, sources.SortAdded)},
 		{name: "album tracks", call: tracksCall("al-1")},
 	}
 

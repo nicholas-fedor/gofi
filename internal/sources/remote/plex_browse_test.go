@@ -17,112 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// TestPlexAlbums covers the walk across two music libraries: pages that start in either, cross
-// from one to the next or run past the end, each library asked once per page with its place in
-// the page carried over from the counts before it, the total summed, an artist's albums cut
-// from one call, and the refusals.
-func TestPlexAlbums(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each album page asked for and the listings it should cost in each library.
-	tests := []struct {
-		// name names the case.
-		name string
-		// wantErr is the error the page should fail with, or nil.
-		wantErr error
-		// want are the Refs of the albums on the page.
-		want []string
-		// first is the start and size of each listing of the first library.
-		first [][2]string
-		// second is the start and size of each listing of the second library.
-		second [][2]string
-		// query is the page asked for.
-		query sources.AlbumQuery
-		// total is how many albums the listing holds.
-		total int
-	}{
-		{
-			name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2},
-			want: []string{"320", "321"}, total: 5,
-			first: [][2]string{{"0", "2"}}, second: [][2]string{{"0", "1"}},
-		},
-		{
-			name: "page across the libraries", query: sources.AlbumQuery{Artist: "", Offset: 2, Limit: 2},
-			want: []string{"322", "420"}, total: 5,
-			first: [][2]string{{"2", "2"}}, second: [][2]string{{"0", "1"}},
-		},
-		{
-			name: "page in the second library", query: sources.AlbumQuery{Artist: "", Offset: 3, Limit: 5},
-			want: []string{"420", "421"}, total: 5,
-			first: [][2]string{{"3", "5"}}, second: [][2]string{{"0", "5"}},
-		},
-		{
-			name: "every album", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10},
-			want: []string{"320", "321", "322", "420", "421"}, total: 5,
-			first: [][2]string{{"0", "10"}}, second: [][2]string{{"0", "7"}},
-		},
-		{
-			name: "past the end", query: sources.AlbumQuery{Artist: "", Offset: 50, Limit: 2},
-			want: []string{}, total: 5,
-			first: [][2]string{{"50", "2"}}, second: [][2]string{{"47", "2"}},
-		},
-		{
-			name: "artist's albums", query: sources.AlbumQuery{Artist: "310", Offset: 0, Limit: 10},
-			want: []string{"320", "321"}, total: 2, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "page of an artist's albums", query: sources.AlbumQuery{Artist: "310", Offset: 1, Limit: 1},
-			want: []string{"321"}, total: 2, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "past an artist's albums", query: sources.AlbumQuery{Artist: "311", Offset: 2, Limit: 5},
-			want: []string{}, total: 1, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "artist that is not a rating key", query: sources.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
-			wantErr: plex.ErrBadKey, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "unknown artist", query: sources.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
-			wantErr: plex.ErrNotFound, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 5},
-			wantErr: ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
-		},
-		{
-			name: "empty page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
-			wantErr: ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			server, count := plexBrowser(t, [2]int{3, 2})
-
-			page, err := server.Albums(t.Context(), tt.query)
-			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
-			assert.Equal(t, tt.second, pageAt(t, count, plexSecond))
-
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, refs(page.Items))
-			assert.Equal(t, tt.total, page.Total)
-
-			if tt.query.Artist == "" {
-				assert.Equal(t, 1, count.calls(plexSections), "each page lists the libraries once")
-			}
-		})
-	}
-}
-
 // TestPlexBrowseFailures covers a call failing partway through: a library that cannot be
 // listed fails the whole page, a failed lookup of the files fails the search, and the error says
 // what was being listed without carrying the server's token.
@@ -188,25 +82,6 @@ func TestPlexBrowseFailures(t *testing.T) {
 			assert.Equal(t, 1, count.calls(tt.refused), "a failure is not retried")
 		})
 	}
-}
-
-// TestPlexAlbumsCarryKey covers an album becoming a listed album with the source key, its
-// rating key as its ref, and the details the listing gives, including its first genre and when
-// the server added it.
-func TestPlexAlbumsCarryKey(t *testing.T) {
-	t.Parallel()
-
-	server, _ := plexBrowser(t, [2]int{1, 0})
-
-	page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
-	require.NoError(t, err)
-	assert.Equal(t, sources.Page[sources.Album]{
-		Items: []sources.Album{{
-			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
-			Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
-		}},
-		Total: 1,
-	}, page)
 }
 
 // TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source

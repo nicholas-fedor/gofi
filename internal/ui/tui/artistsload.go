@@ -24,7 +24,9 @@ import (
 //   - tea.Cmd: the command, which delivers an artistsAlbumsMsg.
 func (s *artistsState) askAlbums(index int) tea.Cmd {
 	browser, ctx, key, gen, seq := s.browser, s.artist.ctx, s.sourceKey, s.gen, s.artist.seq
-	query := sources.AlbumQuery{Artist: s.artist.ref, Offset: index * s.albums.size, Limit: s.albums.size}
+	query := sources.AlbumQuery{
+		Artist: s.artist.ref, Offset: index * s.albums.size, Limit: s.albums.size, Sort: sources.SortAdded,
+	}
 
 	return func() tea.Msg {
 		page, err := browser.Albums(ctx, query)
@@ -187,7 +189,7 @@ func artistsAllItems(ctx context.Context, browser sources.Browser, artist string
 	var items []playback.Item
 
 	for offset := 0; ; offset += defaultPageSize {
-		query := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: defaultPageSize}
+		query := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: defaultPageSize, Sort: sources.SortAdded}
 
 		page, err := browser.Albums(ctx, query)
 		if err != nil {

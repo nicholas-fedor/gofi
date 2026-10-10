@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
@@ -21,12 +22,89 @@ import (
 type sectionCall = func(server *Server, ctx context.Context, sectionKey string, start, size int) (
 	[]Metadata, int, error)
 
-// sectionCalls lists each call that pages through a music library, by name.
+// sectionCalls lists each call that pages through a music library, by name, with albums in
+// the default order.
 //
 // Returns:
 //   - map[string]sectionCall: the calls.
 func sectionCalls() map[string]sectionCall {
-	return map[string]sectionCall{"albums": (*Server).Albums, "artists": (*Server).Artists, "tracks": (*Server).AllTracks}
+	return map[string]sectionCall{
+		"albums": func(server *Server, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+			return server.Albums(ctx, sectionKey, sources.SortAdded, start, size)
+		},
+		"artists": (*Server).Artists, "tracks": (*Server).AllTracks,
+	}
+}
+
+// TestAlbumSorts covers the sort parameter each album order sends, which the server advertises
+// for its own album sorts, or accepts in the random order's case. The year sort names the
+// title as its tiebreak. A value that names no order is refused before any request.
+func TestAlbumSorts(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order and the sort it should send.
+	tests := []struct {
+		// want is the sort parameter.
+		want string
+		// sort is the order asked for.
+		sort sources.AlbumSort
+	}{
+		{sort: sources.SortAdded, want: "addedAt:desc"},
+		{sort: sources.SortName, want: "titleSort"},
+		{
+			sort: sources.SortArtist,
+			want: "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt",
+		},
+		{sort: sources.SortYear, want: "year,titleSort"},
+		{sort: sources.SortPlays, want: "viewCount:desc"},
+		{sort: sources.SortRandom, want: "random"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.sort.String(), func(t *testing.T) {
+			t.Parallel()
+
+			server, asked := recordingServer(t)
+
+			_, _, err := server.Albums(t.Context(), "12", tt.sort, 40, 20)
+			require.NoError(t, err)
+
+			target := <-asked
+			query := target.Query()
+			assert.Equal(t, tt.want, query.Get("sort"))
+			assert.Equal(t, []string{"9", "40", "20"}, []string{
+				query.Get("type"), query.Get("X-Plex-Container-Start"), query.Get("X-Plex-Container-Size"),
+			})
+		})
+	}
+
+	t.Run("unknown order", func(t *testing.T) {
+		t.Parallel()
+
+		albums, total, err := refusingServer(t).Albums(t.Context(), "12", sources.AlbumSort(99), 0, 20)
+		require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+		assert.Nil(t, albums)
+		assert.Zero(t, total)
+	})
+}
+
+// TestAlbumSortsFake covers the fake listing a library's albums in each order the client asks
+// for, by play count most first with the fake's play counts, and every album once in a random
+// order.
+func TestAlbumSortsFake(t *testing.T) {
+	t.Parallel()
+
+	server := newFakeServer(t, plextest.New(t, 0, [2]int{4, 0}))
+
+	played, _, err := server.Albums(t.Context(), "3", sources.SortPlays, 0, 10)
+	require.NoError(t, err)
+	require.Equal(t, []string{"322", "321", "320", "323"}, keysOf(played))
+	assert.Equal(t, []int{2, 1, 0}, []int{played[0].ViewCount, played[1].ViewCount, played[2].ViewCount})
+
+	shuffled, total, err := server.Albums(t.Context(), "3", sources.SortRandom, 0, 10)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"320", "321", "322", "323"}, keysOf(shuffled))
+	assert.Equal(t, 4, total)
 }
 
 // TestSectionPages covers paging through a music library's albums, artists and tracks: a full
@@ -132,7 +210,7 @@ func TestSectionPageQuery(t *testing.T) {
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
-	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", 0, 1)
+	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", sources.SortAdded, 0, 1)
 	require.NoError(t, err)
 	require.Len(t, albums, 1)
 

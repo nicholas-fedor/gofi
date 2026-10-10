@@ -70,11 +70,13 @@ const (
 // 3-0-1 and 3-0-2. A search matches titles in any case and finds tracks without their files, as
 // servers may, so callers fetch those by rating key.
 //
-// Each music library lists its artists by title, its albums newest first and its tracks by
-// artist, album and track number, one page at a time with the listing's total. Each listing
-// accepts only the sort gofi asks for and refuses a page of none. Artists and tracks list in
-// the order they were made, which is title order while a library has at most ten artists, so
-// Artist 3-10 lists after Artist 3-9.
+// Each music library lists its artists by title, its albums in any of the album sorts gofi asks
+// for and its tracks by artist, album and track number, one page at a time with the listing's
+// total. Each listing accepts only the sorts gofi asks for and refuses a page of none. Artists
+// and tracks list in the order they were made, which is title order while a library has at most
+// ten artists, so Artist 3-10 lists after Artist 3-9. Albums sorted by title or artist compare
+// the bytes of their names, so Album 3-10 lists before Album 3-2. Every album shares one year,
+// and an album's play count is its number modulo 3.
 //
 // Parameters:
 //   - t: the test.

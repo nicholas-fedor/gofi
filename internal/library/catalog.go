@@ -114,9 +114,10 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 	return c.sourceTracks(tracks), nil
 }
 
-// Albums returns one page of the local albums, newest first by the latest change to any of
-// their files. When query.Artist is set, the page holds only the albums of the artist it
-// names. Tracks without an album title belong to no album.
+// Albums returns one page of the local albums, in the order query.Sort names, one of
+// [AlbumSorts]. Recently added means the latest change to any of an album's files. When
+// query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
+// album title belong to no album.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -124,11 +125,17 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 //
 // Returns:
 //   - sources.Page[sources.Album]: the albums, and how many the listing holds.
-//   - error: [ErrBadAlbumQuery], or the query failure.
+//   - error: [ErrBadAlbumQuery], [sources.ErrUnsupportedSort] for an order outside
+//     [AlbumSorts], both before any query, or the query failure.
 func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	if query.Offset < 0 || query.Limit < 1 {
 		return sources.Page[sources.Album]{}, fmt.Errorf("%w: offset %d, limit %d",
 			ErrBadAlbumQuery, query.Offset, query.Limit)
+	}
+
+	order, err := albumOrderBy(query.Sort)
+	if err != nil {
+		return sources.Page[sources.Album]{}, err
 	}
 
 	filter, args := albumFilter(query.Artist)
@@ -139,7 +146,7 @@ func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 		FROM tracks t
 		WHERE `+filter+`
 		GROUP BY who, t.album
-		ORDER BY MAX(t.mtime) DESC, `+albumOrder+`
+		ORDER BY `+order+`
 		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
 	if err != nil {
 		return sources.Page[sources.Album]{}, fmt.Errorf("list albums: %w", err)

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // NameID names an artist together with the ID of its artist item, as [Item] lists an item's
@@ -60,38 +62,42 @@ const (
 	listedTrackFields = "Genres"
 )
 
-// Albums returns one page of the user's albums, the most recently added first, with their
-// genres and when the server added them.
+// Albums returns one page of the user's albums, in the order page.Sort names, with their genres
+// and when the server added them. The server sorts an album artist's albums too, so page.Artist
+// selects them in the same order. A random order is shuffled again on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose library is listed.
-//   - offset: how many albums of the listing come before the page.
-//   - limit: the most albums the page holds.
-//   - artistID: the ID of the album artist whose albums to list, or "" for every album.
+//   - page: the page, whose Artist is the ID of the album artist whose albums to list, or ""
+//     for every album.
 //
 // Returns:
-//   - []Item: the albums, fewer than limit only at the end of the listing.
+//   - []Item: the albums, fewer than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: the call failure.
-func (c *Client) Albums(ctx context.Context, userID string, offset, limit int, artistID string) ([]Item, int, error) {
+//   - error: [sources.ErrUnsupportedSort] for a value that names no order, before any
+//     request, or the call failure.
+func (c *Client) Albums(ctx context.Context, userID string, page sources.AlbumQuery) ([]Item, int, error) {
+	sortBy, sortOrder, err := albumOrder(page.Sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	query := listQuery(userID, typeAlbum)
-	// SortName breaks ties between albums added at the same moment, so adjacent pages never
-	// repeat or skip an album. Some server versions add no tiebreak of their own.
-	query.Set("SortBy", "DateCreated,SortName")
-	query.Set("SortOrder", "Descending,Ascending")
-	query.Set("StartIndex", strconv.Itoa(offset))
-	query.Set("Limit", strconv.Itoa(limit))
+	query.Set("SortBy", sortBy)
+	query.Set("SortOrder", sortOrder)
+	query.Set("StartIndex", strconv.Itoa(page.Offset))
+	query.Set("Limit", strconv.Itoa(page.Limit))
 	query.Set("EnableTotalRecordCount", "true")
 	query.Set("Fields", albumFields)
 
-	if artistID != "" {
-		query.Set("AlbumArtistIds", artistID)
+	if page.Artist != "" {
+		query.Set("AlbumArtistIds", page.Artist)
 	}
 
 	var result itemsResult
 
-	err := c.getJSON(ctx, "/Items", query, &result)
+	err = c.getJSON(ctx, "/Items", query, &result)
 	if err != nil {
 		return nil, 0, fmt.Errorf("albums: %w", err)
 	}
@@ -132,6 +138,40 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 	}
 
 	return result.Items, nil
+}
+
+// albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
+// order but the random one ends with SortName, which breaks ties between albums that share a
+// date, an artist, a year or a play count, so adjacent pages never repeat or skip an album.
+// Some server versions add no tiebreak of their own. PlayCount is the user's play count of the
+// album item itself.
+//
+// Parameters:
+//   - sort: the order.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [sources.ErrUnsupportedSort] for a value that names no order.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func albumOrder(sort sources.AlbumSort) (sortBy, sortOrder string, err error) {
+	switch sort {
+	case sources.SortAdded:
+		return "DateCreated,SortName", "Descending,Ascending", nil
+	case sources.SortName:
+		return "SortName", "Ascending", nil
+	case sources.SortArtist:
+		return "AlbumArtist,SortName", "Ascending,Ascending", nil
+	case sources.SortYear:
+		return "ProductionYear,SortName", "Ascending,Ascending", nil
+	case sources.SortPlays:
+		return "PlayCount,SortName", "Descending,Ascending", nil
+	case sources.SortRandom:
+		return "Random", "Ascending", nil
+	default:
+		return "", "", fmt.Errorf("albums: %w: %s", sources.ErrUnsupportedSort, sort)
+	}
 }
 
 // listQuery returns the /Items parameters every listing shares. A listing covers everything

@@ -22,7 +22,7 @@ import (
 )
 
 // Subsonic is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
-// listing, search and streams. It accepts only token logins as [Subsonic.User] with
+// album lists in every order gofi asks for, search and streams. It accepts only token logins as [Subsonic.User] with
 // [Subsonic.Password].
 type Subsonic struct {
 	// server is the HTTP server.
@@ -51,6 +51,8 @@ type subsonicAlbum struct {
 	SongCount int `json:"songCount"`
 	// Duration is the album's length in seconds.
 	Duration int `json:"duration"`
+	// PlayCount is how many times the album was played, left out for an album never played.
+	PlayCount int `json:"playCount,omitempty"`
 }
 
 // subsonicSong is a song as the Subsonic API describes it.
@@ -95,6 +97,9 @@ const (
 	codeWrongCredentials = 40
 	// codeNotFound is the Subsonic error code for a missing item.
 	codeNotFound = 70
+	// codeGeneric is the Subsonic error code for any other failure, such as a list type the
+	// server does not know.
+	codeGeneric = 0
 	// wavType is the media type of the streamed songs.
 	wavType = "audio/wav"
 )
@@ -202,7 +207,7 @@ func (s *Subsonic) serve(resp http.ResponseWriter, req *http.Request) {
 	case "ping":
 		writeSubsonic(resp, ok(nil))
 	case "getAlbumList2":
-		s.albumList(resp, query.Get("offset"), query.Get("size"))
+		s.albumList(resp, query)
 	case "getAlbum":
 		s.album(resp, query.Get("id"))
 	case "getArtist":

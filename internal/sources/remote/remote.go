@@ -199,16 +199,21 @@ func Register(
 	return conns, nil
 }
 
-// checkAlbumQuery refuses an album page that starts before the first album or holds none.
+// checkAlbumQuery refuses an album page that starts before the first album or holds none, and
+// an order outside [AlbumSorts], so neither costs a request.
 //
 // Parameters:
 //   - query: the page.
 //
 // Returns:
-//   - error: [ErrBadAlbumQuery], or nil.
+//   - error: [ErrBadAlbumQuery], [sources.ErrUnsupportedSort], or nil.
 func checkAlbumQuery(query sources.AlbumQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
 		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
+	}
+
+	if !slices.Contains(AlbumSorts(), query.Sort) {
+		return fmt.Errorf("%w: %s", sources.ErrUnsupportedSort, query.Sort)
 	}
 
 	return nil

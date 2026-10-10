@@ -4,6 +4,7 @@
 package remote
 
 import (
+	"net/url"
 	"testing"
 	"time"
 
@@ -184,6 +185,120 @@ func TestJellyfinAlbumsCarryKey(t *testing.T) {
 
 	_, err = refused.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+}
+
+// TestJellyfinAlbumsSorted covers every order of the whole listing and of one album artist's
+// albums: the SortBy and SortOrder each sends, and the server's order coming back unchanged
+// with the listing's total. With 22 albums, names sort Album 10 before Album 2, and Artist 10
+// before Artist 2. A random listing holds one sample that counts itself, and a page past it or
+// an order that names none costs no request.
+func TestJellyfinAlbumsSorted(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each page asked for, the order it sends and the albums it returns.
+	tests := []struct {
+		// name names the case.
+		name string
+		// sortBy and sortOrder are the parameters the server should see.
+		sortBy, sortOrder string
+		// want are the Refs of the albums on the page.
+		want []string
+		// query is the page asked for.
+		query sources.AlbumQuery
+		// total is the listing's total the page should report.
+		total int
+	}{
+		{
+			name: "added", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortAdded},
+			sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending",
+			want: []string{"j0", "j1", "j2", "j3", "j4"}, total: 22,
+		},
+		{
+			name: "name", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortName},
+			sortBy: "SortName", sortOrder: "Ascending", want: []string{"j0", "j1", "j10", "j11", "j12"}, total: 22,
+		},
+		{
+			name: "artist", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortArtist},
+			sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending",
+			want: []string{"j0", "j1", "j2", "j3", "j20"}, total: 22,
+		},
+		{
+			name: "year", query: sources.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: sources.SortYear},
+			sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending",
+			want: []string{"j10", "j11", "j12"}, total: 22,
+		},
+		{
+			name: "plays", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortPlays},
+			sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending",
+			want: []string{"j11", "j14", "j17", "j2", "j20"}, total: 22,
+		},
+		{
+			name: "artist's albums by name", query: sources.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: sources.SortName},
+			sortBy: "SortName", sortOrder: "Ascending", want: []string{"j10", "j11"}, total: 2,
+		},
+		{
+			name: "artist's albums by plays", query: sources.AlbumQuery{Artist: "r5", Offset: 0, Limit: 5, Sort: sources.SortPlays},
+			sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending", want: []string{"j11", "j10"}, total: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+
+			page, err := server.Albums(t.Context(), tt.query)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, refs(page.Items))
+			assert.Equal(t, tt.total, page.Total)
+
+			sent := count.sent("/Items")
+			require.Len(t, sent, 1)
+
+			query, err := url.ParseQuery(sent[0])
+			require.NoError(t, err)
+			assert.Equal(t, []string{tt.sortBy, tt.sortOrder, tt.query.Artist}, []string{
+				query.Get("SortBy"), query.Get("SortOrder"), query.Get("AlbumArtistIds"),
+			})
+		})
+	}
+
+	t.Run("random", func(t *testing.T) {
+		t.Parallel()
+
+		server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+
+		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortRandom})
+		require.NoError(t, err)
+		assert.Len(t, uniq(refs(page.Items)), 5)
+		assert.Equal(t, 5, page.Total, "the sample counts itself, not the server's 22")
+
+		sent := count.sent("/Items")
+		require.Len(t, sent, 1)
+		assert.Contains(t, sent[0], "SortBy=Random")
+	})
+
+	for _, sort := range []sources.AlbumSort{sources.SortRandom, sources.AlbumSort(99)} {
+		t.Run("no request/"+sort.String(), func(t *testing.T) {
+			t.Parallel()
+
+			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+
+			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 5, Limit: 5, Sort: sort})
+			assert.Zero(t, count.total())
+
+			if sort != sources.SortRandom {
+				require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Empty(t, page.Items)
+			assert.Equal(t, sources.TotalUnknown, page.Total)
+		})
+	}
 }
 
 // TestJellyfinAlbumTracks covers an album's tracks becoming tracks keyed by item ID and

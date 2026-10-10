@@ -22,9 +22,12 @@ import (
 )
 
 // subsonicCatalog is what a fake Subsonic server holds: albums numbered from 0, the newest
-// first, two to an artist and two songs to an album.
+// first, two to an artist and two songs to an album, or the albums of a list.
 type subsonicCatalog struct {
-	// albums is how many albums the server holds.
+	// list, when set, holds the server's albums, the newest first, in place of numbered ones.
+	// Searches and album tracks still cover the numbered albums only.
+	list []subsonic.Album
+	// albums is how many numbered albums the server holds.
 	albums int
 	// total makes getAlbumList2 send the x-total-count header, as Navidrome does.
 	total bool
@@ -128,56 +131,6 @@ func (c subsonicCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
-}
-
-// albumList answers getAlbumList2 with one page of the newest albums. Like real servers, it
-// sends at most 500 albums whatever the size.
-//
-// Parameters:
-//   - w: the response.
-//   - query: the request parameters.
-func (c subsonicCatalog) albumList(w http.ResponseWriter, query url.Values) {
-	offset, offsetErr := strconv.Atoi(query.Get("offset"))
-	size, sizeErr := strconv.Atoi(query.Get("size"))
-
-	if query.Get("type") != subsonic.ListNewest || offsetErr != nil || sizeErr != nil || offset < 0 || size < 1 {
-		subsonicReply(w, "error", map[string]any{"code": 10, "message": "bad list"})
-
-		return
-	}
-
-	albums := make([]subsonic.Album, 0, min(size, subsonicPage))
-
-	for number := offset; number < min(offset+min(size, subsonicPage), c.albums); number++ {
-		albums = append(albums, subsonicAlbum(number))
-	}
-
-	if c.total {
-		w.Header().Set("X-Total-Count", strconv.Itoa(c.albums))
-	}
-
-	subsonicReply(w, "albumList2", map[string]any{"album": albums})
-}
-
-// artist answers getArtist with every album of the artist.
-//
-// Parameters:
-//   - w: the response.
-//   - id: the artist ID.
-func (c subsonicCatalog) artist(w http.ResponseWriter, id string) {
-	number, ok := c.number(id, "ar", (c.albums+1)/2)
-	if !ok {
-		subsonicReply(w, "error", map[string]any{"code": 70, "message": "Artist not found"})
-
-		return
-	}
-
-	albums := make([]subsonic.Album, 0, 2)
-	for album := number * 2; album < min(number*2+2, c.albums); album++ {
-		albums = append(albums, subsonicAlbum(album))
-	}
-
-	subsonicReply(w, "artist", map[string]any{"id": id, "name": "Artist " + strconv.Itoa(number), "album": albums})
 }
 
 // artistIndex answers getArtists with every artist, two to an index group, as a server groups
@@ -338,7 +291,7 @@ func subsonicAlbum(number int) subsonic.Album {
 	return subsonic.Album{
 		ID: "al" + strconv.Itoa(number), Name: "Album " + strconv.Itoa(number), Artist: "Artist " + strconv.Itoa(number/2),
 		ArtistID: "ar" + strconv.Itoa(number/2), Genre: "Trip Hop", Created: "2024-05-01T10:00:00Z", Year: 2000,
-		SongCount: 2, Duration: 120,
+		SongCount: 2, Duration: 120, PlayCount: number % 3,
 	}
 }
 

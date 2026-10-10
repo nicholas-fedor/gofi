@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Album is one album on the server, as the ID3 browse and search calls describe it.
@@ -33,6 +35,8 @@ type Album struct {
 	SongCount int `json:"songCount"`
 	// Duration is the album's length in seconds.
 	Duration int `json:"duration"`
+	// PlayCount is how many times the album was played, or 0 when the server does not say.
+	PlayCount int `json:"playCount"`
 }
 
 // albumList is the getAlbumList2 result.
@@ -56,10 +60,8 @@ type artistWithAlbums struct {
 	Album []Album `json:"album"`
 }
 
-// Album lists and their paging.
+// Album list paging.
 const (
-	// ListNewest is the getAlbumList2 list that starts with the most recently added album.
-	ListNewest = "newest"
 	// TotalUnknown is the total [Client.AlbumList] reports when the server does not send one.
 	TotalUnknown = -1
 	// maxPage is the most items one list or search call asks for, which is the getAlbumList2
@@ -116,11 +118,13 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	return *resp.Album.Album, resp.Album.Song, nil
 }
 
-// AlbumList returns one page of an album list through getAlbumList2.
+// AlbumList returns one page of the album list in an order through getAlbumList2: the
+// [ListNewest], [ListByName], [ListByArtist], [ListByYear], [ListFrequent] or [ListRandom] list.
+// The byYear list spans every year, oldest first.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - listType: the list, such as [ListNewest].
+//   - sort: the order of the list.
 //   - offset: how many albums to skip, where below 0 counts as 0.
 //   - size: the page size, clamped to 1 through 500.
 //
@@ -128,15 +132,18 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 //   - []Album: the page, shorter than size at the end of the list.
 //   - int: how many albums the list holds, from the x-total-count header Navidrome sends, or
 //     [TotalUnknown] when the server sends none.
-//   - error: the call failure.
-func (c *Client) AlbumList(ctx context.Context, listType string, offset, size int) ([]Album, int, error) {
+//   - error: [sources.ErrUnsupportedSort] for a value that names no order, before any
+//     request, or the call failure.
+func (c *Client) AlbumList(ctx context.Context, sort sources.AlbumSort, offset, size int) ([]Album, int, error) {
+	params, err := listParams(sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	limit := min(max(size, 1), maxPage)
 
-	params := url.Values{
-		"type":   {listType},
-		"size":   {strconv.Itoa(limit)},
-		"offset": {strconv.Itoa(max(offset, 0))},
-	}
+	params.Set("size", strconv.Itoa(limit))
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
 
 	resp, err := c.call(ctx, "getAlbumList2", params)
 	if err != nil {

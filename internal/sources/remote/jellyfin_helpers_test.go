@@ -4,7 +4,9 @@
 package remote
 
 import (
+	"cmp"
 	"encoding/json"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -137,7 +139,7 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum" && query.Has("searchTerm"):
 		c.reply(w, query, c.matches(query, c.albumItems("")), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "MusicAlbum":
-		c.page(w, query, "DateCreated,SortName", c.albumItems(query.Get("AlbumArtistIds")))
+		c.albumPage(w, query)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("searchTerm"):
 		c.reply(w, query, c.matches(query, c.trackItems(-1)), 0)
 	case r.URL.Path == "/Items" && query.Get("IncludeItemTypes") == "Audio" && query.Has("ParentId"):
@@ -154,6 +156,49 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// albumPage answers one page of the user's albums, or one album artist's, in the order the
+// request's SortBy and SortOrder name: added, which is the order of the albums' numbers, by
+// name, by album artist and name, by year and name, by play count, most first, and name, or a
+// new random order on every call. Names compare as bytes, so Album 10 sorts before Album 2. An
+// album's play count is its number modulo 3. It answers 400 for any other order.
+//
+// Parameters:
+//   - w: the response.
+//   - query: the request parameters.
+func (c jellyfinCatalog) albumPage(w http.ResponseWriter, query url.Values) {
+	albums := c.albumItems(query.Get("AlbumArtistIds"))
+	plays := func(item *jellyfin.Item) int {
+		number, _ := strconv.Atoi(strings.TrimPrefix(item.ID, "j"))
+
+		return number % 3
+	}
+	byName := func(a, b jellyfin.Item) int { return strings.Compare(a.Name, b.Name) }
+
+	switch query.Get("SortBy") + " " + query.Get("SortOrder") {
+	case "DateCreated,SortName Descending,Ascending":
+	case "SortName Ascending":
+		slices.SortStableFunc(albums, byName)
+	case "AlbumArtist,SortName Ascending,Ascending":
+		slices.SortStableFunc(albums, func(a, b jellyfin.Item) int {
+			return cmp.Or(strings.Compare(a.AlbumArtist, b.AlbumArtist), byName(a, b))
+		})
+	case "ProductionYear,SortName Ascending,Ascending":
+		slices.SortStableFunc(albums, func(a, b jellyfin.Item) int {
+			return cmp.Or(cmp.Compare(a.ProductionYear, b.ProductionYear), byName(a, b))
+		})
+	case "PlayCount,SortName Descending,Ascending":
+		slices.SortStableFunc(albums, func(a, b jellyfin.Item) int { return cmp.Or(cmp.Compare(plays(&b), plays(&a)), byName(a, b)) })
+	case "Random Ascending":
+		rand.Shuffle(len(albums), func(i, j int) { albums[i], albums[j] = albums[j], albums[i] })
+	default:
+		http.Error(w, "unknown sort", http.StatusBadRequest)
+
+		return
+	}
+
+	c.page(w, query, query.Get("SortBy"), albums)
 }
 
 // albumItems returns the user's albums, the newest first, or only those of one album artist.

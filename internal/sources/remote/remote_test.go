@@ -146,7 +146,9 @@ func TestRegister(t *testing.T) {
 	assert.Nil(t, conns)
 }
 
-// TestCheckAlbumQuery covers the album pages every server refuses before sending a request.
+// TestCheckAlbumQuery covers the album pages every server refuses before sending a request: a
+// page that starts before the first album or holds none, and an order outside [AlbumSorts].
+// Every order of [AlbumSorts] is accepted.
 func TestCheckAlbumQuery(t *testing.T) {
 	t.Parallel()
 
@@ -180,6 +182,14 @@ func TestCheckAlbumQuery(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
+
+	for _, sort := range AlbumSorts() {
+		require.NoError(t, checkAlbumQuery(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sort}), sort.String())
+	}
+
+	err := checkAlbumQuery(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sources.AlbumSort(99)})
+	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	assert.ErrorContains(t, err, "AlbumSort(99)")
 }
 
 // TestWindow covers cutting one page out of a whole listing, including pages that run past its
