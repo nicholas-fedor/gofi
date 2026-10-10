@@ -66,25 +66,25 @@ func TestRefreshReports(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, Refresh(t.Context(), &out, data, ""))
+	require.NoError(t, Refresh(t.Context(), &out, data, "", newOptions(t).opts))
 	assert.Equal(t, "No podcasts yet. Add one with gofi podcast add.\n", out.String())
 
 	var broken atomic.Bool
 
-	require.NoError(t, Add(t.Context(), &out, data, newFeed(t, "Alpha", &broken)))
-	require.NoError(t, Add(t.Context(), &out, data, newFeed(t, "Beta", &atomic.Bool{})))
+	require.NoError(t, addURL(t, &out, data, newFeed(t, "Alpha", &broken)))
+	require.NoError(t, addURL(t, &out, data, newFeed(t, "Beta", &atomic.Bool{})))
 	assert.Contains(t, out.String(), "Added Alpha, 1 episode.\n")
 
 	broken.Store(true)
 	out.Reset()
 
-	err := Refresh(t.Context(), &out, data, "")
+	err := Refresh(t.Context(), &out, data, "", newOptions(t).opts)
 	require.ErrorIs(t, err, ErrSomeFailed)
 	assert.Contains(t, out.String(), "Alpha: could not refresh: the server refused the feed: HTTP 502\n")
 	assert.Contains(t, out.String(), "Beta: up to date\n")
 
-	require.ErrorIs(t, Remove(t.Context(), &out, data, "Gamma"), podcasts.ErrNoPodcast)
-	require.ErrorIs(t, Add(t.Context(), failingWriter{}, data, newFeed(t, "Gamma", &atomic.Bool{})), errFull)
+	require.ErrorIs(t, Remove(t.Context(), &out, data, "Gamma", newOptions(t).opts), podcasts.ErrNoPodcast)
+	require.ErrorIs(t, addURL(t, failingWriter{}, data, newFeed(t, "Gamma", &atomic.Bool{})), errFull)
 }
 
 // TestRefreshText covers how a refresh is described.

@@ -197,6 +197,37 @@ func TestPodcastsInvalidParams(t *testing.T) {
 	assert.Contains(t, replies[1], `"code":-32601`, "a server without the podcast methods")
 }
 
+// privateToken is the token of the private feeds the tests send.
+const privateToken = "tok-0c55aa19f2"
+
+// TestServerRefusesPrivate covers a private feed that reaches the socket from a client that
+// sends it anyway: an add with credentials in the query string or the user info, and an import
+// of a list with one, are refused as the client's mistake without reaching the keeper, and the
+// refusal does not repeat the address.
+func TestServerRefusesPrivate(t *testing.T) {
+	t.Parallel()
+
+	conn, _, _ := servePodcastsOnPipe(t)
+
+	replies := exchange(t, conn,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":"https://p.example/rss?auth=`+
+			privateToken+`"}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"podcast.add","params":{"url":"https://u:`+privateToken+
+			`@p.example/rss"}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"podcast.import","params":{"feeds":[{"title":"A","url":"https://a.example/"},`+
+			`{"title":"P","url":"https://p.example/rss?auth=`+privateToken+`"}]}}`,
+	)
+
+	require.Len(t, replies, 4)
+
+	for _, reply := range replies[1:] {
+		assert.Contains(t, reply, `"code":-32602`)
+		assert.Contains(t, reply, ErrPrivateFeed.Error())
+		assert.NotContains(t, reply, privateToken)
+	}
+}
+
 // TestPodcastError covers which podcast failures are the client's mistake.
 func TestPodcastError(t *testing.T) {
 	t.Parallel()

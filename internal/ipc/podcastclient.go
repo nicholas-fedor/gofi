@@ -11,7 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 )
 
-// AddPodcast subscribes the instance to a podcast.
+// AddPodcast subscribes the instance to a public podcast. A private feed's address, which
+// [podcasts.Private] tells by its credentials, is refused before anything is sent.
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the instance to fetch the feed.
@@ -19,9 +20,13 @@ import (
 //
 // Returns:
 //   - podcasts.Podcast: the podcast's title, author and episode count.
-//   - error: the call failure, a [CodeInvalidParams] error for a feed added already or one that
-//     is not a podcast feed.
+//   - error: [ErrPrivateFeed], the call failure, a [CodeInvalidParams] error for a feed added
+//     already or one that is not a podcast feed.
 func (c *Client) AddPodcast(ctx context.Context, rawURL string) (podcasts.Podcast, error) {
+	if podcasts.Private(rawURL) {
+		return podcasts.Podcast{}, ErrPrivateFeed
+	}
+
 	var result podcastResult
 
 	err := c.call(ctx, methodPodcastAdd, podcastURLParams{URL: rawURL}, &result)
@@ -32,7 +37,8 @@ func (c *Client) AddPodcast(ctx context.Context, rawURL string) (podcasts.Podcas
 	return podcastOf(&result), nil
 }
 
-// ImportPodcasts adds the feeds of a subscription list to the instance.
+// ImportPodcasts adds the feeds of a subscription list to the instance. A list with a private
+// feed is refused before anything is sent.
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the instance to fetch the feeds.
@@ -40,10 +46,15 @@ func (c *Client) AddPodcast(ctx context.Context, rawURL string) (podcasts.Podcas
 //
 // Returns:
 //   - podcasts.Tally: how many were added and left out, and the failures.
-//   - error: the call failure.
+//   - error: [ErrPrivateFeed], or the call failure.
 func (c *Client) ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (podcasts.Tally, error) {
 	sent := make([]podcastFeed, 0, len(feeds))
+
 	for _, feed := range feeds {
+		if podcasts.Private(feed.URL) {
+			return podcasts.Tally{}, ErrPrivateFeed
+		}
+
 		sent = append(sent, podcastFeed{Title: feed.Title, URL: feed.URL})
 	}
 
@@ -62,7 +73,8 @@ func (c *Client) ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (
 	return tally, nil
 }
 
-// PlayPodcast replaces the instance's queue with an episode and plays it where it stopped.
+// PlayPodcast replaces the instance's queue with an episode and plays it where it stopped. A
+// name that is a feed address with credentials is sent as [podcasts.SafeName] gives it.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -82,7 +94,7 @@ func (c *Client) PlayPodcast(
 ) (title, podcast string, resumed time.Duration, err error) {
 	var result playedResult
 
-	err = c.call(ctx, methodPodcastPlay, podcastPlayParams{Name: name, Episode: episode}, &result)
+	err = c.call(ctx, methodPodcastPlay, podcastPlayParams{Name: podcasts.SafeName(name), Episode: episode}, &result)
 	if err != nil {
 		return "", "", 0, err
 	}
@@ -90,7 +102,8 @@ func (c *Client) PlayPodcast(
 	return result.Title, result.Podcast, time.Duration(result.ResumedMs) * time.Millisecond, nil
 }
 
-// RefreshPodcasts fetches the feeds of the instance's podcasts.
+// RefreshPodcasts fetches the feeds of the instance's podcasts. A name that is a feed address
+// with credentials is sent as [podcasts.SafeName] gives it.
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the instance to fetch the feeds.
@@ -102,7 +115,7 @@ func (c *Client) PlayPodcast(
 func (c *Client) RefreshPodcasts(ctx context.Context, name string) ([]podcasts.Refreshed, error) {
 	var result refreshResult
 
-	err := c.call(ctx, methodPodcastRefresh, podcastNameParams{Name: name}, &result)
+	err := c.call(ctx, methodPodcastRefresh, podcastNameParams{Name: podcasts.SafeName(name)}, &result)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +136,8 @@ func (c *Client) RefreshPodcasts(ctx context.Context, name string) ([]podcasts.R
 	return refreshed, nil
 }
 
-// RemovePodcast unsubscribes the instance from a podcast.
+// RemovePodcast unsubscribes the instance from a podcast. A name that is a feed address with
+// credentials is sent as [podcasts.SafeName] gives it.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -135,7 +149,7 @@ func (c *Client) RefreshPodcasts(ctx context.Context, name string) ([]podcasts.R
 func (c *Client) RemovePodcast(ctx context.Context, name string) (podcasts.Podcast, error) {
 	var result podcastResult
 
-	err := c.call(ctx, methodPodcastRemove, podcastNameParams{Name: name}, &result)
+	err := c.call(ctx, methodPodcastRemove, podcastNameParams{Name: podcasts.SafeName(name)}, &result)
 	if err != nil {
 		return podcasts.Podcast{}, err
 	}
@@ -153,6 +167,6 @@ func (c *Client) RemovePodcast(ctx context.Context, name string) (podcasts.Podca
 func podcastOf(result *podcastResult) podcasts.Podcast {
 	return podcasts.Podcast{
 		Added: time.Time{}, Refreshed: time.Time{}, FeedURL: "", Title: result.Title, Author: result.Author,
-		ImageURL: "", ETag: "", LastModified: "", ID: 0, Episodes: result.Episodes,
+		ImageURL: "", ETag: "", LastModified: "", ID: 0, Episodes: result.Episodes, Private: false,
 	}
 }

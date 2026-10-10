@@ -40,7 +40,7 @@ func TestPlayRunning(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, Add(t.Context(), &out, data, newFeed(t, "Alpha", &atomic.Bool{})))
+	require.NoError(t, addURL(t, &out, data, newFeed(t, "Alpha", &atomic.Bool{})))
 
 	// The play waits on the snapshots until its episode opens, which the state shows done.
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {

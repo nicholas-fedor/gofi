@@ -89,3 +89,42 @@ func TestPodcastsMigration(t *testing.T) {
 	require.NoError(t, db.Read().QueryRowContext(ctx, `SELECT count(*) FROM episodes`).Scan(&left))
 	assert.Zero(t, left, "removing a podcast removes its episodes")
 }
+
+// TestPodcastPrivacyMigration covers migrating a database from the version before private
+// feeds: the old database is backed up, and the podcasts gain the private column, 0 for every
+// podcast there is, which keeps its feed address until gofi moves a private one to the secrets
+// store.
+func TestPodcastPrivacyMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+	version := shippedVersion(t, "_podcast_privacy.sql")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version-1)})
+	require.NoError(t, err)
+	exec(t, old, `INSERT INTO podcasts (id, feed_url, title, added) VALUES (1, 'https://feeds.example/a?auth=x', 'A', 1)`)
+	require.NoError(t, old.Close())
+
+	// Later migrations stay out, so the migration under test is the last one applied.
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	var schema int
+	require.NoError(t, db.Read().QueryRowContext(ctx, "PRAGMA user_version").Scan(&schema))
+	assert.Equal(t, version, schema)
+
+	backups, err := filepath.Glob(file + fmt.Sprintf(".v%d-*.bak", version-1))
+	require.NoError(t, err)
+	assert.Len(t, backups, 1, "the database is backed up before migrating")
+
+	assert.Equal(t, []string{
+		"id", "feed_url", "title", "author", "image_url", "added", "refreshed", "etag", "last_modified", "private",
+	}, columns(t, db, "podcasts"))
+
+	var private int
+	require.NoError(t, db.Read().QueryRowContext(ctx, `SELECT private FROM podcasts WHERE id = 1`).Scan(&private))
+	assert.Zero(t, private)
+}

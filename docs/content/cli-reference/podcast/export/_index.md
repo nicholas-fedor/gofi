@@ -7,11 +7,26 @@ type: docs
 
 Write the podcasts as an OPML subscription list, or to standard output for -
 
+Write the podcasts as an OPML subscription list, which other podcast apps import, readable by you only, or to standard output for -. The private feeds are left out and counted. With --with-credentials they are written too, with their full URLs from the secrets store, and the file then holds their credentials, yours to keep safe.
+
 ## Usage
 
 ```text
 gofi podcast export OPML [flags]
 ```
+
+## Examples
+
+```bash
+gofi podcast export podcasts.opml
+gofi podcast export podcasts.opml --with-credentials
+```
+
+## Flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--with-credentials` | bool | | Write the private feeds too, with their full URLs and credentials, in a file that is then yours to keep safe |
 
 ## Global flags
 

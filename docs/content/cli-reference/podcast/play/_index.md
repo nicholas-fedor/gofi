@@ -7,20 +7,26 @@ type: docs
 
 Play an episode in the running gofi, where it stopped
 
-Play an episode in the running gofi, from where it stopped. EPISODE is its number in podcast episodes, 1 for the newest, or its title. Without it, the newest episode stopped partway plays, else the newest one not finished.
+Play an episode of a podcast in the running gofi, from where it stopped. --episode names it by its number in podcast episodes, 1 for the newest, or its title. Without it, the newest episode stopped partway plays, else the newest one not finished.
 
 ## Usage
 
 ```text
-gofi podcast play NAME [EPISODE] [flags]
+gofi podcast play NAME... [flags]
 ```
 
 ## Examples
 
 ```bash
-gofi podcast play "Song Exploder"
-gofi podcast play "Song Exploder" 3
+gofi podcast play Song Exploder
+gofi podcast play Song Exploder --episode 3
 ```
+
+## Flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `-e`, `--episode` | string | | Episode to play, by its number in podcast episodes, 1 for the newest, or its title |
 
 ## Global flags
 

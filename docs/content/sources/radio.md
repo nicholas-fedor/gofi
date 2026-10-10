@@ -44,7 +44,7 @@ Groove Salad          https://ice.somafm.com/groovesalad-128-mp3
 ```console
 $ gofi radio search groove salad --limit 5
 NAME                                    CODEC    BITRATE   COUNTRY  TAGS                             ID
-SomaFM Groove Salad (128k MP3)          MP3      128 kbps  US       ambient, chillout, downtempo     960cf833
+SomaFM Groove Salad (128k MP3)          MP3      128 kbps  US       ambient, chillout, downtempo     960e57c5
 SomaFM Groove Salad (128k AAC)          AAC      128 kbps  US       ambient, chillout, downtempo     962aa032
 SomaFM Groove Salad (HLS FLAC)          MP4 HLS            US       ambient, chillout, downtempo     000f6a5e
 Soma FM Groove Salad 320K AAC HLS       MP4 HLS            US       groove, hls, somafm              608bc971
@@ -81,13 +81,13 @@ radio  2303
 ### Adding a station from the directory
 
 ```console
-$ gofi radio add --from-browser 960cf833
+$ gofi radio add --from-browser 960e57c5
 Added SomaFM Groove Salad (128k MP3).
 $ gofi radio list
 SomaFM Groove Salad (128k MP3)  ambient / chillout  MP3  128 kbps  US  https://ice6.somafm.com/groovesalad-128-mp3
 ```
 
-`--from-browser` takes the ID a search showed, in place of the name and URL. The station keeps the directory's name, unless you give another after the ID, as in `gofi radio add --from-browser 960cf833 "Groove Salad"`. It also takes the directory's country, codec, bitrate and homepage, and a genre made of its first two tags. `--genre` and `--country` set your own instead. Like any `gofi radio add`, it works whether gofi runs or not, and a running gofi's Radio view shows the station at once. `a` in Browse adds a station the same way.
+`--from-browser` takes the ID a search showed, in place of the name and URL. The station keeps the directory's name, unless you give another after the ID, as in `gofi radio add --from-browser 960e57c5 "Groove Salad"`. It also takes the directory's country, codec, bitrate and homepage, and a genre made of its first two tags. `--genre` and `--country` set your own instead. Like any `gofi radio add`, it works whether gofi runs or not, and a running gofi's Radio view shows the station at once. `a` in Browse adds a station the same way.
 
 The ID column shows the first 8 characters of each station's ID, or more when two stations of the search share them. gofi keeps the full IDs of the last search that found stations in `$XDG_CACHE_HOME/gofi/radio-search.json`, readable by you only, so the short ID names a station of that search. The first 4 characters are enough when only one station of the search starts with them. A station's full ID works without a search. An ID that names no station of the last search gives `no station of the last search has that id: search again, or give the station's full id`, and one that starts several gives `several stations of the last search start with that id: give more of it`.
 
@@ -106,7 +106,11 @@ gofi finds the directory's servers through DNS, tries them in random order, and 
 
 The running gofi sends a click each time a station from the directory starts playing, as the directory asks every app to, so that popular stations rank higher. A station from the directory is one you added with `--from-browser` or Browse's `a`, one whose stream URL is the same as such a station's, or one you played from Browse while gofi runs, whose ID gofi keeps in memory for that run only, for up to 256 stations. Playing the station anew counts as a start, while pausing and resuming it, a [reconnect](#reconnecting), or the stream gofi opens ahead for gapless playback does not.
 
-Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](/tui/radio/#editing-and-removing) forgets its directory ID, so its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. There is no setting to turn the clicks off, so to keep a station's plays to yourself, add it by its stream URL instead.
+Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](/tui/radio/#editing-and-removing) forgets its directory ID, so its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. To keep your plays to yourself, turn the clicks off, which takes effect at once, even in a running gofi:
+
+```bash
+gofi config set radio.report_clicks false
+```
 
 ## The Radio view
 

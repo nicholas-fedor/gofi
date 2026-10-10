@@ -6,22 +6,22 @@ package podcast
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/podcast"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/podcastcli"
 )
 
-// playArgs is the most arguments podcast play takes: the podcast and the episode.
-const playArgs = 2
-
 // NewCommand returns the podcast command. While gofi runs, podcast add, import, refresh and
 // remove go through it over its socket, so the running gofi fetches the feeds and keeps the
-// change, and podcast play plays in it.
+// change, and podcast play plays in it. A private feed's URL never crosses the socket, so a
+// private feed is added while gofi is closed.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
@@ -38,15 +38,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	cmd.AddCommand(
-		&cobra.Command{
-			Use:     "add URL",
-			Short:   "Subscribe to a podcast by its feed URL",
-			Example: `  gofi podcast add https://feeds.example.com/song-exploder.xml`,
-			Args:    cobra.ExactArgs(1),
-			RunE: func(cmd *cobra.Command, args []string) error {
-				return podcastcli.Add(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0])
-			},
-		},
+		addCommand(rootFlags),
 		&cobra.Command{
 			Use:   "list",
 			Short: "List the podcasts",
@@ -61,7 +53,8 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Short: "Fetch the feed of a podcast, or of every podcast",
 			Args:  cobra.ArbitraryArgs,
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return podcastcli.Refresh(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "))
+				return podcastcli.Refresh(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "),
+					options(cmd))
 			},
 		},
 		&cobra.Command{
@@ -69,13 +62,48 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Short: "Unsubscribe from a podcast",
 			Args:  cobra.MinimumNArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return podcastcli.Remove(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "))
+				return podcastcli.Remove(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "),
+					options(cmd))
 			},
 		},
 		playCommand(rootFlags),
 	)
 
 	cmd.AddCommand(opmlCommands(rootFlags)...)
+
+	return cmd
+}
+
+// addCommand returns podcast add.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addCommand(rootFlags *root.Flags) *cobra.Command {
+	var addFlags podcast.AddFlags
+
+	cmd := &cobra.Command{
+		Use:   "add URL | -",
+		Short: "Subscribe to a podcast by its feed URL",
+		Long: "Subscribe to a podcast by its feed URL. A private feed's URL carries a token or a password, " +
+			"so it stays off the command line: with - in place of the URL, gofi asks for it without showing " +
+			"it, and keeps it in the secrets store. A URL with a user name or a query string is private, and " +
+			"so is one added with --private, for a feed whose token is in its path. gofi asks for the secrets " +
+			"file's passphrase when your credentials live there. A private feed is added while gofi is closed.",
+		Example: `  gofi podcast add https://feeds.example.com/song-exploder.xml
+  gofi podcast add -
+  gofi podcast add - --private`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			feed := podcastcli.Feed{URL: args[0], Private: addFlags.Private}
+
+			return podcastcli.Add(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, feed, options(cmd))
+		},
+	}
+
+	addFlags.Bind(cmd.Flags())
 
 	return cmd
 }
@@ -116,24 +144,26 @@ func episodesCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *cobra.Command: the command.
 func playCommand(rootFlags *root.Flags) *cobra.Command {
-	return &cobra.Command{
-		Use:   "play NAME [EPISODE]",
-		Short: "Play an episode in the running gofi, where it stopped",
-		Long: "Play an episode in the running gofi, from where it stopped. EPISODE is its number in podcast " +
-			"episodes, 1 for the newest, or its title. Without it, the newest episode stopped partway plays, " +
-			"else the newest one not finished.",
-		Example: `  gofi podcast play "Song Exploder"
-  gofi podcast play "Song Exploder" 3`,
-		Args: cobra.RangeArgs(1, playArgs),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			episode := ""
-			if len(args) == playArgs {
-				episode = args[1]
-			}
+	var playFlags podcast.PlayFlags
 
-			return podcastcli.Play(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], episode)
+	cmd := &cobra.Command{
+		Use:   "play NAME...",
+		Short: "Play an episode in the running gofi, where it stopped",
+		Long: "Play an episode of a podcast in the running gofi, from where it stopped. --episode names it by " +
+			"its number in podcast episodes, 1 for the newest, or its title. Without it, the newest episode " +
+			"stopped partway plays, else the newest one not finished.",
+		Example: `  gofi podcast play Song Exploder
+  gofi podcast play Song Exploder --episode 3`,
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return podcastcli.Play(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "),
+				playFlags.Episode)
 		},
 	}
+
+	playFlags.Bind(cmd.Flags())
+
+	return cmd
 }
 
 // opmlCommands returns podcast import and podcast export.
@@ -144,24 +174,58 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - []*cobra.Command: import, then export.
 func opmlCommands(rootFlags *root.Flags) []*cobra.Command {
+	var exportFlags podcast.ExportFlags
+
+	export := &cobra.Command{
+		Use:   "export OPML",
+		Short: "Write the podcasts as an OPML subscription list, or to standard output for -",
+		Long: "Write the podcasts as an OPML subscription list, which other podcast apps import, readable by " +
+			"you only, or to standard output for -. The private feeds are left out and counted. With " +
+			"--with-credentials they are written too, with their full URLs from the secrets store, and the " +
+			"file then holds their credentials, yours to keep safe.",
+		Example: `  gofi podcast export podcasts.opml
+  gofi podcast export podcasts.opml --with-credentials`,
+		Args: cobra.ExactArgs(1),
+		RunE: reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			if exportFlags.WithCredentials {
+				return podcastcli.ExportWithCredentials(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd))
+			}
+
+			return podcastcli.Export(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), sess, args[0])
+		}),
+	}
+
+	exportFlags.Bind(export.Flags())
+
 	return []*cobra.Command{
 		{
 			Use:   "import OPML",
 			Short: "Subscribe to every podcast of an OPML subscription list",
-			Args:  cobra.ExactArgs(1),
+			Long: "Subscribe to every podcast of an OPML subscription list, such as another podcast app exports. " +
+				"A private feed in the list, whose URL has a user name or a query string, keeps its URL in the " +
+				"secrets store, and is added while gofi is closed.",
+			Args: cobra.ExactArgs(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
-				return podcastcli.Import(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0])
+				return podcastcli.Import(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], options(cmd))
 			},
 		},
-		{
-			Use:   "export OPML",
-			Short: "Write the podcasts as an OPML subscription list, or to standard output for -",
-			Args:  cobra.ExactArgs(1),
-			RunE: reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return podcastcli.Export(cmd.Context(), cmd.OutOrStdout(), sess, args[0])
-			}),
-		},
+		export,
 	}
+}
+
+// options returns the outside world the podcast commands use: the terminal for the private
+// feed's URL and the secrets file's passphrase, which share its input, the credential store the
+// settings name, and the error stream for warnings.
+//
+// Parameters:
+//   - cmd: the running command, whose error stream shows questions and warnings.
+//
+// Returns:
+//   - *podcastcli.Options: the options.
+func options(cmd *cobra.Command) *podcastcli.Options {
+	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
+
+	return &podcastcli.Options{Secrets: podcastcli.OpenSecrets(ask), Ask: ask, Warn: cmd.ErrOrStderr()}
 }
 
 // reading opens a read-only session for the length of one command that only reads, which takes

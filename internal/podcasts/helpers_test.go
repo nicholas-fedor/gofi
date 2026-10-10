@@ -4,6 +4,7 @@
 package podcasts
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -152,6 +155,176 @@ func (f *feedServer) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Last-Modified", lastModified)
 	w.Header().Set("Content-Type", "application/rss+xml")
 	_, _ = fmt.Fprintf(w, f.body, f.server.URL)
+}
+
+// privateHost is a fake host of a private podcast. Its feed answers only with the token, in the
+// query string at /feed.xml, in the path at /p/<token>/feed.xml, or as the password of basic
+// auth at /auth.xml, and its audio and cover art only with the token in their query strings. It
+// counts the feed's requests.
+type privateHost struct {
+	// server is the HTTP server.
+	server *httptest.Server
+	// body is the feed, whose %[1]s verbs become the host's address and %[2]s the token.
+	body string
+	// status replaces the feed's answer with an error status when set.
+	status int
+	// requests counts the feed's requests.
+	requests int
+	// mu guards body, status and requests.
+	mu sync.Mutex
+}
+
+// testToken is the private feeds' token. Nothing but the secrets store may hold it.
+const testToken = "tok-7f3a91c2e5"
+
+// privateFeed is a private podcast's feed: cover art and two episodes whose addresses carry the
+// token, newest first, the older one without a GUID of its own.
+const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <title>Members Only</title><itunes:author>Gofi Radio</itunes:author>
+  <itunes:image href="%[1]s/cover.jpg?sig=%[2]s"/>
+  <item><title>Bonus Two</title><guid>mo-2</guid><pubDate>Fri, 09 Oct 2026 07:00:00 GMT</pubDate>
+    <enclosure url="%[1]s/audio/2.mp3?sig=%[2]s" type="audio/mpeg"/></item>
+  <item><title>Bonus One</title><pubDate>Fri, 02 Oct 2026 07:00:00 GMT</pubDate>
+    <enclosure url="%[1]s/audio/1.mp3?sig=%[2]s" type="audio/mpeg"/></item>
+</channel></rss>`
+
+// newPrivateHost starts a fake host of a private podcast serving privateFeed, closed when the
+// test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *privateHost: the host.
+func newPrivateHost(t *testing.T) *privateHost {
+	t.Helper()
+
+	host := &privateHost{server: nil, body: privateFeed, status: 0, requests: 0, mu: sync.Mutex{}}
+	host.server = httptest.NewServer(http.HandlerFunc(host.serve))
+	t.Cleanup(host.server.Close)
+
+	return host
+}
+
+// QueryURL returns the feed's address with the token in its query string.
+func (h *privateHost) QueryURL() string {
+	return h.server.URL + "/feed.xml?token=" + testToken
+}
+
+// PathURL returns the feed's address with the token in its path.
+func (h *privateHost) PathURL() string {
+	return h.server.URL + "/p/" + testToken + "/feed.xml"
+}
+
+// AuthURL returns the feed's address with the token as the password of its user info.
+func (h *privateHost) AuthURL() string {
+	return strings.Replace(h.server.URL, "http://", "http://member:"+testToken+"@", 1) + "/auth.xml"
+}
+
+// Requests returns how many requests the feed got.
+func (h *privateHost) Requests() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.requests
+}
+
+// set replaces the feed.
+func (h *privateHost) set(body string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.body = body
+}
+
+// fail makes the feed answer with status.
+func (h *privateHost) fail(status int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.status = status
+}
+
+// serve answers a request for the feed, the audio or the cover art.
+func (h *privateHost) serve(w http.ResponseWriter, r *http.Request) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	_, password, _ := r.BasicAuth()
+	feed := (r.URL.Path == "/feed.xml" && r.URL.Query().Get("token") == testToken) ||
+		r.URL.Path == "/p/"+testToken+"/feed.xml" || (r.URL.Path == "/auth.xml" && password == testToken)
+
+	switch {
+	case feed && h.status != 0:
+		h.requests++
+
+		w.WriteHeader(h.status)
+	case feed:
+		h.requests++
+
+		w.Header().Set("ETag", `"v1"`)
+		_, _ = fmt.Fprintf(w, h.body, h.server.URL, testToken)
+	case r.URL.Query().Get("sig") == testToken:
+		_, _ = w.Write([]byte("audio"))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// useMemory gives a library an in-memory secrets store, which it opens as a session does: the
+// open fails while the store is down.
+//
+// Parameters:
+//   - lib: the library.
+//
+// Returns:
+//   - *secretstest.Memory: the store.
+func useMemory(lib *Library) *secretstest.Memory {
+	creds := secretstest.NewMemory()
+	shareMemory(lib, creds)
+
+	return creds
+}
+
+// shareMemory gives a library an in-memory secrets store another library uses too, which it
+// opens as [useMemory] has it.
+//
+// Parameters:
+//   - lib: the library.
+//   - creds: the store.
+func shareMemory(lib *Library, creds *secretstest.Memory) {
+	lib.UseSecrets(func(ctx context.Context) (secrets.Store, error) {
+		err := creds.Check(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return creds, nil
+	})
+}
+
+// rowsHold reports whether any column of any row of the podcasts and episodes holds text.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - text: the text, such as a token.
+//
+// Returns:
+//   - bool: whether a row holds it.
+func rowsHold(t *testing.T, db *store.Store, text string) bool {
+	t.Helper()
+
+	var count int
+
+	require.NoError(t, db.Read().QueryRowContext(t.Context(), `SELECT
+		(SELECT count(*) FROM podcasts WHERE instr(feed_url || title || author || image_url || etag ||
+			last_modified, ?) > 0) +
+		(SELECT count(*) FROM episodes WHERE instr(guid || title || enclosure_url || enclosure_type ||
+			description, ?) > 0)`, text, text).Scan(&count))
+
+	return count > 0
 }
 
 // newStore opens an empty database in a temporary directory, closed when the test ends.

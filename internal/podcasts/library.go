@@ -11,20 +11,35 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Library adds, refreshes and removes the podcasts of a database, fetching their feeds. The
 // running gofi holds one, and so does a command that runs without it, under the instance lock.
+// It keeps the addresses of the private feeds in the secrets store, and where their audio and
+// cover art are in memory.
 type Library struct {
 	// db is the database.
 	db *store.Store
-	// client fetches the feeds.
+	// client fetches the public feeds.
 	client *http.Client
+	// private fetches the private feeds, passing their addresses to no other server.
+	private *http.Client
 	// now tells the time of a refresh.
 	now func() time.Time
+	// open opens the secrets store, or is nil when the library has none.
+	open func(ctx context.Context) (secrets.Store, error)
+	// creds is the secrets store once it opened, or nil.
+	creds secrets.Store
+	// places are where the private feeds' audio and cover art are.
+	places *memory
+	// mu guards open and creds.
+	mu sync.Mutex
 }
 
 // Refreshed is what refreshing one podcast's feed did.
@@ -39,7 +54,8 @@ type Refreshed struct {
 	Changed bool
 }
 
-// NewLibrary returns a library of the podcasts in db, which fetches their feeds with client.
+// NewLibrary returns a library of the podcasts in db, which fetches their feeds with client. It
+// has no secrets store, so it refuses private feeds until [Library.UseSecrets] names one.
 //
 // Parameters:
 //   - db: the database.
@@ -48,11 +64,15 @@ type Refreshed struct {
 // Returns:
 //   - *Library: the library.
 func NewLibrary(db *store.Store, client *http.Client) *Library {
-	return &Library{db: db, client: client, now: time.Now}
+	return &Library{
+		db: db, client: client, private: httpx.Private(client), now: time.Now, open: nil, creds: nil,
+		places: newMemory(), mu: sync.Mutex{},
+	}
 }
 
 // Add subscribes to the podcast whose feed is at rawURL: it fetches the feed and records the
-// podcast with its episodes.
+// podcast with its episodes. A feed whose address carries credentials, as [Private] tells, is
+// added as [Library.AddPrivate] adds it.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.
@@ -60,10 +80,14 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 //
 // Returns:
 //   - Podcast: the podcast added.
-//   - error: [ErrBadURL], [ErrExists], [ErrFeedRefused], [ErrNotFeed], or the fetch or write
-//     failure.
+//   - error: [ErrBadURL], [ErrExists], [ErrFeedRefused], [ErrNotFeed], an error of
+//     [Library.AddPrivate] for a private feed, or the fetch or write failure.
 func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 	rawURL = strings.TrimSpace(rawURL)
+
+	if Private(rawURL) {
+		return l.AddPrivate(ctx, rawURL)
+	}
 
 	err := CheckURL(rawURL)
 	if err != nil {
@@ -75,7 +99,7 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 		return Podcast{}, err
 	}
 
-	got, err := fetchFeed(ctx, l.client, rawURL, Validators{ETag: "", LastModified: ""})
+	got, err := fetchFeed(ctx, l.client, rawURL, Validators{ETag: "", LastModified: ""}, httpx.Redact)
 	if err != nil {
 		return Podcast{}, err
 	}
@@ -158,17 +182,43 @@ func (l *Library) Refresh(ctx context.Context, name string) ([]Refreshed, error)
 	return l.refreshAll(ctx, all), nil
 }
 
-// Remove unsubscribes from the podcast a command names, removing its episodes.
+// Remove unsubscribes from the podcast a command names, removing its episodes. A private
+// podcast's address leaves the secrets store first, and a private podcast whose address cannot
+// leave it stays.
 //
 // Parameters:
-//   - ctx: bounds the lookup and the write.
+//   - ctx: bounds the lookup, the store's call and the write.
 //   - name: the podcast, as [Find] takes it.
 //
 // Returns:
 //   - Podcast: the podcast removed.
-//   - error: [ErrNoPodcast], [ErrAmbiguous], or the write failure.
+//   - error: [ErrNoPodcast], [ErrAmbiguous], [ErrNoSecrets], or the store or write failure.
 func (l *Library) Remove(ctx context.Context, name string) (Podcast, error) {
-	return Remove(ctx, l.db, name)
+	podcast, err := Find(ctx, l.db, name)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	if podcast.Private {
+		creds, openErr := l.secretsStore(ctx)
+		if openErr != nil {
+			return Podcast{}, fmt.Errorf("remove podcast: %w", openErr)
+		}
+
+		err = creds.Delete(ctx, FeedItem(podcast.ID))
+		if err != nil {
+			return Podcast{}, fmt.Errorf("remove podcast: forget the feed's address: %w", err)
+		}
+	}
+
+	err = remove(ctx, l.db, podcast.ID)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	l.places.forget(podcast.ID)
+
+	return podcast, nil
 }
 
 // checkNew reports whether a feed is not yet added, so a feed already added is not fetched.
@@ -194,57 +244,6 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 	return nil
 }
 
-// refreshOne fetches one podcast's feed and records what changed.
-//
-// Parameters:
-//   - ctx: bounds the fetch and the write.
-//   - podcast: the podcast.
-//
-// Returns:
-//   - Refreshed: what the refresh did.
-func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
-	result := Refreshed{Err: nil, Podcast: *podcast, New: 0, Changed: false}
-
-	known := Validators{ETag: podcast.ETag, LastModified: podcast.LastModified}
-
-	got, err := fetchFeed(ctx, l.client, podcast.FeedURL, known)
-	if err != nil {
-		result.Err = err
-
-		return result
-	}
-
-	err = l.db.Write(ctx, func(tx *sql.Tx) error {
-		if got.feed == nil {
-			_, execErr := tx.ExecContext(ctx, `UPDATE podcasts SET refreshed = ? WHERE id = ?`, l.now().Unix(),
-				podcast.ID)
-			if execErr != nil {
-				return fmt.Errorf("update: %w", execErr)
-			}
-
-			return nil
-		}
-
-		added, saveErr := l.save(ctx, tx, podcast.ID, got.feed, got.validators, podcast.FeedURL)
-
-		result.New, result.Changed = added, true
-
-		return saveErr
-	})
-	if err != nil {
-		result.Err = fmt.Errorf("save podcast: %w", err)
-
-		return result
-	}
-
-	updated, err := Get(ctx, l.db, podcast.ID)
-	if err == nil {
-		result.Podcast = updated
-	}
-
-	return result
-}
-
 // save records what a podcast's feed says: the podcast's details, the validators to send next
 // time, and its episodes, adding the new ones and updating the others while keeping how far the
 // user played them. Episodes that left the feed stay.
@@ -255,7 +254,8 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 //   - id: the podcast's ID.
 //   - got: what the feed says.
 //   - validators: what the server sent with it.
-//   - rawURL: the feed's address, whose host titles a podcast whose feed gives no title.
+//   - rawURL: the feed's address, or what [Shown] shows of it, whose host titles a podcast whose
+//     feed gives no title.
 //
 // Returns:
 //   - int: how many episodes were added.

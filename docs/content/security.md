@@ -39,9 +39,9 @@ gofi asks for a new passphrase twice, creates `secrets.age` with mode 0600, and 
 
 gofi asks for the passphrase on the terminal, never from a flag or an environment variable, and keeps the unlocked file in memory only for that run:
 
-- When the TUI starts, before it takes over the terminal, if you have servers or a linked scrobbling service.
+- When the TUI starts, before it takes over the terminal, if you have servers, a linked scrobbling service or private podcast feeds.
 - During the TUI's add and sign-in flows, if the file is still locked, with three tries.
-- For each command that needs credentials, such as `gofi source test` or `gofi scrobble lastfm login`.
+- For each command that needs credentials, such as `gofi source test`, `gofi scrobble lastfm login`, or `gofi podcast add -` for a private feed.
 
 A wrong passphrase gives `gofi: open secrets: wrong passphrase`. If the file is not unlocked when the TUI starts, your servers stay disconnected, and scrobbling to ListenBrainz and Last.fm waits until gofi starts again.
 
@@ -72,12 +72,26 @@ gofi keeps the least powerful credential each service offers, and never a passwo
 
 No credential is ever written to:
 
-- **The database**, which holds the library, the queue, settings, stations, the scrobble queue, each source's name, URL and user name, and the user names of the linked scrobbling accounts. It also keeps what a server told gofi that is not a credential, such as a Jellyfin server's device ID for gofi or a Plex server's machine ID, and the radio-browser.info ID of a station added from there. Do not put a password or token in a Navidrome, Subsonic or Jellyfin URL, because the URL is saved as you typed it. A Plex server's URL is the address gofi chose.
-- **Settings or exports**. `gofi config export` writes settings only.
-- **The log**. URLs in network errors lose their query string, fragment and user info before they are logged or shown, and the TUI's error toasts never show error text.
-- **The remote control socket**, which carries playback, queue and settings commands only.
-- **Command lines or environment variables**. No flag takes a credential, and gofi prompts for passwords, tokens and keys.
+- **The database**, which holds the library, the queue, settings, stations, the scrobble queue, the podcasts and their episodes with how far you played each, each source's name, URL and user name, and the user names of the linked scrobbling accounts. It also keeps what a server told gofi that is not a credential, such as a Jellyfin server's device ID for gofi or a Plex server's machine ID, and the radio-browser.info ID of a station added from there. Do not put a password or token in a Navidrome, Subsonic or Jellyfin URL, because the URL is saved as you typed it. A Plex server's URL is the address gofi chose. A private podcast feed's URL, and its episodes' audio URLs, are not saved at all, as [Private podcast feeds](#private-podcast-feeds) describes.
+- **Settings or exports**. `gofi config export` writes settings only. `gofi podcast export` leaves the private feeds out unless you pass `--with-credentials`.
+- **The log**. URLs in network errors lose their query string, fragment and user info before they are logged or shown, a private podcast feed's errors show no more than the address the database keeps, and the TUI's error toasts never show error text.
+- **The remote control socket**, which carries playback, queue, settings and podcast commands only, and never a private podcast feed's URL.
+- **Command lines or environment variables**. No flag takes a credential, and gofi prompts for passwords, tokens, keys and private feed URLs.
 - **Saved stream URLs**. Credentials are added to each request as it is made.
+
+## Private podcast feeds
+
+A private podcast feed's URL is itself the credential: a token in its query string, as Patreon's and Supercast's feeds have, a user name and password before the host, or a token in its path, as Substack's private feeds have. gofi treats a feed as private when its URL has a user name or a query string, or when you add it with `--private`. Add one with gofi closed, and type its URL at the prompt, which does not echo it:
+
+```bash
+gofi podcast add -
+gofi podcast add - --private
+```
+
+The full URL is one item in the secrets store, and the database keeps only the URL without its credentials, or only its scheme and host for a feed added with `--private`. No address of the feed's audio or cover art is saved: gofi finds each episode in a fresh fetch of the feed when it plays. `gofi podcast add URL` refuses a private URL, and so does a running gofi, since the URL never crosses its socket. With no secrets store available, gofi refuses the feed. [SECURITY.md](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md#private-podcast-feeds) has the details.
+
+> [!WARNING]
+> A database from before private feeds held their full URLs. gofi moves them to the secrets store and rewrites the database file, but the backups taken before each migration, the `gofi.db.v<N>-<time>.bak` files beside the database, still hold them. gofi never deletes your backups, so delete the ones you no longer need yourself.
 
 One exception: `gofi scrobble lastfm login` prints the Last.fm approval link, which contains your API key, as Last.fm's sign-in requires. The shared secret is never printed.
 
@@ -99,7 +113,7 @@ While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Conne
 ## Your files and your desktop
 
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
-- The database and its backups, the log, the lock, `secrets.age`, the socket, exported settings and themes are readable by you only (mode 0600).
+- The database and its backups, the log, the lock, `secrets.age`, the socket, exported settings, themes and podcast lists are readable by you only (mode 0600).
 - The remote control socket refuses connections from other users on Linux and macOS. Other systems, such as Windows and the BSDs, have no such check, and rely on the socket's permissions and its directory's alone.
 - On Linux, the [MPRIS media controls](/desktop/) publish the current track's details on your session bus, with a local file's location and the cover gofi cached for the track as `file://` URLs, and [notifications](/desktop/#notifications) send the track's details to your notification server. Both stay on your own session.
 
@@ -107,4 +121,4 @@ While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Conne
 
 `gofi radio search` and `gofi radio browse` send your words and flags to [radio-browser.info](https://www.radio-browser.info), and `gofi radio add --from-browser` asks it for the station you picked. In the TUI, the Radio view's [Browse](/tui/radio/#browse) asks it for stations as it opens and as you search, filter and scroll, and for its tag, country and language lists. Each request names gofi and its version as its User-Agent.
 
-The running gofi tells radio-browser.info each time a station from it starts playing, as the directory asks of every app, so that popular stations rank higher. That is a station you added from it, or one you played from Browse while that gofi runs. The request names the station and comes from your address, so radio-browser.info learns which of its stations you play. Stations you add by their URL or import from a playlist never contact it, unless you also added the same stream from radio-browser.info. A gofi that never opens Browse and plays no station from the directory never contacts it at all. No setting turns these requests off, so add a station by its stream URL, and play it from your stations rather than from Browse, to keep its plays to yourself. See [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees).
+The running gofi tells radio-browser.info each time a station from it starts playing, as the directory asks of every app, so that popular stations rank higher. That is a station you added from it, or one you played from Browse while that gofi runs. The request names the station and comes from your address, so radio-browser.info learns which of its stations you play. Stations you add by their URL or import from a playlist never contact it, unless you also added the same stream from radio-browser.info. A gofi that never opens Browse and plays no station from the directory never contacts it at all. `gofi config set radio.report_clicks false` turns these requests off, at once. See [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees).

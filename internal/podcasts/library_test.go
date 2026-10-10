@@ -93,10 +93,11 @@ func TestAddRedacts(t *testing.T) {
 	t.Parallel()
 
 	lib := NewLibrary(newStore(t), httpx.NewClient())
+	useMemory(lib)
 
-	_, err := lib.Add(t.Context(), "http://127.0.0.1:1/feed.xml?token=secret")
+	_, err := lib.Add(t.Context(), "http://127.0.0.1:1/feed.xml?token="+testToken)
 	require.Error(t, err)
-	assert.NotContains(t, err.Error(), "secret")
+	assert.NotContains(t, err.Error(), testToken)
 }
 
 // TestRefreshConditional covers refreshing a feed that has not changed: the request sends the

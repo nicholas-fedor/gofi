@@ -81,5 +81,5 @@ func TestSendClicksPicks(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	SendClicks(ctx, db, player, clicker, picks, &log)
+	SendClicks(ctx, db, player, clicker, picks, clicksOn(t), &log)
 }

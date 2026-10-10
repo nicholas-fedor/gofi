@@ -1,0 +1,385 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	secretsmocks "github.com/nicholas-fedor/gofi/internal/secrets/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// errStoreBroken is the failure of a secrets store that cannot keep an item.
+var errStoreBroken = errors.New("store broken")
+
+// TestAddPrivate covers subscribing to a private podcast, whose token is in the query string or
+// the user info, which Add tells by itself, or in the path, which AddPrivate is told: the full
+// address is one item of the secrets store, the row keeps the address shown, with no cover art
+// address and no audio addresses, a GUID that is an address is kept as a hash, no row holds the
+// token, and adding the same feed again is refused without fetching it.
+func TestAddPrivate(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// address returns the feed's address on the host.
+		address func(host *privateHost) string
+		// add adds the feed.
+		add func(lib *Library, ctx context.Context, rawURL string) (Podcast, error)
+		// shown is what the row shows of the address, after the host.
+		shown string
+	}{
+		{name: "query", address: (*privateHost).QueryURL, add: (*Library).Add, shown: "/feed.xml"},
+		{name: "user info", address: (*privateHost).AuthURL, add: (*Library).Add, shown: "/auth.xml"},
+		{name: "path", address: (*privateHost).PathURL, add: (*Library).AddPrivate, shown: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			db, host := newStore(t), newPrivateHost(t)
+			lib := NewLibrary(db, httpx.NewClient())
+			creds := useMemory(lib)
+
+			podcast, err := tt.add(lib, ctx, tt.address(host))
+			require.NoError(t, err)
+
+			assert.True(t, podcast.Private)
+			assert.Equal(t, "Members Only", podcast.Title)
+			assert.Equal(t, 2, podcast.Episodes)
+			assert.Equal(t, host.server.URL+tt.shown, Shown(podcast.FeedURL))
+			assert.Empty(t, podcast.ImageURL)
+			assert.Equal(t, map[string]secrets.Secret{FeedItem(podcast.ID): secrets.New(tt.address(host))},
+				creds.Items())
+
+			episodes, err := Episodes(ctx, db, podcast.ID, 0)
+			require.NoError(t, err)
+			require.Len(t, episodes, 2)
+			assert.Equal(t, "mo-2", episodes[0].GUID)
+			assert.Regexp(t, `^sha256:[0-9a-f]{32}$`, episodes[1].GUID, "the address it had as its GUID is hashed")
+
+			for _, episode := range episodes {
+				assert.Empty(t, episode.EnclosureURL)
+				assert.Equal(t, "audio/mpeg", episode.EnclosureType)
+			}
+
+			assert.False(t, rowsHold(t, db, testToken), "no row holds the token")
+
+			_, err = tt.add(lib, ctx, tt.address(host))
+			require.ErrorIs(t, err, ErrExists)
+			assert.Equal(t, 1, host.Requests(), "a feed added already is not fetched")
+		})
+	}
+}
+
+// TestAddPrivateFailsClosed covers a private feed with no secrets store to keep its address: a
+// library given none, a store that does not open and one that is down all refuse the feed before
+// it is fetched, and leave no podcast behind.
+func TestAddPrivateFailsClosed(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]func(lib *Library){
+		"no store": func(*Library) {},
+		"store does not open": func(lib *Library) {
+			lib.UseSecrets(func(context.Context) (secrets.Store, error) { return nil, secrets.ErrUnavailable })
+		},
+		"store down": func(lib *Library) { useMemory(lib).SetDown(true) },
+	}
+
+	for name, setup := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			db, host := newStore(t), newPrivateHost(t)
+			lib := NewLibrary(db, httpx.NewClient())
+			setup(lib)
+
+			_, err := lib.Add(t.Context(), host.QueryURL())
+			require.ErrorIs(t, err, ErrNoSecrets)
+
+			_, err = lib.AddPrivate(t.Context(), host.PathURL())
+			require.ErrorIs(t, err, ErrNoSecrets)
+
+			assert.Zero(t, host.Requests(), "nothing is fetched")
+
+			all, err := List(t.Context(), db)
+			require.NoError(t, err)
+			assert.Empty(t, all)
+		})
+	}
+}
+
+// TestAddPrivateStoreFails covers a secrets store that cannot keep the address: the podcast's
+// row goes with the failed write, and an address too long for the store is refused before
+// anything is fetched.
+func TestAddPrivateStoreFails(t *testing.T) {
+	t.Parallel()
+
+	db, host := newStore(t), newPrivateHost(t)
+	creds := secretsmocks.NewMockStore(t)
+	creds.EXPECT().Set(mock.Anything, mock.Anything, mock.Anything).Return(errStoreBroken).Once()
+
+	lib := NewLibrary(db, httpx.NewClient())
+	lib.UseSecrets(func(context.Context) (secrets.Store, error) { return creds, nil })
+
+	_, err := lib.Add(t.Context(), host.QueryURL())
+	require.ErrorIs(t, err, errStoreBroken)
+
+	all, err := List(t.Context(), db)
+	require.NoError(t, err)
+	assert.Empty(t, all, "no row is left without its address")
+
+	_, err = lib.Add(t.Context(), host.QueryURL()+strings.Repeat("x", maxSecretURL))
+	require.ErrorIs(t, err, ErrTooLong)
+	assert.Equal(t, 1, host.Requests())
+}
+
+// TestCountPrivate covers counting the private podcasts: one whose address is in the secrets
+// store and one whose row still holds its credentials count, a public one does not.
+func TestCountPrivate(t *testing.T) {
+	t.Parallel()
+
+	db, host := newStore(t), newPrivateHost(t)
+	lib, _ := addFeed(t, db, newFeedServer(t, rssWith("Public", "A=a")))
+	useMemory(lib)
+
+	_, err := lib.Add(t.Context(), host.QueryURL())
+	require.NoError(t, err)
+
+	insertLegacy(t, db, "https://feeds.example/show?auth="+testToken, "https://cdn.example/1.mp3?sig="+testToken)
+
+	count, err := CountPrivate(t.Context(), db)
+	require.NoError(t, err)
+	assert.Equal(t, 2, count)
+}
+
+// TestRefreshPrivate covers refreshing a private feed: the library fetches it at its full
+// address from the secrets store, a new episode is added without its audio address, which the
+// library keeps in memory, so playing it fetches nothing more, and a library without the store
+// cannot refresh it.
+func TestRefreshPrivate(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, host := newStore(t), newPrivateHost(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	useMemory(lib)
+
+	podcast, err := lib.AddPrivate(ctx, host.PathURL())
+	require.NoError(t, err)
+
+	host.set(strings.Replace(privateFeed, "<item>", `<item><title>Bonus Three</title><guid>mo-3</guid>
+		<pubDate>Sat, 10 Oct 2026 07:00:00 GMT</pubDate><enclosure url="%[1]s/audio/3.mp3?sig=%[2]s"
+		type="audio/mpeg"/></item><item>`, 1))
+
+	results, err := lib.Refresh(ctx, "")
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.NoError(t, results[0].Err)
+	assert.Equal(t, 1, results[0].New)
+
+	newest, err := PickEpisode(ctx, db, &podcast, "1")
+	require.NoError(t, err)
+	assert.Equal(t, "Bonus Three", newest.Title)
+	assert.Empty(t, newest.EnclosureURL)
+	assert.False(t, rowsHold(t, db, testToken))
+
+	address, err := lib.Enclosure(ctx, &newest)
+	require.NoError(t, err)
+	assert.Equal(t, host.server.URL+"/audio/3.mp3?sig="+testToken, address)
+	assert.Equal(t, 2, host.Requests(), "the refresh's fetch gave the address")
+
+	results, err = NewLibrary(db, httpx.NewClient()).Refresh(ctx, "")
+	require.NoError(t, err)
+	require.ErrorIs(t, results[0].Err, ErrNoSecrets)
+}
+
+// TestRemovePrivate covers unsubscribing from a private podcast: its address leaves the secrets
+// store with its row, while a store that is down keeps both.
+func TestRemovePrivate(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, host := newStore(t), newPrivateHost(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	creds := useMemory(lib)
+
+	_, err := lib.Add(ctx, host.QueryURL())
+	require.NoError(t, err)
+
+	down := NewLibrary(db, httpx.NewClient())
+	useMemory(down).SetDown(true)
+
+	_, err = down.Remove(ctx, "Members Only")
+	require.ErrorIs(t, err, ErrNoSecrets)
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	assert.Len(t, all, 1, "the podcast stays while its address cannot leave the store")
+
+	removed, err := lib.Remove(ctx, "Members Only")
+	require.NoError(t, err)
+	assert.Equal(t, "Members Only", removed.Title)
+	assert.Empty(t, creds.Items())
+
+	all, err = List(ctx, db)
+	require.NoError(t, err)
+	assert.Empty(t, all)
+}
+
+// TestFindPrivate covers naming a private podcast by its full address, which finds it, while an
+// address with credentials that names no podcast is refused without them.
+func TestFindPrivate(t *testing.T) {
+	t.Parallel()
+
+	db, host := newStore(t), newPrivateHost(t)
+	lib := NewLibrary(db, httpx.NewClient())
+	useMemory(lib)
+
+	added, err := lib.Add(t.Context(), host.QueryURL())
+	require.NoError(t, err)
+
+	found, err := Find(t.Context(), db, host.QueryURL())
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+
+	_, err = Find(t.Context(), db, host.server.URL+"/other.xml?token="+testToken)
+	require.ErrorIs(t, err, ErrNoPodcast)
+	assert.NotContains(t, err.Error(), testToken)
+}
+
+// TestPrivateLeaks covers every failure around private feeds, whose token is in the query
+// string, the user info or the path: a refused refresh and the refresher's log of it, a host
+// that is gone for a refresh, a play and an add, and a name that matches nothing. No error and
+// no log line holds the token, and neither does any row.
+func TestPrivateLeaks(t *testing.T) {
+	t.Parallel()
+
+	for name, address := range map[string]func(host *privateHost) string{
+		"query": (*privateHost).QueryURL, "user info": (*privateHost).AuthURL, "path": (*privateHost).PathURL,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			db, host := newStore(t), newPrivateHost(t)
+			lib := NewLibrary(db, httpx.NewClient())
+			useMemory(lib)
+
+			var logged bytes.Buffer
+
+			log := zerolog.New(&logged)
+
+			_, err := lib.AddPrivate(ctx, address(host))
+			require.NoError(t, err)
+
+			failures := make([]error, 0, 4)
+
+			host.fail(http.StatusInternalServerError)
+			(&refresher{lib: lib, tried: map[int64]time.Time{}}).round(ctx, 0, &log)
+
+			host.server.Close()
+
+			results, err := lib.Refresh(ctx, "")
+			require.NoError(t, err)
+			failures = append(failures, results[0].Err)
+
+			fresh := NewLibrary(db, httpx.NewClient())
+			useMemory(fresh)
+
+			episodes, err := Episodes(ctx, db, results[0].Podcast.ID, 0)
+			require.NoError(t, err)
+
+			_, err = fresh.Enclosure(ctx, &episodes[0])
+			failures = append(failures, err)
+
+			_, err = lib.AddPrivate(ctx, strings.Replace(address(host), "feed", "other", 1))
+			failures = append(failures, err)
+
+			_, err = Find(ctx, db, address(host)+"&more")
+			failures = append(failures, err)
+
+			assert.Contains(t, logged.String(), "could not refresh a podcast")
+			assert.NotContains(t, logged.String(), testToken)
+
+			for i, failure := range failures {
+				require.Error(t, failure, "%+v", i)
+				assert.NotContains(t, failure.Error(), testToken, "%+v", i)
+			}
+
+			assert.False(t, rowsHold(t, db, testToken))
+		})
+	}
+}
+
+// insertLegacy inserts a podcast whose row holds its full feed address, as a public podcast's
+// row does, which is how a private feed's row is kept before [Library.Seal] moves its address,
+// with cover art and episodes whose addresses hold the token. The rows are written and then
+// rewritten, as adding and refreshing a feed does, so the free space of their pages holds copies
+// of the old values.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - rawURL: the feed's full address.
+//   - enclosures: each episode's audio address, also its GUID, as an item without one gets.
+//
+// Returns:
+//   - int64: the podcast's ID.
+func insertLegacy(t *testing.T, db *store.Store, rawURL string, enclosures ...string) int64 {
+	t.Helper()
+
+	var id int64
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		err := tx.QueryRowContext(t.Context(), `INSERT INTO podcasts (feed_url, title, image_url, added)
+			VALUES (?, '', 'https://cdn.example/cover.jpg?sig=`+testToken+`', 1) RETURNING id`, rawURL).Scan(&id)
+		if err != nil {
+			return err
+		}
+
+		for i, enclosure := range enclosures {
+			_, err = tx.ExecContext(t.Context(), `INSERT INTO episodes (podcast_id, guid, title, enclosure_url,
+				position_ms) VALUES (?, ?, ?, ?, 5000)`, id, enclosure, fmt.Sprintf("Old %d", i+1), enclosure)
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}))
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `UPDATE podcasts SET title = 'Legacy', author = 'Someone Who Talks'
+			WHERE id = ?`, id)
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.ExecContext(t.Context(), `UPDATE episodes SET description = 'A description long enough to
+			move the row to other bytes of its page.' WHERE podcast_id = ?`, id)
+
+		return err
+	}))
+
+	return id
+}

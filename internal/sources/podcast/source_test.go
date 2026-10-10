@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // TestOpen covers streaming an episode from its start: the audio arrives read ahead, named for
@@ -97,6 +98,74 @@ func TestOpenAt(t *testing.T) {
 
 	_, err = source.OpenAt(t.Context(), podcasts.Ref(episodes["Gone"].ID), 10*time.Second)
 	require.ErrorIs(t, err, ErrRefused)
+}
+
+// TestOpenPrivate covers playing a private feed's episodes, whose rows keep no audio address:
+// the source's library finds the address by the episode's GUID in one fresh fetch of the feed,
+// at its full address from the secrets store, and opens the episode from its start and partway
+// through without fetching the feed again.
+func TestOpenPrivate(t *testing.T) {
+	t.Parallel()
+
+	served := newHost(t)
+	source, _, episodes := subscribedPrivate(t, served)
+	added := served.feeds.Load()
+
+	ranged := episodes["Ranged"]
+	require.Empty(t, ranged.EnclosureURL)
+
+	stream, err := source.Open(t.Context(), podcasts.Ref(ranged.ID))
+	require.NoError(t, err)
+
+	got, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, served.audio, got)
+	assert.Equal(t, "episode.mp3", stream.Name)
+
+	stream, err = source.OpenAt(t.Context(), podcasts.Ref(ranged.ID), 10*time.Second)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.InDelta(t, 10*time.Second, stream.Start, float64(100*time.Millisecond))
+
+	assert.Equal(t, added+1, served.feeds.Load(), "one fresh fetch found the address")
+}
+
+// TestOpenPrivateHides covers the failures of a private feed's episodes: a file the host does
+// not have, and a host that is gone. Neither shows the token, which the feed's address and the
+// audio's both carry.
+func TestOpenPrivateHides(t *testing.T) {
+	t.Parallel()
+
+	served := newHost(t)
+	source, _, episodes := subscribedPrivate(t, served)
+
+	_, err := source.Open(t.Context(), podcasts.Ref(episodes["Gone"].ID))
+	require.ErrorIs(t, err, ErrRefused)
+	assert.NotContains(t, err.Error(), testToken)
+
+	served.server.Close()
+
+	for _, title := range []string{"Ranged", "Gone"} {
+		_, err = source.Open(t.Context(), podcasts.Ref(episodes[title].ID))
+		require.Error(t, err, title)
+		assert.NotContains(t, err.Error(), testToken, title)
+		assert.Contains(t, err.Error(), "open episode", title)
+	}
+}
+
+// TestOpenPrivateNoStore covers a private feed's episode when its library has no secrets store,
+// which cannot fetch the feed to find the episode's audio.
+func TestOpenPrivateNoStore(t *testing.T) {
+	t.Parallel()
+
+	served := newHost(t)
+	source, _, episodes := subscribedPrivate(t, served)
+
+	bare := NewSource(source.db, httpx.NewClient(), podcasts.NewLibrary(source.db, httpx.NewClient()))
+
+	_, err := bare.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
+	require.ErrorIs(t, err, podcasts.ErrNoSecrets)
 }
 
 // TestRegistryResume covers resuming an episode through the registry, as the controller does:

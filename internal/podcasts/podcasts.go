@@ -21,14 +21,17 @@ type Podcast struct {
 	Added time.Time
 	// Refreshed is when its feed was last fetched.
 	Refreshed time.Time
-	// FeedURL is the feed's address. A private feed's address can carry a token, so it is shown
-	// only through [httpx.RedactURL].
+	// FeedURL is the feed's address as the database keeps it. A public feed's is its full
+	// address, which is shown through [Shown], since it can still carry something private. A
+	// private feed's is what [Shown] shows of its full address, which only the secrets store
+	// keeps, with a fragment that tells it apart.
 	FeedURL string
 	// Title is the podcast's title.
 	Title string
 	// Author is who makes the podcast, or "" when the feed does not say.
 	Author string
-	// ImageURL is the address of the podcast's cover art, or "" when the feed gives none.
+	// ImageURL is the address of the podcast's cover art, or "" when the feed gives none or the
+	// feed is private.
 	ImageURL string
 	// ETag is the validator the server sent with the feed last, or "".
 	ETag string
@@ -38,11 +41,14 @@ type Podcast struct {
 	ID int64
 	// Episodes is how many episodes gofi keeps of the podcast.
 	Episodes int
+	// Private reports whether the feed's full address is in the secrets store, so the database
+	// keeps no address from the feed.
+	Private bool
 }
 
 // podcastColumns are the columns [queryPodcasts] reads, in order.
 const podcastColumns = `p.id, p.feed_url, p.title, p.author, p.image_url, p.added, p.refreshed, p.etag,
-	p.last_modified, (SELECT count(*) FROM episodes e WHERE e.podcast_id = p.id)`
+	p.last_modified, p.private, (SELECT count(*) FROM episodes e WHERE e.podcast_id = p.id)`
 
 // Errors about which podcast or episode a command names.
 var (
@@ -75,7 +81,9 @@ func CheckURL(rawURL string) error {
 }
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else
-// the only one whose title holds name, else the one whose feed address is name.
+// the only one whose title holds name. A name that is a feed address names the podcast of that
+// feed, a private one too, whose full address only the secrets store keeps, and a failure shows
+// only the address's scheme and host, since the rest can be a private feed's token.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -94,16 +102,19 @@ func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 		return Podcast{}, err
 	}
 
-	found, err := pick(all, name, func(p *Podcast) string { return p.Title }, ErrNoPodcast)
-	if errors.Is(err, ErrNoPodcast) {
-		for _, podcast := range all {
-			if podcast.FeedURL == name {
-				return podcast, nil
-			}
+	if CheckURL(name) != nil {
+		return pick(all, name, func(p *Podcast) string { return p.Title }, ErrNoPodcast)
+	}
+
+	kept := keptAddress(name)
+
+	for _, podcast := range all {
+		if podcast.FeedURL == name || podcast.FeedURL == kept {
+			return podcast, nil
 		}
 	}
 
-	return found, err
+	return Podcast{}, fmt.Errorf("%w: no feed at %s", ErrNoPodcast, OriginOf(name))
 }
 
 // Get returns the podcast with id.
@@ -142,24 +153,18 @@ func List(ctx context.Context, db *store.Store) ([]Podcast, error) {
 	return queryPodcasts(ctx, db, `ORDER BY p.title COLLATE NOCASE, p.id`)
 }
 
-// Remove deletes the podcast a command names, with its episodes.
+// remove deletes a podcast's row, with its episodes.
 //
 // Parameters:
-//   - ctx: bounds the lookup and the write.
+//   - ctx: bounds the write.
 //   - db: the database.
-//   - name: the podcast, as [Find] takes it.
+//   - id: the podcast's ID.
 //
 // Returns:
-//   - Podcast: the podcast removed.
-//   - error: [ErrNoPodcast], [ErrAmbiguous], or the write failure.
-func Remove(ctx context.Context, db *store.Store, name string) (Podcast, error) {
-	podcast, err := Find(ctx, db, name)
-	if err != nil {
-		return Podcast{}, err
-	}
-
-	err = db.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx, `DELETE FROM podcasts WHERE id = ?`, podcast.ID)
+//   - error: the write failure.
+func remove(ctx context.Context, db *store.Store, id int64) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `DELETE FROM podcasts WHERE id = ?`, id)
 		if execErr != nil {
 			return fmt.Errorf("delete: %w", execErr)
 		}
@@ -167,10 +172,10 @@ func Remove(ctx context.Context, db *store.Store, name string) (Podcast, error) 
 		return nil
 	})
 	if err != nil {
-		return Podcast{}, fmt.Errorf("remove podcast: %w", err)
+		return fmt.Errorf("remove podcast: %w", err)
 	}
 
-	return podcast, nil
+	return nil
 }
 
 // pick finds what a command names among items: the one whose text is name, ignoring case, else
@@ -250,7 +255,7 @@ func queryPodcasts(ctx context.Context, db *store.Store, clause string, args ...
 		)
 
 		err = rows.Scan(&podcast.ID, &podcast.FeedURL, &podcast.Title, &podcast.Author, &podcast.ImageURL,
-			&added, &refreshed, &podcast.ETag, &podcast.LastModified, &podcast.Episodes)
+			&added, &refreshed, &podcast.ETag, &podcast.LastModified, &podcast.Private, &podcast.Episodes)
 		if err != nil {
 			return nil, fmt.Errorf("read podcast: %w", err)
 		}

@@ -101,10 +101,58 @@ func TestSendClicks(t *testing.T) {
 
 	log := zerolog.New(&logged).Level(zerolog.DebugLevel)
 
-	SendClicks(ctx, db, player, clicker, nil, &log)
+	SendClicks(ctx, db, player, clicker, nil, clicksOn(t), &log)
 
 	assert.Contains(t, logged.String(), "could not tell radio-browser the station started")
 	assert.Contains(t, logged.String(), errClick.Error())
+}
+
+// TestSendClicksOff covers the radio.report_clicks setting turned off, and one that does not
+// read: a station added from the directory and one played straight from it start, and the
+// directory hears of neither.
+func TestSendClicksOff(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]func(cfg *mocks.MockSettingReader){
+		"off": func(cfg *mocks.MockSettingReader) {
+			cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(false, nil)
+		},
+		"unreadable": func(cfg *mocks.MockSettingReader) {
+			cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(false, errClick)
+		},
+	}
+
+	for name, setup := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			db := openStore(t)
+			ctx := t.Context()
+
+			_, err := AddDetailed(ctx, db, "FIP", fipURL, Details{UUID: fipUUID})
+			require.NoError(t, err)
+
+			picks := NewPicks()
+			picks.Note(plainURL, "960e57c5-0601-11e8-ae97-52543be04c81")
+
+			states := make(chan playback.State, 4)
+			states <- playing(2, playback.StatusPlaying)
+			states <- playing(3, playback.StatusPlaying)
+
+			close(states)
+
+			player := mocks.NewMockSubscriber(t)
+			player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
+
+			cfg := mocks.NewMockSettingReader(t)
+			setup(cfg)
+
+			log := zerolog.Nop()
+
+			// The clicker mock fails the test on any click.
+			SendClicks(ctx, db, player, mocks.NewMockClicker(t), picks, cfg, &log)
+		})
+	}
 }
 
 // TestSendClicksStopped covers a player that has stopped sending nothing.
@@ -116,7 +164,23 @@ func TestSendClicksStopped(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), nil, &log)
+	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), nil, mocks.NewMockSettingReader(t), &log)
+}
+
+// clicksOn returns settings whose radio.report_clicks reads as on, as it does by default.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *mocks.MockSettingReader: the settings.
+func clicksOn(t *testing.T) *mocks.MockSettingReader {
+	t.Helper()
+
+	cfg := mocks.NewMockSettingReader(t)
+	cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(true, nil)
+
+	return cfg
 }
 
 // TestUUIDOf covers finding the directory's ID of a station by its stream, a stream no station
@@ -147,5 +211,6 @@ func TestUUIDOf(t *testing.T) {
 	require.Error(t, err)
 
 	state := playing(2, playback.StatusPlaying)
-	require.Error(t, click(ctx, db, mocks.NewMockClicker(t), nil, &state), "a failed lookup sends no click")
+	require.Error(t, click(ctx, db, mocks.NewMockClicker(t), nil, clicksOn(t), &state),
+		"a failed lookup sends no click")
 }

@@ -21,19 +21,35 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// Locator finds the addresses of a podcast's cover art and of its episodes' audio, which the
+// database keeps for a public feed, and which a private feed's library finds in the feed itself.
+type Locator interface {
+	// Enclosure returns the address of an episode's audio.
+	Enclosure(ctx context.Context, episode *podcasts.Episode) (string, error)
+	// Image returns the address of a podcast's cover art, or "" when it has none.
+	Image(ctx context.Context, podcast *podcasts.Podcast) (string, error)
+}
+
 // Source plays podcast episodes by their IDs, which are the refs of their queue items, and
 // lists and searches the podcasts in the database.
 type Source struct {
 	// db is the database the podcasts are in.
 	db *store.Store
-	// http fetches the episodes' audio and cover art.
+	// http fetches the public feeds' audio and cover art.
 	http *http.Client
+	// private fetches the private feeds' audio and cover art, passing their addresses to no
+	// other server.
+	private *http.Client
+	// locate finds the addresses of the audio and the cover art.
+	locate Locator
 }
 
 // enclosure is an episode's audio file, read by byte ranges.
 type enclosure struct {
 	// client sends the requests.
 	client *http.Client
+	// redact hides the address in a failure.
+	redact func(err error) error
 	// address is the file's address.
 	address string
 }
@@ -54,7 +70,8 @@ var (
 var (
 	_ sources.Source = (*Source)(nil)
 	_ sources.Seeker = (*Source)(nil)
-	_ splice.Fetcher = enclosure{client: nil, address: ""}
+	_ splice.Fetcher = enclosure{client: nil, redact: nil, address: ""}
+	_ Locator        = (*podcasts.Library)(nil)
 )
 
 // NewSource returns a source of the podcasts in db.
@@ -62,11 +79,13 @@ var (
 // Parameters:
 //   - db: the database.
 //   - client: the HTTP client, usually [httpx.NewClient].
+//   - locate: finds the addresses of the audio and the cover art, usually the
+//     [podcasts.Library] of db.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(db *store.Store, client *http.Client) *Source {
-	return &Source{db: db, http: client}
+func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
+	return &Source{db: db, http: client, private: httpx.Private(client), locate: locate}
 }
 
 // Open streams an episode's audio from its start, read ahead on its own goroutine, so the
@@ -79,20 +98,25 @@ func NewSource(db *store.Store, client *http.Client) *Source {
 // Returns:
 //   - *sources.Stream: the audio, named so its extension gives the codec, with the episode's
 //     length when the feed gives it.
-//   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [ErrRefused], [ErrUnknownFormat], or
-//     the redacted request failure.
+//   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed],
+//     [ErrRefused], [ErrUnknownFormat], or the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := get(ctx, s.http, episode.EnclosureURL, nil)
+	file, err := s.enclosureOf(ctx, &episode)
 	if err != nil {
 		return nil, err
 	}
 
-	ext, ok := extension(resp.Header.Get("Content-Type"), &episode)
+	resp, err := file.get(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	ext, ok := extension(resp.Header.Get("Content-Type"), &episode, file.address)
 	if !ok {
 		_ = resp.Body.Close()
 
@@ -124,7 +148,12 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		return nil, err
 	}
 
-	stream, err := splice.Open(ctx, enclosure{client: s.http, address: episode.EnclosureURL}, offset)
+	file, err := s.enclosureOf(ctx, &episode)
+	if err != nil {
+		return nil, err
+	}
+
+	stream, err := splice.Open(ctx, file, offset)
 
 	switch {
 	case err == nil:
@@ -147,7 +176,32 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //   - *[http.Response]: the response, with a 2xx status.
 //   - error: [ErrRefused], or the redacted request failure.
 func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
-	return get(ctx, e.client, e.address, http.Header{"Range": {httpx.RangeHeader(first, last)}})
+	return e.get(ctx, http.Header{"Range": {httpx.RangeHeader(first, last)}})
+}
+
+// enclosureOf returns the file of an episode's audio, at the address the locator finds. A
+// private feed's episode, whose row keeps no address, is fetched by a client that passes the
+// address to no other server, and a failure shows only the address's scheme and host, since its
+// path can hold the feed's token.
+//
+// Parameters:
+//   - ctx: bounds finding the address.
+//   - episode: the episode.
+//
+// Returns:
+//   - enclosure: the file.
+//   - error: the locator's failure, such as [podcasts.ErrNotInFeed].
+func (s *Source) enclosureOf(ctx context.Context, episode *podcasts.Episode) (enclosure, error) {
+	address, err := s.locate.Enclosure(ctx, episode)
+	if err != nil {
+		return enclosure{}, fmt.Errorf("open episode: %w", err)
+	}
+
+	if episode.EnclosureURL == "" {
+		return s.privateFile(address), nil
+	}
+
+	return enclosure{client: s.http, redact: httpx.Redact, address: address}, nil
 }
 
 // episode looks up the episode a ref names.
@@ -173,30 +227,45 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 	return episode, nil
 }
 
-// get sends a GET request to a podcast host.
+// privateFile returns a file a private feed names, such as its audio or its cover art, fetched
+// by a client that passes its address to no other server, whose failures show only the
+// address's scheme and host.
+//
+// Parameters:
+//   - address: the file's address.
+//
+// Returns:
+//   - enclosure: the file.
+func (s *Source) privateFile(address string) enclosure {
+	origin := podcasts.OriginOf(address)
+
+	return enclosure{
+		client: s.private, redact: func(err error) error { return podcasts.HideURL(err, origin) }, address: address,
+	}
+}
+
+// get sends a GET request for the file.
 //
 // Parameters:
 //   - ctx: bounds the request and the read of its body.
-//   - client: sends the request.
-//   - address: the address.
 //   - header: headers to send, or nil.
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: [ErrRefused] for another status, or the redacted request failure.
-func get(ctx context.Context, client *http.Client, address string, header http.Header) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
+func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, e.address, http.NoBody)
 	if err != nil {
-		return nil, fmt.Errorf("open episode: %w", httpx.Redact(err))
+		return nil, fmt.Errorf("open episode: %w", e.redact(err))
 	}
 
 	maps.Copy(req.Header, header)
 
 	req.Header.Set("User-Agent", userAgent)
 
-	resp, err := client.Do(req)
+	resp, err := e.client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("open episode: %w", httpx.Redact(err))
+		return nil, fmt.Errorf("open episode: %w", e.redact(err))
 	}
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
@@ -214,11 +283,12 @@ func get(ctx context.Context, client *http.Client, address string, header http.H
 // Parameters:
 //   - contentType: the Content-Type the host sent.
 //   - episode: the episode.
+//   - address: the audio's address.
 //
 // Returns:
 //   - string: the extension with its dot, such as .mp3.
 //   - bool: whether gofi decodes the format.
-func extension(contentType string, episode *podcasts.Episode) (string, bool) {
+func extension(contentType string, episode *podcasts.Episode, address string) (string, bool) {
 	if ext, ok := httpx.AudioExtension(contentType); ok {
 		return ext, true
 	}
@@ -227,7 +297,7 @@ func extension(contentType string, episode *podcasts.Episode) (string, bool) {
 		return ext, true
 	}
 
-	parsed, err := url.Parse(episode.EnclosureURL)
+	parsed, err := url.Parse(address)
 	if err != nil {
 		return "", false
 	}

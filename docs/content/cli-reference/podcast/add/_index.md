@@ -7,17 +7,27 @@ type: docs
 
 Subscribe to a podcast by its feed URL
 
+Subscribe to a podcast by its feed URL. A private feed's URL carries a token or a password, so it stays off the command line: with - in place of the URL, gofi asks for it without showing it, and keeps it in the secrets store. A URL with a user name or a query string is private, and so is one added with --private, for a feed whose token is in its path. gofi asks for the secrets file's passphrase when your credentials live there. A private feed is added while gofi is closed.
+
 ## Usage
 
 ```text
-gofi podcast add URL [flags]
+gofi podcast add URL | - [flags]
 ```
 
 ## Examples
 
 ```bash
 gofi podcast add https://feeds.example.com/song-exploder.xml
+gofi podcast add -
+gofi podcast add - --private
 ```
+
+## Flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--private` | bool | | Keep the URL in the secrets store, for a feed whose token is in its path (with -) |
 
 ## Global flags
 

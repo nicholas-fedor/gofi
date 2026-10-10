@@ -135,8 +135,8 @@ func Run(ctx context.Context, opts RunOptions) error {
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
 	registry, videos := newRegistry(ctx, sess.Store, titles, streams, log)
-	pods := registerPodcasts(sess, registry)
 	conns, creds := registerRemote(ctx, sess, registry, log)
+	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
 
 	ctrl, devices, err := newController(ctx, sess, registry)
 	if err != nil {

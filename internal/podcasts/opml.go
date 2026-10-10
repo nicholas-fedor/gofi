@@ -4,12 +4,16 @@
 package podcasts
 
 import (
+	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // Outline is a feed of an OPML subscription list.
@@ -134,8 +138,9 @@ func ReadOPML(r io.Reader) ([]Outline, error) {
 	return feeds, nil
 }
 
-// WriteOPML writes the podcasts as an OPML subscription list, which other podcast apps import.
-// It holds each feed's full address, since the list exists to be imported elsewhere.
+// WriteOPML writes the podcasts as an OPML subscription list, which other podcast apps import,
+// with each feed's address as the podcast's FeedURL gives it. [Shareable] leaves the private
+// feeds out of the podcasts first, and [Revealed] gives them their full addresses instead.
 //
 // Parameters:
 //   - out: where the list goes.
@@ -176,6 +181,58 @@ func WriteOPML(out io.Writer, podcasts []Podcast, now time.Time) error {
 	}
 
 	return nil
+}
+
+// Shareable returns the podcasts a subscription list holds by default: the public ones. A
+// private feed's address is either in the secrets store or still carries its credentials, so
+// the list leaves it out.
+//
+// Parameters:
+//   - all: the podcasts.
+//
+// Returns:
+//   - []Podcast: the public podcasts, in the order of all.
+//   - int: how many private ones were left out.
+func Shareable(all []Podcast) ([]Podcast, int) {
+	public := make([]Podcast, 0, len(all))
+
+	for i := range all {
+		if !all[i].Private && !Private(all[i].FeedURL) {
+			public = append(public, all[i])
+		}
+	}
+
+	return public, len(all) - len(public)
+}
+
+// Revealed returns the podcasts with each private feed's full address, from the secrets store,
+// for a subscription list the user asks to hold them.
+//
+// Parameters:
+//   - ctx: bounds the store's calls.
+//   - creds: the secrets store.
+//   - all: the podcasts.
+//
+// Returns:
+//   - []Podcast: the podcasts, in the order of all.
+//   - error: the store failure, which names the podcast by title.
+func Revealed(ctx context.Context, creds secrets.Store, all []Podcast) ([]Podcast, error) {
+	revealed := slices.Clone(all)
+
+	for i := range revealed {
+		if !revealed[i].Private {
+			continue
+		}
+
+		full, err := creds.Get(ctx, FeedItem(revealed[i].ID))
+		if err != nil {
+			return nil, fmt.Errorf("read the feed's address of %s: %w", revealed[i].Title, err)
+		}
+
+		revealed[i].FeedURL = full.Reveal()
+	}
+
+	return revealed, nil
 }
 
 // collect hands each outline with a feed address to found, folders first to last, down to

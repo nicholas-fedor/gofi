@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/mmcdole/gofeed"
-
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Validators are what a server sent with a feed, so a later fetch asks for the feed only when
@@ -66,44 +64,48 @@ var (
 	ErrFeedRefused = errors.New("the server refused the feed")
 )
 
-// fetchFeed fetches a feed, asking for it only when it changed since known, and parses it.
+// fetchFeed fetches a feed, asking for it only when it changed since known, and parses it. A
+// fetch without validators always gets the whole feed.
 //
 // Parameters:
 //   - ctx: bounds the fetch.
 //   - client: sends the request.
 //   - rawURL: the feed's address.
 //   - known: the validators of the last fetch, empty for a first fetch.
+//   - redact: hides the address in a failure, such as the redaction of package httpx.
 //
 // Returns:
 //   - fetched: the feed, or no feed when the server says it did not change.
 //   - error: [ErrFeedRefused], [ErrNotFeed], or the redacted request failure.
-func fetchFeed(ctx context.Context, client *http.Client, rawURL string, known Validators) (fetched, error) {
+func fetchFeed(
+	ctx context.Context, client *http.Client, rawURL string, known Validators, redact func(err error) error,
+) (fetched, error) {
 	ctx, cancel := context.WithTimeout(ctx, feedTimeout)
 	defer cancel()
 
-	req, err := feedRequest(ctx, rawURL, known)
+	req, err := feedRequest(ctx, rawURL, known, redact)
 	if err != nil {
 		return fetched{}, err
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fetched{}, fmt.Errorf("fetch feed: %w", httpx.Redact(err))
+		return fetched{}, fmt.Errorf("fetch feed: %w", redact(err))
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
-	switch resp.StatusCode {
-	case http.StatusNotModified:
+	switch {
+	case resp.StatusCode == http.StatusNotModified && known != (Validators{ETag: "", LastModified: ""}):
 		return fetched{feed: nil, validators: known}, nil
-	case http.StatusOK:
+	case resp.StatusCode == http.StatusOK:
 	default:
 		return fetched{}, fmt.Errorf("%w: HTTP %d", ErrFeedRefused, resp.StatusCode)
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFeed+1))
 	if err != nil {
-		return fetched{}, fmt.Errorf("read feed: %w", httpx.Redact(err))
+		return fetched{}, fmt.Errorf("read feed: %w", redact(err))
 	}
 
 	if len(body) > maxFeed {
@@ -130,14 +132,17 @@ func fetchFeed(ctx context.Context, client *http.Client, rawURL string, known Va
 //   - ctx: bounds the request.
 //   - rawURL: the feed's address.
 //   - known: the validators of the last fetch, empty for a first fetch.
+//   - redact: hides the address in a failure.
 //
 // Returns:
 //   - *[http.Request]: the request.
 //   - error: the redacted failure to build it.
-func feedRequest(ctx context.Context, rawURL string, known Validators) (*http.Request, error) {
+func feedRequest(
+	ctx context.Context, rawURL string, known Validators, redact func(err error) error,
+) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, http.NoBody)
 	if err != nil {
-		return nil, fmt.Errorf("fetch feed: %w", httpx.Redact(err))
+		return nil, fmt.Errorf("fetch feed: %w", redact(err))
 	}
 
 	req.Header.Set("User-Agent", userAgent)

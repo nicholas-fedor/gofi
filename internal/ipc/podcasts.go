@@ -132,6 +132,11 @@ var podcastRefusals = []error{
 	podcasts.ErrNotFeed, podcasts.ErrFeedRefused, podcasts.ErrNoFeeds,
 }
 
+// ErrPrivateFeed is the refusal of a private feed, whose address carries credentials, which never
+// cross the socket. The client refuses to send one, and the server refuses one that arrives,
+// without repeating it. Such a feed is added by a command of its own while gofi is closed.
+var ErrPrivateFeed = errors.New("private feeds are not added through the running gofi: quit it first")
+
 // The library keeps the instance's podcasts.
 var _ PodcastKeeper = (*podcasts.Library)(nil)
 
@@ -153,6 +158,10 @@ func (s *Server) UsePodcasts(keeper PodcastKeeper) {
 func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
 	return map[string]handler{
 		methodPodcastAdd: withResult(func(ctx context.Context, params podcastURLParams) (podcastResult, error) {
+			if podcasts.Private(params.URL) {
+				return podcastResult{}, privateRefusal()
+			}
+
 			podcast, err := keeper.Add(ctx, params.URL)
 			if err != nil {
 				return podcastResult{}, podcastError("add podcast", err)
@@ -162,6 +171,12 @@ func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
 		}),
 		methodPodcastImport: withResult(
 			func(ctx context.Context, params podcastImportParams) (podcastTallyResult, error) {
+				for _, feed := range params.Feeds {
+					if podcasts.Private(feed.URL) {
+						return podcastTallyResult{}, privateRefusal()
+					}
+				}
+
 				return importPodcasts(ctx, keeper, params), nil
 			},
 		),
@@ -303,6 +318,14 @@ func podcastError(action string, err error) error {
 	}
 
 	return fmt.Errorf("%s: %w", action, err)
+}
+
+// privateRefusal returns the refusal of a private feed that reached the socket.
+//
+// Returns:
+//   - error: a [CodeInvalidParams] error saying [ErrPrivateFeed], without the address.
+func privateRefusal() error {
+	return &Error{Message: ErrPrivateFeed.Error(), Code: CodeInvalidParams}
 }
 
 // resultOf turns a podcast into its wire form, without its feed's address.

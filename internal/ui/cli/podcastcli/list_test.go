@@ -44,7 +44,7 @@ func TestEpisodesFailingWriter(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, Add(t.Context(), &out, data, newFeed(t, "Alpha", &atomic.Bool{})))
+	require.NoError(t, addURL(t, &out, data, newFeed(t, "Alpha", &atomic.Bool{})))
 
 	sess, err := session.Open(t.Context(), data)
 	require.NoError(t, err)

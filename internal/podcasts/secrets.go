@@ -1,0 +1,258 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// feedSource is where a podcast's feed is fetched from, and how a failure shows the address.
+type feedSource struct {
+	// client sends the request: a [httpx.Private] client for a private feed.
+	client *http.Client
+	// redact hides the address in a failure: its query string and user info for a public feed,
+	// everything but the address a private podcast's row shows for a private one.
+	redact func(err error) error
+	// address is the feed's full address.
+	address string
+}
+
+// AddPrivate subscribes to a private podcast, whose feed's token can be anywhere in its address,
+// such as in its path: it opens the secrets store, fetches the feed, and records the podcast with
+// its episodes, keeping the full address in the store as one item and only what [Shown] shows of
+// it in the database. The database keeps no address from the feed either, of the episodes' audio
+// or of the cover art, and an episode whose GUID is an address keeps a hash of it instead. Nothing
+// is fetched when the store does not open.
+//
+// Parameters:
+//   - ctx: bounds opening the store, the fetch and the write.
+//   - rawURL: the feed's full address.
+//
+// Returns:
+//   - Podcast: the podcast added.
+//   - error: [ErrBadURL], [ErrTooLong], [ErrNoSecrets], [ErrExists], [ErrFeedRefused],
+//     [ErrNotFeed], or the fetch, store or write failure, none of which shows the token.
+func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error) {
+	rawURL = strings.TrimSpace(rawURL)
+
+	err := checkPrivate(rawURL)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	creds, err := l.secretsStore(ctx)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	kept := keptAddress(rawURL)
+
+	err = l.checkNew(ctx, kept)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	shown := Shown(kept)
+
+	got, err := fetchFeed(ctx, l.private, rawURL, Validators{ETag: "", LastModified: ""}, hiding(shown))
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	stored, found := got.feed.private()
+
+	id, err := l.insertPrivate(ctx, creds, kept, rawURL, func(tx *sql.Tx, id int64) error {
+		_, saveErr := l.save(ctx, tx, id, stored, got.validators, shown)
+
+		return saveErr
+	})
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	l.places.remember(id, found)
+
+	return Get(ctx, l.db, id)
+}
+
+// UseSecrets names how the library opens the secrets store, where it keeps the addresses of the
+// private feeds. The library opens it once a private feed needs it, never for a public one, and
+// keeps the store once it opens. A library that is given no way to open it refuses every private
+// feed with [ErrNoSecrets].
+//
+// Parameters:
+//   - open: opens the store the user chose, failing when it is not available.
+func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, error)) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.open = open
+}
+
+// CountPrivate counts the private podcasts: those whose address is in the secrets store, and
+// those whose row still holds an address with credentials, until [Library.Seal] moves it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//
+// Returns:
+//   - int: how many there are.
+//   - error: the query failure.
+func CountPrivate(ctx context.Context, db *store.Store) (int, error) {
+	all, err := List(ctx, db)
+	if err != nil {
+		return 0, err
+	}
+
+	count := 0
+
+	for i := range all {
+		if all[i].Private || Private(all[i].FeedURL) {
+			count++
+		}
+	}
+
+	return count, nil
+}
+
+// insertPrivate records a private podcast: its row, what save writes, and its full address in
+// the secrets store, together, so a failure to keep the address leaves no row, and a failure to
+// write the row takes the address out of the store again.
+//
+// Parameters:
+//   - ctx: bounds the write and the store's calls.
+//   - creds: the secrets store.
+//   - kept: what the row keeps of the address.
+//   - rawURL: the full address.
+//   - save: writes the podcast's details and episodes once its row has an ID.
+//
+// Returns:
+//   - int64: the podcast's ID.
+//   - error: [ErrExists], or the write or store failure.
+func (l *Library) insertPrivate(
+	ctx context.Context, creds secrets.Store, kept, rawURL string, save func(tx *sql.Tx, id int64) error,
+) (int64, error) {
+	var (
+		id     int64
+		stored bool
+	)
+
+	err := l.db.Write(ctx, func(tx *sql.Tx) error {
+		insertErr := tx.QueryRowContext(ctx, `INSERT INTO podcasts (feed_url, title, added, private)
+			VALUES (?, '', ?, 1) ON CONFLICT (feed_url) DO NOTHING RETURNING id`, kept, l.now().Unix()).Scan(&id)
+		if errors.Is(insertErr, sql.ErrNoRows) {
+			return ErrExists
+		}
+
+		if insertErr != nil {
+			return fmt.Errorf("insert: %w", insertErr)
+		}
+
+		saveErr := save(tx, id)
+		if saveErr != nil {
+			return saveErr
+		}
+
+		setErr := creds.Set(ctx, FeedItem(id), secrets.New(rawURL))
+		if setErr != nil {
+			return fmt.Errorf("keep the feed's address: %w", setErr)
+		}
+
+		stored = true
+
+		return nil
+	})
+	if err != nil {
+		if stored {
+			err = errors.Join(err, creds.Delete(ctx, FeedItem(id)))
+		}
+
+		return 0, fmt.Errorf("add podcast: %w", err)
+	}
+
+	return id, nil
+}
+
+// secretsStore returns the secrets store, opening it the first time.
+//
+// Parameters:
+//   - ctx: bounds opening it.
+//
+// Returns:
+//   - secrets.Store: the store.
+//   - error: [ErrNoSecrets], with why the store did not open.
+//
+//nolint:ireturn // The store is the backend the user chose.
+func (l *Library) secretsStore(ctx context.Context) (secrets.Store, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if l.creds != nil {
+		return l.creds, nil
+	}
+
+	if l.open == nil {
+		return nil, ErrNoSecrets
+	}
+
+	creds, err := l.open(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrNoSecrets, err)
+	}
+
+	l.creds = creds
+
+	return creds, nil
+}
+
+// sourceOf returns where a podcast's feed is fetched from: the address its row keeps for a
+// public feed, or the full one from the secrets store for a private feed, fetched by a client
+// that passes it to no other server.
+//
+// Parameters:
+//   - ctx: bounds opening the store and reading the address.
+//   - podcast: the podcast.
+//
+// Returns:
+//   - feedSource: the address, the client and how a failure hides the address.
+//   - error: [ErrNoSecrets], or the store's failure.
+func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, error) {
+	if !podcast.Private {
+		return feedSource{client: l.client, redact: httpx.Redact, address: podcast.FeedURL}, nil
+	}
+
+	creds, err := l.secretsStore(ctx)
+	if err != nil {
+		return feedSource{}, err
+	}
+
+	full, err := creds.Get(ctx, FeedItem(podcast.ID))
+	if err != nil {
+		return feedSource{}, fmt.Errorf("read the feed's address: %w", err)
+	}
+
+	return feedSource{client: l.private, redact: hiding(Shown(podcast.FeedURL)), address: full.Reveal()}, nil
+}
+
+// hiding returns how a failure to fetch a private feed hides its address: it shows shown in its
+// place.
+//
+// Parameters:
+//   - shown: what the failure shows.
+//
+// Returns:
+//   - func(error) error: replaces the address in a [*url.Error].
+func hiding(shown string) func(err error) error {
+	return func(err error) error { return HideURL(err, shown) }
+}

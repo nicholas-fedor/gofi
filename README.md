@@ -33,7 +33,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 - **Local files**, indexed from your music folders. MP3, FLAC, Ogg Vorbis (`.ogg` and `.oga`) and WAV play natively. AAC and ALAC (`.m4a`, `.m4b`, `.mp4` and `.aac`), Opus, WebM, Matroska audio (`.mka`), WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
 - **Navidrome and other Subsonic servers, Jellyfin and Plex**, browsed live, one source at a time, without copying their libraries.
 - **Internet radio**, Icecast, Shoutcast and HLS stations alike, with the station's current title. Find stations on radio-browser.info, or import M3U and PLS playlists, in the TUI's Radio view or from the shell.
-- **Podcasts** from their RSS or Atom feeds, refreshed while gofi runs, with each episode resuming where it stopped, and OPML import and export.
+- **Podcasts** from their RSS or Atom feeds, refreshed while gofi runs, with each episode resuming where it stopped, and OPML import and export. A private feed's URL, such as a Patreon or Substack one, lives in the secrets store.
 - **Parallel search** across every source, with the results grouped by source. Any source can sit out of search.
 - **Cover art** from tags, folder images and servers, drawn in the full layout and cached on disk.
 - **Remote control** from the shell with `gofi play`, `gofi status` and friends, and **MPRIS** media controls and desktop notifications on Linux.
@@ -163,11 +163,14 @@ gofi source add jellyfin den https://jellyfin.example.com --quick-connect
 gofi source add plex den
 gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
 gofi radio search groove salad
-gofi radio add --from-browser 960cf833
+gofi radio add --from-browser 960e57c5
 gofi podcast add https://feeds.example.com/song-exploder.xml
+gofi podcast add -
 ```
 
-`gofi radio search` finds stations on radio-browser.info, and `--from-browser` adds one by the ID the search shows. Each play of a station added that way tells radio-browser.info that it started. A station's address can be its stream or its HLS playlist (`.m3u8`). gofi plays HLS stations whose segments are MP3, AAC or AAC in MPEG-TS, and refuses encrypted streams and fragmented MP4 segments.
+`gofi radio search` finds stations on radio-browser.info, and `--from-browser` adds one by the ID the search shows. Each play of a station added that way tells radio-browser.info that it started, until `gofi config set radio.report_clicks false` turns that off. A station's address can be its stream or its HLS playlist (`.m3u8`). gofi plays HLS stations whose segments are MP3, AAC or AAC in MPEG-TS, and refuses encrypted streams and fragmented MP4 segments.
+
+A private podcast feed, such as a Patreon, Supercast or Substack one, carries its token in its URL. `gofi podcast add -` asks for the URL without showing it, so it stays out of your shell history, and keeps it in the secrets store, while the database keeps the address without the token and no address of the episodes' audio. A URL with a user name or a query string is private, and `--private` marks one whose token is in its path. `gofi podcast add URL` refuses a private URL, and a private feed is added with gofi closed. `gofi podcast export` leaves the private feeds out unless you pass `--with-credentials`. [SECURITY.md](SECURITY.md#private-podcast-feeds) has the details, including what backups from before private feeds still hold.
 
 In the TUI, the Sources view (`6`) adds Jellyfin, Navidrome and other Subsonic servers, and Plex: `n`, or **+ Add source** in the sidebar or the panel's border, opens the add source menu. The Plex command prints a link that approves gofi on plex.tv, and Jellyfin's `--quick-connect` prints a code to approve in Jellyfin, so gofi never sees those passwords. A Subsonic password is turned into a salted token at once and is never stored.
 
@@ -197,9 +200,9 @@ While gofi runs, these commands control it from another terminal:
 | `gofi status [--json] [--follow]`                     | Shows what is playing, once or as it changes                                   |
 | `gofi queue`                                          | Lists the queue, with `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` |
 | `gofi radio play NAME`                                | Plays a saved station                                                          |
-| `gofi podcast play NAME [EPISODE]`                    | Plays an episode from where it stopped, the newest one in progress by default  |
+| `gofi podcast play NAME... [--episode N]`             | Plays an episode from where it stopped, the newest one in progress by default  |
 
-`gofi config`, `gofi source search`, `gofi radio add|import|remove`, `gofi podcast add|import|refresh|remove` and `gofi library scan` also work while gofi runs, and the running gofi takes the change. `gofi radio search` and `gofi radio browse` ask radio-browser.info themselves, with gofi running or not. `gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so add and remove sources from the running gofi's Sources view, or close gofi first. `gofi source list`, `gofi source test`, `gofi radio list`, `gofi podcast list|episodes|export`, `gofi library search`, `gofi scrobble status` and `gofi auth status` only read, so they read the database themselves, alongside the running gofi or not. After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would. `gofi source test` opens the secrets store itself too, asking for the secrets file's passphrase when your credentials live there, and keeps nothing it reads. `gofi scrobble listenbrainz login`, `gofi scrobble lastfm login`, `gofi scrobble logout` and `gofi auth init` change credentials or the database themselves, so they need gofi to be closed.
+`gofi config`, `gofi source search`, `gofi radio add|import|remove`, `gofi podcast add|import|refresh|remove` and `gofi library scan` also work while gofi runs, and the running gofi takes the change, except that a private podcast feed's URL never crosses gofi's socket, so add or import a private feed with gofi closed. `gofi radio search` and `gofi radio browse` ask radio-browser.info themselves, with gofi running or not. `gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so add and remove sources from the running gofi's Sources view, or close gofi first. `gofi source list`, `gofi source test`, `gofi radio list`, `gofi podcast list|episodes|export`, `gofi library search`, `gofi scrobble status` and `gofi auth status` only read, so they read the database themselves, alongside the running gofi or not. After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would. `gofi source test` opens the secrets store itself too, asking for the secrets file's passphrase when your credentials live there, and keeps nothing it reads. `gofi scrobble listenbrainz login`, `gofi scrobble lastfm login`, `gofi scrobble logout` and `gofi auth init` change credentials or the database themselves, so they need gofi to be closed.
 
 On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls and `playerctl -p gofi` work.
 
@@ -236,6 +239,7 @@ gofi config import settings.toml
 | `scrobble.listenbrainz`     | `true`    | Whether plays go to ListenBrainz once linked                                                               |
 | `scrobble.lastfm`           | `true`    | Whether plays go to Last.fm once linked                                                                    |
 | `scrobble.servers`          | `true`    | Whether music servers hear of the plays of their own tracks                                                |
+| `radio.report_clicks`       | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                      |
 | `podcasts.refresh_hours`    | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, 1 to 168                                   |
 
 `gofi config set` says when a change takes effect only after gofi restarts.

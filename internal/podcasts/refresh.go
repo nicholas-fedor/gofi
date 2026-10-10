@@ -5,6 +5,7 @@ package podcasts
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -168,6 +169,75 @@ func (l *Library) refreshAll(ctx context.Context, podcasts []Podcast) []Refreshe
 	_ = group.Wait() //nolint:errcheck // Each refresh records its own failure.
 
 	return results
+}
+
+// refreshOne fetches one podcast's feed and records what changed. A private feed's rows keep no
+// address from it, and the library keeps where its audio and cover art are in memory.
+//
+// Parameters:
+//   - ctx: bounds the fetch and the write.
+//   - podcast: the podcast.
+//
+// Returns:
+//   - Refreshed: what the refresh did.
+func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
+	result := Refreshed{Err: nil, Podcast: *podcast, New: 0, Changed: false}
+
+	known := Validators{ETag: podcast.ETag, LastModified: podcast.LastModified}
+
+	src, err := l.sourceOf(ctx, podcast)
+	if err != nil {
+		result.Err = err
+
+		return result
+	}
+
+	got, err := fetchFeed(ctx, src.client, src.address, known, src.redact)
+	if err != nil {
+		result.Err = err
+
+		return result
+	}
+
+	var found *places
+
+	if got.feed != nil && podcast.Private {
+		got.feed, found = got.feed.private()
+	}
+
+	err = l.db.Write(ctx, func(tx *sql.Tx) error {
+		if got.feed == nil {
+			_, execErr := tx.ExecContext(ctx, `UPDATE podcasts SET refreshed = ? WHERE id = ?`, l.now().Unix(),
+				podcast.ID)
+			if execErr != nil {
+				return fmt.Errorf("update: %w", execErr)
+			}
+
+			return nil
+		}
+
+		added, saveErr := l.save(ctx, tx, podcast.ID, got.feed, got.validators, Shown(podcast.FeedURL))
+
+		result.New, result.Changed = added, true
+
+		return saveErr
+	})
+	if err != nil {
+		result.Err = fmt.Errorf("save podcast: %w", err)
+
+		return result
+	}
+
+	if found != nil {
+		l.places.remember(podcast.ID, found)
+	}
+
+	updated, err := Get(ctx, l.db, podcast.ID)
+	if err == nil {
+		result.Podcast = updated
+	}
+
+	return result
 }
 
 // next returns when a podcast is due to refresh: an interval after its last refresh, or after

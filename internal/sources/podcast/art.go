@@ -16,10 +16,11 @@ import (
 
 var _ sources.ArtFetcher = (*Source)(nil)
 
-// Art returns a podcast's cover art, from the address its feed gives.
+// Art returns a podcast's cover art, from the address its feed gives, which the locator finds.
+// A private feed's cover art is fetched as its audio is.
 //
 // Parameters:
-//   - ctx: bounds the request and the read.
+//   - ctx: bounds finding the address, the request and the read.
 //   - album: the podcast's ref.
 //
 // Returns:
@@ -37,11 +38,21 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 		return nil, "", fmt.Errorf("podcast art: %w", err)
 	}
 
-	if podcast.ImageURL == "" {
+	address, err := s.locate.Image(ctx, &podcast)
+	if err != nil {
+		return nil, "", fmt.Errorf("podcast art: %w", err)
+	}
+
+	if address == "" {
 		return nil, "", sources.ErrNoArt
 	}
 
-	resp, err := get(ctx, s.http, podcast.ImageURL, nil) //nolint:bodyclose // ReadImage closes it.
+	file := enclosure{client: s.http, redact: httpx.Redact, address: address}
+	if podcast.Private {
+		file = s.privateFile(address)
+	}
+
+	resp, err := file.get(ctx, nil) //nolint:bodyclose // ReadImage closes it.
 	if err != nil {
 		return nil, "", fmt.Errorf("podcast art: %w", err)
 	}

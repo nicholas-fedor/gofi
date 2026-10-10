@@ -98,20 +98,22 @@ func TestParseFeedRefuses(t *testing.T) {
 }
 
 // TestFetchFeed covers fetching a feed: a first fetch sends no validators and keeps the ones the
-// server sends, a fetch with them back gets no feed when it has not changed, and a feed over the
-// size limit is refused.
+// server sends, a fetch with them back gets no feed when it has not changed, a feed over the
+// size limit is refused, and so is a server that says a feed fetched without validators did not
+// change, since there is no feed to fall back on.
 func TestFetchFeed(t *testing.T) {
 	t.Parallel()
 
 	feeds := newFeedServer(t, rssFeed)
 	client := httpx.NewClient()
+	none := Validators{ETag: "", LastModified: ""}
 
-	first, err := fetchFeed(t.Context(), client, feeds.URL(), Validators{ETag: "", LastModified: ""})
+	first, err := fetchFeed(t.Context(), client, feeds.URL(), none, httpx.Redact)
 	require.NoError(t, err)
 	require.NotNil(t, first.feed)
 	assert.Equal(t, Validators{ETag: `"v1"`, LastModified: lastModified}, first.validators)
 
-	again, err := fetchFeed(t.Context(), client, feeds.URL(), first.validators)
+	again, err := fetchFeed(t.Context(), client, feeds.URL(), first.validators, httpx.Redact)
 	require.NoError(t, err)
 	assert.Nil(t, again.feed)
 	assert.Equal(t, first.validators, again.validators)
@@ -121,9 +123,17 @@ func TestFetchFeed(t *testing.T) {
 	}))
 	t.Cleanup(huge.Close)
 
-	_, err = fetchFeed(t.Context(), client, huge.URL, Validators{ETag: "", LastModified: ""})
+	_, err = fetchFeed(t.Context(), client, huge.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
 
-	_, err = fetchFeed(t.Context(), client, "http://[::1", Validators{ETag: "", LastModified: ""})
+	unchanged := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotModified)
+	}))
+	t.Cleanup(unchanged.Close)
+
+	_, err = fetchFeed(t.Context(), client, unchanged.URL, none, httpx.Redact)
+	require.ErrorIs(t, err, ErrFeedRefused)
+
+	_, err = fetchFeed(t.Context(), client, "http://[::1", none, httpx.Redact)
 	require.Error(t, err)
 }

@@ -11,6 +11,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
 // exportedOPML is a subscription list as another podcast app exports it: feeds at the top and in
@@ -94,4 +97,47 @@ func TestCollectDepth(t *testing.T) {
 
 	collect([]opmlOutline{deep}, 0, func(*opmlOutline) { found++ })
 	assert.Zero(t, found)
+}
+
+// TestShareable covers the podcasts a list holds by default: the public ones, while a private
+// podcast and a row that still holds an address with credentials are left out and counted.
+func TestShareable(t *testing.T) {
+	t.Parallel()
+
+	all := []Podcast{
+		{Title: "Public", FeedURL: "https://feeds.example/public.xml"},
+		{Title: "Private", FeedURL: "https://feeds.example/private.xml#0123456789abcdef", Private: true},
+		{Title: "Legacy", FeedURL: "https://feeds.example/legacy.xml?auth=" + testToken},
+	}
+
+	public, left := Shareable(all)
+	assert.Equal(t, 2, left)
+	require.Len(t, public, 1)
+	assert.Equal(t, "Public", public[0].Title)
+}
+
+// TestRevealed covers a list the user asks to hold the private feeds: each private podcast gets
+// its full address from the secrets store, a row that holds its own keeps it, the podcasts given
+// stay as they were, and a missing item fails naming the podcast without an address.
+func TestRevealed(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	creds := secretstest.NewMemory()
+	require.NoError(t, creds.Set(ctx, FeedItem(2), secrets.New("https://feeds.example/private.xml?auth="+testToken)))
+
+	all := []Podcast{
+		{ID: 1, Title: "Public", FeedURL: "https://feeds.example/public.xml"},
+		{ID: 2, Title: "Private", FeedURL: "https://feeds.example/private.xml#0123456789abcdef", Private: true},
+	}
+
+	revealed, err := Revealed(ctx, creds, all)
+	require.NoError(t, err)
+	assert.Equal(t, "https://feeds.example/public.xml", revealed[0].FeedURL)
+	assert.Equal(t, "https://feeds.example/private.xml?auth="+testToken, revealed[1].FeedURL)
+	assert.Equal(t, "https://feeds.example/private.xml#0123456789abcdef", all[1].FeedURL)
+
+	_, err = Revealed(ctx, secretstest.NewMemory(), all)
+	require.ErrorIs(t, err, secrets.ErrNotFound)
+	assert.Contains(t, err.Error(), "Private")
 }

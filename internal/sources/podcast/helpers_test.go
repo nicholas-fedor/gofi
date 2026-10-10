@@ -5,10 +5,12 @@ package podcast
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,16 +18,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// host is a fake podcast host: a feed whose episodes it serves, with byte ranges for some.
+// host is a fake podcast host: a public feed and a private one whose episodes it serves, with
+// byte ranges for some.
 type host struct {
 	// server is the HTTP server.
 	server *httptest.Server
 	// audio is the MP3 episode's file.
 	audio []byte
+	// feeds counts the private feed's requests.
+	feeds atomic.Int64
 }
 
 // Episode files.
@@ -64,12 +71,17 @@ const hostFeed = `<?xml version="1.0"?>
 func newHost(t *testing.T) *host {
 	t.Helper()
 
-	served := &host{server: nil, audio: silentFrames(episodeFrames)}
+	served := &host{server: nil, audio: silentFrames(episodeFrames), feeds: atomic.Int64{}}
 	modified := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /feed.xml", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = fmt.Fprintf(w, hostFeed, served.server.URL)
+	})
+	mux.HandleFunc("GET /p/"+testToken+"/feed.xml", func(w http.ResponseWriter, _ *http.Request) {
+		served.feeds.Add(1)
+
+		_, _ = fmt.Fprintf(w, privateFeed, served.server.URL, testToken)
 	})
 	mux.HandleFunc("GET /ranged.mp3", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "audio/mpeg")
@@ -122,10 +134,76 @@ func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]p
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
-	podcast, err := podcasts.NewLibrary(db, httpx.NewClient()).Add(t.Context(), served.server.URL+"/feed.xml")
+	lib := podcasts.NewLibrary(db, httpx.NewClient())
+
+	podcast, err := lib.Add(t.Context(), served.server.URL+"/feed.xml")
 	require.NoError(t, err)
 
-	episodes, err := podcasts.Episodes(t.Context(), db, podcast.ID, 0)
+	return NewSource(db, httpx.NewClient(), lib), db, episodesOf(t, db, podcast.ID)
+}
+
+// testToken is the private feed's token, which only the secrets store may hold.
+const testToken = "tok-91be44d0c7"
+
+// privateFeed is the host's feed at an address with the token in its path, whose audio and
+// cover art addresses carry the token in their query strings: an MP3 episode served with
+// ranges, and one the host does not have. %[1]s becomes the host's address and %[2]s the token.
+const privateFeed = `<?xml version="1.0"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <title>Members Only</title><itunes:image href="%[1]s/cover.png?sig=%[2]s"/>
+  <item><title>Ranged</title><guid>m1</guid><pubDate>Fri, 09 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:duration>26</itunes:duration><enclosure url="%[1]s/ranged.mp3?sig=%[2]s" type="audio/mpeg"/></item>
+  <item><title>Gone</title><pubDate>Thu, 08 Oct 2026 07:00:00 GMT</pubDate>
+    <enclosure url="%[1]s/gone.mp3?sig=%[2]s" type="audio/mpeg"/></item>
+</channel></rss>`
+
+// subscribedPrivate opens a database in a temporary directory with the host's private podcast
+// added, its address in an in-memory secrets store, and a source of it whose library is not the
+// one that added it, so it knows no audio address until it fetches the feed.
+//
+// Parameters:
+//   - t: the test.
+//   - served: the host.
+//
+// Returns:
+//   - *Source: the source.
+//   - podcasts.Podcast: the podcast.
+//   - map[string]podcasts.Episode: the episodes by title.
+func subscribedPrivate(t *testing.T, served *host) (*Source, podcasts.Podcast, map[string]podcasts.Episode) {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+
+	creds := secretstest.NewMemory()
+	opener := func(context.Context) (secrets.Store, error) { return creds, nil }
+
+	adder := podcasts.NewLibrary(db, httpx.NewClient())
+	adder.UseSecrets(opener)
+
+	podcast, err := adder.AddPrivate(t.Context(), served.server.URL+"/p/"+testToken+"/feed.xml")
+	require.NoError(t, err)
+
+	lib := podcasts.NewLibrary(db, httpx.NewClient())
+	lib.UseSecrets(opener)
+
+	return NewSource(db, httpx.NewClient(), lib), podcast, episodesOf(t, db, podcast.ID)
+}
+
+// episodesOf returns a podcast's episodes by title.
+//
+// Parameters:
+//   - t: the test.
+//   - db: the database.
+//   - podcastID: the podcast's ID.
+//
+// Returns:
+//   - map[string]podcasts.Episode: the episodes.
+func episodesOf(t *testing.T, db *store.Store, podcastID int64) map[string]podcasts.Episode {
+	t.Helper()
+
+	episodes, err := podcasts.Episodes(t.Context(), db, podcastID, 0)
 	require.NoError(t, err)
 
 	byTitle := map[string]podcasts.Episode{}
@@ -133,5 +211,5 @@ func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]p
 		byTitle[episode.Title] = episode
 	}
 
-	return NewSource(db, httpx.NewClient()), db, byTitle
+	return byTitle
 }

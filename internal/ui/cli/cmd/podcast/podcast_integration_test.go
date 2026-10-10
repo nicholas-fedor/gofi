@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/podcastcli"
 )
 
 // feed is the fake host's feed: two episodes, newest first. %[1]s becomes the host's address.
@@ -63,21 +65,24 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// newHost starts a fake podcast host whose feed is at /feed.xml behind a token, sent with an
-// entity tag so a refresh asks for it only when it changed. The test closes it.
+// privateToken is the token of the private feed addresses the tests give.
+const privateToken = "tok-6a2f0e9b14"
+
+// newHost starts a fake podcast host whose feed is at /feed.xml, sent with an entity tag so a
+// refresh asks for it only when it changed. The test closes it.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - string: the feed's address, with its token.
+//   - string: the feed's address.
 func newHost(t *testing.T) string {
 	t.Helper()
 
 	var server *httptest.Server
 
 	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/feed.xml" || r.URL.Query().Get("token") != "secret" {
+		if r.URL.Path != "/feed.xml" {
 			http.NotFound(w, r)
 
 			return
@@ -94,13 +99,37 @@ func newHost(t *testing.T) string {
 	}))
 	t.Cleanup(server.Close)
 
-	return server.URL + "/feed.xml?token=secret"
+	return server.URL + "/feed.xml"
+}
+
+// TestPodcastAddRefusesPrivate covers a private feed's URL on the command line, with gofi running
+// or not: one with a token in its query string or user info, and one given with --private, are
+// refused naming podcast add -, without repeating the URL, before any secrets store or database
+// opens.
+func TestPodcastAddRefusesPrivate(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	address := newHost(t)
+
+	for _, args := range [][]string{
+		{"podcast", "add", address + "?token=" + privateToken},
+		{"podcast", "add", strings.Replace(address, "http://", "http://member:"+privateToken+"@", 1)},
+		{"podcast", "add", address, "--private"},
+	} {
+		_, err := gofi(t, data, args...)
+		require.ErrorIs(t, err, podcastcli.ErrPrivateArg, "%+v", args)
+		assert.NotContains(t, err.Error(), privateToken, "%+v", args)
+	}
+
+	_, err := os.Stat(filepath.Join(data, "gofi.db"))
+	require.ErrorIs(t, err, os.ErrNotExist, "no database opened")
 }
 
 // TestPodcastCommands covers the podcast commands without a running gofi: adding a feed, which
-// cannot be added twice, listing it without its token, listing its episodes, refreshing it when
-// it has not changed, exporting the list readable by the owner only, removing it, importing the
-// list back, and playing, which needs a running gofi.
+// cannot be added twice, listing it, listing its episodes, refreshing it when it has not
+// changed, exporting the list readable by the owner only, removing it, importing the list back,
+// and playing, which needs a running gofi.
 func TestPodcastCommands(t *testing.T) {
 	t.Parallel()
 
@@ -117,7 +146,6 @@ func TestPodcastCommands(t *testing.T) {
 	out, err = gofi(t, data, "podcast", "list")
 	require.NoError(t, err)
 	assert.Regexp(t, `^Song Exploder +Hrishikesh Hirway +2 episodes +http://127\.0\.0\.1:\d+/feed\.xml\n$`, out)
-	assert.NotContains(t, out, "secret", "the list leaves the feed's token out")
 
 	out, err = gofi(t, data, "podcast", "episodes", "song", "exploder", "--limit", "1")
 	require.NoError(t, err)
@@ -135,7 +163,7 @@ func TestPodcastCommands(t *testing.T) {
 
 	info, err := os.Stat(list)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "the list holds the feed's token")
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "the list is readable by the owner only")
 
 	out, err = gofi(t, data, "podcast", "remove", "Song", "Exploder")
 	require.NoError(t, err)
@@ -148,14 +176,15 @@ func TestPodcastCommands(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Added 1 podcasts, skipped 0 already added.\n", out)
 
-	_, err = gofi(t, data, "podcast", "play", "Song Exploder")
+	_, err = gofi(t, data, "podcast", "play", "Song", "Exploder")
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
 // TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs: adding,
 // refreshing and removing go through the running gofi, which fetches the feed into its own
 // database, the episodes list reads alongside it, and playing replaces its queue with the episode
-// and resumes it where it stopped.
+// and resumes it where it stopped. The name play takes is every word given, as the other commands
+// take theirs, and --episode names the episode.
 func TestPodcastCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -183,20 +212,27 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	// Each play waits on the snapshots until its episode opens, which the state shows done.
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
-	}).Twice()
-	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Twice()
+	}).Times(3)
+	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Times(3)
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[0])}, 0).Return(nil).Once()
 	ctrl.EXPECT().Seek(mock.Anything, 95*time.Second).Return(nil).Once()
 
-	out, err = gofi(t, data, "podcast", "play", "Song Exploder")
+	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder")
 	require.NoError(t, err)
 	assert.Equal(t, "Playing Kerala from Song Exploder at 1:35.\n", out)
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[1])}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[1])}, 0).Return(nil).Twice()
 
-	out, err = gofi(t, data, "podcast", "play", "Song Exploder", "2")
+	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder", "--episode", "2")
 	require.NoError(t, err)
 	assert.Equal(t, "Playing Hyperballad from Song Exploder.\n", out)
+
+	out, err = gofi(t, data, "podcast", "play", "song exploder", "-e", "Hyperballad")
+	require.NoError(t, err)
+	assert.Equal(t, "Playing Hyperballad from Song Exploder.\n", out)
+
+	_, err = gofi(t, data, "podcast", "add", address+"?token="+privateToken)
+	require.ErrorIs(t, err, podcastcli.ErrPrivateArg, "a private URL is refused before it could reach the socket")
 
 	_, err = gofi(t, data, "podcast", "play", "Nothing")
 	require.ErrorContains(t, err, "no podcast matches")

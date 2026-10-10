@@ -72,6 +72,7 @@ func TestListGetSet(t *testing.T) {
 		"scrobble.listenbrainz      true     default\n"+
 		"scrobble.lastfm            true     default\n"+
 		"scrobble.servers           true     default\n"+
+		"radio.report_clicks        true     default\n"+
 		"podcasts.refresh_hours     6        default\n", out.String())
 
 	out.Reset()

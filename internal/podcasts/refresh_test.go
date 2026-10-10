@@ -99,33 +99,43 @@ func (s *fakeSettings) set(hours int) {
 }
 
 // TestImport covers adding the feeds of a subscription list: new feeds are added, one added
-// already is skipped, and one that fails is counted with its name without stopping the others.
+// already is skipped, one that fails is counted with its name without stopping the others, and
+// a private one is added as a private feed, its address in the secrets store.
 func TestImport(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
 	first := newFeedServer(t, rssWith("First", "A=a"))
 	lib, _ := addFeed(t, db, first)
+	creds := useMemory(lib)
 
 	second := newFeedServer(t, rssWith("Second", "B=b"))
+	private := newFeedServer(t, rssWith("Private", "D=d"))
 	broken := newFeedServer(t, rssWith("Broken", "C=c"))
 	broken.fail(http.StatusGone)
 
 	tally := lib.Import(t.Context(), []Outline{
 		{Title: "First", URL: first.URL()},
 		{Title: "Second", URL: second.URL()},
-		{Title: "", URL: broken.URL() + "?token=secret"},
+		{Title: "Private", URL: private.URL() + "?token=" + testToken},
+		{Title: "", URL: broken.URL() + "?token=" + testToken},
 	})
 
-	assert.Equal(t, 1, tally.Added)
+	assert.Equal(t, 2, tally.Added)
 	assert.Equal(t, 1, tally.Skipped)
 	require.Len(t, tally.Failed, 1)
 	require.ErrorIs(t, tally.Failed[0], ErrFeedRefused)
-	assert.NotContains(t, tally.Failed[0].Error(), "secret", "the failure names the feed without its token")
+	assert.NotContains(t, tally.Failed[0].Error(), testToken, "the failure names the feed without its token")
 
 	all, err := List(t.Context(), db)
 	require.NoError(t, err)
-	assert.Len(t, all, 2)
+	require.Len(t, all, 3)
+
+	kept, err := Find(t.Context(), db, "Private")
+	require.NoError(t, err)
+	assert.True(t, kept.Private)
+	assert.NotContains(t, kept.FeedURL, testToken)
+	assert.Equal(t, private.URL()+"?token="+testToken, creds.Items()[FeedItem(kept.ID)].Reveal())
 }
 
 // TestRunRefresher covers the refresher: a podcast last refreshed longer ago than the interval

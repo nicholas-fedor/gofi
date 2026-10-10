@@ -5,6 +5,7 @@ package ipc
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,12 +26,12 @@ func TestClientPodcasts(t *testing.T) {
 	ctx := t.Context()
 	added := podcasts.Podcast{
 		ID: 3, Title: "Song Exploder", Author: "Hrishikesh Hirway", Episodes: 200,
-		FeedURL: "https://feeds.example/se?token=abc",
+		FeedURL: "https://feeds.example/se.xml",
 	}
 	feeds := []podcasts.Outline{{Title: "A", URL: "https://feeds.example/a"}, {Title: "", URL: "https://b.example/"}}
 
-	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se?token=abc").Return(added, nil).Once()
-	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se?token=abc").Return(podcasts.Podcast{},
+	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se.xml").Return(added, nil).Once()
+	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se.xml").Return(podcasts.Podcast{},
 		fmt.Errorf("add podcast: %w", podcasts.ErrExists)).Once()
 	keeper.EXPECT().Import(mock.Anything, feeds).Return(podcasts.Tally{
 		Failed: []error{fmt.Errorf("b.example/: %w", podcasts.ErrFeedRefused)}, Added: 1, Skipped: 0,
@@ -42,14 +43,14 @@ func TestClientPodcasts(t *testing.T) {
 	keeper.EXPECT().Refresh(mock.Anything, "x").Return(nil, podcasts.ErrAmbiguous).Once()
 	keeper.EXPECT().Remove(mock.Anything, "Song").Return(added, nil).Once()
 
-	podcast, err := client.AddPodcast(ctx, "https://feeds.example/se?token=abc")
+	podcast, err := client.AddPodcast(ctx, "https://feeds.example/se.xml")
 	require.NoError(t, err)
 	assert.Equal(t, "Song Exploder", podcast.Title)
 	assert.Equal(t, "Hrishikesh Hirway", podcast.Author)
 	assert.Equal(t, 200, podcast.Episodes)
 	assert.Empty(t, podcast.FeedURL, "the feed's address does not come back")
 
-	_, err = client.AddPodcast(ctx, "https://feeds.example/se?token=abc")
+	_, err = client.AddPodcast(ctx, "https://feeds.example/se.xml")
 	assert.Equal(t, &Error{Message: "add podcast: that podcast is already added", Code: CodeInvalidParams}, err)
 
 	tally, err := client.ImportPodcasts(ctx, feeds)
@@ -73,6 +74,36 @@ func TestClientPodcasts(t *testing.T) {
 	removed, err := client.RemovePodcast(ctx, "Song")
 	require.NoError(t, err)
 	assert.Equal(t, "Song Exploder", removed.Title)
+}
+
+// TestClientRefusesPrivate covers the client with a private feed, whose address carries
+// credentials: an add and an import of a list with one are refused before anything is sent, so
+// the keeper hears of neither, and a name that is such an address is sent without them.
+func TestClientRefusesPrivate(t *testing.T) {
+	t.Parallel()
+
+	client, _, keeper := newPodcastClient(t)
+	ctx := t.Context()
+	private := "https://www.patreon.com/rss/show?auth=" + privateToken
+
+	_, err := client.AddPodcast(ctx, private)
+	require.ErrorIs(t, err, ErrPrivateFeed)
+
+	_, err = client.AddPodcast(ctx, "https://member:"+privateToken+"@feeds.example/show.xml")
+	require.ErrorIs(t, err, ErrPrivateFeed)
+
+	_, err = client.ImportPodcasts(ctx, []podcasts.Outline{
+		{Title: "Public", URL: "https://feeds.example/a"}, {Title: "Private", URL: private},
+	})
+	require.ErrorIs(t, err, ErrPrivateFeed)
+	assert.NotContains(t, err.Error(), privateToken)
+
+	keeper.EXPECT().Remove(mock.Anything, mock.MatchedBy(func(name string) bool {
+		return !strings.Contains(name, privateToken) && strings.HasPrefix(name, "https://www.patreon.com/rss/show#")
+	})).Return(podcasts.Podcast{Title: "Show"}, nil).Once()
+
+	_, err = client.RemovePodcast(ctx, private)
+	require.NoError(t, err)
 }
 
 // TestClientPodcastsFail covers the client side of a podcast call that cannot reach the

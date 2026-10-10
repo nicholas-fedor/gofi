@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Listing podcasts.
@@ -69,7 +68,8 @@ func Episodes(ctx context.Context, out io.Writer, sess *session.Session, name st
 }
 
 // List writes one line per podcast: its title, its author, how many episodes gofi keeps of it,
-// and its feed's address without the query string, where a private feed's token rides.
+// and its feed's address as [podcasts.Shown] shows it, without user info, query string or
+// fragment, so no private feed's token shows.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -92,7 +92,7 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 
 	for _, podcast := range all {
 		_, err = fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", podcast.Title, podcast.Author, episodeCount(podcast.Episodes),
-			httpx.RedactURL(podcast.FeedURL))
+			podcasts.Shown(podcast.FeedURL))
 		if err != nil {
 			return fmt.Errorf("write podcasts: %w", err)
 		}

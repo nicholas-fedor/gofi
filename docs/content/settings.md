@@ -28,6 +28,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                      | At once           |
 | [`scrobble.lastfm`](/scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                           | At once           |
 | [`scrobble.servers`](/scrobbling/#your-music-servers)                 | `true`    | Whether music servers hear of the plays of their own tracks                                             | At once           |
+| [`radio.report_clicks`](/sources/radio/#what-radio-browserinfo-sees)  | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                   | At once           |
 | [`podcasts.refresh_hours`](/sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                           | At once           |
 
 "At once" means a running gofi applies the change as soon as you make it, from `gofi config` in another terminal too.
@@ -64,6 +65,7 @@ secrets.backend            keyring  default
 scrobble.listenbrainz      true     default
 scrobble.lastfm            true     default
 scrobble.servers           true     default
+radio.report_clicks        true     default
 podcasts.refresh_hours     6        default
 ```
 

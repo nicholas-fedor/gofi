@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"os"
 	"sync"
 
 	"github.com/rs/zerolog"
@@ -69,20 +70,91 @@ func (f *playerFollowers) follow(ctx context.Context, wg *sync.WaitGroup) {
 
 // registerPodcasts registers the podcast source, which plays the episodes of the podcasts in the
 // session's database, and returns the podcasts, whose feeds the refresher and the socket's
-// commands fetch.
+// commands fetch. The private feeds' addresses live in the secrets store, as [podcastSecrets]
+// opens it, and the rows that still hold one move there before anything fetches a feed.
 //
 // Parameters:
+//   - ctx: bounds opening the secrets store and the move.
 //   - sess: the session with the database.
 //   - registry: the registry the controller opens items through.
+//   - creds: the secrets store startup opened, or nil.
+//   - log: receives the move and its failure.
 //
 // Returns:
 //   - *podcasts.Library: the podcasts.
-func registerPodcasts(sess *session.Session, registry *sources.Registry) *podcasts.Library {
+//   - secrets.Store: the secrets store startup opened, now or before, or nil.
+//
+//nolint:ireturn // The store is the backend the user chose.
+func registerPodcasts(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, creds secrets.Store,
+	log *zerolog.Logger,
+) (*podcasts.Library, secrets.Store) {
 	client := httpx.NewClient()
+	pods := podcasts.NewLibrary(sess.Store, client)
 
-	registry.Register(podcast.Name, podcast.NewSource(sess.Store, client))
+	creds = podcastSecrets(ctx, sess, pods, creds, log)
 
-	return podcasts.NewLibrary(sess.Store, client)
+	registry.Register(podcast.Name, podcast.NewSource(sess.Store, client, pods))
+
+	sealed, err := pods.Seal(ctx)
+
+	switch {
+	case err != nil && sealed.Left > 0:
+		log.Warn().Err(err).Int("podcasts", sealed.Left).Msg("private podcast feeds stay in the database")
+	case err != nil:
+		log.Warn().Err(err).Msg("moved the private podcast feeds, but could not rewrite the database")
+	case sealed.Moved > 0:
+		log.Info().Int("podcasts", sealed.Moved).Msg("moved the private podcast feeds to the secrets store")
+	default:
+	}
+
+	return pods, creds
+}
+
+// podcastSecrets gives the podcasts the secrets store their private feeds' addresses live in:
+// the one startup opened, or else, when there are private podcasts, the one the settings name,
+// opened now, before the TUI takes the terminal, so the secrets file can ask for its passphrase.
+// Without private podcasts, or when that fails, the store opens on first need without asking,
+// and the secrets file fails closed then.
+//
+// Parameters:
+//   - ctx: bounds the count and the open.
+//   - sess: the session with the database and the secrets settings.
+//   - pods: the podcasts.
+//   - creds: the secrets store startup opened, or nil.
+//   - log: receives the failure to open the store.
+//
+// Returns:
+//   - secrets.Store: the store opened, now or before, or nil.
+//
+//nolint:ireturn // The store is the backend the user chose.
+func podcastSecrets(
+	ctx context.Context, sess *session.Session, pods *podcasts.Library, creds secrets.Store, log *zerolog.Logger,
+) secrets.Store {
+	if creds == nil {
+		count, err := podcasts.CountPrivate(ctx, sess.Store)
+		if err == nil && count > 0 {
+			creds, err = sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
+		}
+
+		if err != nil {
+			creds = nil
+
+			log.Warn().Err(err).Int("podcasts", count).Msg("private podcasts are off")
+		}
+	}
+
+	if creds == nil {
+		pods.UseSecrets(openSecretsLater(sess))
+
+		return nil
+	}
+
+	opened := creds
+
+	pods.UseSecrets(func(context.Context) (secrets.Store, error) { return opened, nil })
+
+	return creds
 }
 
 // followPodcasts starts the refresher of the podcasts' feeds and the follower of the episodes'
@@ -119,15 +191,17 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 
 // followStations runs what follows the stations on wg until ctx is canceled: the fill of each
 // station's unknown details from what its stream reports as it opens, and the clicks that tell
-// radio-browser.info of each start of a station picked from it, added or played from Browse. The
-// client names gofi and its version as the CLI's does, and finds the directory's servers at its
-// first request: the first such start, or the first query of Browse once it opens, so a run that
-// does neither never reaches the directory.
+// radio-browser.info of each start of a station picked from it, added or played from Browse,
+// while the radio.report_clicks setting is on. The client names gofi and its version as the
+// CLI's does, and finds the directory's servers at its first request: the first such start, or
+// the first query of Browse once it opens, so a run that does neither never reaches the
+// directory.
 //
 // Parameters:
 //   - ctx: cancellation for both.
 //   - wg: tracks the goroutines.
-//   - sess: the session whose store holds the stations.
+//   - sess: the session whose store holds the stations, and whose settings say whether a start
+//     is told.
 //   - streams: the report box the radio source fills.
 //   - ctrl: the controller that takes the reports and whose plays count.
 //   - log: the logger for fills and clicks that fail.
@@ -141,7 +215,7 @@ func followStations(
 	links := radioLinks{directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks()}
 
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
-	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, links.directory, links.picks, log) })
+	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, links.directory, links.picks, sess.Settings, log) })
 
 	return links
 }
