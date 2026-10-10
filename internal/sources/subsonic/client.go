@@ -206,6 +206,33 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 //   - *[http.Response]: the response, whose body the caller closes.
 //   - error: the redacted transport failure, or the HTTP status.
 func (c *Client) get(ctx context.Context, method string, params url.Values) (*http.Response, error) {
+	resp, err := c.send(ctx, method, params)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
+	}
+
+	return resp, nil
+}
+
+// send sends one signed request with JSON responses asked for, whatever status it gets back.
+// The signature goes in the query, as the Subsonic API requires, so a failure's URL is
+// redacted before it is returned.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the method name.
+//   - params: the method's parameters, or nil.
+//
+// Returns:
+//   - *[http.Response]: the response, whose body the caller closes.
+//   - error: the redacted transport failure.
+func (c *Client) send(ctx context.Context, method string, params url.Values) (*http.Response, error) {
 	query := url.Values{}
 	maps.Copy(query, params)
 
@@ -230,12 +257,6 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", method, httpx.Redact(err))
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("%s: %w: HTTP %d", method, ErrBadResponse, resp.StatusCode)
 	}
 
 	return resp, nil

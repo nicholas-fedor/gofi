@@ -117,7 +117,55 @@ func (id identity) headers(req *http.Request, token secrets.Secret) {
 func do(
 	ctx context.Context, client *http.Client, id identity, method string, target *url.URL, token secrets.Secret,
 ) (*http.Response, error) {
-	// The token goes in a header, so errors that name the path carry no credentials.
+	req, err := newRequest(ctx, id, method, target, token)
+	if err != nil {
+		return nil, err
+	}
+
+	return exchange(client, req)
+}
+
+// exchange sends a request and checks the response's status.
+//
+// Parameters:
+//   - client: the HTTP client.
+//   - req: the request, from [newRequest].
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status, for the caller to read and close.
+//   - error: [ErrExpired], [ErrNotFound], [ErrBadResponse], or the redacted transport failure.
+func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", req.URL.Path, httpx.Redact(err))
+	}
+
+	err = statusError(resp.StatusCode)
+	if err != nil {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s: %w", req.URL.Path, err)
+	}
+
+	return resp, nil
+}
+
+// newRequest builds a request with gofi's identity and the token in its headers, asking for
+// JSON. The token goes in a header, so errors that name the path carry no credentials.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - id: gofi's identity.
+//   - method: the HTTP method.
+//   - target: the URL, without credentials.
+//   - token: the token, or the zero Secret.
+//
+// Returns:
+//   - *[http.Request]: the request.
+//   - error: the redacted failure to build it.
+func newRequest(
+	ctx context.Context, id identity, method string, target *url.URL, token secrets.Secret,
+) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", target.Path, httpx.Redact(err))
@@ -125,19 +173,7 @@ func do(
 
 	id.headers(req, token)
 
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", target.Path, httpx.Redact(err))
-	}
-
-	err = statusError(resp.StatusCode)
-	if err != nil {
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("%s: %w", target.Path, err)
-	}
-
-	return resp, nil
+	return req, nil
 }
 
 // getJSON sends a request and decodes its JSON response into result.

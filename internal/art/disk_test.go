@@ -1,0 +1,176 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art
+
+import (
+	"bytes"
+	"errors"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// errFill is the failure of a cache file's content that cannot be written.
+var errFill = errors.New("disk full")
+
+// TestFileName covers naming cache files: a stable hexadecimal SHA-256, which differs by key
+// and by album, and which no shift of bytes between the key and the album makes alike.
+func TestFileName(t *testing.T) {
+	t.Parallel()
+
+	name := fileName("local", "Massive Attack\x1fMezzanine")
+	assert.Len(t, name, 64)
+	assert.Equal(t, name, fileName("local", "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, name, fileName("navidrome:3", "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, fileName("a", "bc"), fileName("ab", "c"))
+	assert.NotContains(t, name, "Mezzanine")
+}
+
+// TestTrimEvictsLeastRecentlyUsed covers the size budget: once a third cover does not fit, the
+// cover used longest ago goes, which a load of an older cover makes the other one.
+func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		cover := fixture(t, "cover.jpg")
+		img, err := decodeImage(cover, sources.ArtLimit)
+		require.NoError(t, err)
+
+		var encoded bytes.Buffer
+
+		require.NoError(t, png.Encode(&encoded, shrink(img)))
+
+		kept := int64(encoded.Len())
+		cache, dir := newTestCache(t, Options{Budget: 2*kept + kept/2})
+		src := &fakeFetcher{covers: map[string][]byte{"a": cover, "b": cover, "c": cover}}
+		path := func(album string) string { return filepath.Join(dir, fileName(testKey, album)+pngExt) }
+
+		for _, album := range []string{"a", "b", "a", "c"} {
+			_, err = cache.Load(t.Context(), src, testKey, album)
+			require.NoError(t, err)
+
+			time.Sleep(time.Second)
+		}
+
+		assert.True(t, exists(path("a")), "a was used after b")
+		assert.False(t, exists(path("b")), "b was used longest ago")
+		assert.True(t, exists(path("c")), "the cover just written stays")
+		assert.Equal(t, int32(3), src.calls.Load())
+	})
+}
+
+// TestTrimRemovesLeftovers covers the files eviction removes whatever the budget: temporary
+// files older than an hour and stale markers. Fresh ones, files that are not the cache's own
+// and folders stay.
+func TestTrimRemovesLeftovers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		cache, dir := newTestCache(t, Options{MissTTL: time.Hour})
+		require.NoError(t, os.MkdirAll(filepath.Join(dir, "sub.png"), 0o700))
+
+		now := time.Now()
+		files := map[string]time.Time{
+			tempPrefix + "old":  now.Add(-2 * time.Hour),
+			tempPrefix + "new":  now.Add(-time.Minute),
+			"stale" + missExt:   now.Add(-2 * time.Hour),
+			"fresh" + missExt:   now.Add(-time.Minute),
+			"notes.txt":         now.Add(-48 * time.Hour),
+			"kept" + pngExt:     now.Add(-48 * time.Hour),
+			"oversize" + pngExt: now,
+		}
+
+		for name, modified := range files {
+			path := filepath.Join(dir, name)
+			require.NoError(t, os.WriteFile(path, []byte("x"), 0o600))
+			require.NoError(t, os.Chtimes(path, modified, modified))
+		}
+
+		cache.trim("oversize" + pngExt)
+
+		for name, want := range map[string]bool{
+			tempPrefix + "old": false, tempPrefix + "new": true, "stale" + missExt: false, "fresh" + missExt: true,
+			"notes.txt": true, "kept" + pngExt: true, "oversize" + pngExt: true, "sub.png": true,
+		} {
+			assert.Equal(t, want, exists(filepath.Join(dir, name)), name)
+		}
+	})
+}
+
+// TestTrimMissingDir covers trimming a cache whose directory does not exist yet.
+func TestTrimMissingDir(t *testing.T) {
+	t.Parallel()
+
+	cache, dir := newTestCache(t, Options{})
+
+	cache.trim("")
+	assert.False(t, exists(dir))
+}
+
+// TestWrite covers writing a cache file atomically: the content lands under its name with no
+// temporary file left, and a failure to fill or to rename the file leaves nothing behind.
+func TestWrite(t *testing.T) {
+	t.Parallel()
+
+	cache, dir := newTestCache(t, Options{})
+
+	require.NoError(t, cache.write("ok"+pngExt, func(w io.Writer) error {
+		_, err := w.Write([]byte("cover"))
+
+		return err
+	}))
+
+	data, err := os.ReadFile(filepath.Join(dir, "ok"+pngExt))
+	require.NoError(t, err)
+	assert.Equal(t, "cover", string(data))
+
+	err = cache.write("full"+pngExt, func(io.Writer) error { return errFill })
+	require.ErrorIs(t, err, errFill)
+
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "taken"+pngExt), 0o700))
+
+	err = cache.write("taken"+pngExt, func(io.Writer) error { return nil })
+	require.Error(t, err, "a folder in the way fails the rename")
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+
+	assert.ElementsMatch(t, []string{"ok" + pngExt, "taken" + pngExt}, names, "no temporary file is left")
+}
+
+// TestWriteNoDir covers a cache directory that cannot be created, or created but not written.
+func TestWriteNoDir(t *testing.T) {
+	t.Parallel()
+
+	blocked := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocked, nil, 0o600))
+
+	cache, err := New(Options{Dir: filepath.Join(blocked, "art"), Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+	require.Error(t, cache.write("x"+pngExt, func(io.Writer) error { return nil }))
+
+	readOnly := filepath.Join(t.TempDir(), "art")
+	require.NoError(t, os.Mkdir(readOnly, 0o500))
+
+	cache, err = New(Options{Dir: readOnly, Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	if os.Geteuid() != 0 {
+		require.Error(t, cache.write("x"+pngExt, func(io.Writer) error { return nil }))
+	}
+}

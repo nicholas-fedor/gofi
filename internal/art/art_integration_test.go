@@ -1,0 +1,82 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art_test
+
+import (
+	"bytes"
+	"context"
+	"image"
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/art"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// fileSource serves covers from files, by album ref, as a local source would.
+type fileSource map[string]string
+
+// Art opens the album's cover file.
+//
+// Parameters:
+//   - album: the album's ref.
+//
+// Returns:
+//   - io.ReadCloser: the cover.
+//   - string: the media type, which is left out.
+//   - error: [sources.ErrNoArt] for an album without a file, or the read failure.
+func (s fileSource) Art(_ context.Context, album string) (io.ReadCloser, string, error) {
+	path, ok := s[album]
+	if !ok {
+		return nil, "", sources.ErrNoArt
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return io.NopCloser(bytes.NewReader(data)), "", nil
+}
+
+// TestCacheAcrossRuns covers what a later run of gofi finds in the same directory: the scaled
+// cover and the album without one, so neither asks its source again.
+func TestCacheAcrossRuns(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), "art")
+	src := fileSource{"Mezzanine": filepath.Join("testdata", "cover.png")}
+
+	first, err := art.New(art.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	img, err := first.Load(t.Context(), src, "local", "Mezzanine")
+	require.NoError(t, err)
+	assert.Equal(t, image.Pt(300, 225), img.Bounds().Size())
+
+	_, err = first.Load(t.Context(), src, "local", "Homogenic")
+	require.ErrorIs(t, err, sources.ErrNoArt)
+
+	first.Wait()
+
+	later, err := art.New(art.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	none := fileSource{}
+
+	img, err = later.Load(t.Context(), none, "local", "Mezzanine")
+	require.NoError(t, err, "the kept cover answers without the source")
+	assert.Equal(t, image.Pt(300, 225), img.Bounds().Size())
+
+	_, err = later.Load(t.Context(), src, "local", "Homogenic")
+	require.ErrorIs(t, err, sources.ErrNoArt, "the album without a cover is remembered")
+
+	_, err = later.Load(t.Context(), none, "navidrome:3", "Mezzanine")
+	require.ErrorIs(t, err, sources.ErrNoArt, "another source's album of the same ref is its own")
+}

@@ -74,10 +74,12 @@ tasks:
       - go generate ./...
 
   fixtures:
-    desc: "Regenerate the audio and library test fixtures (needs ffmpeg, flac and metaflac)"
+    desc: "Regenerate the audio, library and cover art test fixtures (needs ffmpeg, flac and metaflac)"
     cmds:
       - ./internal/audio/testdata/generate.sh
       - ./internal/library/testdata/generate.sh
+      - ./internal/library/testdata/art/generate.sh
+      - ./internal/art/testdata/generate.sh
 
   fmt:
     desc: "Format code with golangci-lint fmt and align structs with betteralign"

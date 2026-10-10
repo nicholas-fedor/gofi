@@ -9,6 +9,7 @@ package mocks
 
 import (
 	"context"
+	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	mock "github.com/stretchr/testify/mock"
@@ -180,6 +181,80 @@ func (_c *MockServer_Albums_Call) Return(page sources.Page[sources.Album], err e
 }
 
 func (_c *MockServer_Albums_Call) RunAndReturn(run func(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error)) *MockServer_Albums_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Art provides a mock function for the type MockServer
+func (_mock *MockServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
+	ret := _mock.Called(ctx, album)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Art")
+	}
+
+	var r0 io.ReadCloser
+	var r1 string
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (io.ReadCloser, string, error)); ok {
+		return returnFunc(ctx, album)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) io.ReadCloser); ok {
+		r0 = returnFunc(ctx, album)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(io.ReadCloser)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) string); ok {
+		r1 = returnFunc(ctx, album)
+	} else {
+		r1 = ret.Get(1).(string)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string) error); ok {
+		r2 = returnFunc(ctx, album)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockServer_Art_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Art'
+type MockServer_Art_Call struct {
+	*mock.Call
+}
+
+// Art is a helper method to define mock.On call
+//   - ctx context.Context
+//   - album string
+func (_e *MockServer_Expecter) Art(ctx any, album any) *MockServer_Art_Call {
+	return &MockServer_Art_Call{Call: _e.mock.On("Art", ctx, album)}
+}
+
+func (_c *MockServer_Art_Call) Run(run func(ctx context.Context, album string)) *MockServer_Art_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Art_Call) Return(readCloser io.ReadCloser, s string, err error) *MockServer_Art_Call {
+	_c.Call.Return(readCloser, s, err)
+	return _c
+}
+
+func (_c *MockServer_Art_Call) RunAndReturn(run func(ctx context.Context, album string) (io.ReadCloser, string, error)) *MockServer_Art_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -224,8 +224,8 @@ func (l *library) addArtist(section string, first, end int) {
 	}
 }
 
-// serve answers the library's requests: searches, an item's children, and items by rating key.
-// It answers 404 to any other path.
+// serve answers the library's requests: searches, an item's children and thumbnail, and items
+// by rating key. It answers 404 to any other path.
 //
 // Parameters:
 //   - resp: the response.
@@ -233,12 +233,15 @@ func (l *library) addArtist(section string, first, end int) {
 func (l *library) serve(resp http.ResponseWriter, req *http.Request) {
 	rest, isItem := strings.CutPrefix(req.URL.Path, "/library/metadata/")
 	parent, isChildren := strings.CutSuffix(rest, "/children")
+	pictured, isThumb := strings.CutSuffix(rest, "/thumb")
 
 	switch {
 	case req.URL.Path == "/hubs/search":
 		l.serveSearch(resp, req)
 	case isItem && isChildren:
 		l.serveChildren(resp, req, parent)
+	case isItem && isThumb:
+		l.serveThumb(resp, req, pictured)
 	case isItem && !strings.Contains(rest, "/"):
 		l.serveItems(resp, req, rest)
 	default:

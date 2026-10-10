@@ -130,6 +130,7 @@ func (c *Client) Ping(ctx context.Context) (Server, error) {
 //   - *Stream: the stream, which the caller closes.
 //   - error: an [*APIError] when the server answered with an error, or the request failure.
 func (c *Client) Stream(ctx context.Context, id string) (*Stream, error) {
+	//nolint:bodyclose // failure closes an error body, and the caller closes the stream.
 	resp, err := c.get(ctx, "stream", url.Values{"id": {id}, "format": {"raw"}})
 	if err != nil {
 		return nil, err
@@ -138,21 +139,50 @@ func (c *Client) Stream(ctx context.Context, id string) (*Stream, error) {
 	contentType := resp.Header.Get("Content-Type")
 
 	// Errors come back as a JSON or XML body instead of audio.
-	mediaType, _, parseErr := mime.ParseMediaType(contentType)
-	if parseErr != nil {
-		mediaType = ""
-	}
-
-	if mediaType == "application/json" || mediaType == "text/xml" || mediaType == "application/xml" {
-		defer func() { _ = resp.Body.Close() }()
-
-		_, err = decode(resp.Body, "stream")
-		if err == nil {
-			err = fmt.Errorf("stream: %w", ErrBadResponse)
-		}
-
-		return nil, err
+	if errorBody(contentType) {
+		return nil, failure(resp.Body, "stream")
 	}
 
 	return &Stream{Body: resp.Body, ContentType: contentType}, nil
+}
+
+// errorBody reports whether a response's media type is the JSON or XML a server sends in place
+// of a file when the call fails.
+//
+// Parameters:
+//   - contentType: the Content-Type header, parameters allowed.
+//
+// Returns:
+//   - bool: whether the body holds an error rather than a file.
+func errorBody(contentType string) bool {
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return false
+	}
+
+	switch mediaType {
+	case "application/json", "text/xml", "application/xml":
+		return true
+	default:
+		return false
+	}
+}
+
+// failure reads the error a server sent in place of a file, and closes the body.
+//
+// Parameters:
+//   - body: the response body.
+//   - method: the method name, for errors.
+//
+// Returns:
+//   - error: the [*APIError] the server sent, or [ErrBadResponse] when the body holds none.
+func failure(body io.ReadCloser, method string) error {
+	defer func() { _ = body.Close() }()
+
+	_, err := decode(body, method)
+	if err == nil {
+		err = fmt.Errorf("%s: %w", method, ErrBadResponse)
+	}
+
+	return err
 }

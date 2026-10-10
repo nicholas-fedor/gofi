@@ -38,6 +38,8 @@ const (
 	clientVersion = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
+	// jsonType is the media type of API requests and responses.
+	jsonType = "application/json"
 )
 
 var (
@@ -89,7 +91,8 @@ func (c *Client) authorization() string {
 	return header
 }
 
-// do sends one request and returns the response for the caller to read and close.
+// do sends one request that asks for JSON and returns the response for the caller to read and
+// close.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -103,46 +106,7 @@ func (c *Client) authorization() string {
 //   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
 //     failure.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any) (*http.Response, error) {
-	target := c.base.JoinPath(path)
-
-	target.RawQuery = query.Encode()
-
-	var reader io.Reader
-
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, fmt.Errorf("encode request: %w", err)
-		}
-
-		reader = bytes.NewReader(raw)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
-	}
-
-	req.Header.Set("Authorization", c.authorization())
-	req.Header.Set("Accept", "application/json")
-
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
-	}
-
-	err = statusError(resp.StatusCode)
-	if err != nil {
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-
-	return resp, nil
+	return c.send(ctx, method, path, query, body, jsonType)
 }
 
 // getJSON sends a GET and decodes the JSON response into result.
@@ -164,6 +128,65 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, res
 	defer func() { _ = resp.Body.Close() }()
 
 	return decode(resp.Body, path, result)
+}
+
+// send sends one request and returns the response for the caller to read and close.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the HTTP method.
+//   - path: the API path, such as /System/Info.
+//   - query: the query parameters, or nil.
+//   - body: a value to send as JSON, or nil.
+//   - accept: the media types the response may have, such as application/json.
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status.
+//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
+//     failure.
+func (c *Client) send(
+	ctx context.Context, method, path string, query url.Values, body any, accept string,
+) (*http.Response, error) {
+	target := c.base.JoinPath(path)
+
+	target.RawQuery = query.Encode()
+
+	var reader io.Reader
+
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("encode request: %w", err)
+		}
+
+		reader = bytes.NewReader(raw)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	req.Header.Set("Authorization", c.authorization())
+	req.Header.Set("Accept", accept)
+
+	if body != nil {
+		req.Header.Set("Content-Type", jsonType)
+	}
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	err = statusError(resp.StatusCode)
+	if err != nil {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return resp, nil
 }
 
 // decode reads a JSON response.

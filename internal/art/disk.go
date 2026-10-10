@@ -1,0 +1,269 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art
+
+import (
+	"cmp"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"image"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// cachedFile is one file of the cache, as eviction sees it.
+type cachedFile struct {
+	// modified is when the file was last written or used.
+	modified time.Time
+	// path is the file's path.
+	path string
+	// size is the file's size in bytes.
+	size int64
+}
+
+// The cache's files.
+const (
+	// pngExt ends the name of a kept cover.
+	pngExt = ".png"
+	// missExt ends the name of the empty marker of an album without a cover, whose change time
+	// is when the source said so.
+	missExt = ".none"
+	// tempPrefix starts the name of a file being written, which is renamed into place.
+	tempPrefix = ".tmp-"
+	// staleTemp is how old a file being written must be before eviction removes it, as one
+	// left behind by a write that never finished.
+	staleTemp = time.Hour
+	// dirMode keeps the cache directory readable by the owner only.
+	dirMode = 0o700
+)
+
+// fileName names an album's cache files by a hash of the source key and the album's ref, so no
+// ref reaches the file system. The key's length goes first, so no two pairs hash alike.
+//
+// Parameters:
+//   - key: the source's key.
+//   - album: the album's Ref.
+//
+// Returns:
+//   - string: the name, in hexadecimal, without an extension.
+func fileName(key, album string) string {
+	data := binary.AppendUvarint(nil, uint64(len(key)))
+
+	data = append(data, key...)
+	data = append(data, album...)
+
+	sum := sha256.Sum256(data)
+
+	return hex.EncodeToString(sum[:])
+}
+
+// lookup returns the cache's answer for a cover: the kept cover, which it marks as used, or the
+// album's marker while it is fresh. A kept cover that does not decode and a stale marker are
+// removed, so the cover is fetched again.
+//
+// Parameters:
+//   - name: the cache file name.
+//
+// Returns:
+//   - [image.Image]: the kept cover.
+//   - error: [sources.ErrNoArt] for an album remembered as having no cover, or errNotCached
+//     when the cache holds no answer.
+func (c *Cache) lookup(name string) (image.Image, error) {
+	path := filepath.Join(c.dir, name+pngExt)
+
+	data, err := os.ReadFile(path)
+	if err == nil {
+		img, decodeErr := decodeImage(data, sources.ArtLimit)
+		if decodeErr == nil {
+			touch(path)
+
+			return img, nil
+		}
+
+		_ = os.Remove(path)
+	}
+
+	marker := filepath.Join(c.dir, name+missExt)
+
+	info, err := os.Stat(marker)
+	if err != nil {
+		return nil, errNotCached
+	}
+
+	if time.Since(info.ModTime()) < c.missTTL {
+		return nil, fmt.Errorf("cached cover: %w", sources.ErrNoArt)
+	}
+
+	_ = os.Remove(marker)
+
+	return nil, errNotCached
+}
+
+// remember marks an album as having no cover.
+//
+// Parameters:
+//   - name: the cache file name.
+func (c *Cache) remember(name string) {
+	//nolint:errcheck // A marker that cannot be written only means the source is asked again.
+	_ = c.write(name+missExt, func(io.Writer) error { return nil })
+}
+
+// store keeps a cover as a PNG file.
+//
+// Parameters:
+//   - name: the cache file name.
+//   - img: the cover.
+//
+// Returns:
+//   - error: the write failure.
+func (c *Cache) store(name string, img image.Image) error {
+	return c.write(name+pngExt, func(w io.Writer) error { return png.Encode(w, img) })
+}
+
+// sweep lists the kept covers and removes, on the way, the stale markers and the files left
+// behind by writes that never finished. Files that are not the cache's own stay.
+//
+// Parameters:
+//   - keep: the name of the file just written, which is counted but not listed.
+//
+// Returns:
+//   - []cachedFile: the kept covers that may be evicted.
+//   - int64: the size of every kept cover, the one just written included.
+func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
+	entries, err := os.ReadDir(c.dir)
+	if err != nil {
+		return nil, 0
+	}
+
+	var (
+		covers []cachedFile
+		total  int64
+	)
+
+	now := time.Now()
+
+	for _, entry := range entries {
+		info, infoErr := entry.Info()
+		if infoErr != nil || !info.Mode().IsRegular() {
+			continue
+		}
+
+		file := cachedFile{modified: info.ModTime(), path: filepath.Join(c.dir, entry.Name()), size: info.Size()}
+
+		switch name := entry.Name(); {
+		case strings.HasPrefix(name, tempPrefix):
+			removeOlder(file, now, staleTemp)
+		case strings.HasSuffix(name, missExt):
+			removeOlder(file, now, c.missTTL)
+		case strings.HasSuffix(name, pngExt):
+			total += file.size
+
+			if name != keep {
+				covers = append(covers, file)
+			}
+		default:
+			// The file is not the cache's own.
+		}
+	}
+
+	return covers, total
+}
+
+// trim removes the least recently used covers until the cache fits its budget, keeping the
+// file just written, and removes the leftovers [Cache.sweep] finds.
+//
+// Parameters:
+//   - keep: the name of the file just written.
+func (c *Cache) trim(keep string) {
+	covers, total := c.sweep(keep)
+
+	slices.SortFunc(covers, func(a, b cachedFile) int {
+		return cmp.Or(a.modified.Compare(b.modified), strings.Compare(a.path, b.path))
+	})
+
+	for _, cover := range covers {
+		if total <= c.budget {
+			return
+		}
+
+		if os.Remove(cover.path) == nil {
+			total -= cover.size
+		}
+	}
+}
+
+// write writes a cache file atomically: into a temporary file that is renamed into place, so a
+// reader never sees part of it. The file's change time is set to now, which orders eviction and
+// ages markers.
+//
+// Parameters:
+//   - name: the file's name in the cache directory.
+//   - fill: writes the file's content.
+//
+// Returns:
+//   - error: the failure to create, fill or rename the file, which leaves no file behind.
+func (c *Cache) write(name string, fill func(w io.Writer) error) error {
+	err := os.MkdirAll(c.dir, dirMode)
+	if err != nil {
+		return fmt.Errorf("create art cache: %w", err)
+	}
+
+	temp, err := os.CreateTemp(c.dir, tempPrefix+"*")
+	if err != nil {
+		return fmt.Errorf("write cover: %w", err)
+	}
+
+	tempPath := temp.Name()
+
+	now := time.Now()
+
+	err = errors.Join(fill(temp), temp.Close())
+	if err == nil {
+		err = os.Chtimes(tempPath, now, now)
+	}
+
+	if err == nil {
+		err = os.Rename(tempPath, filepath.Join(c.dir, name))
+	}
+
+	if err != nil {
+		_ = os.Remove(tempPath)
+
+		return fmt.Errorf("write cover: %w", err)
+	}
+
+	return nil
+}
+
+// removeOlder removes a file last changed longer ago than age.
+//
+// Parameters:
+//   - file: the file.
+//   - now: the current time.
+//   - age: how old the file may be.
+func removeOlder(file cachedFile, now time.Time, age time.Duration) {
+	if now.Sub(file.modified) > age {
+		_ = os.Remove(file.path)
+	}
+}
+
+// touch marks a cached file as just used, so eviction keeps it longest.
+//
+// Parameters:
+//   - path: the file.
+func touch(path string) {
+	now := time.Now()
+
+	_ = os.Chtimes(path, now, now) //nolint:errcheck // A file whose time cannot be set is only evicted sooner.
+}

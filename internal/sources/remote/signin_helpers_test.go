@@ -59,6 +59,11 @@ func serverCalls(ctx context.Context, server Server) map[string]func() error {
 
 			return err
 		},
+		"art": func() error {
+			_, _, err := server.Art(ctx, "320")
+
+			return err
+		},
 	}
 }
 

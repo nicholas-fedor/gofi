@@ -23,9 +23,12 @@ type Registrar interface {
 }
 
 // Server is a library server gofi browses, searches and plays from live, whatever its kind.
-// Every artist, album and track it lists carries the server's [Key] as its Source.
+// Every artist, album and track it lists carries the server's [Key] as its Source. Every kind
+// of server keeps cover art, so fetching it is part of the contract rather than an optional
+// interface the sign-in wrapper would have to mirror.
 type Server interface {
 	sources.Browser
+	sources.ArtFetcher
 
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)

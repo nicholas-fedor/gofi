@@ -127,6 +127,8 @@ func (c subsonicCatalog) serve(w http.ResponseWriter, r *http.Request) {
 		subsonicReply(w, "album", album)
 	case "/rest/getArtist":
 		c.artist(w, query.Get("id"))
+	case "/rest/getCoverArt":
+		c.coverArt(w, query)
 	case "/rest/search3":
 		c.search(w, query)
 	default:

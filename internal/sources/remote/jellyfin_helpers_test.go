@@ -130,6 +130,9 @@ func (c jellyfinCatalog) serve(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/System/Info":
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"ServerName":"den","Version":"10.10.3"}`))
+	case strings.HasSuffix(r.URL.Path, "/Images/Primary"):
+		// Images are not per user, so the request names none.
+		c.primaryImage(w, r)
 	case query.Get("userId") != jellyfinUser:
 		http.Error(w, "unknown user", http.StatusBadRequest)
 	case r.URL.Path == "/Artists/AlbumArtists" && query.Has("searchTerm"):

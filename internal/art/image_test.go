@@ -1,0 +1,201 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art
+
+import (
+	"bytes"
+	"encoding/binary"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/gif"
+	"image/png"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The offsets of a PNG file's IHDR chunk, which holds the image's size.
+const (
+	// ihdrType is where the chunk's type starts, after the signature and the chunk's length.
+	ihdrType = 12
+	// ihdrWidth is where the width starts, after the type.
+	ihdrWidth = 16
+	// ihdrEnd is where the chunk's data ends and its checksum starts.
+	ihdrEnd = 29
+)
+
+// encodePNG encodes a small image in one color as a PNG.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the width.
+//   - height: the height.
+//
+// Returns:
+//   - []byte: the PNG.
+func encodePNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+
+	img := image.NewNRGBA(image.Rect(0, 0, width, height))
+	for i := range img.Pix {
+		img.Pix[i] = 0x80
+	}
+
+	var buf bytes.Buffer
+
+	require.NoError(t, png.Encode(&buf, img))
+
+	return buf.Bytes()
+}
+
+// resizedPNG returns a 1x1 PNG whose header claims another size, with a valid checksum, as a
+// crafted file would.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the claimed width.
+//   - height: the claimed height.
+//
+// Returns:
+//   - []byte: the PNG.
+func resizedPNG(t *testing.T, width, height uint32) []byte {
+	t.Helper()
+
+	data := encodePNG(t, 1, 1)
+
+	binary.BigEndian.PutUint32(data[ihdrWidth:], width)
+	binary.BigEndian.PutUint32(data[ihdrWidth+4:], height)
+	binary.BigEndian.PutUint32(data[ihdrEnd:], crc32.ChecksumIEEE(data[ihdrType:ihdrEnd]))
+
+	return data
+}
+
+// encodeGIF encodes a small paletted image as a GIF.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - []byte: the GIF.
+func encodeGIF(t *testing.T) []byte {
+	t.Helper()
+
+	img := image.NewPaletted(image.Rect(0, 0, 3, 2), color.Palette{color.Black, color.White})
+
+	var buf bytes.Buffer
+
+	require.NoError(t, gif.Encode(&buf, img, nil))
+
+	return buf.Bytes()
+}
+
+// TestDecodeImage covers decoding each format by its leading bytes, and refusing bytes of no
+// known format, a broken header, a header that claims a size too large to decode, a broken
+// body, and an image over the byte limit.
+func TestDecodeImage(t *testing.T) {
+	t.Parallel()
+
+	cover := fixture(t, "cover.png")
+
+	// tests lists each image and the size it decodes to, or none for a failure.
+	tests := []struct {
+		// name names the case.
+		name string
+		// data is the encoded image.
+		data []byte
+		// want is the decoded size, or the zero point for a failure.
+		want image.Point
+		// limit is the byte limit.
+		limit int
+	}{
+		{name: "PNG", data: cover, want: image.Pt(320, 240), limit: len(cover)},
+		{name: "JPEG", data: fixture(t, "cover.jpg"), want: image.Pt(64, 48), limit: 1 << 20},
+		{name: "WebP", data: fixture(t, "cover.webp"), want: image.Pt(16, 16), limit: 1 << 20},
+		{name: "GIF", data: encodeGIF(t), want: image.Pt(3, 2), limit: 1 << 20},
+		{name: "unknown", data: []byte("<html>"), want: image.Point{}, limit: 1 << 20},
+		{name: "empty", data: nil, want: image.Point{}, limit: 1 << 20},
+		{name: "short RIFF", data: []byte("RIFF"), want: image.Point{}, limit: 1 << 20},
+		{name: "broken header", data: []byte(pngMagic + "IHDR"), want: image.Point{}, limit: 1 << 20},
+		{name: "too wide", data: resizedPNG(t, maxSide+1, 1), want: image.Point{}, limit: 1 << 20},
+		{name: "too many pixels", data: resizedPNG(t, maxSide, maxSide), want: image.Point{}, limit: 1 << 20},
+		{name: "broken body", data: resizedPNG(t, 2, 2), want: image.Point{}, limit: 1 << 20},
+		{name: "over the limit", data: cover, want: image.Point{}, limit: len(cover) - 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			img, err := decodeImage(tt.data, tt.limit)
+
+			if tt.want == (image.Point{}) {
+				require.ErrorIs(t, err, ErrBadImage)
+				assert.Nil(t, img)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, size(img))
+		})
+	}
+}
+
+// TestSafely covers a decoder that panics, which fails with [ErrBadImage], and one that does
+// not, whose result passes through.
+func TestSafely(t *testing.T) {
+	t.Parallel()
+
+	img, err := safely("PNG", func() (image.Image, error) { panic("index out of range") })
+	require.ErrorIs(t, err, ErrBadImage)
+	assert.Contains(t, err.Error(), "index out of range")
+	assert.Nil(t, img)
+
+	want := image.NewGray(image.Rect(0, 0, 1, 1))
+
+	img, err = safely("PNG", func() (image.Image, error) { return want, nil })
+	require.NoError(t, err)
+	assert.Same(t, want, img)
+}
+
+// TestShrink covers scaling down by the longer side with the aspect ratio kept, a side that
+// would round to nothing kept at one pixel, images that fit kept at their size, and an image
+// whose origin is not at 0, 0.
+func TestShrink(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each image's bounds and the size it shrinks to.
+	tests := []struct {
+		// bounds is the image's rectangle.
+		bounds image.Rectangle
+		// want is the shrunk size.
+		want image.Point
+	}{
+		{bounds: image.Rect(0, 0, 320, 240), want: image.Pt(300, 225)},
+		{bounds: image.Rect(0, 0, 240, 320), want: image.Pt(225, 300)},
+		{bounds: image.Rect(0, 0, 1000, 2), want: image.Pt(300, 1)},
+		{bounds: image.Rect(0, 0, 300, 300), want: image.Pt(300, 300)},
+		{bounds: image.Rect(0, 0, 64, 48), want: image.Pt(64, 48)},
+		{bounds: image.Rect(10, 20, 74, 68), want: image.Pt(64, 48)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.bounds.String(), func(t *testing.T) {
+			t.Parallel()
+
+			src := image.NewRGBA(tt.bounds)
+			src.Set(tt.bounds.Min.X, tt.bounds.Min.Y, color.White)
+
+			out := shrink(src)
+			assert.Equal(t, image.Rectangle{Min: image.Point{}, Max: tt.want}, out.Bounds())
+
+			if tt.want == tt.bounds.Size() {
+				assert.Equal(t, color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}, out.RGBAAt(0, 0),
+					"a copy keeps its pixels")
+			}
+		})
+	}
+}

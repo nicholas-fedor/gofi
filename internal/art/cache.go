@@ -1,0 +1,297 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// Cache keeps album covers on disk, scaled down to at most [sources.ArtSize] pixels a side. It
+// fetches a cover once however many callers ask for it at the same time, and remembers the
+// albums without a cover for [Options.MissTTL]. A Cache is safe for concurrent use.
+type Cache struct {
+	// flights holds the fetches in progress, by cache file name.
+	flights map[string]*flight
+	// dir is the cache directory.
+	dir string
+	// wg tracks the fetches in progress.
+	wg sync.WaitGroup
+	// budget is the most bytes the cached files may hold.
+	budget int64
+	// missTTL is how long an album without a cover is remembered.
+	missTTL time.Duration
+	// timeout bounds one fetch.
+	timeout time.Duration
+	// mu guards flights and each flight's waiters.
+	mu sync.Mutex
+}
+
+// Options configure a [Cache]. A field left at zero takes its default.
+type Options struct {
+	// Dir is the cache directory, such as [dirs.Dirs.Art]. It is created on the first write.
+	Dir string
+	// Budget is the most bytes the cached files may hold, or 0 for [DefaultBudget]. The least
+	// recently used covers are removed to stay within it.
+	Budget int64
+	// MissTTL is how long an album without a cover is remembered, or 0 for [DefaultMissTTL].
+	MissTTL time.Duration
+	// Timeout bounds one fetch from a source, or 0 for [DefaultTimeout].
+	Timeout time.Duration
+}
+
+// flight is one fetch in progress, which every caller asking for the same cover waits on.
+type flight struct {
+	// img is the cover, set before done closes.
+	img image.Image
+	// err is the fetch's failure, set before done closes.
+	err error
+	// done closes when the fetch ends.
+	done chan struct{}
+	// cancel ends the fetch, once its last waiter has left.
+	cancel context.CancelFunc
+	// waiters counts the callers waiting on the fetch.
+	waiters int
+}
+
+// Cache defaults.
+const (
+	// DefaultBudget is the default size of the cache, enough for about two thousand covers.
+	DefaultBudget = 256 << 20
+	// DefaultMissTTL is how long an album without a cover is remembered by default.
+	DefaultMissTTL = 24 * time.Hour
+	// DefaultTimeout bounds one fetch by default.
+	DefaultTimeout = 15 * time.Second
+)
+
+var (
+	// ErrNoDir is returned by [New] when [Options.Dir] is empty.
+	ErrNoDir = errors.New("the art cache has no directory")
+	// ErrBadImage is returned for a cover that is not a PNG, JPEG, GIF or WebP image gofi can
+	// decode, or one too large to decode. [Cache.Load] returns it wrapped with
+	// [sources.ErrNoArt] and remembers the album as one without a cover, because fetching it
+	// again gives the same bytes.
+	ErrBadImage = errors.New("the cover is not an image gofi decodes")
+	// errPanic is returned when a fetch panics, so its waiters still get an answer.
+	errPanic = errors.New("the cover fetch panicked")
+	// errNotCached is returned by [Cache.lookup] when the cache holds no answer for a cover.
+	errNotCached = errors.New("the cover is not cached")
+)
+
+// New returns a cache in opts.Dir. It touches no file until the first fetch.
+//
+// Parameters:
+//   - opts: the cache's directory and limits.
+//
+// Returns:
+//   - *Cache: the cache.
+//   - error: [ErrNoDir].
+func New(opts Options) (*Cache, error) {
+	if opts.Dir == "" {
+		return nil, ErrNoDir
+	}
+
+	return &Cache{
+		flights: map[string]*flight{},
+		dir:     opts.Dir,
+		wg:      sync.WaitGroup{},
+		budget:  cmp.Or(opts.Budget, DefaultBudget),
+		missTTL: cmp.Or(opts.MissTTL, DefaultMissTTL),
+		timeout: cmp.Or(opts.Timeout, DefaultTimeout),
+		mu:      sync.Mutex{},
+	}, nil
+}
+
+// Load returns an album's cover. It answers from the disk when the cache holds the cover or
+// remembers that the album has none, and otherwise fetches the cover from src, scales it down
+// and keeps it. Callers asking for the same cover at the same time share one fetch, which ends
+// once every one of them has gone. A cover that cannot be written to disk is still returned,
+// and fetched again next time.
+//
+// Parameters:
+//   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
+//   - src: the album's source.
+//   - key: the source's key, such as "local" or "navidrome:3".
+//   - album: the album's Ref in its source.
+//
+// Returns:
+//   - [image.Image]: the cover, an [*image.RGBA] at most [sources.ArtSize] pixels a side. The
+//     callers that share a fetch share the image, so none may change it.
+//   - error: [sources.ErrNoArt] for an album without a cover, also matching [ErrBadImage] for
+//     one whose image does not decode, the context's end, or the source's failure.
+func (c *Cache) Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error) {
+	name := fileName(key, album)
+
+	img, err := c.lookup(name)
+
+	switch {
+	case err == nil:
+		return img, nil
+	case !errors.Is(err, errNotCached):
+		return nil, err
+	default:
+		// The cache holds no answer, so the source is asked.
+	}
+
+	fetch := c.join(ctx, src, name, album)
+
+	select {
+	case <-fetch.done:
+		if fetch.err != nil {
+			return nil, fetch.err
+		}
+
+		return fetch.img, nil
+	case <-ctx.Done():
+		c.leave(name, fetch)
+
+		return nil, fmt.Errorf("load cover: %w", ctx.Err())
+	}
+}
+
+// Wait blocks until every fetch in progress has ended, such as before the program exits.
+func (c *Cache) Wait() {
+	c.wg.Wait()
+}
+
+// fetch fetches a cover from its source, scales it down and keeps it. An album without a cover,
+// or with one that does not decode, is remembered as such. Any other failure is not, so the
+// next call asks again.
+//
+// Parameters:
+//   - ctx: bounds the fetch.
+//   - src: the album's source.
+//   - name: the cache file name.
+//   - album: the album's Ref.
+//
+// Returns:
+//   - [image.Image]: the scaled cover.
+//   - error: [sources.ErrNoArt], [ErrBadImage], or the fetch failure.
+func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album string) (image.Image, error) {
+	body, mediaType, err := src.Art(ctx, album)
+	if err != nil {
+		if errors.Is(err, sources.ErrNoArt) {
+			c.remember(name)
+		}
+
+		return nil, fmt.Errorf("fetch cover: %w", err)
+	}
+
+	defer func() { _ = body.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(body, sources.ArtLimit+1))
+	if err != nil {
+		return nil, fmt.Errorf("read cover: %w", err)
+	}
+
+	img, err := decodeImage(data, sources.ArtLimit)
+	if err != nil {
+		c.remember(name)
+
+		return nil, fmt.Errorf("%w: %w (%q)", sources.ErrNoArt, err, mediaType)
+	}
+
+	small := shrink(img)
+
+	// The cache is best effort: a cover that cannot be kept is fetched again next time.
+	if c.store(name, small) == nil {
+		c.trim(name + pngExt)
+	}
+
+	return small, nil
+}
+
+// join adds the caller to the fetch of a cover, starting the fetch when none is in progress.
+// The fetch keeps none of the caller's cancellation, so it outlives a caller that leaves while
+// others still wait.
+//
+// Parameters:
+//   - ctx: the caller's context, whose values the fetch keeps.
+//   - src: the album's source.
+//   - name: the cache file name.
+//   - album: the album's Ref.
+//
+// Returns:
+//   - *flight: the fetch to wait on.
+func (c *Cache) join(ctx context.Context, src sources.ArtFetcher, name, album string) *flight {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if fetch, ok := c.flights[name]; ok {
+		fetch.waiters++
+
+		return fetch
+	}
+
+	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.timeout)
+	fetch := &flight{img: nil, err: nil, done: make(chan struct{}), cancel: cancel, waiters: 1}
+
+	c.flights[name] = fetch
+
+	c.wg.Go(func() { c.run(fetchCtx, fetch, src, name, album) })
+
+	return fetch
+}
+
+// leave takes a caller off a fetch it stops waiting on, and ends the fetch when no caller is
+// left. A fetch that ended so is dropped at once, so the next caller starts a new one.
+//
+// Parameters:
+//   - name: the cache file name.
+//   - fetch: the fetch.
+func (c *Cache) leave(name string, fetch *flight) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	fetch.waiters--
+
+	if fetch.waiters > 0 {
+		return
+	}
+
+	fetch.cancel()
+
+	if c.flights[name] == fetch {
+		delete(c.flights, name)
+	}
+}
+
+// run fetches a cover for a flight and hands the answer to its waiters. A panic becomes the
+// flight's failure, so no waiter is left waiting and the terminal is never left broken.
+//
+// Parameters:
+//   - ctx: bounds the fetch.
+//   - fetch: the flight.
+//   - src: the album's source.
+//   - name: the cache file name.
+//   - album: the album's Ref.
+func (c *Cache) run(ctx context.Context, fetch *flight, src sources.ArtFetcher, name, album string) {
+	defer func() {
+		if r := recover(); r != nil {
+			fetch.img, fetch.err = nil, fmt.Errorf("%w: %v", errPanic, r)
+		}
+
+		fetch.cancel()
+
+		c.mu.Lock()
+
+		if c.flights[name] == fetch {
+			delete(c.flights, name)
+		}
+
+		c.mu.Unlock()
+
+		close(fetch.done)
+	}()
+
+	fetch.img, fetch.err = c.fetch(ctx, src, name, album)
+}

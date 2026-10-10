@@ -28,8 +28,9 @@ func setXDG(t *testing.T, root string) {
 }
 
 // TestResolve covers that the directories default to gofi folders under the XDG base
-// directories and that the database and lock live in the data directory. It sets the
-// environment through setXDG, so it does not run in parallel.
+// directories, that the database and lock live in the data directory, and that the cover art
+// cache lives in the cache directory. It sets the environment through setXDG, so it does not
+// run in parallel.
 func TestResolve(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -46,6 +47,7 @@ func TestResolve(t *testing.T) {
 	}, d)
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.db"), d.Database())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
+	assert.Equal(t, filepath.Join(root, "cache", "gofi", "art"), d.Art())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "secrets.age"), d.SecretsFile())
 }
 

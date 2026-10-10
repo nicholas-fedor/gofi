@@ -68,6 +68,15 @@ func Resolve(dataOverride string) (Dirs, error) {
 	return resolved, nil
 }
 
+// Art returns the directory of the cover art cache, inside the cache directory, because every
+// file in it can be fetched again.
+//
+// Returns:
+//   - string: the art directory, such as $XDG_CACHE_HOME/gofi/art.
+func (d *Dirs) Art() string {
+	return filepath.Join(d.Cache, "art")
+}
+
 // Database returns the database file path.
 func (d *Dirs) Database() string {
 	return filepath.Join(d.Data, "gofi.db")

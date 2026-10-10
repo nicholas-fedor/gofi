@@ -1,0 +1,209 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package art
+
+import (
+	"bytes"
+	"fmt"
+	"image"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
+	"io"
+
+	"golang.org/x/image/draw"
+	"golang.org/x/image/webp"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// codec decodes one image format.
+type codec struct {
+	// config reads an image's size from its header.
+	config func(r io.Reader) (image.Config, error)
+	// decode decodes the whole image.
+	decode func(r io.Reader) (image.Image, error)
+	// name names the format, for errors.
+	name string
+}
+
+// Decoding limits, which keep a crafted image from taking the memory of a huge one.
+const (
+	// maxSide is the widest and tallest image decoded.
+	maxSide = 8192
+	// maxPixels is the most pixels an image decoded may hold.
+	maxPixels = 32 << 20
+)
+
+// The leading bytes that name each image format.
+const (
+	// pngMagic starts every PNG file.
+	pngMagic = "\x89PNG\r\n\x1a\n"
+	// jpegMagic starts every JPEG file.
+	jpegMagic = "\xff\xd8\xff"
+	// gifMagic starts every GIF file, of either version.
+	gifMagic = "GIF8"
+	// riffMagic starts every WebP file, before its size.
+	riffMagic = "RIFF"
+	// webpMagic follows the size in a WebP file.
+	webpMagic = "WEBP"
+	// webpAt is where webpMagic starts.
+	webpAt = 8
+)
+
+// decodeImage decodes a cover by its leading bytes, whatever media type its source gave. It
+// reads the image's size from its header first and refuses an image too large to decode, so
+// corrupt or crafted bytes cost little. A decoder that panics on them is a failure too.
+//
+// Parameters:
+//   - data: the encoded image.
+//   - limit: the most bytes the image may hold.
+//
+// Returns:
+//   - [image.Image]: the image, with at least one pixel.
+//   - error: [ErrBadImage].
+func decodeImage(data []byte, limit int) (image.Image, error) {
+	if len(data) > limit {
+		return nil, fmt.Errorf("%w: over %d bytes", ErrBadImage, limit)
+	}
+
+	format, ok := sniff(data)
+	if !ok {
+		return nil, fmt.Errorf("%w: unknown format", ErrBadImage)
+	}
+
+	return safely(format.name, func() (image.Image, error) { return format.read(data) })
+}
+
+// read decodes an image of the codec's format, once its header shows a size it may decode.
+//
+// Parameters:
+//   - data: the encoded image.
+//
+// Returns:
+//   - [image.Image]: the image, with at least one pixel.
+//   - error: [ErrBadImage].
+func (f codec) read(data []byte) (image.Image, error) {
+	cfg, err := f.config(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s header: %w", ErrBadImage, f.name, err)
+	}
+
+	if !decodable(cfg) {
+		return nil, fmt.Errorf("%w: %s of %dx%d", ErrBadImage, f.name, cfg.Width, cfg.Height)
+	}
+
+	img, err := f.decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrBadImage, f.name, err)
+	}
+
+	if img.Bounds().Empty() {
+		return nil, fmt.Errorf("%w: empty %s", ErrBadImage, f.name)
+	}
+
+	return img, nil
+}
+
+// decodable reports whether an image's header shows a size gofi decodes: at least one pixel,
+// at most [maxSide] a side and at most [maxPixels] in all.
+//
+// Parameters:
+//   - cfg: the image's header.
+//
+// Returns:
+//   - bool: whether the image may be decoded.
+func decodable(cfg image.Config) bool {
+	width, height := cfg.Width, cfg.Height
+
+	return width >= 1 && height >= 1 && width <= maxSide && height <= maxSide && width*height <= maxPixels
+}
+
+// safely runs a decode and turns a panic in it into a failure.
+//
+// Parameters:
+//   - name: the format's name, for errors.
+//   - decode: the decode.
+//
+// Returns:
+//   - [image.Image]: the decoded image.
+//   - error: the decode's failure, or [ErrBadImage] when it panicked.
+func safely(name string, decode func() (image.Image, error)) (image.Image, error) {
+	var (
+		img image.Image
+		err error
+	)
+
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				img, err = nil, fmt.Errorf("%w: %s decoder failed: %v", ErrBadImage, name, r)
+			}
+		}()
+
+		img, err = decode()
+	}()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return img, nil
+}
+
+// shrink scales an image down so its longer side is at most [sources.ArtSize] pixels, keeping
+// its aspect ratio, with the Catmull-Rom filter. A smaller image keeps its size. Either way the
+// result is a copy in RGBA.
+//
+// Parameters:
+//   - img: the image.
+//
+// Returns:
+//   - *[image.RGBA]: the scaled copy, with its origin at 0, 0.
+func shrink(img image.Image) *image.RGBA {
+	const side = sources.ArtSize
+
+	bounds := img.Bounds()
+	width, height := bounds.Dx(), bounds.Dy()
+
+	switch {
+	case width <= side && height <= side:
+		out := image.NewRGBA(image.Rect(0, 0, width, height))
+		draw.Draw(out, out.Bounds(), img, bounds.Min, draw.Src)
+
+		return out
+	case width >= height:
+		height, width = max(1, height*side/width), side
+	default:
+		width, height = max(1, width*side/height), side
+	}
+
+	out := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.CatmullRom.Scale(out, out.Bounds(), img, bounds, draw.Src, nil)
+
+	return out
+}
+
+// sniff finds an image's format by its leading bytes.
+//
+// Parameters:
+//   - data: the encoded image.
+//
+// Returns:
+//   - codec: the format's decoder.
+//   - bool: whether the bytes start like a PNG, JPEG, GIF or WebP file.
+func sniff(data []byte) (codec, bool) {
+	switch {
+	case bytes.HasPrefix(data, []byte(pngMagic)):
+		return codec{config: png.DecodeConfig, decode: png.Decode, name: "PNG"}, true
+	case bytes.HasPrefix(data, []byte(jpegMagic)):
+		return codec{config: jpeg.DecodeConfig, decode: jpeg.Decode, name: "JPEG"}, true
+	case bytes.HasPrefix(data, []byte(gifMagic)):
+		return codec{config: gif.DecodeConfig, decode: gif.Decode, name: "GIF"}, true
+	case bytes.HasPrefix(data, []byte(riffMagic)) && bytes.HasPrefix(data[min(webpAt, len(data)):], []byte(webpMagic)):
+		return codec{config: webp.DecodeConfig, decode: webp.Decode, name: "WebP"}, true
+	default:
+		return codec{config: nil, decode: nil, name: ""}, false
+	}
+}
