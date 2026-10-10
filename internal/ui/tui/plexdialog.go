@@ -242,7 +242,10 @@ func (d *plexDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // paste ignores pasted text, since the dialog has no field.
-func (d *plexDialog) paste(string) {}
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *plexDialog) paste(string) tea.Cmd { return nil }
 
 // press presses the control in focus: Copy link copies the link page to the clipboard, Cancel
 // closes the dialog, and while the servers show, a server or Add source adds the server chosen.

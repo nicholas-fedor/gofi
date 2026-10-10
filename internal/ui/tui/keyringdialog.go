@@ -14,6 +14,8 @@ import tea "charm.land/bubbletea/v2"
 type keyringDialog struct {
 	// status is the first line: why the dialog shows, or why the secrets file did not open.
 	status flowStatus
+	// words are the OS's words for its keyring.
+	words keyringWords
 	// flow is the flow that opens once credentials have somewhere to go.
 	flow serverFlow
 	// focus is the control in focus. Moving it onto a choice picks the choice.
@@ -52,7 +54,7 @@ const (
 const (
 	// keyringTitle is the dialog's title.
 	keyringTitle = "No keyring available"
-	// noSecretServiceCopy is the status line when no keyring answers.
+	// noSecretServiceCopy is the status line when no keyring answers, on Linux.
 	noSecretServiceCopy = "No Secret Service on this session."
 	// chooseKeepCopy asks the user to choose.
 	chooseKeepCopy = "Choose where to keep credentials:"
@@ -62,7 +64,7 @@ const (
 	encryptedFileNote = "Passphrase-protected (age) · asked once per session"
 	// retryKeyringCopy names the retry choice.
 	retryKeyringCopy = "Unlock a keyring, then retry"
-	// retryKeyringNote describes the retry choice.
+	// retryKeyringNote describes the retry choice, on Linux.
 	retryKeyringNote = "gnome-keyring, KWallet or KeePassXC"
 	// skipForNowCopy names the skip choice.
 	skipForNowCopy = "Skip for now"
@@ -74,20 +76,22 @@ const (
 	continueCopy = "Continue"
 )
 
-// newKeyringDialog returns the dialog for a flow, with the focus on its choice.
+// newKeyringDialog returns the dialog for a flow, with the focus on its choice and the OS's
+// words for its keyring, the first of which says no keyring answers.
 //
 // Parameters:
 //   - flow: the flow that opens once credentials have somewhere to go.
 //   - choice: the control of the choice picked as the dialog opens.
-//   - status: the first line.
+//   - words: the OS's words.
 //
 // Returns:
 //   - *keyringDialog: the dialog.
-func newKeyringDialog(flow serverFlow, choice int, status flowStatus) *keyringDialog {
+func newKeyringDialog(flow serverFlow, choice int, words keyringWords) *keyringDialog {
 	choice = min(max(choice, 0), keyringChoices-1)
 
 	return &keyringDialog{
-		status: status, flow: flow, focus: focusRing{at: choice, count: keyringControls}, choice: choice,
+		status: flowStatus{text: words.status, tone: toneFailed}, words: words, flow: flow,
+		focus: focusRing{at: choice, count: keyringControls}, choice: choice,
 	}
 }
 
@@ -130,7 +134,10 @@ func (d *keyringDialog) land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 }
 
 // paste ignores pasted text, since the dialog has no field.
-func (d *keyringDialog) paste(string) {}
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *keyringDialog) paste(string) tea.Cmd { return nil }
 
 // press presses the control in focus: gofi doctor copies the command that checks the keyring,
 // and a choice or Continue closes the dialog and asks the model to carry out the choice.

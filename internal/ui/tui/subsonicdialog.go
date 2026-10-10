@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // subsonicDialog is the Add Navidrome / Subsonic dialog: the server's address, user and
@@ -285,13 +284,18 @@ func (d *subsonicDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //
 // Parameters:
 //   - text: the text.
-func (d *subsonicDialog) paste(text string) {
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *subsonicDialog) paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
 		field.insert(text)
 
 		d.status = flowStatus{text: "", tone: toneNone}
 	}
+
+	return nil
 }
 
 // press presses the control in focus: enter in a field moves to the next control, but the
@@ -344,55 +348,4 @@ func (d *subsonicDialog) test() tea.Cmd {
 
 		return subsonicTestedMsg{err: err, owner: d, login: login, gen: gen}
 	})
-}
-
-// loginStatus returns the status line of a test: the server's software and version and its
-// album count after Connected, such as "Connected · Navidrome 0.58 · 2,104 albums", or why the
-// login failed.
-//
-// Parameters:
-//   - err: the test's failure, or nil.
-//   - login: what the server reported.
-//
-// Returns:
-//   - flowStatus: the status line.
-func loginStatus(err error, login *remote.SubsonicLogin) flowStatus {
-	if err != nil {
-		return failedStatus(err)
-	}
-
-	text := loggedInCopy + separator + subsonicLabel(&login.Server)
-
-	switch {
-	case login.Albums == 1:
-		text += separator + thousands(login.Albums) + albumCopy
-	case login.Albums >= 0:
-		text += separator + thousands(login.Albums) + albumsCopy
-	default:
-		// The server does not count its albums.
-	}
-
-	return flowStatus{text: text, tone: toneDone}
-}
-
-// subsonicLabel names a Subsonic server's software and version for the status line, such as
-// Navidrome 0.58.
-//
-// Parameters:
-//   - server: what the server reported.
-//
-// Returns:
-//   - string: the label, or "Subsonic API" and its version when the server does not name its
-//     software.
-func subsonicLabel(server *subsonic.Server) string {
-	if server.Type == "" {
-		return subsonicAPICopy + server.API
-	}
-
-	label := capitalized(server.Type)
-	if server.Version != "" {
-		label += " " + server.Version
-	}
-
-	return label
 }

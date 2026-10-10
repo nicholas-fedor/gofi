@@ -253,11 +253,16 @@ func (d *stationDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //
 // Parameters:
 //   - text: the text.
-func (d *stationDialog) paste(text string) {
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *stationDialog) paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
 		field.insert(text)
 	}
+
+	return nil
 }
 
 // press presses the control in focus: enter in the Name field moves to the Stream URL, whose

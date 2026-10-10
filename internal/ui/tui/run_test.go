@@ -7,6 +7,10 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // TestUnreachable covers every account staying listed, in order and without a server, with
@@ -119,6 +124,43 @@ func TestModelFromSettingsMouse(t *testing.T) {
 			assert.Equal(t, devices.output, m.view.nowPlaying.output)
 		})
 	}
+}
+
+// TestModelFromSettingsThemes covers the themes the user imported joining the built-in ones, and
+// one that does not load left out with a warning. The themes directory sits in the XDG config
+// directory TestMain sets, which the other tests share, so its files have names of their own.
+func TestModelFromSettingsThemes(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	sess, err := session.Open(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
+
+	kept := importedTheme(t)
+	kept.ID = "run-test-kept"
+
+	_, err = theme.SaveDir(sess.Dirs.Themes(), kept)
+	require.NoError(t, err)
+
+	broken := filepath.Join(sess.Dirs.Themes(), "run-test-broken.toml")
+	require.NoError(t, os.WriteFile(broken, []byte("name =\n"), 0o600))
+	t.Cleanup(func() {
+		_ = os.Remove(broken)
+		_ = os.Remove(filepath.Join(sess.Dirs.Themes(), "run-test-kept.toml"))
+	})
+
+	var out strings.Builder
+
+	log := zerolog.New(&out)
+	devices := &playerDevices{ff: nil, output: audio.Device{Backend: "null", Format: "float32", SampleRate: 48000}}
+
+	m, err := modelFromSettings(ctx, nil, sess, nil, nil, devices, nil, &log)
+	require.NoError(t, err)
+	assert.True(t, slices.ContainsFunc(m.opts.Themes, func(th *theme.Theme) bool { return th.ID == "run-test-kept" }))
+	assert.Contains(t, out.String(), "some imported themes did not load")
+	assert.NotNil(t, m.opts.ThemeFiles)
 }
 
 // TestDesktopStopped covers the log line of a desktop integration that ends: none for a clean

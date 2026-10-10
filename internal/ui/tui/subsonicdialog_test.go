@@ -171,19 +171,3 @@ func TestSubsonicDialogKeys(t *testing.T) {
 	d.release()
 	assert.True(t, d.password.empty())
 }
-
-// TestLoginStatus covers the status line of a login: the album count in the singular and
-// plural, none when the server does not count, the API version for a server that names no
-// software, and the failure.
-func TestLoginStatus(t *testing.T) {
-	t.Parallel()
-
-	one := remote.SubsonicLogin{Server: subsonic.Server{Type: "gonic"}, Albums: 1}
-	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).text)
-
-	unknown := remote.SubsonicLogin{Server: subsonic.Server{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
-	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).text)
-
-	failed := loginStatus(subsonic.ErrBadURL, &one)
-	assert.Equal(t, flowStatus{text: badURLCopy, tone: toneFailed}, failed)
-}

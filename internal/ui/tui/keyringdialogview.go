@@ -84,7 +84,7 @@ func (d *keyringDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 	cv.Text(text, box.row+keyringChooseRow, canvas.Fit(chooseKeepCopy, width-keyringTextIndent),
 		pal.style(theme.TextMuted, theme.Surface, false), width-keyringTextIndent)
 
-	for i, choice := range keyringChoiceList() {
+	for i, choice := range keyringChoiceList(&d.words) {
 		place := rect{
 			col: col, row: box.row + keyringChoicesRow + i*keyringChoiceStride, width: width,
 			height: keyringChoiceRows,
@@ -135,12 +135,15 @@ func (d *keyringDialog) drawChoice(cv *canvas.Canvas, place *rect, index int, ch
 
 // keyringChoiceList returns the dialog's choices, in focus order.
 //
+// Parameters:
+//   - words: the OS's words for its keyring.
+//
 // Returns:
 //   - []keyringOption: the secrets file, the retry and the skip.
-func keyringChoiceList() []keyringOption {
+func keyringChoiceList(words *keyringWords) []keyringOption {
 	return []keyringOption{
 		{name: encryptedFileChoiceCopy, note: encryptedFileNote},
-		{name: retryKeyringCopy, note: retryKeyringNote},
+		{name: retryKeyringCopy, note: words.retryNote},
 		{name: skipForNowCopy, note: skipForNowNote},
 	}
 }

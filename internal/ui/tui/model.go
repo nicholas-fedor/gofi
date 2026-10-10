@@ -59,6 +59,9 @@ type Options struct {
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper
+	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
+	// imports, or is nil to offer no import.
+	ThemeFiles ThemeKeeper
 	// Setup keeps the music folders and stations the first run picks. A model without one
 	// shows no first run.
 	Setup LibrarySetup

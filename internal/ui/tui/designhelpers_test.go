@@ -153,8 +153,9 @@ func designView(t *testing.T, file string) view {
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
 		vw.albumList.cursor = 2
 		vw.toasts = boardToasts()
-	case "settings-appearance-120x36":
+	case "settings-appearance-120x36", "flow-import-theme-120x36":
 		vw.settings = boardCursorRig(t).state
+		vw.dialog = flowBoardDialog(t, board)
 	case "search-120x36", "search-120x36-single-source":
 		vw.search = wideSearchState(t, searchRows(36))
 		if board == "search-120x36-single-source" {

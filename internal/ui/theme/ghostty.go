@@ -1,0 +1,221 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package theme
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"image/color"
+	"strconv"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+// Ghostty theme keys and the surfaces a Ghostty theme lacks.
+const (
+	// ghosttyPalette names a palette entry, as "palette = N=#RRGGBB".
+	ghosttyPalette = "palette"
+	// ghosttyBackground names the default background.
+	ghosttyBackground = "background"
+	// ghosttyForeground names the default foreground.
+	ghosttyForeground = "foreground"
+	// paletteColors is how many palette entries the Terminal theme's colors come from.
+	paletteColors = 16
+	// surfaceMix is how far the surface is mixed from the background toward the foreground.
+	surfaceMix = 0.04
+	// surfaceAltMix is how far surface-alt is mixed from the background toward the foreground.
+	surfaceAltMix = 0.08
+)
+
+// errNotGhostty is returned for a Ghostty theme without the colors gofi maps.
+var errNotGhostty = errors.New("not a Ghostty theme")
+
+// ParseGhostty reads a Ghostty theme: "key = value" lines, of which it reads the default
+// background and foreground and the palette, "palette = N=#RRGGBB", and skips the others and
+// "#" comments. Colors may leave out the "#". The tokens take their colors as the Terminal
+// theme maps them, from the palette, the background and the foreground in place of the
+// terminal's, except the surface and surface-alt, which Ghostty has no colors for: they are
+// mixed from the background toward the foreground. A background darker than the foreground
+// makes the theme dark.
+//
+// Parameters:
+//   - id: the theme ID.
+//   - name: the display name.
+//   - data: the file.
+//
+// Returns:
+//   - *Theme: the theme.
+//   - error: an error wrapping ErrInvalidTheme for a bad color, or for a file without the
+//     background, the foreground or a palette entry the mapping needs.
+func ParseGhostty(id, name string, data []byte) (*Theme, error) {
+	palette, bg, fg, err := readGhostty(data)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrInvalidTheme, id, err)
+	}
+
+	colors := make(map[Token]string, len(Tokens()))
+
+	for tok, value := range terminal().colors {
+		switch c := value.(type) {
+		case ansi.BasicColor:
+			entry, ok := palette[int(c)]
+			if !ok {
+				return nil, fmt.Errorf("%w: %s: no palette entry %d", ErrInvalidTheme, id, int(c))
+			}
+
+			colors[tok] = Hex(entry)
+		default:
+			// The terminal's default colors: the background for the fills, and the foreground
+			// for text.
+			colors[tok] = Hex(fg)
+			if tok == Background || tok == Surface || tok == SurfaceAlt {
+				colors[tok] = Hex(bg)
+			}
+		}
+	}
+
+	colors[Surface], colors[SurfaceAlt] = Hex(mix(bg, fg, surfaceMix)), Hex(mix(bg, fg, surfaceAltMix))
+
+	appearance := Light
+	if luminance(bg) < luminance(fg) {
+		appearance = Dark
+	}
+
+	return New(id, name, appearance, colors)
+}
+
+// looksGhostty reports whether data has the background or a palette entry as Ghostty writes
+// them.
+//
+// Parameters:
+//   - data: the file.
+//
+// Returns:
+//   - bool: whether the file reads as a Ghostty theme.
+func looksGhostty(data []byte) bool {
+	lines := bufio.NewScanner(bytes.NewReader(data))
+
+	for lines.Scan() {
+		key, _, ok := strings.Cut(lines.Text(), "=")
+		if ok && (strings.TrimSpace(key) == ghosttyPalette || strings.TrimSpace(key) == ghosttyBackground) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// readGhostty reads a Ghostty theme's palette and its default background and foreground.
+//
+// Parameters:
+//   - data: the file.
+//
+// Returns:
+//   - map[int][color.RGBA]: the palette entries, by number.
+//   - [color.RGBA]: the background.
+//   - [color.RGBA]: the foreground.
+//   - error: errNotGhostty without the background or the foreground, or a bad color.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func readGhostty(data []byte) (palette map[int]color.RGBA, bg, fg color.RGBA, err error) {
+	palette = make(map[int]color.RGBA, paletteColors)
+
+	var hasBG, hasFG bool
+
+	lines := bufio.NewScanner(bytes.NewReader(data))
+	for lines.Scan() {
+		key, value, ok := ghosttyLine(lines.Text())
+
+		switch {
+		case !ok:
+			continue
+		case key == ghosttyPalette:
+			err = readPaletteEntry(palette, value)
+		case key == ghosttyBackground:
+			bg, err = parseBareHex(value)
+			hasBG = true
+		case key == ghosttyForeground:
+			fg, err = parseBareHex(value)
+			hasFG = true
+		default:
+			// gofi does not read the other keys, such as the cursor's colors.
+		}
+
+		if err != nil {
+			return nil, bg, fg, err
+		}
+	}
+
+	if !hasBG || !hasFG {
+		return nil, bg, fg, errNotGhostty
+	}
+
+	return palette, bg, fg, nil
+}
+
+// ghosttyLine splits a Ghostty line into its key and value.
+//
+// Parameters:
+//   - line: the line.
+//
+// Returns:
+//   - string: the key.
+//   - string: the value.
+//   - bool: false for a comment or a line without a value.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func ghosttyLine(line string) (key, value string, ok bool) {
+	key, value, ok = strings.Cut(line, "=")
+	key, value = strings.TrimSpace(key), strings.TrimSpace(value)
+
+	return key, value, ok && !strings.HasPrefix(key, "#")
+}
+
+// readPaletteEntry reads "N=#RRGGBB" into palette.
+//
+// Parameters:
+//   - palette: the entries read so far.
+//   - value: the entry.
+//
+// Returns:
+//   - error: a bad number or color.
+func readPaletteEntry(palette map[int]color.RGBA, value string) error {
+	number, hex, ok := strings.Cut(value, "=")
+	if !ok {
+		return fmt.Errorf("palette entry %q: %w", value, errNotGhostty)
+	}
+
+	index, err := strconv.Atoi(strings.TrimSpace(number))
+	if err != nil {
+		return fmt.Errorf("palette entry %q: %w", value, errNotGhostty)
+	}
+
+	c, err := parseBareHex(strings.TrimSpace(hex))
+	if err != nil {
+		return err
+	}
+
+	palette[index] = c
+
+	return nil
+}
+
+// parseBareHex parses "#RRGGBB" or "RRGGBB".
+//
+// Parameters:
+//   - value: the color.
+//
+// Returns:
+//   - [color.RGBA]: the color.
+//   - error: a value that is neither.
+func parseBareHex(value string) (color.RGBA, error) {
+	if !strings.HasPrefix(value, "#") {
+		value = "#" + value
+	}
+
+	return ParseHex(value)
+}

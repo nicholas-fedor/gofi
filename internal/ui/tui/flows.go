@@ -28,8 +28,8 @@ type flowDialog interface {
 	// click focuses the control at a place in the focus order, presses it when it is a button,
 	// and reports whether the dialog closed.
 	click(at int) (tea.Cmd, bool)
-	// paste puts pasted text into the field in focus.
-	paste(text string)
+	// paste puts pasted text into the field in focus and returns the command it starts.
+	paste(text string) tea.Cmd
 	// release drops what the dialog holds that must not outlive it, such as a password.
 	release()
 	// draw draws the dialog in the middle of area.
@@ -143,9 +143,7 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.PasteMsg:
 		switch {
 		case m.view.dialog != nil:
-			m.view.dialog.paste(msg.Content)
-
-			return nil, true
+			return m.view.dialog.paste(msg.Content), true
 		case m.view.welcome != nil:
 			return m.view.welcome.paste(msg.Content), true
 		default:

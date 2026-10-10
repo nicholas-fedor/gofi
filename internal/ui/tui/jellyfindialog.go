@@ -250,12 +250,17 @@ func (d *jellyfinDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //
 // Parameters:
 //   - text: the text.
-func (d *jellyfinDialog) paste(text string) {
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *jellyfinDialog) paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
 		field.insert(text)
 		d.edited(field)
 	}
+
+	return nil
 }
 
 // press presses the control in focus.

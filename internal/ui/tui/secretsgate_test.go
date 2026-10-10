@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -112,7 +113,7 @@ func TestWithSecretsFails(t *testing.T) {
 	dialog, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok)
 	assert.Equal(t, jellyfin, dialog.flow)
-	assert.Equal(t, flowStatus{text: noSecretServiceCopy, tone: toneFailed}, dialog.status)
+	assert.Equal(t, flowStatus{text: keyringWordsFor(runtime.GOOS).status, tone: toneFailed}, dialog.status)
 
 	for _, err := range []error{errSecretsLocked, secrets.ErrNoFile} {
 		rig = gateRig(t, err)

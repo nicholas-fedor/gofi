@@ -6,6 +6,8 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -78,4 +80,55 @@ func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 				focused: at == subsonicAddControl,
 			},
 		}, pal)
+}
+
+// loginStatus returns the status line of a test: the server's software and version and its
+// album count after Connected, such as "Connected · Navidrome 0.58 · 2,104 albums", or why the
+// login failed.
+//
+// Parameters:
+//   - err: the test's failure, or nil.
+//   - login: what the server reported.
+//
+// Returns:
+//   - flowStatus: the status line.
+func loginStatus(err error, login *remote.SubsonicLogin) flowStatus {
+	if err != nil {
+		return failedStatus(err)
+	}
+
+	text := loggedInCopy + separator + subsonicLabel(&login.Server)
+
+	switch {
+	case login.Albums == 1:
+		text += separator + thousands(login.Albums) + albumCopy
+	case login.Albums >= 0:
+		text += separator + thousands(login.Albums) + albumsCopy
+	default:
+		// The server does not count its albums.
+	}
+
+	return flowStatus{text: text, tone: toneDone}
+}
+
+// subsonicLabel names a Subsonic server's software and version for the status line, such as
+// Navidrome 0.58.
+//
+// Parameters:
+//   - server: what the server reported.
+//
+// Returns:
+//   - string: the label, or "Subsonic API" and its version when the server does not name its
+//     software.
+func subsonicLabel(server *subsonic.Server) string {
+	if server.Type == "" {
+		return subsonicAPICopy + server.API
+	}
+
+	label := capitalized(server.Type)
+	if server.Version != "" {
+		label += " " + server.Version
+	}
+
+	return label
 }

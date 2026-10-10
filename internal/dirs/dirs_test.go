@@ -49,6 +49,7 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
 	assert.Equal(t, filepath.Join(root, "cache", "gofi", "art"), d.Art())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "secrets.age"), d.SecretsFile())
+	assert.Equal(t, filepath.Join(root, "config", "gofi", "themes"), d.Themes())
 }
 
 // TestResolveDataOverride covers that a relative data override is made absolute and leaves the

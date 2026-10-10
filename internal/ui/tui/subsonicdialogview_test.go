@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -38,4 +40,20 @@ func TestSubsonicDialogDraw(t *testing.T) {
 	assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
 	assert.Equal(t, pal.style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
 	assert.Equal(t, pal.style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
+}
+
+// TestLoginStatus covers the status line of a login: the album count in the singular and
+// plural, none when the server does not count, the API version for a server that names no
+// software, and the failure.
+func TestLoginStatus(t *testing.T) {
+	t.Parallel()
+
+	one := remote.SubsonicLogin{Server: subsonic.Server{Type: "gonic"}, Albums: 1}
+	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).text)
+
+	unknown := remote.SubsonicLogin{Server: subsonic.Server{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
+	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).text)
+
+	failed := loginStatus(subsonic.ErrBadURL, &one)
+	assert.Equal(t, flowStatus{text: badURLCopy, tone: toneFailed}, failed)
 }

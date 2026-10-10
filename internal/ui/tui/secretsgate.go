@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"runtime"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -118,8 +119,7 @@ func (m *Model) landSecretsChecked(msg *secretsCheckedMsg) tea.Cmd {
 	case msg.err == nil:
 		return m.openServerFlow(msg.flow)
 	case errors.Is(msg.err, secrets.ErrUnavailable):
-		m.openDialog(newKeyringDialog(msg.flow, msg.choice,
-			flowStatus{text: noSecretServiceCopy, tone: toneFailed}))
+		m.openDialog(newKeyringDialog(msg.flow, msg.choice, keyringWordsFor(runtime.GOOS)))
 
 		return nil
 	case errors.Is(msg.err, errSecretsLocked), errors.Is(msg.err, secrets.ErrNoFile):
@@ -149,7 +149,11 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 	m.log.Warn().Err(msg.err).Msg("could not keep credentials in the secrets file")
 
 	if msg.picked {
-		m.openDialog(newKeyringDialog(msg.flow, keyringFileControl, failedStatus(msg.err)))
+		dialog := newKeyringDialog(msg.flow, keyringFileControl, keyringWordsFor(runtime.GOOS))
+
+		dialog.status = failedStatus(msg.err)
+
+		m.openDialog(dialog)
 
 		return nil
 	}
@@ -199,7 +203,7 @@ func (m *Model) secretsOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	case keyringPickedMsg:
 		return m.landKeyringPick(&msg), true
 	default:
-		return nil, false
+		return m.themeOutcome(msg)
 	}
 }
 

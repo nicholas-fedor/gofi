@@ -11,36 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// contrastRule is one pair of the design's contrast policy.
-type contrastRule struct {
-	fg, bg   Token
-	minRatio float64
-}
-
-// policy is the contrast policy from docs/design/screens/00-foundations-layout-spec.png.
-func policy() []contrastRule {
-	var rules []contrastRule
-
-	for _, bg := range []Token{Background, Surface, SurfaceAlt} {
-		rules = append(rules,
-			contrastRule{fg: Text, bg: bg, minRatio: 7},
-			contrastRule{fg: TextMuted, bg: bg, minRatio: 6},
-			contrastRule{fg: TextDim, bg: bg, minRatio: 4.5},
-		)
-	}
-
-	for _, fg := range []Token{Accent, AccentAlt, Playing, Success, Warning, Error} {
-		rules = append(rules, contrastRule{fg: fg, bg: Background, minRatio: 4.5})
-	}
-
-	return append(rules,
-		contrastRule{fg: SelectionFg, bg: SelectionBg, minRatio: 7},
-		contrastRule{fg: BorderFocus, bg: Background, minRatio: 3},
-		contrastRule{fg: ProgressFill, bg: Background, minRatio: 3},
-		contrastRule{fg: SelectionBg, bg: Background, minRatio: 1.5},
-	)
-}
-
 // TestBuiltinThemesMeetContrastPolicy covers every built-in theme with fixed colors meeting
 // each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
 // terminal sets its colors, and TestTerminalPairsStayReadable checks it instead.
@@ -52,12 +22,14 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 			continue
 		}
 
-		for _, rule := range policy() {
-			fg, bg := fixed(t, th, rule.fg), fixed(t, th, rule.bg)
+		for _, rule := range Policy() {
+			fg, bg := fixed(t, th, rule.FG), fixed(t, th, rule.BG)
 			ratio := Contrast(fg, bg)
-			assert.GreaterOrEqual(t, ratio, rule.minRatio,
-				"%s: %s on %s is %.2f:1", th.ID, rule.fg, rule.bg, ratio)
+			assert.GreaterOrEqual(t, ratio, rule.Min,
+				"%s: %s on %s is %.2f:1", th.ID, rule.FG, rule.BG, ratio)
 		}
+
+		assert.Empty(t, Unmet(th), th.ID)
 	}
 }
 

@@ -242,6 +242,8 @@ func (s *settingsState) key(key string) (tea.Cmd, bool) {
 		return s.keep(), true
 	case escKey:
 		return nil, s.revert()
+	case themeImportKey:
+		return func() tea.Msg { return importThemeMsg{} }, true
 	default:
 		if s.focus == focusAppearance {
 			return s.appearanceKey(key)

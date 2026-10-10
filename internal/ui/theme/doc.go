@@ -8,4 +8,17 @@
 // default foreground or background. Built-in themes are generated from the locked design tokens
 // in docs/design/tokens.json and use fixed colors. The Terminal (ANSI) theme is defined in code
 // and uses only the terminal's own colors, so gofi takes on the terminal's color scheme.
+//
+// # Contrast
+//
+// [Policy] is the design's contrast policy, the least ratio of each pair of tokens drawn one on
+// the other. [Unmet] lists the pairs a theme falls short on, and [Adjust] moves each color that
+// falls short the least it must toward white or black, as the built-in themes' adjustments did.
+//
+// # Imported themes
+//
+// [Import] reads a theme in gofi TOML, Ghostty or base16 or base24, names it apart from the
+// themes there are, and makes the copy that meets the policy. [ParseGhostty] and [ParseBase16]
+// read the formats on their own. The user's imported themes are kept as gofi TOML in a themes
+// directory, which [SaveDir] writes and [LoadDir] reads.
 package theme

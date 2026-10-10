@@ -39,7 +39,7 @@ const (
 //   - setup: prepares the sandbox further, or nil.
 //
 // Returns:
-//   - *e2e.TUI: gofi, showing the Welcome dialog.
+//   - *e2e.TUI: gofi, showing the Welcome dialog with its buttons.
 func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, sb *e2e.Sandbox) error) *e2e.TUI {
 	t.Helper()
 
@@ -54,7 +54,9 @@ func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, s
 		},
 		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: false,
 	})
-	tui.WaitFor(t, "╭─ Welcome to gofi ─", startTimeout)
+	// The buttons the tests click draw below the dialog's title, so the tests wait for them too.
+	tui.WaitForFunc(t, "the Welcome dialog", containsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
+		"Start ▸"), startTimeout)
 
 	return tui
 }
@@ -81,7 +83,8 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	tui.ClickText("Skip for now")
 	tui.ClickText("Continue")
 	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
-		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "No keyring available")
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "No keyring available") &&
+			e2e.Contains(screen, "+ Jellyfin")
 	}, screenTimeout)
 	assert.NotContains(t, tui.Text(), "Link Plex")
 
@@ -110,7 +113,8 @@ func TestFirstRunKeepsFile(t *testing.T) {
 	tui := startFirstRun(t, nil, nil)
 
 	tui.ClickText("+ Jellyfin")
-	tui.WaitFor(t, "╭─ No keyring available ─", screenTimeout)
+	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─", "Continue"),
+		screenTimeout)
 	tui.ClickText("Continue")
 	tui.Answer(t, newPassphrasePrompt, passphrase)
 	tui.Answer(t, repeatPassphrasePrompt, passphrase)
@@ -124,7 +128,7 @@ func TestFirstRunKeepsFile(t *testing.T) {
 	server.Approve()
 	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
 		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Add Jellyfin") &&
-			!e2e.Contains(screen, "none yet")
+			!e2e.Contains(screen, "none yet") && e2e.Contains(screen, "Start ▸")
 	}, screenTimeout)
 
 	tui.ClickText("Start ▸")
@@ -166,7 +170,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	fake.Hold(0)
 	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
 		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Link Plex") &&
-			!e2e.Contains(screen, "none yet")
+			!e2e.Contains(screen, "none yet") && e2e.Contains(screen, "Start ▸")
 	}, screenTimeout)
 
 	tui.ClickText("Start ▸")

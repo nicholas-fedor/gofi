@@ -14,8 +14,7 @@ import (
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
 // Jellyfin server, with the encrypted file chosen.
 func keyringBoard() *keyringDialog {
-	return newKeyringDialog(serverFlow{key: "", kind: flowJellyfin}, keyringFileControl,
-		flowStatus{text: noSecretServiceCopy, tone: toneFailed})
+	return newKeyringDialog(serverFlow{key: "", kind: flowJellyfin}, keyringFileControl, keyringWordsFor("linux"))
 }
 
 // TestKeyringChoose covers the focus picking each choice as it lands on it and leaving the
@@ -82,5 +81,5 @@ func TestKeyringKeys(t *testing.T) {
 	assert.False(t, closed)
 	assert.False(t, ok)
 
-	assert.Equal(t, keyringSkipControl, newKeyringDialog(d.flow, 9, d.status).choice, "a choice past the last is the last")
+	assert.Equal(t, keyringSkipControl, newKeyringDialog(d.flow, 9, d.words).choice, "a choice past the last is the last")
 }

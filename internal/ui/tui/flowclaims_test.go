@@ -18,6 +18,7 @@ func TestClaim(t *testing.T) {
 
 	plexDlg, jellyfinDlg := &plexDialog{gen: 2}, &jellyfinDialog{gen: 2}
 	subsonicDlg, stationDlg := &subsonicDialog{gen: 2}, &stationDialog{gen: 2}
+	themeDlg := &themeImportDialog{gen: 2}
 
 	// tests lists each message, the dialog it is offered to, and how the dialog takes it.
 	tests := []struct {
@@ -39,6 +40,9 @@ func TestClaim(t *testing.T) {
 		{name: "code", msg: plexStartedMsg{owner: plexDlg, gen: 2}, dialog: plexDlg, current: true, mine: true},
 		{name: "approved", msg: plexApprovedMsg{owner: plexDlg, gen: 2}, dialog: plexDlg, current: true, mine: true},
 		{name: "tick", msg: plexTickMsg{owner: plexDlg, gen: 2}, dialog: plexDlg, current: true, mine: true},
+		{name: "theme pause", msg: themeTickMsg{owner: themeDlg, gen: 2}, dialog: themeDlg, current: true, mine: true},
+		{name: "theme read", msg: themeReadMsg{owner: themeDlg, gen: 2}, dialog: themeDlg, current: true, mine: true},
+		{name: "theme kept", msg: themeKeptMsg{owner: themeDlg, gen: 2}, dialog: themeDlg, current: true, mine: true},
 		{name: "earlier call", msg: plexTickMsg{owner: plexDlg, gen: 1}, dialog: plexDlg, current: false, mine: true},
 		{name: "other dialog", msg: serverAddedMsg{owner: jellyfinDlg, gen: 2}, dialog: plexDlg, current: false, mine: false},
 		{name: "no outcome", msg: tea.KeyPressMsg{}, dialog: plexDlg, current: false, mine: false},

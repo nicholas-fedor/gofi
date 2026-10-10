@@ -115,6 +115,12 @@ func (d *Dirs) Socket() string {
 	return filepath.Join(d.Runtime, hex.EncodeToString(sum[:socketIDBytes])+".sock")
 }
 
+// Themes returns the directory of the themes the user imported, which the theme picker lists
+// after the built-in ones.
+func (d *Dirs) Themes() string {
+	return filepath.Join(d.Config, "themes")
+}
+
 // Music returns the user's music folder as the OS reports it, or "" when there is none.
 func Music() string {
 	return xdg.UserDirs.Music

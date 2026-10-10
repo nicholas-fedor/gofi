@@ -154,11 +154,13 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 	button := pal.style(theme.Text, theme.SurfaceAlt, false)
 
 	cv.Text(pane.col, titleRow, themeTitle, pal.text, pane.width)
-	drawRightAligned(cv, end, titleRow, buttonGap, []segment{
+
+	cols := drawRightAligned(cv, end, titleRow, buttonGap, []segment{
 		{style: button, text: themeImportCopy},
 		{style: button, text: themeExportCopy},
 		{style: pal.accentBold, text: keptName},
 	})
+	cv.Mark(cols[0], titleRow, canvas.Width(themeImportCopy), 1, themeImportZone{})
 	cv.Text(pane.col, titleRow+1, canvas.Fit(themeNote, pane.width), pal.dim, -1)
 
 	listTop := pane.row + themeListTop

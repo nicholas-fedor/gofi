@@ -61,6 +61,10 @@ func flowBoards() map[string]flowBoard {
 				row: 21, board: "Continue    │", fixed: " Continue   │",
 			}},
 		},
+		"flow-import-theme-120x36.txt": {
+			backdrop: "settings-appearance-120x36.txt", fixes: nil,
+			box: rect{col: 24, row: 5, width: themeImportWidth, height: themeImportHeight},
+		},
 	}
 }
 
@@ -85,6 +89,8 @@ func flowBoardDialog(t *testing.T, board string) flowDialog {
 		return jellyfinBoard(t)
 	case "flow-keyring-unavailable-120x36":
 		return keyringBoard()
+	case "flow-import-theme-120x36":
+		return themeImportBoard(t)
 	default:
 		return nil
 	}

@@ -234,11 +234,19 @@ func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin *accountAdmin,
 	devices *playerDevices, covers CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
-	// Themes come from the built-in set, and the settings pick one of them.
+	// Themes come from the built-in set and the ones the user imported, and the settings pick
+	// one of them. An imported theme that does not load is left out.
 	themes, err := theme.Builtin()
 	if err != nil {
 		return nil, fmt.Errorf("load themes: %w", err)
 	}
+
+	kept, err := theme.LoadDir(sess.Dirs.Themes(), themes)
+	if err != nil {
+		log.Warn().Err(err).Msg("some imported themes did not load")
+	}
+
+	themes = append(themes, kept...)
 
 	name, err := sess.Settings.Get(ctx, "ui.theme")
 	if err != nil {
@@ -275,6 +283,7 @@ func modelFromSettings(
 		Admin:      admin,
 		Adder:      admin,
 		Secrets:    admin,
+		ThemeFiles: themeFiles{dir: sess.Dirs.Themes()},
 		Jellyfin:   admin,
 		Plex:       admin,
 		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: devices.ff},
