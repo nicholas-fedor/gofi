@@ -1,0 +1,298 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// Podcast is a podcast the user subscribed to, as its feed last described it.
+type Podcast struct {
+	// Added is when the user added the podcast.
+	Added time.Time
+	// Refreshed is when its feed was last fetched.
+	Refreshed time.Time
+	// FeedURL is the feed's address. A private feed's address can carry a token, so it is shown
+	// only through [httpx.RedactURL].
+	FeedURL string
+	// Title is the podcast's title.
+	Title string
+	// Author is who makes the podcast, or "" when the feed does not say.
+	Author string
+	// ImageURL is the address of the podcast's cover art, or "" when the feed gives none.
+	ImageURL string
+	// ETag is the validator the server sent with the feed last, or "".
+	ETag string
+	// LastModified is the Last-Modified time the server sent with the feed last, or "".
+	LastModified string
+	// ID identifies the podcast.
+	ID int64
+	// Episodes is how many episodes gofi keeps of the podcast.
+	Episodes int
+}
+
+// podcastColumns are the columns [queryPodcasts] reads, in order.
+const podcastColumns = `p.id, p.feed_url, p.title, p.author, p.image_url, p.added, p.refreshed, p.etag,
+	p.last_modified, (SELECT count(*) FROM episodes e WHERE e.podcast_id = p.id)`
+
+// Errors about which podcast or episode a command names.
+var (
+	// ErrExists is returned for a feed the user already added.
+	ErrExists = errors.New("that podcast is already added")
+	// ErrNoPodcast is returned for a name no podcast has.
+	ErrNoPodcast = errors.New("no podcast matches")
+	// ErrNoEpisode is returned for an episode no episode of the podcast is.
+	ErrNoEpisode = errors.New("no episode matches")
+	// ErrAmbiguous is returned for a name that more than one podcast or episode matches.
+	ErrAmbiguous = errors.New("more than one matches")
+	// ErrBadURL is returned for a feed address that is not http or https.
+	ErrBadURL = errors.New("feed URL must start with http:// or https://")
+)
+
+// CheckURL reports whether rawURL can be a feed's address.
+//
+// Parameters:
+//   - rawURL: the address.
+//
+// Returns:
+//   - error: [ErrBadURL], or nil.
+func CheckURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return ErrBadURL
+	}
+
+	return nil
+}
+
+// Find returns the podcast a command names: the one whose title is name, ignoring case, else
+// the only one whose title holds name, else the one whose feed address is name.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - name: the title, part of it, or the feed address.
+//
+// Returns:
+//   - Podcast: the podcast.
+//   - error: [ErrNoPodcast], [ErrAmbiguous] naming the podcasts that match, or the query
+//     failure.
+func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
+	name = strings.TrimSpace(name)
+
+	all, err := List(ctx, db)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	found, err := pick(all, name, func(p *Podcast) string { return p.Title }, ErrNoPodcast)
+	if errors.Is(err, ErrNoPodcast) {
+		for _, podcast := range all {
+			if podcast.FeedURL == name {
+				return podcast, nil
+			}
+		}
+	}
+
+	return found, err
+}
+
+// Get returns the podcast with id.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - id: the podcast's ID.
+//
+// Returns:
+//   - Podcast: the podcast.
+//   - error: [ErrNoPodcast], or the query failure.
+func Get(ctx context.Context, db *store.Store, id int64) (Podcast, error) {
+	found, err := queryPodcasts(ctx, db, `WHERE p.id = ?`, id)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	if len(found) == 0 {
+		return Podcast{}, fmt.Errorf("%w: %d", ErrNoPodcast, id)
+	}
+
+	return found[0], nil
+}
+
+// List returns every podcast, by title.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//
+// Returns:
+//   - []Podcast: the podcasts, with their episode counts.
+//   - error: the query failure.
+func List(ctx context.Context, db *store.Store) ([]Podcast, error) {
+	return queryPodcasts(ctx, db, `ORDER BY p.title COLLATE NOCASE, p.id`)
+}
+
+// Remove deletes the podcast a command names, with its episodes.
+//
+// Parameters:
+//   - ctx: bounds the lookup and the write.
+//   - db: the database.
+//   - name: the podcast, as [Find] takes it.
+//
+// Returns:
+//   - Podcast: the podcast removed.
+//   - error: [ErrNoPodcast], [ErrAmbiguous], or the write failure.
+func Remove(ctx context.Context, db *store.Store, name string) (Podcast, error) {
+	podcast, err := Find(ctx, db, name)
+	if err != nil {
+		return Podcast{}, err
+	}
+
+	err = db.Write(ctx, func(tx *sql.Tx) error {
+		_, execErr := tx.ExecContext(ctx, `DELETE FROM podcasts WHERE id = ?`, podcast.ID)
+		if execErr != nil {
+			return fmt.Errorf("delete: %w", execErr)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return Podcast{}, fmt.Errorf("remove podcast: %w", err)
+	}
+
+	return podcast, nil
+}
+
+// pick finds what a command names among items: the one whose text is name, ignoring case, else
+// the only one whose text holds name, ignoring case.
+//
+// Parameters:
+//   - items: the candidates.
+//   - name: what the command names.
+//   - text: returns an item's text, such as its title.
+//   - none: the error when none matches, such as [ErrNoPodcast].
+//
+// Returns:
+//   - T: the item.
+//   - error: none when no item matches, or [ErrAmbiguous] naming the items that do.
+//
+//nolint:ireturn // T is the caller's own element type.
+func pick[T any](items []T, name string, text func(item *T) string, none error) (T, error) {
+	var (
+		zero    T
+		matches []int
+	)
+
+	lower := strings.ToLower(name)
+
+	for i := range items {
+		title := strings.ToLower(text(&items[i]))
+
+		if title == lower {
+			return items[i], nil
+		}
+
+		if lower != "" && strings.Contains(title, lower) {
+			matches = append(matches, i)
+		}
+	}
+
+	switch len(matches) {
+	case 0:
+		return zero, fmt.Errorf("%w: %s", none, name)
+	case 1:
+		return items[matches[0]], nil
+	default:
+		names := make([]string, 0, len(matches))
+		for _, i := range matches {
+			names = append(names, text(&items[i]))
+		}
+
+		return zero, fmt.Errorf("%w: %s", ErrAmbiguous, strings.Join(names, ", "))
+	}
+}
+
+// queryPodcasts reads podcasts matching a WHERE or ORDER BY clause.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - clause: the SQL after FROM, a constant.
+//   - args: the clause's arguments.
+//
+// Returns:
+//   - []Podcast: the podcasts.
+//   - error: the query failure.
+func queryPodcasts(ctx context.Context, db *store.Store, clause string, args ...any) ([]Podcast, error) {
+	rows, err := db.Read().QueryContext(ctx, `SELECT `+podcastColumns+` FROM podcasts p `+clause, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list podcasts: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	var found []Podcast
+
+	for rows.Next() {
+		var (
+			podcast          Podcast
+			added, refreshed int64
+		)
+
+		err = rows.Scan(&podcast.ID, &podcast.FeedURL, &podcast.Title, &podcast.Author, &podcast.ImageURL,
+			&added, &refreshed, &podcast.ETag, &podcast.LastModified, &podcast.Episodes)
+		if err != nil {
+			return nil, fmt.Errorf("read podcast: %w", err)
+		}
+
+		podcast.Added, podcast.Refreshed = time.Unix(added, 0), unixTime(refreshed)
+		found = append(found, podcast)
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("read podcasts: %w", err)
+	}
+
+	return found, nil
+}
+
+// unixTime turns Unix seconds into a time, with 0 for the zero time.
+//
+// Parameters:
+//   - seconds: the Unix seconds, or 0 when unknown.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time.
+func unixTime(seconds int64) time.Time {
+	if seconds == 0 {
+		return time.Time{}
+	}
+
+	return time.Unix(seconds, 0)
+}
+
+// unixSeconds turns a time into Unix seconds, with 0 for the zero time.
+//
+// Parameters:
+//   - at: the time.
+//
+// Returns:
+//   - int64: the Unix seconds, or 0.
+func unixSeconds(at time.Time) int64 {
+	if at.IsZero() {
+		return 0
+	}
+
+	return at.Unix()
+}

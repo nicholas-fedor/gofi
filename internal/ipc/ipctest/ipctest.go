@@ -5,6 +5,7 @@ package ipctest
 
 import (
 	"context"
+	"net/http"
 	"sync"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -31,6 +33,50 @@ import (
 func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 	t.Helper()
 
+	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil)
+}
+
+// ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
+// methods too: they keep the podcasts of the session's own database, whose feeds client fetches,
+// and podcast play drives ctrl.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - keeper: makes the changes the source, radio and library methods ask for.
+//   - ctrl: the controller the playback methods drive.
+//   - client: fetches the feeds.
+//
+// Returns:
+//   - *session.Session: the instance's session, whose database the test reads.
+func ServePodcasts(
+	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller, client *http.Client,
+) *session.Session {
+	t.Helper()
+
+	return serveSession(t, dataDir, keeper, ctrl, func(sess *session.Session) ipc.PodcastKeeper {
+		return podcasts.NewLibrary(sess.Store, client)
+	})
+}
+
+// serveSession opens a data directory's session and serves it on the directory's socket until
+// the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - keeper: makes the changes the source, radio and library methods ask for.
+//   - ctrl: the controller the playback methods drive.
+//   - pods: returns the podcasts the podcast methods keep, or is nil to leave them out.
+//
+// Returns:
+//   - *session.Session: the instance's session.
+func serveSession(
+	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller,
+	pods func(sess *session.Session) ipc.PodcastKeeper,
+) *session.Session {
+	t.Helper()
+
 	sess, err := session.Open(t.Context(), dataDir)
 	require.NoError(t, err)
 
@@ -39,7 +85,11 @@ func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), sess.Settings, keeper, &log)
+	srv := ipc.NewServer(ctrl, mocks.NewMockResolver(t), sess.Settings, keeper, &log)
+
+	if pods != nil {
+		srv.UsePodcasts(pods(sess))
+	}
 
 	var wg sync.WaitGroup
 

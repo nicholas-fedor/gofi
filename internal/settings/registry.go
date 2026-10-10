@@ -83,7 +83,7 @@ var (
 // Returns:
 //   - *Registry: the registry of every setting.
 func Builtin() *Registry {
-	return NewRegistry(slices.Concat(audioDefs(), libraryDefs(), interfaceDefs(), scrobbleDefs()))
+	return NewRegistry(slices.Concat(audioDefs(), libraryDefs(), interfaceDefs(), scrobbleDefs(), podcastDefs()))
 }
 
 // libraryDefs returns the settings of the music folders and search. The running gofi watches

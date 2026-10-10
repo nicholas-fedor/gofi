@@ -63,7 +63,10 @@
 // [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
 // headers and metadata, and [AddStation] adds it with gofi radio add. [RadioBrowserEnv] points
 // the binary at a fake radio-browser.info, such as the one package browsertest serves, through a
-// variable that only builds with the e2e tag read. [LinkListenBrainz] links
+// variable that only builds with the e2e tag read. [NewHLSStation] serves a station that streams
+// over HLS, a live playlist of silent MP3 segments whose ID3 tags name what is on air.
+// [NewPodcastHost] serves a podcast's feed and its episodes with byte ranges, and [AddPodcast]
+// adds it with gofi podcast add. [LinkListenBrainz] links
 // a fake ListenBrainz, such as the one listenbrainztest serves, with gofi scrobble listenbrainz
 // login, keeping the token in the secrets file. [ListenBrainzEnv] points the binary at the fake
 // through a variable that only builds with the e2e tag read. [LinkLastfm] links a fake Last.fm

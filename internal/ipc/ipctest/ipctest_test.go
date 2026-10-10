@@ -4,6 +4,7 @@
 package ipctest
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -38,4 +39,20 @@ func TestServe(t *testing.T) {
 	shown, err := client.SetInSearch(t.Context(), "local", false)
 	require.NoError(t, err)
 	assert.Equal(t, "local", shown)
+}
+
+// TestServePodcasts covers the played gofi with the podcast methods: a refresh reaches the
+// podcasts of the instance's own database, which hold none yet.
+func TestServePodcasts(t *testing.T) {
+	t.Parallel()
+
+	sess := ServePodcasts(t, t.TempDir(), mocks.NewMockKeeper(t), mocks.NewMockController(t), http.DefaultClient)
+
+	client, err := ipc.Dial(t.Context(), sess.Dirs.Socket())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+
+	refreshed, err := client.RefreshPodcasts(t.Context(), "")
+	require.NoError(t, err)
+	assert.Empty(t, refreshed)
 }

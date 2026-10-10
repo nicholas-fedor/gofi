@@ -1,0 +1,135 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package radio
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"path"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/hls"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// Streaming a station over HLS.
+const (
+	// playlistExtension ends the path of an HLS playlist that a server sends with a media type
+	// of no help, such as text/plain.
+	playlistExtension = ".m3u8"
+	// bitsPerKilobit turns a bandwidth in bits per second into kbps.
+	bitsPerKilobit = 1000
+	// userAgent names gofi in every request to a station.
+	userAgent = "gofi"
+)
+
+var (
+	// ErrEnded ends a station whose HLS playlist ended, such as a finished event, rather than
+	// losing its connection, so it is not opened again.
+	ErrEnded = errors.New("the station's stream ended")
+	// errNotHLS is wrapped in [ErrUnknownFormat] for a playlist that is not HLS, such as an M3U
+	// list of stream addresses.
+	errNotHLS = errors.New("the station sent a playlist that is not HLS")
+)
+
+// connectHLS plays a station that answers with an HLS playlist. The HLS reader follows the
+// playlist and fetches its segments on the read-ahead's goroutine, so the decoder, and the audio
+// thread below it, wait only on memory. The segments carry no ICY metadata, so the titles come
+// from their ID3 tags or EXTINF tags, cleaned as a station's headers are. The stream redials
+// when a reload of its playlist or a segment fails, as a dropped connection does, and ends with
+// [ErrEnded] once a playlist that ends has played out.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the station's stream URL.
+//   - resp: the station's answer, holding the playlist.
+//
+// Returns:
+//   - *connection: the connection, whose stream is named for the decoder its segments need.
+//   - error: [ErrUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
+//     such as [hls.ErrEncrypted].
+func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response) (*connection, error) {
+	opts := hls.Options{
+		Title: func(title string) {
+			if title = CleanText(title); title != "" && s.titles != nil {
+				s.titles.Set(ref, title)
+			}
+		},
+		UserAgent: userAgent,
+	}
+
+	stream, err := hls.OpenResponse(ctx, s.http, resp, opts)
+
+	switch {
+	case errors.Is(err, hls.ErrNotHLS):
+		return nil, fmt.Errorf("%w: %w", ErrUnknownFormat, errNotHLS)
+	case err != nil:
+		return nil, fmt.Errorf("open HLS stream: %w", err)
+	default:
+	}
+
+	ahead := httpx.NewReadAhead(stream, 0)
+	opened := &sources.Stream{
+		Body: ahead, Name: "station" + stream.Extension(), Start: 0, Length: 0,
+		Redial: func(ctx context.Context) (*sources.Stream, error) {
+			if stream.Ended() {
+				return nil, ErrEnded
+			}
+
+			return s.redial(ctx, ref)
+		},
+	}
+
+	info := playback.Stream{
+		Name: "", Genre: "", Description: "",
+		Format: playback.Format{
+			Codec: stream.Codec(), BitDepth: 0, SampleRate: 0, Bitrate: hlsKbps(stream.Bandwidth()),
+		},
+		Variable: false, ICY: false,
+	}
+
+	return &connection{stream: opened, ahead: ahead, info: info}, nil
+}
+
+// playlistResponse reports whether a station answered with a playlist: a playlist media type,
+// or a path ending in .m3u8 with a media type that names no audio gofi decodes.
+//
+// Parameters:
+//   - resp: the station's answer.
+//
+// Returns:
+//   - bool: whether the answer may be an HLS playlist.
+func playlistResponse(resp *http.Response) bool {
+	contentType := resp.Header.Get("Content-Type")
+	if hls.IsPlaylistType(contentType) {
+		return true
+	}
+
+	_, audio := httpx.AudioExtension(contentType)
+	if audio || resp.Request == nil || resp.Request.URL == nil {
+		return false
+	}
+
+	return strings.EqualFold(path.Ext(resp.Request.URL.Path), playlistExtension)
+}
+
+// hlsKbps turns an HLS variant's bandwidth into a bitrate to show.
+//
+// Parameters:
+//   - bandwidth: the bandwidth in bits per second, or 0 when unknown.
+//
+// Returns:
+//   - int: the bitrate in kbps, or 0 when unknown or past any audio a station streams.
+func hlsKbps(bandwidth int64) int {
+	kbps := bandwidth / bitsPerKilobit
+	if kbps <= 0 || kbps > maxKbps {
+		return 0
+	}
+
+	return int(kbps)
+}

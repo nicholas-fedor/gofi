@@ -1,0 +1,283 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hls
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// liveTarget is the target duration of the tests' live playlists, in seconds.
+const liveTarget = 6
+
+// growing is a live playlist page that holds three segments and gains one on each load: the
+// load numbered hit holds segments hit to hit+2.
+func growing(hit int, _ *http.Request) (int, []byte) {
+	return http.StatusOK, []byte(livePlaylist(hit, 3, liveTarget))
+}
+
+// readSegments reads n segments of frames silent frames each from a stream.
+//
+// Parameters:
+//   - t: the test.
+//   - stream: the stream.
+//   - n: how many segments to read.
+//   - frames: the silent frames in each.
+func readSegments(t *testing.T, stream io.Reader, n, frames int) {
+	t.Helper()
+
+	got := make([]byte, n*len(silentFrames(frames)))
+
+	_, err := io.ReadFull(stream, got)
+	require.NoError(t, err)
+	assert.Equal(t, silentFrames(n*frames), got)
+}
+
+// TestLiveEdge covers where reading starts in a live playlist: three target durations from its
+// end, or its start when it holds less.
+func TestLiveEdge(t *testing.T) {
+	t.Parallel()
+
+	six := func(n int) []segment {
+		segments := make([]segment, 0, n)
+		for range n {
+			segments = append(segments, segment{
+				uri: nil, title: "", duration: 6 * time.Second, sequence: 0, offset: -1, length: 0, gap: false,
+			})
+		}
+
+		return segments
+	}
+
+	assert.Equal(t, 7, liveEdge(six(10), 6*time.Second))
+	assert.Equal(t, 0, liveEdge(six(3), 6*time.Second))
+	assert.Equal(t, 0, liveEdge(six(2), 6*time.Second))
+	assert.Equal(t, 0, liveEdge(nil, 6*time.Second))
+
+	assert.Equal(t, 0, startAt(&media{segments: six(10), target: 6 * time.Second, ended: true}))
+	assert.Equal(t, 7, startAt(&media{segments: six(10), target: 6 * time.Second, ended: false}))
+}
+
+// TestLiveStartsAtEdge covers opening a live playlist of ten segments: reading starts three
+// segments from its end.
+func TestLiveStartsAtEdge(t *testing.T) {
+	t.Parallel()
+
+	fake := newFake(segmentPages(map[string]page{"/live.m3u8": text(livePlaylist(100, 10, liveTarget))}, 100, 109, 2))
+
+	stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = stream.Close() })
+
+	readSegments(t, stream, 3, 2)
+
+	assert.Zero(t, fake.requests("/seg106.mp3"))
+	assert.Equal(t, 1, fake.requests("/seg107.mp3"))
+	assert.Equal(t, 1, fake.requests("/seg109.mp3"))
+}
+
+// TestReloadPaces covers following a live playlist that gains a segment on each load: once the
+// segments queued are read, the playlist reloads a target duration after its last load, and the
+// new segment plays next.
+func TestReloadPaces(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fake := newFake(segmentPages(map[string]page{"/live.m3u8": growing}, 0, 10, 2))
+		titles := &titleLog{}
+
+		start := time.Now()
+
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: titles.add, UserAgent: ""})
+		require.NoError(t, err)
+
+		defer func() { _ = stream.Close() }()
+
+		readSegments(t, stream, 6, 2)
+
+		loads := fake.times("/live.m3u8")
+		require.Len(t, loads, 4)
+
+		for i, at := range loads {
+			assert.Equal(t, time.Duration(i)*liveTarget*time.Second, at.Sub(start), "load %d", i)
+		}
+
+		assert.Equal(t, []string{"Song 0", "Song 1", "Song 2", "Song 3", "Song 4", "Song 5"}, titles.all())
+	})
+}
+
+// TestReloadStale covers a live playlist that stops gaining segments: after a load that finds
+// nothing new, the next waits half a target duration, and four target durations after the last
+// new segment the stream gives up with ErrStale, so it can be opened again.
+func TestReloadStale(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fake := newFake(segmentPages(map[string]page{"/live.m3u8": text(livePlaylist(0, 3, liveTarget))}, 0, 2, 2))
+		start := time.Now()
+
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		require.NoError(t, err)
+
+		defer func() { _ = stream.Close() }()
+
+		readSegments(t, stream, 3, 2)
+
+		_, err = stream.Read(make([]byte, 16))
+		require.ErrorIs(t, err, ErrStale)
+		assert.False(t, stream.Ended())
+
+		loads := fake.times("/live.m3u8")
+		require.NotEmpty(t, loads)
+		assert.Equal(t, 6*time.Second, loads[1].Sub(start), "the first reload waits a target duration")
+		assert.Equal(t, 3*time.Second, loads[2].Sub(loads[1]), "an unchanged playlist reloads at half of it")
+		assert.Equal(t, staleTargets*liveTarget*time.Second, loads[len(loads)-1].Sub(start))
+	})
+}
+
+// TestReloadEnds covers a live event that ends: the reload that brings EXT-X-ENDLIST queues its
+// last segments, and the stream ends with a bare io.EOF after them.
+func TestReloadEnds(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		playlist := func(hit int, _ *http.Request) (int, []byte) {
+			if hit == 0 {
+				return http.StatusOK, []byte(livePlaylist(0, 3, liveTarget))
+			}
+
+			return http.StatusOK, []byte(livePlaylist(0, 4, liveTarget) + "#EXT-X-ENDLIST\n")
+		}
+
+		fake := newFake(segmentPages(map[string]page{"/live.m3u8": playlist}, 0, 3, 2))
+
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		require.NoError(t, err)
+
+		defer func() { _ = stream.Close() }()
+
+		got, err := io.ReadAll(stream)
+		require.NoError(t, err)
+		assert.Equal(t, silentFrames(8), got)
+		assert.True(t, stream.Ended())
+
+		read, err := stream.Read(make([]byte, 1))
+		assert.Zero(t, read)
+		assert.Same(t, io.EOF, err, "the end stays a bare io.EOF")
+	})
+}
+
+// TestReloadRefuses covers reloads that fail: a playlist that starts encrypting its segments
+// is refused, and one the server stops sending ends the stream with its status.
+func TestReloadRefuses(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// reload is what the playlist's reloads serve.
+		reload page
+		// err is the error expected.
+		err error
+	}{
+		{name: "encrypted", reload: text(livePlaylist(1, 2, liveTarget) + "#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n"), err: ErrEncrypted},
+		{name: "gone", reload: status(http.StatusServiceUnavailable), err: ErrRefused},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				playlist := func(hit int, req *http.Request) (int, []byte) {
+					if hit == 0 {
+						return http.StatusOK, []byte(livePlaylist(0, 3, liveTarget))
+					}
+
+					return tt.reload(hit, req)
+				}
+
+				fake := newFake(segmentPages(map[string]page{"/live.m3u8": playlist}, 0, 5, 2))
+
+				stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+				require.NoError(t, err)
+
+				defer func() { _ = stream.Close() }()
+
+				readSegments(t, stream, 3, 2)
+
+				_, err = stream.Read(make([]byte, 16))
+				require.ErrorIs(t, err, tt.err)
+			})
+		})
+	}
+}
+
+// TestCloseDuringReload covers closing a stream whose reader waits for the next reload: the
+// read returns at once with an error rather than waiting out the target duration.
+func TestCloseDuringReload(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fake := newFake(segmentPages(map[string]page{"/live.m3u8": growing}, 0, 10, 2))
+
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		require.NoError(t, err)
+
+		readSegments(t, stream, 3, 2)
+
+		start := time.Now()
+		done := make(chan error, 1)
+
+		go func() {
+			_, readErr := stream.Read(make([]byte, 16))
+			done <- readErr
+		}()
+
+		synctest.Wait()
+		require.NoError(t, stream.Close())
+
+		require.ErrorIs(t, <-done, errClosed)
+		assert.Zero(t, time.Since(start), "the read did not wait for the reload")
+		assert.Equal(t, 1, fake.requests("/live.m3u8"))
+
+		_, err = stream.Read(make([]byte, 1))
+		require.ErrorIs(t, err, errClosed)
+		require.NoError(t, stream.Close(), "closing twice is harmless")
+	})
+}
+
+// TestQueueSkipsKnown covers a reload that repeats segments already queued: only the new ones
+// are queued, and a playlist that went back is taken as unchanged.
+func TestQueueSkipsKnown(t *testing.T) {
+	t.Parallel()
+
+	stream := &Stream{}
+	list := func(first, count int) *media {
+		parsed, err := parseMedia(mustURL(t, mediaBase), playlistLines([]byte(livePlaylist(first, count, liveTarget)))[1:])
+		require.NoError(t, err)
+
+		return parsed
+	}
+
+	assert.True(t, stream.queue(list(0, 3), 0))
+	assert.True(t, stream.queue(list(1, 3), 0))
+	assert.False(t, stream.queue(list(0, 2), 0))
+	require.Len(t, stream.pending, 4)
+
+	var sequences bytes.Buffer
+	for _, next := range stream.pending {
+		sequences.WriteByte(byte('0' + next.sequence))
+	}
+
+	assert.Equal(t, "0123", sequences.String())
+}

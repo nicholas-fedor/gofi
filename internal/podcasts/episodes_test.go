@@ -1,0 +1,141 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestEpisodesLimit covers listing a podcast's episodes newest first, all of them or up to a
+// limit.
+func TestEpisodesLimit(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "Three=g3", "Two=g2", "One=g1")))
+
+	all, err := Episodes(ctx, db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 3)
+	assert.Equal(t, "Three", all[0].Title)
+
+	two, err := Episodes(ctx, db, podcast.ID, 2)
+	require.NoError(t, err)
+	assert.Len(t, two, 2)
+
+	_, err = EpisodeByID(ctx, db, all[0].ID+all[1].ID+all[2].ID)
+	require.ErrorIs(t, err, ErrNoEpisode)
+}
+
+// TestPickEpisode covers naming an episode: with no name, the newest one stopped partway, else
+// the newest one not finished, else the newest; a number counting from the newest; and a title
+// or part of one, while a number out of range, a part several titles hold and a podcast without
+// episodes are refused.
+func TestPickEpisode(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "Part Three=g3", "Part Two=g2", "Intro=g1")))
+
+	all, err := Episodes(ctx, db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 3)
+
+	pick := func(name string) (string, error) {
+		episode, pickErr := PickEpisode(ctx, db, &podcast, name)
+
+		return episode.Title, pickErr
+	}
+
+	title, err := pick("")
+	require.NoError(t, err)
+	assert.Equal(t, "Part Three", title, "the newest when none was started")
+
+	require.NoError(t, MarkFinished(ctx, db, all[0].ID))
+
+	title, err = pick("")
+	require.NoError(t, err)
+	assert.Equal(t, "Part Two", title, "the newest not finished")
+
+	require.NoError(t, SetPosition(ctx, db, all[2].ID, time.Minute))
+
+	title, err = pick("")
+	require.NoError(t, err)
+	assert.Equal(t, "Intro", title, "the one stopped partway")
+
+	title, err = pick("2")
+	require.NoError(t, err)
+	assert.Equal(t, "Part Two", title)
+
+	title, err = pick("intro")
+	require.NoError(t, err)
+	assert.Equal(t, "Intro", title)
+
+	_, err = pick("4")
+	require.ErrorIs(t, err, ErrNoEpisode)
+
+	_, err = pick("0")
+	require.ErrorIs(t, err, ErrNoEpisode)
+
+	_, err = pick("Part")
+	require.ErrorIs(t, err, ErrAmbiguous)
+
+	_, err = pick("missing")
+	require.ErrorIs(t, err, ErrNoEpisode)
+
+	for _, episode := range all {
+		require.NoError(t, MarkFinished(ctx, db, episode.ID))
+	}
+
+	title, err = pick("")
+	require.NoError(t, err)
+	assert.Equal(t, "Part Three", title, "the newest once all are finished")
+
+	_, empty := addFeed(t, db, newFeedServer(t, rssWith("Empty")))
+
+	_, err = PickEpisode(ctx, db, &empty, "")
+	require.ErrorIs(t, err, ErrNoEpisode)
+}
+
+// TestProgressColumns covers recording how far an episode played: a position marks it not
+// finished, and finishing it starts it over.
+func TestProgressColumns(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "One=g1")))
+
+	all, err := Episodes(ctx, db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+
+	id := all[0].ID
+
+	require.NoError(t, MarkFinished(ctx, db, id))
+
+	episode, err := EpisodeByID(ctx, db, id)
+	require.NoError(t, err)
+	assert.True(t, episode.Finished)
+	assert.Zero(t, episode.Position)
+
+	require.NoError(t, SetPosition(ctx, db, id, 95*time.Second))
+
+	episode, err = EpisodeByID(ctx, db, id)
+	require.NoError(t, err)
+	assert.False(t, episode.Finished, "playing it again makes it unfinished")
+	assert.Equal(t, 95*time.Second, episode.Position)
+
+	require.NoError(t, SetPosition(ctx, db, id, -time.Second))
+
+	episode, err = EpisodeByID(ctx, db, id)
+	require.NoError(t, err)
+	assert.Zero(t, episode.Position)
+}

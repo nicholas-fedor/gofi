@@ -1,0 +1,90 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"testing"
+	"time"
+
+	"github.com/mmcdole/gofeed"
+	"github.com/stretchr/testify/assert"
+)
+
+// TestParseDuration covers the iTunes durations feeds give: seconds, with or without a fraction,
+// and clocks of minutes or hours, while text, negative parts, fractions before the seconds, too
+// many parts and lengths past any episode's are unknown.
+func TestParseDuration(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// raw is the duration as the feed gives it.
+		raw string
+		// want is the duration read.
+		want time.Duration
+	}{
+		{raw: "3723", want: time.Hour + 2*time.Minute + 3*time.Second},
+		{raw: "90.5", want: 90500 * time.Millisecond},
+		{raw: "62:03", want: 62*time.Minute + 3*time.Second},
+		{raw: " 1:02:03 ", want: time.Hour + 2*time.Minute + 3*time.Second},
+		{raw: "01:02:03.250", want: time.Hour + 2*time.Minute + 3250*time.Millisecond},
+		{raw: "", want: 0},
+		{raw: "an hour", want: 0},
+		{raw: "-5", want: 0},
+		{raw: "1.5:00", want: 0},
+		{raw: "1:2:3:4", want: 0},
+		{raw: "9999999", want: 0},
+		{raw: "0", want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.raw, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, parseDuration(tt.raw))
+		})
+	}
+}
+
+// TestAudioEnclosure covers picking an item's audio: the first enclosure with an audio type, or
+// without a type and with an audio file name, and never one of video, of another scheme or
+// missing.
+func TestAudioEnclosure(t *testing.T) {
+	t.Parallel()
+
+	video := &gofeed.Enclosure{URL: "https://cdn.example/a.mp4", Length: "", Type: "video/mp4"}
+	octet := &gofeed.Enclosure{URL: "https://cdn.example/b.MP3?x=1", Length: "", Type: "application/octet-stream"}
+	audio := &gofeed.Enclosure{URL: "https://cdn.example/c", Length: "", Type: "audio/mpeg; charset=binary"}
+	page := &gofeed.Enclosure{URL: "https://cdn.example/d.html", Length: "", Type: ""}
+
+	got, ok := audioEnclosure([]*gofeed.Enclosure{nil, video, octet, audio})
+	assert.True(t, ok)
+	assert.Same(t, octet, got)
+
+	got, ok = audioEnclosure([]*gofeed.Enclosure{video, audio})
+	assert.True(t, ok)
+	assert.Same(t, audio, got)
+
+	_, ok = audioEnclosure([]*gofeed.Enclosure{video, page})
+	assert.False(t, ok)
+
+	assert.Equal(t, "audio/mpeg", enclosureType("Audio/MPEG; charset=binary"))
+	assert.Empty(t, enclosureType(";;"))
+	assert.False(t, audioFile("http://[::1"))
+	assert.Empty(t, fileTitle("http://[::1"))
+	assert.Equal(t, "ep-1", fileTitle("https://cdn.example/files/ep-1.mp3?token=x"))
+}
+
+// TestItemTime covers an item's date: its publication date, else its update date, else none.
+func TestItemTime(t *testing.T) {
+	t.Parallel()
+
+	published := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
+	updated := published.Add(time.Hour)
+
+	assert.Equal(t, published, itemTime(&gofeed.Item{PublishedParsed: &published, UpdatedParsed: &updated}))
+	assert.Equal(t, updated, itemTime(&gofeed.Item{UpdatedParsed: &updated}))
+	assert.True(t, itemTime(&gofeed.Item{}).IsZero())
+	assert.Equal(t, "content", itemDescription(&gofeed.Item{Content: "content"}))
+	assert.Equal(t, int64(0), parseInt("12 bytes"))
+}

@@ -1,0 +1,313 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hls
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+)
+
+// container is the format of a stream's segments.
+type container int
+
+// segmentBody is one segment being read.
+type segmentBody struct {
+	// reader reads the segment's bytes after its ID3 tag.
+	reader *bufio.Reader
+	// body is the response body.
+	body io.ReadCloser
+	// cancel ends the segment's request.
+	cancel context.CancelFunc
+}
+
+// Segment formats. The zero value means not known yet.
+const (
+	// containerTS is MPEG-TS, which ffmpeg demuxes.
+	containerTS container = iota + 1
+	// containerADTS is packed AAC in ADTS frames.
+	containerADTS
+	// containerMP3 is packed MP3.
+	containerMP3
+)
+
+// Reading segments.
+const (
+	// peekSize is the buffer each segment is read through, enough to look at its start.
+	peekSize = 4 << 10
+	// sniffSize is how many bytes tell a segment's format.
+	sniffSize = 8
+	// maxID3 is the largest ID3 tag read for its title. A larger one is skipped unread.
+	maxID3 = 1 << 20
+	// tsSync is the byte every MPEG-TS packet starts with.
+	tsSync = 0x47
+	// frameSync starts the sync word of an ADTS or MPEG audio frame.
+	frameSync = 0xff
+	// adtsMask keeps the sync bits and the layer of an ADTS header's second byte.
+	adtsMask = 0xf6
+	// adtsSync is what adtsMask keeps of an ADTS header: the sync bits and layer 0.
+	adtsSync = 0xf0
+	// mpegMask keeps the sync bits of an MPEG audio header's second byte.
+	mpegMask = 0xe0
+	// layerShift and layerMask take the layer out of an MPEG audio header's second byte.
+	layerShift, layerMask = 1, 0x03
+	// boxType is where an MP4 box's type starts.
+	boxType = 4
+	// frameHead is how many bytes hold the sync word of an audio frame.
+	frameHead = 2
+)
+
+// ErrUnknownSegment is returned for a stream whose segments are in a format gofi does not know.
+var ErrUnknownSegment = errors.New("the stream's segments are in a format gofi does not play")
+
+// mp4Boxes are the box types a fragmented MP4 segment starts with.
+var mp4Boxes = []string{"ftyp", "styp", "moof", "sidx"}
+
+// release closes the segment's body and ends its request.
+func (b *segmentBody) release() {
+	_ = b.body.Close()
+
+	b.cancel()
+}
+
+// openNext opens the next segment queued, reloading the playlist while none is, and skips the
+// segments the playlist marks missing.
+//
+// Returns:
+//   - *segmentBody: the segment, after its ID3 tag.
+//   - error: a bare [io.EOF] after the last segment of a playlist that ends, or the failure to
+//     reload the playlist or to open the segment.
+func (s *Stream) openNext() (*segmentBody, error) {
+	for {
+		for len(s.pending) == 0 {
+			if s.ended {
+				s.finished.Store(true)
+
+				return nil, io.EOF
+			}
+
+			err := s.reload()
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		next := s.pending[0]
+
+		s.pending = s.pending[1:]
+
+		if next.gap {
+			continue
+		}
+
+		return s.openSegment(next)
+	}
+}
+
+// openSegment fetches a segment, takes the title out of its ID3 tag or its EXTINF tag, and on
+// the stream's first segment, tells the segments' format from its first bytes.
+//
+// Parameters:
+//   - next: the segment.
+//
+// Returns:
+//   - *segmentBody: the segment, after its ID3 tag.
+//   - error: [ErrRefused], [ErrFragmentedMP4], [ErrUnknownSegment], or the redacted request
+//     failure.
+func (s *Stream) openSegment(next segment) (*segmentBody, error) {
+	ctx, cancel := context.WithTimeout(s.ctx, max(segmentFloor, segmentTargets*s.target))
+
+	resp, err := get(ctx, s.client, next.uri, s.opts.UserAgent, next) //nolint:bodyclose // The segment body closes it.
+	if err != nil {
+		cancel()
+
+		return nil, s.failure("fetch segment", err)
+	}
+
+	body := &segmentBody{reader: bufio.NewReaderSize(resp.Body, peekSize), body: resp.Body, cancel: cancel}
+
+	title, err := s.prepare(body)
+	if err != nil {
+		body.release()
+
+		return nil, err
+	}
+
+	s.report(firstOf(title, extinfTitle(next.title)))
+
+	return body, nil
+}
+
+// prepare reads past the ID3 tag at the start of a packed audio segment, and tells the
+// segments' format from the stream's first segment.
+//
+// Parameters:
+//   - body: the segment.
+//
+// Returns:
+//   - string: the title the segment's ID3 tag gives, or "".
+//   - error: [ErrFragmentedMP4], [ErrUnknownSegment], or the read failure.
+func (s *Stream) prepare(body *segmentBody) (string, error) {
+	var title string
+
+	if s.kind != containerTS {
+		tag, err := readID3(body.reader)
+		if err != nil {
+			return "", s.failure("read segment", err)
+		}
+
+		title = id3Title(tag)
+	}
+
+	if s.kind == 0 {
+		head, err := body.reader.Peek(sniffSize)
+		if err != nil && !errors.Is(err, io.EOF) {
+			return "", s.failure("read segment", err)
+		}
+
+		kind, err := sniff(head)
+		if err != nil {
+			return "", err
+		}
+
+		s.kind = kind
+	}
+
+	return title, nil
+}
+
+// readID3 reads the ID3v2 tag a segment starts with, if any. A tag larger than [maxID3] is
+// skipped unread.
+//
+// Parameters:
+//   - reader: the segment, at its start.
+//
+// Returns:
+//   - []byte: the tag, or nil when the segment starts with none or the tag is too large.
+//   - error: the read failure.
+func readID3(reader *bufio.Reader) ([]byte, error) {
+	head, err := reader.Peek(id3HeaderSize)
+	if err != nil {
+		if errors.Is(err, io.EOF) {
+			// A segment too short for a tag has none.
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("read ID3 tag: %w", err)
+	}
+
+	size := id3Size(head)
+
+	switch {
+	case size == 0:
+		return nil, nil
+	case size > maxID3:
+		_, err = reader.Discard(size)
+		if err != nil {
+			return nil, fmt.Errorf("skip ID3 tag: %w", err)
+		}
+
+		return nil, nil
+	default:
+	}
+
+	tag := make([]byte, 0, size)
+
+	read, err := io.ReadFull(reader, tag[:size])
+	if err != nil {
+		return nil, fmt.Errorf("read ID3 tag: %w", err)
+	}
+
+	return tag[:read], nil
+}
+
+// sniff tells a segment's format from its first bytes.
+//
+// Parameters:
+//   - head: the segment's first bytes after its ID3 tag.
+//
+// Returns:
+//   - container: the format.
+//   - error: [ErrFragmentedMP4] or [ErrUnknownSegment].
+func sniff(head []byte) (container, error) {
+	switch {
+	case len(head) >= 1 && head[0] == tsSync:
+		return containerTS, nil
+	case isFrame(head) && head[1]&adtsMask == adtsSync:
+		return containerADTS, nil
+	case isFrame(head) && (head[1]>>layerShift)&layerMask != 0:
+		return containerMP3, nil
+	case isMP4(head):
+		return 0, ErrFragmentedMP4
+	default:
+		return 0, ErrUnknownSegment
+	}
+}
+
+// isFrame reports whether bytes start with the sync word of an ADTS or MPEG audio frame.
+//
+// Parameters:
+//   - head: the bytes.
+//
+// Returns:
+//   - bool: whether they do.
+func isFrame(head []byte) bool {
+	return len(head) >= frameHead && head[0] == frameSync && head[1]&mpegMask == mpegMask
+}
+
+// isMP4 reports whether bytes start with a box of fragmented MP4.
+//
+// Parameters:
+//   - head: the bytes.
+//
+// Returns:
+//   - bool: whether they do.
+func isMP4(head []byte) bool {
+	return len(head) >= sniffSize && slices.Contains(mp4Boxes, string(head[boxType:sniffSize]))
+}
+
+// extinfTitle reads the title of an EXTINF tag. Some servers write it as attributes, such as
+// title="Kerala",artist="Bonobo", and others as plain text.
+//
+// Parameters:
+//   - raw: the text after the tag's duration and comma.
+//
+// Returns:
+//   - string: Artist - Title, the title alone, or "".
+func extinfTitle(raw string) string {
+	if !strings.Contains(raw, `title="`) {
+		return raw
+	}
+
+	attrs := parseAttributes(raw)
+
+	switch title, artist := attrs["title"], attrs["artist"]; {
+	case title == "":
+		return ""
+	case artist == "":
+		return title
+	default:
+		return artist + titleSeparator + title
+	}
+}
+
+// firstOf returns the first of two texts that is not empty.
+//
+// Parameters:
+//   - first: the preferred text.
+//   - second: the fallback.
+//
+// Returns:
+//   - string: first, unless it is empty.
+func firstOf(first, second string) string {
+	if first != "" {
+		return first
+	}
+
+	return second
+}

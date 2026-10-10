@@ -14,20 +14,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/app/metadata"
 	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
-	"github.com/nicholas-fedor/gofi/internal/mpris"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/replaygain"
-	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -136,6 +131,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
 	registry := localRegistry(titles, streams)
+	pods := registerPodcasts(sess, registry)
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
 	ctrl, devices, err := newController(ctx, sess, registry)
@@ -164,12 +160,10 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	ln := listenRemote(ctx, sess, log)
 	links := followStations(ctx, &wg, sess, streams, ctrl, log)
 
-	wg.Go(func() { saveQueue(ctx, ctrl, sess, log) })
-	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
-	wg.Go(func() { desktopStopped(log, "media controls", mpris.Run(ctx, ctrl, covers.Path, log)) })
-	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
-	wg.Go(scrobble.Start(ctx, ctrl, sess, creds, feed, log))
-	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
+	followers := playerFollowers{
+		sess: sess, ctrl: ctrl, titles: titles, covers: covers, creds: creds, feed: feed, pods: pods, log: log,
+	}
+	followers.follow(ctx, &wg)
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	sender := &programSender{program: nil}
@@ -188,6 +182,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	sender.program = program
 
 	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, admins.keeper, log)
+	srv.UsePodcasts(pods)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
@@ -313,68 +308,4 @@ func modelFromSettings(
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil
-}
-
-// saveQueue saves the queue as it changes until ctx is canceled, and once more then.
-//
-// Parameters:
-//   - ctx: cancellation for the saver.
-//   - ctrl: the controller whose queue is saved.
-//   - sess: the session whose store holds the saved queue.
-//   - log: the logger for save failures.
-func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger) {
-	err := resume.Run(ctx, ctrl, sess.Store, resume.DefaultInterval)
-	if err != nil {
-		log.Error().Err(err).Msg("could not save the queue")
-	}
-}
-
-// followStations runs what follows the stations on wg until ctx is canceled: the fill of each
-// station's unknown details from what its stream reports as it opens, and the clicks that tell
-// radio-browser.info of each start of a station picked from it, added or played from Browse. The
-// client names gofi and its version as the CLI's does, and finds the directory's servers at its
-// first request: the first such start, or the first query of Browse once it opens, so a run that
-// does neither never reaches the directory.
-//
-// Parameters:
-//   - ctx: cancellation for both.
-//   - wg: tracks the goroutines.
-//   - sess: the session whose store holds the stations.
-//   - streams: the report box the radio source fills.
-//   - ctrl: the controller that takes the reports and whose plays count.
-//   - log: the logger for fills and clicks that fail.
-//
-// Returns:
-//   - radioLinks: the client and the picks, which Browse shares.
-func followStations(
-	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, streams *radio.Streams,
-	ctrl *playback.Controller, log *zerolog.Logger,
-) radioLinks {
-	links := radioLinks{directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks()}
-
-	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
-	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, links.directory, links.picks, log) })
-
-	return links
-}
-
-// desktopStopped logs why a desktop integration stopped, if it failed. A session without a bus
-// is logged at Info, because gofi runs on without the integration.
-//
-// Parameters:
-//   - log: the logger.
-//   - integration: names the integration, such as media controls.
-//   - err: what the integration's Run returned.
-func desktopStopped(log *zerolog.Logger, integration string, err error) {
-	if err == nil {
-		return
-	}
-
-	if errors.Is(err, sessionbus.ErrUnreachable) {
-		log.Info().Err(err).Str("integration", integration).Msg("desktop integration is off")
-
-		return
-	}
-
-	log.Warn().Err(err).Str("integration", integration).Msg("desktop integration stopped")
 }

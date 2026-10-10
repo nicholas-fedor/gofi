@@ -1,0 +1,129 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// atomFeed is an Atom feed whose entries carry their audio as enclosure links.
+const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Cast</title>
+  <author><name>Ada</name></author>
+  <logo>https://cdn.example/atom.png</logo>
+  <entry>
+    <title>First light</title>
+    <id>urn:uuid:1</id>
+    <updated>2026-10-01T12:00:00Z</updated>
+    <link rel="enclosure" type="audio/ogg" length="1234" href="https://cdn.example/1.ogg"/>
+    <summary>Plain &lt;b&gt;text&lt;/b&gt;</summary>
+  </entry>
+  <entry>
+    <title>A link only</title>
+    <id>urn:uuid:2</id>
+    <link rel="alternate" href="https://cdn.example/2.html"/>
+  </entry>
+</feed>`
+
+// TestParseFeedAtom covers an Atom feed: its title, author and logo, an entry's enclosure link
+// with its type and length, its update date standing for a publication date, and an entry
+// without audio left out.
+func TestParseFeedAtom(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseFeed(strings.NewReader(atomFeed))
+	require.NoError(t, err)
+
+	assert.Equal(t, "Atom Cast", parsed.title)
+	assert.Equal(t, "Ada", parsed.author)
+	assert.Equal(t, "https://cdn.example/atom.png", parsed.image)
+	require.Len(t, parsed.episodes, 1)
+
+	episode := parsed.episodes[0]
+
+	assert.Equal(t, "First light", episode.Title)
+	assert.Equal(t, "urn:uuid:1", episode.GUID)
+	assert.Equal(t, "audio/ogg", episode.EnclosureType)
+	assert.Equal(t, int64(1234), episode.Size)
+	assert.Equal(t, time.Date(2026, time.October, 1, 12, 0, 0, 0, time.UTC), episode.Published.UTC())
+	assert.Equal(t, "Plain text", episode.Description)
+}
+
+// TestParseFeedFallbacks covers what stands in for what a feed leaves out: an item without a
+// GUID is known by its enclosure address, one without a title by its file name, and a feed's
+// own image when it has no iTunes image. Control characters in the feed's text are dropped.
+func TestParseFeedFallbacks(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseFeed(strings.NewReader(`<rss version="2.0"><channel>
+		<title>Odd` + "\x1b[31m" + ` Show</title>
+		<image><url>https://cdn.example/rss.png</url></image>
+		<author>someone</author>
+		<item><enclosure url="https://cdn.example/files/ep-12.mp3" type="audio/mpeg"/></item>
+		<item><title>Untyped</title><enclosure url="https://cdn.example/files/ep-13.m4a"/></item>
+		<item><title>Video</title><enclosure url="https://cdn.example/files/ep-14.mp4" type="video/mp4"/></item>
+		<item><title>Unsafe</title><enclosure url="file:///etc/passwd" type="audio/mpeg"/></item>
+	</channel></rss>`))
+	require.NoError(t, err)
+
+	assert.NotContains(t, parsed.title, "\x1b", "no escape reaches the terminal")
+	assert.Contains(t, parsed.title, "Show")
+	assert.Equal(t, "https://cdn.example/rss.png", parsed.image)
+	require.Len(t, parsed.episodes, 2)
+	assert.Equal(t, "ep-12", parsed.episodes[0].Title)
+	assert.Equal(t, "https://cdn.example/files/ep-12.mp3", parsed.episodes[0].GUID)
+	assert.True(t, parsed.episodes[0].Published.IsZero())
+	assert.Equal(t, "Untyped", parsed.episodes[1].Title)
+	assert.Empty(t, parsed.episodes[1].EnclosureType)
+}
+
+// TestParseFeedRefuses covers a document that is not a feed.
+func TestParseFeedRefuses(t *testing.T) {
+	t.Parallel()
+
+	_, err := parseFeed(strings.NewReader("{not a feed"))
+	require.ErrorIs(t, err, ErrNotFeed)
+}
+
+// TestFetchFeed covers fetching a feed: a first fetch sends no validators and keeps the ones the
+// server sends, a fetch with them back gets no feed when it has not changed, and a feed over the
+// size limit is refused.
+func TestFetchFeed(t *testing.T) {
+	t.Parallel()
+
+	feeds := newFeedServer(t, rssFeed)
+	client := httpx.NewClient()
+
+	first, err := fetchFeed(t.Context(), client, feeds.URL(), Validators{ETag: "", LastModified: ""})
+	require.NoError(t, err)
+	require.NotNil(t, first.feed)
+	assert.Equal(t, Validators{ETag: `"v1"`, LastModified: lastModified}, first.validators)
+
+	again, err := fetchFeed(t.Context(), client, feeds.URL(), first.validators)
+	require.NoError(t, err)
+	assert.Nil(t, again.feed)
+	assert.Equal(t, first.validators, again.validators)
+
+	huge := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(bytes.Repeat([]byte(" "), maxFeed+1))
+	}))
+	t.Cleanup(huge.Close)
+
+	_, err = fetchFeed(t.Context(), client, huge.URL, Validators{ETag: "", LastModified: ""})
+	require.ErrorIs(t, err, ErrNotFeed)
+
+	_, err = fetchFeed(t.Context(), client, "http://[::1", Validators{ETag: "", LastModified: ""})
+	require.Error(t, err)
+}

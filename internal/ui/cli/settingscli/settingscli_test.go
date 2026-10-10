@@ -71,7 +71,8 @@ func TestListGetSet(t *testing.T) {
 		"secrets.backend            keyring  default\n"+
 		"scrobble.listenbrainz      true     default\n"+
 		"scrobble.lastfm            true     default\n"+
-		"scrobble.servers           true     default\n", out.String())
+		"scrobble.servers           true     default\n"+
+		"podcasts.refresh_hours     6        default\n", out.String())
 
 	out.Reset()
 	require.NoError(t, Set(ctx, &out, s, "audio.sample_rate", []string{"48000"}))

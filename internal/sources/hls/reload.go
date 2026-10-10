@@ -1,0 +1,129 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hls
+
+import (
+	"fmt"
+	"slices"
+	"time"
+)
+
+// queue takes in a loaded playlist: its target duration, whether it ends, and the segments it
+// holds from index from on that come after the last one queued.
+//
+// Parameters:
+//   - list: the playlist.
+//   - from: the index of the first segment to consider, as [startAt] gives for a first load.
+//
+// Returns:
+//   - bool: whether any segment was queued.
+func (s *Stream) queue(list *media, from int) bool {
+	s.ended, s.target = list.ended, list.target
+
+	queued := false
+
+	for _, next := range list.segments[from:] {
+		if next.sequence < s.next {
+			continue
+		}
+
+		s.pending = append(s.pending, next)
+		s.next, queued = next.sequence+1, true
+	}
+
+	return queued
+}
+
+// startAt returns where reading starts in a stream's first playlist: at the live edge of a live
+// playlist, about three target durations from its end, and at the start of one that ends.
+//
+// Parameters:
+//   - list: the playlist.
+//
+// Returns:
+//   - int: the index of the first segment to read.
+func startAt(list *media) int {
+	if list.ended {
+		return 0
+	}
+
+	return liveEdge(list.segments, list.target)
+}
+
+// reload loads the playlist again once the wait since the last load has passed: the target
+// duration after a load that found new segments, half of it after one that did not. A live
+// playlist that gains no segment for [staleTargets] target durations has stalled, and its
+// stream gives up so it can be opened again.
+//
+// Returns:
+//   - error: [ErrStale], an error after Close, or the failure to load the playlist.
+func (s *Stream) reload() error {
+	err := s.sleepUntil(s.loaded.Add(s.wait))
+	if err != nil {
+		return err
+	}
+
+	s.loaded = time.Now()
+
+	list, err := s.fetchMedia(s.playlist)
+	if err != nil {
+		return fmt.Errorf("reload playlist: %w", err)
+	}
+
+	if s.queue(list, 0) {
+		s.grew, s.wait = s.loaded, s.target
+
+		return nil
+	}
+
+	s.wait = s.target / halfTarget
+
+	if !s.ended && s.loaded.Sub(s.grew) >= staleTargets*s.target {
+		return fmt.Errorf("%w: no new segment for %s", ErrStale, s.loaded.Sub(s.grew).Round(time.Second))
+	}
+
+	return nil
+}
+
+// sleepUntil waits until a time, or until the stream closes.
+//
+// Parameters:
+//   - due: when the wait ends.
+//
+// Returns:
+//   - error: [errClosed] when the stream closed first.
+func (s *Stream) sleepUntil(due time.Time) error {
+	timer := time.NewTimer(time.Until(due))
+	defer timer.Stop()
+
+	select {
+	case <-s.ctx.Done():
+		return errClosed
+	case <-timer.C:
+		return nil
+	}
+}
+
+// liveEdge returns where reading starts in a live playlist: the latest segment that starts at
+// least [edgeTargets] target durations from the playlist's end, or its first segment when it
+// holds less.
+//
+// Parameters:
+//   - segments: the playlist's segments.
+//   - target: its target duration.
+//
+// Returns:
+//   - int: the index of the segment.
+func liveEdge(segments []segment, target time.Duration) int {
+	var held time.Duration
+
+	for i, segment := range slices.Backward(segments) {
+		held += segment.duration
+		if held >= edgeTargets*target {
+			return i
+		}
+	}
+
+	return 0
+}

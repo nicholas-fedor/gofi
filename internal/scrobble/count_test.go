@@ -319,6 +319,27 @@ func TestCountStop(t *testing.T) {
 	})
 }
 
+// TestCountPodcast covers a podcast episode, which is no music play: it is not reported, however
+// long it plays, and the track after it counts as usual.
+func TestCountPodcast(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		episode := entry(1, "Bonobo - Kerala", 20*time.Minute)
+		episode.Item.Source, episode.Item.Ref = "podcast", "17"
+
+		p := newPlayer(t, episode, entry(2, "Angel", time.Minute))
+
+		p.start(1, playback.StatusPlaying)
+		p.play(15*time.Minute, 10*second)
+		assert.Empty(t, p.events(), "an episode is never reported")
+
+		p.start(2, playback.StatusPlaying)
+		p.play(time.Minute, second)
+		assert.Equal(t, []string{"started Angel", "counted Angel"}, p.events())
+	})
+}
+
 // TestCountRadio covers a live stream: each title of the form Artist - Title is a play, which
 // counts when the station replaces it after 30 s of it were heard, or after 4 minutes, but not
 // when the listener leaves it early or late. A title without an artist is no play.

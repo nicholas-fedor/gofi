@@ -1,0 +1,176 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hls
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// stalledBody is a response body that blocks until it is closed, as a server that stops
+// sending does.
+type stalledBody struct {
+	// closed is closed by Close.
+	closed chan struct{}
+}
+
+// Read waits until the body is closed.
+func (b *stalledBody) Read([]byte) (int, error) {
+	<-b.closed
+
+	return 0, io.ErrUnexpectedEOF
+}
+
+// Close ends the wait.
+func (b *stalledBody) Close() error {
+	select {
+	case <-b.closed:
+	default:
+		close(b.closed)
+	}
+
+	return nil
+}
+
+// TestIsPlaylistType covers the media types servers send HLS playlists with.
+func TestIsPlaylistType(t *testing.T) {
+	t.Parallel()
+
+	for _, contentType := range []string{
+		"application/vnd.apple.mpegurl", "application/x-mpegURL", "audio/mpegurl", "audio/x-mpegurl; charset=utf-8",
+	} {
+		assert.True(t, IsPlaylistType(contentType), contentType)
+	}
+
+	for _, contentType := range []string{"audio/mpeg", "audio/aac", "text/plain", "", ";;"} {
+		assert.False(t, IsPlaylistType(contentType), contentType)
+	}
+}
+
+// TestGetRange covers asking for a segment's sub-range: the Range header goes out, a 206 that
+// starts at the offset is taken, a server that sends the whole resource instead is refused, and
+// an error status is refused.
+func TestGetRange(t *testing.T) {
+	t.Parallel()
+
+	whole := []byte("0123456789")
+	fake := newFake(map[string]page{
+		"/ranged": func(_ int, req *http.Request) (int, []byte) {
+			if req.Header.Get("Range") != "bytes=2-5" {
+				return http.StatusBadRequest, nil
+			}
+
+			return http.StatusPartialContent, whole[2:6]
+		},
+		"/whole": fixed(whole),
+		"/gone":  status(http.StatusGone),
+	})
+	part := segment{uri: nil, title: "", duration: 0, sequence: 0, offset: 2, length: 4, gap: false}
+
+	ranged := &http.Client{Transport: rangeHeaders{next: fake}}
+
+	resp, err := get(t.Context(), ranged, mustURL(t, fakeBase+"/ranged"), "gofi", part)
+	require.NoError(t, err)
+
+	got, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	assert.Equal(t, "2345", string(got))
+
+	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/whole"), "", part) //nolint:bodyclose // get closes it.
+	require.ErrorIs(t, err, httpx.ErrNoRanges)
+
+	_, err = get(t.Context(), fake.client(), mustURL(t, fakeBase+"/gone"), "", newSegment()) //nolint:bodyclose // get closes it.
+	require.ErrorIs(t, err, ErrRefused)
+	assert.Contains(t, err.Error(), "HTTP 410")
+}
+
+// TestGetRedacts covers a request failure: the address in it loses its query string, where a
+// token may ride.
+func TestGetRedacts(t *testing.T) {
+	t.Parallel()
+
+	client := &http.Client{Transport: failing{}}
+	target := mustURL(t, "http://hls.example/a.m3u8?token=secret")
+
+	_, err := get(t.Context(), client, target, "", newSegment()) //nolint:bodyclose // get fails.
+	require.ErrorIs(t, err, errBroken)
+	assert.NotContains(t, err.Error(), "secret")
+}
+
+// TestReadPlaylist covers reading a playlist: the text whole, one over the limit refused, and a
+// server that stalls cut off.
+func TestReadPlaylist(t *testing.T) {
+	t.Parallel()
+
+	body, err := readPlaylist(&http.Response{Body: io.NopCloser(strings.NewReader("#EXTM3U\n"))}, time.Second)
+	require.NoError(t, err)
+	assert.Equal(t, "#EXTM3U\n", string(body))
+
+	huge := io.NopCloser(bytes.NewReader(make([]byte, maxPlaylist+1)))
+
+	_, err = readPlaylist(&http.Response{Body: huge}, time.Second)
+	require.ErrorIs(t, err, ErrBadPlaylist)
+
+	_, err = readPlaylist(&http.Response{Body: &stalledBody{closed: make(chan struct{})}}, 10*time.Millisecond)
+	require.Error(t, err)
+}
+
+// rangeHeaders answers the requests of next with a Content-Range header for each 206.
+type rangeHeaders struct {
+	// next answers the requests.
+	next http.RoundTripper
+}
+
+// RoundTrip adds the Content-Range of a partial response.
+func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := r.next.RoundTrip(req)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusPartialContent {
+		return resp, nil
+	}
+
+	spec := strings.TrimPrefix(req.Header.Get("Range"), "bytes=")
+	resp.Header.Set("Content-Range", "bytes "+spec+"/*")
+
+	return resp, nil
+}
+
+// failing fails every request, as a connection that cannot be made does.
+type failing struct{}
+
+// RoundTrip fails, and the client wraps the failure in a URL error with the address.
+func (failing) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errBroken
+}
+
+// mustURL parses an address.
+//
+// Parameters:
+//   - t: the test.
+//   - raw: the address.
+//
+// Returns:
+//   - *url.URL: the parsed address.
+func mustURL(t *testing.T, raw string) *url.URL {
+	t.Helper()
+
+	parsed, err := url.Parse(raw)
+	require.NoError(t, err)
+
+	return parsed
+}

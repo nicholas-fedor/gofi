@@ -1,0 +1,177 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hls
+
+import (
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// mediaBase is the address the media playlists of the tests come from.
+const mediaBase = "http://radio.example/live/index.m3u8"
+
+// parseMediaText parses the text of a media playlist from mediaBase.
+//
+// Parameters:
+//   - t: the test.
+//   - body: the playlist text, header included.
+//
+// Returns:
+//   - *media: the playlist.
+//   - error: the parse failure.
+func parseMediaText(t *testing.T, body string) (*media, error) {
+	t.Helper()
+
+	base, err := url.Parse(mediaBase)
+	require.NoError(t, err)
+
+	parsed, err := parsePlaylist(base, []byte(body))
+	if err != nil {
+		return nil, err
+	}
+
+	require.NotNil(t, parsed.media)
+
+	return parsed.media, nil
+}
+
+// TestParseMediaLive covers a live playlist: the target duration, the media sequence numbering
+// the segments, each segment's duration, title and address, and no end.
+func TestParseMediaLive(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseMediaText(t, strings.Join([]string{
+		"#EXTM3U",
+		"#EXT-X-VERSION:3",
+		"#EXT-X-TARGETDURATION:6",
+		"#EXT-X-MEDIA-SEQUENCE:1041",
+		"#EXT-X-PROGRAM-DATE-TIME:2026-10-10T12:00:00Z",
+		"#EXTINF:5.973,Bonobo - Kerala",
+		"seg1041.ts",
+		"#EXT-X-DISCONTINUITY",
+		"#EXTINF:6.006,",
+		"https://edge.example/seg1042.ts",
+		"#EXT-X-UNKNOWN-TAG:1",
+	}, "\n"))
+	require.NoError(t, err)
+
+	assert.Equal(t, 6*time.Second, parsed.target)
+	assert.False(t, parsed.ended)
+	require.Len(t, parsed.segments, 2)
+
+	first, second := parsed.segments[0], parsed.segments[1]
+
+	assert.Equal(t, "http://radio.example/live/seg1041.ts", first.uri.String())
+	assert.Equal(t, int64(1041), first.sequence)
+	assert.Equal(t, 5973*time.Millisecond, first.duration)
+	assert.Equal(t, "Bonobo - Kerala", first.title)
+	assert.Equal(t, int64(-1), first.offset)
+	assert.Equal(t, "https://edge.example/seg1042.ts", second.uri.String())
+	assert.Equal(t, int64(1042), second.sequence)
+	assert.Empty(t, second.title)
+}
+
+// TestParseMediaEvent covers an event playlist that ended and a video-on-demand playlist: both
+// end, and a playlist without a media sequence numbers its segments from 0.
+func TestParseMediaEvent(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []string{"EVENT", "VOD"} {
+		parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-PLAYLIST-TYPE:"+kind+
+			"\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\na.aac\n#EXTINF:4.5,\nb.aac\n#EXT-X-ENDLIST\n")
+		require.NoError(t, err)
+
+		assert.True(t, parsed.ended, kind)
+		require.Len(t, parsed.segments, 2, kind)
+		assert.Equal(t, int64(0), parsed.segments[0].sequence, kind)
+		assert.Equal(t, int64(1), parsed.segments[1].sequence, kind)
+	}
+}
+
+// TestParseMediaRanges covers sub-ranges of one resource: a range with its offset, ranges that
+// follow the previous one, and a missing segment.
+func TestParseMediaRanges(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseMediaText(t, strings.Join([]string{
+		"#EXTM3U",
+		"#EXT-X-TARGETDURATION:6",
+		"#EXTINF:6,", "#EXT-X-BYTERANGE:1000@200", "all.aac",
+		"#EXTINF:6,", "#EXT-X-BYTERANGE:500", "all.aac",
+		"#EXT-X-GAP", "#EXTINF:6,", "gone.aac",
+	}, "\n"))
+	require.NoError(t, err)
+	require.Len(t, parsed.segments, 3)
+
+	assert.Equal(t, [2]int64{200, 1000}, [2]int64{parsed.segments[0].offset, parsed.segments[0].length})
+	assert.Equal(t, [2]int64{1200, 500}, [2]int64{parsed.segments[1].offset, parsed.segments[1].length})
+	assert.False(t, parsed.segments[1].gap)
+	assert.True(t, parsed.segments[2].gap)
+	assert.Equal(t, int64(-1), parsed.segments[2].offset)
+}
+
+// TestParseMediaRefuses covers what gofi refuses to play: encrypted segments, fragmented MP4,
+// and playlists that break the format.
+func TestParseMediaRefuses(t *testing.T) {
+	t.Parallel()
+
+	header := "#EXTM3U\n#EXT-X-TARGETDURATION:6\n"
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the playlist after its header and target duration.
+		body string
+		// err is the error expected.
+		err error
+	}{
+		{name: "aes", body: "#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n#EXTINF:6,\na.ts\n", err: ErrEncrypted},
+		{name: "sample aes", body: "#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"k\"\n", err: ErrEncrypted},
+		{name: "fmp4", body: "#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.m4s\n", err: ErrFragmentedMP4},
+		{name: "no extinf", body: "a.ts\n", err: ErrBadPlaylist},
+		{name: "bad duration", body: "#EXTINF:six,\na.ts\n", err: ErrBadPlaylist},
+		{name: "bad range", body: "#EXTINF:6,\n#EXT-X-BYTERANGE:x@1\na.ts\n", err: ErrBadPlaylist},
+		{name: "bad offset", body: "#EXTINF:6,\n#EXT-X-BYTERANGE:10@x\na.ts\n", err: ErrBadPlaylist},
+		{name: "late sequence", body: "#EXTINF:6,\na.ts\n#EXT-X-MEDIA-SEQUENCE:4\n", err: ErrBadPlaylist},
+		{name: "bad uri", body: "#EXTINF:6,\nftp://radio.example/a.ts\n", err: ErrBadPlaylist},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := parseMediaText(t, header+tt.body)
+			require.ErrorIs(t, err, tt.err)
+		})
+	}
+}
+
+// TestParseMediaKeyNone covers a key tag that turns encryption off, which plays.
+func TestParseMediaKeyNone(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:6,\na.ts\n")
+	require.NoError(t, err)
+	assert.Len(t, parsed.segments, 1)
+}
+
+// TestParseMediaTargetDuration covers a target duration that does not parse, and lines without
+// one, which no media playlist may be.
+func TestParseMediaTargetDuration(t *testing.T) {
+	t.Parallel()
+
+	_, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:soon\n")
+	require.ErrorIs(t, err, ErrBadPlaylist)
+
+	base, err := url.Parse(mediaBase)
+	require.NoError(t, err)
+
+	_, err = parseMedia(base, []string{"#EXTINF:6,", "a.ts"})
+	require.ErrorIs(t, err, ErrBadPlaylist)
+}

@@ -16,7 +16,8 @@
 // A live radio stream counts by the title the station says is on air, and only on ListenBrainz,
 // which takes any artist and title: a title of the form Artist - Title counts when the station
 // replaces it after 30 seconds of it were heard, or after 4 minutes. Last.fm counts a track by
-// its length, which a stream title does not give, so it never hears of radio.
+// its length, which a stream title does not give, so it never hears of radio. A podcast episode
+// is no music play, so no service hears of it.
 //
 // A dispatcher goroutine does the I/O. When a play starts, each service hears of it as playing
 // now. When it counts, it waits in the database's scrobble queue for each service that takes it,

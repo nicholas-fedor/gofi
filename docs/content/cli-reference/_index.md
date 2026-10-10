@@ -42,6 +42,15 @@ gofi [command]
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |
 | [gofi play](/cli-reference/play/) | Play files and folders, replacing the queue, or resume with no paths |
+| [gofi podcast](/cli-reference/podcast/) | Add, list, refresh, play and remove podcasts |
+| [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
+| [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |
+| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts as an OPML subscription list, or to standard output for - |
+| [gofi podcast import](/cli-reference/podcast/import/) | Subscribe to every podcast of an OPML subscription list |
+| [gofi podcast list](/cli-reference/podcast/list/) | List the podcasts |
+| [gofi podcast play](/cli-reference/podcast/play/) | Play an episode in the running gofi, where it stopped |
+| [gofi podcast refresh](/cli-reference/podcast/refresh/) | Fetch the feed of a podcast, or of every podcast |
+| [gofi podcast remove](/cli-reference/podcast/remove/) | Unsubscribe from a podcast |
 | [gofi prev](/cli-reference/prev/) | Restart the track or go back one |
 | [gofi queue](/cli-reference/queue/) | List the queue |
 | [gofi queue add](/cli-reference/queue/add/) | Add files and folders to the end of the queue |

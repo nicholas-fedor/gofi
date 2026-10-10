@@ -18,9 +18,11 @@ import (
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
-// which also strips the ICY metadata and reports titles. What a station says about its stream
-// in its response headers is reported as the stream opens. A station whose connection drops is
-// redialed with backoff while it plays silence, and the title and details it reported stay.
+// which also strips the ICY metadata and reports titles. A station that answers with an HLS
+// playlist plays its segments in order, read ahead the same way. What a station says about its
+// stream in its response headers, or its playlist, is reported as the stream opens. A station
+// whose connection drops is redialed with backoff while it plays silence, and the title and
+// details it reported stay.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
@@ -77,8 +79,8 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 	}
 }
 
-// Open starts a station's stream, asking for ICY metadata. The stream redials when its
-// connection drops.
+// Open starts a station's stream, asking for ICY metadata, or follows its HLS playlist. The
+// stream redials when its connection drops.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -86,7 +88,8 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, named so its extension gives the codec.
-//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
+//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], the HLS reader's refusal, such as
+//     [hls.ErrEncrypted], or the redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 	conn, err := s.connect(ctx, ref)
 	if err != nil {
@@ -126,6 +129,10 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
 		return nil, err
+	}
+
+	if playlistResponse(resp) {
+		return s.connectHLS(ctx, ref, resp)
 	}
 
 	ext, ok := httpx.AudioExtension(resp.Header.Get("Content-Type"))
@@ -178,7 +185,7 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	}
 
 	req.Header.Set("Icy-Metadata", "1")
-	req.Header.Set("User-Agent", "gofi")
+	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := s.http.Do(req)
 	if err != nil {

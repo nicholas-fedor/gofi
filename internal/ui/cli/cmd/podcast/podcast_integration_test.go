@@ -1,0 +1,209 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcast_test
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+)
+
+// feed is the fake host's feed: two episodes, newest first. %[1]s becomes the host's address.
+const feed = `<?xml version="1.0"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <title>Song Exploder</title><itunes:author>Hrishikesh Hirway</itunes:author>
+  <item><title>Kerala</title><guid>e2</guid><pubDate>Fri, 09 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:duration>18:30</itunes:duration><enclosure url="%[1]s/2.mp3" type="audio/mpeg"/></item>
+  <item><title>Hyperballad</title><guid>e1</guid><pubDate>Fri, 02 Oct 2026 07:00:00 GMT</pubDate>
+    <itunes:duration>1:02:03</itunes:duration><enclosure url="%[1]s/1.mp3" type="audio/mpeg"/></item>
+</channel></rss>`
+
+// gofi runs the root command with args against a data directory.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the data directory.
+//   - args: the command line after the data directory flag.
+//
+// Returns:
+//   - string: what the command wrote.
+//   - error: the command's failure.
+func gofi(t *testing.T, data string, args ...string) (string, error) {
+	t.Helper()
+
+	var out bytes.Buffer
+
+	root := cmd.NewRootCmd()
+	root.SetArgs(append([]string{"--data-dir", data}, args...))
+	root.SetOut(&out)
+	root.SetErr(io.Discard)
+
+	err := root.ExecuteContext(t.Context())
+
+	return out.String(), err
+}
+
+// newHost starts a fake podcast host whose feed is at /feed.xml behind a token, sent with an
+// entity tag so a refresh asks for it only when it changed. The test closes it.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the feed's address, with its token.
+func newHost(t *testing.T) string {
+	t.Helper()
+
+	var server *httptest.Server
+
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/feed.xml" || r.URL.Query().Get("token") != "secret" {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			w.WriteHeader(http.StatusNotModified)
+
+			return
+		}
+
+		w.Header().Set("ETag", `"v1"`)
+		_, _ = fmt.Fprintf(w, feed, server.URL)
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL + "/feed.xml?token=secret"
+}
+
+// TestPodcastCommands covers the podcast commands without a running gofi: adding a feed, which
+// cannot be added twice, listing it without its token, listing its episodes, refreshing it when
+// it has not changed, exporting the list readable by the owner only, removing it, importing the
+// list back, and playing, which needs a running gofi.
+func TestPodcastCommands(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	address := newHost(t)
+
+	out, err := gofi(t, data, "podcast", "add", address)
+	require.NoError(t, err)
+	assert.Equal(t, "Added Song Exploder, 2 episodes.\n", out)
+
+	_, err = gofi(t, data, "podcast", "add", address)
+	require.ErrorIs(t, err, podcasts.ErrExists)
+
+	out, err = gofi(t, data, "podcast", "list")
+	require.NoError(t, err)
+	assert.Regexp(t, `^Song Exploder +Hrishikesh Hirway +2 episodes +http://127\.0\.0\.1:\d+/feed\.xml\n$`, out)
+	assert.NotContains(t, out, "secret", "the list leaves the feed's token out")
+
+	out, err = gofi(t, data, "podcast", "episodes", "song", "exploder", "--limit", "1")
+	require.NoError(t, err)
+	assert.Regexp(t, `^1 +2026-10-09 +18:30 +new +Kerala\n$`, out)
+
+	out, err = gofi(t, data, "podcast", "refresh")
+	require.NoError(t, err)
+	assert.Equal(t, "Song Exploder: up to date\n", out)
+
+	list := filepath.Join(t.TempDir(), "podcasts.opml")
+
+	out, err = gofi(t, data, "podcast", "export", list)
+	require.NoError(t, err)
+	assert.Equal(t, "Exported 1 podcasts to "+list+".\n", out)
+
+	info, err := os.Stat(list)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm(), "the list holds the feed's token")
+
+	out, err = gofi(t, data, "podcast", "remove", "Song", "Exploder")
+	require.NoError(t, err)
+	assert.Equal(t, "Removed Song Exploder.\n", out)
+
+	_, err = gofi(t, data, "podcast", "remove", "Song", "Exploder")
+	require.ErrorIs(t, err, podcasts.ErrNoPodcast)
+
+	out, err = gofi(t, data, "podcast", "import", list)
+	require.NoError(t, err)
+	assert.Equal(t, "Added 1 podcasts, skipped 0 already added.\n", out)
+
+	_, err = gofi(t, data, "podcast", "play", "Song Exploder")
+	require.ErrorIs(t, err, ipc.ErrNotRunning)
+}
+
+// TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs: adding,
+// refreshing and removing go through the running gofi, which fetches the feed into its own
+// database, the episodes list reads alongside it, and playing replaces its queue with the episode
+// and resumes it where it stopped.
+func TestPodcastCommandsWhileRunning(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	address := newHost(t)
+	ctrl := ipcmocks.NewMockController(t)
+	running := ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), ctrl, httpx.NewClient())
+
+	out, err := gofi(t, data, "podcast", "add", address)
+	require.NoError(t, err)
+	assert.Equal(t, "Added Song Exploder, 2 episodes.\n", out)
+
+	podcast, err := podcasts.Find(t.Context(), running.Store, "Song Exploder")
+	require.NoError(t, err, "the running gofi added it")
+
+	episodes, err := podcasts.Episodes(t.Context(), running.Store, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, episodes, 2)
+	require.NoError(t, podcasts.SetPosition(t.Context(), running.Store, episodes[0].ID, 95*time.Second))
+
+	out, err = gofi(t, data, "podcast", "episodes", "Song Exploder")
+	require.NoError(t, err)
+	assert.Regexp(t, `1 +2026-10-09 +18:30 +at 1:35 +Kerala\n2 +2026-10-02 +1:02:03 +new +Hyperballad\n`, out)
+
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[0])}, 0).Return(nil).Once()
+	ctrl.EXPECT().Seek(mock.Anything, 95*time.Second).Return(nil).Once()
+
+	out, err = gofi(t, data, "podcast", "play", "Song Exploder")
+	require.NoError(t, err)
+	assert.Equal(t, "Playing Kerala from Song Exploder at 1:35.\n", out)
+
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[1])}, 0).Return(nil).Once()
+
+	out, err = gofi(t, data, "podcast", "play", "Song Exploder", "2")
+	require.NoError(t, err)
+	assert.Equal(t, "Playing Hyperballad from Song Exploder.\n", out)
+
+	_, err = gofi(t, data, "podcast", "play", "Nothing")
+	require.ErrorContains(t, err, "no podcast matches")
+
+	out, err = gofi(t, data, "podcast", "refresh", "Song")
+	require.NoError(t, err)
+	assert.Equal(t, "Song Exploder: up to date\n", out)
+
+	out, err = gofi(t, data, "podcast", "remove", "Song Exploder")
+	require.NoError(t, err)
+	assert.Equal(t, "Removed Song Exploder.\n", out)
+
+	all, err := podcasts.List(t.Context(), running.Store)
+	require.NoError(t, err)
+	assert.Empty(t, all, "the running gofi removed it")
+}
