@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -29,14 +30,20 @@ type Family struct {
 //go:embed builtin
 var builtinFiles embed.FS
 
-// Builtin returns the built-in themes in design order.
+// Builtin returns the built-in themes in design order: the themes generated from the design
+// tokens, with the Terminal theme after gofi Light, as the Settings › Appearance board lists
+// them.
+//
+// Returns:
+//   - []*Theme: the built-in themes.
+//   - error: a failure to read or parse an embedded theme file.
 func Builtin() ([]*Theme, error) {
 	names, err := fs.Glob(builtinFiles, "builtin/*.toml")
 	if err != nil {
 		return nil, fmt.Errorf("load built-in themes: %w", err)
 	}
 
-	themes := make([]*Theme, 0, len(names))
+	themes := make([]*Theme, 0, len(names)+1)
 
 	for _, name := range names {
 		data, readErr := builtinFiles.ReadFile(name)
@@ -55,7 +62,10 @@ func Builtin() ([]*Theme, error) {
 		themes = append(themes, t)
 	}
 
-	return themes, nil
+	// Without gofi Light, IndexFunc returns -1 and the Terminal theme goes first.
+	at := slices.IndexFunc(themes, func(th *Theme) bool { return th.ID == terminalAfter }) + 1
+
+	return slices.Insert(themes, at, terminal()), nil
 }
 
 // Families returns the built-in theme families. ui.theme names a family or a single theme.

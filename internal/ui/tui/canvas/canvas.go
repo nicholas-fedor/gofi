@@ -9,11 +9,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Style is how a cell is drawn. Nil colors use the terminal default.
+// Style is how a cell is drawn. A color is an [ansi.BasicColor] for one of the terminal's 16
+// colors, nil for the terminal's default foreground or background, or any other [color.Color]
+// for a 24-bit color.
 type Style struct {
-	// FG is the foreground color.
+	// FG is the foreground color, or nil for the terminal's default foreground.
 	FG color.Color
-	// BG is the background color.
+	// BG is the background color, or nil for the terminal's default background.
 	BG color.Color
 	// Bold draws the text bold.
 	Bold bool
@@ -108,7 +110,8 @@ func (c *Canvas) Plain() string {
 	return string(out)
 }
 
-// Render returns the canvas as ANSI text, emitting a new style only where it changes.
+// Render returns the canvas as ANSI text, emitting a new style only where it changes. Each
+// style resets the previous one and sets both colors, in the codes sgr describes.
 //
 // Returns:
 //   - string: the rows joined by newlines, each ending with a style reset.
@@ -248,17 +251,18 @@ func (c *Canvas) putCluster(col, row int, cluster string, width int, style Style
 	}
 }
 
-// sgr returns the escape sequence that switches to style from any previous style.
+// sgr returns the escape sequence that switches to style from any previous style. It always
+// sets both colors, so the terminal's own colors take the basic codes: 30 to 37 and 90 to 97
+// for a basic foreground, 40 to 47 and 100 to 107 for a basic background, and 39 and 49 for the
+// default foreground and background. Any other color takes the 24-bit codes 38;2 and 48;2.
+//
+// Parameters:
+//   - style: the style to switch to.
+//
+// Returns:
+//   - string: the SGR escape sequence.
 func sgr(style Style) string {
-	seq := ansi.NewStyle().Reset()
-
-	if style.FG != nil {
-		seq = seq.ForegroundColor(style.FG)
-	}
-
-	if style.BG != nil {
-		seq = seq.BackgroundColor(style.BG)
-	}
+	seq := ansi.NewStyle().Reset().ForegroundColor(style.FG).BackgroundColor(style.BG)
 
 	if style.Bold {
 		seq = seq.Bold()

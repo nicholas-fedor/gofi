@@ -6,7 +6,6 @@ package theme
 //go:generate go run ./internal/gen ../../../docs/design/tokens.json builtin
 
 import (
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"image/color"
@@ -19,22 +18,30 @@ import (
 // Token is a semantic color name from the design.
 type Token string
 
-// Appearance is whether a theme has a dark or a light background.
+// Appearance is whether a theme has a dark or a light background, or takes the terminal's own.
 type Appearance int
 
 // Theme assigns a color to every token.
 type Theme struct {
-	colors     map[Token]color.RGBA
-	ID         string
-	Name       string
+	// colors holds the color of every token: a [color.RGBA] for a fixed color, an
+	// [ansi.BasicColor] for a color of the terminal's palette, or nil for the terminal's default.
+	colors map[Token]color.Color
+	// ID is the name used in the ui.theme setting.
+	ID string
+	// Name is the display name.
+	Name string
+	// Appearance is the background the theme is made for.
 	Appearance Appearance
 }
 
 // file is the TOML form of a theme.
 type file struct {
-	Colors     map[string]string `toml:"colors"`
-	Name       string            `toml:"name"`
-	Appearance string            `toml:"appearance"`
+	// Colors maps each token name to its color as parseColor reads it.
+	Colors map[string]string `toml:"colors"`
+	// Name is the display name.
+	Name string `toml:"name"`
+	// Appearance is "dark", "light" or "auto".
+	Appearance string `toml:"appearance"`
 }
 
 // Semantic tokens, in design order.
@@ -63,15 +70,12 @@ const (
 
 // Appearances.
 const (
+	// Dark is a theme drawn on a dark background.
 	Dark Appearance = iota + 1
+	// Light is a theme drawn on a light background.
 	Light
-)
-
-const (
-	// hexLen is the length of a "#RRGGBB" color.
-	hexLen = 7
-	// opaque is the alpha of a solid color.
-	opaque = 0xFF
+	// Auto is a theme drawn in the terminal's own colors, which suits a dark or a light terminal.
+	Auto
 )
 
 var (
@@ -79,11 +83,12 @@ var (
 	ErrInvalidTheme = errors.New("invalid theme")
 	// ErrUnknownTheme is returned for a theme name that is not built in.
 	ErrUnknownTheme = errors.New("unknown theme")
-	// errBadColor is returned for a color that is not "#RRGGBB".
-	errBadColor = errors.New("color is not #RRGGBB")
 )
 
 // Tokens returns every token in design order.
+//
+// Returns:
+//   - []Token: the 20 semantic tokens.
 func Tokens() []Token {
 	return []Token{
 		Background,
@@ -109,37 +114,63 @@ func Tokens() []Token {
 	}
 }
 
-// String returns "dark" or "light".
+// String returns the appearance as a theme file names it.
+//
+// Returns:
+//   - string: "dark", "light" or "auto", or "unknown" for any other value.
 func (a Appearance) String() string {
 	switch a {
 	case Dark:
 		return "dark"
 	case Light:
 		return "light"
+	case Auto:
+		return "auto"
 	default:
 		return "unknown"
 	}
 }
 
-// ParseAppearance parses "dark" or "light".
+// ParseAppearance parses an appearance as a theme file names it.
+//
+// Parameters:
+//   - name: "dark", "light" or "auto".
+//
+// Returns:
+//   - Appearance: the appearance.
+//   - error: an error wrapping ErrInvalidTheme for any other name.
 func ParseAppearance(name string) (Appearance, error) {
 	switch name {
 	case "dark":
 		return Dark, nil
 	case "light":
 		return Light, nil
+	case "auto":
+		return Auto, nil
 	default:
-		return 0, fmt.Errorf("%w: appearance %q is not dark or light", ErrInvalidTheme, name)
+		return 0, fmt.Errorf("%w: appearance %q is not dark, light or auto", ErrInvalidTheme, name)
 	}
 }
 
-// New builds a theme from token colors given as "#RRGGBB". Every token must be present.
+// New builds a theme from token colors. Each color is "#RRGGBB", the name of one of the 16 ANSI
+// colors, such as "cyan" or "bright-black", or "default" for the terminal's default foreground
+// or background. Every token must be present.
+//
+// Parameters:
+//   - id: the theme ID.
+//   - name: the display name.
+//   - appearance: the background the theme is made for.
+//   - colors: the color of every token.
+//
+// Returns:
+//   - *Theme: the theme.
+//   - error: an error wrapping ErrInvalidTheme for a missing or unknown token or a bad color.
 func New(id, name string, appearance Appearance, colors map[Token]string) (*Theme, error) {
 	result := &Theme{
 		ID:         id,
 		Name:       name,
 		Appearance: appearance,
-		colors:     make(map[Token]color.RGBA),
+		colors:     make(map[Token]color.Color),
 	}
 
 	for _, tok := range Tokens() {
@@ -148,7 +179,7 @@ func New(id, name string, appearance Appearance, colors map[Token]string) (*Them
 			return nil, fmt.Errorf("%w: %s has no %s color", ErrInvalidTheme, id, tok)
 		}
 
-		c, err := ParseHex(value)
+		c, err := parseColor(value)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s %s: %w", ErrInvalidTheme, id, tok, err)
 		}
@@ -166,6 +197,14 @@ func New(id, name string, appearance Appearance, colors map[Token]string) (*Them
 }
 
 // Parse reads a theme in gofi TOML.
+//
+// Parameters:
+//   - id: the theme ID.
+//   - data: the TOML document.
+//
+// Returns:
+//   - *Theme: the theme.
+//   - error: an error wrapping ErrInvalidTheme for a malformed document.
 func Parse(id string, data []byte) (*Theme, error) {
 	var parsed file
 
@@ -187,18 +226,29 @@ func Parse(id string, data []byte) (*Theme, error) {
 	return New(id, parsed.Name, appearance, colors)
 }
 
-// Color returns the color of tok.
-func (t *Theme) Color(tok Token) color.RGBA {
+// Color returns the color of tok, ready to draw: a cell style takes it as it is.
+//
+// Parameters:
+//   - tok: the token.
+//
+// Returns:
+//   - [color.Color]: a [color.RGBA] for a fixed color, an [ansi.BasicColor] for one of the
+//     terminal's 16 colors, or nil for the terminal's default foreground or background,
+//     whichever tok is drawn as.
+func (t *Theme) Color(tok Token) color.Color {
 	return t.colors[tok]
 }
 
 // Encode writes the theme as gofi TOML, with tokens in design order.
+//
+// Returns:
+//   - []byte: the TOML document, which Parse reads back to the same theme.
 func (t *Theme) Encode() []byte {
 	tokens := Tokens()
 	lines := make([]string, 0, len(tokens))
 
 	for _, tok := range tokens {
-		lines = append(lines, string(tok)+" = "+strconv.Quote(Hex(t.colors[tok]))+"\n")
+		lines = append(lines, string(tok)+" = "+strconv.Quote(formatColor(t.colors[tok]))+"\n")
 	}
 
 	return []byte("name = " + strconv.Quote(t.Name) + "\n" +
@@ -206,21 +256,17 @@ func (t *Theme) Encode() []byte {
 		strings.Join(lines, ""))
 }
 
-// ParseHex parses "#RRGGBB".
-func ParseHex(value string) (color.RGBA, error) {
-	if len(value) != hexLen || value[0] != '#' {
-		return color.RGBA{}, fmt.Errorf("%w: %q", errBadColor, value)
-	}
+// RGB returns the fixed color of tok, for checks that need its red, green and blue values, such
+// as contrast ratios.
+//
+// Parameters:
+//   - tok: the token.
+//
+// Returns:
+//   - [color.RGBA]: the fixed color, or the zero color when tok has none.
+//   - bool: false when tok takes a color of the terminal, whose values the terminal sets.
+func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
+	rgb, ok := t.colors[tok].(color.RGBA)
 
-	rgb, err := hex.DecodeString(value[1:])
-	if err != nil {
-		return color.RGBA{}, fmt.Errorf("%w: %q", errBadColor, value)
-	}
-
-	return color.RGBA{R: rgb[0], G: rgb[1], B: rgb[2], A: opaque}, nil
-}
-
-// Hex formats c as "#RRGGBB".
-func Hex(c color.RGBA) string {
-	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
+	return rgb, ok
 }

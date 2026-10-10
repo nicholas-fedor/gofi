@@ -48,7 +48,9 @@ type palette struct {
 }
 
 // newPalette builds the styles for th on the theme background. Every cell is painted with a
-// theme background, so a light theme stays light on a dark terminal.
+// theme background, so a light theme stays light on a dark terminal. The colors go into the
+// styles as the theme gives them, so the Terminal theme's ANSI colors and nil defaults reach the
+// canvas, which draws them with the basic SGR codes.
 //
 // Parameters:
 //   - th: the theme to take the colors from.

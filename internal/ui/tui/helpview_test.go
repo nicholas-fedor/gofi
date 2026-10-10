@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -250,6 +251,48 @@ func TestDimmer(t *testing.T) {
 			want: pal.style(theme.TextDim, theme.SurfaceAlt, false),
 		},
 		{name: "art placeholder", style: pal.art, want: pal.art},
+		{name: "cover art", style: canvas.Style{FG: art, BG: art}, want: canvas.Style{FG: art, BG: art}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, dim(tt.style))
+		})
+	}
+}
+
+// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme,
+// whose text and backgrounds are the terminal's default, nil in a style: default text dims to
+// bright black like any theme color, and the bright black cursor row turns to the default
+// background of surface-alt. The art tile shares the cursor row's bright black, so it turns to
+// the background with it.
+func TestDimmerTerminal(t *testing.T) {
+	t.Parallel()
+
+	pal := terminalPalette(t)
+	dim := dimmer(pal)
+	art := color.RGBA{R: 1, G: 2, B: 3, A: 255}
+
+	// tests lists each style with its dimmed style.
+	tests := []struct {
+		// name names the case.
+		name string
+		// style is the style before dimming.
+		style canvas.Style
+		// want is the style after.
+		want canvas.Style
+	}{
+		{name: "default text", style: pal.text, want: canvas.Style{FG: ansi.BrightBlack}},
+		{name: "bold title", style: pal.title, want: canvas.Style{FG: ansi.BrightBlack, Bold: true}},
+		{name: "accent", style: pal.accent, want: canvas.Style{FG: ansi.BrightBlack}},
+		{name: "cursor", style: pal.cursorBold, want: canvas.Style{FG: ansi.BrightBlack, Bold: true}},
+		{
+			name: "accent background", style: pal.style(theme.AccentFg, theme.Accent, true),
+			want: canvas.Style{FG: ansi.BrightBlack, Bold: true},
+		},
+		{name: "art placeholder", style: pal.art, want: canvas.Style{FG: ansi.BrightBlack}},
 		{name: "cover art", style: canvas.Style{FG: art, BG: art}, want: canvas.Style{FG: art, BG: art}},
 	}
 

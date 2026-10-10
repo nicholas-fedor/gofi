@@ -123,7 +123,9 @@ func drawHelpFooter(cv *canvas.Canvas, layout *helpLayout, top int, pal *palette
 // dimmer returns the restyle that dims the screen behind the help overlay, as the help overlay
 // board shows it. Text in any theme color turns to the dim color, and the highlighted
 // backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
-// keep their colors, and so do colors from outside the theme, such as cover art.
+// keep their colors, and so do colors from outside the theme, such as cover art. A theme color
+// can be nil, the terminal's default, so text in the Terminal theme's default foreground dims
+// too. Under a theme without a default color, a nil foreground stays as it is.
 //
 // Parameters:
 //   - pal: the styles of the theme.
@@ -143,7 +145,7 @@ func dimmer(pal *palette) func(canvas.Style) canvas.Style {
 	dim, alt := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt)
 
 	return func(style canvas.Style) canvas.Style {
-		if style.FG != nil && themed[style.FG] {
+		if themed[style.FG] {
 			style.FG = dim
 		}
 

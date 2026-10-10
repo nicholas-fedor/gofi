@@ -41,14 +41,20 @@ func policy() []contrastRule {
 	)
 }
 
-// TestBuiltinThemesMeetContrastPolicy covers every built-in theme meeting each minimum ratio
-// in the design's contrast policy.
+// TestBuiltinThemesMeetContrastPolicy covers every built-in theme with fixed colors meeting
+// each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
+// terminal sets its colors, and TestTerminalPairsStayReadable checks it instead.
 func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 	t.Parallel()
 
 	for _, th := range builtins(t) {
+		if th.ID == TerminalID {
+			continue
+		}
+
 		for _, rule := range policy() {
-			ratio := Contrast(th.Color(rule.fg), th.Color(rule.bg))
+			fg, bg := fixed(t, th, rule.fg), fixed(t, th, rule.bg)
+			ratio := Contrast(fg, bg)
 			assert.GreaterOrEqual(t, ratio, rule.minRatio,
 				"%s: %s on %s is %.2f:1", th.ID, rule.fg, rule.bg, ratio)
 		}
@@ -70,4 +76,23 @@ func TestContrast(t *testing.T) {
 	gray, err := ParseHex("#767676")
 	require.NoError(t, err)
 	assert.InDelta(t, 4.54, Contrast(gray, white), 0.01, "the classic AA gray")
+}
+
+// fixed returns the fixed color of tok in th, failing the test when tok takes a color of the
+// terminal.
+//
+// Parameters:
+//   - t: the test.
+//   - th: the theme.
+//   - tok: the token.
+//
+// Returns:
+//   - color.RGBA: the fixed color.
+func fixed(t *testing.T, th *Theme, tok Token) color.RGBA {
+	t.Helper()
+
+	rgb, ok := th.RGB(tok)
+	require.True(t, ok, "%s: %s has a fixed color", th.ID, tok)
+
+	return rgb
 }

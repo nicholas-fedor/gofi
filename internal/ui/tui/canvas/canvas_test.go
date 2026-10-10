@@ -78,7 +78,7 @@ func TestFill(t *testing.T) {
 }
 
 // TestRenderEmitsStyleChanges covers Render emitting one SGR sequence per run of equal
-// style, truecolor foregrounds, italic and underline attributes, and a trailing reset.
+// style, 24-bit foregrounds, italic and underline attributes, and a trailing reset.
 func TestRenderEmitsStyleChanges(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +96,46 @@ func TestRenderEmitsStyleChanges(t *testing.T) {
 
 	styled := New(1, 1, Style{Italic: true, Underline: true})
 	assert.Contains(t, styled.Render(), ";3;4m")
+}
+
+// TestRenderColors covers the SGR sequence Render starts a cell with for each kind of color: the
+// basic codes for the 16 ANSI colors, 39 and 49 for the terminal's default foreground and
+// background, and the 24-bit codes only for other colors.
+func TestRenderColors(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each style with the sequence that starts its cell.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want is the escape sequence.
+		want string
+		// style is the cell style.
+		style Style
+	}{
+		{name: "defaults", style: Style{}, want: "\x1b[0;39;49m"},
+		{name: "basic foreground", style: Style{FG: ansi.Cyan}, want: "\x1b[0;36;49m"},
+		{name: "black foreground", style: Style{FG: ansi.Black}, want: "\x1b[0;30;49m"},
+		{name: "bright foreground", style: Style{FG: ansi.BrightBlack}, want: "\x1b[0;90;49m"},
+		{name: "basic background", style: Style{BG: ansi.Cyan}, want: "\x1b[0;39;46m"},
+		{
+			name: "bright pair", style: Style{FG: ansi.BrightWhite, BG: ansi.BrightBlack, Bold: true},
+			want: "\x1b[0;97;100;1m",
+		},
+		{
+			name: "truecolor", style: Style{FG: color.RGBA{R: 0xFF, A: 0xFF}, BG: color.RGBA{B: 0xFF, A: 0xFF}},
+			want: "\x1b[0;38;2;255;0;0;48;2;0;0;255m",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			out := New(1, 1, tt.style).Render()
+			assert.Equal(t, tt.want+" "+ansi.ResetStyle, out)
+		})
+	}
 }
 
 // TestFitAndWidth covers Fit truncating with an ellipsis, Width counting display columns,

@@ -4,14 +4,17 @@
 package theme
 
 import (
+	"image/color"
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// TestEncodeParseRoundTrip covers Encode and Parse round-tripping every built-in theme.
+// TestEncodeParseRoundTrip covers Encode and Parse round-tripping every built-in theme, the
+// Terminal theme's ANSI and default colors among them.
 func TestEncodeParseRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -20,6 +23,20 @@ func TestEncodeParseRoundTrip(t *testing.T) {
 		require.NoError(t, err, th.ID)
 		assert.Equal(t, th, parsed, th.ID)
 	}
+}
+
+// TestEncodeTerminal covers Encode writing the Terminal theme's colors by name, with the
+// appearance auto.
+func TestEncodeTerminal(t *testing.T) {
+	t.Parallel()
+
+	doc := string(terminal().Encode())
+
+	assert.Contains(t, doc, `appearance = "auto"`)
+	assert.Contains(t, doc, `bg = "default"`+"\n")
+	assert.Contains(t, doc, `accent = "cyan"`+"\n")
+	assert.Contains(t, doc, `selection-bg = "bright-black"`+"\n")
+	assert.NotContains(t, doc, "#", "no token has a fixed color")
 }
 
 // TestParseErrors covers Parse wrapping ErrInvalidTheme for malformed theme documents.
@@ -36,6 +53,7 @@ func TestParseErrors(t *testing.T) {
 		"short hex":      strings.Replace(valid, `bg = "#0E1416"`, `bg = "#0E1"`, 1),
 		"no hash":        strings.Replace(valid, `bg = "#0E1416"`, `bg = "00E1416"`, 1),
 		"not hex":        strings.Replace(valid, `bg = "#0E1416"`, `bg = "#0E14ZZ"`, 1),
+		"unknown name":   strings.Replace(valid, `bg = "#0E1416"`, `bg = "bright-orange"`, 1),
 		"unknown token":  valid + "sparkle = \"#FFFFFF\"\n",
 	}
 
@@ -45,12 +63,79 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// TestAppearance covers Appearance names and ParseAppearance rejecting an unknown name.
+// TestParseTerminalColors covers Parse reading ANSI color names and default in place of
+// "#RRGGBB", and the appearance auto.
+func TestParseTerminalColors(t *testing.T) {
+	t.Parallel()
+
+	doc := strings.NewReplacer(
+		`appearance = "dark"`, `appearance = "auto"`,
+		`bg = "#0E1416"`, `bg = "default"`,
+		`accent = "#61E0EE"`, `accent = "bright-cyan"`,
+	).Replace(string(builtins(t)[0].Encode()))
+
+	th, err := Parse("mixed", []byte(doc))
+	require.NoError(t, err)
+
+	assert.Equal(t, Auto, th.Appearance)
+	assert.Nil(t, th.Color(Background))
+	assert.Equal(t, ansi.BrightCyan, th.Color(Accent))
+
+	text, ok := th.RGB(Text)
+	assert.True(t, ok, "a theme can mix fixed and terminal colors")
+	assert.Equal(t, "#E6F3F5", Hex(text))
+}
+
+// TestRGB covers RGB returning the fixed color of a token and reporting none for the terminal's
+// colors, which have no values to check.
+func TestRGB(t *testing.T) {
+	t.Parallel()
+
+	gofi := builtins(t)[0]
+
+	// tests lists each theme and token with the fixed color RGB returns, if any.
+	tests := []struct {
+		// th is the theme.
+		th *Theme
+		// name names the case.
+		name string
+		// tok is the token.
+		tok Token
+		// want is the fixed color.
+		want color.RGBA
+		// ok reports whether the token has a fixed color.
+		ok bool
+	}{
+		{name: "fixed", th: gofi, tok: Accent, want: color.RGBA{R: 0x61, G: 0xE0, B: 0xEE, A: 0xFF}, ok: true},
+		{name: "ansi", th: terminal(), tok: Accent, want: color.RGBA{}, ok: false},
+		{name: "default", th: terminal(), tok: Background, want: color.RGBA{}, ok: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := tt.th.RGB(tt.tok)
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestAppearance covers Appearance names, ParseAppearance reading each of them back and
+// rejecting an unknown name.
 func TestAppearance(t *testing.T) {
 	t.Parallel()
 
+	for _, appearance := range []Appearance{Dark, Light, Auto} {
+		parsed, err := ParseAppearance(appearance.String())
+		require.NoError(t, err)
+		assert.Equal(t, appearance, parsed)
+	}
+
 	assert.Equal(t, "dark", Dark.String())
 	assert.Equal(t, "light", Light.String())
+	assert.Equal(t, "auto", Auto.String())
 	assert.Equal(t, "unknown", Appearance(0).String())
 
 	_, err := ParseAppearance("dim")
