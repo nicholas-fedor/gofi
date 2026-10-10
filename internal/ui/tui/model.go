@@ -148,6 +148,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			source:     "",
 			lineup:     nil,
 			menu:       sourceMenu{entries: nil, cursor: 0, open: false},
+			sort:       newSortMenu(),
 			albumList:  list{cursor: 0, offset: 0},
 			tab:        tabAlbums,
 			active:     0,
@@ -315,8 +316,8 @@ func (m *Model) repaint() {
 // resize takes the new window size, keeps the album cursor in view and the search results
 // fitted to their panel, fits the Albums grid and the Settings view to the main panel, and asks
 // for the albums, artists and tracks the larger lists may now show. The first size starts loading
-// the active source. A size whose layout has no main panel closes the source menu, the help
-// overlay and the Now playing and Settings views, putting back a theme preview, and stops the
+// the active source. A size whose layout has no main panel closes the source and sort menus, the
+// help overlay and the Now playing and Settings views, putting back a theme preview, and stops the
 // search, which only the compact and full layouts draw.
 //
 // Parameters:
@@ -330,7 +331,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.follow()
 
 	if !browses(modeFor(width, height)) {
-		m.view.menu.open = false
+		m.view.menu.open, m.view.sort.open = false, false
 		m.view.help.open = false
 		m.closeCovers()
 

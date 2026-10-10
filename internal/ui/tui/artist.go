@@ -18,9 +18,6 @@ type artistFilter struct {
 	name string
 }
 
-// yearLabel names the order of an artist's albums, which the sources list by release.
-const yearLabel = "Year"
-
 // set reports whether the filter picks an artist.
 //
 // Returns:

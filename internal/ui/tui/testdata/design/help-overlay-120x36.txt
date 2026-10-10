@@ -16,7 +16,7 @@
 │             │  q         quit                s  r      shuffle / repeat    v         list / grid       │  10   43:35 │
 │             │  ctrl+r    refresh source      m         mute                esc       back              │  10   71:50 │
 │             │  ctrl+s    source menu                                       [ ]       change source     │  15   48:51 │
-│             │                                                                                          │  12   55:39 │
+│             │  ctrl+o    sort menu                                                                     │  12   55:39 │
 │             │                                                                                          │  23   66:07 │
 │             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │  12   47:36 │
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯  11   48:36 │

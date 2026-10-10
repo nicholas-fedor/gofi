@@ -56,8 +56,9 @@ const (
 	helpHeadRows = 2
 	// helpGroupGap is the blank row between groups stacked in one column.
 	helpGroupGap = 1
-	// helpFooterRows is the least the footer takes, the blank rows above it included.
-	helpFooterRows = 3
+	// helpFooterRows is the least the footer takes, the blank row above it included: the board
+	// keeps one blank row above the mouse line.
+	helpFooterRows = 2
 	// helpRoomyKeys is how far the descriptions start from the keys on the board.
 	helpRoomyKeys = 10
 	// helpRoomyGap is the space between columns on the board.

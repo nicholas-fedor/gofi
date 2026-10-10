@@ -163,14 +163,14 @@ func TestDrawHelpStyles(t *testing.T) {
 }
 
 // TestDrawHelpCompact covers the overlay at 80x24, centered above the compact player: the board's
-// three columns are too wide, so they pack closer and the mouse line wraps into the blank row
-// above it, which keeps the board's height.
+// three columns are too wide, so they pack closer and the mouse line wraps onto a second line,
+// under the blank row the board keeps above it.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
 	cv := canvas.New(80, 24, pal.base)
-	box := rect{col: 1, row: 2, width: 77, height: 15}
+	box := rect{col: 1, row: 1, width: 77, height: 16}
 
 	drawHelp(cv, &rect{col: 0, row: 0, width: 80, height: 19}, pal)
 
@@ -186,6 +186,7 @@ func TestDrawHelpCompact(t *testing.T) {
 		"│  q       quit            s  r    shuffle / repeat   v       list / grid   │",
 		"│  ctrl+r  refresh source  m       mute               esc     back          │",
 		"│  ctrl+s  source menu                                [ ]     change source │",
+		"│  ctrl+o  sort menu                                                        │",
 		"│                                                                           │",
 		"│  Mouse: click selects · double-click plays · scroll                       │",
 		"│  click the bar to seek                                          esc close │",

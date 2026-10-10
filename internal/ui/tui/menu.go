@@ -33,9 +33,8 @@ type menuEntry struct {
 	counted bool
 }
 
-// sourceMenuKey opens and closes the source menu. The keymap board binds no key to the menu, and
-// s is shuffle. Ctrl+s is free on every view of the board, and it pairs with ctrl+r, which
-// refreshes the source.
+// sourceMenuKey opens and closes the source menu, as the keymap and help overlay boards bind it.
+// It pairs with ctrl+r, which refreshes the source.
 const sourceMenuKey = "ctrl+s"
 
 // openMenu opens the source menu with the cursor on the active source.
@@ -55,8 +54,9 @@ func (m *Model) listSources() {
 }
 
 // menuPress handles a key press while the source menu is open. The movement keys move the
-// cursor, enter makes the source under it active, and esc or sourceMenuKey closes the menu. The
-// quit keys still quit, and every other key does nothing until the menu closes.
+// cursor, enter makes the source under it active, and esc or sourceMenuKey closes the menu.
+// sortMenuKey opens the sort menu in its place where the open view has a sort picker. The quit
+// keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -80,6 +80,10 @@ func (m *Model) menuPress(key string) tea.Cmd {
 		return m.switchSource(func() bool { return m.lineup.choose(chosen) })
 	case "esc", sourceMenuKey:
 		menu.open = false
+	case sortMenuKey:
+		if m.sortAllowed() {
+			m.openSort()
+		}
 	default:
 		// Other keys wait for the menu to close.
 	}

@@ -24,8 +24,8 @@ const (
 	playingMarkCells = 2
 )
 
-// drawAlbumGrid draws the Albums panel with its albums as a grid of cards, and the source menu
-// above them while it is open. It changes nothing: the grid's key handling keeps its scroll
+// drawAlbumGrid draws the Albums panel with its albums as a grid of cards, and the source or sort
+// menu above them while it is open. It changes nothing: the grid's key handling keeps its scroll
 // position, and drawing only makes sure the cursor's row shows.
 //
 // The cards hold the same albums as the list's rows: a loaded album shows its art, title, artist
@@ -38,7 +38,7 @@ const (
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
 //   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
-//     source menu.
+//     menus.
 //   - grid: the grid, which holds the first visible card row.
 //   - pal: the styles to draw with.
 func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, grid *albumGrid, pal *palette) {
@@ -73,9 +73,7 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		drawAlbumCard(cv, &box, &rows[i], &styles, pal)
 	}
 
-	if vw.menu.open {
-		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), &vw.menu, pal)
-	}
+	drawAlbumMenus(cv, area, &spec, vw, pal)
 }
 
 // gridPanel describes the Albums panel borders while the grid shows: the list's borders, with

@@ -12,9 +12,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // frameRegion returns the cells of a design frame under testdata/design that fall in area, one
@@ -48,10 +50,11 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 }
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
-// lists the sources of the source menu boards, with the local files active. The Albums boards
-// at 80x24 list the local files, with or without the source menu open, one artist's local
-// albums, or a Navidrome server in each loading and failure state. The Albums boards of the
-// full layout list the local files, with or without the source menu open. The Search board
+// lists the sources of the source menu boards, with the local files active and their album
+// orders offered. The Albums boards at 80x24 list the local files, with or without the source
+// or sort menu open, one artist's local albums, or a Navidrome server in each loading and failure
+// state. The Albums boards of the full layout list the local files, with or without the source
+// menu open, or Navidrome's albums with the sort menu open. The Search board
 // shows the search for "boards". The Queue board shows its queue with the cursor on Black
 // Milk, the Sources board the cards of its sources, and the album detail board Mezzanine's
 // tracks. The help overlay board shows the overlay over the Albums board, and the grid board
@@ -69,6 +72,7 @@ func designView(t *testing.T, file string) view {
 		source:    localName,
 		lineup:    designMenu(),
 		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
+		sort:      newSortMenu(),
 		albumList: list{cursor: 0, offset: 0},
 		tab:       tabAlbums,
 		active:    0,
@@ -77,9 +81,15 @@ func designView(t *testing.T, file string) view {
 		typing:    false,
 	}
 
+	vw.sort.offer(library.AlbumSorts())
+
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	if strings.HasPrefix(board, "albums-80x24-") {
 		vw.source = boardServerName
+	}
+
+	if sortMenuBoard(t, &vw, board) {
+		return vw
 	}
 
 	switch board {
@@ -171,6 +181,44 @@ func designView(t *testing.T, file string) view {
 	}
 
 	return vw
+}
+
+// sortMenuBoard sets up the TUI state of the sort menu boards, which open the menu on recently
+// added with Moon Safari, the third album, highlighted. The 80x24 board lists the local files'
+// four orders. The 120x36 board lists Navidrome's albums and its six orders, so its count reads
+// Navidrome's and the playing album, which plays from the local files, shows no marker.
+//
+// Parameters:
+//   - t: the test.
+//   - vw: the state to set up.
+//   - board: the board's name.
+//
+// Returns:
+//   - bool: whether board is a sort menu board.
+func sortMenuBoard(t *testing.T, vw *view, board string) bool {
+	t.Helper()
+
+	switch board {
+	case "albums-80x24-sort-menu":
+		vw.source = localName
+		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+	case "albums-120x36-sort-menu":
+		albums := designAlbums()
+		for i := range albums {
+			albums[i].Source = boardServerKey
+		}
+
+		vw.source, vw.active = boardServerName, 2
+		vw.sort.offer(remote.AlbumSorts())
+		deliver(vw.albums, 0, listingPage(albums, 0, menuServerCount))
+	default:
+		return false
+	}
+
+	vw.albumList.cursor = 2
+	vw.sort.open = true
+
+	return true
 }
 
 // designMenu returns the sources the source menu boards list: the local files and Navidrome

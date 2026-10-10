@@ -121,7 +121,8 @@ func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Log
 	return on
 }
 
-// localSource returns the source of the local files, which browses and searches the index.
+// localSource returns the source of the local files, which browses and searches the index and
+// lists albums in the orders the index supports.
 //
 // Parameters:
 //   - db: the index.
@@ -133,15 +134,15 @@ func localSource(db *store.Store, inSearch bool) Source {
 	catalog := library.NewCatalog(db, local.Name)
 
 	return Source{
-		Browser: catalog, Searcher: catalog, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
-		Status: StatusConnected, InSearch: inSearch,
+		Browser: catalog, Searcher: catalog, Err: nil, Sorts: library.AlbumSorts(), Key: local.Name,
+		Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: inSearch,
 	}
 }
 
 // serverSource returns the source of one server. A connected server browses through a cache
 // and searches live, and its status waits for its first call. A server that could not be
 // connected fails every call with its error, and its status says why. Either way it is in
-// search as its account says.
+// search as its account says, and offers the album orders every server supports.
 //
 // Parameters:
 //   - conn: the server's connection.
@@ -150,8 +151,8 @@ func localSource(db *store.Store, inSearch bool) Source {
 //   - Source: the source, registered under the account's [remote.Key].
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
-		Browser: nil, Searcher: nil, Err: conn.Err, Key: remote.Key(&conn.Acct), Name: conn.Acct.Name,
-		Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: conn.Acct.InSearch,
+		Browser: nil, Searcher: nil, Err: conn.Err, Sorts: remote.AlbumSorts(), Key: remote.Key(&conn.Acct),
+		Name: conn.Acct.Name, Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: conn.Acct.InSearch,
 	}
 
 	if conn.Err != nil {

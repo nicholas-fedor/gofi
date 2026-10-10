@@ -119,8 +119,8 @@ func searchRows(height int) int {
 	return panelHeight(height) - borderCells
 }
 
-// drawAlbums draws the Albums panel and its visible rows, and the source menu above them while it
-// is open. It changes nothing in vw: the update loop keeps the scroll position, and drawing only
+// drawAlbums draws the Albums panel and its visible rows, and the source or sort menu above them
+// while it is open. It changes nothing in vw: the update loop keeps the scroll position, and drawing only
 // makes sure the cursor row shows.
 //
 // Parameters:
@@ -128,7 +128,7 @@ func searchRows(height int) int {
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
 //   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
-//     source menu.
+//     menus.
 //   - pal: the styles to draw with.
 func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	visible := area.height - borderCells - headerRows
@@ -139,8 +139,5 @@ func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal
 	tbl := albumTable(&inside, vw, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
-
-	if vw.menu.open {
-		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), &vw.menu, pal)
-	}
+	drawAlbumMenus(cv, area, &spec, vw, pal)
 }

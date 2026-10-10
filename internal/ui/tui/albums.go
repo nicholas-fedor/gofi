@@ -45,8 +45,6 @@ const (
 	gridIcon = "▦"
 	// menuArrow marks a toolbar picker that opens a menu.
 	menuArrow = " ▾"
-	// sortLabel names the album order.
-	sortLabel = "Recently added"
 	// albumCountCells is how many cells the album count keeps free in the title: a space and
 	// five characters, such as 1,046, as the boards show.
 	albumCountCells = 6

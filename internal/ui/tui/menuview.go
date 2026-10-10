@@ -18,11 +18,11 @@ type statusLook struct {
 	tone theme.Token
 }
 
-// menuRow is one entry of the menu as it is drawn: its texts and their styles.
+// menuRow is one entry of a menu as it is drawn: its texts and their styles.
 type menuRow struct {
-	// mark is the status mark.
+	// mark is the status mark before the name, or "" in a menu without marks.
 	mark string
-	// name is the display name of the source.
+	// name is the entry's name, such as the display name of a source.
 	name string
 	// label is the count or status word after the name, or "".
 	label string
@@ -34,14 +34,33 @@ type menuRow struct {
 	labelStyle canvas.Style
 }
 
-// Source menu layout, from the source menu boards.
+// menuLayout is a menu as drawMenu draws it: its rows, the cursor, and where the names go.
+type menuLayout struct {
+	// rows are the entries, in order.
+	rows []menuRow
+	// cursor is the position of the highlighted entry.
+	cursor int
+	// inset is how far the names start from the menu's left border, so they line up under the
+	// picker the menu hangs from.
+	inset int
+	// chrome is how many cells of a row hold neither the name nor its label.
+	chrome int
+}
+
+// Menu layout, from the source menu and sort menu boards.
 const (
 	// menuNameInset is how far the source names start from the menu's left border: the border, a
 	// space, the status mark and a space. The names line up under the source picker.
 	menuNameInset = 4
-	// menuChrome is how many cells of a menu row hold neither the name nor its label: the two
-	// borders, the status mark, the spaces on either side of it and the space after the label.
+	// menuChrome is how many cells of a source menu row hold neither the name nor its label: the
+	// two borders, the status mark, the spaces on either side of it and the space after the label.
 	menuChrome = 6
+	// sortNameInset is how far the order names start from the sort menu's left border: the border
+	// and a space. The names line up under the sort picker.
+	sortNameInset = 2
+	// sortChrome is how many cells of a sort menu row hold no name: the two borders and a space on
+	// either side of the name.
+	sortChrome = 4
 	// menuLabelGap is the least space between a source's name and its label.
 	menuLabelGap = 2
 	// menuLabelInset is how far the labels end from the menu's right border: one space.
@@ -60,10 +79,8 @@ const (
 	offlineCopy = "offline"
 )
 
-// drawSourceMenu draws the open source menu over the top of a panel, under its source picker.
-// The menu hides the cells under it. Its names line up under the picker text, and it moves left
-// when the panel is too narrow for that. A panel too short for every source shows the ones
-// around the cursor.
+// drawSourceMenu draws the open source menu over the top of a panel, under its source picker,
+// as drawMenu places it, with each source's status mark and its count or status word.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -72,30 +89,76 @@ const (
 //   - menu: the menu, with its entries and cursor.
 //   - pal: the styles to draw with.
 func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu, pal *palette) {
-	rows := min(len(menu.entries), panel.height-2*borderCells)
+	rows := make([]menuRow, 0, len(menu.entries))
+	for i := range menu.entries {
+		rows = append(rows, menuRowOf(&menu.entries[i], pal))
+	}
+
+	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome}
+
+	drawMenu(cv, panel, picker, &layout, pal)
+}
+
+// drawSortMenu draws the open sort menu over the top of a panel, under its sort picker, as
+// drawMenu places it. It names each order the active source offers, with no mark and no label.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - panel: the panel the menu hangs in, including its border.
+//   - picker: the column of the sort picker in the panel's top border.
+//   - menu: the menu, with its orders and cursor.
+//   - pal: the styles to draw with.
+func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pal *palette) {
+	plain := pal.style(theme.Text, theme.Surface, false)
+	rows := make([]menuRow, 0, len(menu.orders))
+
+	for _, order := range menu.orders {
+		rows = append(rows, menuRow{
+			mark: "", name: sortName(order), label: "", markStyle: plain, nameStyle: plain, labelStyle: plain,
+		})
+	}
+
+	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome}
+
+	drawMenu(cv, panel, picker, &layout, pal)
+}
+
+// drawMenu draws an open menu over the top of a panel, on the row under its top border. The menu
+// hides the cells under it. Its names line up under the picker text, and it moves left when the
+// panel is too narrow for that. A panel too short for every entry shows the ones around the
+// cursor, and the cursor's entry shows in the selection colors.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - panel: the panel the menu hangs in, including its border.
+//   - picker: the column of the picker's text in the panel's top border.
+//   - layout: the menu's rows, its cursor and where its names go.
+//   - pal: the styles to draw with.
+func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pal *palette) {
+	rows := min(len(layout.rows), panel.height-2*borderCells)
 	if rows <= 0 {
 		return
 	}
 
-	content := min(menuContent(menu.entries), panel.width-borderCells-menuChrome)
-	width := content + menuChrome
-	col := max(min(picker-menuNameInset, panel.col+panel.width-1-width), panel.col+1)
+	content := min(menuContent(layout.rows), panel.width-borderCells-layout.chrome)
+	width := content + layout.chrome
+	col := max(min(picker-layout.inset, panel.col+panel.width-1-width), panel.col+1)
 	box := rect{col: col, row: panel.row + 1, width: width, height: rows + borderCells}
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, &box, edge, fill)
 
-	first := min(scrolled(0, menu.cursor, rows), len(menu.entries)-rows)
+	first := min(scrolled(0, layout.cursor, rows), len(layout.rows)-rows)
 	for i := range rows {
 		index, line := first+i, box.row+1+i
-		shown := menuRowOf(&menu.entries[index], pal)
+		shown := layout.rows[index]
 
-		if index == menu.cursor {
+		if index == layout.cursor {
 			shown.highlight(pal)
 			cv.Fill(box.col+1, line, box.width-borderCells, 1, pal.style(theme.SelectionFg, theme.SelectionBg, false))
 		}
 
-		drawMenuRow(cv, &box, line, &shown)
+		drawMenuRow(cv, &box, line, &shown, layout.inset)
 	}
 }
 
@@ -110,16 +173,19 @@ func (r *menuRow) highlight(pal *palette) {
 	r.markStyle, r.nameStyle, r.labelStyle = plain, pal.style(theme.SelectionFg, theme.SelectionBg, true), plain
 }
 
-// drawMenuRow draws one source on its row of the menu: the status mark, the name, and the count
-// or status word at the right. A name too long for the row is cut short.
+// drawMenuRow draws one entry on its row of a menu: the mark when it has one, the name, and the
+// label at the right, such as a source's count or status word. A name too long for the row is
+// cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the menu, including its border.
 //   - line: the canvas row of the entry.
 //   - shown: the entry's texts and styles.
-func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow) {
-	nameCol := box.col + menuNameInset
+//   - inset: how far the name starts from the menu's left border. The mark goes two cells before
+//     the name.
+func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow, inset int) {
+	nameCol := box.col + inset
 	labelCol := box.col + box.width - menuLabelInset - canvas.Width(shown.label)
 	nameWidth := box.col + box.width - menuLabelInset - nameCol
 
@@ -127,28 +193,28 @@ func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow) {
 		nameWidth = labelCol - menuLabelGap - nameCol
 	}
 
-	cv.Text(nameCol-margin, line, shown.mark, shown.markStyle, 1)
+	if shown.mark != "" {
+		cv.Text(nameCol-margin, line, shown.mark, shown.markStyle, 1)
+	}
+
 	cv.Text(nameCol, line, canvas.Fit(shown.name, nameWidth), shown.nameStyle, nameWidth)
 	cv.Text(labelCol, line, shown.label, shown.labelStyle, -1)
 }
 
-// menuContent returns how many cells the widest entry needs for its name and label.
+// menuContent returns how many cells the widest row of a menu needs for its name and label.
 //
 // Parameters:
-//   - entries: the entries of the menu.
+//   - rows: the rows of the menu.
 //
 // Returns:
 //   - int: the width of the widest name, plus the gap and the label when it has one.
-func menuContent(entries []menuEntry) int {
+func menuContent(rows []menuRow) int {
 	widest := 0
 
-	for i := range entries {
-		look := lookOf(entries[i].status)
-		label, _ := menuLabel(&entries[i], &look)
-
-		width := canvas.Width(entries[i].name)
-		if label != "" {
-			width += menuLabelGap + canvas.Width(label)
+	for i := range rows {
+		width := canvas.Width(rows[i].name)
+		if rows[i].label != "" {
+			width += menuLabelGap + canvas.Width(rows[i].label)
 		}
 
 		widest = max(widest, width)

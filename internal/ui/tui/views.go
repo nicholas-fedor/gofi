@@ -73,8 +73,8 @@ func (m *Model) openTab(next tab) tea.Cmd {
 
 // helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and
 // the help key that opens it. The help key opens it over the compact and full layouts, unless
-// the source menu or the remove dialog of the Sources view is open, or the search input has
-// focus, where the key types a question mark.
+// the source or sort menu or the remove dialog of the Sources view is open, or the search input
+// has focus, where the key types a question mark.
 //
 // Parameters:
 //   - msg: the message.
@@ -98,12 +98,12 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 // helpAllowed reports whether the help key opens the help overlay.
 //
 // Returns:
-//   - bool: whether the layout browses and neither the source menu, the remove dialog nor the
-//     search input takes the key.
+//   - bool: whether the layout browses and neither a menu, the remove dialog nor the search input
+//     takes the key.
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
-	return browses(modeFor(m.width, m.height)) && !vw.menu.open && vw.sources.removing == "" &&
+	return browses(modeFor(m.width, m.height)) && !vw.menuOpen() && vw.sources.removing == "" &&
 		(!vw.searching || !vw.typing)
 }
 
@@ -139,7 +139,7 @@ func (m *Model) press(key string) tea.Cmd {
 // of the Albums grid rather than seek, n adds a source on the Sources view, whose remove dialog
 // takes every key but ctrl+c, and the Radio view keeps n from skipping the track and ctrl+r from
 // refreshing the active source. The Albums tab takes the view toggle key, but not while the album
-// detail shows. The source menu, when open, and the mini layout take the key instead.
+// detail shows. The source or sort menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -148,7 +148,7 @@ func (m *Model) press(key string) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view took the key.
 func (m *Model) viewKey(key string) (tea.Cmd, bool) {
-	if m.view.menu.open || !browses(modeFor(m.width, m.height)) {
+	if m.view.menuOpen() || !browses(modeFor(m.width, m.height)) {
 		return nil, false
 	}
 

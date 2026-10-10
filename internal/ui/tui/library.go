@@ -43,7 +43,7 @@ type tracksMsg struct {
 // loadAlbums asks the active source for the pages of albums missing around the cursor, under
 // the current generation, so a source switch cancels them. While the artist filter is set, the
 // pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
-// than the list's rows.
+// than the list's rows. The pages come in the order the sort menu puts in use.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page, or nil when none is missing.
@@ -61,7 +61,7 @@ func (m *Model) loadAlbums() tea.Cmd {
 }
 
 // fetchAlbums asks the active source for pages of albums under the current generation, filtered
-// to the artist while the artist filter is set.
+// to the artist while the artist filter is set, in the order in use for the listing.
 //
 // Parameters:
 //   - pages: the indexes of the pages, which [window.missing] has marked in flight.
@@ -75,13 +75,11 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 	}
 
 	ctx, gen := m.lineup.generation()
-	win := m.view.albums
+	win, order := m.view.albums, m.view.sort.inUse(m.view.artist)
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		query := sources.AlbumQuery{
-			Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size, Sort: sources.SortAdded,
-		}
+		query := sources.AlbumQuery{Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size, Sort: order}
 
 		cmds = append(cmds, askAlbums(ctx, gen, &src, index, query))
 	}
@@ -92,7 +90,8 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
 // in an older generation or of another source is stale and dropped. The outcome of a page
 // that counts sets the source's status, and once the total of the full listing is known, the
-// source's count. The total of one artist's albums does not count the source.
+// source's count. The total of one artist's albums does not count the source, and neither does
+// the total of a random listing, which counts one sample.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -118,7 +117,7 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 
 	m.view.albums.store(msg.index, msg.page)
 
-	if total, more := m.view.albums.length(); !more && !m.view.artist.set() {
+	if total, more := m.view.albums.length(); !more && !m.view.artist.set() && !m.view.sort.samples(m.view.artist) {
 		m.lineup.counted(msg.key, total)
 	}
 

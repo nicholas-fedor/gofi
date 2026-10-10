@@ -24,8 +24,8 @@ const (
 
 // albumsPanel describes the Albums panel borders. The source picker takes the accent color while
 // the source menu is open, and the separator after it the pickers' muted color. The sort picker
-// names the order of the listing: recently added for every album, and year for one artist's
-// albums. A wide panel names both pickers and brings the toolbar a cell closer to the count.
+// names the order in use for the listing, and takes the accent color while the sort menu is open.
+// A wide panel names both pickers and brings the toolbar a cell closer to the count.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the albums and the name of their source.
@@ -40,18 +40,14 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	picker := pal.style(theme.TextMuted, theme.Background, false)
 	label := pal.style(theme.TextDim, theme.Background, false)
 
-	order := sortLabel
-	if vw.artist.set() {
-		order = yearLabel
-	}
-
 	length, _ := vw.albums.length()
 	count := countText(vw.albums)
 
+	// The sort picker comes last, which sortPickerCol counts on.
 	menus := []segment{
 		sourcePicker(vw.source, &vw.menu, pal),
 		{style: picker, text: separator},
-		{style: picker, text: order + menuArrow},
+		sortPicker(vw, pal),
 	}
 	dashes := narrowDashes
 
@@ -96,6 +92,44 @@ func sourcePicker(name string, menu *sourceMenu, pal *palette) segment {
 	return segment{style: style, text: name + menuArrow}
 }
 
+// sortPicker returns the sort picker of the Albums panel's top border: the name of the order in
+// use for the listing and the menu arrow, in the accent color while the sort menu is open.
+//
+// Parameters:
+//   - vw: the TUI state, which holds the sort menu and the artist filter.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - segment: the picker.
+func sortPicker(vw *view, pal *palette) segment {
+	style := pal.style(theme.TextMuted, theme.Background, false)
+	if vw.sort.open {
+		style = pal.style(theme.Accent, theme.Background, false)
+	}
+
+	return segment{style: style, text: sortName(vw.sort.inUse(vw.artist)) + menuArrow}
+}
+
+// drawAlbumMenus draws the menu open over the Albums panel: the source menu under the source
+// picker, or the sort menu under the sort picker.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the panel area.
+//   - spec: the panel's borders, whose menus hold both pickers.
+//   - vw: the TUI state, which holds both menus.
+//   - pal: the styles to draw with.
+func drawAlbumMenus(cv *canvas.Canvas, area *rect, spec *panelSpec, vw *view, pal *palette) {
+	switch {
+	case vw.menu.open:
+		drawSourceMenu(cv, area, sourcePickerCol(area, spec), &vw.menu, pal)
+	case vw.sort.open:
+		drawSortMenu(cv, area, sortPickerCol(area, spec), &vw.sort, pal)
+	default:
+		// No menu is open.
+	}
+}
+
 // sourcePickerCol returns the column of the source picker's text in the top border of the
 // Albums, Artists or Tracks panel, past its name in a wide panel, which the source menu's names
 // line up under.
@@ -110,6 +144,26 @@ func sourcePickerCol(area *rect, spec *panelSpec) int {
 	col := menusCol(area, spec.menus)
 	if wide(area.width) {
 		col += canvas.Width(sourcePrefix)
+	}
+
+	return col
+}
+
+// sortPickerCol returns the column of the sort picker's text in the top border of the Albums
+// panel, which the sort menu's names line up under. The sort picker is the last of the menus,
+// past its name in a wide panel.
+//
+// Parameters:
+//   - area: the panel area.
+//   - spec: the panel's borders, whose menus end with the sort picker.
+//
+// Returns:
+//   - int: the column.
+func sortPickerCol(area *rect, spec *panelSpec) int {
+	col := menusCol(area, spec.menus)
+
+	for _, seg := range spec.menus[:max(len(spec.menus)-1, 0)] {
+		col += canvas.Width(seg.text)
 	}
 
 	return col

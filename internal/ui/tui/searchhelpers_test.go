@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -265,8 +266,9 @@ func statuses(s *searchState) map[string]searchStatus {
 }
 
 // searchModel builds an 80x24 model over the sources of the search boards, in display order:
-// Local, Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums and
-// finds nothing until a test sets its searcher's reply. The controller mock has no expectations.
+// Local, Jellyfin and Navidrome in search, and Plex out of it. Each source lists 30 albums, in
+// every order a server offers, and finds nothing until a test sets its searcher's reply. The
+// controller mock has no expectations.
 func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	t.Helper()
 
@@ -297,8 +299,8 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, Source{
-			Browser: browser, Searcher: searcher, Err: nil, Key: entry.key, Name: entry.name, Kind: "subsonic",
-			Status: StatusUnchecked, InSearch: entry.inSearch,
+			Browser: browser, Searcher: searcher, Err: nil, Sorts: remote.AlbumSorts(), Key: entry.key,
+			Name: entry.name, Kind: "subsonic", Status: StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}
 

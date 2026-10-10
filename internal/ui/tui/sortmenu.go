@@ -1,0 +1,122 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// sortMenu is the order of the Albums tab's listing and the sort menu that changes it. The menu
+// hangs under the sort picker of the Albums panel and lists the orders the active source offers.
+// The orders chosen in it stay for the session: one for every album of a source, and one for an
+// artist's albums.
+type sortMenu struct {
+	// orders are the orders the active source lists albums in, in menu order.
+	orders []sources.AlbumSort
+	// all is the order chosen for every album of a source.
+	all sources.AlbumSort
+	// artist is the order chosen for one artist's albums.
+	artist sources.AlbumSort
+	// cursor is the position of the highlighted order.
+	cursor int
+	// open reports whether the menu shows. While it does, it takes every key press.
+	open bool
+}
+
+// newSortMenu returns the sort menu closed, with no orders offered yet, and the session's orders
+// at their defaults: recently added for every album, and year for an artist's albums, as the
+// Albums boards show them.
+//
+// Returns:
+//   - sortMenu: the menu.
+func newSortMenu() sortMenu {
+	return sortMenu{orders: nil, all: sources.SortAdded, artist: sources.SortYear, cursor: 0, open: false}
+}
+
+// chosen returns the order chosen for a listing, which stays for the session.
+//
+// Parameters:
+//   - filter: the listing's artist filter. While it is set, the listing holds one artist's
+//     albums, which have an order of their own.
+//
+// Returns:
+//   - sources.AlbumSort: the order.
+func (s *sortMenu) chosen(filter artistFilter) sources.AlbumSort {
+	if filter.set() {
+		return s.artist
+	}
+
+	return s.all
+}
+
+// inUse returns the order a listing uses: the order chosen for it when the active source offers
+// that order, and recently added otherwise. The choice is kept, so it comes back once a source
+// that offers it is active.
+//
+// Parameters:
+//   - filter: the listing's artist filter, which picks the order chosen for one artist's albums
+//     while it is set.
+//
+// Returns:
+//   - sources.AlbumSort: the order.
+func (s *sortMenu) inUse(filter artistFilter) sources.AlbumSort {
+	order := s.chosen(filter)
+	if slices.Contains(s.orders, order) {
+		return order
+	}
+
+	return sources.SortAdded
+}
+
+// offer takes the orders the active source lists albums in, which the menu lists. A source that
+// names none offers recently added alone, which every source supports.
+//
+// Parameters:
+//   - orders: the source's orders, in menu order, which offer copies.
+func (s *sortMenu) offer(orders []sources.AlbumSort) {
+	s.orders = slices.Clone(orders)
+	if len(s.orders) == 0 {
+		s.orders = []sources.AlbumSort{sources.SortAdded}
+	}
+}
+
+// samples reports whether a listing holds one random sample, which says nothing of how many
+// albums the source holds, as [sources.SortRandom] describes.
+//
+// Parameters:
+//   - filter: the listing's artist filter.
+//
+// Returns:
+//   - bool: whether the order in use is random.
+func (s *sortMenu) samples(filter artistFilter) bool {
+	return s.inUse(filter) == sources.SortRandom
+}
+
+// sortName returns the name the sort picker and the sort menu give an order.
+//
+// Parameters:
+//   - order: the order.
+//
+// Returns:
+//   - string: the name, such as Recently added or Most played.
+func sortName(order sources.AlbumSort) string {
+	switch order {
+	case sources.SortAdded:
+		return "Recently added"
+	case sources.SortName:
+		return "Name"
+	case sources.SortArtist:
+		return "Artist"
+	case sources.SortYear:
+		return "Year"
+	case sources.SortPlays:
+		return "Most played"
+	case sources.SortRandom:
+		return "Random"
+	default:
+		return order.String()
+	}
+}

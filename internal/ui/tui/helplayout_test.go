@@ -34,12 +34,12 @@ func TestLayoutHelp(t *testing.T) {
 			footer: 1,
 		},
 		{
-			name: "packed", area: rect{col: 0, row: 0, width: 80, height: 19}, want: rect{col: 1, row: 2, width: 77, height: 15},
+			name: "packed", area: rect{col: 0, row: 0, width: 80, height: 19}, want: rect{col: 1, row: 1, width: 77, height: 16},
 			columns: 3, footer: 2,
 		},
 		{
 			name: "two columns", area: rect{col: 0, row: 0, width: 60, height: 30},
-			want: rect{col: 3, row: 3, width: 53, height: 24}, columns: 2, footer: 2,
+			want: rect{col: 3, row: 2, width: 53, height: 25}, columns: 2, footer: 2,
 		},
 		{
 			name: "one column", area: rect{col: 0, row: 0, width: 37, height: 20},

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -55,4 +56,33 @@ func TestWideAlbumsPanel(t *testing.T) {
 	narrow := albumsPanel(&vw, area.width-1, 0, listRows(36), gofiPalette(t))
 	require.Len(t, narrow.menus, 3, "a panel narrower than the full layout's names no picker")
 	assert.Equal(t, narrowDashes, narrow.dashes)
+}
+
+// TestSortPicker covers the sort picker naming the order in use, year for an artist's albums and
+// recently added for an order the source does not offer, and the column of its text, which the
+// sort menu boards hang the menu from: column 101 at 120x36, past the picker's name, and column 61
+// at 80x24.
+func TestSortPicker(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	wide := designView(t, "albums-120x36-sort-menu.txt")
+	area := rect{col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
+	spec := albumsPanel(&wide, area.width, 0, listRows(36), pal)
+
+	assert.Equal(t, "sort ", spec.menus[3].text)
+	assert.Equal(t, 101, sortPickerCol(&area, &spec))
+
+	compact := designView(t, "albums-80x24-sort-menu.txt")
+	narrow := rect{col: 0, row: compactTop, width: compactMinWidth, height: panelHeight(24)}
+	spec = albumsPanel(&compact, narrow.width, 0, listRows(24), pal)
+
+	assert.Equal(t, 61, sortPickerCol(&narrow, &spec))
+
+	compact.artist = artistFilter{ref: boardArtist, name: boardArtist}
+	assert.Equal(t, "Year ▾", albumsPanel(&compact, narrow.width, 0, listRows(24), pal).menus[2].text)
+
+	compact.artist, compact.sort.all = artistFilter{ref: "", name: ""}, sources.SortRandom
+	assert.Equal(t, "Recently added ▾", albumsPanel(&compact, narrow.width, 0, listRows(24), pal).menus[2].text,
+		"the local files offer no random order")
 }

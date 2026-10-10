@@ -30,6 +30,9 @@ type Source struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
+	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
+	// names none lists in [sources.SortAdded] only.
+	Sorts []sources.AlbumSort
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source asks this one.

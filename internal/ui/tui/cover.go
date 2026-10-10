@@ -18,8 +18,8 @@ const settingsOpenKey = ","
 // the open view and the global keys see it. Esc clears the toasts while any show. The Settings
 // and Now playing views take their own keys and drop the keys of the tab they hide, and the keys
 // that open another view close them first. The settings key opens the Settings view in place of
-// the Now playing view, and the Now playing key opens that view. The source menu and the Sources
-// view's remove dialog, when open, and the mini layout take the key instead.
+// the Now playing view, and the Now playing key opens that view. The source and sort menus and
+// the Sources view's remove dialog, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -28,7 +28,7 @@ const settingsOpenKey = ","
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key goes no further.
 func (m *Model) coverKey(key string) (tea.Cmd, bool) {
-	if m.view.menu.open || m.view.sources.removing != "" || !browses(modeFor(m.width, m.height)) {
+	if m.view.menuOpen() || m.view.sources.removing != "" || !browses(modeFor(m.width, m.height)) {
 		return nil, false
 	}
 
@@ -163,7 +163,8 @@ func covers(vw *view) bool {
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the
-// Settings view: a library view, the Search view, Settings, Now playing or the source menu.
+// Settings view: a library view, the Search view, Settings, Now playing, or the source or sort
+// menu.
 //
 // Parameters:
 //   - key: the key press.
@@ -172,7 +173,7 @@ func covers(vw *view) bool {
 //   - bool: whether the key closes the view that covers the open tab.
 func coverLeaves(key string) bool {
 	switch key {
-	case searchOpenKey, settingsOpenKey, nowViewKey, sourceMenuKey:
+	case searchOpenKey, settingsOpenKey, nowViewKey, sourceMenuKey, sortMenuKey:
 		return true
 	default:
 		return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })

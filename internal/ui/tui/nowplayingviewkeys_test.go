@@ -45,6 +45,7 @@ func TestNowPlayingViewKey(t *testing.T) {
 		{name: "search", key: searchOpenKey, open: true, taken: false, wantOpen: false},
 		{name: "settings", key: settingsOpenKey, open: true, taken: false, wantOpen: false},
 		{name: "the source menu", key: sourceMenuKey, open: true, taken: false, wantOpen: false},
+		{name: "the sort menu", key: sortMenuKey, open: true, taken: false, wantOpen: false},
 		{name: "enter", key: enterKey, open: true, taken: true, wantOpen: true},
 		{name: "j", key: "j", open: true, taken: true, wantOpen: true},
 		{name: "add to queue", key: addKey, open: true, taken: true, wantOpen: true},

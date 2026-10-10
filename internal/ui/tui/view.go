@@ -46,6 +46,8 @@ type view struct {
 	grid albumGrid
 	// menu is the source menu, which opens over the Albums, Artists and Tracks panels.
 	menu sourceMenu
+	// sort is the order of the Albums tab's listing, and the sort menu that opens over its panel.
+	sort sortMenu
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or

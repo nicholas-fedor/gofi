@@ -82,8 +82,9 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// albumKey handles the keys of the Albums tab. Enter opens the album detail of the album under
-// the cursor, a and A add the album to the queue, and esc leaves an artist's albums.
+// albumKey handles the keys of the Albums tab, in the list and the grid. Enter opens the album
+// detail of the album under the cursor, a and A add the album to the queue, the sort menu key
+// opens the sort menu over the panel's sort picker, and esc leaves an artist's albums.
 //
 // Parameters:
 //   - key: the key press.
@@ -96,6 +97,10 @@ func (m *Model) albumKey(key string) tea.Cmd {
 		return m.openDetail()
 	case addKey, addAlbumKey, addAlbumShiftKey:
 		return m.addAlbum()
+	case sortMenuKey:
+		m.openSort()
+
+		return nil
 	case escKey:
 		if !m.view.artist.set() {
 			return nil
@@ -207,12 +212,13 @@ func (m *Model) refreshSource() tea.Cmd {
 	return tea.Batch(m.loadAlbums(), m.reloadDetail(), m.reopenTab())
 }
 
-// showSource lists the active source: it names it and empties the albums, the cursor and the
-// scroll position.
+// showSource lists the active source: it names it, offers its album orders in the sort menu,
+// and empties the albums, the cursor and the scroll position.
 func (m *Model) showSource() {
 	src, _ := m.lineup.active()
 
 	m.view.source = src.Name
+	m.view.sort.offer(src.Sorts)
 	m.view.albums.reset()
 
 	m.view.albumList = list{cursor: 0, offset: 0}

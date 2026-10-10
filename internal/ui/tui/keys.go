@@ -102,9 +102,9 @@ func (m *Model) jump() tea.Cmd {
 	return m.call(func(ctx context.Context) error { return m.ctrl.Jump(ctx, id) })
 }
 
-// key handles a key press and returns the command it starts, if any. The open source menu takes
-// every key press. Otherwise ctrl+r refreshes the active source from any tab, as the keymap's
-// global keys do.
+// key handles a key press and returns the command it starts, if any. The open source or sort menu
+// takes every key press. Otherwise ctrl+r refreshes the active source from any tab, as the
+// keymap's global keys do.
 //
 // Parameters:
 //   - key: the key press.
@@ -112,8 +112,8 @@ func (m *Model) jump() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) key(key string) tea.Cmd {
-	if m.view.menu.open {
-		return m.menuPress(key)
+	if cmd, ok := m.menuKey(key); ok {
+		return cmd
 	}
 
 	switch key {

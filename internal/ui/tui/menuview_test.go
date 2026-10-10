@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -185,34 +186,73 @@ func TestMenuColors(t *testing.T) {
 	}
 }
 
-// TestPickerAccent covers the source picker taking the accent color while the menu is open,
-// and the sort picker keeping its muted color either way.
+// TestPickerAccent covers each picker taking the accent color while its own menu is open, and
+// keeping its muted color while the other menu is open or neither is.
 func TestPickerAccent(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	muted := pal.style(theme.TextMuted, theme.Background, false)
+	muted, accent := pal.style(theme.TextMuted, theme.Background, false), pal.style(theme.Accent, theme.Background, false)
 
-	for _, open := range []bool{false, true} {
-		t.Run(fmt.Sprintf("open %v", open), func(t *testing.T) {
+	// tests lists which menu is open, with the style of the source picker and the sort picker.
+	tests := []struct {
+		name         string
+		source, sort bool
+		sourceStyle  canvas.Style
+		sortStyle    canvas.Style
+	}{
+		{name: "closed", source: false, sort: false, sourceStyle: muted, sortStyle: muted},
+		{name: "source menu", source: true, sort: false, sourceStyle: accent, sortStyle: muted},
+		{name: "sort menu", source: false, sort: true, sourceStyle: muted, sortStyle: accent},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "compact-albums-80x24.txt")
-			vw.menu.open = open
+			vw.menu.open, vw.sort.open = tt.source, tt.sort
 
 			spec := albumsPanel(&vw, compactMinWidth, 0, listRows(24), pal)
 			require.Len(t, spec.menus, 3)
 
-			want := muted
-			if open {
-				want = pal.style(theme.Accent, theme.Background, false)
-			}
-
 			assert.Equal(t, localName+menuArrow, spec.menus[0].text)
-			assert.Equal(t, want, spec.menus[0].style)
-			assert.Equal(t, muted, spec.menus[2].style)
+			assert.Equal(t, tt.sourceStyle, spec.menus[0].style)
+			assert.Equal(t, "Recently added"+menuArrow, spec.menus[2].text)
+			assert.Equal(t, tt.sortStyle, spec.menus[2].style)
 		})
 	}
+}
+
+// TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels:
+// the order names two cells into the box, under the picker, the box four cells wider than the
+// longest name, and the cursor's order bold in the selection colors. Where the box goes is
+// drawMenu's, which TestDrawSourceMenu covers.
+func TestDrawSortMenu(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	menu := newSortMenu()
+	menu.offer(library.AlbumSorts())
+	menu.cursor, menu.open = 1, true
+
+	cv := canvas.New(24, 8, pal.base)
+	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 8}, 4, &menu, pal)
+
+	assert.Equal(t, []string{
+		"                        ",
+		"  ╭────────────────╮    ",
+		"  │ Recently added │    ",
+		"  │ Name           │    ",
+		"  │ Artist         │    ",
+		"  │ Year           │    ",
+		"  ╰────────────────╯    ",
+		"                        ",
+	}, strings.Split(cv.Plain(), "\n"))
+
+	rows := strings.Split(cv.Render(), "\n")
+	assert.Equal(t, styleCode(t, pal.style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Name"))
+	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, false)), styleAt(t, rows[4], "Artist"))
 }
 
 // TestMenuLabels covers the mark, label and label color of each status: the count once known

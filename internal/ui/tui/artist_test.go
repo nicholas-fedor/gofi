@@ -196,8 +196,8 @@ func TestCrumbsOf(t *testing.T) {
 }
 
 // TestSearchOpensArtist covers enter on an artist: the Albums tab opens on the artist's source
-// with only that artist's albums, under the breadcrumb Albums › artist and the Year order, while
-// the search keeps its results. The artist's total does not become the source's count. Esc goes
+// with only that artist's albums, under the breadcrumb Albums › artist, asked for and named in the
+// Year order, while the search keeps its results. The artist's total does not become the source's count. Esc goes
 // back to the results with the cursor on the artist, and closing the Search view then lists
 // every album of the artist's source.
 func TestSearchOpensArtist(t *testing.T) {
@@ -227,7 +227,9 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	_, gen := m.lineup.generation()
 	assert.Greater(t, gen, before)
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "ar-1", Offset: 0, Limit: defaultPageSize}}, navidrome.queries)
+	assert.Equal(t, []sources.AlbumQuery{
+		{Artist: "ar-1", Offset: 0, Limit: defaultPageSize, Sort: sources.SortYear},
+	}, navidrome.queries)
 
 	_, counted := m.lineup.total(navidromeKey)
 	assert.False(t, counted, "an artist's albums do not count the source")

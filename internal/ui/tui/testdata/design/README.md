@@ -28,7 +28,8 @@ of built views that show what the TUI does not draw yet:
 Some boards need sample data of their own. The Settings board lists nine of the built-in themes,
 in the order the theme list shows them, and the 120x36 Search board shows Navidrome timed out
 and Jellyfin still searching, where the 80x24 board shows Jellyfin failed and Navidrome
-searching.
+searching. The 120x36 sort menu board lists Navidrome's albums and its six orders while the
+player plays from the local files, so no album shows the playing marker.
 
 The frames hold text only, so a board whose colors or weights disagree with the other boards
 still passes. Where such a board draws text weaker than the others, the TUI follows the others,
