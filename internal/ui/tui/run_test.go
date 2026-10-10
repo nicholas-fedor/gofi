@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sessionbus"
@@ -76,7 +77,8 @@ func TestRunError(t *testing.T) {
 }
 
 // TestModelFromSettingsMouse covers reading the ui.mouse setting as the model is built: gofi
-// takes the mouse by default, and with the setting off the view leaves it to the terminal.
+// takes the mouse by default, and with the setting off the view leaves it to the terminal. The
+// audio output's device reaches the Now playing view either way.
 func TestModelFromSettingsMouse(t *testing.T) {
 	t.Parallel()
 
@@ -107,11 +109,14 @@ func TestModelFromSettingsMouse(t *testing.T) {
 
 			log := zerolog.Nop()
 
-			m, err := modelFromSettings(ctx, nil, sess, nil, nil, nil, nil, &log)
+			devices := &playerDevices{ff: nil, output: audio.Device{Backend: "null", Format: "float32", SampleRate: 48000}}
+
+			m, err := modelFromSettings(ctx, nil, sess, nil, nil, devices, nil, &log)
 			require.NoError(t, err)
 
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			assert.Equal(t, tt.want, m.View().MouseMode)
+			assert.Equal(t, devices.output, m.view.nowPlaying.output)
 		})
 	}
 }

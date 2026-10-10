@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -138,7 +137,8 @@ func TestAlbumItems(t *testing.T) {
 
 	items, err := albumItems(t.Context(), browser, "al-1")
 	require.NoError(t, err)
-	assert.Equal(t, []playback.Item{browser.tracks[0].Item(), browser.tracks[1].Item()}, items)
+	assert.Equal(t, albumQueue(browser.tracks), items)
+	assert.Equal(t, 2, items[1].TrackCount, "each item knows how many tracks the album holds")
 	assert.Equal(t, []string{"al-1"}, browser.refs)
 
 	browser.err = errRefused

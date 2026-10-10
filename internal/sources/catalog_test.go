@@ -13,8 +13,10 @@ import (
 )
 
 // TestTrackItem covers Item carrying a track's source key, ref, album ref and the display
-// metadata the player shows, its format among them, into the queue item unchanged, whatever form
-// the refs take, with unknown metadata left at its zero value rather than filled in.
+// metadata the player shows, its format and track number among them, into the queue item
+// unchanged, whatever form the refs take, with unknown metadata left at its zero value rather
+// than filled in. A disc past the first is kept, and disc 1 is not, because only a later disc
+// says the album has several.
 func TestTrackItem(t *testing.T) {
 	t.Parallel()
 
@@ -37,7 +39,18 @@ func TestTrackItem(t *testing.T) {
 			want: playback.Item{
 				Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
 				Album: "Kind of Blue", AlbumRef: "al-7", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
-				Year: 1959, Duration: 5*time.Minute + 37*time.Second,
+				Year: 1959, Number: 3, Duration: 5*time.Minute + 37*time.Second,
+			},
+		},
+		{
+			name: "track on a later disc",
+			track: Track{
+				Source: "jellyfin:2", Ref: "it-9", Title: "Teardrop", Album: "Mezzanine", Disc: 2, Number: 4,
+				Duration: 5*time.Minute + 29*time.Second,
+			},
+			want: playback.Item{
+				Source: "jellyfin:2", Ref: "it-9", Title: "Teardrop", Album: "Mezzanine", Disc: 2, Number: 4,
+				Duration: 5*time.Minute + 29*time.Second,
 			},
 		},
 		{

@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"context"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -54,6 +55,9 @@ type view struct {
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// album count. The model lists them again after every message.
 	lineup []menuEntry
+	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
+	// while it is open, and the audio output it names.
+	nowPlaying nowPlayingView
 	// grid is the cover grid of the Albums tab, which shows in place of the album list while it
 	// is on.
 	grid albumGrid
@@ -70,13 +74,58 @@ type view struct {
 	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
 	cursor int
-	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
-	// while it is open.
-	nowPlaying nowPlayingView
+	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
+	upNext upNextScroll
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help helpState
 	// searching reports whether the Search view shows in place of the open tab.
 	searching bool
 	// typing reports whether the search input has focus, rather than the results.
 	typing bool
+}
+
+// newView returns the TUI state a model starts with: the Albums tab open with no view in its
+// place, the search empty, the session's sort orders at their defaults, and the Up next panel
+// following the current entry. The views that drive the model, such as the Queue and Artists
+// views, are left nil for [NewModel] to make.
+//
+// Parameters:
+//   - ctx: the root context, which the search and the album covers work under.
+//   - opts: the covers to draw and the audio output the Now playing view names.
+//   - lineup: the sources, which the search asks.
+//
+// Returns:
+//   - view: the state.
+func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
+	return view{
+		albums:     newWindow[sources.Album](defaultPageSize),
+		now:        time.Now,
+		search:     newSearchState(ctx, lineup.participants()),
+		queue:      nil,
+		radio:      nil,
+		sources:    nil,
+		detail:     nil,
+		settings:   nil,
+		welcome:    nil,
+		dialog:     nil,
+		toasts:     toastState{shown: nil},
+		artwork:    newArtwork(ctx, opts.Covers),
+		nowPlaying: nowPlayingView{output: opts.Output, open: false},
+		artists:    nil,
+		tracks:     nil,
+		grid:       albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
+		help:       helpState{open: false},
+		artist:     artistFilter{ref: "", name: ""},
+		source:     "",
+		lineup:     nil,
+		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
+		sort:       newSortMenu(),
+		albumList:  list{cursor: 0, offset: 0},
+		tab:        tabAlbums,
+		active:     0,
+		cursor:     0,
+		upNext:     upNextScroll{anchor: 0, shift: 0},
+		searching:  false,
+		typing:     false,
+	}
 }

@@ -53,11 +53,13 @@ func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 		for i, item := range saved.Items {
 			_, err = tx.ExecContext(ctx, `
 				INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
-					duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref, disc,
+					track_number, track_count)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
 				item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,
-				item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef)
+				item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef,
+				item.Disc, item.Number, item.TrackCount)
 			if err != nil {
 				return fmt.Errorf("save queue: %w", err)
 			}
@@ -98,7 +100,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	rows, err := db.Read().QueryContext(ctx,
 		`SELECT play_pos, source, ref, title, artist, album, year, duration_ms, codec,
-			bit_depth, sample_rate, bitrate, album_ref
+			bit_depth, sample_rate, bitrate, album_ref, disc, track_number, track_count
 		 FROM queue ORDER BY seq`)
 	if err != nil {
 		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
@@ -118,7 +120,8 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 		err = rows.Scan(&pos, &item.Source, &ref, &item.Title, &item.Artist, &item.Album,
 			&item.Year, &durationMS, &item.Format.Codec, &item.Format.BitDepth,
-			&item.Format.SampleRate, &item.Format.Bitrate, &item.AlbumRef)
+			&item.Format.SampleRate, &item.Format.Bitrate, &item.AlbumRef, &item.Disc, &item.Number,
+			&item.TrackCount)
 		if err != nil {
 			return playback.Saved{}, fmt.Errorf("load queue: %w", err)
 		}

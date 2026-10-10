@@ -51,9 +51,25 @@ type Options struct {
 	StreamBuffer time.Duration
 }
 
-// DefaultSampleRate is the output sample rate used when none is configured. Most music is mastered
-// at 44.1 kHz, so this avoids resampling in the common case.
-const DefaultSampleRate = 44100
+// Device says what an output plays through, as far as gofi can tell. It holds no address or
+// credential, so it is safe to show.
+type Device struct {
+	// Backend names the sound system the output plays through and its device, such as null, or
+	// "" when the output cannot tell which one it uses.
+	Backend string
+	// Format names the sample format the output sends, such as float32.
+	Format string
+	// SampleRate is the output rate in frames per second.
+	SampleRate int
+}
+
+const (
+	// DefaultSampleRate is the output sample rate used when none is configured. Most music is
+	// mastered at 44.1 kHz, so this avoids resampling in the common case.
+	DefaultSampleRate = 44100
+	// sampleFormat names the sample format every output sends: 32-bit float, little-endian.
+	sampleFormat = "float32"
+)
 
 // ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as
 // when it is unplugged or another program holds it.

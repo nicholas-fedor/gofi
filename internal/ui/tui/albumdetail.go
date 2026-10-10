@@ -10,7 +10,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -94,7 +93,7 @@ func (s *albumDetailState) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := detailItems(s.tracks), s.ctrl
+	items, ctrl := albumQueue(s.tracks), s.ctrl
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -108,7 +107,7 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := []playback.Item{s.tracks[s.pos.cursor].Item()}, s.ctrl
+	items, ctrl := albumQueue(s.tracks)[s.pos.cursor:s.pos.cursor+1], s.ctrl
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -194,7 +193,7 @@ func (s *albumDetailState) play() tea.Cmd {
 		return nil
 	}
 
-	items, start, ctrl := detailItems(s.tracks), s.pos.cursor, s.ctrl
+	items, start, ctrl := albumQueue(s.tracks), s.pos.cursor, s.ctrl
 
 	return s.call(func(ctx context.Context) error {
 		err := ctrl.Play(ctx, items, start)
@@ -237,20 +236,4 @@ func loadAlbumTracks(ctx context.Context, gen uint64, loader albumTracksLoader, 
 
 		return albumTracksMsg{err: nil, key: key, ref: ref, tracks: tracks, gen: gen}
 	}
-}
-
-// detailItems returns the queue items that play tracks, in order.
-//
-// Parameters:
-//   - tracks: the tracks.
-//
-// Returns:
-//   - []playback.Item: one item per track.
-func detailItems(tracks []sources.Track) []playback.Item {
-	items := make([]playback.Item, 0, len(tracks))
-	for i := range tracks {
-		items = append(items, tracks[i].Item())
-	}
-
-	return items
 }

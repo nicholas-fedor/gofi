@@ -34,6 +34,9 @@ type Source struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
+	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
+	// user or query, or "" for the local files and a server whose address names none.
+	Host string
 	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
 	// names none lists in [sources.SortAdded] only.
 	Sorts []sources.AlbumSort

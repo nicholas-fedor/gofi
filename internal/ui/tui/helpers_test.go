@@ -109,6 +109,9 @@ const (
 	boardServerKey = "navidrome:3"
 	// boardServerName is the display name of the Navidrome server the boards list.
 	boardServerName = "Navidrome"
+	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
+	// it in https://music.home.lan.
+	boardServerHost = "music.home.lan"
 	// rowsLoadingTotal is the album count of the board whose second page is still loading.
 	rowsLoadingTotal = 2104
 	// pageFailedLoaded is how many albums have loaded on the board whose sixth page failed.

@@ -39,6 +39,8 @@ const (
 	nullChunk = 1024
 	// nullBacklog is the most ticks of frames the clock catches up after a late tick.
 	nullBacklog = 4
+	// nullBackend names the null output, which plays to no device.
+	nullBackend = "null"
 )
 
 var _ Sink = (*Output)(nil)
@@ -71,6 +73,14 @@ func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
 // Buffered returns 0, because frames count as played when they are pulled.
 func (*Output) Buffered() int {
 	return 0
+}
+
+// Device returns what the output plays through: no device, at its sample rate and format.
+//
+// Returns:
+//   - Device: the device, named null.
+func (s *Output) Device() Device {
+	return Device{Backend: nullBackend, Format: sampleFormat, SampleRate: s.rate}
 }
 
 // Err returns nil, because there is no device to fail.

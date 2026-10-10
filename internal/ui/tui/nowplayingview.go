@@ -6,6 +6,7 @@ package tui
 import (
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -19,6 +20,15 @@ type nowViewDetail struct {
 	value string
 }
 
+// nowViewSources is what the Now playing view's details read beside the current track: the
+// sources that name its source, and the audio output.
+type nowViewSources struct {
+	// lineup lists the sources as the sidebar lists them.
+	lineup []menuEntry
+	// output is what the audio output plays through, or the zero device when it is not known.
+	output audio.Device
+}
+
 // Now playing view copy, from the 120x36 design board.
 const (
 	// nowViewTitle names the view in its panel's top border and in the header breadcrumb.
@@ -27,6 +37,8 @@ const (
 	nowViewFormatLabel = "Format"
 	// nowViewSourceLabel names the source detail.
 	nowViewSourceLabel = "Source"
+	// nowViewOutputLabel names the audio output detail.
+	nowViewOutputLabel = "Output"
 )
 
 // Now playing view geometry, from the 120x36 design board. Offsets count from the inside of the
@@ -61,18 +73,21 @@ const (
 )
 
 // drawNowPlayingView draws the Now playing view in the main panel's place: the current track's
-// cover over the cover art placeholder, its title, artist and album, its format and source, and
-// the entries that play next. Nothing draws past the inside of the panel's border.
+// cover over the cover art placeholder, its title, artist and album with where it sits on the
+// album, its format, source and the audio output, and the entries that play next. Nothing draws
+// past the inside of the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
 //   - lineup: the sources as the sidebar lists them, which name the current track's source.
+//   - output: what the audio output plays through, or the zero device when it is not known.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawNowPlayingView(
-	cv *canvas.Canvas, area *rect, st *playback.State, lineup []menuEntry, cover artTile, pal *palette,
+	cv *canvas.Canvas, area *rect, st *playback.State, lineup []menuEntry, output audio.Device, cover artTile,
+	pal *palette,
 ) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: nowViewTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
@@ -80,7 +95,7 @@ func drawNowPlayingView(
 	}, pal)
 
 	drawNowViewArt(cv, &inside, st, cover, pal)
-	drawNowViewInfo(cv, &inside, st, lineup, pal)
+	drawNowViewInfo(cv, &inside, st, &nowViewSources{lineup: lineup, output: output}, pal)
 	drawNowViewUpNext(cv, &inside, upNext(st), pal)
 }
 
@@ -114,16 +129,16 @@ func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover a
 }
 
 // drawNowViewInfo draws the current track's title in bold, its artist in the accent and its
-// album and year muted, then its details. Without a current track it says that nothing is
-// playing, as the player does.
+// album, year and place on the album muted, then its details. Without a current track it says
+// that nothing is playing, as the player does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
-//   - lineup: the sources as the sidebar lists them.
+//   - from: the sources and the audio output the details name.
 //   - pal: the styles to draw with.
-func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, lineup []menuEntry, pal *palette) {
+func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *nowViewSources, pal *palette) {
 	row := inside.row + nowViewInfoRow
 
 	item, ok := current(st)
@@ -136,33 +151,42 @@ func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, lineup
 
 	lines := trackLines(&item, pal)
 
-	// The artist and the album stand out more here than in the player.
+	// The artist and the album stand out more here than in the player, and the album line says
+	// where the track sits on the album, which the player leaves out.
 	lines[1].style, lines[2].style = pal.accent, pal.muted
+	lines[2].text = joinDetails(lines[2].text, trackPlace(&item))
 
 	for i, line := range lines {
 		nowViewText(cv, inside, row+i, line.text, line.style)
 	}
 
-	drawNowViewDetails(cv, inside, nowViewDetails(&item, lineup), pal)
+	drawNowViewDetails(cv, inside, nowViewDetails(&item, from), pal)
 }
 
 // nowViewDetails returns the details the Now playing view lists for a track: its format when
-// the source reports any of it, and its source.
+// the source reports any of it, its source, and the audio output once it is known. A detail
+// with nothing to say takes no row, so the ones below it move up.
 //
 // Parameters:
 //   - item: the current track.
-//   - lineup: the sources as the sidebar lists them.
+//   - from: the sources and the audio output.
 //
 // Returns:
 //   - []nowViewDetail: the details, in display order.
-func nowViewDetails(item *playback.Item, lineup []menuEntry) []nowViewDetail {
+func nowViewDetails(item *playback.Item, from *nowViewSources) []nowViewDetail {
 	var details []nowViewDetail
 
 	if format := formatText(item.Format); format != "" {
 		details = append(details, nowViewDetail{label: nowViewFormatLabel, value: format})
 	}
 
-	return append(details, nowViewDetail{label: nowViewSourceLabel, value: nowViewSource(lineup, item.Source)})
+	details = append(details, nowViewDetail{label: nowViewSourceLabel, value: nowViewSource(from.lineup, item.Source)})
+
+	if output := outputText(from.output); output != "" {
+		details = append(details, nowViewDetail{label: nowViewOutputLabel, value: output})
+	}
+
+	return details
 }
 
 // drawNowViewDetails draws the details from the first detail row down, each label dim and its
@@ -186,7 +210,7 @@ func drawNowViewDetails(cv *canvas.Canvas, inside *rect, details []nowViewDetail
 
 // drawNowViewUpNext draws the up next header and at most nowViewUpNextMax entries below it, as
 // far as the panel reaches: each entry's number, its title, bold for the entry that plays next,
-// and its length at the right. An empty list draws nothing.
+// and its length at the right. A double-click on an entry plays it. An empty list draws nothing.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -217,26 +241,11 @@ func drawNowViewUpNext(cv *canvas.Canvas, inside *rect, next []playback.Entry, p
 		nowViewTextAt(cv, inside, col, row, canvas.Fit(strconv.Itoa(i+1), titleCol-col), pal.dim)
 		nowViewTextAt(cv, inside, titleCol, row, canvas.Fit(item.Title, lengthCol-margin-titleCol), title)
 		nowViewTextAt(cv, inside, lengthCol, row, length, pal.dim)
-	}
-}
 
-// nowViewSource returns the name of a source as the sidebar lists it, or its kind when the
-// sidebar does not list it.
-//
-// Parameters:
-//   - lineup: the sources as the sidebar lists them.
-//   - key: the key of the source, such as "navidrome:3".
-//
-// Returns:
-//   - string: the source's display name.
-func nowViewSource(lineup []menuEntry, key string) string {
-	for i := range lineup {
-		if lineup[i].key == key {
-			return lineup[i].name
+		if end > col {
+			cv.Mark(col, row, end-col, 1, upNextEntryZone{id: next[i].ID})
 		}
 	}
-
-	return sourceLabel(key)
 }
 
 // nowViewText writes text from the info column on a row of the panel, cut before the text's end.

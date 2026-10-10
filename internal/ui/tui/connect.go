@@ -149,15 +149,15 @@ func localSource(db *store.Store, inSearch bool) Source {
 
 	return Source{
 		Browser: catalog, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(), Key: local.Name,
-		Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: inSearch,
+		Name: localName, Kind: local.Name, Host: "", Status: StatusConnected, InSearch: inSearch,
 	}
 }
 
 // serverSource returns the source of one server. A connected server browses through a cache,
 // and searches and fetches its covers live, and its status waits for its first call. A server
 // that could not be connected fails every call with its error, has no covers, and its status
-// says why. Either way it is in search as its account says, and offers the album orders every
-// server supports.
+// says why. Either way it is in search as its account says, offers the album orders every
+// server supports, and names the host of its address.
 //
 // Parameters:
 //   - conn: the server's connection.
@@ -167,7 +167,8 @@ func localSource(db *store.Store, inSearch bool) Source {
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
 		Browser: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(), Key: remote.Key(&conn.Acct),
-		Name: conn.Acct.Name, Kind: conn.Acct.Kind, Status: StatusUnchecked, InSearch: conn.Acct.InSearch,
+		Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL), Status: StatusUnchecked,
+		InSearch: conn.Acct.InSearch,
 	}
 
 	if conn.Err != nil {

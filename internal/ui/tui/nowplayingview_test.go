@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -28,28 +29,41 @@ const (
 	nowViewTextCol = 39
 )
 
+// nowViewOutput is the audio output of the now playing board: ALSA's default device at 44.1 kHz,
+// sent float32 samples.
+var nowViewOutput = audio.Device{Backend: "ALSA default", Format: "float32", SampleRate: 44100}
+
 // nowViewState is the sample state of the now playing board: the history state of the full
-// layout boards, with Dissolved Girl coming from the Navidrome server as a 16-bit FLAC at
-// 44.1 kHz and 1,011 kbps.
+// layout boards, with Dissolved Girl, track 6 of the 11 on Mezzanine, coming from the Navidrome
+// server as a 16-bit FLAC at 44.1 kHz and 1,011 kbps.
 func nowViewState() playback.State {
 	st := historyState()
 	item := &st.Queue[st.Index()].Item
 
 	item.Source = boardServerKey
 	item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	item.Number, item.TrackCount = 6, 11
 
 	return st
 }
 
 // nowViewCanvas draws the view alone on a canvas the size of its panel, with the panel at the
-// canvas's origin and the board's sources in the sidebar.
+// canvas's origin, the board's sources in the sidebar and the board's audio output.
 func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.Canvas {
+	t.Helper()
+
+	return nowViewCanvasOn(t, width, height, st, nowViewOutput)
+}
+
+// nowViewCanvasOn draws the view as nowViewCanvas does, with output in place of the board's
+// audio output.
+func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, output audio.Device) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
 	cv := canvas.New(width, height, pal.base)
 
-	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, designMenu(), nil, pal)
+	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, designMenu(), output, nil, pal)
 
 	return cv
 }
@@ -79,16 +93,6 @@ func nowViewBoard(t *testing.T) []string {
 	return region
 }
 
-// nowViewBlankOut returns a board row with text replaced by as many spaces, as the row reads
-// without data the view has no source for.
-func nowViewBlankOut(t *testing.T, row, text string) string {
-	t.Helper()
-
-	require.Contains(t, row, text)
-
-	return strings.Replace(row, text, strings.Repeat(" ", canvas.Width(text)), 1)
-}
-
 // nowViewWords returns the words of a plain row from the info column to the right border, one
 // space apart, so a check reads what a row says without its exact spacing.
 func nowViewWords(row string) string {
@@ -98,10 +102,10 @@ func nowViewWords(row string) string {
 }
 
 // TestNowPlayingViewBoard covers the view against the main panel of the 120x36 board, cell for
-// cell, with the format row and its bitrate whole. The board shows data playback.State does not
-// carry: the track's number on its album, the server's host, and the ReplayGain, Output and
-// Scrobble rows. Those cells stay blank, and the Source row moves up into the ReplayGain row's
-// place.
+// cell: the track's place on its album, the format row with its bitrate, the source with the
+// server's host, and the audio output. The view draws no ReplayGain or Scrobble row yet, so the
+// Source and Output rows move up into the ReplayGain row's place, and the two rows below them
+// stay blank.
 func TestNowPlayingViewBoard(t *testing.T) {
 	t.Parallel()
 
@@ -109,17 +113,19 @@ func TestNowPlayingViewBoard(t *testing.T) {
 	board := nowViewBoard(t)
 	blank := board[1]
 
+	require.Contains(t, board[8], "ReplayGain")
+	require.Contains(t, board[11], "Scrobble")
+
 	want := slices.Clone(board)
-	want[5] = nowViewBlankOut(t, board[5], " · track 6 of 11")
-	want[8] = nowViewBlankOut(t, board[9], " · music.home.lan")
-	want[9], want[10], want[11] = blank, blank, blank
+	want[8], want[9] = board[9], board[10]
+	want[10], want[11] = blank, blank
 
 	assert.Equal(t, want, nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st))
 }
 
 // TestNowPlayingViewColors covers the styles of the 120x36 board: the focused border with the
-// title in the accent, the bold title, the artist in the accent, the
-// muted album, the dim labels and muted values, the dim bold up next header, and the entry that
+// title in the accent, the bold title, the artist in the accent, the muted album with the
+// track's place, the dim labels and muted values, the dim bold up next header, and the entry that
 // plays next in bold with the later ones muted and the lengths dim.
 func TestNowPlayingViewColors(t *testing.T) {
 	t.Parallel()
@@ -142,11 +148,13 @@ func TestNowPlayingViewColors(t *testing.T) {
 	}{
 		{row: 3, text: "Dissolved Girl", style: on(theme.Text, true)},
 		{row: 4, text: "Massive Attack", style: on(theme.Accent, false)},
-		{row: 5, text: "Mezzanine · 1998", style: on(theme.TextMuted, false)},
+		{row: 5, text: "Mezzanine · 1998 · track 6 of 11", style: on(theme.TextMuted, false)},
 		{row: 7, text: "Format", style: on(theme.TextDim, false)},
 		{row: 7, text: "FLAC · 16-bit · 44.1 kHz", style: on(theme.TextMuted, false)},
 		{row: 8, text: "Source", style: on(theme.TextDim, false)},
-		{row: 8, text: "Navidrome", style: on(theme.TextMuted, false)},
+		{row: 8, text: "Navidrome · music.home.lan", style: on(theme.TextMuted, false)},
+		{row: 9, text: "Output", style: on(theme.TextDim, false)},
+		{row: 9, text: "ALSA default · 44.1 kHz · float32", style: on(theme.TextMuted, false)},
 		{row: 14, text: "UP NEXT", style: on(theme.TextDim, true)},
 		{row: 15, text: "Man Next Door", style: on(theme.Text, true)},
 		{row: 15, text: "5:55", style: on(theme.TextDim, false)},
@@ -160,7 +168,9 @@ func TestNowPlayingViewColors(t *testing.T) {
 
 // TestNowPlayingViewStates covers the states the board does not show: idle with an empty queue
 // or a queue not started, a radio station, a source the sidebar does not list, a track without
-// a format, the last entry, a short up next list, and long titles cut before the panel's end.
+// a format, a track on an album of several discs, an output that cannot tell its backend, no
+// output, the last entry, a short up next list, and long titles cut before the panel's end.
+// TestTrackPlace, TestNowViewSource and TestOutputText cover the other texts of the rows.
 func TestNowPlayingViewStates(t *testing.T) {
 	t.Parallel()
 
@@ -182,6 +192,9 @@ func TestNowPlayingViewStates(t *testing.T) {
 	bare := nowViewState()
 	bare.Queue[5].Item.Format = playback.Format{Codec: "", BitDepth: 0, SampleRate: 0}
 
+	discs := nowViewState()
+	discs.Queue[5].Item.Disc, discs.Queue[5].Item.Number, discs.Queue[5].Item.TrackCount = 2, 3, 9
+
 	last := nowViewState()
 	last.Current = last.Queue[len(last.Queue)-1].ID
 
@@ -192,46 +205,65 @@ func TestNowPlayingViewStates(t *testing.T) {
 	long.Queue[5].Item.Title = strings.Repeat("Dissolved Girl ", 6)
 	long.Queue[6].Item.Title = strings.Repeat("Man Next Door ", 6)
 
-	// tests lists a state with the words it should draw from the info column, keyed by row.
+	st := nowViewState()
+	rateOnly := audio.Device{Backend: "", Format: "float32", SampleRate: 48000}
+	none := audio.Device{Backend: "", Format: "", SampleRate: 0}
+
+	// tests lists a state and the audio output with the words the view should draw from the info
+	// column, keyed by row.
 	tests := []struct {
-		st    *playback.State
-		wants map[int]string
-		name  string
+		st     *playback.State
+		wants  map[int]string
+		output audio.Device
+		name   string
 	}{
 		{
-			name: "idle", st: &playback.State{Volume: 1},
+			name: "idle", st: &playback.State{Volume: 1}, output: nowViewOutput,
 			wants: map[int]string{
 				3: "Nothing playing", 4: "", 5: "Pick something from your library", 7: "", 14: "", 15: "",
 			},
 		},
 		{
-			name: "a queue not started", st: &queued,
+			name: "a queue not started", st: &queued, output: nowViewOutput,
 			wants: map[int]string{3: "Nothing playing", 7: "", 14: "UP NEXT", 15: "1 Dissolved Girl 6:05", 20: "6 (Exchange) 4:12"},
 		},
 		{
-			name: "a radio station", st: &radio,
+			name: "a radio station", st: &radio, output: nowViewOutput,
 			wants: map[int]string{
-				3: "Boards of Canada - Roygbiv", 4: "Groove Salad", 5: "", 7: "Source Internet radio", 8: "", 14: "",
+				3: "Boards of Canada - Roygbiv", 4: "Groove Salad", 5: "", 7: "Source Internet radio",
+				8: "Output ALSA default · 44.1 kHz · float32", 9: "", 14: "",
 			},
 		},
 		{
-			name: "a source the sidebar does not list", st: &unknown,
+			name: "a source the sidebar does not list", st: &unknown, output: nowViewOutput,
 			wants: map[int]string{7: "Format MP3", 8: "Source Jellyfin"},
 		},
 		{
-			name: "a track without a format", st: &bare,
-			wants: map[int]string{7: "Source Navidrome", 8: ""},
+			name: "a track without a format", st: &bare, output: nowViewOutput,
+			wants: map[int]string{7: "Source Navidrome · music.home.lan", 8: "Output ALSA default · 44.1 kHz · float32", 9: ""},
 		},
 		{
-			name: "the last entry", st: &last,
+			name: "an album of several discs", st: &discs, output: nowViewOutput,
+			wants: map[int]string{5: "Mezzanine · 1998 · disc 2 · track 3 of 9"},
+		},
+		{
+			name: "an output that cannot tell its backend", st: &st, output: rateOnly,
+			wants: map[int]string{9: "Output 48 kHz · float32"},
+		},
+		{
+			name: "no output", st: &st, output: none,
+			wants: map[int]string{8: "Source Navidrome · music.home.lan", 9: ""},
+		},
+		{
+			name: "the last entry", st: &last, output: nowViewOutput,
 			wants: map[int]string{3: "All I Need", 14: "", 15: ""},
 		},
 		{
-			name: "a short up next list", st: &short,
+			name: "a short up next list", st: &short, output: nowViewOutput,
 			wants: map[int]string{15: "1 Sexy Boy 4:58", 17: "3 All I Need 4:28", 18: ""},
 		},
 		{
-			name: "long titles", st: &long,
+			name: "long titles", st: &long, output: nowViewOutput,
 			wants: map[int]string{
 				3:  "Dissolved Girl Dissolved Girl Dissolved Girl Dissolved…",
 				15: "1 Man Next Door Man Next Door Man Next Door Man… 5:55",
@@ -243,7 +275,8 @@ func TestNowPlayingViewStates(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rows := nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, tt.st)
+			cv := nowViewCanvasOn(t, nowViewBoardWidth, nowViewBoardHeight, tt.st, tt.output)
+			rows := strings.Split(cv.Plain(), "\n")
 
 			for row, want := range tt.wants {
 				assert.Equal(t, want, nowViewWords(rows[row]), "row %d", row)

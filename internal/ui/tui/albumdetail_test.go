@@ -200,7 +200,7 @@ func TestAlbumDetailLandsFailure(t *testing.T) {
 func TestAlbumDetailKeysAct(t *testing.T) {
 	t.Parallel()
 
-	items := detailItems(detailTracks())
+	items := albumQueue(detailTracks())
 
 	// tests lists each acting key and the controller call it makes with the cursor on track 7.
 	tests := []struct {
@@ -357,24 +357,4 @@ func TestAlbumDetailResize(t *testing.T) {
 
 	assert.Equal(t, 15, s.rows)
 	assert.Equal(t, list{cursor: 10, offset: 8}, s.pos, "a taller panel keeps the scroll position")
-}
-
-// TestTrackItems covers the queue items of an album keeping the tracks' order, sources and refs.
-func TestTrackItems(t *testing.T) {
-	t.Parallel()
-
-	tracks := detailTracks()
-	items := detailItems(tracks)
-
-	require.Len(t, items, len(tracks))
-
-	for i := range tracks {
-		assert.Equal(t, tracks[i].Item(), items[i])
-	}
-
-	assert.Equal(t, playback.Item{
-		Source: local.Name, Ref: "mezzanine/06", Title: "Dissolved Girl", Artist: "Massive Attack",
-		Album: "Mezzanine", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, Year: 1998,
-		Duration: mmss(6, 5),
-	}, items[5])
 }

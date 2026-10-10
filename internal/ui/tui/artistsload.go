@@ -14,8 +14,9 @@ import (
 )
 
 // askAlbums returns the command that asks the listed source for one page of the picked
-// artist's albums, under the pick's context. The command holds copies of what it needs, so it
-// reads nothing of the state outside the update loop.
+// artist's albums, under the pick's context, in the order the Albums tab lists one artist's
+// albums. The command holds copies of what it needs, so it reads nothing of the state outside
+// the update loop.
 //
 // Parameters:
 //   - index: the index of the page.
@@ -25,7 +26,7 @@ import (
 func (s *artistsState) askAlbums(index int) tea.Cmd {
 	browser, ctx, key, gen, seq := s.browser, s.artist.ctx, s.sourceKey, s.gen, s.artist.seq
 	query := sources.AlbumQuery{
-		Artist: s.artist.ref, Offset: index * s.albums.size, Limit: s.albums.size, Sort: sources.SortAdded,
+		Artist: s.artist.ref, Offset: index * s.albums.size, Limit: s.albums.size, Sort: s.sort.artistOrder(),
 	}
 
 	return func() tea.Msg {
@@ -175,21 +176,24 @@ func (s *artistsState) pickArtist() tea.Cmd {
 }
 
 // artistsAllItems loads every track of an artist as queue items: each of the artist's albums in
-// the order the source lists them, and each album's tracks in disc and track order.
+// an order, and each album's tracks in disc and track order.
 //
 // Parameters:
 //   - ctx: bounds the requests.
 //   - browser: the browser of the artist's source.
 //   - artist: the Ref of the artist.
+//   - order: the order of the albums, such as the one the Albums column lists them in.
 //
 // Returns:
 //   - []playback.Item: the artist's tracks.
 //   - error: the failure to list the albums or their tracks.
-func artistsAllItems(ctx context.Context, browser sources.Browser, artist string) ([]playback.Item, error) {
+func artistsAllItems(
+	ctx context.Context, browser sources.Browser, artist string, order sources.AlbumSort,
+) ([]playback.Item, error) {
 	var items []playback.Item
 
 	for offset := 0; ; offset += defaultPageSize {
-		query := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: defaultPageSize, Sort: sources.SortAdded}
+		query := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: defaultPageSize, Sort: order}
 
 		page, err := browser.Albums(ctx, query)
 		if err != nil {

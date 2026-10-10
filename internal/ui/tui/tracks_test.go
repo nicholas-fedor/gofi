@@ -311,3 +311,39 @@ func TestTracksInModel(t *testing.T) {
 	assert.Equal(t, []int{0}, server.offsets())
 	assert.Contains(t, plainFrame(m), "╭─ Tracks 5")
 }
+
+// TestTracksAddAlbum covers A in the Tracks view: it adds the album of the track under the
+// cursor, loaded from the listed source with each item's place on the album, as A does on a
+// track in the Artists view, and the load sets the source's status. A track that names no album
+// adds nothing.
+func TestTracksAddAlbum(t *testing.T) {
+	t.Parallel()
+
+	albums := listingBrowser(local.Name, 3, 3)
+	albums.tracks = trackListing(local.Name, 2)
+	albums.tracks[0].Number, albums.tracks[1].Number = 1, 2
+
+	files := &fakeTracks{
+		Browser: albums, err: nil, listing: trackListing(local.Name, 3), queries: nil, total: 3,
+	}
+	files.listing[1].AlbumRef = "al-1"
+
+	m, ctrl := tabsModel(t, compactMinWidth, compactMinHeight, files)
+
+	pressAndLoad(t, m, keyRune('3'))
+	require.Equal(t, tabTracks, m.view.tab)
+
+	_, cmd := m.Update(keyRune('A'))
+	assert.Nil(t, cmd, "the first track names no album")
+
+	want := albumQueue(albums.tracks)
+	require.Equal(t, 2, want[1].TrackCount)
+
+	ctrl.EXPECT().Add(mock.Anything, want).Return(nil).Once()
+
+	pressAndLoad(t, m, keyRune('j'))
+	pressAndLoad(t, m, keyRune('A'))
+
+	assert.Equal(t, []string{"al-1"}, albums.refs)
+	assert.Equal(t, StatusConnected, m.lineup.all()[0].Status)
+}

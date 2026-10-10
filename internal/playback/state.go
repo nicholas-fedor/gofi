@@ -35,6 +35,14 @@ type Item struct {
 	Format Format
 	// Year is the release year, or 0 when unknown.
 	Year int
+	// Disc is the item's disc on an album of several discs, or 0 on an album of one disc and
+	// when unknown.
+	Disc int
+	// Number is the item's track number on its disc, or 0 when unknown.
+	Number int
+	// TrackCount is how many tracks the item's disc holds, which on an album of one disc is the
+	// album's track count, or 0 when unknown.
+	TrackCount int
 	// Duration is the track length, or 0 when unknown.
 	Duration time.Duration
 }

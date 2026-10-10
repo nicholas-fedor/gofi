@@ -36,6 +36,16 @@ func newSortMenu() sortMenu {
 	return sortMenu{orders: nil, all: sources.SortAdded, artist: sources.SortYear, cursor: 0, open: false}
 }
 
+// artistOrder returns the order one artist's albums list in on the active source, as the Albums
+// tab lists them while its artist filter is set: the order chosen for an artist's albums when the
+// source offers it, and recently added otherwise. The Artists view lists its albums in it too.
+//
+// Returns:
+//   - sources.AlbumSort: the order.
+func (s *sortMenu) artistOrder() sources.AlbumSort {
+	return s.offered(s.artist)
+}
+
 // chosen returns the order chosen for a listing, which stays for the session.
 //
 // Parameters:
@@ -63,12 +73,7 @@ func (s *sortMenu) chosen(filter artistFilter) sources.AlbumSort {
 // Returns:
 //   - sources.AlbumSort: the order.
 func (s *sortMenu) inUse(filter artistFilter) sources.AlbumSort {
-	order := s.chosen(filter)
-	if slices.Contains(s.orders, order) {
-		return order
-	}
-
-	return sources.SortAdded
+	return s.offered(s.chosen(filter))
 }
 
 // offer takes the orders the active source lists albums in, which the menu lists. A source that
@@ -81,6 +86,21 @@ func (s *sortMenu) offer(orders []sources.AlbumSort) {
 	if len(s.orders) == 0 {
 		s.orders = []sources.AlbumSort{sources.SortAdded}
 	}
+}
+
+// offered returns an order when the active source offers it, and recently added otherwise.
+//
+// Parameters:
+//   - order: the chosen order.
+//
+// Returns:
+//   - sources.AlbumSort: the order to list in.
+func (s *sortMenu) offered(order sources.AlbumSort) sources.AlbumSort {
+	if slices.Contains(s.orders, order) {
+		return order
+	}
+
+	return sources.SortAdded
 }
 
 // samples reports whether a listing holds one random sample, which says nothing of how many

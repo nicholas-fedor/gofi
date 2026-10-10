@@ -16,7 +16,8 @@ import (
 
 // TestSortMenuOrders covers the order a listing uses: the chosen order where the source offers
 // it and recently added where it does not, recently added alone for a source that names no
-// orders, and a copy of the orders offered.
+// orders, and a copy of the orders offered. The artist order the Artists view lists in is the
+// one the Albums tab uses for an artist's albums.
 func TestSortMenuOrders(t *testing.T) {
 	t.Parallel()
 
@@ -60,6 +61,7 @@ func TestSortMenuOrders(t *testing.T) {
 			assert.Equal(t, tt.want, menu.orders)
 			assert.Equal(t, tt.wantAll, menu.inUse(every))
 			assert.Equal(t, tt.wantArtist, menu.inUse(one))
+			assert.Equal(t, tt.wantArtist, menu.artistOrder())
 			assert.Equal(t, tt.samplesAll, menu.samples(every))
 			assert.Equal(t, tt.sampleArt, menu.samples(one))
 

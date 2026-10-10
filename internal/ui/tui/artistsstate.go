@@ -41,6 +41,9 @@ type artistsPick struct {
 type artistsState struct {
 	// lineup holds the sources, which one is active, and the generation of its requests.
 	lineup *sourceSet
+	// sort holds the order of one artist's albums, which the Albums column lists in, shared with
+	// the Albums tab.
+	sort *sortMenu
 	// ctrl receives the playback commands.
 	ctrl Controls
 	// run turns work into a command that runs outside the update loop, under the root context.
@@ -101,6 +104,8 @@ const (
 //
 // Parameters:
 //   - lineup: the sources, which say which one is active and the generation of its requests.
+//   - sort: the Albums tab's orders, whose order for one artist's albums the Albums column lists
+//     in.
 //   - ctrl: the controller the play and add keys drive.
 //   - run: turns work into a command that runs outside the update loop, under the root context.
 //   - call: turns a controller call into a command that reports its failure, such as
@@ -109,9 +114,11 @@ const (
 //
 // Returns:
 //   - *artistsState: the view, with the Artists column in focus.
-func newArtistsState(lineup *sourceSet, ctrl Controls, run runFunc, call callFunc, log *zerolog.Logger) *artistsState {
+func newArtistsState(
+	lineup *sourceSet, sort *sortMenu, ctrl Controls, run runFunc, call callFunc, log *zerolog.Logger,
+) *artistsState {
 	return &artistsState{
-		lineup: lineup, ctrl: ctrl, run: run, call: call, browser: nil, lister: nil, tracksErr: nil,
+		lineup: lineup, sort: sort, ctrl: ctrl, run: run, call: call, browser: nil, lister: nil, tracksErr: nil,
 		artists: newWindow[sources.Artist](defaultPageSize), albums: newWindow[sources.Album](defaultPageSize),
 		log: log, artist: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		album: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0}, sourceKey: "", source: "", tracks: nil,

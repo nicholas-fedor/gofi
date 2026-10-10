@@ -8,7 +8,9 @@ Frames for views the TUI does not implement yet go in a `next/` folder, which th
 
 `next/` holds the flow frames whose dialogs are still being built, and the frames of built views that show what the TUI does not draw yet:
 
-- `now-playing-120x36.txt`: the view shows what no source reports yet: the track's number on its album and the album's track count, the server's host, and the ReplayGain, Output and Scrobble rows. `TestNowPlayingViewBoard` covers the panel with those cells blank.
+- `now-playing-120x36.txt`: the view draws no ReplayGain or Scrobble row yet. `TestNowPlayingViewBoard` covers the panel with the Source and Output rows moved up into the ReplayGain row's place and the two rows below them blank. The board's Output row names ALSA's default device, which the test gives the view as sample data. oto does not say which backend it opened, so on a device the row shows the rate and the sample format alone, as in `44.1 kHz · float32`.
+
+Some texts of the Now playing view show on no board yet. A track whose disc's track count is not known, such as one played from the Tracks view or a search, reads `track 6`. A track on an album of several discs reads `disc 2 · track 3 of 9`, which the album detail numbers 2-3. The local files' Source row reads `Local` and a station's reads `Internet radio`.
 
 Some boards need sample data of their own. The Settings board lists nine of the built-in themes, in the order the theme list shows them, and the 120x36 Search board shows Navidrome timed out and Jellyfin still searching, where the 80x24 board shows Jellyfin failed and Navidrome searching. The 120x36 sort menu board lists Navidrome's albums and its six orders while the player plays from the local files, so no album shows the playing marker. The single-source Search board lists Navidrome's matches while the player plays from Navidrome, and the 200x50 boards play from FLAC files, which their format line names. The first run board shows the queue of 18 the other 120x36 boards hold, with nothing playing.
 

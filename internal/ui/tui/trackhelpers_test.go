@@ -196,7 +196,7 @@ func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
 	log := zerolog.New(logs)
 	lineup := newSourceSet(t.Context(), srcs)
 	ctrl := mocks.NewMockControls(t)
-	state := newTrackState(lineup, ctrl, testCall(t), &log)
+	state := newTrackState(lineup, ctrl, testCall(t), nil, &log)
 
 	require.Nil(t, state.resize(rows), "a view that is not open asks nothing")
 

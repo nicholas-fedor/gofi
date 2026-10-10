@@ -80,6 +80,16 @@ func (s *Output) Buffered() int {
 	return s.player.BufferedSize() / bytesPerFrame
 }
 
+// Device returns what the output plays through: its sample rate and format. oto picks its
+// backend on its own, such as PulseAudio with ALSA as the fallback on Linux, and does not say
+// which one it opened, so the backend stays unknown.
+//
+// Returns:
+//   - Device: the device, with no backend.
+func (s *Output) Device() Device {
+	return Device{Backend: "", Format: sampleFormat, SampleRate: s.rate}
+}
+
 // Err returns a fatal device or stream error, if any, which wraps [ErrDevice].
 func (s *Output) Err() error {
 	err := errors.Join(s.ctx.Err(), s.player.Err())

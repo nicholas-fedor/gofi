@@ -73,7 +73,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	assert.Equal(t, "Navidrome", m.view.search.groups[line.group].source.Name, "tab goes to the next group")
 
 	track := []playback.Item{boardResults().Tracks[0].Item()}
-	album := []playback.Item{navidrome.tracks[0].Item(), navidrome.tracks[1].Item()}
+	album := albumQueue(navidrome.tracks)
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, track, 0).Return(nil).Once(),

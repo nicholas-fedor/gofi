@@ -243,22 +243,23 @@ func TestMenuLiveUpdates(t *testing.T) {
 	})
 }
 
-// TestMenuEntries covers the entries listing every source in display order, with its status and
-// its count once known.
+// TestMenuEntries covers the entries listing every source in display order, with its status, its
+// count once known, and a server's host.
 func TestMenuEntries(t *testing.T) {
 	t.Parallel()
 
 	list := lineup(t, 3)
 	list[1].Status = StatusOffline
+	list[2].Host = "music.home.lan"
 
 	set := newSourceSet(t.Context(), list)
 	set.counted("s0", 1046)
 	set.counted("s2", 0)
 
 	assert.Equal(t, []menuEntry{
-		{key: "s0", name: "source 0", count: 1046, status: StatusUnchecked, counted: true},
-		{key: "s1", name: "source 1", count: 0, status: StatusOffline, counted: false},
-		{key: "s2", name: "source 2", count: 0, status: StatusUnchecked, counted: true},
+		{key: "s0", name: "source 0", host: "", count: 1046, status: StatusUnchecked, counted: true},
+		{key: "s1", name: "source 1", host: "", count: 0, status: StatusOffline, counted: false},
+		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: StatusUnchecked, counted: true},
 	}, menuEntries(set))
 
 	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil)))

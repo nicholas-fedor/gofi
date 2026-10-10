@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -92,6 +93,22 @@ func TestCodecText(t *testing.T) {
 			t.Parallel()
 
 			assert.Equal(t, want, codecText(label))
+		})
+	}
+}
+
+// TestRateText covers sample rates in kHz with as many decimals as they need, and no text for a
+// rate that is not known.
+func TestRateText(t *testing.T) {
+	t.Parallel()
+
+	tests := map[int]string{44100: "44.1 kHz", 48000: "48 kHz", 88200: "88.2 kHz", 8000: "8 kHz", 0: "", -1: ""}
+
+	for rate, want := range tests {
+		t.Run(strconv.Itoa(rate), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, rateText(rate))
 		})
 	}
 }

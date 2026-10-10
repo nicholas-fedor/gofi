@@ -227,8 +227,9 @@ func artistsMezzanineTracks() []sources.Track {
 }
 
 // TestArtistsAsk covers the commands asking for a page of artists, a page of the picked
-// artist's albums and the picked album's tracks, each delivering what it was asked with the
-// generation, source, index and pick it was asked for, or the wrapped error.
+// artist's albums in the order of an artist's albums, and the picked album's tracks, each
+// delivering what it was asked with the generation, source, index and pick it was asked for, or
+// the wrapped error.
 func TestArtistsAsk(t *testing.T) {
 	t.Parallel()
 
@@ -245,7 +246,8 @@ func TestArtistsAsk(t *testing.T) {
 	require.True(t, ok)
 	assert.Len(t, albums.page.Items, 5)
 	assert.Equal(t, s.artist.seq, albums.seq)
-	assert.Equal(t, "artist-14", files.albumQueries[len(files.albumQueries)-1].Artist)
+	assert.Equal(t, sources.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: defaultPageSize, Sort: sources.SortYear},
+		files.albumQueries[len(files.albumQueries)-1], "an artist's albums list by year, as the Albums tab lists them")
 
 	tracks, ok := s.askTracks()().(artistsTracksMsg)
 	require.True(t, ok)
@@ -265,6 +267,32 @@ func TestArtistsAsk(t *testing.T) {
 	assert.ErrorContains(t, tracks.err, "load tracks")
 }
 
+// TestArtistsAlbumOrder covers the Albums column asking for an artist's albums in the order the
+// sort menu keeps for one artist's albums, which the model shares with the view: year by
+// default, an order chosen in its place, and recently added for an order the source does not
+// offer.
+func TestArtistsAlbumOrder(t *testing.T) {
+	t.Parallel()
+
+	s, _, files := artistsBoardState(t)
+	asked := func() sources.AlbumSort {
+		s.askAlbums(0)()
+
+		return files.albumQueries[len(files.albumQueries)-1].Sort
+	}
+
+	assert.Equal(t, sources.SortYear, asked())
+
+	s.sort.artist = sources.SortName
+	assert.Equal(t, sources.SortName, asked())
+
+	s.sort.artist = sources.SortPlays
+	assert.Equal(t, sources.SortAdded, asked(), "the local files keep no play counts")
+
+	m, _, _ := newCompactModel(t)
+	assert.Same(t, &m.view.sort, m.view.artists.sort, "the view lists in the Albums tab's orders")
+}
+
 // TestArtistsAskCanceled covers the requests for a pick running under the pick's context, so a
 // new pick cancels the requests of the one before it.
 func TestArtistsAskCanceled(t *testing.T) {
@@ -280,8 +308,9 @@ func TestArtistsAskCanceled(t *testing.T) {
 	assert.ErrorIs(t, tracks.err, context.Canceled)
 }
 
-// TestArtistsAllItems covers loading every track of an artist across pages of albums, stopping at
-// a short page or at the total, and failing when an album or its tracks cannot be listed.
+// TestArtistsAllItems covers loading every track of an artist across pages of albums in the order
+// asked for, stopping at a short page or at the total, and failing when an album or its tracks
+// cannot be listed.
 func TestArtistsAllItems(t *testing.T) {
 	t.Parallel()
 
@@ -299,26 +328,29 @@ func TestArtistsAllItems(t *testing.T) {
 	files.albums["many"] = albums
 	files.albums["exact"] = albums[:defaultPageSize]
 
-	items, err := artistsAllItems(t.Context(), files, "many")
+	items, err := artistsAllItems(t.Context(), files, "many", sources.SortYear)
 	require.NoError(t, err)
 	assert.Len(t, items, defaultPageSize+1)
 	assert.Equal(t, "Angel", items[0].Title)
 
+	assert.Equal(t, sources.SortYear, files.albumQueries[len(files.albumQueries)-1].Sort)
+
 	before := len(files.albumQueries)
-	items, err = artistsAllItems(t.Context(), files, "exact")
+	items, err = artistsAllItems(t.Context(), files, "exact", sources.SortName)
 	require.NoError(t, err)
 	assert.Len(t, items, defaultPageSize)
 	assert.Len(t, files.albumQueries, before+1, "a full last page ends at the total")
+	assert.Equal(t, sources.SortName, files.albumQueries[before].Sort, "the albums list in the order asked for")
 
 	files.err = errWindowLoad
 
-	_, err = artistsAllItems(t.Context(), files, "many")
+	_, err = artistsAllItems(t.Context(), files, "many", sources.SortYear)
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load albums")
 
 	files.err = nil
 
-	_, err = artistsAllItems(t.Context(), &artistsTracksFailBrowser{artistsBrowser: files}, "many")
+	_, err = artistsAllItems(t.Context(), &artistsTracksFailBrowser{artistsBrowser: files}, "many", sources.SortYear)
 	require.ErrorIs(t, err, errWindowLoad)
 	assert.ErrorContains(t, err, "load album")
 }

@@ -241,13 +241,16 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 }
 
 // designMenu returns the sources the source menu boards list: the local files and Navidrome
-// connected with the counts the boards show, Jellyfin not checked yet, and Plex waiting to be
-// signed in to.
+// connected with the counts the boards show, Navidrome at its host, Jellyfin not checked yet,
+// and Plex waiting to be signed in to.
 func designMenu() []menuEntry {
 	return []menuEntry{
 		{key: local.Name, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
 		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
-		{key: boardServerKey, name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
+		{
+			key: boardServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
+			status: StatusConnected, counted: true,
+		},
 		{key: "plex:2", name: "Plex", count: 0, status: StatusSignIn, counted: false},
 	}
 }

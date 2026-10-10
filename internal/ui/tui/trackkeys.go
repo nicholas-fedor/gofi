@@ -38,6 +38,27 @@ func (s *trackState) add() tea.Cmd {
 	})
 }
 
+// addAlbum appends the album of the track under the cursor to the queue, as A does on a track
+// in the Artists view. The album loads from the listed source, and how that went sets the
+// source's status.
+//
+// Returns:
+//   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
+//     track or the track names no album.
+func (s *trackState) addAlbum() tea.Cmd {
+	track, ok := s.tracks.row(s.pos.cursor)
+	if !ok || track.AlbumRef == "" {
+		return nil
+	}
+
+	src, ok := s.lineup.active()
+	if !ok {
+		return nil
+	}
+
+	return s.album(&src, track.AlbumRef, addAll)
+}
+
 // from returns the loaded tracks from a row on as queue items, up to the first row that is not
 // loaded.
 //
@@ -63,10 +84,11 @@ func (s *trackState) from(first, limit int) []playback.Item {
 }
 
 // key handles a key press while the Tracks view shows: enter plays from the cursor, a adds the
-// track under it, and the list keys move it. The keys that change the source and the source
-// menu key are left to the caller, which also handles the global and playback keys before the
-// view sees them. When the active source or generation has changed since the view last listed
-// it, the key only lists the new one, so enter never plays from a list not seen yet.
+// track under it, A adds that track's album, and the list keys move it. The keys that change the
+// source and the source menu key are left to the caller, which also handles the global and
+// playback keys before the view sees them. When the active source or generation has changed
+// since the view last listed it, the key only lists the new one, so enter never plays from a
+// list not seen yet.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -88,6 +110,8 @@ func (s *trackState) key(key string) (tea.Cmd, bool) {
 		return s.play(), true
 	case "a":
 		return s.add(), true
+	case addAlbumKey, addAlbumShiftKey:
+		return s.addAlbum(), true
 	default:
 		length, _ := s.tracks.length()
 

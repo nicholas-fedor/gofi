@@ -46,7 +46,9 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	drawSidebar(cv, &rect{col: 0, row: fullTop, width: sidebarWidth, height: rows}, st, vw, pal)
 
 	if showsUpNext(width, height) {
-		drawUpNextPanel(cv, &rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}, st, pal)
+		panel := rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}
+
+		drawUpNextPanel(cv, &panel, st, vw.upNext, pal)
 	}
 
 	main := mainPanelRect(width, height)

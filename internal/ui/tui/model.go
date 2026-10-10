@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -63,6 +62,9 @@ type Options struct {
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg
+	// Output is what the audio output plays through, which the Now playing view names. The zero
+	// device leaves its row out.
+	Output audio.Device
 	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
 	// session only.
 	Settings *settings.Settings
@@ -101,10 +103,10 @@ type Model struct {
 	opts Options
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
-	// view is the state of the TUI itself.
-	view view
 	// state is the latest playback snapshot.
 	state playback.State
+	// view is the state of the TUI itself.
+	view view
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
 	// unmuted is the volume to restore when mute ends, or zero when not muted.
@@ -144,43 +146,14 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	lineup := newSourceSet(ctx, opts.Sources)
 
 	model := &Model{
-		ctrl:    ctrl,
-		run:     runUnder(ctx),
-		lineup:  lineup,
-		log:     opts.Log,
-		opts:    *opts,
-		palette: palette{},
-		state:   playback.State{},
-		view: view{
-			albums:     newWindow[sources.Album](defaultPageSize),
-			now:        time.Now,
-			search:     newSearchState(ctx, lineup.participants()),
-			queue:      nil,
-			radio:      nil,
-			sources:    nil,
-			detail:     nil,
-			settings:   nil,
-			welcome:    nil,
-			dialog:     nil,
-			toasts:     toastState{shown: nil},
-			artwork:    newArtwork(ctx, opts.Covers),
-			nowPlaying: nowPlayingView{open: false},
-			artists:    nil,
-			tracks:     nil,
-			grid:       albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
-			help:       helpState{open: false},
-			artist:     artistFilter{ref: "", name: ""},
-			source:     "",
-			lineup:     nil,
-			menu:       sourceMenu{entries: nil, cursor: 0, open: false},
-			sort:       newSortMenu(),
-			albumList:  list{cursor: 0, offset: 0},
-			tab:        tabAlbums,
-			active:     0,
-			cursor:     0,
-			searching:  false,
-			typing:     false,
-		},
+		ctrl:     ctrl,
+		run:      runUnder(ctx),
+		lineup:   lineup,
+		log:      opts.Log,
+		opts:     *opts,
+		palette:  palette{},
+		state:    playback.State{},
+		view:     newView(ctx, opts, lineup),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		unmuted:  0,
@@ -191,8 +164,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
-	model.view.artists = newArtistsState(lineup, ctrl, model.run, model.call, &model.log)
-	model.view.tracks = newTrackState(lineup, ctrl, model.call, &model.log)
+	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
+	model.view.tracks = newTrackState(lineup, ctrl, model.call, model.loadAlbum, &model.log)
 	model.view.grid = newAlbumGrid(model.fetchAlbums)
 
 	model.showSource()

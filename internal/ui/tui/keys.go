@@ -97,9 +97,20 @@ func (m *Model) jump() tea.Cmd {
 		return nil
 	}
 
-	id := next[m.view.cursor].ID
+	return m.jumpTo(next[m.view.cursor].ID)
+}
 
-	return m.call(func(ctx context.Context) error { return m.ctrl.Jump(ctx, id) })
+// jumpTo plays a queue entry.
+//
+// Parameters:
+//   - id: the entry's ID.
+//
+// Returns:
+//   - tea.Cmd: the jump command.
+func (m *Model) jumpTo(id uint64) tea.Cmd {
+	ctrl := m.ctrl
+
+	return m.call(func(ctx context.Context) error { return ctrl.Jump(ctx, id) })
 }
 
 // key handles a key press and returns the command it starts, if any. The open source or sort menu

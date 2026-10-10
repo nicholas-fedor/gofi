@@ -292,6 +292,7 @@ func TestLocalSource(t *testing.T) {
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
 	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
 	assert.Equal(t, library.AlbumSorts(), src.Sorts)
+	assert.Empty(t, src.Host, "the local files have no host")
 
 	page, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.NoError(t, err, "the catalog reads the store it was given")
@@ -301,7 +302,7 @@ func TestLocalSource(t *testing.T) {
 // TestServerSource covers a connected server browsing through a cache in front of it, and
 // searching and fetching covers on it directly, and a server that could not be connected failing
 // every call with its connect error and fetching no covers. Both are in search as their account
-// says, and offer every server's orders.
+// says, offer every server's orders, and name the host of their address.
 func TestServerSource(t *testing.T) {
 	t.Parallel()
 
@@ -309,9 +310,11 @@ func TestServerSource(t *testing.T) {
 		t.Parallel()
 
 		conn := connection(t, 3, "parlor", "subsonic", true, nil)
+		conn.Acct.URL = "https://music.home.lan:4533/navidrome"
 		src := serverSource(&conn)
 
 		require.NoError(t, src.Err)
+		assert.Equal(t, "music.home.lan", src.Host)
 		assert.Equal(t, StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
 		assert.IsType(t, &cache.Browser{}, src.Browser)
@@ -325,9 +328,11 @@ func TestServerSource(t *testing.T) {
 
 		refused := fmt.Errorf("connect parlor: %w: %w", remote.ErrSignIn, subsonic.ErrBadCredentials)
 		conn := connection(t, 3, "parlor", "subsonic", false, refused)
+		conn.Acct.URL = "http://192.168.1.10:4533"
 		src := serverSource(&conn)
 
 		require.ErrorIs(t, src.Err, refused)
+		assert.Equal(t, "192.168.1.10", src.Host)
 		assert.Equal(t, StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")

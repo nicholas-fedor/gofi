@@ -14,16 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order.
+// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
+// knowing where it sits on the album.
 func artistsMezzanineItems() []playback.Item {
-	tracks := artistsMezzanineTracks()
-
-	items := make([]playback.Item, 0, len(tracks))
-	for i := range tracks {
-		items = append(items, tracks[i].Item())
-	}
-
-	return items
+	return albumQueue(artistsMezzanineTracks())
 }
 
 // TestArtistsKeyClaims covers the view taking the list keys and the arrows, and leaving the

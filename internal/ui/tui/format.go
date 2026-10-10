@@ -77,6 +77,21 @@ func kbpsText(kbps int, mark string) string {
 	return mark + thousands(kbps) + kbpsSuffix
 }
 
+// rateText formats a sample rate in kHz, such as 44.1 kHz.
+//
+// Parameters:
+//   - rate: the sample rate in samples per second.
+//
+// Returns:
+//   - string: the rate, or "" when it is not positive.
+func rateText(rate int) string {
+	if rate <= 0 {
+		return ""
+	}
+
+	return strconv.FormatFloat(float64(rate)/hertzPerKilo, 'f', -1, 64) + kiloHertz
+}
+
 // codecText returns a codec label as the boards show it. Labels arrive in upper case, which
 // suits the codecs named by initials, such as MP3 and FLAC, while the codecs named by a word,
 // such as Vorbis, show capitalized.
@@ -117,10 +132,8 @@ func formatParts(format playback.Format, mark string) []string {
 		parts = append(parts, strconv.Itoa(format.BitDepth)+bitDepthSuffix)
 	}
 
-	if format.SampleRate > 0 {
-		khz := strconv.FormatFloat(float64(format.SampleRate)/hertzPerKilo, 'f', -1, 64)
-
-		parts = append(parts, khz+kiloHertz)
+	if rate := rateText(format.SampleRate); rate != "" {
+		parts = append(parts, rate)
 	}
 
 	if kbps := kbpsText(format.Bitrate, mark); kbps != "" {

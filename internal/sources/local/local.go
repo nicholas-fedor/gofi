@@ -32,15 +32,18 @@ var _ sources.Source = (*Source)(nil)
 // Item returns a queue item for the file at path, which must be absolute.
 func Item(path string) playback.Item {
 	return playback.Item{
-		Source:   Name,
-		Ref:      path,
-		Title:    filepath.Base(path),
-		Artist:   "",
-		Album:    "",
-		AlbumRef: "",
-		Format:   playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Year:     0,
-		Duration: 0,
+		Source:     Name,
+		Ref:        path,
+		Title:      filepath.Base(path),
+		Artist:     "",
+		Album:      "",
+		AlbumRef:   "",
+		Format:     playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Year:       0,
+		Disc:       0,
+		Number:     0,
+		TrackCount: 0,
+		Duration:   0,
 	}
 }
 

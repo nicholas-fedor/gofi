@@ -25,6 +25,8 @@ type menuEntry struct {
 	key string
 	// name is the display name of the source.
 	name string
+	// host is the host name of a server, such as music.home.lan, or "" for the local files.
+	host string
 	// count is how many albums the source lists, or 0 while it is not known.
 	count int
 	// status is what the menu says about the source.
@@ -106,7 +108,8 @@ func menuEntries(set *sourceSet) []menuEntry {
 		count, counted := set.total(all[i].Key)
 
 		entries = append(entries, menuEntry{
-			key: all[i].Key, name: all[i].Name, count: count, status: all[i].Status, counted: counted,
+			key: all[i].Key, name: all[i].Name, host: all[i].Host, count: count, status: all[i].Status,
+			counted: counted,
 		})
 	}
 

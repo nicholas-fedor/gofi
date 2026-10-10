@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -22,7 +23,8 @@ import (
 
 // newArtistsTest returns the Artists view over the browsers, the first being the local files
 // and the others servers, before it first opens. Its work runs at once under the test's
-// context, and a mock controller with no expectations drives it.
+// context, a mock controller with no expectations drives it, and its albums list in the order
+// a sort menu offering the local orders keeps for an artist's albums, year by default.
 //
 // Parameters:
 //   - t: the test.
@@ -51,7 +53,10 @@ func newArtistsTest(t *testing.T, rows int, browsers ...sources.Browser) (*artis
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
-	s := newArtistsState(newSourceSet(t.Context(), list), ctrl, testRun(t), testCall(t), &log)
+	menu := newSortMenu()
+	menu.offer(library.AlbumSorts())
+
+	s := newArtistsState(newSourceSet(t.Context(), list), &menu, ctrl, testRun(t), testCall(t), &log)
 	s.resize(rows)
 
 	return s, ctrl

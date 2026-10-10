@@ -41,6 +41,15 @@ type RunOptions struct {
 	LogLevel string
 }
 
+// playerDevices are what the controller plays through, which the TUI shows: the ffmpeg decoder
+// and the audio output.
+type playerDevices struct {
+	// ff is the ffmpeg decoder, or nil when ffmpeg is not installed.
+	ff *audio.FFmpeg
+	// output is what the audio output plays through.
+	output audio.Device
+}
+
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
 
@@ -103,7 +112,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
-	ctrl, ff, err := newController(ctx, sess, registry)
+	ctrl, devices, err := newController(ctx, sess, registry)
 	if err != nil {
 		return err
 	}
@@ -147,7 +156,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 		db: sess.Store, cfg: sess.Settings,
 	})
 
-	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, ff, covers, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, &devices, covers, log)
 	if err != nil {
 		return err
 	}
@@ -211,14 +220,15 @@ func runError(err error) error {
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
-//   - *audio.FFmpeg: the ffmpeg decoder, or nil when ffmpeg is not installed.
+//   - playerDevices: the ffmpeg decoder, nil when ffmpeg is not installed, and what the audio
+//     output plays through.
 //   - error: the settings or audio device failure.
 func newController(
 	ctx context.Context, sess *session.Session, registry *sources.Registry,
-) (*playback.Controller, *audio.FFmpeg, error) {
+) (*playback.Controller, playerDevices, error) {
 	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
 	if err != nil {
-		return nil, nil, fmt.Errorf("read sample rate: %w", err)
+		return nil, playerDevices{}, fmt.Errorf("read sample rate: %w", err)
 	}
 
 	engine := audio.NewEngine(rate)
@@ -237,10 +247,12 @@ func newController(
 		StreamBuffer: streamBuffer,
 	}, engine)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w (run gofi doctor)", err)
+		return nil, playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
 	}
 
-	return playback.New(sink, engine, registry, playback.Options{}), ff, nil
+	devices := playerDevices{ff: ff, output: sink.Device()}
+
+	return playback.New(sink, engine, registry, playback.Options{}), devices, nil
 }
 
 // restore loads the saved queue into the controller.
@@ -276,7 +288,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - lineup: the sources the model browses, in display order.
 //   - admin: changes the sources the Sources view lists, and adds the servers the add flows
 //     ask for.
-//   - ff: the ffmpeg decoder, or nil when ffmpeg is not installed.
+//   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
 //   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
 //
@@ -286,7 +298,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - error: the theme or settings failure.
 func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin *accountAdmin,
-	ff *audio.FFmpeg, covers CoverLoader, log *zerolog.Logger,
+	devices *playerDevices, covers CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
@@ -323,11 +335,12 @@ func modelFromSettings(
 		Log:        *log,
 		Store:      sess.Store,
 		Covers:     covers,
-		FFmpeg:     ff,
+		FFmpeg:     devices.ff,
+		Output:     devices.output,
 		Settings:   sess.Settings,
 		Admin:      admin,
 		Adder:      admin,
-		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: ff},
+		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: devices.ff},
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil

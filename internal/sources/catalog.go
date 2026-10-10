@@ -88,20 +88,30 @@ type Results struct {
 
 // Item returns the queue item that plays the track. It carries the source key and the ref for a
 // [Registry] to open, the album's ref that its cover art is fetched by, and the display metadata
-// the player shows: the title, artist, album, format, year and length.
+// the player shows: the title, artist, album, format, year, track number and length. A disc past
+// the first says the album has several, so the item keeps it, while disc 1 and an unknown disc
+// leave it at 0. The disc's track count needs the whole album, so it stays unknown.
 //
 // Returns:
 //   - playback.Item: the item.
 func (t Track) Item() playback.Item {
+	disc := 0
+	if t.Disc > 1 {
+		disc = t.Disc
+	}
+
 	return playback.Item{
-		Source:   t.Source,
-		Ref:      t.Ref,
-		Title:    t.Title,
-		Artist:   t.Artist,
-		Album:    t.Album,
-		AlbumRef: t.AlbumRef,
-		Format:   t.Format,
-		Year:     t.Year,
-		Duration: t.Duration,
+		Source:     t.Source,
+		Ref:        t.Ref,
+		Title:      t.Title,
+		Artist:     t.Artist,
+		Album:      t.Album,
+		AlbumRef:   t.AlbumRef,
+		Format:     t.Format,
+		Year:       t.Year,
+		Disc:       disc,
+		Number:     t.Number,
+		TrackCount: 0,
+		Duration:   t.Duration,
 	}
 }

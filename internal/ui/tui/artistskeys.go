@@ -173,12 +173,7 @@ func (s *artistsState) trackAction(key string) tea.Cmd {
 		return nil
 	}
 
-	items := make([]playback.Item, 0, len(s.tracks))
-	for i := range s.tracks {
-		items = append(items, s.tracks[i].Item())
-	}
-
-	ctrl, start := s.ctrl, s.trackList.cursor
+	items, ctrl, start := albumQueue(s.tracks), s.ctrl, s.trackList.cursor
 
 	switch key {
 	case enterKey:
@@ -215,7 +210,8 @@ func (s *artistsState) withAlbum(action albumAction) tea.Cmd {
 	}, action)
 }
 
-// withArtist loads every track of the artist under the artist cursor and hands them to action.
+// withArtist loads every track of the artist under the artist cursor and hands them to action,
+// its albums in the order the Albums column lists them.
 //
 // Parameters:
 //   - action: what to do with the tracks.
@@ -228,8 +224,10 @@ func (s *artistsState) withArtist(action albumAction) tea.Cmd {
 		return nil
 	}
 
+	order := s.sort.artistOrder()
+
 	return s.load(func(ctx context.Context, browser sources.Browser) ([]playback.Item, error) {
-		return artistsAllItems(ctx, browser, artist.Ref)
+		return artistsAllItems(ctx, browser, artist.Ref, order)
 	}, action)
 }
 

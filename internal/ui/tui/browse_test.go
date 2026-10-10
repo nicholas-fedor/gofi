@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -150,7 +149,7 @@ func TestAlbumActions(t *testing.T) {
 		Source: local.Name, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
 		Year: 1998, Duration: mmss(7, 11),
 	}}
-	items := []playback.Item{files.tracks[0].Item()}
+	items := albumQueue(files.tracks)
 
 	m.view.albumList.cursor = 2
 

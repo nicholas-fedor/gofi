@@ -9,6 +9,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
+// upNextScroll is how far the wheel has scrolled the Up next panel from where the panel follows
+// the current entry. The scroll lasts while the entry that was current when the wheel last
+// turned stays current, so the panel follows the queue again once another entry plays.
+type upNextScroll struct {
+	// anchor is the ID of the entry that was current when the wheel last turned, or 0 when none
+	// was.
+	anchor uint64
+	// shift is how many entries below where it follows the current entry the panel starts, or
+	// above it when negative.
+	shift int
+}
+
 // Up next panel layout, from the 200x50 design board.
 const (
 	// upNextTitle is the name in the panel's top border.
@@ -24,16 +36,18 @@ const (
 	upNextEndInset = 1
 )
 
-// drawUpNextPanel draws the Up next panel: the whole queue, with the played entries dim, the
-// current one marked in the playing color and the ones after it in the body text. The top border
-// counts the entries after the current one and their length.
+// drawUpNextPanel draws the Up next panel: the whole queue as far as the wheel has scrolled it,
+// with the played entries dim, the current one marked in the playing color and the ones after it
+// in the body text. The top border counts the entries after the current one and their length. A
+// double-click on an entry plays it, and the wheel scrolls the entries.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state whose queue is shown.
+//   - scroll: how far the wheel has scrolled the panel.
 //   - pal: the styles to draw with.
-func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, pal *palette) {
+func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, scroll upNextScroll, pal *palette) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: upNextTitle, count: queueSummary(upNext(st)), footer: "", toolbar: nil, menus: nil,
 		background: theme.Surface, countCells: 0, dashes: 0, focused: false,
@@ -41,7 +55,7 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, pal *pal
 
 	surface := paletteOn(pal.theme, theme.Surface)
 	playing := st.Index()
-	first := upNextFirst(playing, len(st.Queue), inside.height)
+	first := scroll.first(st, inside.height)
 
 	for i := 0; i < inside.height && first+i < len(st.Queue); i++ {
 		index, row := first+i, inside.row+i
@@ -62,6 +76,7 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, pal *pal
 		}
 
 		drawUpNextRow(cv, &inside, row, &st.Queue[index].Item, title, length)
+		cv.Mark(inside.col, row, inside.width, 1, upNextPanelZone{id: st.Queue[index].ID, rows: inside.height})
 	}
 }
 
@@ -102,4 +117,46 @@ func upNextFirst(playing, length, rows int) int {
 	}
 
 	return max(min(playing-upNextHistory, length-rows), 0)
+}
+
+// first returns the first entry the Up next panel shows: where it follows the current entry,
+// moved by the wheel's shift while the entry it was turned at is current, without leaving rows
+// empty at the bottom.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//
+// Returns:
+//   - int: the position of the first entry shown.
+func (s *upNextScroll) first(st *playback.State, rows int) int {
+	follow := upNextFirst(st.Index(), len(st.Queue), rows)
+	if s.anchor != st.Current {
+		return follow
+	}
+
+	return max(min(follow+s.shift, len(st.Queue)-rows), 0)
+}
+
+// scroll moves the Up next panel's entries one row for a step of the wheel, as far as the queue
+// reaches, and anchors the scroll to the current entry.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//   - key: upKey to show the entry above the first, or downKey to show the one below the last.
+func (s *upNextScroll) scroll(st *playback.State, rows int, key string) {
+	first := s.first(st, rows)
+
+	switch key {
+	case upKey:
+		first--
+	case downKey:
+		first++
+	default:
+		return
+	}
+
+	first = max(min(first, len(st.Queue)-rows), 0)
+	s.anchor, s.shift = st.Current, first-upNextFirst(st.Index(), len(st.Queue), rows)
 }

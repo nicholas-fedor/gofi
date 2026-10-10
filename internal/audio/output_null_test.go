@@ -69,8 +69,8 @@ func TestNullOutputPullsInRealTime(t *testing.T) {
 	})
 }
 
-// TestNullOutputDevice covers the device-free answers of the null sink and that Flush runs its
-// callback.
+// TestNullOutputDevice covers the device-free answers of the null sink, which names itself null
+// at the default rate and the float32 format, and that Flush runs its callback.
 func TestNullOutputDevice(t *testing.T) {
 	t.Parallel()
 
@@ -86,5 +86,6 @@ func TestNullOutputDevice(t *testing.T) {
 	assert.True(t, ran, "Flush runs its callback")
 	assert.Equal(t, DefaultSampleRate, out.SampleRate())
 	assert.Zero(t, out.Buffered())
+	assert.Equal(t, Device{Backend: "null", Format: "float32", SampleRate: DefaultSampleRate}, out.Device())
 	assert.NoError(t, out.Err())
 }

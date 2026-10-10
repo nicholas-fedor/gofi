@@ -203,7 +203,7 @@ func (z detailPlayZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl, shuffle := detailItems(detail.tracks), model.ctrl, z.shuffle
+	items, ctrl, shuffle := albumQueue(detail.tracks), model.ctrl, z.shuffle
 
 	return model.call(func(ctx context.Context) error {
 		if shuffle {

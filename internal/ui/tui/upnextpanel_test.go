@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -24,7 +25,8 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	pal := gofiPalette(t)
 	cv := canvas.New(upNextWidth, height, pal.base)
 
-	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: height - fullTop}, st, pal)
+	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: height - fullTop}, st,
+		upNextScroll{anchor: 0, shift: 0}, pal)
 
 	return cv
 }
@@ -55,26 +57,105 @@ func TestUpNextPanel(t *testing.T) {
 	}
 }
 
-// TestUpNextPanelScrolls covers a queue longer than the panel keeping five played entries above
-// the current one, and cutting a long title before its length.
-func TestUpNextPanelScrolls(t *testing.T) {
-	t.Parallel()
-
+// longQueue returns a playing queue of entries Track 1 to Track n, three minutes each, with the
+// one at position current playing.
+func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
-	for i := range 60 {
+	for i := range n {
 		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
 			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
 		}})
 	}
 
+	st.Current = st.Queue[current].ID
+
+	return st
+}
+
+// TestUpNextPanelScrolls covers a queue longer than the panel keeping five played entries above
+// the current one, and cutting a long title before its length.
+func TestUpNextPanelScrolls(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
 	st.Queue[30].Item.Title = "A track whose title runs past its length"
-	st.Current = st.Queue[30].ID
 
 	rows := strings.Split(upNextCanvas(t, 12, &st).Plain(), "\n")
 
 	assert.Equal(t, "│   Track 26                      3:00 │", rows[2])
 	assert.Equal(t, "│ ▶ A track whose title runs pa…  3:00 │", rows[7])
 	assert.Equal(t, "│   Track 34                      3:00 │", rows[10])
+}
+
+// TestUpNextScroll covers the wheel scrolling the panel a row a step from where it follows the
+// current entry, no further than the queue's first and last entries, a key that is no step
+// leaving it, the panel drawing the scrolled entries, and the panel following the current entry
+// again once another one plays.
+func TestUpNextScroll(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
+	scroll := upNextScroll{anchor: 0, shift: 0}
+
+	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
+
+	scroll.scroll(&st, 10, downKey)
+	assert.Equal(t, upNextScroll{anchor: st.Current, shift: 1}, scroll)
+	assert.Equal(t, 26, scroll.first(&st, 10))
+
+	scroll.scroll(&st, 10, upKey)
+	scroll.scroll(&st, 10, upKey)
+	assert.Equal(t, 24, scroll.first(&st, 10))
+
+	scroll.scroll(&st, 10, "pgdown")
+	assert.Equal(t, 24, scroll.first(&st, 10), "a key that is no step leaves the panel")
+
+	pal := gofiPalette(t)
+	cv := canvas.New(upNextWidth, 12, pal.base)
+	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: 11}, &st, scroll, pal)
+	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
+
+	for range 60 {
+		scroll.scroll(&st, 10, downKey)
+	}
+
+	assert.Equal(t, 50, scroll.first(&st, 10), "the last entry stays at the bottom")
+
+	for range 60 {
+		scroll.scroll(&st, 10, upKey)
+	}
+
+	assert.Equal(t, 0, scroll.first(&st, 10), "the first entry stays at the top")
+
+	st.Current = st.Queue[31].ID
+	assert.Equal(t, 26, scroll.first(&st, 10), "another entry playing ends the scroll")
+
+	short := longQueue(5, 2)
+	scroll = upNextScroll{anchor: 0, shift: 0}
+	scroll.scroll(&short, 10, downKey)
+	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
+}
+
+// TestUpNextPanelZones covers the zones of the panel's entries: each row inside the border
+// holds its entry's ID and how many entries the panel shows, and the rows below the last entry
+// hold none.
+func TestUpNextPanelZones(t *testing.T) {
+	t.Parallel()
+
+	st := historyState()
+	zones := upNextCanvas(t, 22, &st).Zones()
+
+	require.Len(t, zones, len(st.Queue))
+
+	for i := range st.Queue {
+		zone, ok := zones.At(1, 2+i)
+		require.True(t, ok, "entry %d", i+1)
+		assert.Equal(t, upNextPanelZone{id: st.Queue[i].ID, rows: 19}, zone.Tag)
+		assert.Equal(t, upNextWidth-borderCells, zone.Width)
+	}
+
+	_, ok := zones.At(1, 2+len(st.Queue))
+	assert.False(t, ok, "below the last entry")
 }
 
 // TestUpNextFirst covers the first entry the panel shows: the top of a queue that fits, five

@@ -213,9 +213,11 @@ func progressRow(t *testing.T, screen []string) string {
 	return ""
 }
 
-// TestArtistsView covers the Artists view: 1 opens it on the local artists, down moves to
-// Massive Attack, right moves into its albums and then into the tracks of Mezzanine, and enter
-// on the second track plays the album from it.
+// TestArtistsView covers the Artists view: 1 opens it on the local artists, and down moves to
+// Massive Attack, whose albums list by year, Blue Lines from 1991 before Mezzanine from 1998, as
+// the Albums tab lists one artist's albums. Right moves into the albums and then into the tracks
+// of Blue Lines, and enter on the first track plays the album from it. A on the artist adds
+// every album to the queue in the same order.
 func TestArtistsView(t *testing.T) {
 	t.Parallel()
 
@@ -227,12 +229,19 @@ func TestArtistsView(t *testing.T) {
 		screenTimeout)
 
 	tui.Press("down")
-	tui.WaitForFunc(t, "Massive Attack's albums",
-		containsAll("gofi › Artists › Massive Attack", "Mezzanine", "Blue Lines", "Angel", "Teardrop"), screenTimeout)
+	tui.WaitForFunc(t, "Massive Attack's albums by year", func(screen []string) bool {
+		return containsAll("gofi › Artists › Massive Attack", "Safe from Harm", "Unfinished Sympathy")(screen) &&
+			inOrder("Blue Lines", "Mezzanine")(screen)
+	}, screenTimeout)
 
-	tui.Press("right", "right", "down", "enter")
-	tui.WaitForFunc(t, "Risingson playing", containsAll("▶ 2  Risingson", "Next", "Teardrop", "0:01"),
-		screenTimeout)
+	tui.Press("right", "right", "enter")
+	tui.WaitForFunc(t, "Safe from Harm playing",
+		containsAll("▶ 1  Safe from Harm", "Next", "Unfinished Sympathy", "0:01"), screenTimeout)
+
+	tui.Press("left", "left", "A", "4")
+	tui.WaitForFunc(t, "the artist's albums queued by year", containsAll(
+		"Queue 7 tracks", "   3  Safe from Harm", "   4  Unfinished Sympathy", "   5  Angel", "   7  Teardrop",
+	), screenTimeout)
 }
 
 // TestTracksView covers the Tracks view over more tracks than one page: 3 opens it on the first

@@ -14,6 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
+// albumLoader loads the tracks of an album of a source and hands them to an action outside the
+// update loop, as [Model.loadAlbum] does, reporting how it went as a tracksMsg.
+type albumLoader func(src *Source, ref string, fn albumAction) tea.Cmd
+
 // sourceTracker is the part of the source set the Tracks view lists from: the active source,
 // the generation of its requests, and the status the outcome of a request gives a source.
 type sourceTracker interface {
@@ -43,6 +47,8 @@ type trackState struct {
 	ctrl queuer
 	// call turns a controller call into a command that reports its failure as an errMsg.
 	call callFunc
+	// album loads the album of the track under the cursor, which A adds to the queue.
+	album albumLoader
 	// log receives the failures to load a page.
 	log *zerolog.Logger
 	// tracks holds the tracks that have loaded, in the source's order.
@@ -83,17 +89,21 @@ var _ sourceTracker = (*sourceSet)(nil)
 //   - lineup: the source set, whose active source the view lists.
 //   - ctrl: the controller enter and a drive.
 //   - call: turns a controller call into a command, such as [Model.call].
+//   - album: loads the album A adds, such as [Model.loadAlbum].
 //   - log: receives the failures to load a page.
 //
 // Returns:
 //   - *trackState: the view.
-func newTrackState(lineup sourceTracker, ctrl queuer, call callFunc, log *zerolog.Logger) *trackState {
+func newTrackState(
+	lineup sourceTracker, ctrl queuer, call callFunc, album albumLoader, log *zerolog.Logger,
+) *trackState {
 	return &trackState{
 		down:      nil,
 		lineup:    lineup,
 		lister:    nil,
 		ctrl:      ctrl,
 		call:      call,
+		album:     album,
 		log:       log,
 		tracks:    newWindow[sources.Track](defaultPageSize),
 		sourceKey: "",

@@ -65,7 +65,7 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 	case vw.nowPlaying.open:
 		cover := vw.artwork.playing(st, nowViewTile(), pal.theme.Color(theme.Background))
 
-		drawNowPlayingView(cv, area, st, vw.lineup, cover, pal)
+		drawNowPlayingView(cv, area, st, vw.lineup, vw.nowPlaying.output, cover, pal)
 	default:
 		drawSettings(cv, area, vw.settings, pal)
 	}

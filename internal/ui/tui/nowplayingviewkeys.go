@@ -3,9 +3,14 @@
 
 package tui
 
+import "github.com/nicholas-fedor/gofi/internal/audio"
+
 // nowPlayingView is the state of the Now playing view, which shows the current track large in
 // the main panel's place.
 type nowPlayingView struct {
+	// output is what the audio output plays through, which the view's Output row names, or the
+	// zero device when the model was given none.
+	output audio.Device
 	// open reports whether the view shows in place of the open tab.
 	open bool
 }

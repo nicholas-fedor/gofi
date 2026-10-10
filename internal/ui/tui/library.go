@@ -177,7 +177,7 @@ func askAlbums(ctx context.Context, gen uint64, src *Source, index int, query so
 	}
 }
 
-// albumItems loads an album's tracks as queue items.
+// albumItems loads an album's tracks as queue items, each knowing where it sits on the album.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -193,10 +193,5 @@ func albumItems(ctx context.Context, browser sources.Browser, album string) ([]p
 		return nil, fmt.Errorf("load album: %w", err)
 	}
 
-	items := make([]playback.Item, 0, len(tracks))
-	for i := range tracks {
-		items = append(items, tracks[i].Item())
-	}
-
-	return items, nil
+	return albumQueue(tracks), nil
 }
