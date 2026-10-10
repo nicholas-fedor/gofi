@@ -106,20 +106,46 @@ func (l *loop) replan(ctx context.Context) {
 	l.report()
 }
 
+// folders returns how each music folder is kept current, in the order the settings list them:
+// missing, checked on a timer, or watched.
+//
+// Returns:
+//   - []Folder: the folders.
+func (l *loop) folders() []Folder {
+	folders := make([]Folder, 0, len(l.plan.roots))
+
+	for _, root := range l.plan.roots {
+		state := FolderWatched
+
+		switch {
+		case l.missing[root]:
+			state = FolderMissing
+		case l.polled[root]:
+			state = FolderPolled
+		default:
+			// A folder neither missing nor checked on a timer is watched.
+		}
+
+		folders = append(folders, Folder{Root: root, State: state})
+	}
+
+	return folders
+}
+
 // status returns how the folders are kept current: watched while every folder is, and checked
 // on a timer while any is, with any folder that is missing, and nothing to show while watching
-// is off or there is no folder.
+// is off or there is no folder. Each folder's own state comes with it.
 //
 // Returns:
 //   - Status: the status.
 func (l *loop) status() Status {
 	switch {
 	case !l.plan.watch || len(l.plan.roots) == 0:
-		return Status{PollEvery: 0, Watching: false, Missing: false}
+		return Status{Folders: nil, PollEvery: 0, Watching: false, Missing: false}
 	case len(l.polled) > 0:
-		return Status{PollEvery: l.plan.poll, Watching: false, Missing: len(l.missing) > 0}
+		return Status{Folders: l.folders(), PollEvery: l.plan.poll, Watching: false, Missing: len(l.missing) > 0}
 	default:
-		return Status{PollEvery: 0, Watching: true, Missing: false}
+		return Status{Folders: l.folders(), PollEvery: 0, Watching: true, Missing: false}
 	}
 }
 
@@ -127,7 +153,7 @@ func (l *loop) status() Status {
 // case.
 func (l *loop) report() {
 	status := l.status()
-	if l.announced && status == l.reported {
+	if l.announced && sameStatus(status, l.reported) {
 		return
 	}
 
@@ -156,4 +182,17 @@ func (l *loop) resetTicker() {
 	default:
 		// The timer runs as the settings ask already.
 	}
+}
+
+// sameStatus reports whether two statuses say the same of every music folder.
+//
+// Parameters:
+//   - a: one status.
+//   - b: the other.
+//
+// Returns:
+//   - bool: whether they are the same.
+func sameStatus(a, b Status) bool {
+	return a.PollEvery == b.PollEvery && a.Watching == b.Watching && a.Missing == b.Missing &&
+		slices.Equal(a.Folders, b.Folders)
 }

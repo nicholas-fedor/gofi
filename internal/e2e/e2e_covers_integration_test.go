@@ -60,8 +60,8 @@ func TestNowPlayingView(t *testing.T) {
 }
 
 // TestSettingsView covers the Settings view: the settings key opens it on gofi Dark, down
-// previews gofi Light in the whole TUI at once, esc puts gofi Dark back, and esc again closes
-// the view.
+// previews gofi Light in the whole TUI at once, esc puts gofi Dark back, esc again goes back to
+// the section list, and esc once more closes the view.
 func TestSettingsView(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +84,7 @@ func TestSettingsView(t *testing.T) {
 		return backgroundAt(t, tui, panelBlankCol, panelBlankRow) == dark
 	}, screenTimeout)
 
-	tui.Press("esc")
+	tui.Press("esc", "esc")
 	tui.WaitForFunc(t, "the albums", func(screen []string) bool {
 		return e2e.Contains(screen, "╭─ Albums 3 ") && !e2e.Contains(screen, "Settings › Appearance")
 	}, screenTimeout)

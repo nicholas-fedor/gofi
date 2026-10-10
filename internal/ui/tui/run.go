@@ -34,7 +34,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/stations"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // RunOptions configures [Run].
@@ -134,12 +133,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	defer wg.Wait()
 	defer cancel()
 
-	wg.Go(func() {
-		runErr := ctrl.Run(ctx)
-		if runErr != nil {
-			log.Error().Err(runErr).Msg("controller stopped")
-		}
-	})
+	wg.Go(func() { superviseController(ctx, ctrl, log) })
 
 	err = restore(ctx, ctrl, sess)
 	if err != nil {
@@ -160,7 +154,8 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
-	admins := newAdmins(sess, creds, registry, ctrl, devices.ff)
+	sender := &programSender{program: nil}
+	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
@@ -171,8 +166,10 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	}
 
 	program := tea.NewProgram(model, tea.WithContext(ctx))
-	keeper := &instanceKeeper{accounts: admins.accounts, library: admins.library, send: program.Send}
-	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, keeper, log)
+
+	sender.program = program
+
+	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, admins.keeper, log)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
@@ -246,19 +243,10 @@ func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admins *instanceAdmins,
 	devices *playerDevices, covers CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
-	// Themes come from the built-in set and the ones the user imported, and the settings pick
-	// one of them. An imported theme that does not load is left out.
-	themes, err := theme.Builtin()
+	themes, err := loadThemes(sess.Dirs.Themes(), log)
 	if err != nil {
-		return nil, fmt.Errorf("load themes: %w", err)
+		return nil, err
 	}
-
-	kept, err := theme.LoadDir(sess.Dirs.Themes(), themes)
-	if err != nil {
-		log.Warn().Err(err).Msg("some imported themes did not load")
-	}
-
-	themes = append(themes, kept...)
 
 	name, err := sess.Settings.Get(ctx, "ui.theme")
 	if err != nil {
@@ -301,6 +289,7 @@ func modelFromSettings(
 		Jellyfin:   admin,
 		Plex:       admin,
 		Setup:      admins.library,
+		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,
 	}), nil

@@ -24,11 +24,11 @@ type outcome struct {
 // loop is the state of one [Watcher.Run], which only the goroutine of Run uses. Rescans run on
 // a goroutine of their own, one at a time, so the loop goes on taking in changes meanwhile.
 type loop struct {
-	// w is the watcher, with its indexer, settings and timing.
-	w *Watcher
 	// fs is the notifier the folders are watched through, or nil until it is opened or when it
 	// could not be.
 	fs notifier
+	// w is the watcher, with its indexer, settings and timing.
+	w *Watcher
 	// watched holds the music folder of each watched folder, by the watched folder's path.
 	watched map[string]string
 	// polled holds the music folders checked on a timer rather than watched.
@@ -49,12 +49,12 @@ type loop struct {
 	pending batch
 	// plan is what the settings ask.
 	plan plan
+	// reported is the status last reported.
+	reported Status
 	// scans tracks the rescan goroutine.
 	scans sync.WaitGroup
 	// tickEvery is the interval the ticker runs at, or 0 while it is stopped.
 	tickEvery time.Duration
-	// reported is the status last reported.
-	reported Status
 	// running reports whether a rescan runs.
 	running bool
 	// announced reports whether a status was reported yet.
@@ -82,7 +82,7 @@ func newLoop(w *Watcher, changes <-chan struct{}) *loop {
 		w: w, fs: nil, watched: map[string]string{}, polled: map[string]bool{}, missing: map[string]bool{},
 		timer: timer, ticker: nil, done: make(chan outcome, 1), changes: changes, pending: newBatch(),
 		plan: plan{roots: nil, poll: 0, watch: false}, scans: sync.WaitGroup{}, tickEvery: 0,
-		reported: Status{PollEvery: 0, Watching: false, Missing: false}, running: false, announced: false,
+		reported: Status{Folders: nil, PollEvery: 0, Watching: false, Missing: false}, running: false, announced: false,
 		opened: false, limitLogged: false,
 	}
 }

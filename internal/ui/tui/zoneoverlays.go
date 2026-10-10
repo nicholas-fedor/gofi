@@ -270,7 +270,7 @@ func (z themeRowZone) open(model *Model) tea.Cmd {
 //   - tea.Cmd: nil.
 func (themeRowZone) scroll(model *Model, key string) tea.Cmd {
 	if model.view.settings != nil {
-		model.view.settings.focus = focusThemes
+		model.view.settings.focus, model.view.settings.listFocus = focusThemes, false
 		model.view.settings.themeKey(key)
 	}
 
@@ -289,7 +289,7 @@ func (z appearanceZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	model.view.settings.focus = focusAppearance
+	model.view.settings.focus, model.view.settings.listFocus = focusAppearance, false
 
 	return model.view.settings.choose(z.mode)
 }
@@ -313,7 +313,7 @@ func (s *toastState) dismiss(index int) {
 // Parameters:
 //   - at: the row.
 func (s *settingsState) point(at int) {
-	s.focus = focusThemes
+	s.focus, s.listFocus = focusThemes, false
 
 	if at == s.list.cursor || at < 0 || at >= len(s.choices) {
 		return

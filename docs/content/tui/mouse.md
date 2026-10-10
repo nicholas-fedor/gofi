@@ -28,18 +28,18 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 
 ## Views
 
-| View          | Click                          | Double-click                               | Wheel                              |
-|---------------|--------------------------------|--------------------------------------------|------------------------------------|
-| Albums        | Selects                        | Opens the album                            | Moves a row or card row            |
-| Album detail  | Selects a track                | Plays from that track                      | Moves                              |
-| Artists       | Focuses the column and selects | Does what `enter` does                     | Moves the column under the pointer |
-| Tracks        | Selects                        | Plays from that track                      | Moves                              |
-| Queue         | Selects                        | Plays the entry                            | Moves                              |
-| Radio         | Selects                        | Plays the station                          | Moves                              |
-| Sources       | Focuses the card               | Presses its **Sign in** or **Test** button | Moves between cards                |
-| Search        | Selects a result               | Does what `enter` does                     | Moves                              |
-| Settings      | Previews a theme               | Keeps the theme                            | Moves and previews                 |
-| Up next panel |                                | Plays the entry                            | Scrolls                            |
+| View          | Click                                                | Double-click                               | Wheel                              |
+|---------------|------------------------------------------------------|--------------------------------------------|------------------------------------|
+| Albums        | Selects                                              | Opens the album                            | Moves a row or card row            |
+| Album detail  | Selects a track                                      | Plays from that track                      | Moves                              |
+| Artists       | Focuses the column and selects                       | Does what `enter` does                     | Moves the column under the pointer |
+| Tracks        | Selects                                              | Plays from that track                      | Moves                              |
+| Queue         | Selects                                              | Plays the entry                            | Moves                              |
+| Radio         | Selects                                              | Plays the station                          | Moves                              |
+| Sources       | Focuses the card                                     | Presses its **Sign in** or **Test** button | Moves between cards                |
+| Search        | Selects a result                                     | Does what `enter` does                     | Moves                              |
+| Settings      | Opens a section, moves to a row, or previews a theme | Keeps the theme                            | Moves, and previews a theme        |
+| Up next panel |                                                      | Plays the entry                            | Scrolls                            |
 
 The panels' borders hold more controls:
 
@@ -49,7 +49,7 @@ The panels' borders hold more controls:
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic** and **Plex**, and each card has its **Sign in** or **Test** button.
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
-- **Settings**: **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
+- **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 
 In the source, sort and add source menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. While a menu or dialog is open, clicks elsewhere do nothing else.
 

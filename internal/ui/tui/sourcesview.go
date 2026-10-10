@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
@@ -60,6 +61,8 @@ type serverDetails struct {
 // localActivity is what the local files are doing: a scan, and keeping the folders current by
 // watching them or checking them on a timer.
 type localActivity struct {
+	// folders holds how each music folder is kept current, as the watch last reported it.
+	folders []watch.Folder
 	// percent is how far the scan has come, from 0 to 100.
 	percent int
 	// poll is the minutes between checks of the folders gofi cannot watch, or 0 while it
@@ -185,8 +188,10 @@ func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zer
 		admin: admin, lineup: lineup, run: run, log: log, testing: map[string]struct{}{}, busy: map[string]struct{}{},
 		details:  sourceDetails{servers: map[string]serverDetails{}, backend: "", folders: nil},
 		removing: "",
-		local:    localActivity{percent: 0, poll: 0, scanning: false, watching: false, missing: false},
-		cursor:   0,
+		local: localActivity{
+			folders: nil, percent: 0, poll: 0, scanning: false, watching: false, missing: false,
+		},
+		cursor: 0,
 	}
 }
 

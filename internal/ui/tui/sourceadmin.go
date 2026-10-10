@@ -9,9 +9,11 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -49,6 +51,10 @@ type accountAdmin struct {
 	keepFile keepFileFunc
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
 	plexTV string
+	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
+	scrobble scrobble.Endpoints
+	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
+	lastfmPoll time.Duration
 }
 
 // adminDeps is what [newAccountAdmin] builds the admin from.
@@ -72,6 +78,10 @@ type adminDeps struct {
 	keepFile keepFileFunc
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
 	plexTV string
+	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
+	scrobble scrobble.Endpoints
+	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
+	lastfmPoll time.Duration
 }
 
 // Settings the Sources view reads and changes.
@@ -107,7 +117,8 @@ var (
 func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
 		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
-		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV,
+		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV, scrobble: deps.scrobble,
+		lastfmPoll: deps.lastfmPoll,
 	}
 }
 

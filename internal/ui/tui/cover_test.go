@@ -66,8 +66,9 @@ func TestNowPlayingInModel(t *testing.T) {
 
 // TestSettingsInModel covers the Settings view in the model: the settings key opens it on the
 // theme in use, with its breadcrumb and the sidebar's Settings row selected, a move previews the
-// theme under the cursor in the whole TUI, esc puts the kept theme back and esc again closes the
-// view, and a tab key closes it after putting back a preview. Enter keeps a preview, which a
+// theme under the cursor in the whole TUI, esc puts the kept theme back, esc again goes back to
+// the section list and esc once more closes the view, and a tab key closes it after putting back
+// a preview. Enter keeps a preview, which a
 // model without a settings store keeps for the session.
 func TestSettingsInModel(t *testing.T) {
 	t.Parallel()
@@ -92,7 +93,11 @@ func TestSettingsInModel(t *testing.T) {
 	require.NotNil(t, m.view.settings, "esc with a preview keeps the view open")
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.Nil(t, m.view.settings, "esc with nothing to put back closes the view")
+	require.NotNil(t, m.view.settings, "esc with nothing to put back goes back to the section list")
+	assert.True(t, m.view.settings.listFocus)
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.Nil(t, m.view.settings, "esc in the section list closes the view")
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))

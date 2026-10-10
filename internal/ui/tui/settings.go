@@ -9,6 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -23,15 +27,48 @@ type themeChoice struct {
 // settingsFocus is the control of the Appearance section that takes the movement keys.
 type settingsFocus int
 
+// settingsSection is a section of the Settings view, by its place in the section list.
+type settingsSection int
+
+// linkReader reads how the scrobbling services are linked, as the Settings view shows them.
+type linkReader interface {
+	// ScrobbleStatuses reports each service's link, account and queued plays.
+	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
+}
+
+// settingsLive is what the sections show that the rest of the model keeps or knows.
+type settingsLive struct {
+	// links reads how the scrobbling services are linked, or is nil.
+	links linkReader
+	// sources is the Sources view, whose sources, music folders and activity the sections show,
+	// and whose admin puts a source in search.
+	sources *sourcesState
+	// scrobble is the scrobbler's latest report.
+	scrobble *scrobbleState
+	// probe checks the desktop's notification service, or is nil.
+	probe doctor.DesktopProbe
+	// dirs are gofi's directories.
+	dirs dirs.Dirs
+	// logLevel is the level gofi logs at, such as info.
+	logLevel string
+	// output is what the audio output plays through.
+	output audio.Device
+}
+
 // settingsDeps is what the Settings view reads and drives.
 type settingsDeps struct {
-	// store keeps a pick once it is kept, or is nil to keep it for the session only.
+	// store keeps a pick once it is kept, and the changes the sections make, or is nil to keep
+	// them for the session only.
 	store settingSetter
+	// lister reads the settings the sections show, or is nil to show the defaults.
+	lister settingLister
 	// apply paints the whole TUI with a pick at once. The parent sets its theme and appearance
 	// options to name and mode and repaints.
 	apply func(name, mode string)
 	// run turns work into a command that runs outside the update loop, as the model's run does.
 	run runFunc
+	// live is what the sections show that the rest of the model keeps.
+	live settingsLive
 	// kept is the pick the settings hold when the view opens.
 	kept themePick
 	// themes are the themes to choose from, in display order.
@@ -40,16 +77,26 @@ type settingsDeps struct {
 	detected theme.Appearance
 }
 
-// settingsState is the state of the Settings view, which shows the Appearance section. The
-// cursor previews the theme under it at once. Enter keeps the pick and esc puts back the kept
-// one.
+// settingsState is the state of the Settings view: the section list at the left and the section
+// under its cursor at the right, with the focus on one of them. In the Appearance section the
+// cursor previews the theme under it at once, enter keeps the pick and esc puts back the kept
+// one. The other sections change the settings at once.
 type settingsState struct {
-	// store keeps a pick once it is kept, or is nil to keep it for the session only.
+	// store keeps a pick once it is kept, and the changes the sections make, or is nil to keep
+	// them for the session only.
 	store settingSetter
+	// lister reads the settings the sections show, or is nil.
+	lister settingLister
 	// apply paints the whole TUI with a pick.
 	apply func(name, mode string)
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
+	// values holds the settings the sections show, by key.
+	values settingValues
+	// writes holds the settings with a write in flight, by key.
+	writes map[string]*queuedWrite
+	// live is what the sections show that the rest of the model keeps.
+	live settingsLive
 	// kept is the pick the settings hold.
 	kept themePick
 	// pick is the pick the TUI shows now, kept or not.
@@ -57,16 +104,38 @@ type settingsState struct {
 	// chosen is the ui.appearance value last chosen with the appearance choice, which a pick
 	// made in the theme list starts from.
 	chosen string
+	// desktop is the desktop check, once it ran.
+	desktop desktopCheck
 	// choices are the rows of the theme list.
 	choices []themeChoice
+	// links reports how the scrobbling services are linked, once read.
+	links []scrobble.Status
 	// resolver finds the theme a pick paints with.
 	resolver themeResolver
+	// stops holds each section's cursor, as its place among the lines the cursor stops on.
+	stops [sectionCount]int
 	// list is the cursor and scroll position of the theme list.
 	list list
 	// rows is how many theme rows fit in the panel.
 	rows int
-	// focus is the control the movement keys move in.
+	// button is the button in focus on the cursor's line, among several.
+	button int
+	// focus is the control of the Appearance section the movement keys move in.
 	focus settingsFocus
+	// section is the section the list's cursor is on, which shows at the right.
+	section settingsSection
+	// listFocus reports whether the section list has focus, rather than the section's controls.
+	listFocus bool
+}
+
+// desktopCheck is the doctor's check of the desktop, which the Notifications section shows.
+type desktopCheck struct {
+	// check is the outcome, once it ran.
+	check doctor.Check
+	// asked reports whether the check was started.
+	asked bool
+	// done reports whether the check ended.
+	done bool
 }
 
 // Controls of the Appearance section.
@@ -77,12 +146,33 @@ const (
 	focusAppearance
 )
 
-// newSettingsState returns the Settings view with the cursor on the theme the kept pick paints
-// with, and the theme list focused.
+// Sections of the Settings view, in the order the list shows them, from 0.
+const (
+	// sectionPlayback is the sample rate, the output and ReplayGain.
+	sectionPlayback settingsSection = iota
+	// sectionLibrary is the music folders and their upkeep.
+	sectionLibrary
+	// sectionAppearance is the theme and the appearance.
+	sectionAppearance
+	// sectionSources is which sources a search asks.
+	sectionSources
+	// sectionScrobbling is ListenBrainz, Last.fm and the music servers.
+	sectionScrobbling
+	// sectionNotifications is the desktop notifications.
+	sectionNotifications
+	// sectionAdvanced is the mouse, the secrets store, the first run and gofi's directories.
+	sectionAdvanced
+	// sectionCount is how many sections there are.
+	sectionCount
+)
+
+// newSettingsState returns the Settings view on the Appearance section with the theme list
+// focused and the cursor on the theme the kept pick paints with, the other sections showing the
+// settings' defaults until they are read.
 //
 // Parameters:
-//   - deps: the store, the paint and run funcs, the kept pick, the themes and the terminal's
-//     appearance.
+//   - deps: the store, the lister, the paint and run funcs, what the sections show, the kept
+//     pick, the themes and the terminal's appearance.
 //
 // Returns:
 //   - *settingsState: the view, showing the kept pick.
@@ -93,17 +183,13 @@ func newSettingsState(deps *settingsDeps) *settingsState {
 	}
 
 	state := &settingsState{
-		store:    deps.store,
-		apply:    deps.apply,
-		run:      deps.run,
-		kept:     deps.kept,
-		pick:     deps.kept,
-		chosen:   deps.kept.mode,
-		resolver: themeResolver{themes: slices.Clone(deps.themes), detected: deps.detected},
-		choices:  choices,
-		list:     list{cursor: 0, offset: 0},
-		rows:     len(choices),
-		focus:    focusThemes,
+		store: deps.store, lister: deps.lister, apply: deps.apply, run: deps.run, values: defaultValues(),
+		writes: map[string]*queuedWrite{},
+		live:   deps.live, kept: deps.kept, pick: deps.kept, chosen: deps.kept.mode, choices: choices,
+		links: nil, resolver: themeResolver{themes: slices.Clone(deps.themes), detected: deps.detected},
+		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
+		stops:   [sectionCount]int{}, list: list{cursor: 0, offset: 0}, rows: len(choices), button: 0,
+		focus: focusThemes, section: sectionAppearance, listFocus: false,
 	}
 
 	state.follow()
@@ -111,146 +197,126 @@ func newSettingsState(deps *settingsDeps) *settingsState {
 	return state
 }
 
-// appearanceKey handles a key press while the Auto, Dark and Light choice has focus.
-//
-// Parameters:
-//   - key: the key press.
+// crumb returns the name of the section the list's cursor is on, for the breadcrumb.
 //
 // Returns:
-//   - tea.Cmd: the terminal background request when auto is chosen, or nil.
-//   - bool: whether the view used the key.
-func (s *settingsState) appearanceKey(key string) (tea.Cmd, bool) {
-	modes := appearanceModes()
-	at := max(slices.Index(modes, s.pick.mode), 0)
-
-	switch key {
-	case upKey, "k":
-		s.focus = focusThemes
-
-		return nil, true
-	case leftKey, "h":
-		return s.choose(modes[max(at-1, 0)]), true
-	case rightKey, "l":
-		return s.choose(modes[min(at+1, len(modes)-1)]), true
-	default:
-		return nil, false
-	}
+//   - string: the name, such as Playback.
+func (s *settingsState) crumb() string {
+	return settingsSections()[s.section]
 }
 
-// choose previews another appearance. The pick names the family of the theme under the cursor,
-// when it has one, so the appearance picks between the family's variants.
-//
-// Parameters:
-//   - mode: the ui.appearance value.
-//
-// Returns:
-//   - tea.Cmd: the terminal background request when mode is auto, which the terminal answers
-//     with its appearance, or nil.
-func (s *settingsState) choose(mode string) tea.Cmd {
-	if mode == s.pick.mode {
-		return nil
-	}
-
-	s.pick.mode, s.chosen = mode, mode
-
-	if chosen, ok := s.current(); ok {
-		if family, found := familyOf(chosen.theme.ID); found {
-			s.pick.name = family.ID
-		}
-	}
-
-	s.follow()
-	s.apply(s.pick.name, s.pick.mode)
-
-	if mode == appearanceAuto {
-		return tea.RequestBackgroundColor
-	}
-
-	return nil
-}
-
-// current returns the row under the cursor.
-//
-// Returns:
-//   - themeChoice: the row.
-//   - bool: false when the list is empty.
-func (s *settingsState) current() (themeChoice, bool) {
-	if s.list.cursor >= len(s.choices) {
-		return themeChoice{theme: nil, mode: ""}, false
-	}
-
-	return s.choices[s.list.cursor], true
-}
-
-// detect takes the terminal's appearance when it changes, and moves the cursor to the theme the
-// pick now paints with, as the parent's repaint does.
-//
-// Parameters:
-//   - appearance: the terminal's appearance.
-func (s *settingsState) detect(appearance theme.Appearance) {
-	s.resolver.detected = appearance
-	s.follow()
-}
-
-// follow moves the cursor to the theme the pick paints with and keeps it in view.
-func (s *settingsState) follow() {
-	if row := s.rowOf(s.pick); row >= 0 {
-		s.list.cursor = row
-	}
-
-	s.list.offset = s.scroll(s.rows)
-}
-
-// keep makes the pick the kept one and writes it to the settings, when the view has a store.
-//
-// Returns:
-//   - tea.Cmd: the write, which reports a settingsSavedMsg, or nil when the pick is kept already
-//     or there is no store to write it to.
-func (s *settingsState) keep() tea.Cmd {
-	if s.pick == s.kept {
-		return nil
-	}
-
-	s.kept, s.chosen = s.pick, s.pick.mode
-
-	pick, store := s.pick, s.store
-	if store == nil {
-		return nil
-	}
-
-	return s.run(func(ctx context.Context) tea.Msg {
-		return settingsSavedMsg{err: savePick(ctx, store, pick)}
-	})
-}
-
-// key handles a key press while the Settings view shows. Enter keeps the pick, and esc puts
-// back the kept pick. In the theme list the movement keys move the cursor and preview the theme
-// under it, and down past the last theme moves to the Auto, Dark and Light choice. There, left
-// and right preview another appearance and up goes back to the list.
+// key handles a key press while the Settings view shows: the section list's keys while it has
+// focus, and the shown section's keys otherwise.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
-//   - tea.Cmd: the write of a kept pick, the terminal background request when auto is chosen,
-//     or nil.
-//   - bool: whether the view used the key. Esc with nothing to put back, and every key the view
-//     has no use for, are left to the parent.
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the view used the key. Esc in the section list, and every key the view has
+//     no use for, are left to the parent.
 func (s *settingsState) key(key string) (tea.Cmd, bool) {
-	switch key {
-	case enterKey:
-		return s.keep(), true
-	case escKey:
-		return nil, s.revert()
-	case themeImportKey:
-		return func() tea.Msg { return importThemeMsg{} }, true
+	switch {
+	case s.listFocus:
+		return s.listKey(key)
+	case s.section == sectionAppearance:
+		return s.appearancePaneKey(key)
 	default:
-		if s.focus == focusAppearance {
-			return s.appearanceKey(key)
+		return s.paneKey(key, s.lines())
+	}
+}
+
+// lines returns the lines of the shown section's pane, and keeps the section's cursor on one
+// of the lines it stops on.
+//
+// Returns:
+//   - []paneLine: the lines, or nil for the Appearance section, which draws its own.
+func (s *settingsState) lines() []paneLine {
+	var lines []paneLine
+
+	switch s.section {
+	case sectionPlayback:
+		lines = s.playbackLines()
+	case sectionLibrary:
+		lines = s.libraryLines()
+	case sectionSources:
+		lines = s.sourcesLines()
+	case sectionScrobbling:
+		lines = s.scrobbleLines()
+	case sectionNotifications:
+		lines = s.notifyLines()
+	case sectionAdvanced:
+		lines = s.advancedLines()
+	case sectionAppearance, sectionCount:
+		return nil
+	default:
+		return nil
+	}
+
+	at := s.sectionIndex()
+
+	s.stops[at] = max(min(s.stops[at], len(paneStops(lines))-1), 0)
+
+	return lines
+}
+
+// listKey handles a key press while the section list has focus: the list keys move between the
+// sections, showing the one under the cursor, and enter or right opens it.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: what the shown section reads as it shows, or nil.
+//   - bool: whether the view used the key. Esc closes the view, which the parent does.
+func (s *settingsState) listKey(key string) (tea.Cmd, bool) {
+	count := int(sectionCount)
+
+	switch key {
+	case enterKey, rightKey, "l":
+		return s.openSection(s.section), true
+	case leftKey, "h":
+		return nil, true
+	case escKey:
+		return nil, false
+	default:
+		if !listMoves(key) {
+			return nil, false
 		}
 
-		return nil, s.themeKey(key)
+		return s.showSection(settingsSection(moved(int(s.section), count, count, key))), true
 	}
+}
+
+// openSection shows a section and moves the focus to its controls: the theme list of the
+// Appearance section, and the cursor's line of the others.
+//
+// Parameters:
+//   - section: the section.
+//
+// Returns:
+//   - tea.Cmd: what the section reads as it shows, or nil.
+func (s *settingsState) openSection(section settingsSection) tea.Cmd {
+	cmd := s.showSection(section)
+
+	s.listFocus = false
+	if section == sectionAppearance {
+		s.focus = focusThemes
+	}
+
+	return cmd
+}
+
+// paneFocus returns the control of the Appearance section that has focus.
+//
+// Returns:
+//   - settingsFocus: the control, or 0 while the section list has focus.
+func (s *settingsState) paneFocus() settingsFocus {
+	if s.listFocus {
+		return 0
+	}
+
+	return s.focus
 }
 
 // resize fits the theme list to a main panel of height rows.
@@ -262,80 +328,38 @@ func (s *settingsState) resize(height int) {
 	s.list.offset = s.scroll(s.rows)
 }
 
-// revert puts back the kept pick and paints with it. The parent calls it when the view closes
-// some other way than enter.
+// sectionIndex returns the shown section's place in the list.
 //
 // Returns:
-//   - bool: whether a preview was put back.
-func (s *settingsState) revert() bool {
-	if s.pick == s.kept {
-		return false
+//   - int: the place.
+func (s *settingsState) sectionIndex() int {
+	return max(min(int(s.section), int(sectionCount)-1), 0)
+}
+
+// showSection shows a section at the right. The Scrobbling section reads how the services are
+// linked each time it shows, and the Notifications section runs the desktop check the first
+// time.
+//
+// Parameters:
+//   - section: the section.
+//
+// Returns:
+//   - tea.Cmd: what the section reads as it shows, or nil.
+func (s *settingsState) showSection(section settingsSection) tea.Cmd {
+	if section == s.section {
+		return nil
 	}
 
-	s.pick, s.chosen = s.kept, s.kept.mode
-	s.follow()
-	s.apply(s.pick.name, s.pick.mode)
+	s.section, s.button = section, 0
 
-	return true
-}
-
-// rowOf returns the row of the theme a pick paints with.
-//
-// Parameters:
-//   - pick: the pick.
-//
-// Returns:
-//   - int: the row, or -1 when no row holds the theme.
-func (s *settingsState) rowOf(pick themePick) int {
-	chosen, ok := s.resolver.resolve(pick)
-	if !ok {
-		return -1
-	}
-
-	return slices.IndexFunc(s.choices, func(each themeChoice) bool { return each.theme == chosen })
-}
-
-// scroll returns the first visible theme row that keeps the cursor in view and leaves no blank
-// rows below the last theme.
-//
-// Parameters:
-//   - rows: how many theme rows show.
-//
-// Returns:
-//   - int: the first visible row.
-func (s *settingsState) scroll(rows int) int {
-	return scrolled(s.list.offset, s.list.cursor, rows, len(s.choices))
-}
-
-// themeKey handles a key press while the theme list has focus.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - bool: whether the view used the key.
-func (s *settingsState) themeKey(key string) bool {
-	switch key {
-	case upKey, "k", "g", "home", "G", "end", "pgup", "pgdown":
-	case downKey, "j":
-		if s.list.cursor >= len(s.choices)-1 {
-			s.focus = focusAppearance
-
-			return true
-		}
+	switch section {
+	case sectionScrobbling:
+		return s.loadLinks()
+	case sectionNotifications:
+		return s.checkDesktop()
+	case sectionPlayback, sectionLibrary, sectionAppearance, sectionSources, sectionAdvanced, sectionCount:
+		return nil
 	default:
-		return false
+		return nil
 	}
-
-	cursor := moved(s.list.cursor, len(s.choices), s.rows, key)
-	if cursor == s.list.cursor || len(s.choices) == 0 {
-		return true
-	}
-
-	s.list.cursor = cursor
-	s.list.offset = s.scroll(s.rows)
-	s.pick = s.resolver.pickFor(s.choices[cursor].theme, s.chosen)
-	s.apply(s.pick.name, s.pick.mode)
-
-	return true
 }

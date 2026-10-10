@@ -93,7 +93,7 @@ func designView(t *testing.T, file string) view {
 		vw.source = boardServerName
 	}
 
-	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) {
+	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) {
 		return vw
 	}
 

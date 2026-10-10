@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"net"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -27,10 +29,21 @@ type instanceAdmins struct {
 	accounts *accountAdmin
 	// library keeps the music folders and the stations, and scans the folders.
 	library *libraryAdmin
+	// keeper makes the changes the commands ask for over the socket, and scans the folders for
+	// the Settings view, telling the TUI of each.
+	keeper *instanceKeeper
 }
 
-// newAdmins returns the admins of the running gofi: the account admin of its sources and the
-// library admin of its music folders and stations.
+// programSender hands messages to the program, which is made after the admins that send them.
+// The program runs only once it is named, so no message is sent before it can take it.
+type programSender struct {
+	// program is the program, once it is made.
+	program *tea.Program
+}
+
+// newAdmins returns the admins of the running gofi: the account admin of its sources, the
+// library admin of its music folders and stations, and the keeper of the changes the commands
+// and the Settings view ask for, which tells the TUI of each.
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
@@ -38,20 +51,27 @@ type instanceAdmins struct {
 //   - registry: receives the playback source of each server the add flows add.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
+//   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
 //
 // Returns:
 //   - *instanceAdmins: the admins.
 func newAdmins(
 	sess *session.Session, creds secrets.Store, registry *sources.Registry, ctrl *playback.Controller,
-	ff *audio.FFmpeg,
+	ff *audio.FFmpeg, send func(tea.Msg),
 ) *instanceAdmins {
-	return &instanceAdmins{
+	admins := &instanceAdmins{
 		accounts: newAccountAdmin(&adminDeps{
 			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
 			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
+			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
 		}),
 		library: newLibraryAdmin(sess.Store, sess.Settings, ff),
+		keeper:  nil,
 	}
+
+	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}
+
+	return admins
 }
 
 // closeRemote closes the socket of a gofi that stops before it serves it.
@@ -112,5 +132,27 @@ func serveRemote(ctx context.Context, ln net.Listener, srv *ipc.Server, log *zer
 	err := srv.Serve(ctx, ln)
 	if err != nil {
 		log.Error().Err(err).Msg("remote control stopped")
+	}
+}
+
+// send hands a message to the program.
+//
+// Parameters:
+//   - msg: the message.
+func (p *programSender) send(msg tea.Msg) {
+	p.program.Send(msg)
+}
+
+// superviseController runs the playback controller until ctx is canceled, and logs why it stopped
+// if it failed.
+//
+// Parameters:
+//   - ctx: cancellation for the controller.
+//   - ctrl: the controller.
+//   - log: the logger for the failure.
+func superviseController(ctx context.Context, ctrl *playback.Controller, log *zerolog.Logger) {
+	err := ctrl.Run(ctx)
+	if err != nil {
+		log.Error().Err(err).Msg("controller stopped")
 	}
 }

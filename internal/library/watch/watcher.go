@@ -35,8 +35,12 @@ type Settings interface {
 	Paths(ctx context.Context, key string) ([]string, error)
 }
 
-// Status is how the running gofi keeps the music folders current, as the Local card shows it.
+// Status is how the running gofi keeps the music folders current, as the Local card and the
+// Settings view's Library section show it.
 type Status struct {
+	// Folders holds how each music folder is kept current, in the order the settings list them,
+	// or is nil while watching is off or there is no music folder.
+	Folders []Folder
 	// PollEvery is the time between checks of the folders gofi cannot watch, or 0 while it
 	// watches every folder, or none.
 	PollEvery time.Duration

@@ -65,7 +65,7 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 | `/` | [Search](/tui/search/)                         | Every source at once, or one                     |
 | `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse      |
 | `o` | [Now playing](/tui/now-playing/)               | The current track in detail                      |
-| `,` | [Settings](/settings/#in-the-tui)              | Themes and appearance                            |
+| `,` | [Settings](/settings/#in-the-tui)              | Playback, library, theme, sources and more       |
 | `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                    |
 
 gofi starts in the Albums view, browsing your music folders. [Keys](/tui/keys/) lists every key, and [Mouse](/tui/mouse/) every click.

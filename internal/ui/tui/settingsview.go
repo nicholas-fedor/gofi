@@ -58,9 +58,9 @@ const (
 	appearanceNote = "Auto follows your terminal background."
 )
 
-// drawSettings draws the Settings panel: the sections at the left with Appearance selected, a
-// divider, and the Appearance section at the right with the theme list and the appearance
-// choice.
+// drawSettings draws the Settings panel: the sections at the left with the one under the list's
+// cursor selected, a divider, and that section at the right: the Appearance section with the
+// theme list and the appearance choice, or the lines of another section.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,7 +73,7 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 		countCells: 0, dashes: 0, focused: true,
 	}, pal)
 
-	drawSections(cv, &inside, pal)
+	drawSections(cv, &inside, state, pal)
 
 	divider := inside.col + sectionsWidth
 	for row := inside.row; row < inside.row+inside.height-1; row++ {
@@ -84,7 +84,21 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 	paneEnd := inside.col + inside.width - paneGap
 	pane := rect{col: paneCol, row: inside.row, width: paneEnd - paneCol, height: inside.height}
 
-	drawAppearance(cv, &pane, state, pal)
+	if state.section == sectionAppearance {
+		drawAppearance(cv, &pane, state, pal)
+
+		return
+	}
+
+	look := paneLook{cursor: -1, button: state.button}
+	lines := state.lines()
+
+	if stops := paneStops(lines); !state.listFocus && len(stops) > 0 {
+		look.cursor = stops[state.stop()]
+	}
+
+	pane.height = max(inside.height-1, 0)
+	drawPane(cv, &pane, lines, &look, pal)
 }
 
 // themeRows returns how many theme rows fit in a main panel: every theme, or as many as the
@@ -108,27 +122,37 @@ func settingsSections() []string {
 	return []string{"Playback", "Library", appearanceTitle, "Sources", "Scrobbling", "Notifications", "Advanced"}
 }
 
-// drawSections draws the section list below a blank row, with Appearance selected: an accent
-// marker at the left edge on the alternate surface, as the board shows a selected section while
-// the section's own controls have focus.
+// drawSections draws the section list below a blank row, with the section under its cursor
+// selected: an accent marker at the left edge on the alternate surface, as the boards show a
+// selected section while the section's own controls have focus, or on the selection colors
+// while the list has focus. A click on a section opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
+//   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawSections(cv *canvas.Canvas, inside *rect, pal *palette) {
+func drawSections(cv *canvas.Canvas, inside *rect, state *settingsState, pal *palette) {
+	fill, bold := pal.style(theme.Text, theme.SurfaceAlt, false), pal.style(theme.Text, theme.SurfaceAlt, true)
+	mark := pal.style(theme.Accent, theme.SurfaceAlt, false)
+
+	if state.listFocus {
+		fill, bold, mark = pal.cursor, pal.cursorBold, pal.style(theme.Accent, theme.SelectionBg, false)
+	}
+
 	for i, name := range settingsSections() {
 		row := inside.row + 1 + i
 		style := pal.muted
 
-		if name == appearanceTitle {
-			cv.Fill(inside.col, row, sectionsWidth, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
-			cv.Text(inside.col, row, glyphSelected, pal.style(theme.Accent, theme.SurfaceAlt, false), 1)
+		if settingsSection(i) == state.section {
+			cv.Fill(inside.col, row, sectionsWidth, 1, fill)
+			cv.Text(inside.col, row, glyphSelected, mark, 1)
 
-			style = pal.style(theme.Text, theme.SurfaceAlt, true)
+			style = bold
 		}
 
 		cv.Text(inside.col+sectionNameInset, row, name, style, sectionsWidth-sectionNameInset)
+		cv.Mark(inside.col, row, sectionsWidth, 1, settingsSectionZone{section: settingsSection(i)})
 	}
 }
 
@@ -187,7 +211,7 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 //   - pal: the styles to draw with.
 func drawAppearanceChoice(cv *canvas.Canvas, line *rect, state *settingsState, pal *palette) {
 	title := pal.text
-	if state.focus == focusAppearance {
+	if state.focus == focusAppearance && !state.listFocus {
 		cv.Fill(line.col, line.row, line.width, 1, pal.cursor)
 
 		title = pal.cursorBold

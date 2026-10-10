@@ -121,14 +121,15 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 // gofi theme import kept while the TUI runs, reads the themes directory again first, and the pick
 // is taken in once the themes are read. While the Settings view or the first run previews a
 // theme, the new pick becomes the one it puts back, so the preview stays until the view closes.
-// The Sources view, while it is the open tab, reads its details again, since they show the music
-// folders.
+// The Settings view, while it shows, reads the settings its sections show again, and the Sources
+// view, while it is the open tab, reads its details again, since they show the music folders.
 //
 // Parameters:
 //   - msg: the settings after the change.
 //
 // Returns:
-//   - tea.Cmd: the read of the themes directory and of the Sources view's details, or nil.
+//   - tea.Cmd: the read of the themes directory, of the Settings view's settings and of the
+//     Sources view's details, or nil.
 func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 	m.held = msg.pick
 
@@ -138,6 +139,10 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 		m.takePick(msg.pick)
 	} else {
 		read = m.readThemes(msg.pick)
+	}
+
+	if m.view.settings != nil {
+		read = tea.Batch(read, m.view.settings.load())
 	}
 
 	if m.view.tab == tabSources {

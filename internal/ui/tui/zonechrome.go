@@ -87,7 +87,7 @@ func (addSourceZone) click(*Model) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands of closing the search, or nil.
+//   - tea.Cmd: the commands of closing the search and the read of the settings, or nil.
 func (settingsZone) click(model *Model) tea.Cmd {
 	if model.view.settings != nil {
 		model.closeSettings()
@@ -98,9 +98,8 @@ func (settingsZone) click(model *Model) tea.Cmd {
 	cmd := model.leaveSearch()
 
 	model.view.nowPlaying.open = false
-	model.openSettings()
 
-	return cmd
+	return tea.Batch(cmd, model.openSettings())
 }
 
 // click opens the Search view with the input in focus, or moves the focus back to the input

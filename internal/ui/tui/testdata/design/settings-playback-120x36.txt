@@ -1,0 +1,36 @@
+  gofi › Settings › Playback           / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
+│  ♫ Artists         1 ││                  │ Playback                                                                  │
+│  ◉ Albums          2 ││▎ Playback        │                                                                           │
+│  ♪ Tracks          3 ││  Library         │ Sample rate                                   44.1 kHz   48 kHz   96 kHz  │
+│  ≡ Queue 18        4 ││  Appearance      │ Applies after a restart.                                                  │
+│  ◎ Radio           5 ││  Sources         │                                                                           │
+│                      ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │
+│  SOURCES           6 ││  Notifications   │ In use now.                                                               │
+│▎ ● Local       1,046 ││  Advanced        │                                                                           │
+│  ● Jellyfin          ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome   2,104 ││                  │                                                                           │
+│  ▲ Plex      sign in ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
+│  + Add source        ││                  │ Auto uses album gain while an album plays in order.                       │
+│                      ││                  │                                                                           │
+│                      ││                  │ Preamp                                                        ‹ 0.0 dB ›  │
+│                      ││                  │ Added to each track’s gain, from −15 to +15 dB.                           │
+│                      ││                  │                                                                           │
+│                      ││                  │ Prevent clipping                                                On   Off  │
+│                      ││                  │ Lowers the gain where a peak would clip.                                  │
+│                      ││                  │                                                                           │
+│                      ││                  │ Fallback gain                                                ‹ −6.0 dB ›  │
+│                      ││                  │ For tracks without ReplayGain data, from −15 to +15 dB.                   │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│▎ ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

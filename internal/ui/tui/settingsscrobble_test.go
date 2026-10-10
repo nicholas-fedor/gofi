@@ -1,0 +1,80 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+)
+
+// TestScrobbleLines covers the Scrobbling section: ListenBrainz and Last.fm, each with its link
+// and its Send plays toggle, then the music servers' toggle. The link row asks the model to
+// unlink a linked service and to link one that is not.
+func TestScrobbleLines(t *testing.T) {
+	t.Parallel()
+
+	state := settingsBoardState(t, "settings-scrobbling-120x36")
+	lines := state.scrobbleLines()
+
+	assert.Equal(t, []string{listenBrainzName, sendPlaysCopy, lastfmName, sendPlaysCopy, serversCopy}, labels(lines))
+	assert.Equal(t, settingsActionMsg{arg: scrobble.ListenBrainz, act: actionUnlink}, lines[2].act.press(0)())
+	assert.Equal(t, settingsActionMsg{arg: scrobble.Lastfm, act: actionLink}, lines[9].act.press(0)())
+	assert.Equal(t, listenBrainzSendKey, lines[5].act.key)
+}
+
+// TestLinkValue covers how a service's row shows its link: linked as its account with the plays
+// that wait for it, linked to an account not read yet, and not linked. The scrobbler's report
+// counts the plays while it has one, and the links say whether the service is linked.
+func TestLinkValue(t *testing.T) {
+	t.Parallel()
+
+	state := settingsBoardState(t, "settings-scrobbling-120x36")
+
+	assert.Equal(t, statusValue(glyphDone, theme.Success, "linked as nick · 0 queued", unlinkCopy),
+		state.linkValue(scrobble.ListenBrainz))
+	assert.Equal(t, statusValue("", theme.Text, notLinkedCopy, linkButtonCopy), state.linkValue(scrobble.Lastfm))
+
+	state.links[0].Queued = 4
+	assert.Equal(t, "linked as nick · 4 queued", state.linkValue(scrobble.ListenBrainz).text, "the links count")
+
+	state.live.scrobble.report.Services = []scrobble.ServiceReport{
+		{Service: scrobble.ListenBrainz, Queued: 2, Play: scrobble.PlayNone, Linked: true, On: true, Failing: false},
+		{Service: scrobble.Lastfm, Queued: 1, Play: scrobble.PlayNone, Linked: true, On: true, Failing: false},
+	}
+	assert.Equal(t, "linked as nick · 2 queued", state.linkValue(scrobble.ListenBrainz).text, "the report counts")
+	assert.Equal(t, notLinkedCopy, state.linkValue(scrobble.Lastfm).text, "the links say Last.fm is not linked")
+
+	state.links = nil
+	assert.Equal(t, "linked · 1 queued", state.linkValue(scrobble.Lastfm).text, "before the links are read")
+
+	state.live.scrobble = nil
+	assert.Equal(t, notLinkedCopy, state.linkValue(scrobble.Lastfm).text)
+}
+
+// TestLoadLinks covers reading the links: nothing to read with, a read that lands, and a failed
+// read.
+func TestLoadLinks(t *testing.T) {
+	t.Parallel()
+
+	state := settingsBoardState(t, "settings-scrobbling-120x36")
+	assert.Nil(t, state.loadLinks())
+
+	statuses := []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
+	state.live.links = &fakeLinks{statuses: statuses, err: nil}
+
+	msg, ok := state.loadLinks()().(scrobbleLinksMsg)
+	require.True(t, ok)
+	assert.Equal(t, scrobbleLinksMsg{err: nil, statuses: statuses}, msg)
+
+	state.live.links = &fakeLinks{statuses: nil, err: errFake}
+
+	msg, ok = state.loadLinks()().(scrobbleLinksMsg)
+	require.True(t, ok)
+	require.ErrorIs(t, msg.err, errFake)
+}

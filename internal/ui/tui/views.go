@@ -256,9 +256,10 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // otherViewMsg handles the messages of the Artists, Tracks, Now playing and Settings views and
 // of the art tiles, which viewMsg leaves: the artists, albums and tracks the Artists view asked
-// for, the pages of the Tracks view, the scrobbler's reports, which the Now playing view shows,
-// the outcome of keeping a theme, whose failure is logged, and the terminal's color depth and
-// the covers the art tiles asked for. They arrive whether the views show or not.
+// for, what the Settings view read and wrote and what its sections ask for, the pages of the
+// Tracks view, the scrobbler's reports, which the Now playing view shows, the outcome of keeping
+// a theme, whose failure is logged, and the terminal's color depth and the covers the art tiles
+// asked for. They arrive whether the views show or not.
 //
 // Parameters:
 //   - msg: the message.
@@ -269,6 +270,10 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 //     art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.update(msg); ok {
+		return cmd, true
+	}
+
+	if cmd, ok := m.settingsMsg(msg); ok {
 		return cmd, true
 	}
 

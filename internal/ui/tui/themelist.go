@@ -59,7 +59,7 @@ func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *pal
 
 		look := themePlainLook(pal)
 		if at == state.list.cursor {
-			look = themeCursorLook(state.focus, pal)
+			look = themeCursorLook(state.paneFocus(), pal)
 		}
 
 		if at == kept {

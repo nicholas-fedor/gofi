@@ -121,14 +121,24 @@ While you type a query, every key goes into it, except `ctrl+c`. A [find](/tui/l
 
 ## Settings
 
-| Key              | Does                                          |
-|------------------|-----------------------------------------------|
-| `↑` `↓`, `j` `k` | Preview the previous or next theme            |
-| `←` `→`, `h` `l` | Auto, Dark or Light, on the Appearance row    |
-| `enter`          | Keep the theme and appearance                 |
-| `esc`            | Put back the theme you had, or close Settings |
-| `i`              | Import a theme                                |
-| `,`              | Close Settings                                |
+In the section list:
+
+| Key                 | Does                            |
+|---------------------|---------------------------------|
+| `↑` `↓`, `j` `k`    | Show the section above or below |
+| `enter`, `→` or `l` | Open the section's controls     |
+| `esc`, `,`          | Close Settings                  |
+
+In a section:
+
+| Key              | Does                                                                       |
+|------------------|----------------------------------------------------------------------------|
+| `↑` `↓`, `j` `k` | Move between the rows, or in Appearance preview the previous or next theme |
+| `←` `→`, `h` `l` | Change a choice or a number, or move between a row's buttons               |
+| `enter`          | Take the next choice or press the button, or in Appearance keep the theme  |
+| `esc`            | Put back the theme you had in Appearance, or go back to the section list   |
+| `i`              | Import a theme, in Appearance                                              |
+| `,`              | Close Settings                                                             |
 
 ## Menus and dialogs
 

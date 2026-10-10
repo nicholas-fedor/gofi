@@ -65,6 +65,8 @@ type Options struct {
 	// Setup keeps the music folders and stations the first run picks. A model without one
 	// shows no first run.
 	Setup LibrarySetup
+	// Hooks are what the Settings view reaches beyond the settings themselves.
+	Hooks SettingsHooks
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
@@ -73,8 +75,8 @@ type Options struct {
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg
-	// Output is what the audio output plays through, which the Now playing view names. The zero
-	// device leaves its row out.
+	// Output is what the audio output plays through, which the Now playing view and the
+	// Settings view name. The zero device leaves their rows out.
 	Output audio.Device
 	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
 	// session only.

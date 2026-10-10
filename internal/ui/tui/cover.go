@@ -42,9 +42,8 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 
 	if key == settingsOpenKey {
 		m.view.nowPlaying.open = false
-		m.openSettings()
 
-		return nil, true
+		return m.openSettings(), true
 	}
 
 	return nil, m.view.nowPlaying.key(key)
@@ -81,24 +80,37 @@ func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
 }
 
 // openSettings opens the Settings view on the theme settings in use, with its theme list fitted
-// to the main panel. A model without a settings store keeps the theme picked there for the
-// session only.
-func (m *Model) openSettings() {
-	var store settingSetter
+// to the main panel, and reads the settings its other sections show. A model without a settings
+// store keeps what is picked there for the session only.
+//
+// Returns:
+//   - tea.Cmd: the read of the settings, or nil without a store.
+func (m *Model) openSettings() tea.Cmd {
+	var (
+		store  settingSetter
+		lister settingLister
+		links  linkReader
+	)
 
 	if m.opts.Settings != nil {
-		store = m.opts.Settings
+		store, lister = m.opts.Settings, m.opts.Settings
+	}
+
+	if m.opts.Hooks.Scrobble != nil {
+		links = m.opts.Hooks.Scrobble
 	}
 
 	m.view.settings = newSettingsState(&settingsDeps{
-		store:    store,
-		apply:    m.applyTheme,
-		run:      m.run,
-		kept:     themePick{name: m.opts.Theme, mode: m.opts.Appearance},
-		themes:   m.opts.Themes,
-		detected: m.detected,
+		store: store, lister: lister, apply: m.applyTheme, run: m.run,
+		live: settingsLive{
+			sources: m.view.sources, scrobble: &m.view.scrobble, links: links, probe: m.opts.Hooks.Desktop,
+			output: m.view.nowPlaying.output, dirs: m.opts.Hooks.Dirs, logLevel: m.opts.Log.GetLevel().String(),
+		},
+		kept: themePick{name: m.opts.Theme, mode: m.opts.Appearance}, themes: m.opts.Themes, detected: m.detected,
 	})
 	m.view.settings.resize(panelHeight(m.height))
+
+	return m.view.settings.load()
 }
 
 // closeSettings closes the Settings view, putting back the theme it previews when the preview

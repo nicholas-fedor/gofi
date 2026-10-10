@@ -73,14 +73,44 @@ func TestStatus(t *testing.T) {
 
 	l := newLoop(newRig(nil).watcher, nil)
 
-	assert.Equal(t, Status{PollEvery: 0, Watching: false}, l.status())
+	assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(l.status()))
 
 	l.plan = plan{roots: []string{"/a", "/b"}, poll: minutes(15), watch: false}
-	assert.Equal(t, Status{PollEvery: 0, Watching: false}, l.status())
+	assert.Equal(t, Status{PollEvery: 0, Watching: false}, brief(l.status()))
 
 	l.plan.watch = true
-	assert.Equal(t, Status{PollEvery: 0, Watching: true}, l.status())
+	assert.Equal(t, Status{PollEvery: 0, Watching: true}, brief(l.status()))
 
 	l.polled["/b"] = true
-	assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, l.status())
+	assert.Equal(t, Status{PollEvery: minutes(15), Watching: false}, brief(l.status()))
+}
+
+// TestStatusFolders covers each music folder's own state, in the order the settings list them:
+// watched, checked on a timer, or missing, and none while watching is off. Two statuses that
+// differ in a folder alone are not the same, so the change is reported.
+func TestStatusFolders(t *testing.T) {
+	t.Parallel()
+
+	l := newLoop(newRig(nil).watcher, nil)
+	l.plan = plan{roots: []string{"/a", "/b", "/c"}, poll: minutes(15), watch: true}
+
+	assert.Equal(t, []Folder{
+		{Root: "/a", State: FolderWatched}, {Root: "/b", State: FolderWatched}, {Root: "/c", State: FolderWatched},
+	}, l.status().Folders)
+
+	before := l.status()
+	l.polled["/b"], l.polled["/c"], l.missing["/c"] = true, true, true
+
+	assert.Equal(t, []Folder{
+		{Root: "/a", State: FolderWatched}, {Root: "/b", State: FolderPolled}, {Root: "/c", State: FolderMissing},
+	}, l.status().Folders)
+	assert.False(t, sameStatus(before, l.status()))
+	assert.True(t, sameStatus(l.status(), l.status()))
+
+	shifted := l.status()
+	shifted.Folders[0].State = FolderPolled
+	assert.False(t, sameStatus(shifted, l.status()), "a folder alone tells two statuses apart")
+
+	l.plan.watch = false
+	assert.Nil(t, l.status().Folders)
 }

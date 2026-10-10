@@ -49,7 +49,7 @@ func TestRunMissingShare(t *testing.T) {
 
 		synctest.Wait()
 		assert.Equal(t, []call{{root: "", paths: nil, roots: []string{root}}}, r.index.take())
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: true}, r.statuses.last())
+		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: true}, brief(r.statuses.last()))
 		assert.Empty(t, r.fs.folders(), "the empty mount point is not watched")
 
 		time.Sleep(minutes(15))
@@ -62,7 +62,7 @@ func TestRunMissingShare(t *testing.T) {
 		time.Sleep(minutes(15))
 		synctest.Wait()
 		assert.Equal(t, []call{{root: root, paths: []string{root}, roots: nil}}, r.index.take())
-		assert.Equal(t, Status{PollEvery: 0, Watching: true, Missing: false}, r.statuses.last())
+		assert.Equal(t, Status{PollEvery: 0, Watching: true, Missing: false}, brief(r.statuses.last()))
 		assert.Equal(t, []string{
 			root, filepath.Join(root, "Artist"), filepath.Join(root, "Artist", "Album"),
 		}, r.fs.folders())
@@ -98,7 +98,7 @@ func TestRunMissingNetworkShare(t *testing.T) {
 		time.Sleep(minutes(15))
 		synctest.Wait()
 		assert.Equal(t, []call{{root: root, paths: []string{root}, roots: nil}}, r.index.take())
-		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: false}, r.statuses.last())
+		assert.Equal(t, Status{PollEvery: minutes(15), Watching: false, Missing: false}, brief(r.statuses.last()))
 		assert.Empty(t, r.fs.folders())
 
 		time.Sleep(minutes(15))
@@ -124,7 +124,7 @@ func TestRunMissingWatchOff(t *testing.T) {
 
 		synctest.Wait()
 		assert.Len(t, r.index.take(), 1, "the startup rescan")
-		assert.Equal(t, Status{PollEvery: 0, Watching: false, Missing: false}, r.statuses.last())
+		assert.Equal(t, Status{PollEvery: 0, Watching: false, Missing: false}, brief(r.statuses.last()))
 
 		stop()
 	})

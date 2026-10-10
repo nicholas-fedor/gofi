@@ -153,26 +153,72 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.SurfaceAlt, false)), styleAt(t, rows[10], "dark"))
 }
 
-// TestDrawSections covers the selected section filling the section list's width on the
-// alternate surface, with the accent marker at its left edge, and the others muted.
+// TestDrawSections covers the selected section filling the section list's width with the
+// accent marker at its left edge: on the alternate surface while the section's controls have
+// focus, and on the selection colors while the list has it. The others are muted, and each
+// takes clicks.
 func TestDrawSections(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
 
-	got := canvas.New(20, 9, pal.base)
-	drawSections(got, &rect{col: 0, row: 0, width: 20, height: 9}, pal)
-
-	want := canvas.New(20, 9, pal.base)
-	for i, name := range []string{"Playback", "Library", "", "Sources", "Scrobbling", "Notifications", "Advanced"} {
-		want.Text(2, 1+i, name, pal.muted, -1)
+	// tests lists whether the list has focus, and the fill, marker and name styles it selects
+	// with.
+	tests := []struct {
+		name             string
+		listFocus        bool
+		fill, mark, bold canvas.Style
+	}{
+		{
+			"controls in focus", false, pal.style(theme.Text, theme.SurfaceAlt, false),
+			pal.style(theme.Accent, theme.SurfaceAlt, false), pal.style(theme.Text, theme.SurfaceAlt, true),
+		},
+		{"list in focus", true, pal.cursor, pal.style(theme.Accent, theme.SelectionBg, false), pal.cursorBold},
 	}
 
-	want.Fill(0, 3, 18, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
-	want.Text(0, 3, glyphSelected, pal.style(theme.Accent, theme.SurfaceAlt, false), -1)
-	want.Text(2, 3, "Appearance", pal.style(theme.Text, theme.SurfaceAlt, true), -1)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, want.Render(), got.Render())
+			state := newBoardRig(t).state
+			state.listFocus = tt.listFocus
+
+			got := canvas.New(20, 9, pal.base)
+			drawSections(got, &rect{col: 0, row: 0, width: 20, height: 9}, state, pal)
+
+			want := canvas.New(20, 9, pal.base)
+			for i, name := range []string{"Playback", "Library", "", "Sources", "Scrobbling", "Notifications", "Advanced"} {
+				want.Text(2, 1+i, name, pal.muted, -1)
+			}
+
+			want.Fill(0, 3, 18, 1, tt.fill)
+			want.Text(0, 3, glyphSelected, tt.mark, -1)
+			want.Text(2, 3, "Appearance", tt.bold, -1)
+
+			assert.Equal(t, want.Render(), got.Render())
+			assert.Len(t, got.Zones(), len(settingsSections()))
+		})
+	}
+}
+
+// TestSettingsListFocusLook covers what the pane shows while the section list has focus: the
+// section under the list's cursor with no cursor of its own, and the Appearance section with
+// its theme cursor on the alternate surface and its appearance choice unselected.
+func TestSettingsListFocusLook(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+
+	state := settingsBoardState(t, "settings-playback-120x36")
+	state.listFocus = true
+	rows := strings.Split(drawnSettingsBoard(t, state).Render(), "\n")
+	assert.Equal(t, styleCode(t, pal.text), styleAt(t, rows[11], "ReplayGain"), "no row takes the cursor")
+
+	rig := boardCursorRig(t)
+	rig.state.listFocus = true
+	rows = strings.Split(drawBoardSettings(t, rig).Render(), "\n")
+	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
+	assert.Equal(t, styleCode(t, pal.text), styleAt(t, rows[19], "Appearance"))
 }
 
 // TestSettingsShortPanel covers a panel too short for every theme, such as the compact

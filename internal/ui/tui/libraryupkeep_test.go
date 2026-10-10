@@ -157,7 +157,7 @@ func TestKeepLibrary(t *testing.T) {
 		for {
 			select {
 			case msg := <-sent:
-				if msg == want {
+				if assert.ObjectsAreEqual(want, msg) {
 					return
 				}
 			case <-deadline:
@@ -166,7 +166,9 @@ func TestKeepLibrary(t *testing.T) {
 		}
 	}
 
-	await("watch", libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}})
+	await("watch", libraryWatchMsg{status: watch.Status{
+		Folders: []watch.Folder{{Root: tree, State: watch.FolderWatched}}, PollEvery: 0, Watching: true,
+	}})
 	await("startup rescan", libraryScannedMsg{err: nil, changed: true})
 
 	album := filepath.Join(tree, "Portishead", "Dummy")

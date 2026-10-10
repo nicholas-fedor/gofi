@@ -280,6 +280,14 @@ func (r *recorder) last() Status {
 	return r.got[len(r.got)-1]
 }
 
+// brief returns a status without its folders, for the tests that check how the folders are kept
+// current as a whole.
+func brief(status Status) Status {
+	status.Folders = nil
+
+	return status
+}
+
 // count returns how many statuses were reported.
 func (r *recorder) count() int {
 	r.mu.Lock()

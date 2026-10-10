@@ -4,7 +4,7 @@ description: Every setting, its default, when a change takes effect, and how to 
 weight: 8
 ---
 
-gofi keeps its settings in its database, so there is no configuration file to edit. Change them with [`gofi config`](/cli-reference/config/), whether gofi runs or not, or a few of them in the TUI.
+gofi keeps its settings in its database, so there is no configuration file to edit. Change them with [`gofi config`](/cli-reference/config/), whether gofi runs or not, or in the TUI's Settings.
 
 ## Every setting
 
@@ -128,13 +128,25 @@ An import checks every value first, then applies them all at once, or none when 
 
 ## In the TUI
 
-`,` opens Settings, where the Appearance section picks the [theme](/themes/#choosing-a-theme) and the appearance. Its other sections are empty, so the other settings change from the shell.
+`,` opens Settings on its Appearance section, where the theme list has focus. Esc goes back to the section list at the left, where `↑` and `↓` choose a section and `enter` or `→` opens it. Inside a section, `↑` and `↓` move between its rows, `←` and `→` change a choice or a number, `enter` takes the next choice or presses a button, and esc goes back to the list. Esc in the list closes Settings. A click on a section, a row, a choice, a stepper's arrow or a button does the same. A change is written at once, as `gofi config set` writes it, and the rows that say **Applies after a restart.** take effect at the next start.
 
-The TUI also changes a few settings as you use it:
+| Section       | Rows                                                                                                                                                                                                                                            |
+|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Playback      | `audio.sample_rate`, the output in use, `audio.replaygain`, `audio.replaygain_preamp` and `audio.replaygain_fallback` in steps of 0.5 dB, and `audio.replaygain_clip` as **Prevent clipping**                                                   |
+| Library       | The music folders, each with how gofi keeps it current, **Add folder…**, **Rescan now**, **Remove** on the folder under the cursor, which asks first, then `library.watch`, `library.poll_minutes` and `search.local`                           |
+| Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme), with `i` to import a theme                                                                                                                                                         |
+| Sources       | Each source with its status and whether a search of every source asks it, which `←`, `→` and `enter` change, and **Open Sources view**                                                                                                          |
+| Scrobbling    | **Link…** or **Unlink** for [ListenBrainz and Last.fm](/scrobbling/#from-the-tui), with each one's account and queued plays, `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`                                                  |
+| Notifications | `notifications.enabled`, and the desktop as [`gofi doctor`](/cli-reference/doctor/) reports it, checked as the section first shows                                                                                                              |
+| Advanced      | `ui.mouse`, where credentials are kept, which `gofi auth init` and the keyring dialog set, **Show the welcome again**, which turns `ui.first_run` back on and opens the Welcome screen, gofi's directories, and the log level gofi started with |
+
+**Add folder…** asks for a folder, which can start with `~`, and adds it once it is there. **Rescan now** scans the music folders as [`gofi library scan`](/cli-reference/library/) does, and the Local card shows how far it has come. Removing a folder drops its tracks from the library when other folders are left to scan, and keeps them when it was the last one.
+
+Besides Settings, the TUI changes a few settings as you use it:
 
 | Setting                     | Changed by                                                                     |
 |-----------------------------|--------------------------------------------------------------------------------|
-| `ui.theme`, `ui.appearance` | Settings, and the first run's theme picker                                     |
+| `ui.theme`, `ui.appearance` | The first run's theme picker                                                   |
 | `library.paths`             | The first run's music folders, when you choose **Start**                       |
 | `ui.first_run`              | **Start** or **Skip** on the first run, which turn it off                      |
 | `search.local`              | `i` on the Local card in the Sources view                                      |

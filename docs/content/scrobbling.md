@@ -14,7 +14,7 @@ When a track starts, gofi also tells each service what is playing now. That repo
 
 ## ListenBrainz
 
-Copy your user token from [listenbrainz.org/settings](https://listenbrainz.org/settings/), then, with gofi closed:
+Copy your user token from [listenbrainz.org/settings](https://listenbrainz.org/settings/), then link it [from the TUI](#from-the-tui), or, with gofi closed:
 
 ```bash
 gofi scrobble listenbrainz login
@@ -26,7 +26,7 @@ ListenBrainz also takes plays from internet radio: each song a station names in 
 
 ## Last.fm
 
-gofi signs in to Last.fm with an API account of your own. Create one at [last.fm/api/account/create](https://www.last.fm/api/account/create), then, with gofi closed:
+gofi signs in to Last.fm with an API account of your own. Create one at [last.fm/api/account/create](https://www.last.fm/api/account/create), then link it [from the TUI](#from-the-tui), or, with gofi closed:
 
 ```bash
 gofi scrobble lastfm login
@@ -37,6 +37,16 @@ gofi scrobble lastfm login
 3. Press `enter` in the terminal. gofi fetches a session key and prints `Linked Last.fm as <user>.`
 
 The API key, the shared secret and the session key go to your secrets store. The link carries your API key, as Last.fm's sign-in requires, but never the shared secret. Last.fm does not take radio plays.
+
+## From the TUI
+
+Settings › Scrobbling links both services while gofi runs: press `,`, then `esc`, `↓` twice and `enter`. Each service's row reads `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…**, and its **Send plays** row turns its [setting](#turning-services-off) on and off. **Music servers** turns `scrobble.servers` on and off.
+
+- **ListenBrainz**: **Link…** opens the Link ListenBrainz dialog. Paste or type your user token and press **Link**. gofi checks the token with ListenBrainz and stores it, as `gofi scrobble listenbrainz login` does.
+- **Last.fm**: **Link…** opens the Link Last.fm dialog. Enter your API key and shared secret and press **Continue**. The dialog then reads `Open last.fm/api/auth and allow gofi to scrobble.` and waits for you. **Copy link** copies the page, which carries your API key, to the clipboard through the terminal. Once you allow gofi there, the dialog reads `✓ Linked as <user>`, and **Done** closes it.
+- **Unlink** asks first, naming the queued plays it drops, then removes the service's credentials, its link and the plays waiting for it, as `gofi scrobble logout` does.
+
+The fields show a bullet for each character, and gofi wipes them once the link takes what they hold. The credentials go only to your secrets store, never to the screen, the log or the database. When the secrets file is locked, or no keyring answers, gofi asks first, as it does before a server sign-in. With the encrypted secrets file, a service linked here while gofi did not unlock the file at start keeps its plays in the queue until gofi starts again.
 
 ## Your music servers
 
@@ -100,4 +110,4 @@ gofi scrobble logout listenbrainz
 gofi scrobble logout lastfm
 ```
 
-Logging out removes the service's credentials from the secrets store and drops the plays waiting for it. Like `login`, `logout` changes credentials, so it needs gofi to be closed. While gofi runs, these commands print `gofi: scrobble: already running (data directory ...)`.
+Logging out removes the service's credentials from the secrets store and drops the plays waiting for it. Like `login`, `logout` changes credentials, so it needs gofi to be closed. While gofi runs, these commands print `gofi: scrobble: already running (data directory ...)`, and **Unlink** in [Settings](#from-the-tui) does the same in the running gofi.

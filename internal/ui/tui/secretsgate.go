@@ -65,6 +65,11 @@ const (
 	flowPlex
 	// flowSignIn is the dialog that signs in to a server again.
 	flowSignIn
+	// flowScrobbleLink is the dialog that links the scrobbling service the flow's key names.
+	flowScrobbleLink
+	// flowScrobbleUnlink is the dialog that asks before the scrobbling service the flow's key
+	// names is unlinked.
+	flowScrobbleUnlink
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -178,6 +183,10 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 		return m.openPlex()
 	case flowSignIn:
 		return m.openSignIn(flow.key)
+	case flowScrobbleLink:
+		m.openScrobbleLink(flow.key)
+	case flowScrobbleUnlink:
+		m.openScrobbleUnlink(flow.key)
 	default:
 		// Every flow is listed above.
 	}

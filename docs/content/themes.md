@@ -13,7 +13,7 @@ In the TUI, press `,` for Settings, which opens on the Appearance section with t
 - The movement keys (`↑` `↓`, `j` `k`, `g` `G`, `home` `end`, `pgup` `pgdown`) move through the themes and preview each one at once.
 - `↓` past the last theme reaches the Auto, Dark and Light choice, where `←` and `→`, or `h` and `l`, pick one, and `↑` goes back to the list.
 - `enter` keeps what you picked and leaves Settings open.
-- `esc` puts back the theme you had when the preview differs from it, and closes Settings otherwise. `,` closes it too.
+- `esc` puts back the theme you had when the preview differs from it, and goes back to the section list otherwise, where `esc` closes Settings. `,` closes it too.
 - `i` opens the Import theme dialog.
 - With the mouse, a click previews a theme or a mode, and a double-click on a theme keeps it.
 

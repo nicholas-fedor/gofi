@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -79,6 +80,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 		m.view.sources.local.watching = msg.status.Watching
 		m.view.sources.local.poll = int(msg.status.PollEvery / time.Minute)
 		m.view.sources.local.missing = msg.status.Missing
+		m.view.sources.local.folders = slices.Clone(msg.status.Folders)
 	case localCountMsg:
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not count the local albums")

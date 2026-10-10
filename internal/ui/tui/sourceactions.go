@@ -190,13 +190,31 @@ func (s *sourcesState) toggle() tea.Cmd {
 		return nil
 	}
 
+	return s.toggleKey(src.Key)
+}
+
+// toggleKey puts the source with key in search, or leaves it out, unless a change of it is in
+// flight, as the Sources view's i and the Settings view's Sources section do.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: the command that records the change and delivers a sourceSearchMsg, or nil for a
+//     source the sources do not hold.
+func (s *sourcesState) toggleKey(key string) tea.Cmd {
+	src, ok := s.lineup.byKey(key)
+	if !ok {
+		return nil
+	}
+
 	if _, busy := s.busy[src.Key]; busy {
 		return nil
 	}
 
 	s.busy[src.Key] = struct{}{}
 
-	key, on, admin := src.Key, !src.InSearch, s.admin
+	on, admin := !src.InSearch, s.admin
 
 	return s.run(func(ctx context.Context) tea.Msg {
 		return sourceSearchMsg{err: admin.SetInSearch(ctx, key, on), key: key, on: on}
