@@ -11,7 +11,7 @@
 │  ● Jellyfin          ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │  ● Navidrome   2,104 ││                  │                                                                           │
 │  ▲ Plex      sign in ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
-│  + Add source        ││                  │ Auto uses album gain while an album plays in order.                       │
+│  + Add source        ││                  │ Auto uses album gain next to a track from the same album.                 │
 │                      ││                  │                                                                           │
 │                      ││                  │ Preamp                                                        ‹ 0.0 dB ›  │
 │                      ││                  │ Added to each track’s gain, from −15 to +15 dB.                           │

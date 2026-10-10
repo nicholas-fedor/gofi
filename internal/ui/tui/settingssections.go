@@ -49,7 +49,7 @@ const (
 	// outputHintCopy follows the audio output.
 	outputHintCopy = "In use now."
 	// replayGainHintCopy follows the ReplayGain mode.
-	replayGainHintCopy = "Auto uses album gain while an album plays in order."
+	replayGainHintCopy = "Auto uses album gain next to a track from the same album."
 	// preampCopy labels the preamp.
 	preampCopy = "Preamp"
 	// preampHintCopy starts the line below the preamp, before its range.

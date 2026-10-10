@@ -1,0 +1,36 @@
+  gofi › Search                       ▎/ teardrop▏                  all sources ▾                               ? help  
+╭─ Library ────────────╮╭─ Search 21 results · 3 of 4 sources ─────────────────────────────────────────────────────────╮
+│  ♫ Artists         1 ││ Local 1 ────────────────────────────────────────────────────────────────── see all › · 18 ms │
+│  ◉ Albums          2 ││ TRACKS 1                                                                                     │
+│  ♪ Tracks          3 ││ Teardrop                                  Mezzanine                                     5:29 │
+│  ≡ Queue 18        4 ││                                                                                              │
+│  ◎ Radio           5 ││ Jellyfin ──────────────────────────────────────────────────────────────────────── searching… │
+│                      ││ Navidrome ──────────────────────────────────────────────────────────────────────── timed out │
+│  SOURCES           6 ││ Plex ───────────────────────────────────────────────────────────────────────── not in search │
+│  ● Local       1,046 ││                                                                                              │
+│  ● Jellyfin          ││ YouTube 20 ─────────────────────────────────────────────────────────────── see all › · 2.8 s │
+│  ● Navidrome   2,104 ││ VIDEOS 10                                                                                    │
+│  ▲ Plex      sign in ││ Massive Attack - Teardrop                 Massive Attack                                5:31 │
+│▎ ● YouTube        14 ││ Teardrop                                  Massive Attack - Topic                        5:30 │
+│  + Add source        ││ José González - Teardrop                  José González                                 3:21 │
+│                      ││ Newton Faulkner - Teardrop                Newton Faulkner                               4:12 │
+│                      ││ Teardrop (Scream Team Remix)              Massive Attack - Topic                        7:23 │
+│                      ││ Taylor Swift - Teardrops On My Guitar     Taylor Swift                                  3:35 │
+│                      ││ Womack & Womack - Teardrops               Womack & Womack                               4:46 │
+│                      ││ The Teardrop Explodes - Reward            The Teardrop Explodes                         2:42 │
+│                      ││ Massive Attack - Teardrop (Lyrics)        Lyrics Vault                                  5:30 │
+│                      ││ Teardrop (Piano Cover)                    Keys & Covers                                 4:58 │
+│                      ││                                                                                              │
+│                      ││ PLAYLISTS 10                                                                                 │
+│                      ││ Massive Attack - Mezzanine                Massive Attack · 11 videos                         │
+│                      ││ Teardrop (Remixes)                        Massive Attack · 6 videos                          │
+│                      ││ Songs Like Teardrop                       Chill Nation · 50 videos                           │
+│                      ││ Teardrop Covers                           Covers Collective · 24 videos                      │
+│  ⚙ Settings          ││ Trip Hop Classics                         Trip Hop Nation · 120 videos                       │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                             ● YouTube  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
