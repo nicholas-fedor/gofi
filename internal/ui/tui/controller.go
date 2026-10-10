@@ -39,6 +39,7 @@ type Controls interface {
 //   - ctx: cancellation for the settings reads and the device open.
 //   - sess: the session with the settings.
 //   - registry: the sources the controller plays from, which take ffmpeg when it is installed.
+//   - resumer: says where items resume, such as the podcasts' episodes.
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
@@ -46,7 +47,7 @@ type Controls interface {
 //     output plays through.
 //   - error: the settings or audio device failure.
 func newController(
-	ctx context.Context, sess *session.Session, registry *sources.Registry,
+	ctx context.Context, sess *session.Session, registry *sources.Registry, resumer playback.Resumer,
 ) (*playback.Controller, playerDevices, error) {
 	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
 	if err != nil {
@@ -80,7 +81,9 @@ func newController(
 
 	devices := playerDevices{ff: ff, output: sink.Device()}
 
-	return playback.New(sink, engine, registry, playback.Options{Rand: nil, Tick: 0, Gain: gain}), devices, nil
+	opts := playback.Options{Rand: nil, Tick: 0, Gain: gain, Resumer: resumer}
+
+	return playback.New(sink, engine, registry, opts), devices, nil
 }
 
 // restore loads the saved queue into the controller.

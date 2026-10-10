@@ -120,3 +120,59 @@ func TestSlowNextFails(t *testing.T) {
 	require.ErrorAs(t, st.Err, &failure)
 	assert.Equal(t, "gone", failure.Title)
 }
+
+// TestGaplessNextResumes covers playing on into an entry whose item resumes: the open ahead of
+// it for gapless playback starts it where it resumes, it follows the current track on the next
+// frame, and the position counts from there, both when it opened in time and when the current
+// track ended while it still opened.
+func TestGaplessNextResumes(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range resumingKinds() {
+		t.Run(kind.name+" opened in time", func(t *testing.T) {
+			t.Parallel()
+
+			h, resumer := newResuming(t, kind, map[string]int{"a": 100, "b": 5000})
+			require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+
+			st := h.settle(t)
+			assert.Equal(t, st.Queue[1].ID, h.queuedNext(t), "b opened ahead")
+			assert.Equal(t, 1, resumer.lookups("b"))
+
+			out := h.sink.Advance(150)
+			require.Len(t, out, 150)
+			assert.InDelta(t, 99, out[99][0], 0, "a plays to its last frame")
+			assert.InDelta(t, 2000, out[100][0], 0, "b follows on the next frame where it resumes")
+
+			st = h.settle(t)
+			assert.Equal(t, "b", current(&st))
+			assert.Equal(t, 2050*time.Millisecond, st.Position, "the position counts from where b resumed")
+		})
+
+		t.Run(kind.name+" still opening", func(t *testing.T) {
+			t.Parallel()
+
+			opener, fake := kind.open(map[string]int{"a": 100, "b": 5000})
+			resumer := &fakeResumer{at: map[string]time.Duration{"b": 2 * time.Second}}
+			h := newHarnessWith(t, opener, fake, resumer)
+			starts := holdOpens(fake, "b")
+
+			require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+			assert.Equal(t, "a", <-starts)
+			assert.Equal(t, "b", <-starts)
+
+			h.await(t, func(st *State) bool { return st.Heard() })
+
+			for range 6 {
+				h.sink.Advance(testAhead / 2)
+			}
+
+			st := h.await(t, func(st *State) bool { return current(st) == "b" })
+			assert.True(t, st.Loading)
+
+			release(fake, "b")
+
+			assertStartsAt(t, h, "b", 2*time.Second)
+		})
+	}
+}

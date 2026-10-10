@@ -1,0 +1,45 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcasts
+
+import (
+	"context"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// The library tells the playback controller where episodes resume.
+var _ playback.Resumer = (*Library)(nil)
+
+// ResumeAt returns where an episode resumes: where the user stopped it, as [FollowProgress]
+// recorded it. A finished episode, one never started, and every item that is no episode start
+// from their start, and so does an episode whose progress cannot be read. The controller asks on
+// the goroutine that opens the item, so the episode resumes there however it starts: from a
+// command, from the queue, or by playing on into it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - item: the queue item.
+//
+// Returns:
+//   - [time.Duration]: where the episode resumes.
+//   - bool: whether it resumes partway through.
+func (l *Library) ResumeAt(ctx context.Context, item *playback.Item) (time.Duration, bool) {
+	if item.Source != SourceName {
+		return 0, false
+	}
+
+	id, err := ParseRef(item.Ref)
+	if err != nil {
+		return 0, false
+	}
+
+	episode, err := EpisodeByID(ctx, l.db, id)
+	if err != nil || episode.Finished || episode.Position <= 0 {
+		return 0, false
+	}
+
+	return episode.Position, true
+}

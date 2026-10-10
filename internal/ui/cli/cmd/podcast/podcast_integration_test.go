@@ -209,13 +209,19 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Regexp(t, `1 +2026-10-09 +18:30 +at 1:35 +Kerala\n2 +2026-10-02 +1:02:03 +new +Hyperballad\n`, out)
 
-	// Each play waits on the snapshots until its episode opens, which the state shows done.
+	// Each play waits on the snapshots until its episode opens, which the state shows done. The
+	// controller opens the first episode where it stopped, with no seek after the open.
+	resumed := podcasts.Item(&podcast, &episodes[0])
+
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
 	}).Times(3)
-	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Times(3)
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[0])}, 0).Return(nil).Once()
-	ctrl.EXPECT().Seek(mock.Anything, 95*time.Second).Return(nil).Once()
+	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
+		Queue: []playback.Entry{{Item: resumed, ID: 1}}, Current: 1, Position: 95 * time.Second,
+		Status: playback.StatusPlaying,
+	}, nil).Once()
+	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{resumed}, 0).Return(nil).Once()
 
 	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder")
 	require.NoError(t, err)

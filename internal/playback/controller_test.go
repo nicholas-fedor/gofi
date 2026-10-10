@@ -72,8 +72,8 @@ func (d *delayOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, err
 }
 
 // TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine, with
-// opens that answer at once and opens that take a while, so commands land while entries open.
-// Run with -race.
+// opens that answer at once and opens that take a while, so commands land while entries open,
+// and entries whose items resume partway through, as podcast episodes do. Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -83,7 +83,8 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 
 			ctx := t.Context()
 			fake := &fakeOpener{frames: uniform(2000, "a", "b", "c", "d", "e")}
-			h := newHarnessFor(t, &delayOpener{fakeOpener: fake, delay: delay}, fake)
+			resumer := &fakeResumer{at: map[string]time.Duration{"b": 500 * time.Millisecond, "d": time.Second}}
+			h := newHarnessWith(t, &delayOpener{fakeOpener: fake, delay: delay}, fake, resumer)
 			require.NoError(t, h.c.Play(ctx, items("a", "b", "c", "d", "e"), 0))
 
 			stop := make(chan struct{})

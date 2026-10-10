@@ -174,6 +174,35 @@ func TestOpenAtFallsBack(t *testing.T) {
 	}
 }
 
+// TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, as it now and then
+// does: the stream falls back to yt-dlp's download from the start, as [Source.Open] does.
+func TestOpenAtRefusedCut(t *testing.T) {
+	t.Parallel()
+
+	data := fixture(t, "dash.webm")
+	server := newMediaServer(t, data)
+	server.refuseAfter(1, http.StatusForbidden)
+
+	yt := newFake(t,
+		fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), false)},
+		fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
+	)
+
+	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = stream.Body.Close() })
+
+	assert.Zero(t, stream.Start)
+
+	got, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	assert.True(t, bytes.Equal(data, got), "the download streams the whole file")
+
+	ranges, _ := server.requests()
+	assert.Len(t, ranges, 2, "the head was served and the cut refused")
+}
+
 // TestOpenAtDecodes covers what the splice is for: ffmpeg decodes the stream from the cue point
 // to the end of the file, through stdin, as the registry decodes it.
 func TestOpenAtDecodes(t *testing.T) {

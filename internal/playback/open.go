@@ -39,9 +39,11 @@ type openJob struct {
 	opener Opener
 	// reopener opens the item partway through, or is nil when the opener opens it.
 	reopener Reopener
+	// resumer says where the item resumes, or is nil when the job starts it at offset.
+	resumer Resumer
 	// entry is the entry, whose item is opened.
 	entry Entry
-	// offset is where to start.
+	// offset is where to start, unless resumer says where the item resumes.
 	offset time.Duration
 }
 
@@ -110,8 +112,9 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
 //   - entry: the entry.
-//   - offset: where to start: a track that cannot seek in place opens partway through when its
-//     source can open it there, such as a remote song resumed after a restore.
+//   - offset: where to start, or [atResume] for where its item resumes, which the goroutine
+//     asks the controller's [Resumer]. A track that cannot seek in place opens partway through
+//     when its source can open it there, such as a remote song resumed after a restore.
 //   - failures: why the entries tried in a row before this one failed to open.
 //
 // Returns:
@@ -119,8 +122,14 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 func (c *Controller) startOpen(ctx context.Context, entry *Entry, offset time.Duration, failures []error) *opening {
 	openCtx, cancel := context.WithCancel(ctx)
 
-	job := openJob{opener: c.opener, reopener: nil, entry: *entry, offset: offset}
-	if offset > 0 && c.reopener != nil && c.reopener.Reopens(&entry.Item) {
+	job := openJob{opener: c.opener, reopener: nil, resumer: nil, entry: *entry, offset: max(offset, 0)}
+	if offset == atResume {
+		job.resumer = c.resumer
+	}
+
+	// Where an entry resumes is known only on the open's goroutine, so the reopener goes with
+	// every open its source can start partway through.
+	if c.reopener != nil && c.reopener.Reopens(&entry.Item) {
 		job.reopener = c.reopener
 	}
 
@@ -180,24 +189,33 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Deco
 	}
 }
 
-// run opens the job's entry at its offset. It runs on the open's goroutine. An entry that cannot
-// start at the offset, such as a station, a stream that cannot seek, or a song its server cannot
-// open partway through, plays from its start: only the offset failed, not the entry.
+// run opens the job's entry at its offset, or where its item resumes. It runs on the open's
+// goroutine. An entry that cannot start there, such as a station, a stream that cannot seek, or
+// a song its server cannot open partway through, plays from its start: only the offset failed,
+// not the entry. A stream its server starts short of the offset is decoded up to it.
 //
 // Parameters:
-//   - ctx: bounds the open, and the stream for as long as it plays.
+//   - ctx: bounds the lookup and the open, and the stream for as long as it plays.
 //
 // Returns:
 //   - *audio.Decoded: the decoder, or nil on failure.
-//   - [time.Duration]: where the decoder starts: the offset, near it when the stream starts
-//     there, or 0 when the entry cannot start there.
+//   - [time.Duration]: where the decoder starts: the offset, where its stream starts when
+//     that lies too far from the offset to decode up to it, or 0 when the entry cannot start
+//     there.
 //   - error: the open failure as a [*PlayError].
 func (j *openJob) run(ctx context.Context) (*audio.Decoded, time.Duration, error) {
-	if j.reopener == nil {
-		return j.openAt(ctx, j.offset)
+	offset := j.resumeOffset(ctx)
+
+	// An open abandoned while its item's resume point was looked up opens nothing.
+	if ctx.Err() != nil {
+		return nil, 0, openError(&j.entry, context.Cause(ctx))
 	}
 
-	dec, start, err := j.reopener.OpenAt(ctx, &j.entry.Item, j.offset)
+	if j.reopener == nil || offset <= 0 {
+		return j.openAt(ctx, offset)
+	}
+
+	dec, start, err := j.reopener.OpenAt(ctx, &j.entry.Item, offset)
 
 	switch {
 	case err == nil:

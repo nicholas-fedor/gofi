@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
@@ -93,19 +92,36 @@ func playError(ctx context.Context, client *Client, name, episode string) error 
 	return err
 }
 
+// expectOpenedAt makes the next play's open end in a state that shows item playing at position.
+//
+// Parameters:
+//   - ctrl: the controller mock.
+//   - item: the item playing.
+//   - position: where it plays.
+func expectOpenedAt(ctrl *mocks.MockController, item *playback.Item, position time.Duration) {
+	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
+		return make(chan playback.State, 1), nil
+	}).Once()
+
+	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
+		Queue: []playback.Entry{{Item: *item, ID: 1}}, Current: 1, Position: position, Status: playback.StatusPlaying,
+	}, nil).Once()
+}
+
 // TestPlayPodcast covers podcast.play: the episode the keeper picks replaces the queue as an
-// item that names it by its ID, and an episode stopped partway resumes there.
+// item that names it by its ID, and an episode stopped partway opens there, with no seek after
+// the open, and reports where it opened.
 func TestPlayPodcast(t *testing.T) {
 	t.Parallel()
 
 	client, ctrl, keeper := newPodcastClient(t)
 	podcast := podcasts.Podcast{ID: 3, Title: "Song Exploder", Author: "Hrishikesh Hirway"}
 	episode := podcasts.Episode{ID: 17, Title: "Kerala", Position: 95 * time.Second, Duration: time.Hour}
+	item := podcasts.Item(&podcast, &episode)
 
 	keeper.EXPECT().Pick(mock.Anything, "exploder", "2").Return(podcast, episode, nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episode)}, 0).Return(nil).Once()
-	expectOpened(ctrl, 1, 1)
-	ctrl.EXPECT().Seek(mock.Anything, 95*time.Second).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
+	expectOpenedAt(ctrl, &item, 95*time.Second)
 
 	title, show, resumed, err := client.PlayPodcast(t.Context(), "exploder", "2")
 	require.NoError(t, err)
@@ -114,28 +130,54 @@ func TestPlayPodcast(t *testing.T) {
 	assert.Equal(t, 95*time.Second, resumed)
 }
 
-// TestPlayPodcastFromStart covers the episodes that play from their start: one never started,
-// one finished, and one whose file cannot start partway through.
+// TestPlayPodcastFromStart covers the episodes that play from their start, which report no
+// resume: one never started, one finished, one whose file cannot start partway through, and one
+// another command replaced before it opened.
 func TestPlayPodcastFromStart(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, keeper := newPodcastClient(t)
 	podcast := podcasts.Podcast{ID: 3, Title: "Song Exploder"}
-	fresh := podcasts.Episode{ID: 1, Title: "Fresh"}
-	finished := podcasts.Episode{ID: 2, Title: "Done", Position: time.Minute, Finished: true}
-	unseekable := podcasts.Episode{ID: 4, Title: "M4A", Position: time.Minute}
+	other := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "Angel"}
 
-	keeper.EXPECT().Pick(mock.Anything, "a", "").Return(podcast, fresh, nil).Once()
-	keeper.EXPECT().Pick(mock.Anything, "b", "").Return(podcast, finished, nil).Once()
-	keeper.EXPECT().Pick(mock.Anything, "c", "").Return(podcast, unseekable, nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Times(3)
-	expectOpened(ctrl, 3, 3)
-	ctrl.EXPECT().Seek(mock.Anything, time.Minute).Return(fmt.Errorf("seek: %w", audio.ErrNotSeekable)).Once()
+	// tests lists each episode with the item and the position its open ends at.
+	tests := []struct {
+		episode  podcasts.Episode
+		playing  *playback.Item
+		name     string
+		position time.Duration
+	}{
+		{name: "never started", episode: podcasts.Episode{ID: 1, Title: "Fresh"}, position: 3 * time.Millisecond},
+		{
+			name: "finished", episode: podcasts.Episode{ID: 2, Title: "Done", Position: time.Minute, Finished: true},
+			position: 0,
+		},
+		{name: "cannot start partway", episode: podcasts.Episode{ID: 4, Title: "M4A", Position: time.Minute}, position: 0},
+		{
+			name: "replaced", episode: podcasts.Episode{ID: 5, Title: "Gone", Position: time.Minute}, playing: &other,
+			position: 2 * time.Minute,
+		},
+	}
 
-	for _, name := range []string{"a", "b", "c"} {
-		_, _, resumed, err := client.PlayPodcast(t.Context(), name, "")
-		require.NoError(t, err, name)
-		assert.Zero(t, resumed, name)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client, ctrl, keeper := newPodcastClient(t)
+			item := podcasts.Item(&podcast, &tt.episode)
+
+			playing := &item
+			if tt.playing != nil {
+				playing = tt.playing
+			}
+
+			keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, tt.episode, nil).Once()
+			ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
+			expectOpenedAt(ctrl, playing, tt.position)
+
+			_, _, resumed, err := client.PlayPodcast(t.Context(), "song", "")
+			require.NoError(t, err)
+			assert.Zero(t, resumed)
+		})
 	}
 }
 
@@ -150,20 +192,15 @@ func TestPlayPodcastFails(t *testing.T) {
 
 	keeper.EXPECT().Pick(mock.Anything, "nope", "").Return(podcasts.Podcast{}, podcasts.Episode{},
 		fmt.Errorf("%w: nope", podcasts.ErrNoPodcast)).Once()
-	keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, episode, nil).Twice()
+	keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, episode, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errRefused).Once()
-	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
-	expectOpened(ctrl, 2, 1)
-	ctrl.EXPECT().Seek(mock.Anything, time.Minute).Return(errRefused).Once()
+	expectOpened(ctrl, 1, 0)
 
 	err := playError(t.Context(), client, "nope", "")
 	assert.Equal(t, &Error{Message: "no podcast matches: nope", Code: CodeInvalidParams}, err)
 
 	err = playError(t.Context(), client, "song", "")
 	assert.Equal(t, &Error{Message: "play: refused", Code: CodeFailed}, err)
-
-	err = playError(t.Context(), client, "song", "")
-	assert.Equal(t, &Error{Message: "resume: refused", Code: CodeFailed}, err)
 }
 
 // TestPodcastsInvalidParams covers podcast requests whose params do not decode, which the server

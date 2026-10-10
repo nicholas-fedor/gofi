@@ -99,7 +99,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 }
 
 // TestAwaitOpenEnds covers the other ends of the wait: another command playing something else,
-// the controller stopping, and the caller giving up.
+// whose state the wait ends on, the controller stopping, and the caller giving up.
 func TestAwaitOpenEnds(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,9 @@ func TestAwaitOpenEnds(t *testing.T) {
 		states := make(chan playback.State, 1)
 		states <- playback.State{Current: 9, Status: playback.StatusPlaying, Loading: true, Version: 6}
 
-		require.NoError(t, awaitOpen(t.Context(), states, &after))
+		st, err := awaitOpen(t.Context(), states, &after)
+		require.NoError(t, err)
+		assert.Equal(t, uint64(9), st.Current)
 	})
 
 	t.Run("the controller stops", func(t *testing.T) {
@@ -121,7 +123,8 @@ func TestAwaitOpenEnds(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		require.ErrorIs(t, awaitOpen(t.Context(), states, &after), playback.ErrClosed)
+		_, err := awaitOpen(t.Context(), states, &after)
+		require.ErrorIs(t, err, playback.ErrClosed)
 	})
 
 	t.Run("the caller gives up", func(t *testing.T) {
@@ -130,6 +133,7 @@ func TestAwaitOpenEnds(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
 		defer cancel()
 
-		require.ErrorIs(t, awaitOpen(ctx, make(chan playback.State), &after), context.DeadlineExceeded)
+		_, err := awaitOpen(ctx, make(chan playback.State), &after)
+		require.ErrorIs(t, err, context.DeadlineExceeded)
 	})
 }

@@ -62,7 +62,7 @@ An [HLS station](/sources/radio/#hls-stations) that encrypts its segments or sen
 
 ### A podcast episode starts from the beginning
 
-Only `gofi podcast play` starts an episode where it stopped, and only an MP3, a FLAC with a seek table or a WAV from a host that answers byte range requests. Any other episode plays from its start. An episode played again from the queue, such as with `enter` in the Queue view, also starts from its beginning. See [How far you played](/sources/podcasts/#how-far-you-played).
+An episode starts where it stopped only when it can open partway through: an MP3, a FLAC with a seek table or a WAV, from a host that answers byte range requests. Any other episode plays from its start. An episode you finished starts from its beginning too, and so does one you restart with `p` more than 3 seconds in. gofi saves the position every 10 seconds while an episode plays, and at once when you pause or leave it, so after a crash an episode can start up to 10 seconds before where you last heard it. See [How far you played](/sources/podcasts/#how-far-you-played).
 
 ### The keyring cannot be reached
 

@@ -22,13 +22,16 @@ type Opener interface {
 
 // Options configures a [Controller].
 type Options struct {
+	// Resumer says where items resume when playback starts them without an offset of its own,
+	// such as podcast episodes. Nil means every item starts from its start.
+	Resumer Resumer
 	// Rand shuffles the queue. Nil means a randomly seeded source.
 	Rand *rand.Rand
-	// Tick is how often the position is refreshed. Zero means 250 ms.
-	Tick time.Duration
 	// Gain configures ReplayGain until [Controller.SetReplayGain] changes it. The zero value
 	// turns it off.
 	Gain GainSettings
+	// Tick is how often the position is refreshed. Zero means 250 ms.
+	Tick time.Duration
 }
 
 // command is a closure run on the controller goroutine. Commands that only read state set
@@ -55,12 +58,14 @@ type Controller struct {
 	opener Opener
 	// reopener opens tracks partway through for seeks they cannot make in place, or is nil.
 	reopener Reopener
-	engine   *audio.Engine
-	queue    *queue
-	cmds     chan command
-	done     chan struct{}
-	loaded   map[*audio.Track]uint64
-	retired  map[*audio.Track]bool
+	// resumer says where items resume, or is nil.
+	resumer Resumer
+	engine  *audio.Engine
+	queue   *queue
+	cmds    chan command
+	done    chan struct{}
+	loaded  map[*audio.Track]uint64
+	retired map[*audio.Track]bool
 	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
 	applied map[*audio.Track]trackGain
 	// failures holds why each entry that failed to open did, until it opens or is chosen again.
@@ -97,7 +102,8 @@ type Controller struct {
 	// workers tracks the open and reopen goroutines.
 	workers sync.WaitGroup
 	tick    time.Duration
-	// resumeAt is where Resume starts the current entry after a Restore.
+	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
+	// gave, or [atResume].
 	resumeAt time.Duration
 	// reopenSeq numbers the reopens, so a result can be matched to its seek.
 	reopenSeq uint64
@@ -163,9 +169,10 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		cancels:   make(map[*audio.Track]context.CancelFunc),
 		state:     startState(),
 		tick:      tick,
-		resumeAt:  0,
+		resumeAt:  atResume,
 		gain:      opts.Gain.sanitized(),
 		reopener:  reopener,
+		resumer:   opts.Resumer,
 		reopening: nil,
 		reopened:  make(chan reopenResult),
 		loading:   nil,

@@ -57,8 +57,10 @@ type Engine struct {
 	segments []segment
 	written  int64
 	pending  int64
-	rate     int
-	mu       sync.Mutex
+	// nextOffset is where next starts within the entry it plays.
+	nextOffset time.Duration
+	rate       int
+	mu         sync.Mutex
 }
 
 const (
@@ -109,41 +111,16 @@ func (t *Track) Decoded() *Decoded {
 // NewEngine returns an idle engine producing frames at rate.
 func NewEngine(rate int) *Engine {
 	return &Engine{
-		events:   make(chan struct{}, 1),
-		cur:      nil,
-		next:     nil,
-		finished: nil,
-		segments: nil,
-		written:  0,
-		pending:  0,
-		rate:     rate,
-		mu:       sync.Mutex{},
-	}
-}
-
-// Enqueue sets track to play gaplessly after the current track, or immediately when nothing is
-// playing. A previously queued next track is replaced and reported by [Engine.TakeFinished]. A
-// nil track only drops the queued next track.
-func (e *Engine) Enqueue(track *Track) {
-	if track != nil {
-		e.prepare(track)
-	}
-
-	e.mu.Lock()
-	defer e.mu.Unlock()
-
-	if e.next != nil {
-		e.finished = append(e.finished, Finished{Track: e.next, Err: nil})
-		e.next = nil
-	}
-
-	switch {
-	case track == nil:
-	case e.cur == nil:
-		e.cur = track
-		e.segments = append(e.segments, segment{track: track, start: e.cursorLocked(), offset: 0})
-	default:
-		e.next = track
+		events:     make(chan struct{}, 1),
+		cur:        nil,
+		next:       nil,
+		finished:   nil,
+		segments:   nil,
+		written:    0,
+		pending:    0,
+		nextOffset: 0,
+		rate:       rate,
+		mu:         sync.Mutex{},
 	}
 }
 
@@ -171,7 +148,7 @@ func (e *Engine) Load(track *Track, offset time.Duration) {
 		}
 	}
 
-	e.cur, e.next = track, nil
+	e.cur, e.next, e.nextOffset = track, nil, 0
 	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset}}
 }
 
@@ -288,8 +265,8 @@ func (e *Engine) Tracks() (cur, next *Track) {
 // advanceLocked retires the current track and starts the next one at output frame at.
 func (e *Engine) advanceLocked(at int64) {
 	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.dec.Stream.Err()})
-	e.cur, e.next = e.next, nil
-	e.segments = append(e.segments, segment{track: e.cur, start: at, offset: 0})
+	e.segments = append(e.segments, segment{track: e.next, start: at, offset: e.nextOffset})
+	e.cur, e.next, e.nextOffset = e.next, nil, 0
 
 	select {
 	case e.events <- struct{}{}:

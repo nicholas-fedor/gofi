@@ -139,7 +139,8 @@ func (c *Controller) refresh() bool {
 }
 
 // resumePlayback implements Resume on the controller goroutine. An entry that is opening plays
-// once it opens.
+// once it opens. Once stopped, the current entry starts at the position a Restore gave, or where
+// its item resumes.
 func (c *Controller) resumePlayback(ctx context.Context) error {
 	switch c.state.Status {
 	case StatusPaused:
@@ -155,7 +156,7 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 	case StatusStopped:
 		id, offset := c.state.Current, c.resumeAt
 		if _, ok := c.queue.entry(id); !ok {
-			id, offset = c.queue.following(0, RepeatOff, false), 0
+			id, offset = c.queue.following(0, RepeatOff, false), atResume
 		}
 
 		if id == 0 {
@@ -206,7 +207,8 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 
 		return nil
 	case errors.Is(err, audio.ErrNotCurrent):
-		// The engine already moved on to the next track, so reopen the heard one.
+		// The engine already moved on to the next track, so reopen the heard one at pos, 0
+		// included, which restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
 			return c.startPlaying(ctx, c.loaded[heard], pos)
 		}

@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 )
@@ -197,8 +197,9 @@ func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
 	}
 }
 
-// playEpisode replaces the queue with an episode and plays it, then, once it opens, seeks to
-// where it stopped. An episode that cannot start partway through plays from its start.
+// playEpisode replaces the queue with an episode and plays it where it stopped. The controller
+// asks the podcasts where the episode resumes as it opens it, so the episode opens at that
+// point, and one that cannot start partway through plays from its start.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -216,30 +217,14 @@ func (s *Server) playEpisode(
 		return playedResult{}, podcastError("find episode", err)
 	}
 
-	// The seek follows the open, so an episode that cannot start partway through is known.
-	err = s.playItems(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
+	st, err := s.playOutcome(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
 	if err != nil {
 		return playedResult{}, err
 	}
 
-	played := playedResult{Title: episode.Title, Podcast: podcast.Title, ResumedMs: 0}
-
-	if episode.Position <= 0 || episode.Finished {
-		return played, nil
-	}
-
-	err = s.ctrl.Seek(ctx, episode.Position)
-
-	switch {
-	case err == nil:
-		played.ResumedMs = episode.Position.Milliseconds()
-	case errors.Is(err, audio.ErrNotSeekable):
-		// The episode plays from its start.
-	default:
-		return playedResult{}, failed("resume", err)
-	}
-
-	return played, nil
+	return playedResult{
+		Title: episode.Title, Podcast: podcast.Title, ResumedMs: resumedAt(&st, &episode).Milliseconds(),
+	}, nil
 }
 
 // importPodcasts adds the feeds of a subscription list.
@@ -337,4 +322,29 @@ func privateRefusal() error {
 //   - podcastResult: the wire form.
 func resultOf(podcast *podcasts.Podcast) podcastResult {
 	return podcastResult{Title: podcast.Title, Author: podcast.Author, Episodes: podcast.Episodes}
+}
+
+// resumedAt returns where an episode a play started resumed: where the state its open ended in
+// shows it, once that is at or past where the user stopped it. An episode never started, one
+// finished, one that cannot start partway through, and one another command replaced meanwhile
+// started from their start, which is 0.
+//
+// Parameters:
+//   - st: the state the episode's open ended in.
+//   - episode: the episode, with where the user stopped it.
+//
+// Returns:
+//   - [time.Duration]: where it resumed, or 0.
+func resumedAt(st *playback.State, episode *podcasts.Episode) time.Duration {
+	idx := st.Index()
+	if idx < 0 || episode.Position <= 0 || episode.Finished {
+		return 0
+	}
+
+	item := st.Queue[idx].Item
+	if item.Source != podcasts.SourceName || item.Ref != podcasts.Ref(episode.ID) || st.Position < episode.Position {
+		return 0
+	}
+
+	return st.Position
 }

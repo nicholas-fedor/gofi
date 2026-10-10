@@ -11,9 +11,7 @@ import (
 )
 
 // playItems replaces the queue with items, plays the one at start, and waits until the entry
-// opens or nothing does, so the client hears of a play that failed. The controller answers once
-// the open starts and shows how it ended in its state, so the wait follows the state, bounded by
-// ctx.
+// opens or nothing does, as playOutcome does, so the client hears of a play that failed.
 //
 // Parameters:
 //   - ctx: cancellation for the call and the wait.
@@ -24,27 +22,51 @@ import (
 //   - error: the controller failure, or the failures of the entries that would not open when
 //     none did.
 func (s *Server) playItems(ctx context.Context, items []playback.Item, start int) error {
+	_, err := s.playOutcome(ctx, items, start)
+
+	return err
+}
+
+// playOutcome replaces the queue with items, plays the one at start, and waits until the entry
+// opens or nothing does. The controller answers once the open starts and shows how it ended in
+// its state, so the wait follows the state, bounded by ctx.
+//
+// Parameters:
+//   - ctx: cancellation for the call and the wait.
+//   - items: the items to queue.
+//   - start: the index of the item to play first.
+//
+// Returns:
+//   - playback.State: the state the open ended in, which shows where the entry opened.
+//   - error: the controller failure, or the failures of the entries that would not open when
+//     none did.
+func (s *Server) playOutcome(ctx context.Context, items []playback.Item, start int) (playback.State, error) {
 	watch, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	// Subscribing first leaves no snapshot of the outcome unseen.
 	states, err := s.ctrl.Subscribe(watch)
 	if err != nil {
-		return failed("play", err)
+		return playback.State{}, failed("play", err)
 	}
 
 	err = s.ctrl.Play(ctx, items, start)
 	if err != nil {
-		return failed("play", err)
+		return playback.State{}, failed("play", err)
 	}
 
 	// The controller runs commands in order, so this state follows the play.
 	after, err := s.ctrl.State(ctx)
 	if err != nil {
-		return failed("play", err)
+		return playback.State{}, failed("play", err)
 	}
 
-	return failed("play", awaitOpen(ctx, states, &after))
+	st, err := awaitOpen(ctx, states, &after)
+	if err != nil {
+		return playback.State{}, failed("play", err)
+	}
+
+	return st, nil
 }
 
 // awaitOpen waits until the play that after follows has opened an entry or given up. Snapshots
@@ -57,9 +79,10 @@ func (s *Server) playItems(ctx context.Context, items []playback.Item, start int
 //   - after: the state just after the play.
 //
 // Returns:
+//   - playback.State: the state the wait ended on.
 //   - error: the failures in the state when playback stopped on an entry of the play's queue
 //     with nothing open, [playback.ErrClosed] when the controller stopped, or ctx's error.
-func awaitOpen(ctx context.Context, states <-chan playback.State, after *playback.State) error {
+func awaitOpen(ctx context.Context, states <-chan playback.State, after *playback.State) (playback.State, error) {
 	queued := make(map[uint64]bool, len(after.Queue))
 	for _, entry := range after.Queue {
 		queued[entry.ID] = true
@@ -70,15 +93,15 @@ func awaitOpen(ctx context.Context, states <-chan playback.State, after *playbac
 	for {
 		done, err := outcome(&st, queued)
 		if done {
-			return err
+			return st, err
 		}
 
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("wait for the open: %w", ctx.Err())
+			return playback.State{}, fmt.Errorf("wait for the open: %w", ctx.Err())
 		case next, open := <-states:
 			if !open {
-				return playback.ErrClosed
+				return playback.State{}, playback.ErrClosed
 			}
 
 			if next.Version > after.Version {

@@ -21,14 +21,14 @@ func (c *Controller) Add(ctx context.Context, items []Item) error {
 	})
 }
 
-// Jump plays the queue entry with id without changing the queue.
+// Jump plays the queue entry with id without changing the queue, where its item resumes.
 func (c *Controller) Jump(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		return c.startPlaying(ctx, id, 0)
+		return c.startPlaying(ctx, id, atResume)
 	})
 }
 
-// Next plays the following entry, or stops at the end of the queue.
+// Next plays the following entry where its item resumes, or stops at the end of the queue.
 func (c *Controller) Next(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		next := c.queue.following(c.state.Current, c.state.Repeat, false)
@@ -38,7 +38,7 @@ func (c *Controller) Next(ctx context.Context) error {
 			return nil
 		}
 
-		return c.startPlaying(ctx, next, 0)
+		return c.startPlaying(ctx, next, atResume)
 	})
 }
 
@@ -55,7 +55,7 @@ func (c *Controller) Pause(ctx context.Context) error {
 	})
 }
 
-// Play replaces the queue with items and plays the item at start.
+// Play replaces the queue with items and plays the item at start where it resumes.
 func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		id := c.queue.replace(items, start)
@@ -67,12 +67,12 @@ func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
 			return ErrNotFound
 		}
 
-		return c.startPlaying(ctx, id, 0)
+		return c.startPlaying(ctx, id, atResume)
 	})
 }
 
-// Prev restarts the current entry when past the first few seconds. Otherwise it plays the
-// preceding entry.
+// Prev restarts the current entry from its start when past the first few seconds. Otherwise it
+// plays the preceding entry where its item resumes.
 func (c *Controller) Prev(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		prev := c.queue.preceding(c.state.Current, c.state.Repeat)
@@ -84,12 +84,12 @@ func (c *Controller) Prev(ctx context.Context) error {
 			return c.seekHeard(ctx, 0, nil)
 		}
 
-		return c.startPlaying(ctx, prev, 0)
+		return c.startPlaying(ctx, prev, atResume)
 	})
 }
 
-// Remove deletes the queue entry with id. Removing the current entry plays the one after it, or
-// stops and clears the state's error when none follows.
+// Remove deletes the queue entry with id. Removing the current entry plays the one after it,
+// where its item resumes, or stops and clears the state's error when none follows.
 func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		if id != c.state.Current {
@@ -116,15 +116,16 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 		}
 
 		if c.state.Status == StatusPaused {
-			return c.startPaused(ctx, next, 0)
+			return c.startPaused(ctx, next, atResume)
 		}
 
-		return c.startPlaying(ctx, next, 0)
+		return c.startPlaying(ctx, next, atResume)
 	})
 }
 
 // Restore replaces playback with saved state, stopped, and clears the state's error. Resume then
-// continues the current entry from the saved position.
+// continues the current entry from the saved position, or where its item resumes when the saved
+// position is its start, as it is after a stop.
 func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
 	return c.do(ctx, func(context.Context) error {
 		c.stopPlayback()
@@ -136,11 +137,14 @@ func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
 		c.state.Err = nil
 		c.state.Current = 0
 		c.state.Position = 0
-		c.resumeAt = 0
+		c.resumeAt = atResume
 
 		if saved.Current >= 0 && saved.Current < len(ids) {
 			c.state.Current = ids[saved.Current]
 			c.state.Position = max(saved.Position, 0)
+		}
+
+		if c.state.Position > 0 {
 			c.resumeAt = c.state.Position
 		}
 

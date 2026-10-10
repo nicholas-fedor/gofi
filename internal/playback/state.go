@@ -79,7 +79,8 @@ type State struct {
 	// when none.
 	Current uint64
 	// Position is the elapsed time of the current entry. While the entry opens, it is where the
-	// entry starts once it opens.
+	// entry was asked to start, or 0 while the entry is to start where its item resumes, such as
+	// a podcast episode, which shows once it opens.
 	Position time.Duration
 	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it
 	// is the length its queue item gives.

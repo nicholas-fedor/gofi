@@ -47,16 +47,18 @@ func (e *PlayError) Unwrap() error {
 
 // begin starts opening entry id at offset, to make it the only loaded track with the transport
 // set to status, playing or paused. The track playing stops at once, so it never plays on out of
-// sight, and the state shows the entry as current and loading until it opens. A pause or a seek
-// made meanwhile applies once it opens.
+// sight, and the state shows the entry as current and loading until it opens, at offset, or at 0
+// while it is to start where its item resumes. A pause or a seek made meanwhile applies once it
+// opens.
 //
-// When the entry fails to open, the entries after it in play order are tried from their start
-// until one opens, and their failures show in the state while it plays, as failLoad describes.
+// When the entry fails to open, the entries after it in play order are tried where their items
+// resume until one opens, and their failures show in the state while it plays, as failLoad
+// describes.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it.
+//   - offset: where to start it, or [atResume].
 //   - status: [StatusPlaying] or [StatusPaused].
 //
 // Returns:
@@ -77,7 +79,7 @@ func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration,
 	c.state.Loading = true
 	c.state.Err = nil
 	c.state.Current = id
-	c.state.Position = offset
+	c.state.Position = max(offset, 0)
 	c.state.Duration = entry.Item.Duration
 	c.state.Gain = c.gainFor(id)
 
@@ -151,7 +153,7 @@ func (c *Controller) setTransport(status Status) {
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it.
+//   - offset: where to start it, or [atResume].
 //
 // Returns:
 //   - error: the failure begin returns.
@@ -165,7 +167,7 @@ func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Dur
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it.
+//   - offset: where to start it, or [atResume].
 //
 // Returns:
 //   - error: the failure begin returns.

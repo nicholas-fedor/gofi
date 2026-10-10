@@ -165,6 +165,27 @@ func TestRegistryOpenAt(t *testing.T) {
 	assert.Equal(t, 3000, whole.Frames)
 }
 
+// TestRegistryOpenAtBetweenFrames covers an offset between two frames: the stream starts at the
+// offset itself rather than a fraction of a frame short, so a caller that compares the start
+// with the offset it asked for finds them equal.
+func TestRegistryOpenAtBetweenFrames(t *testing.T) {
+	t.Parallel()
+
+	// The stream starts on a frame, as at a cue point, and the offset falls 0.4 ms past one.
+	lead := 300*time.Millisecond + 400*time.Microsecond
+	reg := NewRegistry()
+	reg.Register("server", &seekingSource{lead: lead, length: 3 * time.Second})
+
+	offset := 1500*time.Millisecond + 400*time.Microsecond
+
+	dec, start, err := reg.OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = dec.Stream.Close() })
+
+	assert.Equal(t, offset, start)
+}
+
 // TestRegistryOpenAtPrimes covers the read-ahead of a reopened stream being filled before the
 // decoder is handed back.
 func TestRegistryOpenAtPrimes(t *testing.T) {

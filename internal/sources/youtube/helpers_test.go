@@ -41,6 +41,11 @@ type mediaServer struct {
 	mu sync.Mutex
 	// cut drops the next response after this many bytes, then is 0.
 	cut int
+	// served is how many requests are answered before refuseStatus refuses the rest, or 0 for
+	// none refused that way.
+	served int
+	// refuseStatus is the status of the requests after the first served.
+	refuseStatus int
 }
 
 // roundTripFunc sends a request, as an [http.RoundTripper] does.
@@ -88,6 +93,19 @@ func (m *mediaServer) refuse(sig string, status int) {
 	m.refused[sig] = status
 }
 
+// refuseAfter answers the first n requests and refuses the rest with status, as YouTube now and
+// then refuses a range of a URL it has just served.
+//
+// Parameters:
+//   - n: how many requests to answer.
+//   - status: the status of the rest.
+func (m *mediaServer) refuseAfter(n, status int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.served, m.refuseStatus = n, status
+}
+
 // dropAfter drops the next response after n bytes of its body.
 //
 // Parameters:
@@ -132,6 +150,10 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 	m.paths = append(m.paths, req.URL.Path)
 	status, cut := m.refused[sig], m.cut
 	m.cut = 0
+
+	if m.served > 0 && len(m.ranges) > m.served {
+		status = m.refuseStatus
+	}
 	m.mu.Unlock()
 
 	if status != 0 {

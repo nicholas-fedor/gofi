@@ -309,3 +309,38 @@ func TestStreamTitle(t *testing.T) {
 	st = h.settle(t)
 	assert.Equal(t, "Up next", st.StreamTitle)
 }
+
+// TestRestoredQueueKeepsItsOffset covers resuming a restored queue: a saved position is where
+// the entry starts, whatever its item says, and a queue saved at the entry's start, as a stop
+// leaves it, starts the entry where its item resumes.
+func TestRestoredQueueKeepsItsOffset(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the saved position and where the entry starts.
+	tests := []struct {
+		name  string
+		saved time.Duration
+		want  time.Duration
+		asks  int
+	}{
+		{name: "partway", saved: 3 * time.Second, want: 3 * time.Second, asks: 0},
+		{name: "at its start", saved: 0, want: 2 * time.Second, asks: 1},
+	}
+
+	for _, kind := range resumingKinds() {
+		for _, tt := range tests {
+			t.Run(kind.name+" "+tt.name, func(t *testing.T) {
+				t.Parallel()
+
+				h, resumer := newResuming(t, kind, map[string]int{"b": 5000})
+
+				saved := &Saved{Items: items("b"), Order: []int{0}, Current: 0, Position: tt.saved, Volume: 1}
+				require.NoError(t, h.c.Restore(t.Context(), saved))
+				require.NoError(t, h.c.Resume(t.Context()))
+
+				assertStartsAt(t, h, "b", tt.want)
+				assert.Equal(t, tt.asks, resumer.lookups("b"))
+			})
+		}
+	}
+}

@@ -12,11 +12,11 @@ import (
 )
 
 // failLoad records why the current entry failed to open and opens the entry after it in play
-// order from its start, which the state shows as current while it opens. Playback gives up at
-// the end of the queue, back at the entry it was asked to start, or once maxFailures entries in
-// a row failed. It then stops with the chosen entry current and the failures in the state, and
-// Resume tries that entry again. A chosen entry that left the queue meanwhile leaves none
-// current.
+// order where its item resumes, which the state shows as current while it opens. Playback gives
+// up at the end of the queue, back at the entry it was asked to start, or once maxFailures
+// entries in a row failed. It then stops with the chosen entry current and the failures in the
+// state, and Resume tries that entry again. A chosen entry that left the queue meanwhile leaves
+// none current.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
@@ -31,7 +31,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 
 	next := c.queue.following(at, c.state.Repeat, false)
 	if next == 0 || next == pending.chosen || len(failures) >= maxFailures {
-		c.resumeAt = 0
+		c.resumeAt = atResume
 		c.state.Status = StatusStopped
 		c.state.Loading = false
 		c.state.Position = 0
@@ -47,7 +47,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 
 	entry, _ := c.queue.entry(next)
 
-	c.loading = c.startOpen(ctx, &entry, 0, failures)
+	c.loading = c.startOpen(ctx, &entry, atResume, failures)
 	c.loading.chosen = pending.chosen
 
 	c.state.Current = next
@@ -57,10 +57,10 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
-// boundary, and sets the transport to the status the state holds, which a pause made while the
-// entry opened changed. A seek made meanwhile moves the track now: in place, or by reopening it
-// when it cannot seek in place, as a seek in a playing track does. The failures of the entries
-// tried before it show in the state.
+// boundary, with the position where it opened, and sets the transport to the status the state
+// holds, which a pause made while the entry opened changed. A seek made meanwhile moves the
+// track now: in place, or by reopening it when it cannot seek in place, as a seek in a playing
+// track does. The failures of the entries tried before it show in the state.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds a reopen and the open of the next entry.
@@ -77,7 +77,7 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *audi
 	delete(c.failures, id)
 
 	c.ended = nil
-	c.resumeAt = 0
+	c.resumeAt = atResume
 	c.state.Loading = false
 	c.state.Err = joined(pending.failures)
 	c.state.Current = id

@@ -103,7 +103,9 @@ An episode starts where it stopped when it can open partway through: an MP3, a F
 
 While an episode plays, gofi saves its position every 10 seconds, at once when you pause it, and when playback moves on from it. An episode heard to within 30 seconds of its end, or to its last tenth when it is under 5 minutes long, counts as played, as does one the queue ran out after.
 
-Only `gofi podcast play` starts an episode where it stopped. Played again from the queue, such as with `enter` in the [Queue view](/tui/queue/), `p` or `gofi queue jump`, an episode starts from its beginning, and gofi then saves its new position over the old one. After gofi restarts, an episode that was current comes back at the queue's saved position. When it can open partway through, `space` carries on from there. When it cannot, the first resume does nothing for it and the second plays it from its start, as for a [station](/playback/queue/#what-a-restart-keeps).
+An episode starts where it stopped however it starts: with `gofi podcast play`, with `enter` in the [Queue view](/tui/queue/) or the Up next panel, with `n`, `p` or `gofi queue jump`, with `space` after a stop, or when playback moves on to it from the entry before it. An episode you finished or never started plays from its beginning, and so does an episode you restart: `p` more than 3 seconds into it, or repeat playing it again once it ends. A seek you make while an episode opens takes it to where you sought instead.
+
+After gofi restarts, an episode that was current comes back at the queue's saved position, and `space` carries on from there. When gofi was closed with playback stopped, the queue's saved position is the episode's start, so `space` starts the episode where it stopped instead. An episode that cannot open partway through plays from its start, as a [station](/playback/queue/#what-a-restart-keeps) does.
 
 ### Seeking and formats
 

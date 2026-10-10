@@ -47,7 +47,7 @@ Jellyfin streams FLAC, MP3, WAV and Ogg Vorbis as they are, and transcodes every
 
 ## Podcasts
 
-A [podcast](/sources/podcasts/) episode seeks by byte ranges of its file, as a Plex song does: WAV, FLAC with a seek table and MP3 episodes seek, from a host that answers byte range requests, and other formats cannot seek. `gofi podcast play` resumes an episode the same way.
+A [podcast](/sources/podcasts/) episode seeks by byte ranges of its file, as a Plex song does: WAV, FLAC with a seek table and MP3 episodes seek, from a host that answers byte range requests, and other formats cannot seek. An episode resumes where it stopped the same way, however it starts. See [How far you played](/sources/podcasts/#how-far-you-played).
 
 ## Radio
 

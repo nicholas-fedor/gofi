@@ -194,5 +194,11 @@ func skipTo(dec *audio.Decoded, start, offset time.Duration) (time.Duration, err
 		return 0, fmt.Errorf("decode: %w", err)
 	}
 
+	// Every frame before offset is gone, so the decoder is at offset, which counting the frames
+	// back to a duration could put a fraction of a frame short of.
+	if skipped >= left {
+		return offset, nil
+	}
+
 	return start + rate.D(skipped), nil
 }

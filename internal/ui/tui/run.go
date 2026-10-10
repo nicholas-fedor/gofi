@@ -141,7 +141,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	videos := registerVideos(ctx, sess, registry, creds, log)
 	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
 
-	ctrl, devices, err := newController(ctx, sess, registry)
+	ctrl, devices, err := newController(ctx, sess, registry, pods)
 	if err != nil {
 		return err
 	}

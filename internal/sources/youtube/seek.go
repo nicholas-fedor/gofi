@@ -46,8 +46,9 @@ const (
 // name the Cluster or fragment a decoder can start at, and the stream is the file's header
 // followed by the file from there, with [sources.Stream.Start] at that point's time. The
 // [sources.Registry] decodes and drops the rest of the way to offset. A file without an index
-// reads from its start, and so does the yt-dlp download a stream falls back to, both decoded and
-// dropped up to offset.
+// reads from its start, and so does the yt-dlp download a stream falls back to when the media
+// URL needs cookies or YouTube refuses its head or the cut, both decoded and dropped up to
+// offset.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -83,7 +84,11 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	if err != nil {
 		_ = body.Close()
 
-		return nil, fmt.Errorf("open %s: %w", ref, err)
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
+		}
+
+		return s.openPipe(ctx, ref, file)
 	}
 
 	stream := io.ReadCloser(body)

@@ -197,9 +197,18 @@ func newHarness(t *testing.T, frames map[string]int) *harness {
 func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 	t.Helper()
 
+	return newHarnessWith(t, opener, fake, nil)
+}
+
+// newHarnessWith starts a controller as newHarnessFor does, which asks resumer, when not nil,
+// where items resume.
+func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer Resumer) *harness {
+	t.Helper()
+
 	engine := audio.NewEngine(testRate)
 	sink := audiotest.NewSink(engine, testRate, testAhead)
-	ctrl := New(sink, engine, opener, Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour})
+	opts := Options{Rand: rand.New(rand.NewPCG(1, 2)), Tick: time.Hour, Resumer: resumer}
+	ctrl := New(sink, engine, opener, opts)
 
 	ctx, cancel := context.WithCancel(t.Context())
 
