@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec" //nolint:depguard // The harness builds and runs the gofi binary under test.
@@ -19,8 +20,9 @@ import (
 )
 
 // Sandbox is an isolated home for one gofi run. HOME, every XDG directory and the gofi data
-// directory are temporary, and the environment of gofi holds nothing else from the caller's
-// but PATH, so the real keyring, audio server and settings stay out of reach.
+// directory are temporary, the session bus address names a socket in the sandbox that nothing
+// listens on, and the environment of gofi holds nothing else from the caller's but PATH, so the
+// real keyring, audio server and settings stay out of reach.
 type Sandbox struct {
 	// Binary is the gofi binary.
 	Binary string
@@ -87,9 +89,12 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 		"XDG_MUSIC_DIR":   sb.Music,
 	}
 
+	// The keyring library finds the desktop's session bus by the user's ID when no address is
+	// set, whatever XDG_RUNTIME_DIR says, so the address must name a bus that is not there.
 	sb.env = []string{
 		"PATH=" + os.Getenv("PATH"), "TERM=xterm-256color", "COLORTERM=truecolor",
 		"LANG=C.UTF-8", "GOFI_DATA_DIR=" + sb.Data, "GOFI_LOG_LEVEL=debug",
+		"DBUS_SESSION_BUS_ADDRESS=unix:path=" + filepath.Join(dir("run"), "bus"),
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(vars)) {
@@ -169,6 +174,26 @@ func (sb *Sandbox) Run(ctx context.Context, stdin string, args ...string) (strin
 	}
 
 	return out.String(), nil
+}
+
+// initSecrets creates the encrypted secrets file, locked with passphrase, with gofi auth init
+// when the sandbox has none, so that gofi source add keeps credentials in it.
+//
+// Parameters:
+//   - ctx: bounds the command.
+//   - passphrase: the secrets file's passphrase.
+//
+// Returns:
+//   - error: the command failure.
+func (sb *Sandbox) initSecrets(ctx context.Context, passphrase string) error {
+	_, err := os.Stat(filepath.Join(sb.Data, "secrets.age"))
+	if !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+
+	_, err = sb.Run(ctx, passphrase+"\n"+passphrase+"\n", "auth", "init", "--backend", "file")
+
+	return err
 }
 
 // logReport returns the end of the gofi log for a failure report.

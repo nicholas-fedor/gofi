@@ -152,6 +152,31 @@ func TestAddSubsonic(t *testing.T) {
 	assert.Len(t, creds.Items(), 2, "only the first add stored credentials")
 }
 
+// TestRelinkSubsonic covers signing in to a Subsonic source again, which keeps its ID and
+// stores the new salted token, and a refused password, which changes nothing.
+func TestRelinkSubsonic(t *testing.T) {
+	t.Parallel()
+
+	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
+	server := tokenServer(t, "")
+
+	added, _, err := AddSubsonic(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
+		httpx.NewClient())
+	require.NoError(t, err)
+
+	before := creds.Items()
+
+	_, err = RelinkSubsonic(ctx, db, creds, &added, server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	assert.Equal(t, before, creds.Items(), "a refused login stores nothing")
+
+	relinked, err := RelinkSubsonic(ctx, db, creds, &added, server.URL, tokenAuth(t, tokenPassword),
+		httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, relinked.ID)
+	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
+}
+
 // TestDescribeSubsonic covers naming servers that report more or less about themselves.
 func TestDescribeSubsonic(t *testing.T) {
 	t.Parallel()

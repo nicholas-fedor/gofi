@@ -9,14 +9,9 @@ import (
 	"context"
 	"crypto/md5" //nolint:gosec // The Subsonic protocol signs requests with MD5.
 	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"io/fs"
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -91,8 +86,8 @@ type subsonicArtist struct {
 
 // Subsonic protocol values.
 const (
-	// subsonicUser is the account name of a new fake.
-	subsonicUser = "listener"
+	// fakeUser is the account name of a new fake server, Subsonic or Jellyfin.
+	fakeUser = "listener"
 	// subsonicPassword is the password of a new fake.
 	subsonicPassword = "e2e-password"
 	// codeWrongCredentials is the Subsonic error code for a refused login.
@@ -115,7 +110,7 @@ const (
 // Returns:
 //   - *Subsonic: the running server.
 func NewSubsonic(albums []Album) *Subsonic {
-	fake := &Subsonic{server: nil, User: subsonicUser, Password: subsonicPassword, albums: albums}
+	fake := &Subsonic{server: nil, User: fakeUser, Password: subsonicPassword, albums: albums}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /rest/{method}", fake.serve)
@@ -140,12 +135,9 @@ func NewSubsonic(albums []Album) *Subsonic {
 // Returns:
 //   - error: the command failure.
 func AddSubsonic(ctx context.Context, sb *Sandbox, name string, server *Subsonic, passphrase string) error {
-	_, err := os.Stat(filepath.Join(sb.Data, "secrets.age"))
-	if errors.Is(err, fs.ErrNotExist) {
-		_, err = sb.Run(ctx, passphrase+"\n"+passphrase+"\n", "auth", "init", "--backend", "file")
-		if err != nil {
-			return err
-		}
+	err := sb.initSecrets(ctx, passphrase)
+	if err != nil {
+		return err
 	}
 
 	_, err = sb.Run(ctx, passphrase+"\n"+server.Password+"\n",
@@ -263,16 +255,7 @@ func ok(fields map[string]any) map[string]any {
 //   - resp: the response.
 //   - body: the response body.
 func writeSubsonic(resp http.ResponseWriter, body map[string]any) {
-	data, err := json.Marshal(map[string]any{"subsonic-response": body})
-	if err != nil {
-		http.Error(resp, err.Error(), http.StatusInternalServerError)
-
-		return
-	}
-
-	resp.Header().Set("Content-Type", "application/json")
-
-	_, _ = resp.Write(data) //nolint:errcheck // A client that hung up needs no answer.
+	writeJSON(resp, map[string]any{"subsonic-response": body})
 }
 
 // atoi reads a number from a query value.

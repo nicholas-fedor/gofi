@@ -13,9 +13,11 @@
 //
 // [Build] compiles gofi with the e2e tag, which swaps the audio device for a null sink that
 // pulls frames in real time, so playback advances on machines without audio and plays nothing
-// aloud. [Launch] gives gofi a [Sandbox], in which HOME, every XDG directory and the data
-// directory are temporary and the environment holds nothing else but PATH, runs
-// [Options.Setup] in it, and starts gofi in a pseudo-terminal. An in-memory terminal emulator
+// aloud. [Launch] gives gofi a [Sandbox], runs [Options.Setup] in it, and starts gofi in a
+// pseudo-terminal. In a sandbox, HOME, every XDG directory and the data directory are
+// temporary, and the environment holds nothing else but PATH and a session bus address that
+// names a socket nothing listens on. The keyring library would otherwise find the desktop's bus
+// by the user's ID, whatever XDG_RUNTIME_DIR says. An in-memory terminal emulator
 // reads the output and answers gofi's terminal queries as a dark xterm would. A [Term] reads
 // the screen as text with [Term.Screen] and [Term.Text], and colors and attributes with
 // [Term.Cell]. [Term.Press], [Term.Type], [Term.Resize] and the mouse calls [Term.Click],
@@ -50,6 +52,10 @@
 // albums such as [RemoteLibrary] as a fake Subsonic server, and [AddSubsonic] adds it with gofi
 // auth init and gofi source add, keeping the credentials in an encrypted secrets file. gofi then
 // asks for the file's passphrase on the terminal at start, which [Options.Passphrase] answers.
+// [NewJellyfin] serves albums as a fake Jellyfin server that signs in with a password, or
+// through Quick Connect once the test approves the code, and [AddJellyfin] adds it with a
+// password. [AddPlex] adds the server of a fake plex.tv, such as the one in package plextest,
+// which the e2e build of gofi reaches at the address GOFI_E2E_PLEX_TV names in [Options.Env].
 // [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
 // headers and metadata, and [AddStation] adds it with gofi radio add.
 //
@@ -74,7 +80,10 @@
 //
 // # Limits
 //
-// The harness runs on Linux and macOS, where pseudo-terminals exist. Plex and Jellyfin have no
-// fake here: gofi source add plex signs in through plex.tv, which the command cannot point
-// elsewhere. The gofi binary is built without the race detector, which covers the harness only.
+// The harness runs on Linux and macOS, where pseudo-terminals exist. The sandbox has no keyring,
+// so credentials go to the encrypted secrets file, which gofi opens at start only when a server
+// was added before it. The tests therefore add servers with gofi source add and cover the TUI's
+// sign-ins to them, and cover the adds the first run offers before any server exists only as
+// far as their refusal to sign in with no store for the token. The gofi binary is built without
+// the race detector, which covers the harness only.
 package e2e

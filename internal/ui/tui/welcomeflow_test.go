@@ -86,6 +86,30 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 	assert.Contains(t, rig.log.String(), "could not add the station")
 }
 
+// TestWelcomeOpensSignIns covers the Jellyfin button opening the Add Jellyfin dialog over the
+// first run, and the Plex button the Link Plex dialog, which asks plex.tv for a code as it
+// opens.
+func TestWelcomeOpensSignIns(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	plexLinker := newFakePlex(t)
+	rig.model.opts.Jellyfin, rig.model.opts.Plex = newFakeJellyfin(t), plexLinker
+	w := rig.model.view.welcome
+
+	focusWelcome(t, w, welcomeJellyfin)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &jellyfinDialog{}, rig.model.view.dialog)
+
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+	focusWelcome(t, w, welcomePlex)
+
+	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	require.IsType(t, &plexDialog{}, rig.model.view.dialog)
+	require.NotNil(t, cmd)
+	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")
+}
+
 // TestWelcomeStartScans covers Start closing the first run, keeping its folder and scanning it,
 // and the local files, which are active, listing again with what the scan found. A failed scan
 // is logged.

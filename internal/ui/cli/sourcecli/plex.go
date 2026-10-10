@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -24,7 +23,7 @@ import (
 type PlexLogin struct {
 	// Server names the server to add when the account has several, or "".
 	Server string
-	// TV is plex.tv's address, or "" for [plex.DefaultTV].
+	// TV is plex.tv's address, or "" for [plex.TVBase].
 	TV string
 	// Poll is how often to check for approval, or 0 for a second.
 	Poll time.Duration
@@ -49,9 +48,9 @@ var (
 	ErrNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 )
 
-// AddPlex signs in to Plex and adds one of the account's servers. The user approves the
-// sign-in on plex.tv, which lists gofi among the account's authorized devices, and no password
-// reaches gofi.
+// AddPlex signs in to Plex and adds one of the account's servers through [remote.PlexLink]. The
+// user approves the sign-in on plex.tv, which lists gofi among the account's authorized devices,
+// and no password reaches gofi.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -78,47 +77,29 @@ func AddPlex(
 		return err
 	}
 
-	clientID, err := newDeviceID()
+	clientID, err := remote.NewDeviceID()
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	tv, err := plex.NewTV(opts.HTTP, cmp.Or(login.TV, plex.DefaultTV), clientID)
-	if err != nil {
-		return fmt.Errorf("add %s: %w", name, err)
-	}
-
-	account, err := signIn(ctx, out, tv, &login)
+	link, err := signIn(ctx, out, clientID, &login, opts)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	server, address, err := chooseServer(ctx, tv, account, &login, opts, clientID)
+	defer link.Forget()
+
+	server, err := chooseServer(ctx, link, &login)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	extra := map[string]string{remote.ExtraPlexClient: clientID, remote.ExtraPlexMachine: server.ClientIdentifier}
-	if login.TV != "" {
-		extra[remote.ExtraPlexTV] = login.TV
-	}
-
-	acct := accounts.Account{
-		Added: time.Time{}, Kind: remote.KindPlex, Name: name, URL: address, User: "", Server: remote.KindPlex,
-		Extra: extra, Fields: nil, ID: 0, InSearch: true,
-	}
-
-	fields := map[string]secrets.Secret{
-		remote.FieldPlexToken:   secrets.New(server.AccessToken),
-		remote.FieldPlexAccount: account,
-	}
-
-	_, err = accounts.Add(ctx, sess.Store, store, &acct, fields)
+	added, err := link.Add(ctx, sess.Store, store, name, &server)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return write(out, "Added %s (Plex server %s at %s).\n", name, server.Name, address)
+	return write(out, "Added %s (Plex server %s at %s).\n", name, server.Name, added.URL)
 }
 
 // signIn shows the user the approval link and waits for approval.
@@ -126,90 +107,56 @@ func AddPlex(
 // Parameters:
 //   - ctx: bounds the wait.
 //   - out: where the link is written.
-//   - tv: the plex.tv client.
-//   - login: the timing.
+//   - clientID: the client identifier, which names gofi among the account's devices.
+//   - login: plex.tv's address and the timing.
+//   - opts: the HTTP client.
 //
 // Returns:
-//   - secrets.Secret: the account token.
+//   - *remote.PlexLink: the approved sign-in, which holds the account token.
 //   - error: [ErrNotApproved], or the call failure.
-func signIn(ctx context.Context, out io.Writer, tv *plex.TV, login *PlexLogin) (secrets.Secret, error) {
-	pin, err := tv.CreatePIN(ctx)
+func signIn(
+	ctx context.Context, out io.Writer, clientID string, login *PlexLogin, opts *Options,
+) (*remote.PlexLink, error) {
+	link, err := remote.StartPlexAuth(ctx, opts.HTTP, cmp.Or(login.TV, plex.TVBase()), clientID)
 	if err != nil {
-		return secrets.Secret{}, fmt.Errorf("start Plex sign-in: %w", err)
+		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
 	err = write(out, "Open this link to let gofi use your Plex account:\n\n  %s\n\nWaiting for approval...\n",
-		tv.AuthURL(pin))
+		link.AuthURL())
 	if err != nil {
-		return secrets.Secret{}, err
+		return nil, err
 	}
 
 	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(login.Wait, defaultWait))
 	defer cancel()
 
-	ticker := time.NewTicker(cmp.Or(login.Poll, defaultPoll))
-	defer ticker.Stop()
+	err = link.Wait(waitCtx, cmp.Or(login.Poll, defaultPoll))
 
-	for {
-		account, claimErr := tv.Claim(waitCtx, pin)
-		if !errors.Is(claimErr, plex.ErrPending) || waitCtx.Err() != nil {
-			return claimResult(ctx, waitCtx, account, claimErr)
-		}
-
-		select {
-		case <-waitCtx.Done():
-			return claimResult(ctx, waitCtx, secrets.Secret{}, plex.ErrPending)
-		case <-ticker.C:
-		}
-	}
-}
-
-// claimResult turns the last claim into the sign-in's result. The wait running out, even in
-// the middle of a check, means nobody approved in time. The caller's own cancellation passes
-// through as it is.
-//
-// Parameters:
-//   - ctx: the caller's context.
-//   - waitCtx: the wait's context.
-//   - account: the account token, when the claim succeeded.
-//   - err: the claim's error.
-//
-// Returns:
-//   - secrets.Secret: the account token.
-//   - error: [ErrNotApproved], the caller's cancellation, or the claim failure.
-func claimResult(ctx, waitCtx context.Context, account secrets.Secret, err error) (secrets.Secret, error) {
 	switch {
 	case err == nil:
-		return account, nil
-	case ctx.Err() != nil:
-		return secrets.Secret{}, fmt.Errorf("finish Plex sign-in: %w", ctx.Err())
-	case waitCtx.Err() != nil:
-		return secrets.Secret{}, ErrNotApproved
+		return link, nil
+	case ctx.Err() == nil && waitCtx.Err() != nil, errors.Is(err, remote.ErrLinkExpired):
+		return nil, ErrNotApproved
 	default:
-		return secrets.Secret{}, fmt.Errorf("finish Plex sign-in: %w", err)
+		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 }
 
-// chooseServer picks the account's server and its best connection.
+// chooseServer picks the account's server: the one named, or the only one.
 //
 // Parameters:
-//   - ctx: bounds the calls.
-//   - tv: the plex.tv client.
-//   - account: the account token.
+//   - ctx: bounds the call.
+//   - link: the approved sign-in.
 //   - login: the server name, if any.
-//   - opts: the HTTP client.
-//   - clientID: the client identifier.
 //
 // Returns:
 //   - plex.Resource: the server.
-//   - string: the connection's address.
-//   - error: [ErrNoPlexServer], [ErrChooseServer], [plex.ErrUnreachable], or the call failure.
-func chooseServer(
-	ctx context.Context, tv *plex.TV, account secrets.Secret, login *PlexLogin, opts *Options, clientID string,
-) (plex.Resource, string, error) {
-	servers, err := tv.Servers(ctx, account)
+//   - error: [ErrNoPlexServer], [ErrChooseServer], or the call failure.
+func chooseServer(ctx context.Context, link *remote.PlexLink, login *PlexLogin) (plex.Resource, error) {
+	servers, err := link.Servers(ctx)
 	if err != nil {
-		return plex.Resource{}, "", fmt.Errorf("list Plex servers: %w", err)
+		return plex.Resource{}, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
 	names := make([]string, 0, len(servers))
@@ -223,22 +170,17 @@ func chooseServer(
 
 	switch {
 	case len(servers) == 0:
-		return plex.Resource{}, "", ErrNoPlexServer
+		return plex.Resource{}, ErrNoPlexServer
 	case login.Server == "" && len(servers) == 1:
 		index = 0
 	case login.Server == "":
-		return plex.Resource{}, "", fmt.Errorf("%w: %s", ErrChooseServer, strings.Join(names, ", "))
+		return plex.Resource{}, fmt.Errorf("%w: %s", ErrChooseServer, strings.Join(names, ", "))
 	case index < 0:
-		return plex.Resource{}, "", fmt.Errorf("%w %q: the servers are %s", ErrNoPlexServer, login.Server,
+		return plex.Resource{}, fmt.Errorf("%w %q: the servers are %s", ErrNoPlexServer, login.Server,
 			strings.Join(names, ", "))
 	default:
 		// The named server.
 	}
 
-	address, err := plex.Reach(ctx, opts.HTTP, clientID, &servers[index])
-	if err != nil {
-		return plex.Resource{}, "", fmt.Errorf("reach %s: %w", servers[index].Name, err)
-	}
-
-	return servers[index], address, nil
+	return servers[index], nil
 }

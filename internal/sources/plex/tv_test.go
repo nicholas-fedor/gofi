@@ -52,6 +52,19 @@ func TestSignIn(t *testing.T) {
 	require.ErrorIs(t, err, ErrExpired)
 }
 
+// TestLinkPIN covers a sign-in with a short code to enter at the link page, which says how long
+// it stays valid.
+func TestLinkPIN(t *testing.T) {
+	t.Parallel()
+
+	tv := newTestTV(t, newFakePlex(t))
+
+	pin, err := tv.CreateLinkPIN(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, PIN{Code: "K7Q4", ID: 43, ExpiresIn: 900}, pin)
+	assert.Equal(t, "https://plex.tv/link", LinkPage)
+}
+
 // TestNewTVBadBase covers a plex.tv address that does not parse.
 func TestNewTVBadBase(t *testing.T) {
 	t.Parallel()

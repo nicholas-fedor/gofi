@@ -108,6 +108,8 @@ func (f *fakePlex) serveTV(w http.ResponseWriter, r *http.Request) {
 	f.mu.Unlock()
 
 	switch {
+	case r.URL.Path == "/api/v2/pins" && r.Method == http.MethodPost && r.URL.Query().Get("strong") == "false":
+		_, _ = w.Write([]byte(`{"id":43,"code":"K7Q4","expiresIn":900}`))
 	case r.URL.Path == "/api/v2/pins" && r.Method == http.MethodPost:
 		assert.Equal(f.t, "true", r.URL.Query().Get("strong"))
 		_, _ = w.Write([]byte(`{"id":42,"code":"abcdefgh"}`))

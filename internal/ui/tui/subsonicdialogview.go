@@ -47,7 +47,7 @@ func (d *subsonicDialog) click(at int) (tea.Cmd, bool) {
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
-	box := drawFlowDialog(cv, area, subsonicTitle, subsonicWidth, formHeight(subsonicFields), pal)
+	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(subsonicFields), pal)
 	at := d.focus.at
 
 	drawForm(cv, &box, []formField{
@@ -74,7 +74,7 @@ func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 				focused: at == subsonicCancelControl,
 			},
 			{
-				tag: formZone{index: subsonicAddControl}, label: addSourceCopy, kind: buttonPrimary,
+				tag: formZone{index: subsonicAddControl}, label: d.action, kind: buttonPrimary,
 				focused: at == subsonicAddControl,
 			},
 		}, pal)

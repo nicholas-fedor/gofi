@@ -97,6 +97,27 @@ func (f *fakeAdder) AddSubsonic(
 	return f.conn, f.login, f.addErr
 }
 
+// RelinkSubsonic records the form and returns conn, or addErr.
+//
+// Parameters:
+//   - key: the server's key, recorded as the form's user.
+//   - rawURL: the server address.
+//   - password: the password.
+//
+// Returns:
+//   - remote.Connection: conn.
+//   - error: addErr.
+func (f *fakeAdder) RelinkSubsonic(
+	_ context.Context, key, rawURL, _ string, password secrets.Secret,
+) (remote.Connection, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.forms = append(f.forms, subsonicForm{url: rawURL, user: key, password: password})
+
+	return f.conn, f.addErr
+}
+
 // TestSubsonic records the form and returns login, or testErr.
 //
 // Parameters:

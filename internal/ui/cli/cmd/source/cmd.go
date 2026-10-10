@@ -124,20 +124,25 @@ func addSubsonicCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *cobra.Command: the command.
 func addJellyfinCommand(rootFlags *root.Flags) *cobra.Command {
-	var addFlags source.AddFlags
+	var jellyfinFlags source.JellyfinFlags
 
 	cmd := &cobra.Command{
-		Use:     "jellyfin NAME URL",
-		Short:   "Add a Jellyfin server",
-		Example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick",
-		Args:    cobra.ExactArgs(addArgs),
+		Use:   "jellyfin NAME URL",
+		Short: "Add a Jellyfin server, with a password or a Quick Connect code",
+		Example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick\n" +
+			"  gofi source add jellyfin den https://jellyfin.example.com --quick-connect",
+		Args: cobra.ExactArgs(addArgs),
 		RunE: withSession(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-			return sourcecli.AddJellyfin(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], addFlags.User,
+			login := sourcecli.JellyfinLogin{
+				User: jellyfinFlags.User, Poll: 0, Wait: 0, QuickConnect: jellyfinFlags.QuickConnect,
+			}
+
+			return sourcecli.AddJellyfin(cmd.Context(), cmd.OutOrStdout(), sess, args[0], args[1], &login,
 				options(cmd, sess))
 		}),
 	}
 
-	addFlags.BindUser(cmd.Flags())
+	jellyfinFlags.Bind(cmd.Flags())
 
 	return cmd
 }

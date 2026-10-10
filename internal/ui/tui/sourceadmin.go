@@ -44,6 +44,8 @@ type accountAdmin struct {
 	db *store.Store
 	// cfg is the settings.
 	cfg *settings.Settings
+	// plexTV is plex.tv's address, which the Plex sign-ins go through.
+	plexTV string
 }
 
 // adminDeps is what [newAccountAdmin] builds the admin from.
@@ -63,6 +65,8 @@ type adminDeps struct {
 	db *store.Store
 	// cfg is the settings.
 	cfg *settings.Settings
+	// plexTV is plex.tv's address, which the Plex sign-ins go through.
+	plexTV string
 }
 
 // Settings the Sources view reads and changes.
@@ -98,7 +102,7 @@ var (
 func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
 		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
-		db: deps.db, cfg: deps.cfg,
+		db: deps.db, cfg: deps.cfg, plexTV: deps.plexTV,
 	}
 }
 

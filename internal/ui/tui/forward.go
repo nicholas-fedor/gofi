@@ -12,6 +12,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
+// bridge forwards the latest playback state to the program until ctx is canceled or the
+// controller stops.
+//
+// Parameters:
+//   - ctx: cancellation for the subscription.
+//   - ctrl: the controller whose state is forwarded.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+func bridge(ctx context.Context, ctrl *playback.Controller, send func(tea.Msg)) {
+	states, err := ctrl.Subscribe(ctx)
+	if err != nil {
+		return
+	}
+
+	for st := range states {
+		send(stateMsg(st))
+	}
+}
+
 // forwardTitles hands what radio stations say is on air to the controller until ctx ends.
 //
 // Parameters:
@@ -30,22 +48,5 @@ func forwardTitles(ctx context.Context, titles *radio.Titles, ctrl *playback.Con
 		if err != nil {
 			return
 		}
-	}
-}
-
-// bridge forwards the latest playback state to the program until ctx is canceled.
-//
-// Parameters:
-//   - ctx: cancellation for the subscription.
-//   - ctrl: the controller whose state is forwarded.
-//   - program: the program that receives the state.
-func bridge(ctx context.Context, ctrl *playback.Controller, program *tea.Program) {
-	states, err := ctrl.Subscribe(ctx)
-	if err != nil {
-		return
-	}
-
-	for st := range states {
-		program.Send(stateMsg(st))
 	}
 }

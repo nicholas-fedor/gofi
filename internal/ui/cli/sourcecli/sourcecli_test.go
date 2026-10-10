@@ -235,7 +235,7 @@ func TestAddReservedName(t *testing.T) {
 			add: func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *Options) error {
 				t.Helper()
 
-				return AddJellyfin(t.Context(), out, sess, name, "https://jellyfin.example", "nick", opts)
+				return AddJellyfin(t.Context(), out, sess, name, "https://jellyfin.example", nickLogin(), opts)
 			},
 		},
 		{

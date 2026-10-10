@@ -93,7 +93,7 @@ func TestFirstRun(t *testing.T) {
 	), startTimeout)
 	tui.Snapshot("first-run")
 
-	tui.Press("tab", "tab", "tab", "enter")
+	tui.Press("tab", "tab", "tab", "tab", "tab", "enter")
 	tui.WaitFor(t, "╭─ Add station ─", screenTimeout)
 	tui.Type("Test FM")
 	tui.Press("enter")

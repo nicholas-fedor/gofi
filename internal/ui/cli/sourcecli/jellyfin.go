@@ -4,49 +4,67 @@
 package sourcecli
 
 import (
+	"cmp"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
-// deviceIDBytes is the size of a new Jellyfin device ID before hex encoding.
-const deviceIDBytes = 16
+// JellyfinLogin is how a Jellyfin source logs in.
+type JellyfinLogin struct {
+	// User is the account name, unused with Quick Connect.
+	User string
+	// Poll is how often to check for approval, or 0 for a second.
+	Poll time.Duration
+	// Wait is how long to wait for approval, or 0 for five minutes.
+	Wait time.Duration
+	// QuickConnect signs in with a code the user approves in Jellyfin instead of a password.
+	QuickConnect bool
+}
 
-// AddJellyfin logs in to a Jellyfin server and adds it as a source. The password is traded for
-// an access token and dropped. Nothing is stored unless the server accepts the login.
+// quickConnectPrompt shows the Quick Connect code to approve, then says gofi waits.
+const quickConnectPrompt = "Enter this code in Jellyfin's Quick Connect to let gofi sign in:\n\n" +
+	"  %s\n\nWaiting for approval...\n"
+
+// ErrNoJellyfinUser is returned when a password login to Jellyfin has no user name.
+var ErrNoJellyfinUser = errors.New(
+	"a user name is needed (pass --user, or --quick-connect to approve gofi in Jellyfin)",
+)
+
+// AddJellyfin logs in to a Jellyfin server and adds it as a source through
+// [remote.AddJellyfin]. A password is traded for an access token and dropped, and Quick Connect
+// brings a token without one. Nothing is stored unless the server accepts the login.
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
-//   - out: where the result is reported.
+//   - out: where the code and the result are reported.
 //   - sess: the session.
 //   - name: the source name.
 //   - rawURL: the server address.
-//   - user: the user name.
+//   - login: the user name, or a Quick Connect login.
 //   - opts: the secrets store, the prompt and the HTTP client.
 //
 // Returns:
 //   - error: [accounts.ErrBadName] or [accounts.ErrReservedName] before anything is asked,
-//     [ErrNoUser], a login failure such as [jellyfin.ErrBadCredentials], or the failure.
+//     [ErrNoJellyfinUser], [ErrNotApproved], a login failure such as
+//     [jellyfin.ErrBadCredentials] or [jellyfin.ErrQuickConnectOff], or the failure.
 func AddJellyfin(
-	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL, user string, opts *Options,
+	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, login *JellyfinLogin,
+	opts *Options,
 ) error {
 	err := accounts.CheckName(name)
 	if err != nil {
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	if user == "" {
-		return ErrNoUser
+	if !login.QuickConnect && login.User == "" {
+		return ErrNoJellyfinUser
 	}
 
 	store, err := opts.Secrets(ctx)
@@ -54,85 +72,72 @@ func AddJellyfin(
 		return err
 	}
 
-	password, err := opts.Ask("Password for " + user + ": ")(ctx)
+	deviceID, err := remote.NewDeviceID()
 	if err != nil {
-		return fmt.Errorf("ask for password: %w", err)
+		return err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	deviceID, err := newDeviceID()
-	if err != nil {
-		return err
-	}
-
-	client, err := jellyfin.New(rawURL, deviceID, secrets.Secret{}, opts.HTTP)
-	if err != nil {
-		return fmt.Errorf("add %s: %w", name, err)
-	}
-
-	login, info, err := jellyfinLogin(ctx, client, user, password)
+	signedIn, err := jellyfinLogin(ctx, out, rawURL, deviceID, login, opts)
 	if err != nil {
 		return fmt.Errorf("log in to %s: %w", name, err)
 	}
 
-	acct := accounts.Account{
-		Added: time.Time{}, Kind: remote.KindJellyfin, Name: name, URL: rawURL, User: user, Server: "jellyfin",
-		Fields: nil, ID: 0, InSearch: true,
-		Extra: map[string]string{remote.ExtraJellyfinUser: login.UserID, remote.ExtraJellyfinDevice: deviceID},
-	}
-
-	fields := map[string]secrets.Secret{remote.FieldJellyfinToken: login.Token}
-
-	_, err = accounts.Add(ctx, sess.Store, store, &acct, fields)
+	_, err = remote.AddJellyfin(ctx, sess.Store, store, name, &signedIn)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return write(out, "Added %s (jellyfin %s).\n", name, info.Version)
+	return write(out, "Added %s (jellyfin %s).\n", name, signedIn.Server.Version)
 }
 
-// jellyfinLogin logs in and describes the server, within the API timeout.
+// jellyfinLogin logs in with the password it asks for, or through Quick Connect, showing the
+// code and waiting for its approval.
 //
 // Parameters:
-//   - ctx: the parent context.
-//   - client: the server's client, without a token.
-//   - user: the user name.
-//   - password: the password.
+//   - ctx: bounds the login.
+//   - out: where the code is shown.
+//   - rawURL: the server address.
+//   - deviceID: the device the token is tied to.
+//   - login: the user name, or a Quick Connect login.
+//   - opts: the prompt and the HTTP client.
 //
 // Returns:
-//   - jellyfin.Login: the token and the user's ID.
-//   - jellyfin.Server: the server's name and version.
-//   - error: the login or call failure.
+//   - remote.JellyfinLogin: the login.
+//   - error: [ErrNotApproved], the prompt failure, or the login failure.
 func jellyfinLogin(
-	ctx context.Context, client *jellyfin.Client, user string, password secrets.Secret,
-) (jellyfin.Login, jellyfin.Server, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	ctx context.Context, out io.Writer, rawURL, deviceID string, login *JellyfinLogin, opts *Options,
+) (remote.JellyfinLogin, error) {
+	if !login.QuickConnect {
+		password, err := opts.Ask("Password for " + login.User + ": ")(ctx)
+		if err != nil {
+			return remote.JellyfinLogin{}, fmt.Errorf("ask for password: %w", err)
+		}
+
+		signedIn, err := remote.LoginJellyfin(ctx, rawURL, deviceID, login.User, password, opts.HTTP)
+		if err != nil {
+			return remote.JellyfinLogin{}, err //nolint:wrapcheck // The caller names the source.
+		}
+
+		return signedIn, nil
+	}
+
+	qc, err := remote.StartJellyfinQuickConnect(ctx, rawURL, deviceID, opts.HTTP)
+	if err != nil {
+		return remote.JellyfinLogin{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	err = write(out, quickConnectPrompt, qc.Code())
+	if err != nil {
+		return remote.JellyfinLogin{}, err
+	}
+
+	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(login.Wait, defaultWait))
 	defer cancel()
 
-	login, err := client.Login(ctx, user, password)
-	if err != nil {
-		return jellyfin.Login{}, jellyfin.Server{}, err //nolint:wrapcheck // The caller names the source.
+	signedIn, err := qc.Wait(waitCtx, cmp.Or(login.Poll, defaultPoll))
+	if err != nil && ctx.Err() == nil && waitCtx.Err() != nil {
+		return remote.JellyfinLogin{}, ErrNotApproved
 	}
 
-	info, err := client.Info(ctx)
-	if err != nil {
-		return jellyfin.Login{}, jellyfin.Server{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return login, info, nil
-}
-
-// newDeviceID returns a random device ID, which the server ties the token to.
-//
-// Returns:
-//   - string: the ID.
-//   - error: the random source failure.
-func newDeviceID() (string, error) {
-	var raw [deviceIDBytes]byte
-
-	_, err := rand.Read(raw[:])
-	if err != nil {
-		return "", fmt.Errorf("make device ID: %w", err)
-	}
-
-	return "gofi-" + hex.EncodeToString(raw[:]), nil
+	return signedIn, err //nolint:wrapcheck // The caller names the source.
 }

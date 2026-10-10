@@ -29,6 +29,9 @@ type ServerAdder interface {
 	AddSubsonic(
 		ctx context.Context, rawURL, user string, password secrets.Secret,
 	) (remote.Connection, remote.SubsonicLogin, error)
+	// RelinkSubsonic logs in to the Subsonic server with key again and stores the new
+	// credentials for it.
+	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (remote.Connection, error)
 }
 
 // secretsHolder holds the secrets store of the running gofi: the one opened at startup, or the
@@ -110,6 +113,32 @@ func (a *accountAdmin) AddSubsonic(
 	}
 
 	return remote.Enlist(ctx, creds, &added, a.registry, a.http), login, nil
+}
+
+// RelinkSubsonic logs in to the Subsonic server with key again with a salted token made from the
+// password, and stores the new credentials for it, keeping its ID and name.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - key: the server's key.
+//   - rawURL: the server address.
+//   - user: the account name.
+//   - password: the account's password.
+//
+// Returns:
+//   - remote.Connection: the server's new connection.
+//   - error: the secrets store failure, a login failure, or the relink's failure.
+func (a *accountAdmin) RelinkSubsonic(
+	ctx context.Context, key, rawURL, user string, password secrets.Secret,
+) (remote.Connection, error) {
+	auth, err := subsonic.TokenAuth(user, password)
+	if err != nil {
+		return remote.Connection{}, fmt.Errorf("log in: %w", err)
+	}
+
+	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
+		return remote.RelinkSubsonic(ctx, a.db, creds, acct, rawURL, auth, a.http)
+	})
 }
 
 // TestSubsonic logs in to a Subsonic server with a salted token made from the password and

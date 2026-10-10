@@ -110,7 +110,7 @@ func stateFor(file string) playback.State {
 
 		return st
 	case board == "sources-120x36", board == "settings-appearance-120x36", board == "search-120x36-single-source",
-		board == "flow-add-navidrome-120x36":
+		strings.HasPrefix(board, "flow-"):
 		return serverState()
 	case board == "first-run-120x36":
 		return idleHistoryState()

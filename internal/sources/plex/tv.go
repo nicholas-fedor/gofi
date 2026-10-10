@@ -28,10 +28,13 @@ type TV struct {
 
 // PIN is a sign-in code waiting for the user to approve it.
 type PIN struct {
-	// Code is what the user's link carries.
+	// Code is what the user's link carries, or what the user enters at [LinkPage].
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
 	ID int64 `json:"id"`
+	// ExpiresIn is how many seconds the PIN stays valid after plex.tv made it, or 0 when
+	// plex.tv does not say.
+	ExpiresIn int `json:"expiresIn"`
 }
 
 // Resource is one device on the account, such as a Plex Media Server.
@@ -77,6 +80,8 @@ const (
 	DefaultTV = "https://plex.tv"
 	// authPage is where the user approves a PIN.
 	authPage = "https://app.plex.tv/auth#?"
+	// LinkPage is where the user enters the code of a link PIN.
+	LinkPage = "https://plex.tv/link"
 )
 
 // ErrPending is returned by [TV.Claim] while the user has not approved the PIN yet.
@@ -146,6 +151,18 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
+// CreateLinkPIN starts a sign-in with a short code the user enters at [LinkPage].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - PIN: the PIN to show the user, with how long it stays valid.
+//   - error: the call failure.
+func (t *TV) CreateLinkPIN(ctx context.Context) (PIN, error) {
+	return t.requestPIN(ctx, url.Values{"strong": {"false"}})
+}
+
 // CreatePIN starts a sign-in with a long code the user approves through a link.
 //
 // Parameters:
@@ -155,22 +172,7 @@ func (t *TV) Claim(ctx context.Context, pin PIN) (secrets.Secret, error) {
 //   - PIN: the PIN to show the user.
 //   - error: the call failure.
 func (t *TV) CreatePIN(ctx context.Context) (PIN, error) {
-	target := t.base.JoinPath("api", "v2", "pins")
-
-	target.RawQuery = url.Values{"strong": {"true"}}.Encode()
-
-	var pin PIN
-
-	err := getJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
-	if err != nil {
-		return PIN{}, err
-	}
-
-	if pin.ID == 0 || pin.Code == "" {
-		return PIN{}, fmt.Errorf("create PIN: %w", ErrBadResponse)
-	}
-
-	return pin, nil
+	return t.requestPIN(ctx, url.Values{"strong": {"true"}})
 }
 
 // Servers lists the Plex Media Servers the account can reach.
@@ -203,6 +205,35 @@ func (t *TV) Servers(ctx context.Context, token secrets.Secret) ([]Resource, err
 	}
 
 	return servers, nil
+}
+
+// requestPIN starts a sign-in with the kind of code query asks plex.tv for: the long one a link
+// carries, or the short one to enter at [LinkPage].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - query: the request's query, which names the kind of code.
+//
+// Returns:
+//   - PIN: the PIN.
+//   - error: the call failure.
+func (t *TV) requestPIN(ctx context.Context, query url.Values) (PIN, error) {
+	target := t.base.JoinPath("api", "v2", "pins")
+
+	target.RawQuery = query.Encode()
+
+	var pin PIN
+
+	err := getJSON(ctx, t.http, t.id, http.MethodPost, target, secrets.Secret{}, &pin)
+	if err != nil {
+		return PIN{}, err
+	}
+
+	if pin.ID == 0 || pin.Code == "" {
+		return PIN{}, fmt.Errorf("create PIN: %w", ErrBadResponse)
+	}
+
+	return pin, nil
 }
 
 // UnmarshalJSON accepts true, false, 1, 0, "1" and "0".

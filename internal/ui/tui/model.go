@@ -49,8 +49,13 @@ type Options struct {
 	Log zerolog.Logger
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin SourceAdmin
-	// Adder adds the servers the add flows ask for. A model without one opens no add flow.
+	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
+	// flow.
 	Adder ServerAdder
+	// Jellyfin adds the Jellyfin servers the flows ask for, or is nil.
+	Jellyfin JellyfinAdder
+	// Plex links the Plex servers the flows ask for, or is nil.
+	Plex PlexLinker
 	// Setup keeps the music folders and stations the first run picks. A model without one
 	// shows no first run.
 	Setup LibrarySetup
@@ -89,6 +94,8 @@ type Options struct {
 
 // Model is the root Bubble Tea model.
 type Model struct {
+	// ctx is the model's lifetime, which the flows' waits derive from.
+	ctx context.Context //nolint:containedctx // A flow's wait stops on its own when its dialog closes.
 	// log receives errors.
 	log zerolog.Logger
 	// ctrl receives the playback commands.
@@ -146,6 +153,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	lineup := newSourceSet(ctx, opts.Sources)
 
 	model := &Model{
+		ctx:      ctx,
 		ctrl:     ctrl,
 		run:      runUnder(ctx),
 		lineup:   lineup,

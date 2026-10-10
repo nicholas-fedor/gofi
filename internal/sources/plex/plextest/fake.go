@@ -50,6 +50,10 @@ const (
 	Machine = "machine-1"
 	// ServerName is the server's name.
 	ServerName = "Den"
+	// LinkCode is the short code of a sign-in the user approves at plex.tv/link.
+	LinkCode = "K7Q4"
+	// LinkExpiresIn is how many seconds a short code stays valid.
+	LinkExpiresIn = 900
 	// statusExpired is Plex's status for an expired token.
 	statusExpired = 498
 	// trackLength is every generated track's length in milliseconds.
@@ -109,6 +113,18 @@ func (f *Fake) Expire() {
 	defer f.mu.Unlock()
 
 	f.serverToken += "-new"
+}
+
+// Hold keeps the next claims pending, as while the user has not approved the code yet. Holding
+// none approves the next claim.
+//
+// Parameters:
+//   - claims: how many claims stay pending.
+func (f *Fake) Hold(claims int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.pollsLeft = claims
 }
 
 // Lookups returns how many times gofi fetched the account's servers from plex.tv.
@@ -333,9 +349,15 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 func (f *Fake) serveTV(resp http.ResponseWriter, req *http.Request) {
 	switch req.URL.Path {
 	case "/api/v2/pins":
+		if req.URL.Query().Get("strong") == "false" {
+			reply(resp, fmt.Sprintf(`{"id":43,"code":%q,"expiresIn":%d}`, LinkCode, LinkExpiresIn))
+
+			return
+		}
+
 		reply(resp, `{"id":42,"code":"abcdefgh"}`)
-	case "/api/v2/pins/42":
-		if req.URL.Query().Get("code") != "abcdefgh" {
+	case "/api/v2/pins/42", "/api/v2/pins/43":
+		if code := req.URL.Query().Get("code"); code != "abcdefgh" && code != LinkCode {
 			http.Error(resp, "wrong code", http.StatusBadRequest)
 
 			return

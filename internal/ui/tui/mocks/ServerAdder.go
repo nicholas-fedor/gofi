@@ -135,6 +135,90 @@ func (_c *MockServerAdder_AddSubsonic_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// RelinkSubsonic provides a mock function for the type MockServerAdder
+func (_mock *MockServerAdder) RelinkSubsonic(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (remote.Connection, error) {
+	ret := _mock.Called(ctx, key, rawURL, user, password)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RelinkSubsonic")
+	}
+
+	var r0 remote.Connection
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) (remote.Connection, error)); ok {
+		return returnFunc(ctx, key, rawURL, user, password)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) remote.Connection); ok {
+		r0 = returnFunc(ctx, key, rawURL, user, password)
+	} else {
+		r0 = ret.Get(0).(remote.Connection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, secrets.Secret) error); ok {
+		r1 = returnFunc(ctx, key, rawURL, user, password)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServerAdder_RelinkSubsonic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RelinkSubsonic'
+type MockServerAdder_RelinkSubsonic_Call struct {
+	*mock.Call
+}
+
+// RelinkSubsonic is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+//   - rawURL string
+//   - user string
+//   - password secrets.Secret
+func (_e *MockServerAdder_Expecter) RelinkSubsonic(ctx any, key any, rawURL any, user any, password any) *MockServerAdder_RelinkSubsonic_Call {
+	return &MockServerAdder_RelinkSubsonic_Call{Call: _e.mock.On("RelinkSubsonic", ctx, key, rawURL, user, password)}
+}
+
+func (_c *MockServerAdder_RelinkSubsonic_Call) Run(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret)) *MockServerAdder_RelinkSubsonic_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 secrets.Secret
+		if args[4] != nil {
+			arg4 = args[4].(secrets.Secret)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServerAdder_RelinkSubsonic_Call) Return(connection remote.Connection, err error) *MockServerAdder_RelinkSubsonic_Call {
+	_c.Call.Return(connection, err)
+	return _c
+}
+
+func (_c *MockServerAdder_RelinkSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (remote.Connection, error)) *MockServerAdder_RelinkSubsonic_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // TestSubsonic provides a mock function for the type MockServerAdder
 func (_mock *MockServerAdder) TestSubsonic(ctx context.Context, rawURL string, user string, password secrets.Secret) (remote.SubsonicLogin, error) {
 	ret := _mock.Called(ctx, rawURL, user, password)

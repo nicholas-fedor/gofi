@@ -127,7 +127,7 @@ func newAdminFixture(t *testing.T) *adminFixture {
 
 	return &adminFixture{
 		admin: newAccountAdmin(&adminDeps{
-			creds: creds, open: nil, registry: nil, http: nil, queue: queue, db: db, cfg: cfg,
+			creds: creds, open: nil, registry: nil, http: nil, queue: queue, db: db, cfg: cfg, plexTV: "",
 		}),
 		creds: creds, queue: queue, db: db, cfg: cfg,
 		navidrome: keys[0], jellyfin: keys[1],

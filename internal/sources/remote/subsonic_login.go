@@ -109,6 +109,44 @@ func AddSubsonic(
 	return added, login, nil
 }
 
+// RelinkSubsonic logs in to a Subsonic source the user signs in to again and stores the new
+// credential fields, keeping its ID and name. Nothing is stored unless the server accepts the
+// login.
+//
+// Parameters:
+//   - ctx: bounds the login and the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - acct: the source's account.
+//   - rawURL: the server address.
+//   - auth: the credentials.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - accounts.Account: the account as stored.
+//   - error: a [LoginSubsonic] failure, [accounts.ErrNoAccount], or the secrets or database
+//     failure.
+func RelinkSubsonic(
+	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, rawURL string,
+	auth subsonic.Auth, client *http.Client,
+) (accounts.Account, error) {
+	_, err := LoginSubsonic(ctx, rawURL, auth, client)
+	if err != nil {
+		return accounts.Account{}, err
+	}
+
+	again := *acct
+
+	again.URL, again.User = rawURL, auth.User
+
+	relinked, err := accounts.Relink(ctx, db, creds, &again, auth.Fields())
+	if err != nil {
+		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	return relinked, nil
+}
+
 // DescribeSubsonic names a Subsonic server's software and version.
 //
 // Parameters:

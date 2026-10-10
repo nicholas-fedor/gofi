@@ -55,7 +55,8 @@ func appearanceOf(control welcomeControl) string {
 		return appearanceDark
 	case welcomeLight:
 		return appearanceLight
-	case welcomeFolder, welcomeAddFolder, welcomeNavidrome, welcomeRadio, welcomeTheme, welcomeAuto, welcomeSkip,
+	case welcomeFolder, welcomeAddFolder, welcomeJellyfin, welcomeNavidrome, welcomePlex, welcomeRadio, welcomeTheme,
+		welcomeAuto, welcomeSkip,
 		welcomeStart:
 		return appearanceAuto
 	default:

@@ -24,6 +24,12 @@ type subsonicDialog struct {
 	adder ServerAdder
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
+	// relink is the key of the server the dialog signs in to again, or "" for a new server.
+	relink string
+	// title is the dialog's title.
+	title string
+	// action names the button that adds the server or signs in to it.
+	action string
 	// status is the status line.
 	status flowStatus
 	// url is the server address.
@@ -54,21 +60,10 @@ type subsonicForm struct {
 type subsonicTestedMsg struct {
 	// err is the failure, or nil.
 	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner *subsonicDialog
 	// login is what the server reported.
 	login remote.SubsonicLogin
-	// gen is the call's number.
-	gen uint64
-}
-
-// serverAddedMsg delivers the outcome of adding a server. A server that was added joins the
-// sources whether its dialog still shows or not.
-type serverAddedMsg struct {
-	// err is the failure, or nil when the server was added.
-	err error
-	// conn is the added server's connection.
-	conn remote.Connection
-	// albums is how many albums the server holds, or [subsonic.TotalUnknown].
-	albums int
 	// gen is the call's number.
 	gen uint64
 }
@@ -125,8 +120,30 @@ func newSubsonicDialog(adder ServerAdder, run runFunc) *subsonicDialog {
 	return &subsonicDialog{
 		adder: adder, run: run, status: flowStatus{text: "", tone: toneNone}, url: newTextField(""),
 		user: newTextField(""), password: newMaskedField(),
-		focus: focusRing{at: subsonicURLControl, count: subsonicControls}, gen: 0, adding: false,
+		focus: focusRing{at: subsonicURLControl, count: subsonicControls}, relink: "", title: subsonicTitle,
+		action: addSourceCopy, gen: 0, adding: false,
 	}
+}
+
+// newSubsonicSignIn returns the dialog that signs in to a Subsonic server again: its address
+// and user filled in, and the focus on the password.
+//
+// Parameters:
+//   - adder: logs in to the server.
+//   - run: turns work into a command that runs outside the update loop.
+//   - src: the server, by key and name.
+//   - details: the server's address and user.
+//
+// Returns:
+//   - *subsonicDialog: the dialog.
+func newSubsonicSignIn(adder ServerAdder, run runFunc, src *Source, details serverDetails) *subsonicDialog {
+	dialog := newSubsonicDialog(adder, run)
+
+	dialog.relink, dialog.title, dialog.action = src.Key, signInDialogTitle(src.Name), signInButtonCopy
+	dialog.url, dialog.user = newTextField(details.url), newTextField(details.user)
+	dialog.focus.at = subsonicPasswordControl
+
+	return dialog
 }
 
 // add starts adding the server, unless an add is in flight or a field is empty. The password
@@ -145,12 +162,18 @@ func (d *subsonicDialog) add() tea.Cmd {
 	d.adding, d.gen = true, d.gen+1
 	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
 
-	adder, gen := d.adder, d.gen
+	adder, gen, relink := d.adder, d.gen, d.relink
 
 	return d.run(func(ctx context.Context) tea.Msg {
+		if relink != "" {
+			conn, err := adder.RelinkSubsonic(ctx, relink, form.url, form.user, form.password)
+
+			return serverAddedMsg{err: err, conn: conn, owner: d, albums: noCount, gen: gen, relinked: true}
+		}
+
 		conn, login, err := adder.AddSubsonic(ctx, form.url, form.user, form.password)
 
-		return serverAddedMsg{err: err, conn: conn, albums: login.Albums, gen: gen}
+		return serverAddedMsg{err: err, conn: conn, owner: d, albums: login.Albums, gen: gen, relinked: false}
 	})
 }
 
@@ -227,34 +250,34 @@ func (d *subsonicDialog) key(key, text string) (tea.Cmd, bool) {
 //   - msg: the message.
 //
 // Returns:
+//   - tea.Cmd: nil, since the dialog starts nothing as a call ends.
 //   - bool: whether the dialog closed, because its add succeeded.
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *subsonicDialog) land(msg tea.Msg) (closed, ok bool) {
+func (d *subsonicDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	current, mine := claim(d, d.gen, msg)
+	if !current {
+		return nil, false, mine
+	}
+
 	switch msg := msg.(type) {
 	case subsonicTestedMsg:
-		if msg.gen == d.gen {
-			d.status = loginStatus(msg.err, &msg.login)
-		}
+		d.status = loginStatus(msg.err, &msg.login)
 
-		return false, true
+		return nil, false, true
 	case serverAddedMsg:
-		if msg.gen != d.gen {
-			return false, true
-		}
-
 		d.adding = false
 
 		if msg.err == nil {
-			return true, true
+			return nil, true, true
 		}
 
 		d.status = failedStatus(msg.err)
 
-		return false, true
+		return nil, false, true
 	default:
-		return false, false
+		return nil, false, false
 	}
 }
 
@@ -319,7 +342,7 @@ func (d *subsonicDialog) test() tea.Cmd {
 	return d.run(func(ctx context.Context) tea.Msg {
 		login, err := adder.TestSubsonic(ctx, form.url, form.user, form.password)
 
-		return subsonicTestedMsg{err: err, login: login, gen: gen}
+		return subsonicTestedMsg{err: err, owner: d, login: login, gen: gen}
 	})
 }
 

@@ -37,6 +37,26 @@ func (s *sourceSet) add(src Source) {
 	}
 }
 
+// replace puts a server the user signed in to again in place of its old connection, keeping
+// its place. Its count and status start over.
+//
+// Parameters:
+//   - src: the server. A key the set does not hold changes nothing.
+//
+// Returns:
+//   - bool: whether the server is the active source.
+func (s *sourceSet) replace(src Source) bool {
+	index := slices.IndexFunc(s.list, func(each Source) bool { return each.Key == src.Key })
+	if index < 0 {
+		return false
+	}
+
+	s.list[index] = src
+	delete(s.totals, src.Key)
+
+	return index == s.index
+}
+
 // drop removes the source with key from the set, as when the user removes a server. When the
 // source was active, the first source becomes active and a new generation starts, which
 // cancels the requests made for the removed one.

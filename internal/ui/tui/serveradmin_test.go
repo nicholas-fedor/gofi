@@ -81,7 +81,7 @@ func serverAdmin(
 	sources := registered{}
 	admin := newAccountAdmin(&adminDeps{
 		creds: nil, open: open, registry: sources, http: httpx.NewClient(), queue: nil, db: db,
-		cfg: settings.New(db, settings.Builtin()),
+		cfg: settings.New(db, settings.Builtin()), plexTV: "",
 	})
 
 	return admin, db, sources

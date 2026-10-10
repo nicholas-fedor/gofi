@@ -32,6 +32,37 @@ func flowBoards() map[string]flowBoard {
 			backdrop: "sources-120x36.txt",
 			box:      rect{col: 28, row: 6, width: subsonicWidth, height: formHeight(subsonicFields)},
 		},
+		"flow-link-plex-120x36.txt": {
+			backdrop: "sources-120x36.txt", box: rect{col: 32, row: 8, width: plexWidth, height: plexHeight},
+		},
+		"flow-jellyfin-quick-connect-120x36.txt": {
+			backdrop: "sources-120x36.txt",
+			box:      rect{col: 30, row: 6, width: jellyfinWidth, height: formHeight(jellyfinFields)},
+		},
+	}
+}
+
+// flowBoardDialog returns the flow dialog a flow board shows over the Sources board, or nil for
+// the Sources board itself.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the board's name.
+//
+// Returns:
+//   - flowDialog: the dialog, or nil.
+func flowBoardDialog(t *testing.T, board string) flowDialog {
+	t.Helper()
+
+	switch board {
+	case "flow-add-navidrome-120x36":
+		return subsonicBoard(t)
+	case "flow-link-plex-120x36":
+		return plexBoard(t)
+	case "flow-jellyfin-quick-connect-120x36":
+		return jellyfinBoard(t)
+	default:
+		return nil
 	}
 }
 

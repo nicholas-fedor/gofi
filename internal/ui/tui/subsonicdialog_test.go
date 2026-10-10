@@ -54,7 +54,7 @@ func TestSubsonicDialogTest(t *testing.T) {
 	require.False(t, closed)
 	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
 
-	closed, ok := d.land(cmd())
+	_, closed, ok := d.land(cmd())
 	require.True(t, ok)
 	assert.False(t, closed)
 	assert.Equal(t, flowStatus{text: "Connected · Navidrome 0.58 · 2,104 albums", tone: toneDone}, d.status)
@@ -91,7 +91,7 @@ func TestSubsonicDialogAdd(t *testing.T) {
 	msg := cmd()
 	assert.Equal(t, boardPassword, adder.forms[0].password.Reveal())
 
-	closed, ok := d.land(msg)
+	_, closed, ok := d.land(msg)
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.NotContains(t, fmt.Sprintf("%+v", msg), boardPassword, "the outcome carries no password")
@@ -121,7 +121,7 @@ func TestSubsonicDialogFailures(t *testing.T) {
 	d.focus.at = subsonicTestControl
 	cmd, _ = d.key(enterKey, "")
 
-	_, ok := d.land(stale)
+	_, _, ok := d.land(stale)
 	require.True(t, ok)
 	assert.Equal(t, toneBusy, d.status.tone, "an outcome the dialog no longer waits for is dropped")
 
@@ -132,12 +132,12 @@ func TestSubsonicDialogFailures(t *testing.T) {
 	d.focus.at = subsonicAddControl
 	cmd, _ = d.key(enterKey, "")
 
-	closed, _ := d.land(cmd())
+	_, closed, _ := d.land(cmd())
 	assert.False(t, closed)
 	assert.False(t, d.adding)
 	assert.Equal(t, flowStatus{text: noSecretsCopy, tone: toneFailed}, d.status)
 
-	closed, ok = d.land(serverAddedMsg{err: nil, conn: remote.Connection{}, albums: 0, gen: d.gen - 1})
+	_, closed, ok = d.land(serverAddedMsg{err: nil, conn: remote.Connection{}, owner: d, albums: 0, gen: d.gen - 1})
 	assert.True(t, ok)
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }
@@ -164,7 +164,7 @@ func TestSubsonicDialogKeys(t *testing.T) {
 	_, closed = d.key(enterKey, "")
 	assert.True(t, closed)
 
-	_, ok := d.land(stateMsg{})
+	_, _, ok := d.land(stateMsg{})
 	assert.False(t, ok)
 
 	d.paste("pasted")

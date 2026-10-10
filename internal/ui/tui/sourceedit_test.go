@@ -105,6 +105,30 @@ func TestSourceSetAdd(t *testing.T) {
 	assert.Equal(t, "a:1", only.Key)
 }
 
+// TestSourceSetReplace covers a server signed in to again taking its old place and starting its
+// count over, whether it is the active source, and a key the set does not hold changing
+// nothing.
+func TestSourceSetReplace(t *testing.T) {
+	t.Parallel()
+
+	set := newSourceSet(t.Context(), lineup(t, 3))
+	set.counted("s1", 7)
+	require.True(t, set.activate("s1"))
+
+	assert.True(t, set.replace(Source{Key: "s1", Name: "again", Status: StatusUnchecked}))
+
+	src, ok := set.byKey("s1")
+	require.True(t, ok)
+	assert.Equal(t, "again", src.Name)
+
+	_, counted := set.total("s1")
+	assert.False(t, counted)
+
+	assert.False(t, set.replace(Source{Key: "s2", Name: "other"}))
+	assert.False(t, set.replace(Source{Key: "s9", Name: "nowhere"}))
+	assert.Len(t, set.all(), 3)
+}
+
 // TestSourceSetMarkInSearch covers putting a source in search or leaving it out, which the
 // search participants then carry, and a key the set does not hold changing nothing.
 func TestSourceSetMarkInSearch(t *testing.T) {

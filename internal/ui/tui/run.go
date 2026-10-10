@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -153,7 +154,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(&adminDeps{
 		creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
-		db: sess.Store, cfg: sess.Settings,
+		db: sess.Store, cfg: sess.Settings, plexTV: plex.TVBase(),
 	})
 
 	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, &devices, covers, log)
@@ -163,7 +164,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	program := tea.NewProgram(model, tea.WithContext(ctx))
 
-	wg.Go(func() { bridge(ctx, ctrl, program) })
+	wg.Go(func() { bridge(ctx, ctrl, program.Send) })
 
 	_, err = program.Run()
 
@@ -340,6 +341,8 @@ func modelFromSettings(
 		Settings:   sess.Settings,
 		Admin:      admin,
 		Adder:      admin,
+		Jellyfin:   admin,
+		Plex:       admin,
 		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: devices.ff},
 		Folder:     homeShort(dirs.Music()),
 		Welcome:    welcome,

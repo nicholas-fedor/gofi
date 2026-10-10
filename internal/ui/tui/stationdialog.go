@@ -40,6 +40,8 @@ type stationDialog struct {
 type stationAddedMsg struct {
 	// err is the failure, or nil.
 	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner *stationDialog
 	// gen is the add's number.
 	gen uint64
 }
@@ -114,7 +116,7 @@ func (d *stationDialog) add() tea.Cmd {
 	setup, gen, name, rawURL := d.setup, d.gen, d.name.text(), d.url.text()
 
 	return d.run(func(ctx context.Context) tea.Msg {
-		return stationAddedMsg{err: setup.AddStation(ctx, name, rawURL), gen: gen}
+		return stationAddedMsg{err: setup.AddStation(ctx, name, rawURL), owner: d, gen: gen}
 	})
 }
 
@@ -223,29 +225,28 @@ func (d *stationDialog) key(key, text string) (tea.Cmd, bool) {
 //   - msg: the message.
 //
 // Returns:
+//   - tea.Cmd: nil, since the dialog starts nothing as a call ends.
 //   - bool: whether the dialog closed, because its add succeeded.
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *stationDialog) land(msg tea.Msg) (closed, ok bool) {
-	added, ok := msg.(stationAddedMsg)
-	if !ok {
-		return false, false
-	}
+func (d *stationDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	current, mine := claim(d, d.gen, msg)
 
-	if added.gen != d.gen {
-		return false, true
+	added, ok := msg.(stationAddedMsg)
+	if !current || !ok {
+		return nil, false, mine
 	}
 
 	d.adding = false
 
 	if added.err == nil {
-		return true, true
+		return nil, true, true
 	}
 
 	d.status = failedStatus(added.err)
 
-	return false, true
+	return nil, false, true
 }
 
 // paste puts pasted text into the field in focus.

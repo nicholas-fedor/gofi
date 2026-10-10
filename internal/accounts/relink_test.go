@@ -1,0 +1,80 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+)
+
+// TestRelink covers signing in to an account again: it keeps its ID, takes the new address,
+// user, details and credentials, and the credential field the new sign-in no longer uses leaves
+// the secrets store.
+func TestRelink(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{
+		"token": secrets.New("old-token"), "salt": secrets.New("old-salt"),
+	})
+	require.NoError(t, err)
+
+	again := added
+	again.URL, again.User, again.Extra = "https://music2.example", "other", map[string]string{"userId": "u2"}
+
+	relinked, err := Relink(ctx, db, creds, &again, map[string]secrets.Secret{"token": secrets.New("new-token")})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"token"}, relinked.Fields)
+
+	found, err := Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+	assert.Equal(t, "https://music2.example", found.URL)
+	assert.Equal(t, "other", found.User)
+	assert.Equal(t, "u2", found.Extra["userId"])
+	assert.Equal(t, []string{"token"}, found.Fields)
+
+	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
+	require.NoError(t, err)
+	assert.Equal(t, "new-token", token.Reveal())
+
+	_, err = creds.Get(ctx, secrets.Item(added.ID, "salt"))
+	require.ErrorIs(t, err, secrets.ErrNotFound, "the field no longer used is deleted")
+}
+
+// TestRelinkFails covers an account that no longer exists, and a secrets store that is down,
+// which changes nothing.
+func TestRelinkFails(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	gone := navidrome()
+	gone.ID = 99
+
+	_, err := Relink(ctx, db, creds, gone, map[string]secrets.Secret{"token": secrets.New("t")})
+	require.ErrorIs(t, err, ErrNoAccount)
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
+	require.NoError(t, err)
+
+	creds.SetDown(true)
+
+	_, err = Relink(ctx, db, creds, &added, map[string]secrets.Secret{"token": secrets.New("new")})
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+
+	creds.SetDown(false)
+
+	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
+	require.NoError(t, err)
+	assert.Equal(t, "old", token.Reveal())
+}

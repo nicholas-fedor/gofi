@@ -11,6 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -20,9 +22,9 @@ import (
 type flowDialog interface {
 	// key handles a key press and reports whether the dialog closed.
 	key(key, text string) (tea.Cmd, bool)
-	// land takes in the outcome of one of the dialog's calls, and reports whether the dialog
-	// closed and whether the message was the dialog's.
-	land(msg tea.Msg) (closed, ok bool)
+	// land takes in the outcome of one of the dialog's calls, returns the command it starts,
+	// and reports whether the dialog closed and whether the message was the dialog's.
+	land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool)
 	// click focuses the control at a place in the focus order, presses it when it is a button,
 	// and reports whether the dialog closed.
 	click(at int) (tea.Cmd, bool)
@@ -32,6 +34,23 @@ type flowDialog interface {
 	release()
 	// draw draws the dialog in the middle of area.
 	draw(cv *canvas.Canvas, area *rect, pal *palette)
+}
+
+// serverAddedMsg delivers the outcome of adding a server, or of signing in to one again. A
+// server added or signed in to changes the sources whether its dialog still shows or not.
+type serverAddedMsg struct {
+	// err is the failure, or nil when the server was added or signed in to.
+	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner any
+	// conn is the server's connection.
+	conn remote.Connection
+	// albums is how many albums the server holds, or noCount when it did not say.
+	albums int
+	// gen is the call's number in its dialog.
+	gen uint64
+	// relinked reports whether the user signed in to a server already added.
+	relinked bool
 }
 
 // Status lines the flows write in their own words.
@@ -46,12 +65,20 @@ const (
 	noSecretsCopy = "No secrets store to keep the credentials in"
 	// secretsLockedCopy is the status line when the secrets file needs its passphrase.
 	secretsLockedCopy = "The secrets file is locked"
+	// quickConnectOffCopy is the status line of a Jellyfin server with Quick Connect off.
+	quickConnectOffCopy = "Quick Connect is off on this server"
+	// signInToCopy starts the title of a dialog that signs in to a server again.
+	signInToCopy = "Sign in to "
+	// noCount stands for an album count the server did not give.
+	noCount = -1
 )
 
 // The dialogs of the flows.
 var (
 	_ flowDialog = (*subsonicDialog)(nil)
 	_ flowDialog = (*stationDialog)(nil)
+	_ flowDialog = (*jellyfinDialog)(nil)
+	_ flowDialog = (*plexDialog)(nil)
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds.
@@ -144,6 +171,10 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case serverAddedMsg:
+		if msg.relinked {
+			return m.landRelink(&msg), true
+		}
+
 		return m.landServer(&msg), true
 	case stationAddedMsg:
 		return m.landStation(&msg), true
@@ -173,12 +204,12 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	landed, ours := m.flowOutcome(msg)
 
 	if m.view.dialog != nil {
-		if closed, ok := m.view.dialog.land(msg); ok {
+		if cmd, closed, ok := m.view.dialog.land(msg); ok {
 			if closed {
 				m.closeDialog()
 			}
 
-			return landed, true
+			return tea.Batch(landed, cmd), true
 		}
 	}
 
@@ -189,6 +220,31 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	return landed, ours
+}
+
+// landRelink takes in the outcome of signing in to a server again. The server's new connection
+// takes the old one's place in the sources, and while it is the active source, it is listed
+// again. A failed sign-in is logged, and its dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the commands that list the sources again, or nil when the sign-in failed.
+func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
+	if msg.err != nil {
+		m.log.Warn().Err(msg.err).Msg("could not sign in to the server")
+
+		return nil
+	}
+
+	var refresh tea.Cmd
+
+	if m.lineup.replace(serverSource(&msg.conn)) {
+		refresh = m.refreshSource()
+	}
+
+	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(), refresh)
 }
 
 // landServer takes in the outcome of adding a server. An added server joins the sources in
@@ -215,16 +271,6 @@ func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
 	}
 
 	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open())
-}
-
-// openAddSource opens the Add Navidrome / Subsonic dialog, the add source flow, unless the
-// model has nothing to add servers with.
-func (m *Model) openAddSource() {
-	if m.opts.Adder == nil {
-		return
-	}
-
-	m.openDialog(newSubsonicDialog(m.opts.Adder, m.run))
 }
 
 // openDialog opens a flow dialog over the screen, in place of one already open.
@@ -277,11 +323,28 @@ func failedStatus(err error) flowStatus {
 		text = noSecretsCopy
 	case errors.Is(err, errSecretsLocked):
 		text = secretsLockedCopy
+	case errors.Is(err, remote.ErrLinkExpired):
+		text = codeExpiredCopy
+	case errors.Is(err, jellyfin.ErrQuickConnectOff):
+		text = quickConnectOffCopy
+	case errors.Is(err, jellyfin.ErrBadCredentials):
+		text = wrongLoginCopy
 	default:
 		// The error says what failed.
 	}
 
 	return flowStatus{text: text, tone: toneFailed}
+}
+
+// signInDialogTitle returns the title of a dialog that signs in to a server again.
+//
+// Parameters:
+//   - name: the server's name.
+//
+// Returns:
+//   - string: the title, such as "Sign in to Navidrome".
+func signInDialogTitle(name string) string {
+	return signInToCopy + name
 }
 
 // capitalized returns text with its first letter in capitals.

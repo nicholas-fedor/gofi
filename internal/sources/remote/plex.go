@@ -109,7 +109,7 @@ func newPlexServer(
 
 	tvURL := acct.Extra[ExtraPlexTV]
 	if tvURL == "" {
-		tvURL = plex.DefaultTV
+		tvURL = plex.TVBase()
 	}
 
 	tv, err := plex.NewTV(client, tvURL, clientID)

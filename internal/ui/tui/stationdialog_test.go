@@ -36,7 +36,7 @@ func TestStationDialogAdd(t *testing.T) {
 	again, _ := d.key(enterKey, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
 
-	closed, ok := d.land(cmd())
+	_, closed, ok := d.land(cmd())
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, setup.stations)
@@ -61,14 +61,14 @@ func TestStationDialogFailures(t *testing.T) {
 	setup.stationErr = stations.ErrBadURL
 
 	cmd, _ = d.key(enterKey, "")
-	closed, _ := d.land(cmd())
+	_, closed, _ := d.land(cmd())
 	assert.False(t, closed)
 	assert.Equal(t, toneFailed, d.status.tone)
 
-	_, ok := d.land(stationAddedMsg{err: nil, gen: d.gen - 1})
+	_, _, ok := d.land(stationAddedMsg{err: nil, owner: d, gen: d.gen - 1})
 	assert.True(t, ok)
 
-	_, ok = d.land(stateMsg{})
+	_, _, ok = d.land(stateMsg{})
 	assert.False(t, ok)
 
 	d.focus.at = stationURLControl

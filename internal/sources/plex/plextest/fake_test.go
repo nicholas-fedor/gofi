@@ -191,6 +191,26 @@ func TestFakeSignIn(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
+// TestFakeLinkSignIn covers a sign-in with the short code the user enters at plex.tv/link,
+// which says how long it stays valid and is claimed as the long one is, held pending until the
+// test approves it.
+func TestFakeLinkSignIn(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, 0, [2]int{1, 0})
+
+	_, body := send(t, fake, http.MethodPost, "/api/v2/pins?strong=false", "")
+	assert.JSONEq(t, `{"id":43,"code":"K7Q4","expiresIn":900}`, body)
+
+	fake.Hold(1)
+
+	_, body = send(t, fake, http.MethodGet, "/api/v2/pins/43?code="+LinkCode, "")
+	assert.JSONEq(t, `{"id":42,"authToken":null}`, body)
+
+	_, body = send(t, fake, http.MethodGet, "/api/v2/pins/43?code="+LinkCode, "")
+	assert.JSONEq(t, `{"id":42,"authToken":"account-token-1"}`, body)
+}
+
 // TestFakeServerRoutes covers the server's other answers: its libraries, a file, a library or
 // path it does not have, and a library listing of an item type it does not list.
 func TestFakeServerRoutes(t *testing.T) {

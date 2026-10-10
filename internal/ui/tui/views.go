@@ -245,9 +245,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case signInMsg:
-		m.log.Info().Str("source", msg.key).Msg("the TUI has no sign-in flow")
-
-		return nil, true
+		return m.openSignIn(msg.key), true
 	default:
 		return m.otherViewMsg(msg)
 	}

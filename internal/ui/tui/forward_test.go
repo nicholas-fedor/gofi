@@ -1,0 +1,111 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+)
+
+// forwardRate is the sample rate of the forwarding tests' controller.
+const forwardRate = 44100
+
+// runController starts a playback controller over a fake sink with no sources, and returns it
+// with the call that stops it, which the test's end also makes.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *playback.Controller: the running controller.
+//   - func(): stops the controller and waits for it.
+func runController(t *testing.T) (*playback.Controller, func()) {
+	t.Helper()
+
+	engine := audio.NewEngine(forwardRate)
+	sink := audiotest.NewSink(engine, forwardRate, 0)
+	ctrl := playback.New(sink, engine, sources.NewRegistry(), playback.Options{Rand: nil, Tick: time.Hour})
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { assert.NoError(t, ctrl.Run(ctx)) })
+
+	stop := sync.OnceFunc(func() {
+		cancel()
+		wg.Wait()
+	})
+	t.Cleanup(stop)
+
+	return ctrl, stop
+}
+
+// TestBridge covers the playback state reaching the program as a stateMsg, the forwarding
+// ending with its context, and a controller that has stopped forwarding nothing.
+func TestBridge(t *testing.T) {
+	t.Parallel()
+
+	ctrl, stop := runController(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	got := make(chan tea.Msg, 1)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		bridge(ctx, ctrl, func(msg tea.Msg) {
+			select {
+			case got <- msg:
+			default:
+			}
+		})
+	})
+
+	select {
+	case msg := <-got:
+		assert.IsType(t, stateMsg{}, msg)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "no state reached the program")
+	}
+
+	cancel()
+	wg.Wait()
+
+	stop()
+	bridge(t.Context(), ctrl, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
+}
+
+// TestForwardTitles covers the forwarding of station titles ending with its context, and with
+// the controller, which stops taking titles.
+func TestForwardTitles(t *testing.T) {
+	t.Parallel()
+
+	ctrl, stop := runController(t)
+	titles := radio.NewTitles()
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
+	titles.Set("station", "On air")
+	cancel()
+	wg.Wait()
+
+	stop()
+	wg.Go(func() { forwardTitles(t.Context(), titles, ctrl) })
+	titles.Set("station", "Next")
+	wg.Wait()
+}

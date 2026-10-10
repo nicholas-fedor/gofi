@@ -63,12 +63,8 @@ const (
 	stepServers = 2
 	// stepTheme is the number of the theme step.
 	stepTheme = 3
-	// jellyfinName names the Jellyfin button's server.
-	jellyfinName = "Jellyfin"
 	// navidromeName names the Navidrome button's server.
 	navidromeName = "Navidrome"
-	// plexName names the Plex button's server.
-	plexName = "Plex"
 )
 
 // click focuses the control at a place in the focus order, and presses it when it is not a
@@ -96,7 +92,7 @@ func (w *welcomeState) click(at int) (tea.Cmd, welcomeAction) {
 // draw draws the Welcome dialog in the middle of area: the intro, the music folders with the
 // count of their audio files, the server buttons, the theme picker with its appearances, and
 // Skip and Start at the bottom right. A click on a folder focuses it, and a click on another
-// control presses it. The Jellyfin and Plex buttons take no click.
+// control presses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -133,12 +129,18 @@ func (w *welcomeState) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 	row += stepGap
 	drawStep(cv, box.col+dialogInset, row, stepServers, serversStep, pal)
 	drawButtons(cv, col, row+1, welcomeButtonGap, []button{
-		{tag: nil, label: glyphAdd + " " + jellyfinName, kind: buttonSecondary, focused: false},
+		{
+			tag: w.zoneOf(welcomeJellyfin), label: glyphAdd + " " + jellyfinSourceName, kind: buttonSecondary,
+			focused: focus == welcomeJellyfin,
+		},
 		{
 			tag: w.zoneOf(welcomeNavidrome), label: glyphAdd + " " + navidromeName, kind: buttonSecondary,
 			focused: focus == welcomeNavidrome,
 		},
-		{tag: nil, label: glyphAdd + " " + plexName, kind: buttonSecondary, focused: false},
+		{
+			tag: w.zoneOf(welcomePlex), label: glyphAdd + " " + plexSourceName, kind: buttonSecondary,
+			focused: focus == welcomePlex,
+		},
 		{
 			tag: w.zoneOf(welcomeRadio), label: glyphAdd + " " + tabRadio.title(), kind: buttonSecondary,
 			focused: focus == welcomeRadio,
