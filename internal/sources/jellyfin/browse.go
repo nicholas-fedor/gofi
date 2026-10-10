@@ -35,6 +35,9 @@ type MediaStream struct {
 	BitDepth int `json:"BitDepth"`
 	// SampleRate is the number of samples per second, or 0.
 	SampleRate int `json:"SampleRate"`
+	// BitRate is the stream's bitrate in bits per second, or 0. For an audio file whose stream
+	// names none, as a FLAC file's does not, the server gives the file's average.
+	BitRate int `json:"BitRate"`
 }
 
 // Item types the listings ask for.

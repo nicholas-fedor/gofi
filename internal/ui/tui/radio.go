@@ -11,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
@@ -21,9 +22,6 @@ type radioLister interface {
 	Stations(ctx context.Context) ([]radioStation, error)
 }
 
-// radioDecoder is what decodes a station's stream.
-type radioDecoder int
-
 // radioStation is one row of the Radio view. Only the name and the URL are always known. The
 // rest is blank until something reports it.
 type radioStation struct {
@@ -33,14 +31,14 @@ type radioStation struct {
 	url string
 	// genre is the station's genre, or "".
 	genre string
-	// codec is the stream's codec as the list shows it, such as MP3, or "".
+	// codec labels the stream's codec as [audio.CodecLabel] does, such as MP3 or VORBIS, or "".
 	codec string
 	// country is the station's country code, such as US, or "".
 	country string
 	// kbps is the stream's bitrate in kilobits per second, or 0 when unknown.
 	kbps int
-	// decoder is what decodes the stream, or radioDecoderUnknown.
-	decoder radioDecoder
+	// decoder is what decodes the stream, or [audio.DecoderUnknown] while the codec is unknown.
+	decoder audio.Decoder
 	// variable marks a bitrate that varies, such as lossless audio's, which shows as approximate.
 	variable bool
 }
@@ -61,6 +59,10 @@ type radioAction func(ctx context.Context, player queuer, item playback.Item) er
 //
 // It holds no lock, so only the update loop may use it.
 type radioState struct {
+	// since is when the stream title last changed.
+	since time.Time
+	// seen is when the latest playback snapshot arrived. The title's age counts up to it.
+	seen time.Time
 	// lister loads the stations.
 	lister radioLister
 	// player receives the play and add commands.
@@ -71,14 +73,13 @@ type radioState struct {
 	run runFunc
 	// now returns the current time, which dates title changes.
 	now func() time.Time
-	// since is when the stream title last changed.
-	since time.Time
-	// seen is when the latest playback snapshot arrived. The title's age counts up to it.
-	seen time.Time
 	// title is the stream title last seen, keyed by the entry that carried it.
 	title radioStreamKey
 	// stations are the stations, in display order.
 	stations []radioStation
+	// stream is what the current station's stream last said about itself. The stations load
+	// again when it changes, because the report fills the station's unknown details.
+	stream playback.Stream
 	// pos is the cursor and the first visible row.
 	pos list
 	// rows is how many rows fit inside the panel, or 0 when not known yet.
@@ -98,18 +99,6 @@ type radioStreamKey struct {
 	// entry is the ID of the queue entry.
 	entry uint64
 }
-
-// Decoders of a station's stream.
-const (
-	// radioDecoderUnknown means the stream's codec is not known yet.
-	radioDecoderUnknown radioDecoder = iota
-	// radioDecoderNative means gofi decodes the stream itself.
-	radioDecoderNative
-	// radioDecoderFFmpeg means ffmpeg decodes the stream.
-	radioDecoderFFmpeg
-	// radioDecoderNeedsFFmpeg means only ffmpeg decodes the stream, and it was not found.
-	radioDecoderNeedsFFmpeg
-)
 
 // Keys of the Radio view, from the keymap board.
 const (
@@ -145,8 +134,8 @@ const (
 func newRadioState(lister radioLister, player queuer, run runFunc, now func() time.Time) *radioState {
 	return &radioState{
 		lister: lister, player: player, err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{},
-		title: radioStreamKey{title: "", entry: 0}, stations: nil, pos: list{cursor: 0, offset: 0}, rows: 0,
-		loaded: false, streaming: false,
+		title: radioStreamKey{title: "", entry: 0}, stream: playback.Stream{}, stations: nil,
+		pos: list{cursor: 0, offset: 0}, rows: 0, loaded: false, streaming: false,
 	}
 }
 
@@ -242,11 +231,27 @@ func (s *radioState) move(key string) {
 }
 
 // observe takes in a playback snapshot. It notes whether a radio station is current, and when
-// its stream title last changed, since the snapshot carries no time for it.
+// its stream title last changed, since the snapshot carries no time for it. When the current
+// stream says something new about itself, the loaded stations load again, so the details the
+// report filled in show in the list.
 //
 // Parameters:
 //   - st: the snapshot.
-func (s *radioState) observe(st *playback.State) {
+//
+// Returns:
+//   - tea.Cmd: the command that loads the stations again, or nil.
+func (s *radioState) observe(st *playback.State) tea.Cmd {
+	var reload tea.Cmd
+
+	// Stations the view has not asked for yet load when it opens.
+	if st.Stream != s.stream {
+		s.stream = st.Stream
+
+		if s.loaded && st.Stream != (playback.Stream{}) {
+			reload = s.load()
+		}
+	}
+
 	now := s.now()
 
 	_, s.streaming = radioCurrent(st)
@@ -263,6 +268,8 @@ func (s *radioState) observe(st *playback.State) {
 	s.seen = now
 
 	s.move("")
+
+	return reload
 }
 
 // resize takes the number of rows inside the panel, which pages the cursor.
@@ -343,11 +350,26 @@ func radioQueue(ctx context.Context, player queuer, item playback.Item) error {
 //   - station: the station.
 //
 // Returns:
-//   - playback.Item: the item, titled with the station's name.
+//   - playback.Item: the item, titled with the station's name, with the codec and bitrate known
+//     of its stream.
 func radioItem(station *radioStation) playback.Item {
+	return stationItem(station.name, station.url, station.codec, station.kbps)
+}
+
+// stationItem returns the queue item that plays a station from its stream URL.
+//
+// Parameters:
+//   - name: the station's name, which titles the item.
+//   - url: the stream URL.
+//   - codec: the stream's codec label, or "".
+//   - kbps: the stream's bitrate in kilobits per second, or 0.
+//
+// Returns:
+//   - playback.Item: the item.
+func stationItem(name, url, codec string, kbps int) playback.Item {
 	return playback.Item{
-		Source: radio.Name, Ref: station.url, Title: station.name, Artist: "", Album: "", Format: playback.Format{},
-		Year: 0, Duration: 0,
+		Source: radio.Name, Ref: url, Title: name, Artist: "", Album: "",
+		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Year: 0, Duration: 0,
 	}
 }
 

@@ -48,8 +48,8 @@ var (
 	// jellyfinAdded is when the fake server added every album.
 	jellyfinAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
 	// jellyfinFormat is the format of every track on the fake server, as its streams give it: a
-	// 24-bit FLAC at 96 kHz.
-	jellyfinFormat = playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}
+	// 24-bit FLAC at 96 kHz and 2,304 kbps.
+	jellyfinFormat = playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
 )
 
 // jellyfinBrowser starts a fake server holding catalog and connects to it with token, through
@@ -347,7 +347,7 @@ func (c jellyfinCatalog) trackItems(number int) []jellyfin.Item {
 				AlbumArtist: "Artist " + strconv.Itoa(album/2), Artists: []string{"Artist " + strconv.Itoa(album/2)},
 				Container: "flac", RunTimeTicks: int64(time.Minute / 100), IndexNumber: track, ParentIndexNumber: 1,
 				ProductionYear: 2001, Genres: []string{"Trip Hop"}, MediaStreams: []jellyfin.MediaStream{
-					{Type: "Audio", Codec: "flac", BitDepth: 24, SampleRate: 96000},
+					{Type: "Audio", Codec: "flac", BitDepth: 24, SampleRate: 96000, BitRate: 2304123},
 				},
 			})
 		}

@@ -19,7 +19,8 @@ func TestFilePart(t *testing.T) {
 }
 
 // TestWithStreams covers adding the audio stream to every file of a copy of a track's
-// encodings, leaving the encodings themselves without streams, and a track without encodings.
+// encodings, which keep their codec and bitrate, leaving the encodings themselves without
+// streams, and a track without encodings.
 func TestWithStreams(t *testing.T) {
 	t.Parallel()
 
@@ -28,6 +29,8 @@ func TestWithStreams(t *testing.T) {
 
 	require.Len(t, streamed, 1)
 	assert.Equal(t, "flac", streamed[0].AudioCodec)
+	assert.Equal(t, 1011, media[0].Bitrate, "listings carry the bitrate")
+	assert.Equal(t, 1011, streamed[0].Bitrate)
 	require.Len(t, streamed[0].Part, 1)
 	assert.Equal(t, []fakeStream{{Codec: "flac", StreamType: 2, BitDepth: 16, SamplingRate: 44100}},
 		streamed[0].Part[0].Stream)

@@ -74,6 +74,8 @@ const (
 	wavRate = 8000
 	// wavBits is the bits per sample.
 	wavBits = 8
+	// wavKbps is the bitrate of the mono samples, in kilobits per second.
+	wavKbps = wavRate * wavBits / 1000
 	// wavPCM is the format code of integer PCM.
 	wavPCM = 1
 	// wavSilence is the 8-bit unsigned PCM value of silence.

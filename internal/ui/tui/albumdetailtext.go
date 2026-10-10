@@ -132,20 +132,23 @@ func detailNumbers(tracks []sources.Track) []string {
 	return numbers
 }
 
-// sharedFormat returns the format an album's tracks share. A field the tracks differ in is left
-// at its zero value, so it shows as unknown.
+// sharedFormat returns the encoding an album's tracks share. A field the tracks differ in is
+// left at its zero value, so it shows as unknown. The bitrate is always left out, because the
+// album detail board names the encoding without one, and a variable bitrate differs per track.
 //
 // Parameters:
 //   - tracks: the album's tracks.
 //
 // Returns:
-//   - playback.Format: the shared format, or the zero format when there are no tracks.
+//   - playback.Format: the shared format without a bitrate, or the zero format when there are
+//     no tracks.
 func sharedFormat(tracks []sources.Track) playback.Format {
 	if len(tracks) == 0 {
 		return playback.Format{}
 	}
 
-	shared := tracks[0].Format
+	first := &tracks[0].Format
+	shared := playback.Format{Codec: first.Codec, BitDepth: first.BitDepth, SampleRate: first.SampleRate, Bitrate: 0}
 
 	for i := range tracks[1:] {
 		format := &tracks[i+1].Format

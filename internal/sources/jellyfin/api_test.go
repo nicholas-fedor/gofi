@@ -146,6 +146,39 @@ func TestItemCodec(t *testing.T) {
 	}
 }
 
+// TestItemKbps covers a track's bitrate from its audio stream, rounded to the nearest kilobit,
+// and 0 for a track without an audio stream or whose stream names no bitrate.
+func TestItemKbps(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each item and the bitrate Kbps should give.
+	tests := []struct {
+		// name names the case.
+		name string
+		// item is the track.
+		item Item
+		// want is the bitrate in kbps.
+		want int
+	}{
+		{
+			name: "rounded up", want: 1011,
+			item: Item{MediaStreams: []MediaStream{{Type: "EmbeddedImage", BitRate: 5}, {Type: "Audio", BitRate: 1010626}}},
+		},
+		{name: "rounded down", item: Item{MediaStreams: []MediaStream{{Type: "Audio", BitRate: 320499}}}, want: 320},
+		{name: "no bitrate", item: Item{MediaStreams: []MediaStream{{Type: "Audio"}}}, want: 0},
+		{name: "negative", item: Item{MediaStreams: []MediaStream{{Type: "Audio", BitRate: -1}}}, want: 0},
+		{name: "no streams", item: Item{}, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.item.Kbps())
+		})
+	}
+}
+
 // TestItemGenre covers an item's first genre, and an item without genres.
 func TestItemGenre(t *testing.T) {
 	t.Parallel()

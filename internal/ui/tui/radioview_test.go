@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -71,7 +72,7 @@ func radioEpoch() time.Time {
 //   - []radioStation: the stations.
 func radioBoardStations() []radioStation {
 	// station builds one board row.
-	station := func(name, genre, codec, country string, kbps int, decoder radioDecoder) radioStation {
+	station := func(name, genre, codec, country string, kbps int, decoder audio.Decoder) radioStation {
 		return radioStation{
 			name: name, url: "https://radio.example/" + strings.ReplaceAll(name, " ", "-"), genre: genre,
 			codec: codec, country: country, kbps: kbps, decoder: decoder, variable: false,
@@ -79,15 +80,16 @@ func radioBoardStations() []radioStation {
 	}
 
 	all := []radioStation{
-		station("SomaFM · Groove Salad", "Ambient / downtempo", "MP3", "US", 128, radioDecoderNative),
-		station("Radio Paradise · Main Mix", "Eclectic", "FLAC", "US", 900, radioDecoderNative),
-		station("NTS Radio 1", "Eclectic", "AAC", "UK", 128, radioDecoderFFmpeg),
-		station("KEXP 90.3", "Indie / alternative", "AAC", "US", 160, radioDecoderFFmpeg),
-		station("FIP", "Jazz / eclectic", "MP3", "FR", 192, radioDecoderNative),
-		station("dublab", "Experimental", "MP3", "US", 128, radioDecoderNative),
-		station("WFMU", "Freeform", "MP3", "US", 128, radioDecoderNative),
-		station("SomaFM · Drone Zone", "Ambient", "Vorbis", "US", 128, radioDecoderNative),
-		station("BBC Radio 6 Music", "Alternative", "HLS/AAC", "UK", 320, radioDecoderNeedsFFmpeg),
+		station("SomaFM · Groove Salad", "Ambient / downtempo", "MP3", "US", 128, audio.DecoderNative),
+		station("Radio Paradise · Main Mix", "Eclectic", "FLAC", "US", 900, audio.DecoderNative),
+		station("NTS Radio 1", "Eclectic", "AAC", "UK", 128, audio.DecoderFFmpeg),
+		station("KEXP 90.3", "Indie / alternative", "AAC", "US", 160, audio.DecoderFFmpeg),
+		station("FIP", "Jazz / eclectic", "MP3", "FR", 192, audio.DecoderNative),
+		station("dublab", "Experimental", "MP3", "US", 128, audio.DecoderNative),
+		station("WFMU", "Freeform", "MP3", "US", 128, audio.DecoderNative),
+		// The store labels codecs in upper case, and the list cases Vorbis as the board does.
+		station("SomaFM · Drone Zone", "Ambient", "VORBIS", "US", 128, audio.DecoderNative),
+		station("BBC Radio 6 Music", "Alternative", "HLS/AAC", "UK", 320, audio.DecoderNeedsFFmpeg),
 	}
 
 	all[0].url = radioBoardURL
@@ -192,7 +194,7 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, rs *radioSt
 func radioBoardRegion(t *testing.T) []string {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", "design", "next", "radio-120x36.txt"))
+	data, err := os.ReadFile(filepath.Join("testdata", "design", "radio-120x36.txt"))
 	require.NoError(t, err)
 
 	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
@@ -298,7 +300,7 @@ func TestDrawRadioStates(t *testing.T) {
 	unknown := newView()
 	unknown.land(&radioStationsMsg{err: nil, stations: []radioStation{{
 		name: "Groove Salad", url: radioBoardURL, genre: "", codec: "", country: "", kbps: 0,
-		decoder: radioDecoderUnknown, variable: false,
+		decoder: audio.DecoderUnknown, variable: false,
 	}}})
 
 	st := radioBoardPlayback()
@@ -323,4 +325,23 @@ func TestDrawRadioStates(t *testing.T) {
 
 	tiny := strings.Split(drawnRadio(t, 30, 6, &idle, unknown).Plain(), "\n")
 	assert.Equal(t, "╭─ Radio 1 station ──────────╮", tiny[0], "no button fits beside the title")
+}
+
+// TestDrawRadioStreamReport covers the NOW STREAMING block naming the codec and bitrate the
+// stream reported over the station's stored ones, cased as the boards case codecs, with a
+// variable bitrate marked approximate and a thousands separator.
+func TestDrawRadioStreamReport(t *testing.T) {
+	t.Parallel()
+
+	st := radioBoardPlayback()
+	rs := radioBoardView(t, &st)
+
+	st.Stream = playback.Stream{
+		Name: "", Genre: "", Description: "",
+		Format:   playback.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
+		Variable: true, ICY: true,
+	}
+
+	rows := strings.Split(drawnRadio(t, radioBoardWidth, radioBoardHeight, &st, rs).Plain(), "\n")
+	assert.Contains(t, rows[16], "│ SomaFM · Groove Salad · Vorbis ~1,411 kbps · title updated 0:42 ago ")
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
@@ -60,8 +61,9 @@ func TestStoreLibrary(t *testing.T) {
 	require.Error(t, err, "a closed store fails the lookup")
 }
 
-// TestStoreLibraryStation covers a station becoming a radio item played from its stream URL, and
-// a station that does not exist.
+// TestStoreLibraryStation covers a station becoming a radio item played from its stream URL,
+// with the codec and bitrate its stream reported, as the Radio view plays it, and a station that
+// does not exist.
 func TestStoreLibraryStation(t *testing.T) {
 	t.Parallel()
 
@@ -70,7 +72,9 @@ func TestStoreLibraryStation(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	_, err = stations.Add(t.Context(), db, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	const groove = "https://ice.somafm.com/groovesalad-128-mp3"
+
+	_, err = stations.Add(t.Context(), db, "Groove Salad", groove)
 	require.NoError(t, err)
 
 	lib := storeLibrary{db: db}
@@ -78,8 +82,20 @@ func TestStoreLibraryStation(t *testing.T) {
 	item, err := lib.Station(t.Context(), "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, radio.Name, item.Source)
-	assert.Equal(t, "https://ice.somafm.com/groovesalad-128-mp3", item.Ref)
+	assert.Equal(t, groove, item.Ref)
 	assert.Equal(t, "Groove Salad", item.Title)
+	assert.Equal(t, playback.Format{}, item.Format, "nothing is known of the stream before it plays")
+
+	require.NoError(t, stations.Fill(t.Context(), db, groove, playback.Stream{
+		Name: "", Genre: "", Description: "",
+		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
+	}))
+
+	item, err = lib.Station(t.Context(), "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, radioItem(&radioStation{
+		name: "Groove Salad", url: groove, genre: "", codec: "MP3", country: "", kbps: 128, decoder: 0, variable: false,
+	}), item)
 
 	_, err = lib.Station(t.Context(), "nope")
 	require.ErrorIs(t, err, stations.ErrNoStation)

@@ -30,13 +30,13 @@ const (
 
 // nowViewState is the sample state of the now playing board: the history state of the full
 // layout boards, with Dissolved Girl coming from the Navidrome server as a 16-bit FLAC at
-// 44.1 kHz.
+// 44.1 kHz and 1,011 kbps.
 func nowViewState() playback.State {
 	st := historyState()
 	item := &st.Queue[st.Index()].Item
 
 	item.Source = boardServerKey
-	item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
+	item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 
 	return st
 }
@@ -98,9 +98,10 @@ func nowViewWords(row string) string {
 }
 
 // TestNowPlayingViewBoard covers the view against the main panel of the 120x36 board, cell for
-// cell. The board shows data playback.State does not carry: the track's number on its album,
-// the bitrate, the server's host, and the ReplayGain, Output and Scrobble rows. Those cells stay
-// blank, and the Source row moves up into the ReplayGain row's place.
+// cell, with the format row and its bitrate whole. The board shows data playback.State does not
+// carry: the track's number on its album, the server's host, and the ReplayGain, Output and
+// Scrobble rows. Those cells stay blank, and the Source row moves up into the ReplayGain row's
+// place.
 func TestNowPlayingViewBoard(t *testing.T) {
 	t.Parallel()
 
@@ -110,7 +111,6 @@ func TestNowPlayingViewBoard(t *testing.T) {
 
 	want := slices.Clone(board)
 	want[5] = nowViewBlankOut(t, board[5], " · track 6 of 11")
-	want[7] = nowViewBlankOut(t, board[7], " · 1,011 kbps")
 	want[8] = nowViewBlankOut(t, board[9], " · music.home.lan")
 	want[9], want[10], want[11] = blank, blank, blank
 

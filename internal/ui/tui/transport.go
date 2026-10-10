@@ -120,7 +120,8 @@ func (tr transport) shuffleCol() int {
 }
 
 // drawTransport draws the controls tr places. Without a current track the skip controls are
-// dim and the button is muted.
+// dim and the button is muted. A radio station dims the previous control, since a live stream
+// cannot go back, and the next control while no entry follows it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -134,6 +135,15 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 		skips, button, frame = pal.dim, pal.muted, pal.border
 	}
 
+	prev, next := skips, skips
+	if _, live := radioCurrent(st); live {
+		prev = pal.dim
+
+		if _, more := nextItem(st); !more {
+			next = pal.dim
+		}
+	}
+
 	// The shuffle glyph lights up while shuffle is on.
 	shuffle := pal.dim
 	if st.Shuffle {
@@ -141,8 +151,8 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 	}
 
 	cv.Text(tr.shuffleCol(), tr.row, glyphShuffle, shuffle, 1)
-	cv.Text(tr.prevCol(), tr.row, glyphPrevBar+glyphPrev, skips, skipWidth)
-	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, skips, skipWidth)
+	cv.Text(tr.prevCol(), tr.row, glyphPrevBar+glyphPrev, prev, skipWidth)
+	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, next, skipWidth)
 
 	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), repeatStyle(st.Repeat, pal), -1)
 
@@ -195,7 +205,8 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 }
 
 // drawTimes draws the elapsed time left of the controls and the total time ending just before
-// column end, each only when it leaves a blank cell beside the controls.
+// column end, each only when it leaves a blank cell beside the controls. A radio station shows
+// the LIVE badge in the total time's place.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -206,6 +217,12 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 //   - pal: the styles to draw with.
 func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
 	if _, ok := current(st); !ok {
+		return
+	}
+
+	if _, live := radioCurrent(st); live {
+		drawLiveTimes(cv, tr, col, end, st, pal)
+
 		return
 	}
 

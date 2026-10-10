@@ -44,6 +44,8 @@ type Media struct {
 	AudioCodec string `json:"audioCodec"`
 	// Part lists the files of the encoding.
 	Part []Part `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
+	// Bitrate is the encoding's bitrate in kilobits per second, or 0. Listings carry it.
+	Bitrate int `json:"bitrate"`
 }
 
 // Part is one file of a track.
@@ -69,6 +71,8 @@ type Stream struct {
 	BitDepth int `json:"bitDepth"`
 	// SamplingRate is the number of samples per second, or 0.
 	SamplingRate int `json:"samplingRate"`
+	// Bitrate is the stream's bitrate in kilobits per second, or 0.
+	Bitrate int `json:"bitrate"`
 }
 
 // flexString decodes an ID Plex sends as a number or a string.

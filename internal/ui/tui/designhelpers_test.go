@@ -62,7 +62,8 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // tracks. The help overlay board shows the overlay over the Albums board, and the grid board
 // the Albums board's albums as cards, with Jellyfin offline. The Artists board shows Massive
 // Attack's albums with Mezzanine in focus, and the Tracks board the local files' tracks with
-// the cursor on Reckoner. The other boards show no albums.
+// the cursor on Reckoner. The Radio board lists its stations with NTS Radio 1 under the cursor.
+// The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
@@ -173,6 +174,10 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabSources
 		vw.sources = boardSources(t)
 		vw.lineup = menuEntries(vw.sources.lineup)
+	case "radio-120x36":
+		st := radioScreenPlayback()
+		vw.tab = tabRadio
+		vw.radio = radioBoardView(t, &st)
 	case "albums-80x24-load-failed":
 		failPage(vw.albums, 0)
 	case "albums-80x24-page-failed":

@@ -193,8 +193,8 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 }
 
 // TestRadioKeysPlayAndAdd covers enter replacing the queue with the station under the cursor
-// and a appending it, both as radio items played from the stream URL, and a controller failure
-// coming back as an errMsg.
+// and a appending it, both as radio items played from the stream URL that carry the station's
+// codec and bitrate, and a controller failure coming back as an errMsg.
 func TestRadioKeysPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +215,8 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 
 	want := playback.Item{
 		Source: radio.Name, Ref: radioBoardStations()[1].url, Title: "Radio Paradise · Main Mix", Artist: "",
-		Album: "", Format: playback.Format{}, Year: 0, Duration: 0,
+		Album: "", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
+		Duration: 0,
 	}
 
 	assert.Equal(t, [][]playback.Item{{want}}, player.played)
@@ -326,4 +327,35 @@ func TestRadioObserve(t *testing.T) {
 
 	rs.resize(1)
 	assert.Zero(t, rs.listRows(), "a panel too low for the header shows no rows")
+}
+
+// TestRadioObserveReloads covers the stations loading again when the current stream says
+// something new about itself, so the details it filled in show, and not when the stream says
+// nothing new, says nothing at all, or the view has not loaded the stations yet.
+func TestRadioObserveReloads(t *testing.T) {
+	t.Parallel()
+
+	lister := &fakeRadioLister{stations: radioBoardStations(), err: nil}
+	unloaded := newRadioState(lister, &fakeRadioPlayer{}, testRun(t), time.Now)
+	st := radioScreenPlayback()
+
+	assert.Nil(t, unloaded.observe(&st), "the stations load when the view opens")
+
+	rs := radioWith(t, &fakeRadioPlayer{}, 27)
+	quiet := radioBoardPlayback()
+	assert.Nil(t, rs.observe(&quiet), "a stream that says nothing fills nothing")
+
+	cmd := rs.observe(&st)
+	require.NotNil(t, cmd, "the stream's report fills the station's details")
+
+	msg, ok := cmd().(radioStationsMsg)
+	require.True(t, ok)
+	assert.Equal(t, radioBoardStations(), msg.stations)
+
+	assert.Nil(t, rs.observe(&st), "the same report loads nothing")
+
+	st.Stream.Description = "Chilled beats"
+	assert.NotNil(t, rs.observe(&st), "a changed report loads the stations again")
+
+	assert.Nil(t, rs.observe(&quiet), "a stream that stops saying anything fills nothing")
 }

@@ -143,8 +143,8 @@ func TestAlbumList(t *testing.T) {
 	}
 }
 
-// TestAlbum covers reading an album with its songs kept in the server's order, an album with no
-// songs, and answers that leave the album out.
+// TestAlbum covers reading an album with its songs kept in the server's order, with the bitrate
+// each song reports, an album with no songs, and answers that leave the album out.
 func TestAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +161,7 @@ func TestAlbum(t *testing.T) {
 		name string
 		// body is the server's answer.
 		body string
-		// wantSongs describes the songs Album returns, in order, as disc.track and ID.
+		// wantSongs describes the songs Album returns, in order, as disc.track, ID and bitrate.
 		wantSongs []string
 		// want is the album Album returns.
 		want Album
@@ -170,11 +170,11 @@ func TestAlbum(t *testing.T) {
 			name: "songs in the server's order",
 			body: `{"subsonic-response":{"status":"ok","album":{"id":"al1","name":"Mezzanine",
 				"artist":"Massive Attack","artistId":"ar1","year":1998,"songCount":3,"duration":1031,"song":[
-				{"id":"s9","title":"Angel","discNumber":1,"track":1,"duration":379,"suffix":"flac"},
-				{"id":"s2","title":"Risingson","discNumber":1,"track":2,"duration":298,"suffix":"flac"},
+				{"id":"s9","title":"Angel","discNumber":1,"track":1,"duration":379,"suffix":"flac","bitRate":1011},
+				{"id":"s2","title":"Risingson","discNumber":1,"track":2,"duration":298,"suffix":"flac","bitRate":987},
 				{"id":"s5","title":"Teardrop","discNumber":2,"track":1,"duration":354,"suffix":"flac"}
 			]}}}`,
-			want: mezzanine, wantSongs: []string{"1.1 s9", "1.2 s2", "2.1 s5"}, wantErr: nil,
+			want: mezzanine, wantSongs: []string{"1.1 s9 1011", "1.2 s2 987", "2.1 s5 0"}, wantErr: nil,
 		},
 		{
 			name: "album without songs",
@@ -209,7 +209,7 @@ func TestAlbum(t *testing.T) {
 
 			got := make([]string, 0, len(songs))
 			for i := range songs {
-				got = append(got, fmt.Sprintf("%d.%d %s", songs[i].DiscNumber, songs[i].Track, songs[i].ID))
+				got = append(got, fmt.Sprintf("%d.%d %s %d", songs[i].DiscNumber, songs[i].Track, songs[i].ID, songs[i].BitRate))
 			}
 
 			assert.Equal(t, tt.wantSongs, got)

@@ -238,7 +238,7 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 }
 
 // drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
-// the empty bar alone.
+// the empty bar alone, and a radio station, which has no length, draws the live row instead.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -248,6 +248,12 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
 func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+	if _, live := radioCurrent(st); live {
+		drawLiveRow(cv, col, row, width, st, pal)
+
+		return
+	}
+
 	// The bar sits between the times, with a blank cell on each side.
 	left, right := clock(st.Position), clock(st.Duration)
 	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1

@@ -75,6 +75,8 @@ type subsonicSong struct {
 	Track int `json:"track"`
 	// Year is the release year.
 	Year int `json:"year"`
+	// BitRate is the file's bitrate in kilobits per second.
+	BitRate int `json:"bitRate"`
 }
 
 // subsonicArtist is an artist as the Subsonic API describes it.

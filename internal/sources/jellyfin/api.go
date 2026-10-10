@@ -128,8 +128,15 @@ type systemInfo struct {
 // server transcodes anything else to MP3.
 const streamContainers = "flac,mp3,wav,ogg|vorbis"
 
-// ticksPerSecond converts Jellyfin's 100 ns ticks.
-const ticksPerSecond = 10_000_000
+// Unit conversions of the values the server sends.
+const (
+	// ticksPerSecond converts Jellyfin's 100 ns ticks.
+	ticksPerSecond = 10_000_000
+	// bitsPerKilobit converts the bitrates the server sends in bits per second.
+	bitsPerKilobit = 1000
+	// halfRound halves a unit, which rounds a conversion to the nearest whole unit.
+	halfRound = 2
+)
 
 // Login trades a user name and password for an access token. The password is sent once and not
 // kept.
@@ -274,6 +281,20 @@ func (it *Item) Genre() string {
 	}
 
 	return it.Genres[0]
+}
+
+// Kbps returns a track's bitrate in kilobits per second, from its audio stream, rounded to the
+// nearest kilobit.
+//
+// Returns:
+//   - int: the bitrate, or 0 when the response lists no audio stream or its stream names none.
+func (it *Item) Kbps() int {
+	bps := it.AudioStream().BitRate
+	if bps <= 0 {
+		return 0
+	}
+
+	return (bps + bitsPerKilobit/halfRound) / bitsPerKilobit
 }
 
 // Length returns the item's length. An album's covers all its tracks.

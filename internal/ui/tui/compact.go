@@ -48,7 +48,8 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 }
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track
-// mirrored on the right.
+// mirrored on the right. A radio station with no entry after it shows its description on the
+// right of the last info row, above the stream's format on the live row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -67,6 +68,8 @@ func drawCompactPlayer(cv *canvas.Canvas, row int, st *playback.State, pal *pale
 
 	next, ok := nextItem(st)
 	if !ok {
+		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, row+blockRows, st, &surface)
+
 		return
 	}
 

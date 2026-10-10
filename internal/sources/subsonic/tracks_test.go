@@ -165,15 +165,16 @@ func TestSongsWalk(t *testing.T) {
 	assert.Equal(t, int32(3), requests.Load(), "pages of 2, 2 and 1")
 }
 
-// TestSongs covers decoding a song's fields, ignoring artists and albums a server sends despite
-// counts of 0, cutting a page the server overfills, and answers that hold no songs.
+// TestSongs covers decoding a song's fields, its bitrate among them, ignoring artists and albums
+// a server sends despite counts of 0, cutting a page the server overfills, and answers that
+// hold no songs.
 func TestSongs(t *testing.T) {
 	t.Parallel()
 
 	teardrop := Song{
 		ID: "s1", Title: "Teardrop", Album: "Mezzanine", Artist: "Massive Attack",
 		DisplayAlbumArtist: "Massive Attack", Genre: "Trip-Hop", Suffix: "flac", ContentType: "audio/flac",
-		Size: 41_234_567, Duration: 330, Track: 3, DiscNumber: 1, Year: 1998,
+		Size: 41_234_567, Duration: 330, Track: 3, DiscNumber: 1, Year: 1998, BitRate: 1000,
 	}
 	angel := Song{
 		ID: "s2", Title: "Angel", Album: "Mezzanine", Artist: "Massive Attack",

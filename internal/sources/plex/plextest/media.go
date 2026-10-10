@@ -9,6 +9,8 @@ type fakeMedia struct {
 	AudioCodec string `json:"audioCodec"`
 	// Part holds the file.
 	Part []fakePart `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
+	// Bitrate is the encoding's bitrate in kbps, which listings carry too.
+	Bitrate int `json:"bitrate"`
 }
 
 // fakePart is the file of a generated track.
@@ -35,7 +37,7 @@ type fakeStream struct {
 	SamplingRate int `json:"samplingRate"`
 }
 
-// The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz.
+// The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz and 1,011 kbps.
 const (
 	// streamCodec is the stream's codec.
 	streamCodec = "flac"
@@ -45,10 +47,12 @@ const (
 	streamBitDepth = 16
 	// streamSamplingRate is the stream's sample rate.
 	streamSamplingRate = 44100
+	// mediaBitrate is the encoding's bitrate in kbps.
+	mediaBitrate = 1011
 )
 
-// fileMedia returns the encoding of a generated track, which names its codec and holds its
-// file, without the file's streams, as listings carry it.
+// fileMedia returns the encoding of a generated track, which names its codec and bitrate and
+// holds its file, without the file's streams, as listings carry it.
 //
 // Parameters:
 //   - id: the track's ID.
@@ -56,7 +60,7 @@ const (
 // Returns:
 //   - []fakeMedia: the encoding.
 func fileMedia(id string) []fakeMedia {
-	return []fakeMedia{{AudioCodec: streamCodec, Part: []fakePart{filePart(id)}}}
+	return []fakeMedia{{AudioCodec: streamCodec, Part: []fakePart{filePart(id)}, Bitrate: mediaBitrate}}
 }
 
 // filePart returns the file of a generated track, without its streams.
@@ -95,7 +99,7 @@ func withStreams(media []fakeMedia) []fakeMedia {
 			parts = append(parts, part)
 		}
 
-		streamed = append(streamed, fakeMedia{AudioCodec: encoding.AudioCodec, Part: parts})
+		streamed = append(streamed, fakeMedia{AudioCodec: encoding.AudioCodec, Part: parts, Bitrate: encoding.Bitrate})
 	}
 
 	return streamed

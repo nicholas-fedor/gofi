@@ -88,7 +88,7 @@ func TestServerErrors(t *testing.T) {
 
 // TestTrackDecode covers tracks as Plex lists them: a numeric ID decoding as text, the album
 // artist or the track's own artist, the album's year filling in for a track without one, a
-// track with a file, its codec, streams and genres, and a track without any of them.
+// track with a file, its codec, bitrates, streams and genres, and a track without any of them.
 func TestTrackDecode(t *testing.T) {
 	t.Parallel()
 
@@ -98,9 +98,9 @@ func TestTrackDecode(t *testing.T) {
 		{"ratingKey":7,"title":"Angel","grandparentTitle":"Massive Attack","parentTitle":"Mezzanine",
 		 "index":1,"parentIndex":1,"year":1998,"duration":379000,"addedAt":1700000000,
 		 "Genre":[{"tag":"Trip Hop"},{"tag":"Electronic"}],
-		 "Media":[{"audioCodec":"flac","Part":[{"key":"/library/parts/7/1700000000/file.flac","container":"flac",
-		  "size":42,"Stream":[{"streamType":4,"codec":"lrc"},
-		  {"streamType":2,"codec":"flac","bitDepth":24,"samplingRate":96000}]}]}]},
+		 "Media":[{"audioCodec":"flac","bitrate":2304,"Part":[{"key":"/library/parts/7/1700000000/file.flac",
+		  "container":"flac","size":42,"Stream":[{"streamType":4,"codec":"lrc"},
+		  {"streamType":2,"codec":"flac","bitDepth":24,"samplingRate":96000,"bitrate":2298}]}]}]},
 		{"ratingKey":"8","title":"Teardrop","grandparentTitle":"Massive Attack",
 		 "originalTitle":"Massive Attack feat. Elizabeth Fraser","parentTitle":"Mezzanine","duration":329000,
 		 "parentYear":1998,"Media":[]}]`), &tracks))
@@ -119,11 +119,13 @@ func TestTrackDecode(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "/library/parts/7/1700000000/file.flac", part.Key)
 	assert.Equal(t, int64(42), part.Size)
-	assert.Equal(t, Stream{Codec: "flac", StreamType: 2, BitDepth: 24, SamplingRate: 96000}, part.AudioStream())
+	assert.Equal(t, Stream{Codec: "flac", StreamType: 2, BitDepth: 24, SamplingRate: 96000, Bitrate: 2298},
+		part.AudioStream())
 
 	media, ok := angel.FileMedia()
 	require.True(t, ok)
 	assert.Equal(t, "flac", media.AudioCodec)
+	assert.Equal(t, 2304, media.Bitrate)
 
 	teardrop := tracks[1]
 	assert.Equal(t, "Massive Attack feat. Elizabeth Fraser", teardrop.Artist(), "the track artist wins")

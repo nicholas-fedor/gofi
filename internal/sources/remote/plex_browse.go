@@ -199,8 +199,9 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 }
 
 // plexFormat returns how a track's first file is encoded: the codec its encoding names, or else
-// its audio stream's or its container, and the bit depth and sample rate of its audio stream.
-// Listings usually carry no streams, so those are mostly 0.
+// its audio stream's or its container, the bit depth and sample rate of its audio stream, and
+// the encoding's bitrate, or else its audio stream's. Listings carry the encoding's codec and
+// bitrate but usually no streams, so the bit depth and sample rate are mostly 0.
 //
 // Parameters:
 //   - track: the track.
@@ -218,6 +219,7 @@ func plexFormat(track *plex.Metadata) playback.Format {
 
 	return playback.Format{
 		Codec:    strings.ToUpper(cmp.Or(media.AudioCodec, stream.Codec, part.Container)),
-		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate, Bitrate: 0,
+		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate,
+		Bitrate: max(cmp.Or(media.Bitrate, stream.Bitrate), 0),
 	}
 }

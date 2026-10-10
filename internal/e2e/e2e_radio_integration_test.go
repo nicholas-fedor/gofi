@@ -1,0 +1,107 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/e2e"
+)
+
+// liveBadge is the LIVE badge's text, without the blank cells of its background.
+const liveBadge = "● LIVE"
+
+// TestRadioLive covers a station played from the Radio view whose stream says what it is: the
+// live player shows the title on air and the station, the LIVE badge in the accent with the
+// listening time, and on the right the station's description, internet radio as the source and
+// the stream's format. The station's row and the NOW STREAMING block fill in with what the
+// stream reported.
+func TestRadioLive(t *testing.T) {
+	t.Parallel()
+
+	station := e2e.NewStation()
+	t.Cleanup(station.Close)
+
+	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddStation(ctx, sb, "Groove Salad", station)
+	})
+
+	tui.Press("5")
+	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Groove Salad"), screenTimeout)
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the live player", containsAll(
+		"Bonobo - Kerala", liveBadge, "listening", "Ambient beats & grooves", "● Internet radio",
+		"MP3 · 128 kbps · ICY",
+	), screenTimeout)
+
+	tui.WaitForFunc(t, "the station's details", func(screen []string) bool {
+		row := rowWith(screen, "▶ Groove Salad")
+
+		return strings.Contains(row, "Ambient") && strings.Contains(row, "MP3") && strings.Contains(row, "128") &&
+			strings.Contains(row, "✓ native")
+	}, screenTimeout)
+
+	tui.WaitForFunc(t, "the NOW STREAMING block",
+		containsAll("NOW STREAMING", "Groove Salad · MP3 128 kbps · title updated"), screenTimeout)
+
+	tui.Snapshot("radio-live")
+
+	screen := tui.Screen()
+	row := rowIndex(screen, liveBadge)
+	require.GreaterOrEqual(t, row, 0)
+
+	col := len([]rune(screen[row][:strings.Index(screen[row], liveBadge)]))
+
+	badge, ok := tui.Cell(col, row)
+	require.True(t, ok)
+
+	after, ok := tui.Cell(col+len([]rune(liveBadge))+2, row)
+	require.True(t, ok)
+
+	assert.Equal(t, "●", badge.Text)
+	assert.NotNil(t, badge.Bg, "the badge has a background of its own")
+	assert.NotEqual(t, after.Bg, badge.Bg, "the badge stands out from the panel")
+}
+
+// rowWith returns the first screen row that holds text.
+//
+// Parameters:
+//   - screen: the screen rows.
+//   - text: the text.
+//
+// Returns:
+//   - string: the row, or "" when no row holds text.
+func rowWith(screen []string, text string) string {
+	if i := rowIndex(screen, text); i >= 0 {
+		return screen[i]
+	}
+
+	return ""
+}
+
+// rowIndex returns the index of the first screen row that holds text.
+//
+// Parameters:
+//   - screen: the screen rows.
+//   - text: the text.
+//
+// Returns:
+//   - int: the row, or -1 when no row holds text.
+func rowIndex(screen []string, text string) int {
+	for i, line := range screen {
+		if strings.Contains(line, text) {
+			return i
+		}
+	}
+
+	return -1
+}

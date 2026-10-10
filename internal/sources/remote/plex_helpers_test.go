@@ -28,13 +28,13 @@ const (
 	plexKey = "plex:2"
 )
 
-// The formats of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz.
+// The formats of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz and 1,011 kbps.
 var (
-	// plexListed is a track's format as listings give it: the codec, without the streams that
-	// carry the bit depth and sample rate.
-	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0}
+	// plexListed is a track's format as listings give it: the codec and the bitrate, without the
+	// streams that carry the bit depth and sample rate.
+	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
-	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
+	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 )
 
 // plexBrowser starts a fake Plex whose two music libraries hold sizes albums and connects to

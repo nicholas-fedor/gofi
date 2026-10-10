@@ -57,6 +57,8 @@ type Song struct {
 	BitDepth int `json:"bitDepth"`
 	// SamplingRate is the number of samples per second, from OpenSubsonic servers, or 0.
 	SamplingRate int `json:"samplingRate"`
+	// BitRate is the file's bitrate in kilobits per second, or 0.
+	BitRate int `json:"bitRate"`
 }
 
 // Stream is an open song stream.

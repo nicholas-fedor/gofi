@@ -58,7 +58,9 @@ const (
 	minHeight = 5
 )
 
-// drawMini draws the bottom-anchored player with the queue above it when there is room.
+// drawMini draws the bottom-anchored player with the queue above it when there is room. The
+// block player shows a playing station's description on the right of its last info row, which
+// no next track takes there.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -77,7 +79,10 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 		area, tr := insetBlock(width, divider+1, width/halves)
 
 		drawDivider(cv, divider, pal)
-		drawBlockPlayer(cv, &area, tr, st, pal)
+
+		free := drawBlockPlayer(cv, &area, tr, st, pal)
+
+		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, divider+blockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)
 	default:
 		drawLineMini(cv, st, vw, pal)

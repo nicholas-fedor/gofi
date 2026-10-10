@@ -245,15 +245,20 @@ func TestPlexSearch(t *testing.T) {
 }
 
 // TestPlexFormat covers a track's codec falling back from its encoding's to its audio stream's
-// and then to its container, and a track without a file.
+// and then to its container, its bitrate falling back from its encoding's to its audio
+// stream's, and a track without a file.
 func TestPlexFormat(t *testing.T) {
 	t.Parallel()
 
-	stream := plex.Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000}
+	stream := plex.Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
 	track := plex.Metadata{Media: []plex.Media{{Part: []plex.Part{{Key: "/p", Container: "m4a", Stream: []plex.Stream{stream}}}}}}
-	assert.Equal(t, playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000}, plexFormat(&track))
+	assert.Equal(t, playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000, Bitrate: 2116}, plexFormat(&track))
 
+	track.Media[0].Bitrate = 2120
+	assert.Equal(t, 2120, plexFormat(&track).Bitrate, "the encoding's bitrate comes first")
+
+	track.Media[0].Bitrate = -5
 	track.Media[0].Part[0].Stream = nil
-	assert.Equal(t, playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0}, plexFormat(&track))
+	assert.Equal(t, playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0, Bitrate: 0}, plexFormat(&track))
 	assert.Equal(t, playback.Format{}, plexFormat(&plex.Metadata{}))
 }

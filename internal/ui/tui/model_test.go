@@ -254,6 +254,26 @@ func TestAppearance(t *testing.T) {
 	assert.Equal(t, dark, unknown.palette.base.BG, "an unknown theme falls back to gofi")
 }
 
+// TestStateReloadsStations covers a snapshot whose station says something new about its
+// stream loading the Radio view's stations again, so the details it filled in show, and a
+// snapshot that changes nothing there loading nothing.
+func TestStateReloadsStations(t *testing.T) {
+	t.Parallel()
+
+	m, _ := newTestModel(t, "dark")
+	st := radioScreenPlayback()
+
+	m.view.radio.loaded = true
+
+	cmd := m.setState(&st)
+	require.NotNil(t, cmd)
+
+	_, ok := cmd().(radioStationsMsg)
+	assert.True(t, ok, "the stations load again")
+
+	assert.Nil(t, m.setState(&st), "the same snapshot loads nothing")
+}
+
 // TestNextRepeat covers the repeat cycle off, all, one and an unknown mode resetting to off.
 func TestNextRepeat(t *testing.T) {
 	t.Parallel()

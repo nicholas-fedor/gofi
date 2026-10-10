@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -78,15 +79,12 @@ func Run(ctx context.Context, opts RunOptions) error {
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
 func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) error {
-	registry := sources.NewRegistry()
-	titles := radio.NewTitles()
-
-	registry.Register(local.Name, &local.Source{})
-	registry.Register(radio.Name, radio.NewSource(httpx.NewClient(), titles))
+	titles, streams := radio.NewTitles(), radio.NewStreams()
+	registry := localRegistry(titles, streams)
 
 	conns, creds := registerRemote(ctx, sess, registry, log)
 
-	ctrl, err := newController(ctx, sess, registry)
+	ctrl, ff, err := newController(ctx, sess, registry)
 	if err != nil {
 		return err
 	}
@@ -120,11 +118,12 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 
 	wg.Go(func() { serveRemote(ctx, ctrl, sess, log) })
 	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
+	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, streams, ctrl, log) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(sess.Store, sess.Settings, creds, ctrl)
 
-	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, ff, log)
 	if err != nil {
 		return err
 	}
@@ -136,6 +135,30 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	_, err = program.Run()
 
 	return runError(err)
+}
+
+// localRegistry returns the sources that need no account: the local files, and internet radio,
+// which reports what each station says is on air to titles and what it says about its stream to
+// streams.
+//
+// Parameters:
+//   - titles: receives the stations' titles.
+//   - streams: receives what the stations say about their streams.
+//
+// Returns:
+//   - *sources.Registry: the registry, which takes the remote sources next.
+func localRegistry(titles *radio.Titles, streams *radio.Streams) *sources.Registry {
+	registry := sources.NewRegistry()
+
+	// The radio source reads the report box on the controller's goroutine, so it takes the box
+	// before the controller runs.
+	stationSource := radio.NewSource(httpx.NewClient(), titles)
+	stationSource.UseStreams(streams)
+
+	registry.Register(local.Name, &local.Source{})
+	registry.Register(radio.Name, stationSource)
+
+	return registry
 }
 
 // runError turns the program's exit error into the run's result. A killed program is the normal
@@ -160,22 +183,24 @@ func runError(err error) error {
 // Parameters:
 //   - ctx: cancellation for the settings read and the device open.
 //   - sess: the session with the settings.
+//   - registry: the sources the controller plays from, which take ffmpeg when it is installed.
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
+//   - *audio.FFmpeg: the ffmpeg decoder, or nil when ffmpeg is not installed.
 //   - error: the settings or audio device failure.
 func newController(
 	ctx context.Context, sess *session.Session, registry *sources.Registry,
-) (*playback.Controller, error) {
+) (*playback.Controller, *audio.FFmpeg, error) {
 	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
 	if err != nil {
-		return nil, fmt.Errorf("read sample rate: %w", err)
+		return nil, nil, fmt.Errorf("read sample rate: %w", err)
 	}
 
 	engine := audio.NewEngine(rate)
 
 	// ffmpeg decodes straight to the output rate, so nothing needs resampling after it. Without
-	// it, the formats only ffmpeg reads fail to open, and gofi doctor says why.
+	// it, the formats only ffmpeg reads fail to open, and gofi doctor says why. ff is nil then.
 	ff, err := audio.FindFFmpeg(rate)
 	if err == nil {
 		registry.UseFFmpeg(ff)
@@ -188,10 +213,10 @@ func newController(
 		StreamBuffer: streamBuffer,
 	}, engine)
 	if err != nil {
-		return nil, fmt.Errorf("%w (run gofi doctor)", err)
+		return nil, nil, fmt.Errorf("%w (run gofi doctor)", err)
 	}
 
-	return playback.New(sink, engine, registry, playback.Options{}), nil
+	return playback.New(sink, engine, registry, playback.Options{}), ff, nil
 }
 
 // restore loads the saved queue into the controller.
@@ -226,6 +251,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
 //   - admin: changes the sources the Sources view lists.
+//   - ff: the ffmpeg decoder, or nil when ffmpeg is not installed.
 //   - log: the logger the model writes to.
 //
 // Returns:
@@ -233,7 +259,7 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - error: the theme or settings failure.
 func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin SourceAdmin,
-	log *zerolog.Logger,
+	ff *audio.FFmpeg, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
 	themes, err := theme.Builtin()
@@ -258,6 +284,7 @@ func modelFromSettings(
 		Appearance: appearance.Text,
 		Log:        *log,
 		Store:      sess.Store,
+		FFmpeg:     ff,
 		Settings:   sess.Settings,
 		Admin:      admin,
 	}), nil

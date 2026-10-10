@@ -285,7 +285,7 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 	}{
 		{cols.station, station.name, styles.primary},
 		{cols.genre, station.genre, styles.other},
-		{cols.codec, station.codec, styles.other},
+		{cols.codec, codecText(station.codec), styles.other},
 		{cols.kbps, radioKbpsText(station), styles.other},
 		{cols.country, station.country, styles.country},
 		{cols.decoder, radioDecoderText(station.decoder), styles.decoder},
@@ -304,26 +304,33 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 }
 
 // drawRadioStream draws the NOW STREAMING block: the label, the stream title, and the station
-// with its codec, bitrate and how long ago the title changed.
+// with its codec, bitrate and how long ago the title changed. The codec and the bitrate are what
+// the stream said about itself, or the station's stored details while it has said neither.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - block: where the block goes, one row per line.
-//   - st: the playback state, which holds the current station and its stream title.
+//   - st: the playback state, which holds the current station, its stream title and what its
+//     stream said.
 //   - rs: the Radio view's state, which holds the stations and when the title changed.
 //   - pal: the styles to draw with.
 func drawRadioStream(cv *canvas.Canvas, block *rect, st *playback.State, rs *radioState, pal *palette) {
 	item, _ := radioCurrent(st)
 	parts := []string{item.Title}
 
-	for i := range rs.stations {
-		if rs.stations[i].url == item.Ref {
-			if format := radioStreamFormat(&rs.stations[i]); format != "" {
-				parts = append(parts, format)
-			}
+	stream := st.Stream
+	if stream.Format.Codec == "" && stream.Format.Bitrate <= 0 {
+		for i := range rs.stations {
+			if rs.stations[i].url == item.Ref {
+				stream = stationStream(&rs.stations[i])
 
-			break
+				break
+			}
 		}
+	}
+
+	if format := radioStreamFormat(&stream); format != "" {
+		parts = append(parts, format)
 	}
 
 	if st.StreamTitle != "" {

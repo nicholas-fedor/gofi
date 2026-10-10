@@ -13,12 +13,9 @@ does not read. Move a frame into `design/` once the TUI implements its view.
 `next/` holds the first-run and flow frames, whose views are still being built, and the frames
 of built views that show what the TUI does not draw yet:
 
-- `radio-120x36.txt`: the Now playing panel shows the live radio player (the LIVE badge, the
-  listening time, the station's description and the stream's bitrate and metadata line).
-  `TestDrawRadioMatchesBoard` covers the Radio panel itself.
 - `now-playing-120x36.txt`: the view shows what no source reports yet: the track's number on its
-  album and the album's track count, the bitrate, the server's host, and the ReplayGain, Output
-  and Scrobble rows. `TestNowPlayingViewBoard` covers the panel with those cells blank.
+  album and the album's track count, the server's host, and the ReplayGain, Output and Scrobble
+  rows. `TestNowPlayingViewBoard` covers the panel with those cells blank.
 
 Some boards need sample data of their own. The Settings board lists nine of the built-in themes,
 in the order the theme list shows them, and the 120x36 Search board shows Navidrome timed out

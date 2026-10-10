@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -26,10 +27,8 @@ type radioRowStyles struct {
 	marker canvas.Style
 }
 
-// radioVariableBitrate marks an approximate bitrate.
-const radioVariableBitrate = "~"
-
-// radioKbpsText returns a station's bitrate as the list shows it.
+// radioKbpsText returns a station's bitrate as the list shows it, in a column too narrow for a
+// thousands separator.
 //
 // Parameters:
 //   - station: the station.
@@ -43,7 +42,7 @@ func radioKbpsText(station *radioStation) string {
 
 	text := strconv.Itoa(station.kbps)
 	if station.variable {
-		text = radioVariableBitrate + text
+		text = variableMark + text
 	}
 
 	return text
@@ -56,39 +55,61 @@ func radioKbpsText(station *radioStation) string {
 //
 // Returns:
 //   - string: the label with its glyph, or "" when the codec is not known.
-func radioDecoderText(decoder radioDecoder) string {
+func radioDecoderText(decoder audio.Decoder) string {
 	switch decoder {
-	case radioDecoderNative:
+	case audio.DecoderNative:
 		return "✓ native"
-	case radioDecoderFFmpeg:
+	case audio.DecoderFFmpeg:
 		return "▸ ffmpeg"
-	case radioDecoderNeedsFFmpeg:
+	case audio.DecoderNeedsFFmpeg:
 		return "× needs ffmpeg"
 	default:
 		return ""
 	}
 }
 
-// radioStreamFormat returns a station's codec and bitrate, such as MP3 128 kbps.
+// radioStreamFormat returns a stream's codec and bitrate as the NOW STREAMING block shows them,
+// such as MP3 128 kbps, or FLAC ~900 kbps for a variable bitrate.
+//
+// Parameters:
+//   - stream: what the stream said about itself, or the station's details in its place.
+//
+// Returns:
+//   - string: the codec and the bitrate, either one alone when the other is not known, or ""
+//     when neither is.
+func radioStreamFormat(stream *playback.Stream) string {
+	var parts []string
+
+	if stream.Format.Codec != "" {
+		parts = append(parts, codecText(stream.Format.Codec))
+	}
+
+	mark := ""
+	if stream.Variable {
+		mark = variableMark
+	}
+
+	if kbps := kbpsText(stream.Format.Bitrate, mark); kbps != "" {
+		parts = append(parts, kbps)
+	}
+
+	return strings.Join(parts, " ")
+}
+
+// stationStream returns a station's stored details as its stream would report them, for a
+// station whose stream has said nothing yet.
 //
 // Parameters:
 //   - station: the station.
 //
 // Returns:
-//   - string: the codec and the bitrate, either one alone when the other is not known, or ""
-//     when neither is.
-func radioStreamFormat(station *radioStation) string {
-	var parts []string
-
-	if station.codec != "" {
-		parts = append(parts, station.codec)
+//   - playback.Stream: the station's genre, codec, bitrate and whether its bitrate varies.
+func stationStream(station *radioStation) playback.Stream {
+	return playback.Stream{
+		Name: station.name, Genre: station.genre, Description: "",
+		Format:   playback.Format{Codec: station.codec, BitDepth: 0, SampleRate: 0, Bitrate: station.kbps},
+		Variable: station.variable, ICY: false,
 	}
-
-	if kbps := radioKbpsText(station); kbps != "" {
-		parts = append(parts, kbps+" kbps")
-	}
-
-	return strings.Join(parts, " ")
 }
 
 // radioStyles returns the styles of a station row away from the cursor. The playing station's
@@ -142,13 +163,13 @@ func radioCursorStyles(pal *palette) radioRowStyles {
 // Returns:
 //   - theme.Token: success when gofi decodes the stream, warning when ffmpeg does, error when
 //     ffmpeg is needed and missing, and muted text otherwise.
-func radioDecoderToken(decoder radioDecoder) theme.Token {
+func radioDecoderToken(decoder audio.Decoder) theme.Token {
 	switch decoder {
-	case radioDecoderNative:
+	case audio.DecoderNative:
 		return theme.Success
-	case radioDecoderFFmpeg:
+	case audio.DecoderFFmpeg:
 		return theme.Warning
-	case radioDecoderNeedsFFmpeg:
+	case audio.DecoderNeedsFFmpeg:
 		return theme.Error
 	default:
 		return theme.TextMuted

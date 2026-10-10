@@ -191,8 +191,9 @@ func TestQuit(t *testing.T) {
 }
 
 // TestSubsonicSource covers a music server added headless: the search lists its matches beside
-// the local ones, ] switches the Albums tab to it, and the songs of the album opened there
-// stream and play.
+// the local ones, ] switches the Albums tab to it, the songs of the album opened there stream
+// and play, and the Now playing view names the playing song's format with the bitrate the
+// server reports.
 func TestSubsonicSource(t *testing.T) {
 	t.Parallel()
 
@@ -225,6 +226,9 @@ func TestSubsonicSource(t *testing.T) {
 	tui.WaitForFunc(t, "a streamed song playing", containsAll("Music Is Math", "Dawn Chorus", "0:01"), screenTimeout)
 
 	tui.Snapshot("subsonic-playing")
+
+	tui.Press("o")
+	tui.WaitForFunc(t, "the song's format", containsAll("gofi › Now playing", "Format", "WAV · 64 kbps"), screenTimeout)
 }
 
 // TestDrive covers the driver commands as tuidrive runs them: each prints the screen once it

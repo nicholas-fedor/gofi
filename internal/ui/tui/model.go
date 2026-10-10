@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -52,6 +53,9 @@ type Options struct {
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
+	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
+	// shows for the stations only ffmpeg decodes.
+	FFmpeg *audio.FFmpeg
 	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
 	// session only.
 	Settings *settings.Settings
@@ -167,7 +171,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		return func() tea.Msg { return fn(ctx) }
 	}
 	model.view.queue = newQueueState(ctrl, model.call)
-	model.view.radio = newRadioState(radioStore{db: opts.Store}, ctrl, model.run, time.Now)
+	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsState(lineup, ctrl, model.run, model.call, &model.log)
 	model.view.tracks = newTrackState(lineup, ctrl, model.call, &model.log)
@@ -361,13 +365,14 @@ func (m *Model) resize(width, height int) tea.Cmd {
 }
 
 // setState stores a snapshot, keeps the cursor in range, and logs each new playback error and
-// shows it as a toast.
+// shows it as a toast. A station's stream that says something new about itself loads the
+// stations again, so the details it filled in show.
 //
 // Parameters:
 //   - st: the new playback snapshot.
 //
 // Returns:
-//   - tea.Cmd: nil, since an error toast has no timer.
+//   - tea.Cmd: the command that loads the stations again, or nil. An error toast has no timer.
 func (m *Model) setState(st *playback.State) tea.Cmd {
 	var cmd tea.Cmd
 
@@ -379,7 +384,6 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 
 	m.state = *st
 	m.view.cursor = min(m.view.cursor, max(len(upNext(&m.state))-1, 0))
-	m.view.radio.observe(&m.state)
 
-	return cmd
+	return tea.Batch(cmd, m.view.radio.observe(&m.state))
 }

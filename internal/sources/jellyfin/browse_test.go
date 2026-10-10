@@ -257,7 +257,7 @@ func TestAlbumTracks(t *testing.T) {
 			"AlbumArtist":"Massive Attack","AlbumArtists":[{"Name":"Massive Attack","Id":"ar1"}],
 			"Container":"flac","Genres":["Trip Hop","Electronic"],"MediaStreams":[
 				{"Type":"Lyric","Codec":"lrc"},
-				{"Type":"Audio","Codec":"flac","BitDepth":16,"SampleRate":44100,"Channels":2}]},
+				{"Type":"Audio","Codec":"flac","BitDepth":16,"SampleRate":44100,"BitRate":1010626,"Channels":2}]},
 			{"Name":"Teardrop","Id":"s3","RunTimeTicks":3290000000,"IndexNumber":3,"ParentIndexNumber":1,
 			"Type":"Audio","Artists":["Massive Attack","Elizabeth Fraser"],
 			"ArtistItems":[{"Name":"Massive Attack","Id":"ar1"},{"Name":"Elizabeth Fraser","Id":"ar7"}],
@@ -276,7 +276,10 @@ func TestAlbumTracks(t *testing.T) {
 	assert.Equal(t, 1, angel.ParentIndexNumber)
 	assert.Equal(t, 379*time.Second, angel.Length())
 	assert.Equal(t, []string{"Trip Hop", "Electronic"}, angel.Genres)
-	assert.Equal(t, MediaStream{Type: "Audio", Codec: "flac", BitDepth: 16, SampleRate: 44100}, angel.AudioStream())
+	assert.Equal(t, MediaStream{Type: "Audio", Codec: "flac", BitDepth: 16, SampleRate: 44100, BitRate: 1010626},
+		angel.AudioStream())
+	assert.Equal(t, 1011, angel.Kbps())
+	assert.Zero(t, tracks[1].Kbps(), "a track listed without its streams has no bitrate")
 
 	assert.Equal(t, []NameID{{ID: "ar1", Name: "Massive Attack"}, {ID: "ar7", Name: "Elizabeth Fraser"}},
 		tracks[1].ArtistItems)

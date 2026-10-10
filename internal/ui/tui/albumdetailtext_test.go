@@ -96,7 +96,7 @@ func TestDetailNumbers(t *testing.T) {
 }
 
 // TestSharedFormat covers the format of an album: what every track shares, with each field the
-// tracks differ in left unknown.
+// tracks differ in left unknown, and the bitrate always left out, even one every track shares.
 func TestSharedFormat(t *testing.T) {
 	t.Parallel()
 
@@ -118,4 +118,10 @@ func TestSharedFormat(t *testing.T) {
 	assert.Equal(t, playback.Format{Codec: "FLAC"}, sharedFormat(album(flac, hires)))
 	assert.Equal(t, playback.Format{SampleRate: 44100}, sharedFormat(album(flac, mp3)))
 	assert.Equal(t, playback.Format{}, sharedFormat(nil))
+
+	cbr := playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
+	vbr := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	assert.Equal(t, mp3, sharedFormat(album(cbr, cbr)), "the album line names no bitrate")
+	assert.Equal(t, flac, sharedFormat(album(vbr)), "a single track's bitrate is left out too")
+	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", formatText(sharedFormat(album(vbr, flac))))
 }

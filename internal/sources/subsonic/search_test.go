@@ -27,9 +27,9 @@ const everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 	],
 	"song":[
 		{"id":"s9","title":"Angel","album":"Mezzanine","artist":"Massive Attack","duration":379,
-		 "track":1,"discNumber":1,"year":1998,"suffix":"flac","contentType":"audio/flac"},
+		 "track":1,"discNumber":1,"year":1998,"suffix":"flac","contentType":"audio/flac","bitRate":1011},
 		{"id":"s2","title":"Risingson","album":"Mezzanine","artist":"Massive Attack","duration":298,
-		 "track":2,"discNumber":1,"year":1998,"suffix":"mp3","contentType":"audio/mpeg"}
+		 "track":2,"discNumber":1,"year":1998,"suffix":"mp3","contentType":"audio/mpeg","bitRate":320}
 	]
 }}}`
 
@@ -51,11 +51,11 @@ func TestSearch(t *testing.T) {
 	}
 	angel := Song{
 		ID: "s9", Title: "Angel", Album: "Mezzanine", Artist: "Massive Attack", Duration: 379,
-		Track: 1, DiscNumber: 1, Year: 1998, Suffix: "flac", ContentType: "audio/flac",
+		Track: 1, DiscNumber: 1, Year: 1998, Suffix: "flac", ContentType: "audio/flac", BitRate: 1011,
 	}
 	risingson := Song{
 		ID: "s2", Title: "Risingson", Album: "Mezzanine", Artist: "Massive Attack", Duration: 298,
-		Track: 2, DiscNumber: 1, Year: 1998, Suffix: "mp3", ContentType: "audio/mpeg",
+		Track: 2, DiscNumber: 1, Year: 1998, Suffix: "mp3", ContentType: "audio/mpeg", BitRate: 320,
 	}
 
 	// tests lists what the caller asks for, what the server answers, and what Search makes of

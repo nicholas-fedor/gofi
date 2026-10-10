@@ -370,6 +370,7 @@ func (s *Subsonic) song(index, track int) subsonicSong {
 		ID: fmt.Sprintf("%s%d-%d", songPrefix, index, track), Title: album.Tracks[track].Title,
 		Album: album.Title, Artist: album.Artist, Suffix: "wav", ContentType: wavType,
 		Duration: int(album.Tracks[track].Length / time.Second), Track: track + 1, Year: album.Year,
+		BitRate: wavKbps,
 	}
 }
 

@@ -1,0 +1,155 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// Live player copy, from the 120x36 Radio board and the player bar states.
+const (
+	// liveBadge marks a live stream in place of the progress bar, which a stream has no length
+	// for.
+	liveBadge = " ● LIVE "
+	// liveBadgeShort is the badge where liveBadge does not fit.
+	liveBadgeShort = " LIVE "
+	// listeningSuffix follows how long the stream has played, as in 1:12:04 listening.
+	listeningSuffix = " listening"
+)
+
+// liveStream returns what to show about the current entry's live stream: what the stream said
+// about itself, with the codec and bitrate its queue item carries while the stream has said
+// neither.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - playback.Stream: the stream's details.
+//   - bool: whether a radio station is current.
+func liveStream(st *playback.State) (playback.Stream, bool) {
+	item, ok := radioCurrent(st)
+	if !ok {
+		return playback.Stream{}, false
+	}
+
+	stream := st.Stream
+	if stream.Format == (playback.Format{}) {
+		stream.Format = item.Format
+	}
+
+	return stream, true
+}
+
+// drawLiveRow draws the row of a live stream that takes the progress row's place: the LIVE
+// badge, how long the stream has played, and the stream's format right-aligned at the end of the
+// span when it fits after them. The time drops its listening suffix first when space runs out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first column.
+//   - row: the row to draw on.
+//   - width: the width of the span in cells.
+//   - st: the playback state, whose position is how long the stream has played.
+//   - pal: the styles to draw with.
+func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+	end := col + width
+	if col+canvas.Width(liveBadge) > end {
+		return
+	}
+
+	used := col + cv.Text(col, row, liveBadge, liveBadgeStyle(pal), -1)
+
+	// One blank cell keeps the time off the badge.
+	at := used + 1
+	elapsed := clock(st.Position)
+
+	for _, text := range []string{elapsed + listeningSuffix, elapsed} {
+		if at+canvas.Width(text) <= end {
+			used = at + cv.Text(at, row, text, pal.muted, -1)
+
+			break
+		}
+	}
+
+	stream, _ := liveStream(st)
+	format := streamFormatText(&stream)
+
+	if start := end - canvas.Width(format); format != "" && start >= used+gutter {
+		cv.Text(start, row, format, pal.dim, -1)
+	}
+}
+
+// drawLiveTimes draws a live stream's times beside the controls of the lowest player, which has
+// no row for the badge: how long the stream has played on the left, as a track's elapsed time,
+// and the LIVE badge on the right in place of the length a stream does not have. Each shows
+// only when it leaves a blank cell beside the controls.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - tr: where the controls go.
+//   - col: the first column of the time.
+//   - end: the column just right of the badge.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with.
+func drawLiveTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
+	elapsed := clock(st.Position)
+	if col+canvas.Width(elapsed) < tr.shuffleCol() {
+		cv.Text(col, tr.row, elapsed, pal.muted, -1)
+	}
+
+	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, []string{liveBadge, liveBadgeShort}, liveBadgeStyle(pal))
+}
+
+// drawLiveDescription draws the current station's description right-aligned to end, in the
+// space the next track's rows take when the player shows them, while a station plays. Text that
+// runs out of room is cut.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - start: the leftmost column the description may use.
+//   - end: the column just right of the description.
+//   - row: the row to draw on.
+//   - st: the playback state.
+//   - pal: the styles to draw with.
+func drawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.State, pal *palette) {
+	stream, ok := liveStream(st)
+	if !ok || end <= start {
+		return
+	}
+
+	text := canvas.Fit(stream.Description, end-start)
+	cv.Text(end-canvas.Width(text), row, text, pal.dim, -1)
+}
+
+// liveBadgeStyle returns the style of the LIVE badge, the accent's button colors.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - canvas.Style: bold accent foreground text on the accent.
+func liveBadgeStyle(pal *palette) canvas.Style {
+	return pal.style(theme.AccentFg, theme.Accent, true)
+}
+
+// unlistedStatus returns the status of a source the sidebar does not list, such as internet
+// radio.
+//
+// Parameters:
+//   - source: the source name.
+//
+// Returns:
+//   - Status: [StatusConnected] for internet radio, whose station plays, so it is reachable,
+//     and [StatusUnchecked] for any other source.
+func unlistedStatus(source string) Status {
+	if source == radio.Name {
+		return StatusConnected
+	}
+
+	return StatusUnchecked
+}

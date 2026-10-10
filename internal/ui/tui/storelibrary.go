@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -63,7 +62,8 @@ func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Ite
 //   - name: the station name.
 //
 // Returns:
-//   - playback.Item: the station, played from its stream URL.
+//   - playback.Item: the station, played from its stream URL, with the codec and bitrate known
+//     of its stream, as the Radio view plays it.
 //   - error: [stations.ErrNoStation], or the query failure.
 func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, error) {
 	station, err := stations.Find(ctx, l.db, name)
@@ -71,10 +71,7 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 		return playback.Item{}, err //nolint:wrapcheck // stations errors already say what failed.
 	}
 
-	return playback.Item{
-		Source: radio.Name, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Format: playback.Format{},
-		Year: 0, Duration: 0,
-	}, nil
+	return stationItem(station.Name, station.URL, station.Codec, station.Kbps), nil
 }
 
 // trackItem turns an indexed track into a queue item that plays the local file from its path.

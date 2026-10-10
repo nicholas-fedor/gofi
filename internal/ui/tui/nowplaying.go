@@ -33,7 +33,9 @@ const (
 // drawNowPlaying draws the Now playing panel of the full layout from row down: the cover art,
 // the info block, the controls with the volume, the next track mirrored on the right with the
 // current track's source below it, and the progress row across the info area. The panel's top
-// border is the divider, labeled Now playing on the left and Next on the right.
+// border is the divider, labeled Now playing on the left and Next on the right. A radio station
+// with no entry after it shows its description where the next track would be, and the live row
+// with the stream's format in place of the progress row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -59,6 +61,8 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 
 		drawNextLabel(cv, row, &surface)
 		drawNextBlock(cv, free, end, row+1, lines[:blockRows-1])
+	} else {
+		drawLiveDescription(cv, free[1], end, row+1+1, st, &surface)
 	}
 
 	drawSourceLine(cv, free[blockRows-1], end, row+blockRows, st, vw, &surface)
@@ -84,8 +88,8 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, pal *palette) {
 
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the
 // status color and its name, followed by the track's format where drawFormat shows it. A source
-// the sidebar does not list shows its kind with the mark of a source not checked yet. Nothing
-// shows without a current track or the room for the mark and a cell of the name.
+// the sidebar does not list shows its kind with the mark [unlistedStatus] gives it. Nothing shows
+// without a current track or the room for the mark and a cell of the name.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -103,7 +107,7 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 		return
 	}
 
-	name, status := sourceLabel(item.Source), StatusUnchecked
+	name, status := sourceLabel(item.Source), unlistedStatus(item.Source)
 
 	for i := range vw.lineup {
 		if vw.lineup[i].key == item.Source {

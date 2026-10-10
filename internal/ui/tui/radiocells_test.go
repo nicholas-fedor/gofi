@@ -8,42 +8,55 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// TestRadioCells covers the bitrate, the stream format and the decoder texts.
+// TestRadioCells covers the bitrate column without a thousands separator, the stream format of
+// the NOW STREAMING block from a station's stored details, with the codec cased as the board
+// shows it, and the decoder texts.
 func TestRadioCells(t *testing.T) {
 	t.Parallel()
 
 	// station builds a station with a codec and a bitrate.
 	station := func(codec string, kbps int, variable bool) *radioStation {
 		return &radioStation{
-			name: "", url: "", genre: "", codec: codec, country: "", kbps: kbps, decoder: radioDecoderUnknown,
+			name: "", url: "", genre: "", codec: codec, country: "", kbps: kbps, decoder: audio.DecoderUnknown,
 			variable: variable,
 		}
+	}
+
+	// format returns the stream format of a station's stored details.
+	format := func(codec string, kbps int, variable bool) string {
+		stream := stationStream(station(codec, kbps, variable))
+
+		return radioStreamFormat(&stream)
 	}
 
 	assert.Empty(t, radioKbpsText(station("", 0, false)))
 	assert.Equal(t, "128", radioKbpsText(station("", 128, false)))
 	assert.Equal(t, "~900", radioKbpsText(station("", 900, true)))
+	assert.Equal(t, "1411", radioKbpsText(station("", 1411, false)), "the column has no room for a separator")
 
-	assert.Equal(t, "MP3 128 kbps", radioStreamFormat(station("MP3", 128, false)))
-	assert.Equal(t, "FLAC ~900 kbps", radioStreamFormat(station("FLAC", 900, true)))
-	assert.Equal(t, "AAC", radioStreamFormat(station("AAC", 0, false)))
-	assert.Equal(t, "64 kbps", radioStreamFormat(station("", 64, false)))
-	assert.Empty(t, radioStreamFormat(station("", 0, false)))
+	assert.Equal(t, "MP3 128 kbps", format("MP3", 128, false))
+	assert.Equal(t, "FLAC ~900 kbps", format("FLAC", 900, true))
+	assert.Equal(t, "Vorbis 128 kbps", format("VORBIS", 128, false))
+	assert.Equal(t, "FLAC 1,411 kbps", format("FLAC", 1411, false))
+	assert.Equal(t, "AAC", format("AAC", 0, false))
+	assert.Equal(t, "64 kbps", format("", 64, false))
+	assert.Empty(t, format("", 0, false))
 
 	// tests lists each decoder and its label.
 	tests := []struct {
 		want    string
-		decoder radioDecoder
+		decoder audio.Decoder
 	}{
-		{"", radioDecoderUnknown},
-		{"✓ native", radioDecoderNative},
-		{"▸ ffmpeg", radioDecoderFFmpeg},
-		{"× needs ffmpeg", radioDecoderNeedsFFmpeg},
+		{"", audio.DecoderUnknown},
+		{"✓ native", audio.DecoderNative},
+		{"▸ ffmpeg", audio.DecoderFFmpeg},
+		{"× needs ffmpeg", audio.DecoderNeedsFFmpeg},
 	}
 
 	for _, tt := range tests {
@@ -88,12 +101,12 @@ func TestRadioDecoderToken(t *testing.T) {
 	// tests lists each decoder and the color of its label.
 	tests := []struct {
 		want    theme.Token
-		decoder radioDecoder
+		decoder audio.Decoder
 	}{
-		{theme.TextMuted, radioDecoderUnknown},
-		{theme.Success, radioDecoderNative},
-		{theme.Warning, radioDecoderFFmpeg},
-		{theme.Error, radioDecoderNeedsFFmpeg},
+		{theme.TextMuted, audio.DecoderUnknown},
+		{theme.Success, audio.DecoderNative},
+		{theme.Warning, audio.DecoderFFmpeg},
+		{theme.Error, audio.DecoderNeedsFFmpeg},
 	}
 
 	for _, tt := range tests {
@@ -115,7 +128,7 @@ func TestRadioPlays(t *testing.T) {
 	assert.False(t, radioPlays(&playing, &stations[1]))
 
 	unnamed := radioStation{
-		name: "", url: "", genre: "", codec: "", country: "", kbps: 0, decoder: radioDecoderUnknown, variable: false,
+		name: "", url: "", genre: "", codec: "", country: "", kbps: 0, decoder: audio.DecoderUnknown, variable: false,
 	}
 	assert.False(t, radioPlays(&playback.Item{}, &unnamed), "nothing playing marks no station")
 }
