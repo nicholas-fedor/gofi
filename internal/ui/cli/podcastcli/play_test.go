@@ -5,6 +5,7 @@ package podcastcli
 
 import (
 	"bytes"
+	"context"
 	"sync/atomic"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
@@ -40,6 +42,11 @@ func TestPlayRunning(t *testing.T) {
 
 	require.NoError(t, Add(t.Context(), &out, data, newFeed(t, "Alpha", &atomic.Bool{})))
 
+	// The play waits on the snapshots until its episode opens, which the state shows done.
+	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
+		return make(chan playback.State, 1), nil
+	}).Once()
+	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
 
 	out.Reset()

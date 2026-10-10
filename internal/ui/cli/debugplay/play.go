@@ -42,7 +42,7 @@ type player struct {
 	ctrl *playback.Controller
 	// state is the last state shown.
 	state playback.State
-	// started is whether playback has reached the playing status.
+	// started is whether an item has been heard playing.
 	started bool
 }
 
@@ -206,8 +206,13 @@ func (p *player) loop(ctx context.Context, items []playback.Item) error {
 		case <-ctx.Done():
 			return nil
 		case state, ok := <-states:
-			if !ok || p.onState(&state) {
+			if !ok {
 				return nil
+			}
+
+			done, stateErr := p.onState(&state)
+			if done {
+				return stateErr
 			}
 		case pressed := <-keys:
 			if p.onKey(ctx, pressed) {
@@ -230,19 +235,36 @@ func (p *player) onKey(ctx context.Context, pressed key) bool {
 	return false
 }
 
-// onState shows a new state and reports whether playback has reached the end of the queue.
-func (p *player) onState(state *playback.State) bool {
+// onState shows a new state and reports whether playback has ended: at the end of the queue, or
+// with nothing heard once the items tried failed to open.
+//
+// Parameters:
+//   - state: the new state.
+//
+// Returns:
+//   - bool: whether playback has ended.
+//   - error: [ErrNothingPlayable] when nothing opened.
+func (p *player) onState(state *playback.State) (bool, error) {
 	p.show(state)
 
-	p.started = p.started || state.Status == playback.StatusPlaying
+	p.started = p.started || state.Heard()
 
-	if p.started && state.Status == playback.StatusStopped && state.Current == 0 {
-		p.linef("")
-
-		return true
+	if state.Loading || state.Status != playback.StatusStopped {
+		return false, nil
 	}
 
-	return false
+	switch {
+	case p.started && state.Current == 0:
+		p.linef("")
+
+		return true, nil
+	case !p.started && state.Err != nil:
+		p.linef("")
+
+		return true, ErrNothingPlayable
+	default:
+		return false, nil
+	}
 }
 
 // show prints track changes and errors on their own lines and keeps a live status line.
@@ -265,18 +287,15 @@ func (p *player) show(state *playback.State) {
 	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K%s", statusLine(state))
 }
 
-// start plays the first item that opens, reporting the ones that do not.
+// start plays the queue from its first item. The controller goes on to the items after one that
+// does not open, and the state reports each that does not.
 func (p *player) start(ctx context.Context, items []playback.Item) error {
-	for i := range items {
-		err := p.ctrl.Play(ctx, items, i)
-		if err == nil {
-			return nil
-		}
-
-		p.linef("error: %v", err)
+	err := p.ctrl.Play(ctx, items, 0)
+	if err != nil {
+		return fmt.Errorf("debug play: %w", err)
 	}
 
-	return ErrNothingPlayable
+	return nil
 }
 
 // startKeys puts the terminal in raw mode and starts reading controls from it. It returns a

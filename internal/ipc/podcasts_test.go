@@ -104,6 +104,7 @@ func TestPlayPodcast(t *testing.T) {
 
 	keeper.EXPECT().Pick(mock.Anything, "exploder", "2").Return(podcast, episode, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episode)}, 0).Return(nil).Once()
+	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Seek(mock.Anything, 95*time.Second).Return(nil).Once()
 
 	title, show, resumed, err := client.PlayPodcast(t.Context(), "exploder", "2")
@@ -128,6 +129,7 @@ func TestPlayPodcastFromStart(t *testing.T) {
 	keeper.EXPECT().Pick(mock.Anything, "b", "").Return(podcast, finished, nil).Once()
 	keeper.EXPECT().Pick(mock.Anything, "c", "").Return(podcast, unseekable, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Times(3)
+	expectOpened(ctrl, 3, 3)
 	ctrl.EXPECT().Seek(mock.Anything, time.Minute).Return(fmt.Errorf("seek: %w", audio.ErrNotSeekable)).Once()
 
 	for _, name := range []string{"a", "b", "c"} {
@@ -151,6 +153,7 @@ func TestPlayPodcastFails(t *testing.T) {
 	keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, episode, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errRefused).Once()
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(nil).Once()
+	expectOpened(ctrl, 2, 1)
 	ctrl.EXPECT().Seek(mock.Anything, time.Minute).Return(errRefused).Once()
 
 	err := playError(t.Context(), client, "nope", "")
@@ -171,7 +174,7 @@ func TestPodcastsInvalidParams(t *testing.T) {
 	conn, _, _ := servePodcastsOnPipe(t)
 
 	replies := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":6}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":1}}`,
 		`{"jsonrpc":"2.0","id":3,"method":"podcast.import","params":{"feeds":"x"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"podcast.refresh","params":[]}`,
@@ -186,7 +189,7 @@ func TestPodcastsInvalidParams(t *testing.T) {
 	}
 
 	replies = exchange(t, serveMocks(t),
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":6}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":"https://feeds.example/a"}}`,
 	)
 

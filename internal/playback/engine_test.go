@@ -36,8 +36,9 @@ func TestSeekAfterEngineMovedOn(t *testing.T) {
 	assert.Equal(t, "b", current(new(h.play(t, 100))))
 }
 
-// TestOpenErrors covers how a track that fails to open is handled: a manual play reports it, auto
-// advance skips it, and an empty queue reports the matching sentinel errors.
+// TestOpenErrors covers how a track that fails to open is handled: a manual play shows it in the
+// state once the open fails, auto advance skips it, and an empty queue reports the matching
+// sentinel errors.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +46,7 @@ func TestOpenErrors(t *testing.T) {
 		t.Parallel()
 
 		h := newHarness(t, map[string]int{})
-		err := h.c.Play(t.Context(), items("gone"), 0)
-		require.ErrorIs(t, err, errMissing)
+		require.NoError(t, h.c.Play(t.Context(), items("gone"), 0), "play answers once the open starts")
 
 		st := h.settle(t)
 		require.ErrorIs(t, st.Err, errMissing)
@@ -88,7 +88,7 @@ func TestDeviceErrorStops(t *testing.T) {
 	require.ErrorIs(t, st.Err, errDevice)
 }
 
-// TestOpenSeekErrors covers that open rejects an unknown entry ID and that seekDecoded rejects a
+// TestOpenSeekErrors covers that begin rejects an unknown entry ID and that seekDecoded rejects a
 // stream that is not seekable.
 func TestOpenSeekErrors(t *testing.T) {
 	t.Parallel()
@@ -99,8 +99,8 @@ func TestOpenSeekErrors(t *testing.T) {
 	err := ctrl.view(t.Context(), func(ctx context.Context) error {
 		ctrl.queue.replace(items("a"), 0)
 
-		_, _, openErr := ctrl.open(ctx, 999, 0)
-		require.ErrorIs(t, openErr, ErrNotFound)
+		require.ErrorIs(t, ctrl.begin(ctx, 999, 0, StatusPlaying), ErrNotFound)
+		assert.Nil(t, ctrl.loading, "nothing opens")
 
 		return nil
 	})

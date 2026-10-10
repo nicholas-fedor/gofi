@@ -28,15 +28,15 @@ func (c *Client) PlayLinks(ctx context.Context, links []string) error {
 }
 
 // playLinks replaces the queue with what the links name and plays it, from the track the first
-// link names to start at.
+// link names to start at, once it opens, as playItems waits for.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
 //   - params: the links.
 //
 // Returns:
-//   - error: an invalid params error for no links or links that name nothing to play, or the
-//     resolve or controller failure.
+//   - error: an invalid params error for no links or links that name nothing to play, the
+//     resolve or controller failure, or why nothing opened.
 func (s *Server) playLinks(ctx context.Context, params linksParams) error {
 	if len(params.Links) == 0 {
 		return &Error{Message: "no links", Code: CodeInvalidParams}
@@ -51,5 +51,5 @@ func (s *Server) playLinks(ctx context.Context, params linksParams) error {
 		return &Error{Message: "the links name nothing to play", Code: CodeInvalidParams}
 	}
 
-	return failed("play", s.ctrl.Play(ctx, items, min(max(start, 0), len(items)-1)))
+	return s.playItems(ctx, items, min(max(start, 0), len(items)-1))
 }

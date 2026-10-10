@@ -117,6 +117,10 @@ func TestCommands(t *testing.T) {
 	}
 
 	ctrl.EXPECT().State(mock.Anything).Return(st, nil)
+	// Each play waits on the snapshots until its entry opens, which st shows done.
+	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
+		return make(chan playback.State, 1), nil
+	}).Twice()
 	items.EXPECT().Items(mock.Anything, []string{track}).Return([]playback.Item{item}, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()

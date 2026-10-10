@@ -5,15 +5,19 @@ package playback
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // TestFailedPlayStopsHeardTrack covers playing an entry that fails to open while another track
-// plays: the track playing stops at once instead of playing on out of sight, and the failed
-// entry is current, stopped, with its failure in the state.
+// plays: the track playing stops at once instead of playing on out of sight, and once the open
+// fails, the failed entry is current, stopped, with its failure in the state.
 func TestFailedPlayStopsHeardTrack(t *testing.T) {
 	t.Parallel()
 
@@ -22,21 +26,23 @@ func TestFailedPlayStopsHeardTrack(t *testing.T) {
 	require.NoError(t, h.c.Play(ctx, items("a"), 0))
 	require.Equal(t, "a", current(new(h.play(t, 100))))
 
-	err := h.c.Play(ctx, items("gone"), 0)
-	require.ErrorIs(t, err, errMissing)
+	require.NoError(t, h.c.Play(ctx, items("gone"), 0))
+
+	st := h.settle(t)
+	require.ErrorIs(t, st.Err, errMissing)
 
 	var failure *PlayError
-	require.ErrorAs(t, err, &failure)
+	require.ErrorAs(t, st.Err, &failure)
 	assert.Equal(t, "gone", failure.Title)
 
-	st := h.play(t, 100)
+	st = h.play(t, 100)
 	assert.Equal(t, StatusStopped, st.Status)
 	assert.Equal(t, "gone", current(&st), "the failed entry is current")
 	assert.Zero(t, st.Position)
 	require.ErrorIs(t, st.Err, errMissing)
 	assert.False(t, h.sink.Playing(), "the old track stopped")
 
-	err = h.c.view(ctx, func(context.Context) error {
+	err := h.c.view(ctx, func(context.Context) error {
 		cur, next := h.c.engine.Tracks()
 		assert.Nil(t, cur, "no track is loaded")
 		assert.Nil(t, next)
@@ -115,14 +121,15 @@ func TestFailedPlayTriesNext(t *testing.T) {
 			h := newHarness(t, map[string]int{"b": 10000})
 			require.NoError(t, h.c.SetRepeat(ctx, tt.repeat))
 
-			err := h.c.Play(ctx, items(tt.queue...), tt.start)
-			require.ErrorIs(t, err, errMissing)
-
-			var failure *PlayError
-			require.ErrorAs(t, err, &failure)
-			assert.Equal(t, tt.queue[tt.start], failure.Title, "the failure names the chosen entry first")
+			require.NoError(t, h.c.Play(ctx, items(tt.queue...), tt.start))
 
 			st := h.settle(t)
+			require.ErrorIs(t, st.Err, errMissing)
+
+			var failure *PlayError
+			require.ErrorAs(t, st.Err, &failure)
+			assert.Equal(t, tt.queue[tt.start], failure.Title, "the failure names the chosen entry first")
+
 			assert.Equal(t, StatusStopped, st.Status)
 			assert.Equal(t, tt.queue[tt.start], current(&st), "the chosen entry stays current")
 
@@ -208,6 +215,67 @@ func TestStaleErrorClears(t *testing.T) {
 	}
 }
 
+// TestResumeAtOffsetItCannotReach covers resuming a restored entry that cannot start at its
+// saved position, such as a station, a stream that cannot seek, or a server song its server
+// cannot open partway through: it plays from its start with the length it has, rather than
+// failing, whether entries follow it or not.
+func TestResumeAtOffsetItCannotReach(t *testing.T) {
+	t.Parallel()
+
+	// openers lists how each kind of entry is served, and whether it reopens partway through.
+	openers := []struct {
+		open func(frames map[string]int) (Opener, *fakeOpener)
+		name string
+	}{
+		{
+			name: "a stream that cannot seek",
+			open: func(frames map[string]int) (Opener, *fakeOpener) {
+				fake := &fakeOpener{frames: frames, remote: map[string]bool{"a": true}}
+
+				return fake, fake
+			},
+		},
+		{
+			name: "a server that cannot open partway through",
+			open: func(frames map[string]int) (Opener, *fakeOpener) {
+				remote := newRemote(frames)
+				remote.err = fmt.Errorf("open at offset: %w", audio.ErrNotSeekable)
+
+				return remote, remote.fakeOpener
+			},
+		},
+	}
+
+	for _, kind := range openers {
+		for _, queued := range [][]string{{"a", "b"}, {"a"}} {
+			t.Run(fmt.Sprintf("%s with %d queued", kind.name, len(queued)), func(t *testing.T) {
+				t.Parallel()
+
+				opener, fake := kind.open(map[string]int{"a": 5000, "b": 1000})
+				h := newHarnessFor(t, opener, fake)
+
+				saved := &Saved{
+					Items: items(queued...), Order: []int{0, 1}[:len(queued)], Current: 0,
+					Position: 2 * time.Second, Volume: 1,
+				}
+				require.NoError(t, h.c.Restore(t.Context(), saved))
+				require.NoError(t, h.c.Resume(t.Context()))
+
+				st := h.settle(t)
+				assert.Equal(t, "a", current(&st), "the entry is not skipped")
+				assert.True(t, st.Heard())
+				require.NoError(t, st.Err, "an offset the entry cannot reach is no failure")
+				assert.Zero(t, st.Position, "the entry plays from its start")
+				assert.Equal(t, 5*time.Second, st.Duration)
+
+				out := h.sink.Advance(1)
+				require.Len(t, out, 1)
+				assert.InDelta(t, 0, out[0][0], 0)
+			})
+		}
+	}
+}
+
 // TestResumeRetriesFailedEntry covers resuming after playback gave up: the failed entry is
 // tried again, so a file whose permissions were fixed plays.
 func TestResumeRetriesFailedEntry(t *testing.T) {
@@ -215,7 +283,8 @@ func TestResumeRetriesFailedEntry(t *testing.T) {
 
 	ctx := t.Context()
 	h := newHarness(t, map[string]int{})
-	require.ErrorIs(t, h.c.Play(ctx, items("gone"), 0), errMissing)
+	require.NoError(t, h.c.Play(ctx, items("gone"), 0))
+	require.ErrorIs(t, h.settle(t).Err, errMissing)
 
 	h.opener.mu.Lock()
 	h.opener.frames["gone"] = 10000

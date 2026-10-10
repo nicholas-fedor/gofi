@@ -140,6 +140,29 @@ func TestProgressSaves(t *testing.T) {
 	assert.Zero(t, follow.episode)
 }
 
+// TestProgressWhileOpening covers an episode that takes a while to open, paused before it opens:
+// nothing is saved over where it stopped until it opens and plays.
+func TestProgressWhileOpening(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	item, id := oneEpisode(t, db)
+	require.NoError(t, SetPosition(ctx, db, id, time.Minute))
+
+	follow := newProgress(db)
+
+	opening := snapshot(1, item, 0, 0, playback.StatusPaused)
+	opening.Loading = true
+
+	follow.observe(ctx, &opening)
+	assert.Equal(t, time.Minute, episodeAt(t, db, id).Position, "an episode that opens saves nothing")
+	assert.Zero(t, follow.episode)
+
+	follow.observe(ctx, new(snapshot(1, item, 61*time.Second, time.Hour, playback.StatusPlaying)))
+	assert.Equal(t, 61*time.Second, episodeAt(t, db, id).Position, "the episode is followed once it opens")
+}
+
 // TestProgressFinishes covers an episode heard to near its end: it is marked finished and starts
 // over, by the length the stream gives or else the item's, and a short episode's margin is a
 // tenth of it.

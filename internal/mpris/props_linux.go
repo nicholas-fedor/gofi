@@ -175,7 +175,8 @@ func changes(before, after map[string]dbus.Variant) map[string]dbus.Variant {
 }
 
 // seeked reports whether the position moved in a way that playing alone does not explain, such
-// as a seek or a restart of the same entry. A change of entry or a stop is not a seek.
+// as a seek or a restart of the same entry. A change of entry or a stop is not a seek. An entry
+// that is opening plays nothing yet, so its position stands still, whatever its status.
 //
 // Parameters:
 //   - before: the earlier snapshot.
@@ -190,7 +191,7 @@ func seeked(before, after *playback.State, elapsed time.Duration) bool {
 	}
 
 	want := before.Position
-	if before.Status == playback.StatusPlaying {
+	if before.Heard() {
 		want += elapsed
 	}
 

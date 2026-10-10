@@ -93,6 +93,8 @@ func TestSetStreamSubscribers(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, h.c.Play(ctx, items("station"), 0))
+	// The open's result publishes too, so let it come before the subscription is read.
+	h.settle(t)
 
 	states, err := h.c.Subscribe(ctx)
 	require.NoError(t, err)

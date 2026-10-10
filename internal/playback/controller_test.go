@@ -13,51 +13,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
-
-// TestSubscribe covers that a subscriber gets the current state first, that a slow subscriber
-// gets only the latest state, and that canceling the subscription closes its channel.
-func TestSubscribe(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	h := newHarness(t, map[string]int{"a": 1000})
-
-	subCtx, cancelSub := context.WithCancel(ctx)
-	states, err := h.c.Subscribe(subCtx)
-	require.NoError(t, err)
-
-	first := <-states
-	assert.Equal(t, StatusStopped, first.Status)
-
-	require.NoError(t, h.c.Play(ctx, items("a"), 0))
-	require.NoError(t, h.c.SetVolume(ctx, 0.5))
-
-	latest, err := h.c.State(ctx)
-	require.NoError(t, err)
-
-	got := <-states
-	assert.Equal(t, latest.Version, got.Version, "slow subscribers get only the latest state")
-	assert.InDelta(t, 0.5, got.Volume, 0)
-
-	// Nothing is published after the cancel, and the channel still closes.
-	cancelSub()
-
-	closed := make(chan struct{})
-
-	go func() {
-		for range states {
-		}
-
-		close(closed)
-	}()
-
-	select {
-	case <-closed:
-	case <-time.After(time.Second):
-		t.Fatal("a canceled subscription is not closed")
-	}
-}
 
 // TestClosedController covers that a stopped controller closes subscriptions, stops the device
 // and rejects further calls with ErrClosed.
@@ -93,51 +51,83 @@ func TestCanceledCaller(t *testing.T) {
 	require.ErrorIs(t, h.c.Stop(ctx), context.Canceled)
 }
 
-// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. Run
-// with -race.
+// delayOpener opens through fakeOpener after a delay, as a slow source does, or fails with the
+// context's error once the open is abandoned first.
+type delayOpener struct {
+	*fakeOpener
+
+	// delay is how long each open takes.
+	delay time.Duration
+}
+
+// Open opens item after the delay.
+func (d *delayOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, error) {
+	select {
+	case <-time.After(d.delay):
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+
+	return d.fakeOpener.Open(ctx, item)
+}
+
+// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine, with
+// opens that answer at once and opens that take a while, so commands land while entries open.
+// Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-	frames := map[string]int{"a": 2000, "b": 2000, "c": 2000, "d": 2000, "e": 2000}
-	h := newHarness(t, frames)
-	require.NoError(t, h.c.Play(ctx, items("a", "b", "c", "d", "e"), 0))
+	for _, delay := range []time.Duration{0, 3 * time.Millisecond} {
+		t.Run("opens taking "+delay.String(), func(t *testing.T) {
+			t.Parallel()
 
-	stop := make(chan struct{})
+			ctx := t.Context()
+			fake := &fakeOpener{frames: uniform(2000, "a", "b", "c", "d", "e")}
+			h := newHarnessFor(t, &delayOpener{fakeOpener: fake, delay: delay}, fake)
+			require.NoError(t, h.c.Play(ctx, items("a", "b", "c", "d", "e"), 0))
 
-	var wg sync.WaitGroup
+			stop := make(chan struct{})
 
-	wg.Go(func() {
-		for {
-			select {
-			case <-stop:
-				return
-			default:
-				h.sink.Advance(64)
+			var wg sync.WaitGroup
+
+			wg.Go(func() {
+				for {
+					select {
+					case <-stop:
+						return
+					default:
+						h.sink.Advance(64)
+					}
+				}
+			})
+
+			for i := range 20 {
+				require.NoError(t, h.c.Next(ctx))
+
+				err := h.c.Seek(ctx, time.Duration(i)*50*time.Millisecond)
+				if err != nil {
+					require.ErrorIs(t, err, ErrNothingPlaying)
+				}
+
+				// The device goroutine can play through the whole queue, so there may be nothing left.
+				err = h.c.Prev(ctx)
+				if err != nil {
+					require.ErrorIs(t, err, ErrNothingPlaying)
+				}
+
+				if i%4 == 0 {
+					require.NoError(t, h.c.Toggle(ctx))
+				}
 			}
-		}
-	})
 
-	for i := range 10 {
-		require.NoError(t, h.c.Next(ctx))
+			close(stop)
+			wg.Wait()
 
-		err := h.c.Seek(ctx, time.Duration(i)*50*time.Millisecond)
-		if err != nil {
-			require.ErrorIs(t, err, ErrNothingPlaying)
-		}
-
-		// The device goroutine can play through the whole queue, so there may be nothing left.
-		err = h.c.Prev(ctx)
-		if err != nil {
-			require.ErrorIs(t, err, ErrNothingPlaying)
-		}
+			st := h.settle(t)
+			assert.Contains(t, []Status{StatusPlaying, StatusPaused, StatusStopped}, st.Status)
+			assert.False(t, st.Loading)
+		})
 	}
-
-	close(stop)
-	wg.Wait()
-
-	st := h.settle(t)
-	assert.Contains(t, []Status{StatusPlaying, StatusStopped}, st.Status)
 }
 
 // TestQueueEditsAreRaceFree moves, removes, re-adds and jumps to entries from several goroutines,

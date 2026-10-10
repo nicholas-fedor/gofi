@@ -258,7 +258,8 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 
 // drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
 // the empty bar alone, and a radio station, which has no length, draws the live row instead. The
-// bar of a track with a length seeks when clicked or dragged.
+// bar of a track with a length seeks when clicked or dragged. While the track opens, the loading
+// mark takes the elapsed time's place, in the accent.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -274,8 +275,10 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		return
 	}
 
-	// The bar sits between the times, with a blank cell on each side.
-	left, right := clock(st.Position), clock(st.Duration)
+	// The bar sits between the times, with a blank cell on each side, and keeps at least one cell.
+	right := clock(st.Duration)
+	texts, style := elapsedTexts(st, pal, clock(st.Position))
+	left := fitted(texts, width-canvas.Width(right)-1-1)
 	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1
 
 	length := end - start
@@ -293,7 +296,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		cv.Mark(start, row, length, 1, seekZone{})
 	}
 
-	cv.Text(col, row, left, pal.muted, -1)
+	cv.Text(col, row, left, style, -1)
 	cv.Text(end+1, row, right, pal.muted, -1)
 
 	knob := 0

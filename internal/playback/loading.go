@@ -1,0 +1,130 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playback
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+)
+
+// failLoad records why the current entry failed to open and opens the entry after it in play
+// order from its start, which the state shows as current while it opens. Playback gives up at
+// the end of the queue, back at the entry it was asked to start, or once maxFailures entries in
+// a row failed. It then stops with the chosen entry current and the failures in the state, and
+// Resume tries that entry again. A chosen entry that left the queue meanwhile leaves none
+// current.
+//
+// Parameters:
+//   - ctx: the controller's context, which bounds the next open.
+//   - pending: the open that failed.
+//   - err: the failure, a [*PlayError].
+func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) {
+	at := pending.entry.ID
+	failures := append(slices.Clip(pending.failures), err)
+
+	c.failures[at] = err
+	c.state.Err = joined(failures)
+
+	next := c.queue.following(at, c.state.Repeat, false)
+	if next == 0 || next == pending.chosen || len(failures) >= maxFailures {
+		c.resumeAt = 0
+		c.state.Status = StatusStopped
+		c.state.Loading = false
+		c.state.Position = 0
+		c.state.Gain = AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false}
+		c.state.Current, c.state.Duration = 0, 0
+
+		if chosen, ok := c.queue.entry(pending.chosen); ok {
+			c.state.Current, c.state.Duration = chosen.ID, chosen.Item.Duration
+		}
+
+		return
+	}
+
+	entry, _ := c.queue.entry(next)
+
+	c.loading = c.startOpen(ctx, &entry, 0, failures)
+	c.loading.chosen = pending.chosen
+
+	c.state.Current = next
+	c.state.Position = 0
+	c.state.Duration = entry.Item.Duration
+	c.state.Gain = c.gainFor(next)
+}
+
+// finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
+// boundary, and sets the transport to the status the state holds, which a pause made while the
+// entry opened changed. A seek made meanwhile moves the track now: in place, or by reopening it
+// when it cannot seek in place, as a seek in a playing track does. The failures of the entries
+// tried before it show in the state.
+//
+// Parameters:
+//   - ctx: the controller's context, which bounds a reopen and the open of the next entry.
+//   - pending: the open.
+//   - dec: the decoder it opened.
+//   - start: where dec starts in the track.
+func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *audio.Decoded, start time.Duration) {
+	id := pending.entry.ID
+	track := c.newTrack(id, dec, pending.cancel)
+
+	c.sink.Flush(func() { c.engine.Load(track, start) })
+	c.collect()
+
+	delete(c.failures, id)
+
+	c.ended = nil
+	c.resumeAt = 0
+	c.state.Loading = false
+	c.state.Err = joined(pending.failures)
+	c.state.Current = id
+	c.state.Position = start
+	c.state.Duration = c.length(id, track)
+	c.state.Gain = c.applied[track].gain
+
+	if pending.seek && pending.target != start {
+		err := c.seekHeard(ctx, pending.target, nil)
+		if err != nil {
+			// The seek was answered when it was made, so a track that cannot seek plays on from
+			// where it opened, as one that cannot seek at all stays where it is.
+			c.state.Position = start
+		}
+	}
+
+	c.setTransport(c.state.Status)
+	c.syncNext(ctx)
+}
+
+// promote makes the entry opening to follow the decoding track the current entry, which the state
+// shows as loading, once the decoding track has been heard to its end before that entry opened.
+// The failures of what playback skipped on the way show in the state, as when playback moves on
+// by itself.
+func (c *Controller) promote() {
+	pending := c.ahead
+
+	c.ahead = nil
+
+	c.sink.Pause()
+
+	pending.failures = c.moved(c.state.Current, pending.entry.ID)
+	pending.chosen = pending.entry.ID
+	c.loading = pending
+
+	c.state.Loading = true
+	c.state.Position = 0
+	c.state.Duration = pending.entry.Item.Duration
+	c.state.Gain = c.gainFor(pending.entry.ID)
+}
+
+// seekLoading makes a seek wait for the current entry, which is opening, to open, and shows its
+// target as the position meanwhile.
+//
+// Parameters:
+//   - pos: the position to seek to.
+func (c *Controller) seekLoading(pos time.Duration) {
+	c.loading.seek, c.loading.target = true, pos
+	c.state.Position = pos
+}

@@ -49,8 +49,8 @@ func designStatus() ipc.Status {
 	}
 }
 
-// TestWriteStatus covers the two status lines, an hour-long track, a playback error and an empty
-// queue.
+// TestWriteStatus covers the two status lines, an hour-long track, a playback error, an empty
+// queue, and an entry that is opening.
 func TestWriteStatus(t *testing.T) {
 	t.Parallel()
 
@@ -74,6 +74,13 @@ func TestWriteStatus(t *testing.T) {
 	out.Reset()
 	require.NoError(t, WriteStatus(&out, &radio))
 	assert.True(t, strings.HasPrefix(out.String(), "paused  Air - La femme d'argent · untitled\n"))
+
+	loading := designStatus()
+	loading.Status, loading.Loading = "playing", true
+
+	out.Reset()
+	require.NoError(t, WriteStatus(&out, &loading))
+	assert.True(t, strings.HasPrefix(out.String(), "loading  untitled\n"), "an entry that opens reads loading")
 }
 
 // TestWriteStatusJSON covers the state written as one JSON line.

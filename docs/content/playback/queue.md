@@ -22,6 +22,8 @@ Playing replaces the queue and starts the track you chose:
 
 With shuffle off, the queue keeps its order and the entries before the chosen track count as already played. With shuffle on, the chosen track plays first and the rest follow in a shuffled order.
 
+A track that takes a moment to open, such as a YouTube video or a song on a slow server, shows `◐ loading` in place of the elapsed time until it plays. The keys keep working meanwhile, and skipping or playing something else drops the open.
+
 From the shell, `gofi play` replaces the queue with files and folders:
 
 ```bash
@@ -91,12 +93,12 @@ When the queue runs out with repeat off, playback stops, and resuming starts aga
 
 When the track you chose cannot be opened, such as a song on a server that has gone away or a file that was deleted, gofi stops what was playing and tries the next entries in turn. It gives up after 5 failures in a row, at the end of the queue, or once it comes back round to the track you chose, and leaves that track current, so resuming tries it again.
 
-The TUI shows a **Could not play** toast that names the track, with **Details in gofi.log**. Two failures have toasts of their own: **Audio device unavailable** and **ffmpeg not installed**. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason.
+The TUI shows a **Could not play** toast that names the track, with **Details in gofi.log**. Two failures have toasts of their own: **Audio device unavailable** and **ffmpeg not installed**. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason. `gofi play` waits until what it played opens, and prints the failure when nothing does.
 
 ## What a restart keeps
 
 gofi saves the queue, its order, the current entry and position, the volume, and the repeat and shuffle modes as they change. Position changes alone are saved at most every 5 seconds, so a crash loses at most a few seconds of position.
 
-The next start restores the queue with playback stopped, at the saved track and position. `space` or `gofi resume` carries on from there, and a server song reopens partway through. A station, or a file whose length is unknown, cannot start partway, so the first resume after a restart does nothing for it and the second plays it from the start.
+The next start restores the queue with playback stopped, at the saved track and position. `space` or `gofi resume` carries on from there, and a server song reopens partway through. A station, or a file whose length is unknown, cannot start partway, so resuming plays it from the start.
 
 The volume comes back as it was, so a gofi closed while muted starts at 0%.

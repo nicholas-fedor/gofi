@@ -12,7 +12,8 @@ import (
 
 // Status is the playback state as the protocol carries it.
 type Status struct {
-	// Status is stopped, playing or paused.
+	// Status is stopped, playing or paused. While the current entry opens, it is what the entry
+	// does once it opens.
 	Status string `json:"status"`
 	// Repeat is off, all or one.
 	Repeat string `json:"repeat"`
@@ -34,6 +35,8 @@ type Status struct {
 	Volume float64 `json:"volume"`
 	// Shuffle reports whether play order is shuffled.
 	Shuffle bool `json:"shuffle"`
+	// Loading reports whether the current entry is opening, so nothing of it plays yet.
+	Loading bool `json:"loading,omitempty"`
 }
 
 // Entry is one queue entry. It carries display metadata only, never the reference a source
@@ -96,6 +99,7 @@ func statusOf(st *playback.State) Status {
 		DurationMs:  st.Duration.Milliseconds(),
 		Volume:      st.Volume,
 		Shuffle:     st.Shuffle,
+		Loading:     st.Loading,
 	}
 }
 

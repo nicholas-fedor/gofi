@@ -45,7 +45,7 @@ playing  Angel · Massive Attack · Mezzanine
 0:30 / 6:19 · volume 50% · repeat off · shuffle off
 ```
 
-The first line is the status and the track, or `nothing queued`. A station shows the song it names and the station. An `error` line follows when a track failed to play.
+The first line is the status and the track, or `nothing queued`. The status reads `loading` while the track opens, as a YouTube video or a song on a slow server can take a few seconds to. A station shows the song it names and the station. An `error` line follows when a track failed to play.
 
 `--follow` keeps printing the state as it changes, and `--json` prints it as JSON, one object per line. Together they suit a status bar or a script:
 
@@ -64,19 +64,20 @@ It runs until you interrupt it, and then exits with status 0. A change of positi
 
 ### The JSON state
 
-| Key           | Type    | Meaning                                                                                  |
-|---------------|---------|------------------------------------------------------------------------------------------|
-| `status`      | string  | `playing`, `paused` or `stopped`, or `offline` from `--follow` while gofi is not running |
-| `repeat`      | string  | `off`, `all` or `one`                                                                    |
-| `error`       | string  | Why the last play failed. Left out when there is none                                    |
-| `streamTitle` | string  | The song a radio station names. Left out when there is none                              |
-| `queue`       | array   | The queue entries, in play order                                                         |
-| `version`     | number  | Counts up with every change of state                                                     |
-| `current`     | number  | The ID of the current entry, or 0 for none                                               |
-| `positionMs`  | number  | The position in milliseconds                                                             |
-| `durationMs`  | number  | The current track's length in milliseconds, or 0 when unknown                            |
-| `volume`      | number  | The volume, from 0 to 1                                                                  |
-| `shuffle`     | boolean | Whether shuffle is on                                                                    |
+| Key           | Type    | Meaning                                                                                                 |
+|---------------|---------|---------------------------------------------------------------------------------------------------------|
+| `status`      | string  | `playing`, `paused` or `stopped`, or `offline` from `--follow` while gofi is not running                |
+| `repeat`      | string  | `off`, `all` or `one`                                                                                   |
+| `error`       | string  | Why the last play failed. Left out when there is none                                                   |
+| `streamTitle` | string  | The song a radio station names. Left out when there is none                                             |
+| `queue`       | array   | The queue entries, in play order                                                                        |
+| `version`     | number  | Counts up with every change of state                                                                    |
+| `current`     | number  | The ID of the current entry, or 0 for none                                                              |
+| `positionMs`  | number  | The position in milliseconds                                                                            |
+| `durationMs`  | number  | The current track's length in milliseconds, or 0 when unknown                                           |
+| `volume`      | number  | The volume, from 0 to 1                                                                                 |
+| `shuffle`     | boolean | Whether shuffle is on                                                                                   |
+| `loading`     | boolean | `true` while the current entry opens, and `status` then says what it does once open. Left out otherwise |
 
 Each queue entry has these keys:
 

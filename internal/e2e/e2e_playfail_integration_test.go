@@ -82,9 +82,10 @@ func TestFailedPlay(t *testing.T) {
 		tui.WaitForFunc(t, "Blue Lines", containsAll("gofi › Albums › Blue Lines", "Safe from Harm"), screenTimeout)
 
 		tui.Press("enter")
+		// The next track shows while it opens, so the wait lasts until it has opened.
 		tui.WaitForFunc(t, "the next track", func(screen []string) bool {
 			return containsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
-				!e2e.Contains(screen, "Angel")
+				!e2e.Contains(screen, "Angel") && !e2e.Contains(screen, "◐ loading")
 		}, screenTimeout)
 
 		status := statusOf(t, tui)

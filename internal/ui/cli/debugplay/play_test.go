@@ -6,13 +6,63 @@ package debugplay
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/term"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
+
+// TestOnState covers when a session ends: not while an item opens or plays, at the end of the
+// queue once something played, and with ErrNothingPlayable once the items tried failed to open
+// before anything played.
+func TestOnState(t *testing.T) {
+	t.Parallel()
+
+	queue := []playback.Entry{{Item: playback.Item{Title: "Angel"}, ID: 1}}
+	opening := playback.State{Queue: queue, Current: 1, Status: playback.StatusPlaying, Loading: true}
+	heard := playback.State{Queue: queue, Current: 1, Status: playback.StatusPlaying}
+	failed := playback.State{Queue: queue, Current: 1, Status: playback.StatusStopped, Err: errors.New("gone")}
+	ended := playback.State{Queue: queue, Status: playback.StatusStopped}
+
+	// tests lists the states in turn with whether the last one ends the session and how.
+	tests := []struct {
+		err    error
+		name   string
+		states []playback.State
+		done   bool
+	}{
+		{name: "opening", states: []playback.State{ended, opening}},
+		{name: "playing", states: []playback.State{opening, heard}},
+		{name: "end of the queue", states: []playback.State{opening, heard, ended}, done: true},
+		{name: "nothing opened", states: []playback.State{opening, failed}, done: true, err: ErrNothingPlayable},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			p := &player{out: &bytes.Buffer{}, ctrl: nil, state: playback.State{}, started: false}
+
+			var (
+				done bool
+				err  error
+			)
+
+			for i := range tt.states {
+				done, err = p.onState(&tt.states[i])
+			}
+
+			assert.Equal(t, tt.done, done)
+			require.ErrorIs(t, err, tt.err)
+		})
+	}
+}
 
 // TestRunWithoutFiles covers Run rejecting options that name no files with ErrNoFiles.
 func TestRunWithoutFiles(t *testing.T) {

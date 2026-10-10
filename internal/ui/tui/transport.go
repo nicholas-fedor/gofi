@@ -232,7 +232,8 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 
 // drawTimes draws the elapsed time left of the controls and the total time ending just before
 // column end, each only when it leaves a blank cell beside the controls. A radio station shows
-// the LIVE badge in the total time's place.
+// the LIVE badge in the total time's place. While the track opens, the loading mark takes the
+// elapsed time's place, in the accent, or the mark alone where the text does not fit.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -252,9 +253,9 @@ func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State
 		return
 	}
 
-	elapsed := clock(st.Position)
-	if col+canvas.Width(elapsed) < tr.shuffleCol() {
-		cv.Text(col, tr.row, elapsed, pal.muted, -1)
+	texts, style := elapsedTexts(st, pal, clock(st.Position))
+	if elapsed := fitted(texts, tr.shuffleCol()-col); col+canvas.Width(elapsed) < tr.shuffleCol() {
+		cv.Text(col, tr.row, elapsed, style, -1)
 	}
 
 	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, []string{clock(st.Duration)}, pal.muted)

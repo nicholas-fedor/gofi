@@ -34,7 +34,7 @@ const offlineStatus = "offline"
 func FollowJSON(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	offline := ipc.Status{
 		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", Queue: []ipc.Entry{}, Version: 0, Current: 0,
-		PositionMs: 0, DurationMs: 0, Volume: 0, Shuffle: false,
+		PositionMs: 0, DurationMs: 0, Volume: 0, Shuffle: false, Loading: false,
 	}
 
 	return follow(ctx, dataDir, retry,

@@ -308,3 +308,39 @@ func TestResumeRemoteAtSavedPosition(t *testing.T) {
 	assert.Equal(t, StatusPlaying, st.Status)
 	assert.Equal(t, 2*time.Second, st.Position)
 }
+
+// TestResumeRemoteSlowly covers a remote track that takes long to open partway through, as a
+// media server waking up does: the open runs off the controller goroutine, so the controller
+// answers meanwhile, with the track current and loading at the saved position, and a pause made
+// meanwhile holds once it opens.
+func TestResumeRemoteSlowly(t *testing.T) {
+	t.Parallel()
+
+	remote := newRemote(map[string]int{"a": 5000})
+	remote.gate = make(chan struct{})
+	h := newHarnessFor(t, remote, remote.fakeOpener)
+
+	saved := &Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 2 * time.Second, Volume: 1}
+	require.NoError(t, h.c.Restore(t.Context(), saved))
+	require.NoError(t, h.c.Resume(t.Context()))
+	assert.Equal(t, 2*time.Second, <-remote.started)
+
+	ctx, cancel := context.WithTimeout(t.Context(), atOnce)
+	defer cancel()
+
+	st, err := h.c.State(ctx)
+	require.NoError(t, err)
+	assert.True(t, st.Loading)
+	assert.Equal(t, "a", current(&st))
+	assert.Equal(t, 2*time.Second, st.Position, "the position is where the track resumes")
+
+	require.NoError(t, h.c.Pause(ctx))
+
+	remote.gate <- struct{}{}
+
+	st = h.settle(t)
+	assert.False(t, st.Loading)
+	assert.Equal(t, StatusPaused, st.Status)
+	assert.Equal(t, 2*time.Second, st.Position)
+	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
+}

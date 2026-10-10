@@ -25,10 +25,12 @@ const (
 	// liveLength takes a live entry's length's place in the queue list, since a radio station
 	// has no length.
 	liveLength = "live"
+	// loadingStatus takes the status's place while the current entry opens.
+	loadingStatus = "loading"
 )
 
 // WriteStatus writes the playback state as two lines: what is playing, then the position,
-// volume, repeat and shuffle.
+// volume, repeat and shuffle. While the current entry opens, the status reads loading.
 //
 // Parameters:
 //   - out: where the text goes.
@@ -52,8 +54,13 @@ func WriteStatus(out io.Writer, st *ipc.Status) error {
 		shuffle = "on"
 	}
 
+	status := st.Status
+	if st.Loading {
+		status = loadingStatus
+	}
+
 	_, err := fmt.Fprintf(out, "%s  %s\n%s / %s%svolume %d%%%srepeat %s%sshuffle %s\n",
-		st.Status, now,
+		status, now,
 		clock(st.PositionMs), clock(st.DurationMs), separator,
 		int(math.Round(st.Volume*percent)), separator, st.Repeat, separator, shuffle)
 	if err != nil {

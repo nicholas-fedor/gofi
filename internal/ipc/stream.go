@@ -92,7 +92,7 @@ func (s *Server) stream(ctx context.Context, conn net.Conn, out *json.Encoder) {
 func samePosition(a, b *Status) bool {
 	return a.Status == b.Status && a.Repeat == b.Repeat && a.Error == b.Error &&
 		a.Current == b.Current && a.DurationMs == b.DurationMs && a.Volume == b.Volume &&
-		a.Shuffle == b.Shuffle && slices.Equal(a.Queue, b.Queue)
+		a.Shuffle == b.Shuffle && a.Loading == b.Loading && slices.Equal(a.Queue, b.Queue)
 }
 
 // writeNotification sends one state notification within the write timeout.

@@ -27,6 +27,7 @@ func TestClientPlayLinks(t *testing.T) {
 
 	items.EXPECT().Links(mock.Anything, links).Return(resolved, 1, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, resolved, 1).Return(nil).Once()
+	expectOpened(ctrl, 2, 2)
 
 	require.NoError(t, client.PlayLinks(ctx, links))
 

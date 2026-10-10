@@ -71,18 +71,23 @@ type State struct {
 	// zero Stream when the current entry is not a live stream or its stream has not said.
 	Stream Stream
 	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
+	// While the entry opens, it is the gain the entry plays at once it opens.
 	Gain AppliedGain
 	// Version increases with every published snapshot.
 	Version uint64
-	// Current is the ID of the entry being heard, or 0 when none.
+	// Current is the ID of the entry being heard, or the entry opening while Loading is true, or 0
+	// when none.
 	Current uint64
-	// Position is the elapsed time of the current entry.
+	// Position is the elapsed time of the current entry. While the entry opens, it is where the
+	// entry starts once it opens.
 	Position time.Duration
-	// Duration is the length of the current entry, or 0 when unknown.
+	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it
+	// is the length its queue item gives.
 	Duration time.Duration
 	// Volume is the output gain from 0 to 1.
 	Volume float64
-	// Status is the transport status.
+	// Status is the transport status. While the current entry opens, it is what the entry does
+	// once it opens: [StatusPlaying] or [StatusPaused].
 	Status Status
 	// Repeat is the repeat mode.
 	Repeat Repeat
@@ -91,6 +96,10 @@ type State struct {
 	// Reconnecting reports whether the current entry's live stream lost its connection and is
 	// being redialed, while it plays silence.
 	Reconnecting bool
+	// Loading reports whether the current entry is opening, so nothing of it plays yet. A source
+	// can take seconds to open an entry, such as a media server waking up or yt-dlp finding a
+	// video's stream.
+	Loading bool
 }
 
 // Transport statuses. StatusStopped is the zero value.
@@ -133,6 +142,15 @@ func (r Repeat) String() string {
 	default:
 		return "unknown"
 	}
+}
+
+// Heard reports whether the current entry is being heard: it plays and has opened. While it
+// opens, its status is already [StatusPlaying], yet nothing of it plays.
+//
+// Returns:
+//   - bool: whether the status is [StatusPlaying] and the entry is not loading.
+func (s *State) Heard() bool {
+	return s.Status == StatusPlaying && !s.Loading
 }
 
 // Index returns the queue position of the current entry, or -1 when none.

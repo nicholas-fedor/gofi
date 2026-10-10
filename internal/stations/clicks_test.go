@@ -51,8 +51,9 @@ func playing(current uint64, status playback.Status) playback.State {
 
 // TestSendClicks covers a click for each start of a station added from the directory: a new
 // entry heard while playing, and the same entry played again after a stop. Pausing and resuming,
-// a paused or stopped entry, a local track with the same reference, and a station added by its
-// URL send nothing, and a click that fails is logged and dropped.
+// a paused or stopped entry, a station that never opened, a local track with the same
+// reference, and a station added by its URL send nothing, and a click that fails is logged and
+// dropped.
 func TestSendClicks(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +68,13 @@ func TestSendClicks(t *testing.T) {
 
 	// Every snapshot is queued before the clicks start, so the channel holds them all.
 	states := make(chan playback.State, 16)
+	opening := playing(2, playback.StatusPlaying)
+	opening.Loading = true
+
 	for _, state := range []playback.State{
 		playing(2, playback.StatusPaused),
+		opening,
+		playing(2, playback.StatusStopped),
 		playing(1, playback.StatusPlaying),
 		playing(2, playback.StatusPlaying),
 		playing(2, playback.StatusPaused),

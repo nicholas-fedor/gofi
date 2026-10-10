@@ -125,6 +125,30 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	assert.Contains(t, frame, toastLogBody)
 }
 
+// TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another,
+// which the controller reports in the state rather than in the play's answer: the toast names
+// the chosen entry, which failed first, and shows once while the error grows with the entries
+// tried after it.
+func TestPlayFailureToastWhileSkipping(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+	first := &playback.PlayError{Err: errRefused, Op: "open", Title: "Angel", ID: 1}
+	second := &playback.PlayError{Err: errRefused, Op: "open", Title: "Risingson", ID: 2}
+
+	st := queueBoardState()
+	st.Loading, st.Status, st.Err = true, playback.StatusPlaying, first
+	m.Update(stateMsg(st))
+
+	st.Err = errors.Join(first, second)
+	m.Update(stateMsg(st))
+
+	st.Loading, st.Status = false, playback.StatusStopped
+	m.Update(stateMsg(st))
+
+	assert.Equal(t, []string{toastPlayTitle + " Angel"}, titlesOf(&m.view.toasts))
+}
+
 // TestSignInToasts covers the warnings for the servers that need signing in to: Init warns of
 // those that need it from the start, a Plex server as not linked and any other by its name, and
 // a server that comes to need it later is warned of once.

@@ -33,7 +33,8 @@ func TestRootProps(t *testing.T) {
 }
 
 // TestPlayerProps covers the player properties of a snapshot, including what each Can property
-// makes of the queue around the current entry.
+// makes of the queue around the current entry, and an entry that opens reading the status it
+// has once it opens.
 func TestPlayerProps(t *testing.T) {
 	t.Parallel()
 
@@ -54,6 +55,12 @@ func TestPlayerProps(t *testing.T) {
 	empty.Queue, empty.Current = nil, 0
 
 	stopped := song(playback.StatusStopped, 0)
+
+	opening := song(playback.StatusPlaying, 0)
+	opening.Loading = true
+
+	pausedOpening := song(playback.StatusPaused, 0)
+	pausedOpening.Loading = true
 
 	// tests lists snapshots with the properties they give.
 	tests := []struct {
@@ -78,6 +85,8 @@ func TestPlayerProps(t *testing.T) {
 			"CanGoNext": false, "CanPlay": false, "CanPause": false,
 		}},
 		{name: "stopped", st: stopped, want: map[string]any{"CanSeek": false, "CanPause": true}},
+		{name: "opening", st: opening, want: map[string]any{"PlaybackStatus": "Playing", "CanPause": true}},
+		{name: "opening paused", st: pausedOpening, want: map[string]any{"PlaybackStatus": "Paused"}},
 	}
 
 	for _, tt := range tests {
@@ -198,12 +207,15 @@ func TestChanges(t *testing.T) {
 }
 
 // TestSeeked covers telling a seek from playing: drift beyond a second on the same entry is a
-// seek, while a new entry, a stop, or playing on are not.
+// seek, while a new entry, a stop, playing on, or an entry that opens slowly are not.
 func TestSeeked(t *testing.T) {
 	t.Parallel()
 
 	other := song(playback.StatusPlaying, 0)
 	other.Current = 8
+
+	opening := song(playback.StatusPlaying, 0)
+	opening.Loading = true
 
 	// tests lists snapshot pairs with the time between them.
 	tests := []struct {
@@ -240,6 +252,11 @@ func TestSeeked(t *testing.T) {
 		{
 			name: "stopped", before: song(playback.StatusPlaying, time.Minute),
 			after: song(playback.StatusStopped, 0), elapsed: time.Second,
+		},
+		{name: "opening slowly", before: opening, after: opening, elapsed: 5 * time.Second},
+		{
+			name: "opened after a while", before: opening,
+			after: song(playback.StatusPlaying, 250*time.Millisecond), elapsed: 5 * time.Second,
 		},
 	}
 

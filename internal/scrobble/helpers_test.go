@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -262,4 +263,125 @@ func station(id uint64) playback.Entry {
 		Source: "radio", Ref: "https://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
 		Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}}
+}
+
+// player feeds snapshots of a queue to a watch in a synctest bubble, as the controller would,
+// and reads back the events.
+type player struct {
+	// states is the subscription the watch reads.
+	states chan playback.State
+	// box receives the watch's events.
+	box *mailbox
+	// st is the snapshot shown next.
+	st playback.State
+}
+
+// second is the time between two snapshots of a playing track.
+const second = time.Second
+
+// newPlayer starts a watch of a queue in the test's bubble, stopped when the test ends.
+//
+// Parameters:
+//   - t: the test, in a synctest bubble.
+//   - queue: the queue.
+//
+// Returns:
+//   - *player: the player, with nothing current.
+func newPlayer(t *testing.T, queue ...playback.Entry) *player {
+	t.Helper()
+
+	p := &player{states: make(chan playback.State), box: newMailbox(), st: playback.State{Queue: queue, Volume: 1}}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+
+	go func() {
+		watch(ctx, p.states, p.box)
+		close(done)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	return p
+}
+
+// events returns what happened since the last call, as each event's kind and track title.
+//
+// Returns:
+//   - []string: the events, such as counted Angel.
+func (p *player) events() []string {
+	taken, _ := p.box.take()
+
+	names := make([]string, 0, len(taken))
+	for _, ev := range taken {
+		names = append(names, map[eventKind]string{
+			eventStarted: "started", eventCounted: "counted", eventStopped: "stopped",
+		}[ev.kind]+" "+ev.track.Title)
+	}
+
+	return names
+}
+
+// pause pauses, and keeps showing the paused track for d.
+//
+// Parameters:
+//   - d: how long the track stays paused.
+func (p *player) pause(d time.Duration) {
+	p.st.Status = playback.StatusPaused
+	p.show()
+
+	for range d / second {
+		time.Sleep(second)
+		p.show()
+	}
+}
+
+// play plays for d, with a snapshot after each tick. A track that was not playing shows as
+// playing at once, as the controller publishes a snapshot when it resumes.
+//
+// Parameters:
+//   - d: how long to play.
+//   - tick: the time between snapshots.
+func (p *player) play(d, tick time.Duration) {
+	if p.st.Status != playback.StatusPlaying {
+		p.st.Status = playback.StatusPlaying
+		p.show()
+	}
+
+	for range d / tick {
+		time.Sleep(tick)
+		p.st.Position += tick
+		p.show()
+	}
+}
+
+// seek moves the position at once.
+//
+// Parameters:
+//   - to: the new position.
+func (p *player) seek(to time.Duration) {
+	time.Sleep(10 * time.Millisecond)
+	p.st.Position = to
+	p.show()
+}
+
+// show sends the snapshot and waits for the watch to take it in.
+func (p *player) show() {
+	p.st.Version++
+	p.states <- p.st
+
+	synctest.Wait()
+}
+
+// start makes an entry current at its start, in status, as playing it or going to it does.
+//
+// Parameters:
+//   - id: the entry ID.
+//   - status: the transport status.
+func (p *player) start(id uint64, status playback.Status) {
+	p.st.Current, p.st.Position, p.st.Status, p.st.Duration = id, 0, status, 0
+	p.show()
 }

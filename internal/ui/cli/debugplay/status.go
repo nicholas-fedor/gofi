@@ -11,14 +11,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// percent converts a 0 to 1 volume to a percentage.
-const percent = 100
+// Status line text.
+const (
+	// percent converts a 0 to 1 volume to a percentage.
+	percent = 100
+	// loadingStatus takes the status's place while the current item opens.
+	loadingStatus = "loading"
+)
 
-// statusLine describes the transport state on one line.
+// statusLine describes the transport state on one line. While the current item opens, the
+// status reads loading.
 func statusLine(state *playback.State) string {
+	status := state.Status.String()
+	if state.Loading {
+		status = loadingStatus
+	}
+
 	line := fmt.Sprintf(
 		"%-7s %s / %s  vol %d%%",
-		state.Status,
+		status,
 		clock(state.Position),
 		clock(state.Duration),
 		int(math.Round(state.Volume*percent)),

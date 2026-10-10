@@ -65,14 +65,15 @@ func (s *Server) add(ctx context.Context, params pathsParams) error {
 	return failed("add to queue", s.ctrl.Add(ctx, items))
 }
 
-// play replaces the queue with the files and plays the one at params.Start.
+// play replaces the queue with the files and plays the one at params.Start, once it opens, as
+// playItems waits for.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
 //   - params: the paths and the start index.
 //
 // Returns:
-//   - error: the resolve or controller failure.
+//   - error: the resolve or controller failure, or why nothing opened.
 func (s *Server) play(ctx context.Context, params pathsParams) error {
 	if params.Start < 0 || params.Start >= len(params.Paths) {
 		return &Error{Message: "start is outside the paths", Code: CodeInvalidParams}
@@ -83,7 +84,7 @@ func (s *Server) play(ctx context.Context, params pathsParams) error {
 		return err
 	}
 
-	return failed("play", s.ctrl.Play(ctx, items, params.Start))
+	return s.playItems(ctx, items, params.Start)
 }
 
 // jump plays a queue entry.
@@ -110,21 +111,22 @@ func (s *Server) move(ctx context.Context, params moveParams) error {
 	return failed("move in queue", s.ctrl.Move(ctx, params.ID, params.Offset))
 }
 
-// playStation replaces the queue with a radio station and plays it.
+// playStation replaces the queue with a radio station and plays it, once it opens, as
+// playItems waits for.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
 //   - params: the station name.
 //
 // Returns:
-//   - error: the lookup or controller failure.
+//   - error: the lookup or controller failure, or why the station did not open.
 func (s *Server) playStation(ctx context.Context, params stationParams) error {
 	item, err := s.items.Station(ctx, params.Name)
 	if err != nil {
 		return fmt.Errorf("find station: %w", err)
 	}
 
-	return failed("play", s.ctrl.Play(ctx, []playback.Item{item}, 0))
+	return s.playItems(ctx, []playback.Item{item}, 0)
 }
 
 // remove deletes a queue entry.

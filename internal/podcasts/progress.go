@@ -167,7 +167,9 @@ func (p *progress) nearEnd() bool {
 }
 
 // observe takes in a snapshot: it leaves the episode followed when another entry plays or
-// playback stops, and follows the current entry when it is an episode.
+// playback stops, and follows the current entry when it is an episode. An episode still opening
+// is followed once it opens, so a slow open saves nothing over where it stopped, and an episode
+// that opens again keeps the position heard before it did.
 //
 // Parameters:
 //   - ctx: bounds the saves.
@@ -258,18 +260,20 @@ func (p *progress) track(id int64, state *playback.State, item *playback.Item) {
 	}
 }
 
-// currentEpisode returns the episode a snapshot's current entry plays, unless playback stopped.
+// currentEpisode returns the episode a snapshot's current entry plays, unless playback stopped
+// or the entry still opens, so nothing of it has been heard.
 //
 // Parameters:
 //   - state: the snapshot.
 //
 // Returns:
-//   - int64: the episode's ID, or 0 when the current entry is no episode or playback stopped.
+//   - int64: the episode's ID, or 0 when the current entry is no episode, playback stopped or
+//     the entry still opens.
 //   - *playback.Item: the entry's item, or nil.
 //   - bool: whether the episode plays, rather than being paused.
 func currentEpisode(state *playback.State) (int64, *playback.Item, bool) {
 	idx := state.Index()
-	if idx < 0 || state.Status == playback.StatusStopped {
+	if idx < 0 || state.Status == playback.StatusStopped || state.Loading {
 		return 0, nil, false
 	}
 

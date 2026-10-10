@@ -63,8 +63,13 @@ func (c *Controller) gainFor(id uint64) AppliedGain {
 // its level from start to end through queue edits, such as a shuffle that leaves it without its
 // album beside it in auto mode, and only a change of the settings moves it, over the engine's
 // ramp. The track queued next is not heard yet, so it follows the queue as well. A track whose
-// entry has left the queue keeps its gain.
+// entry has left the queue keeps its gain. While the current entry opens, the state shows the
+// gain it plays at once it opens, under the settings now.
 func (c *Controller) syncGain() {
+	if c.loading != nil {
+		c.state.Gain = c.gainFor(c.loading.entry.ID)
+	}
+
 	cur, next := c.engine.Tracks()
 
 	for _, track := range []*audio.Track{cur, next} {

@@ -48,8 +48,8 @@ type play struct {
 	played time.Duration
 	// position is the position at the last snapshot.
 	position time.Duration
-	// status is the transport status at the last snapshot.
-	status playback.Status
+	// heard reports whether the last snapshot was heard playing: playing, and not still opening.
+	heard bool
 	// begun reports whether the play is playing or paused, since it first played or since it
 	// played again after a stop, so its start was reported.
 	begun bool
@@ -159,19 +159,20 @@ func newPlay(st *playback.State, idx int, now time.Time) *play {
 
 	return &play{
 		started: time.Time{}, seen: now, track: track, stream: st.StreamTitle, entry: st.Current, played: 0,
-		position: st.Position, status: st.Status, begun: false, counted: false,
+		position: st.Position, heard: st.Heard(), begun: false, counted: false,
 	}
 }
 
 // advance adds the time the play played since the last snapshot: the position's move, when
-// the play was playing then and the move is no seek.
+// the play was heard playing then and the move is no seek. The time its entry took to open
+// never counts.
 //
 // Parameters:
 //   - st: the snapshot.
 //   - now: when the snapshot came.
 func (p *play) advance(st *playback.State, now time.Time) {
 	moved := st.Position - p.position
-	if p.status == playback.StatusPlaying && moved > 0 && moved-now.Sub(p.seen) <= seekTolerance {
+	if p.heard && moved > 0 && moved-now.Sub(p.seen) <= seekTolerance {
 		p.played += moved
 	}
 }
@@ -280,12 +281,12 @@ func (p *play) update(st *playback.State, idx int, now time.Time) []event {
 		p.track.Length = lengthOf(st, &st.Queue[idx].Item)
 	}
 
-	p.position, p.status, p.seen = st.Position, st.Status, now
+	p.position, p.heard, p.seen = st.Position, st.Heard(), now
 
 	switch {
 	case st.Status == playback.StatusStopped:
 		events = p.stop()
-	case st.Status == playback.StatusPlaying && !p.begun:
+	case st.Heard() && !p.begun:
 		p.begun = true
 
 		if p.started.IsZero() {

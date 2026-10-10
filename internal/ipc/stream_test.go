@@ -149,6 +149,7 @@ func TestSamePosition(t *testing.T) {
 		"queue":   func(st *Status) { st.Queue = []Entry{{ID: 2}} },
 		"current": func(st *Status) { st.Current = 2 },
 		"error":   func(st *Status) { st.Error = "boom" },
+		"loading": func(st *Status) { st.Loading = true },
 	} {
 		other := base
 		change(&other)

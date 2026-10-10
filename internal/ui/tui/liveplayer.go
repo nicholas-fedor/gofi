@@ -53,7 +53,8 @@ func liveStream(st *playback.State) (playback.Stream, bool) {
 // drawLiveRow draws the row of a live stream that takes the progress row's place: the LIVE
 // badge, how long the stream has played, and the stream's format right-aligned at the end of the
 // span when it fits after them. The time drops its listening suffix first when space runs out.
-// While the stream redials, the time gives way to the reconnecting mark in the accent.
+// While the stream opens or redials, the time gives way to the loading or the reconnecting mark
+// in the accent.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -73,11 +74,7 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 	// One blank cell keeps the time off the badge.
 	at := used + 1
 	elapsed := clock(st.Position)
-	texts, style := liveTimes(st, elapsed+listeningSuffix, elapsed), pal.muted
-
-	if st.Reconnecting {
-		style = pal.accent
-	}
+	texts, style := liveTimes(st, pal, elapsed+listeningSuffix, elapsed)
 
 	for _, text := range texts {
 		if at+canvas.Width(text) <= end {
@@ -97,9 +94,9 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 
 // drawLiveTimes draws a live stream's times beside the controls of the lowest player, which has
 // no row for the badge: how long the stream has played on the left, as a track's elapsed time,
-// or the reconnecting mark while the stream redials, and the LIVE badge on the right in place of
-// the length a stream does not have. Each shows only when it leaves a blank cell beside the
-// controls.
+// or the loading or the reconnecting mark while the stream opens or redials, and the LIVE badge
+// on the right in place of the length a stream does not have. Each shows only when it leaves a
+// blank cell beside the controls.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,12 +106,9 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
 func drawLiveTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
-	style := pal.muted
-	if st.Reconnecting {
-		style = pal.accent
-	}
+	texts, style := liveTimes(st, pal, clock(st.Position))
 
-	for _, text := range liveTimes(st, clock(st.Position)) {
+	for _, text := range texts {
 		if col+canvas.Width(text) < tr.shuffleCol() {
 			cv.Text(col, tr.row, text, style, -1)
 
@@ -146,21 +140,24 @@ func drawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.St
 	cv.Text(end-canvas.Width(text), row, text, pal.dim, -1)
 }
 
-// liveTimes returns the texts that show how long a live stream has played, longest first, or
-// the reconnecting mark while the stream redials.
+// liveTimes returns the texts that show how long a live stream has played, longest first, with
+// their style: the reconnecting mark in the accent while the stream redials, and else what
+// elapsedTexts returns, the loading mark while the stream opens.
 //
 // Parameters:
 //   - st: the playback state.
+//   - pal: the styles to draw with.
 //   - times: how long the stream has played, longest form first.
 //
 // Returns:
 //   - []string: the texts to try in turn.
-func liveTimes(st *playback.State, times ...string) []string {
+//   - canvas.Style: the style to draw them in.
+func liveTimes(st *playback.State, pal *palette, times ...string) ([]string, canvas.Style) {
 	if st.Reconnecting {
-		return []string{reconnectingText, reconnectingShort}
+		return []string{reconnectingText, reconnectingShort}, pal.accent
 	}
 
-	return times
+	return elapsedTexts(st, pal, times...)
 }
 
 // liveBadgeStyle returns the style of the LIVE badge, the accent's button colors.

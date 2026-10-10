@@ -45,61 +45,43 @@ func (e *PlayError) Unwrap() error {
 	return e.Err
 }
 
-// begin opens entry id at offset, makes it the only loaded track and sets the transport to
-// status, playing or paused.
+// begin starts opening entry id at offset, to make it the only loaded track with the transport
+// set to status, playing or paused. The track playing stops at once, so it never plays on out of
+// sight, and the state shows the entry as current and loading until it opens. A pause or a seek
+// made meanwhile applies once it opens.
 //
-// When the entry fails to open, the track playing stops at once, so it never plays on out of
-// sight. The entries after it in play order are then tried from their start until one opens,
-// and their failures show in the state while it plays. Playback gives up at the end of the
-// queue, back at the entry it started from, or once maxFailures entries in a row failed. It then
-// stops with the chosen entry current and the failures in the state, and Resume tries that
-// entry again.
+// When the entry fails to open, the entries after it in play order are tried from their start
+// until one opens, and their failures show in the state while it plays, as failLoad describes.
 //
 // Parameters:
-//   - ctx: bounds the opens.
+//   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
 //   - offset: where to start it.
 //   - status: [StatusPlaying] or [StatusPaused].
 //
 // Returns:
-//   - error: [ErrNotFound] for an entry that is not queued, or the failures when nothing opened.
+//   - error: [ErrNotFound] for an entry that is not queued.
 func (c *Controller) begin(ctx context.Context, id uint64, offset time.Duration, status Status) error {
-	chosen, ok := c.queue.entry(id)
+	entry, ok := c.queue.entry(id)
 	if !ok {
 		return ErrNotFound
 	}
 
-	var failures []error
+	c.stopPlayback()
 
-	for at := id; ; {
-		err := c.load(ctx, at, offset)
-		if err == nil {
-			c.state.Err = joined(failures)
-			c.setTransport(status)
-			c.syncNext(ctx)
+	c.loading = c.startOpen(ctx, &entry, offset, nil)
+	c.loading.chosen = id
 
-			return nil
-		}
+	c.ended = nil
+	c.state.Status = status
+	c.state.Loading = true
+	c.state.Err = nil
+	c.state.Current = id
+	c.state.Position = offset
+	c.state.Duration = entry.Item.Duration
+	c.state.Gain = c.gainFor(id)
 
-		if len(failures) == 0 {
-			c.stopPlayback()
-		}
-
-		c.failures[at] = err
-		failures = append(failures, err)
-
-		next := c.queue.following(at, c.state.Repeat, false)
-		if next == 0 || next == id || len(failures) >= maxFailures {
-			c.resumeAt = 0
-			c.state.Current = id
-			c.state.Duration = chosen.Item.Duration
-			c.state.Err = joined(failures)
-
-			return c.state.Err
-		}
-
-		at, offset = next, 0
-	}
+	return nil
 }
 
 // forgetFailures forgets the failures of entries that left the queue.
@@ -119,7 +101,10 @@ func (c *Controller) forgetFailures() {
 // Parameters:
 //   - from: the entry that was current.
 //   - to: the entry now current, or 0.
-func (c *Controller) moved(from, to uint64) {
+//
+// Returns:
+//   - []error: the failures of what playback skipped, first first.
+func (c *Controller) moved(from, to uint64) []error {
 	failures := c.ended
 
 	c.ended = nil
@@ -142,6 +127,8 @@ func (c *Controller) moved(from, to uint64) {
 
 	c.state.Err = joined(failures)
 	c.state.Current = to
+
+	return failures
 }
 
 // setTransport starts output for [StatusPlaying] and pauses it for any other status.
@@ -158,11 +145,11 @@ func (c *Controller) setTransport(status Status) {
 	c.state.Status = status
 }
 
-// startPaused opens entry id at offset, makes it the only loaded track, and leaves output
-// paused. An entry that fails to open is handled as begin describes.
+// startPaused starts opening entry id at offset, to make it the only loaded track with output
+// paused, as begin describes.
 //
 // Parameters:
-//   - ctx: bounds the opens.
+//   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
 //   - offset: where to start it.
 //
@@ -172,11 +159,11 @@ func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Dur
 	return c.begin(ctx, id, offset, StatusPaused)
 }
 
-// startPlaying opens entry id at offset, makes it the only loaded track, and plays it. An entry
-// that fails to open is handled as begin describes.
+// startPlaying starts opening entry id at offset, to make it the only loaded track and play it,
+// as begin describes.
 //
 // Parameters:
-//   - ctx: bounds the opens.
+//   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
 //   - offset: where to start it.
 //

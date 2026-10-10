@@ -129,6 +129,35 @@ func TestWatchPausedInGap(t *testing.T) {
 	})
 }
 
+// TestWatchLoading covers a track that takes a while to open: it shows nothing while it opens,
+// and shows when it starts playing.
+func TestWatchLoading(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		out := &fakeSender{err: nil, list: nil}
+		states, done := watching(t, out, nil, nopLog())
+
+		opening := queue(playback.StatusPlaying, 1)
+		opening.Loading = true
+
+		states <- *queue(playback.StatusStopped, 0)
+		states <- *opening
+
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
+		assert.Empty(t, out.sends(), "a track that opens is not playing yet")
+
+		states <- *queue(playback.StatusPlaying, 1)
+		synctest.Wait()
+		require.Len(t, out.sends(), 1)
+		assert.Equal(t, "Track 1 · Artist", out.sends()[0].summary)
+
+		close(states)
+		<-done
+	})
+}
+
 // TestWatchRadioTitles covers a radio station whose title changes every few hundred
 // milliseconds: notifications stay two seconds apart, and the last title shows once the
 // changes stop.

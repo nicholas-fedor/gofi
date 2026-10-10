@@ -182,8 +182,8 @@ func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
 	}
 }
 
-// playEpisode replaces the queue with an episode and plays it, then seeks to where it stopped.
-// An episode that cannot start partway through plays from its start.
+// playEpisode replaces the queue with an episode and plays it, then, once it opens, seeks to
+// where it stopped. An episode that cannot start partway through plays from its start.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -192,7 +192,7 @@ func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
 //
 // Returns:
 //   - playedResult: the episode and where it resumed.
-//   - error: the lookup or controller failure.
+//   - error: the lookup or controller failure, or why the episode did not open.
 func (s *Server) playEpisode(
 	ctx context.Context, keeper PodcastKeeper, params podcastPlayParams,
 ) (playedResult, error) {
@@ -201,9 +201,10 @@ func (s *Server) playEpisode(
 		return playedResult{}, podcastError("find episode", err)
 	}
 
-	err = s.ctrl.Play(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
+	// The seek follows the open, so an episode that cannot start partway through is known.
+	err = s.playItems(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
 	if err != nil {
-		return playedResult{}, failed("play", err)
+		return playedResult{}, err
 	}
 
 	played := playedResult{Title: episode.Title, Podcast: podcast.Title, ResumedMs: 0}

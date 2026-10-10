@@ -43,10 +43,18 @@ type fakeOpener struct {
 	// remote names refs that stream from a server, so they cannot seek in place.
 	remote map[string]bool
 	// asked counts the opens asked for by ref, those that failed included.
-	asked  map[string]int
+	asked map[string]int
+	// held names refs whose opens wait until their channel is closed, as a slow source's do.
+	// A held open ignores its context, as a source that answers late does, so an open abandoned
+	// meanwhile still opens, and the controller must close what it opened.
+	held map[string]chan struct{}
+	// starts, when set, receives the ref of each open as it starts.
+	starts chan string
 	opened int
 	closed int
-	mu     sync.Mutex
+	// late counts the held opens whose context had ended by the time they were let go.
+	late int
+	mu   sync.Mutex
 }
 
 // seqStream yields frames whose left channel is the frame index.
@@ -98,8 +106,27 @@ func (s *seqStream) Close() error {
 	return nil
 }
 
-// Open returns a seekable seqStream for the item's ref, or errMissing for an unknown ref.
-func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error) {
+// Open returns a seekable seqStream for the item's ref, or errMissing for an unknown ref. A held
+// ref answers once the test lets it go.
+func (f *fakeOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, error) {
+	f.mu.Lock()
+	gate, starts := f.held[item.Ref], f.starts
+	f.mu.Unlock()
+
+	if starts != nil {
+		starts <- item.Ref
+	}
+
+	if gate != nil {
+		<-gate
+
+		if ctx.Err() != nil {
+			f.mu.Lock()
+			f.late++
+			f.mu.Unlock()
+		}
+	}
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -198,10 +225,13 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 	return h
 }
 
-// play advances the fake device by n frames and returns the settled state. It advances in steps
-// smaller than the read-ahead and lets the controller react after each, as it would in real time.
+// play advances the fake device by n frames and returns the settled state. It lets the opens the
+// last command started end first, then advances in steps smaller than the read-ahead and lets
+// the controller react after each, as it would in real time.
 func (h *harness) play(t *testing.T, n int) State {
 	t.Helper()
+
+	h.settle(t)
 
 	for n > 0 {
 		step := min(n, testAhead/2)
@@ -215,36 +245,68 @@ func (h *harness) play(t *testing.T, n int) State {
 }
 
 // queuedNext returns the ID of the entry the engine has opened to follow the decoding one,
-// even when that entry has left the queue, or 0 when none. Unlike settle, it reads the engine
-// as the last command left it, without syncing the next track first.
+// even when that entry has left the queue, or 0 when none. It waits for the opens the last
+// command started to end, then, unlike settle, reads the engine as they left it, without syncing
+// the next track first.
 func (h *harness) queuedNext(t *testing.T) uint64 {
 	t.Helper()
 
-	var id uint64
+	deadline := time.Now().Add(eventually)
 
-	err := h.c.view(t.Context(), func(context.Context) error {
-		if _, next := h.c.engine.Tracks(); next != nil {
-			id = h.c.loaded[next]
+	for {
+		var id uint64
+
+		opening := false
+
+		err := h.c.view(t.Context(), func(context.Context) error {
+			opening = h.c.loading != nil || h.c.ahead != nil
+
+			if _, next := h.c.engine.Tracks(); next != nil {
+				id = h.c.loaded[next]
+			}
+
+			return nil
+		})
+		require.NoError(t, err)
+
+		if !opening {
+			return id
 		}
 
-		return nil
-	})
-	require.NoError(t, err)
-
-	return id
+		require.True(t, time.Now().Before(deadline), "the opens never ended")
+		time.Sleep(time.Millisecond)
+	}
 }
 
-// settle processes finished tracks synchronously and returns the state.
+// settle processes finished tracks synchronously, waits until no open is under way, and returns
+// the state. The fake opens answer at once, so after settle the controller stands as it did when
+// opens ran on its own goroutine. It fails the test when the opens do not end within
+// [eventually].
 func (h *harness) settle(t *testing.T) State {
 	t.Helper()
 
-	err := h.c.do(t.Context(), func(ctx context.Context) error {
-		h.c.collect()
-		h.c.syncNext(ctx)
+	deadline := time.Now().Add(eventually)
 
-		return nil
-	})
-	require.NoError(t, err)
+	for {
+		opening := false
+
+		err := h.c.do(t.Context(), func(ctx context.Context) error {
+			h.c.collect()
+			h.c.syncNext(ctx)
+
+			opening = h.c.loading != nil || h.c.ahead != nil
+
+			return nil
+		})
+		require.NoError(t, err)
+
+		if !opening {
+			break
+		}
+
+		require.True(t, time.Now().Before(deadline), "the opens never ended")
+		time.Sleep(time.Millisecond)
+	}
 
 	st, err := h.c.State(t.Context())
 	require.NoError(t, err)

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
-	"slices"
 	"sync"
 	"time"
 
@@ -71,10 +70,19 @@ type Controller struct {
 	// streams holds what each live stream said about itself when it opened, by streamKey, for
 	// the streams queue entries still play.
 	streams map[string]Stream
+	// cancels ends the context each loaded track's stream was opened under, once the track
+	// closes.
+	cancels map[*audio.Track]context.CancelFunc
 	// reopening is the seek waiting for its track to reopen, or nil.
 	reopening *reopen
 	// reopened receives what each reopen's goroutine opened.
 	reopened chan reopenResult
+	// loading is the open of the current entry while it opens, or nil.
+	loading *opening
+	// ahead is the open of the entry to follow the decoding track while it opens, or nil.
+	ahead *opening
+	// opened receives what each open's goroutine opened.
+	opened chan openResult
 	// liveKey names the stream liveTitle came from, as streamKey builds it.
 	liveKey string
 	// liveTitle is the latest title a live stream reported.
@@ -86,13 +94,15 @@ type Controller struct {
 	state State
 	// gain configures ReplayGain.
 	gain GainSettings
-	// seeks tracks the reopen goroutines.
-	seeks sync.WaitGroup
-	tick  time.Duration
+	// workers tracks the open and reopen goroutines.
+	workers sync.WaitGroup
+	tick    time.Duration
 	// resumeAt is where Resume starts the current entry after a Restore.
 	resumeAt time.Duration
 	// reopenSeq numbers the reopens, so a result can be matched to its seek.
 	reopenSeq uint64
+	// openGen numbers the opens, so a result can be matched to its open.
+	openGen uint64
 }
 
 // defaultTick is how often the position is refreshed while playing.
@@ -150,35 +160,25 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		liveKey:   "",
 		liveTitle: "",
 		streams:   make(map[string]Stream),
-		state: State{
-			Err:          nil,
-			StreamTitle:  "",
-			Stream:       Stream{},
-			Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
-			Queue:        nil,
-			Version:      0,
-			Current:      0,
-			Position:     0,
-			Duration:     0,
-			Volume:       1,
-			Status:       StatusStopped,
-			Repeat:       RepeatOff,
-			Shuffle:      false,
-			Reconnecting: false,
-		},
+		cancels:   make(map[*audio.Track]context.CancelFunc),
+		state:     startState(),
 		tick:      tick,
 		resumeAt:  0,
 		gain:      opts.Gain.sanitized(),
 		reopener:  reopener,
 		reopening: nil,
 		reopened:  make(chan reopenResult),
-		seeks:     sync.WaitGroup{},
+		loading:   nil,
+		ahead:     nil,
+		opened:    make(chan openResult),
+		workers:   sync.WaitGroup{},
 		reopenSeq: 0,
+		openGen:   0,
 	}
 }
 
-// Run owns playback until ctx is canceled. On return, playback is stopped and every open track
-// is closed.
+// Run owns playback until ctx is canceled. On return, playback is stopped, every open has
+// ended and every open track is closed.
 func (c *Controller) Run(ctx context.Context) error {
 	defer close(c.done)
 
@@ -198,17 +198,16 @@ func (c *Controller) Run(ctx context.Context) error {
 			c.execute(ctx, &cmd)
 		case sub := <-c.unsubs:
 			c.unsubscribe(sub)
+		case res := <-c.opened:
+			c.finishOpen(ctx, &res)
+			c.changed()
 		case res := <-c.reopened:
 			c.finishReopen(ctx, &res)
-			c.syncGain()
-			c.refresh()
-			c.publish()
+			c.changed()
 		case <-c.engine.Events():
 			c.collect()
 			c.syncNext(ctx)
-			c.syncGain()
-			c.refresh()
-			c.publish()
+			c.changed()
 		case <-ticker.C:
 			if c.refresh() {
 				c.publish()
@@ -233,34 +232,11 @@ func (c *Controller) State(ctx context.Context) (State, error) {
 	return snap, nil
 }
 
-// Subscribe returns a channel that always holds the latest snapshot. Intermediate snapshots are
-// dropped for slow readers. The channel is closed after ctx is canceled or the controller stops.
-func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
-	states := make(chan State, 1)
-
-	err := c.view(ctx, func(context.Context) error {
-		states <- c.snapshot()
-
-		sub := &subscriber{ch: states, stop: nil}
-
-		c.subs = append(c.subs, sub)
-
-		// When ctx ends, hand the subscription back to this goroutine to close at once, even if
-		// nothing is published. The handoff gives up when the controller stops.
-		sub.stop = context.AfterFunc(ctx, func() {
-			select {
-			case c.unsubs <- sub:
-			case <-c.done:
-			}
-		})
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return states, nil
+// changed brings the state up to date after something changed it, and publishes it.
+func (c *Controller) changed() {
+	c.syncGain()
+	c.refresh()
+	c.publish()
 }
 
 // do runs fn on the controller goroutine, then publishes a snapshot. It returns the error from
@@ -282,9 +258,7 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 	}
 
 	if !cmd.readOnly {
-		c.syncGain()
-		c.refresh()
-		c.publish()
+		c.changed()
 	}
 }
 
@@ -331,11 +305,13 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 	}
 }
 
-// shutdown stops playback, abandons a seek waiting for its track, closes every track, and
-// closes subscriber channels.
+// shutdown stops playback, abandons a seek waiting for its track and every open, waits for
+// their goroutines, which close what they opened, closes every track, and closes subscriber
+// channels.
 func (c *Controller) shutdown() {
 	c.cancelReopen(ErrClosed)
-	c.seeks.Wait()
+	c.cancelOpens()
+	c.workers.Wait()
 
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })
@@ -370,19 +346,32 @@ func (c *Controller) snapshot() State {
 	return st
 }
 
-// unsubscribe closes and forgets sub.
-func (c *Controller) unsubscribe(sub *subscriber) {
-	idx := slices.Index(c.subs, sub)
-	if idx < 0 {
-		return
-	}
-
-	c.subs = slices.Delete(c.subs, idx, idx+1)
-
-	close(sub.ch)
-}
-
 // view runs fn on the controller goroutine without publishing a snapshot.
 func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
+}
+
+// startState returns the state of a controller that has played nothing yet: stopped, at full
+// volume, with an empty queue.
+//
+// Returns:
+//   - State: the state.
+func startState() State {
+	return State{
+		Err:          nil,
+		StreamTitle:  "",
+		Stream:       Stream{},
+		Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
+		Queue:        nil,
+		Version:      0,
+		Current:      0,
+		Position:     0,
+		Duration:     0,
+		Volume:       1,
+		Status:       StatusStopped,
+		Repeat:       RepeatOff,
+		Shuffle:      false,
+		Reconnecting: false,
+		Loading:      false,
+	}
 }

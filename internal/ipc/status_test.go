@@ -14,7 +14,7 @@ import (
 )
 
 // TestStatusOf covers the wire form carrying display metadata and the error text, and never
-// the reference a source opens.
+// the reference a source opens, and an entry that opens carrying its status beside loading.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 
@@ -41,6 +41,11 @@ func TestStatusOf(t *testing.T) {
 	}, statusOf(&st))
 
 	assert.Empty(t, statusOf(&playback.State{}).Error, "no error has no text")
+
+	st.Status, st.Loading = playback.StatusPlaying, true
+	opening := statusOf(&st)
+	assert.Equal(t, "playing", opening.Status, "an entry that opens carries what it does once it opens")
+	assert.True(t, opening.Loading)
 }
 
 // TestParseRepeat covers every mode name and an unknown one.

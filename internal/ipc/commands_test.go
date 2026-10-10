@@ -38,6 +38,7 @@ func TestClientDrivesTheController(t *testing.T) {
 	items.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
 	items.EXPECT().Station(mock.Anything, "Nope").Return(playback.Item{}, errRefused).Once()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
+	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Jump(mock.Anything, uint64(8)).Return(nil).Once()
 
 	require.NoError(t, client.Toggle(ctx))
@@ -68,6 +69,7 @@ func TestClientPlayAndAdd(t *testing.T) {
 
 	items.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, resolved, 1).Return(nil).Once()
+	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
 
 	require.NoError(t, client.Play(ctx, paths, 1))

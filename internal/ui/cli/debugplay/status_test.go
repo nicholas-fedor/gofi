@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestStatusLine covers the status line for a playing track and for a paused track with
-// repeat, shuffle, and an hour-long duration.
+// TestStatusLine covers the status line for a playing track, for a paused track with repeat,
+// shuffle, and an hour-long duration, and for a track that opens.
 func TestStatusLine(t *testing.T) {
 	t.Parallel()
 
@@ -30,6 +30,9 @@ func TestStatusLine(t *testing.T) {
 	st.Shuffle = true
 	st.Duration = 2*time.Hour + 5*time.Second
 	assert.Equal(t, "paused  1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
+
+	st.Status, st.Loading = playback.StatusPlaying, true
+	assert.Equal(t, "loading 1:23 / 2:00:05  vol 70%  repeat one  shuffle", statusLine(&st))
 }
 
 // TestNextRepeat covers the repeat cycle off, all, one, and back to off, with unknown modes

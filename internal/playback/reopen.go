@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gopxl/beep/v2"
-
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
@@ -53,15 +51,6 @@ type reopenResult struct {
 	seq uint64
 	// start is where dec starts in the track.
 	start time.Duration
-}
-
-// boundStream is a reopened track's stream with the context its request was made under, which
-// bounds the stream for as long as it plays, so it ends only when the stream closes.
-type boundStream struct {
-	beep.StreamSeekCloser
-
-	// cancel ends the context.
-	cancel context.CancelFunc
 }
 
 // errDeferred is returned by a command whose reply is sent later, when work it started on
@@ -119,9 +108,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 	}
 
 	// The open's context bounds the stream's request, so it lives as long as the track.
-	res.dec.Stream = &boundStream{StreamSeekCloser: res.dec.Stream, cancel: pending.cancel}
-
-	track := c.newTrack(pending.id, res.dec)
+	track := c.newTrack(pending.id, res.dec, pending.cancel)
 
 	var err error
 
@@ -152,40 +139,20 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 // Parameters:
 //   - id: the entry the decoder plays.
 //   - dec: the decoder.
+//   - cancel: ends the context the decoder's stream was opened under, which bounds the stream
+//     for as long as it plays, once the track closes.
 //
 // Returns:
 //   - *audio.Track: the track.
-func (c *Controller) newTrack(id uint64, dec *audio.Decoded) *audio.Track {
+func (c *Controller) newTrack(id uint64, dec *audio.Decoded, cancel context.CancelFunc) *audio.Track {
 	gain := c.gainFor(id)
 	track := audio.NewTrack(dec, gain.Multiplier())
 
 	c.loaded[track] = id
 	c.applied[track] = trackGain{gain: gain, settings: c.gain}
+	c.cancels[track] = cancel
 
 	return track
-}
-
-// reopenAt opens entry id partway through on the controller goroutine, for a track that starts
-// partway through and cannot seek in place, such as a remote song resumed after a restore.
-//
-// Parameters:
-//   - ctx: bounds the open.
-//   - entry: the entry.
-//   - offset: where to start.
-//
-// Returns:
-//   - *audio.Decoded: the decoder.
-//   - [time.Duration]: where it starts.
-//   - error: the open failure as a [*PlayError].
-func (c *Controller) reopenAt(
-	ctx context.Context, entry *Entry, offset time.Duration,
-) (*audio.Decoded, time.Duration, error) {
-	dec, start, err := c.reopener.OpenAt(ctx, &entry.Item, offset)
-	if err != nil {
-		return nil, 0, openError(entry, err)
-	}
-
-	return dec, start, nil
 }
 
 // startReopen starts opening the heard track at pos on a goroutine of its own, so the controller
@@ -226,7 +193,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 	c.reopening = &reopen{heard: heard, cancel: cancel, reply: reply, seq: seq, id: id, target: pos}
 	c.state.Position = pos
 
-	c.seeks.Go(func() {
+	c.workers.Go(func() {
 		dec, start, err := c.reopener.OpenAt(openCtx, &item, pos)
 
 		select {
@@ -241,22 +208,6 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 	}
 
 	return errDeferred
-}
-
-// Close closes the stream, then ends its context.
-//
-// Returns:
-//   - error: the failure closing the stream.
-func (b *boundStream) Close() error {
-	err := b.StreamSeekCloser.Close()
-
-	b.cancel()
-
-	if err != nil {
-		return fmt.Errorf("close reopened stream: %w", err)
-	}
-
-	return nil
 }
 
 // answer sends the seek's result to whoever waits for it.

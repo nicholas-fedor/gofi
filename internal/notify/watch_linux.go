@@ -130,7 +130,8 @@ func (w *watcher) show(ctx context.Context, st *playback.State) {
 	w.log.Info().Err(err).Msg("could not show a notification")
 }
 
-// wanted reports whether st plays a track not yet shown.
+// wanted reports whether st plays a track not yet shown. A track that is opening is not playing
+// yet, so it shows once it starts.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -138,7 +139,7 @@ func (w *watcher) show(ctx context.Context, st *playback.State) {
 // Returns:
 //   - bool: whether a notification is due for st.
 func (w *watcher) wanted(st *playback.State) bool {
-	return st.Status == playback.StatusPlaying && st.Index() >= 0 && trackOf(st) != w.shown
+	return st.Heard() && st.Index() >= 0 && trackOf(st) != w.shown
 }
 
 // watch shows notifications for the snapshots of states until it closes or ctx ends. The first

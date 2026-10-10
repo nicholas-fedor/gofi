@@ -45,7 +45,8 @@ var (
 // player stops. A start is a station's queue entry heard while playing: pausing and resuming
 // it, or its stream redialing, starts nothing, while stopping and playing it again, or playing
 // it anew, does. A stream opened ahead of time for gapless playback is not a start, since nobody
-// hears it yet. The clicks are sent one at a time on the caller's goroutine, off the audio path
+// hears it yet, and neither is a station still opening, which may never open. The clicks are
+// sent one at a time on the caller's goroutine, off the audio path
 // and the controller's, and a click that fails is logged at debug level and dropped.
 //
 // Parameters:
@@ -70,8 +71,9 @@ func SendClicks(
 		switch {
 		case state.Status == playback.StatusStopped:
 			started = 0
-		case state.Status != playback.StatusPlaying || state.Current == 0 || state.Current == started:
-			// Nothing started: playback is paused, or the same entry plays on.
+		case !state.Heard() || state.Current == 0 || state.Current == started:
+			// Nothing started: playback is paused, the entry still opens, or the same entry plays
+			// on.
 		default:
 			started = state.Current
 

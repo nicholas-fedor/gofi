@@ -178,6 +178,8 @@ func TestClear(t *testing.T) {
 			ctx := t.Context()
 			h := newHarness(t, uniform(1000, "a", "b", "c", "d", "e"))
 			tt.setup(t, h)
+			// The setup's last command may still open the entry to follow the current one.
+			h.settle(t)
 
 			opened, _ := h.opener.counts()
 
@@ -341,6 +343,8 @@ func TestQueueEditsPublish(t *testing.T) {
 			queued := []string{"a", "b", "c", "d", "e", "f", "g", "h"}
 			h := newHarness(t, uniform(1000, queued...))
 			require.NoError(t, h.c.Play(ctx, items(queued...), 0))
+			// The opens' results publish too, so let them come before the subscription is read.
+			h.settle(t)
 
 			states, err := h.c.Subscribe(ctx)
 			require.NoError(t, err)
