@@ -18,22 +18,25 @@ import (
 //   - map[string]handler: the handlers by method name.
 func (s *Server) handlers() map[string]handler {
 	return map[string]handler{
-		methodStatus:      s.status,
-		methodToggle:      plain(s.ctrl.Toggle),
-		methodPause:       plain(s.ctrl.Pause),
-		methodResume:      plain(s.ctrl.Resume),
-		methodStop:        plain(s.ctrl.Stop),
-		methodNext:        plain(s.ctrl.Next),
-		methodPrev:        plain(s.ctrl.Prev),
-		methodSeek:        withParams(s.seek),
-		methodVolume:      withParams(s.volume),
-		methodRepeat:      withParams(s.repeat),
-		methodShuffle:     withParams(s.shuffle),
-		methodPlay:        withParams(s.play),
-		methodQueueAdd:    withParams(s.add),
-		methodQueueRemove: withParams(s.remove),
-		methodQueueJump:   withParams(s.jump),
-		methodRadioPlay:   withParams(s.playStation),
+		methodStatus:         s.status,
+		methodToggle:         plain(s.ctrl.Toggle),
+		methodPause:          plain(s.ctrl.Pause),
+		methodResume:         plain(s.ctrl.Resume),
+		methodStop:           plain(s.ctrl.Stop),
+		methodNext:           plain(s.ctrl.Next),
+		methodPrev:           plain(s.ctrl.Prev),
+		methodSeek:           withParams(s.seek),
+		methodVolume:         withParams(s.volume),
+		methodRepeat:         withParams(s.repeat),
+		methodShuffle:        withParams(s.shuffle),
+		methodPlay:           withParams(s.play),
+		methodQueueAdd:       withParams(s.add),
+		methodQueueRemove:    withParams(s.remove),
+		methodQueueJump:      withParams(s.jump),
+		methodQueueMove:      withParams(s.move),
+		methodQueueClear:     plain(s.ctrl.Clear),
+		methodQueueReshuffle: plain(s.ctrl.Reshuffle),
+		methodRadioPlay:      withParams(s.playStation),
 	}
 }
 
@@ -85,6 +88,18 @@ func (s *Server) play(ctx context.Context, params pathsParams) error {
 //   - error: the controller failure.
 func (s *Server) jump(ctx context.Context, params idParams) error {
 	return failed("jump", s.ctrl.Jump(ctx, params.ID))
+}
+
+// move moves a queue entry in play order.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the entry ID and the offset.
+//
+// Returns:
+//   - error: the controller failure.
+func (s *Server) move(ctx context.Context, params moveParams) error {
+	return failed("move in queue", s.ctrl.Move(ctx, params.ID, params.Offset))
 }
 
 // playStation replaces the queue with a radio station and plays it.

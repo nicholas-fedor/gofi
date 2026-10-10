@@ -171,7 +171,9 @@ func (c *Controller) SetRepeat(ctx context.Context, mode Repeat) error {
 	})
 }
 
-// SetShuffle turns shuffle on or off. The current entry keeps playing.
+// SetShuffle turns shuffle mode on or off. Turning it on shuffles the queue with the current
+// entry first, and turning it off returns the queue to the order it was added in. The current
+// entry keeps playing. Setting the mode that is already set leaves the queue as it is.
 func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.queue.setShuffle(on, c.state.Current)

@@ -91,3 +91,30 @@ func TestParseID(t *testing.T) {
 		require.ErrorIs(t, err, ErrBadID, arg)
 	}
 }
+
+// TestParseOffset covers signed and unsigned offsets and the values that are rejected.
+func TestParseOffset(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each argument and the offset it gives.
+	tests := []struct {
+		arg  string
+		want int
+	}{
+		{"2", 2},
+		{"+2", 2},
+		{"-1", -1},
+		{"0", 0},
+	}
+
+	for _, tt := range tests {
+		got, err := ParseOffset(tt.arg)
+		require.NoError(t, err, tt.arg)
+		assert.Equal(t, tt.want, got, tt.arg)
+	}
+
+	for _, arg := range []string{"up", "1.5", "", "99999999999999999999"} {
+		_, err := ParseOffset(arg)
+		require.ErrorIs(t, err, ErrBadOffset, arg)
+	}
+}

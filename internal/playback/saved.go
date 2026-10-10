@@ -23,7 +23,7 @@ type Saved struct {
 	Volume float64
 	// Repeat is the repeat mode.
 	Repeat Repeat
-	// Shuffle reports whether play order is shuffled.
+	// Shuffle reports whether shuffle mode is on.
 	Shuffle bool
 }
 

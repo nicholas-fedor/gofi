@@ -213,6 +213,90 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	}, refs(&unshuffled), "turning shuffle off returns to the added order")
 }
 
+// TestRestoreKeepsArrangedOrder covers that a play order arranged by hand with shuffle off
+// survives a save and restore, and stays unshuffled.
+func TestRestoreKeepsArrangedOrder(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+	items := fixtures(t, "s16-44k-stereo.flac", "vorbis-44k.ogg", "s16-44k.wav", "vbr-art.mp3")
+
+	first := newPlayer(t)
+	require.NoError(t, first.ctrl.Play(ctx, items, 0))
+
+	st, err := first.ctrl.State(ctx)
+	require.NoError(t, err)
+	require.NoError(t, first.ctrl.Move(ctx, st.Queue[3].ID, -2))
+
+	before, err := first.ctrl.State(ctx)
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"s16-44k-stereo.flac", "vbr-art.mp3", "vorbis-44k.ogg", "s16-44k.wav",
+	}, refs(&before))
+
+	saved := before.Saved()
+	require.NoError(t, Save(ctx, db, &saved))
+
+	loaded, err := Load(ctx, db)
+	require.NoError(t, err)
+
+	second := newPlayer(t)
+	require.NoError(t, second.ctrl.Restore(ctx, &loaded))
+
+	after, err := second.ctrl.State(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, refs(&before), refs(&after), "the arranged order survives")
+	assert.Equal(t, current(&before), current(&after))
+	assert.False(t, after.Shuffle)
+}
+
+// TestChanged covers which differences are saved at once: the queue contents and order, the
+// current entry, the transport and the player settings. The position alone is not.
+func TestChanged(t *testing.T) {
+	t.Parallel()
+
+	queue := []playback.Entry{
+		{ID: 1, Item: playback.Item{Source: "local", Ref: "a"}},
+		{ID: 2, Item: playback.Item{Source: "local", Ref: "b"}},
+		{ID: 3, Item: playback.Item{Source: "local", Ref: "c"}},
+	}
+	base := playback.State{
+		Queue:    queue,
+		Current:  1,
+		Position: time.Second,
+		Volume:   1,
+		Status:   playback.StatusPlaying,
+	}
+
+	// tests lists a change to base and whether it is saved at once.
+	tests := []struct {
+		edit func(st *playback.State)
+		name string
+		want bool
+	}{
+		{name: "position", edit: func(st *playback.State) { st.Position, st.Version = time.Minute, 9 }},
+		{name: "moved entry", edit: func(st *playback.State) { st.Queue = []playback.Entry{queue[0], queue[2], queue[1]} }, want: true},
+		{name: "cleared queue", edit: func(st *playback.State) { st.Queue = queue[:1] }, want: true},
+		{name: "current", edit: func(st *playback.State) { st.Current = 2 }, want: true},
+		{name: "status", edit: func(st *playback.State) { st.Status = playback.StatusPaused }, want: true},
+		{name: "volume", edit: func(st *playback.State) { st.Volume = 0.5 }, want: true},
+		{name: "repeat", edit: func(st *playback.State) { st.Repeat = playback.RepeatAll }, want: true},
+		{name: "shuffle", edit: func(st *playback.State) { st.Shuffle = true }, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			next := base
+			tt.edit(&next)
+
+			assert.Equal(t, tt.want, changed(&base, &next))
+		})
+	}
+}
+
 // TestRestoreRejectsBadOrder covers that Restore falls back to the added order for an invalid
 // play order, drops an out-of-range current entry and clamps the volume.
 func TestRestoreRejectsBadOrder(t *testing.T) {

@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"
 )
 
+// moveArgs is how many arguments queue move takes: the entry ID and the offset.
+const moveArgs = 2
+
 // NewCommands returns the commands that control the running gofi.
 //
 // Parameters:
@@ -107,6 +110,18 @@ func queueCommand(rootFlags *root.Flags) *cobra.Command {
 			Args:  cobra.ExactArgs(1),
 			RunE:  withArg(rootFlags, remotecli.Jump),
 		},
+		&cobra.Command{
+			Use:   "move ID OFFSET",
+			Short: "Move a queue entry down by OFFSET places, or up when OFFSET is negative",
+			Example: "  gofi queue move 12 2\n" +
+				"  gofi queue move 12 -- -1    # -- keeps -1 from reading as a flag",
+			Args: cobra.ExactArgs(moveArgs),
+			RunE: withRemote(rootFlags, func(cmd *cobra.Command, args []string, remote remotecli.Remote) error {
+				return remotecli.Move(cmd.Context(), remote, args[0], args[1])
+			}),
+		},
+		transport(rootFlags, "clear", "Remove every queue entry except the current one", remotecli.Remote.Clear),
+		transport(rootFlags, "reshuffle", "Shuffle the queue entries up next once", remotecli.Remote.Reshuffle),
 	)
 
 	return cmd

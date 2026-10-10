@@ -36,6 +36,8 @@ func TestActionsCallTheRemote(t *testing.T) {
 	remote.EXPECT().Add(mock.Anything, []string{track}).Return(nil).Once()
 	remote.EXPECT().Jump(mock.Anything, uint64(9)).Return(nil).Once()
 	remote.EXPECT().Remove(mock.Anything, uint64(10)).Return(nil).Once()
+	remote.EXPECT().Move(mock.Anything, uint64(11), -2).Return(nil).Once()
+	remote.EXPECT().Move(mock.Anything, uint64(11), 3).Return(nil).Once()
 	remote.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
 	remote.EXPECT().Seek(mock.Anything, 51*time.Second).Return(nil).Once()
 	remote.EXPECT().SetVolume(mock.Anything, mock.MatchedBy(func(v float64) bool {
@@ -50,6 +52,8 @@ func TestActionsCallTheRemote(t *testing.T) {
 	require.NoError(t, Add(ctx, remote, []string{track}))
 	require.NoError(t, Jump(ctx, remote, "9"))
 	require.NoError(t, Remove(ctx, remote, "10"))
+	require.NoError(t, Move(ctx, remote, "11", "-2"))
+	require.NoError(t, Move(ctx, remote, "11", "+3"))
 	require.NoError(t, Repeat(ctx, remote, "one"))
 	require.NoError(t, Seek(ctx, remote, "-10s"))
 	require.NoError(t, Volume(ctx, remote, "+5"))
@@ -71,6 +75,8 @@ func TestActionsRejectArguments(t *testing.T) {
 	require.ErrorIs(t, Add(ctx, remote, []string{t.TempDir()}), ErrNoAudio)
 	require.ErrorIs(t, Jump(ctx, remote, "x"), ErrBadID)
 	require.ErrorIs(t, Remove(ctx, remote, "0"), ErrBadID)
+	require.ErrorIs(t, Move(ctx, remote, "x", "1"), ErrBadID)
+	require.ErrorIs(t, Move(ctx, remote, "4", "up"), ErrBadOffset)
 	require.ErrorIs(t, Repeat(ctx, remote, "twice"), ipc.ErrUnknownRepeat)
 	require.ErrorIs(t, Seek(ctx, remote, "soon"), ErrBadPosition)
 	require.ErrorIs(t, Volume(ctx, remote, "loud"), ErrBadVolume)
@@ -87,10 +93,12 @@ func TestActionErrors(t *testing.T) {
 	server := &ipc.Error{Message: "remove from queue: queue entry not found", Code: ipc.CodeFailed}
 
 	remote.EXPECT().Remove(mock.Anything, uint64(3)).Return(server).Once()
+	remote.EXPECT().Move(mock.Anything, uint64(3), 1).Return(errWrite).Once()
 	remote.EXPECT().Resume(mock.Anything).Return(errWrite).Once()
 	remote.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Times(3)
 
 	assert.Equal(t, server, Remove(ctx, remote, "3"), "a server error is not wrapped again")
+	require.EqualError(t, Move(ctx, remote, "3", "1"), "move in queue: write refused")
 	require.EqualError(t, Play(ctx, remote, nil), "resume: write refused")
 	require.EqualError(t, Seek(ctx, remote, "1:00"), "seek: write refused")
 	require.EqualError(t, Volume(ctx, remote, "50"), "volume: write refused")

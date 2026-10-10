@@ -28,6 +28,8 @@ var (
 	ErrBadVolume = errors.New("volume must be a percentage such as 70, +5 or -10")
 	// ErrBadID is returned for a queue entry ID that does not parse.
 	ErrBadID = errors.New("queue entry ID must be a positive number")
+	// ErrBadOffset is returned for a move offset that does not parse.
+	ErrBadOffset = errors.New("offset must be a whole number such as 2 or -1")
 )
 
 // ParseSeek returns the target of a seek argument. A leading + or - moves relative to the
@@ -106,6 +108,23 @@ func ParseID(arg string) (uint64, error) {
 	}
 
 	return id, nil
+}
+
+// ParseOffset returns how many places a move argument asks for.
+//
+// Parameters:
+//   - arg: a whole number such as 2, +2 or -1. A negative offset moves up.
+//
+// Returns:
+//   - int: the offset.
+//   - error: [ErrBadOffset] when arg is not a whole number.
+func ParseOffset(arg string) (int, error) {
+	offset, err := strconv.Atoi(arg)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %q", ErrBadOffset, arg)
+	}
+
+	return offset, nil
 }
 
 // parsePosition parses an unsigned position.

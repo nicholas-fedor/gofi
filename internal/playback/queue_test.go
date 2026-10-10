@@ -4,6 +4,7 @@
 package playback
 
 import (
+	"math"
 	"math/rand/v2"
 	"testing"
 
@@ -105,4 +106,122 @@ func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 
 	q.setShuffle(false, 0)
 	assert.Equal(t, []string{"b", "c", "d", "e", "f"}, queueRefs(q))
+}
+
+// TestQueueMove covers moving an entry up and down the play order, clamping at both ends even
+// for offsets that would overflow, and reporting an unknown ID.
+func TestQueueMove(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the entry to move by its added index, the offset, and the play order after.
+	tests := []struct {
+		name   string
+		want   []string
+		entry  int
+		offset int
+	}{
+		{name: "down", entry: 1, offset: 2, want: []string{"a", "c", "d", "b", "e"}},
+		{name: "up", entry: 3, offset: -2, want: []string{"a", "d", "b", "c", "e"}},
+		{name: "zero", entry: 2, offset: 0, want: []string{"a", "b", "c", "d", "e"}},
+		{name: "past the end", entry: 1, offset: 10, want: []string{"a", "c", "d", "e", "b"}},
+		{name: "past the start", entry: 3, offset: -10, want: []string{"d", "a", "b", "c", "e"}},
+		{name: "last stays last", entry: 4, offset: 1, want: []string{"a", "b", "c", "d", "e"}},
+		{name: "huge offset", entry: 0, offset: math.MaxInt, want: []string{"b", "c", "d", "e", "a"}},
+		{name: "huge negative offset", entry: 4, offset: math.MinInt, want: []string{"e", "a", "b", "c", "d"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			q := newTestQueue()
+			ids := q.add(items("a", "b", "c", "d", "e"))
+
+			require.True(t, q.move(ids[tt.entry], tt.offset))
+			assert.Equal(t, tt.want, queueRefs(q))
+		})
+	}
+
+	t.Run("unknown", func(t *testing.T) {
+		t.Parallel()
+
+		q := newTestQueue()
+		q.add(items("a", "b"))
+
+		assert.False(t, q.move(999, 1))
+		assert.Equal(t, []string{"a", "b"}, queueRefs(q))
+	})
+}
+
+// TestQueueKeep covers that keep leaves only the given entry with its ID, that later entries
+// play after it with new IDs, and that it empties the queue for an entry that is not queued.
+func TestQueueKeep(t *testing.T) {
+	t.Parallel()
+
+	q := newTestQueue()
+	ids := q.add(items("a", "b", "c"))
+	q.setShuffle(true, ids[0])
+
+	q.keep(ids[1])
+	assert.Equal(t, []string{"b"}, queueRefs(q))
+
+	entry, ok := q.entry(ids[1])
+	require.True(t, ok)
+	assert.Equal(t, ids[1], entry.ID, "the kept entry keeps its ID")
+
+	added := q.add(items("d"))
+	assert.Equal(t, []string{"b", "d"}, queueRefs(q), "entries added after keep play after it")
+	assert.Greater(t, added[0], ids[2], "entry IDs are never reused")
+
+	q.keep(0)
+	assert.Empty(t, queueRefs(q))
+}
+
+// TestQueueShuffleAfter covers that shuffleAfter keeps the entries up to and including the
+// given one in place, keeps the rest as a set in a new order, leaves the shuffle mode alone,
+// and shuffles everything for no entry.
+func TestQueueShuffleAfter(t *testing.T) {
+	t.Parallel()
+
+	added := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"}
+
+	q := newTestQueue()
+	ids := q.add(items(added...))
+
+	q.shuffleAfter(ids[3])
+
+	got := queueRefs(q)
+	assert.Equal(t, added[:4], got[:4], "played and current keep their places")
+	assert.ElementsMatch(t, added[4:], got[4:])
+	assert.NotEqual(t, added[4:], got[4:], "the up next order changes")
+	assert.False(t, q.shuffle, "the shuffle mode is unchanged")
+
+	q.shuffleAfter(0)
+
+	all := queueRefs(q)
+	assert.ElementsMatch(t, added, all)
+	assert.NotEqual(t, got, all, "with no current entry everything is shuffled")
+
+	last := q.ordered()[len(added)-1].ID
+	q.shuffleAfter(last)
+	assert.Equal(t, all, queueRefs(q), "nothing follows the last entry")
+}
+
+// TestQueueSetShuffleUnchanged covers that setting the shuffle mode it already has keeps the
+// play order, so a moved or reshuffled order survives a redundant call.
+func TestQueueSetShuffleUnchanged(t *testing.T) {
+	t.Parallel()
+
+	q := newTestQueue()
+	ids := q.add(items("a", "b", "c", "d"))
+
+	require.True(t, q.move(ids[3], -3))
+	q.setShuffle(false, ids[0])
+	assert.Equal(t, []string{"d", "a", "b", "c"}, queueRefs(q), "turning shuffle off again keeps moves")
+
+	q.setShuffle(true, ids[0])
+	shuffled := queueRefs(q)
+
+	q.setShuffle(true, ids[0])
+	assert.Equal(t, shuffled, queueRefs(q), "turning shuffle on again keeps the order")
 }

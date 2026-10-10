@@ -5,6 +5,8 @@ package playback
 
 import (
 	"context"
+	"errors"
+	"math/rand/v2"
 	"sync"
 	"testing"
 	"time"
@@ -136,4 +138,84 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 
 	st := h.settle(t)
 	assert.Contains(t, []Status{StatusPlaying, StatusStopped}, st.Status)
+}
+
+// TestQueueEditsAreRaceFree moves, removes, re-adds and jumps to entries from several goroutines,
+// each picking entries from the latest snapshot as the TUI does, while the device plays on
+// another goroutine. Run with -race.
+func TestQueueEditsAreRaceFree(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	queued := []string{"a", "b", "c", "d", "e", "f", "g", "h"}
+	h := newHarness(t, uniform(500, queued...))
+	require.NoError(t, h.c.SetRepeat(ctx, RepeatAll))
+	require.NoError(t, h.c.Play(ctx, items(queued...), 0))
+
+	stop := make(chan struct{})
+
+	var device sync.WaitGroup
+
+	device.Go(func() {
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				h.sink.Advance(16)
+			}
+		}
+	})
+
+	// edits lists what each editor goroutine does with an entry it picked.
+	edits := []func(ctx context.Context, entry Entry) error{
+		func(ctx context.Context, entry Entry) error { return h.c.Move(ctx, entry.ID, 2) },
+		func(ctx context.Context, entry Entry) error { return h.c.Move(ctx, entry.ID, -3) },
+		func(ctx context.Context, entry Entry) error { return h.c.Jump(ctx, entry.ID) },
+		func(ctx context.Context, entry Entry) error {
+			return errors.Join(h.c.Remove(ctx, entry.ID), h.c.Add(ctx, []Item{entry.Item}))
+		},
+	}
+
+	var editors sync.WaitGroup
+
+	for i, edit := range edits {
+		editors.Go(func() {
+			rng := rand.New(rand.NewPCG(uint64(i), 9))
+
+			for range 50 {
+				// require cannot stop the test from another goroutine, so report and return.
+				st, err := h.c.State(ctx)
+				if err != nil {
+					t.Errorf("read state: %v", err)
+
+					return
+				}
+
+				err = edit(ctx, st.Queue[rng.IntN(len(st.Queue))])
+				if err != nil {
+					assert.ErrorIs(t, err, ErrNotFound, "only an entry removed meanwhile fails")
+				}
+			}
+		})
+	}
+
+	editors.Wait()
+	close(stop)
+	device.Wait()
+
+	st := h.settle(t)
+	assert.Len(t, st.Queue, len(queued), "every removed entry was added back")
+	assert.ElementsMatch(t, queued, refs(&st))
+
+	seen := make(map[uint64]bool, len(st.Queue))
+	for _, id := range entryIDs(&st) {
+		assert.False(t, seen[id], "entry IDs are unique")
+
+		seen[id] = true
+	}
+
+	if st.Current != 0 {
+		assert.GreaterOrEqual(t, st.Index(), 0, "the current entry is queued")
+	}
 }

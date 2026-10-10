@@ -99,6 +99,14 @@ type idParams struct {
 	ID uint64 `json:"id"`
 }
 
+// moveParams moves a queue entry in play order.
+type moveParams struct {
+	// ID is the queue entry ID.
+	ID uint64 `json:"id"`
+	// Offset is how many places to move the entry, negative to move it up.
+	Offset int `json:"offset"`
+}
+
 // Protocol limits and version.
 const (
 	// ProtoVersion is the protocol version this build speaks.
@@ -157,6 +165,12 @@ const (
 	methodQueueRemove = "queue.remove"
 	// methodQueueJump plays a queue entry.
 	methodQueueJump = "queue.jump"
+	// methodQueueMove moves a queue entry in play order.
+	methodQueueMove = "queue.move"
+	// methodQueueClear removes every queue entry except the current one.
+	methodQueueClear = "queue.clear"
+	// methodQueueReshuffle shuffles the queue entries up next once.
+	methodQueueReshuffle = "queue.reshuffle"
 	// methodRadioPlay replaces the queue with a radio station and plays it.
 	methodRadioPlay = "radio.play"
 	// methodSubscribe turns the connection into a stream of state notifications.

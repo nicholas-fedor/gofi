@@ -10,8 +10,10 @@ import (
 
 // queue holds the entries and the play order. It is owned by the controller goroutine.
 //
-// Entries keep the order they were added in. When shuffle is on, order is a permutation of entry
-// indexes. Otherwise it is the identity.
+// Entries keep the order they were added in, which is also the order of their IDs. order is the
+// play order, a permutation of entry indexes. Turning shuffle on shuffles it, and moving or
+// reshuffling entries rearranges it in either mode. Turning shuffle off resets it to the
+// identity, the added order.
 type queue struct {
 	rng     *rand.Rand
 	entries []Entry
@@ -92,6 +94,47 @@ func (q *queue) following(from uint64, repeat Repeat, auto bool) uint64 {
 // index returns the entries index of id, or -1.
 func (q *queue) index(id uint64) int {
 	return slices.IndexFunc(q.entries, func(e Entry) bool { return e.ID == id })
+}
+
+// keep removes every entry except the one with id, which keeps its ID. When id is not queued,
+// such as 0 for no entry, every entry is removed.
+func (q *queue) keep(id uint64) {
+	idx := q.index(id)
+	if idx < 0 {
+		q.entries, q.order = nil, nil
+
+		return
+	}
+
+	// Fresh slices let the removed items be collected.
+	q.entries, q.order = []Entry{q.entries[idx]}, []int{0}
+}
+
+// move moves the entry with id by offset places in the play order, toward the start when
+// offset is negative, and stops at either end. It reports whether the entry exists.
+func (q *queue) move(id uint64, offset int) bool {
+	pos := q.position(id)
+	if pos < 0 {
+		return false
+	}
+
+	// Compare rather than add, so that no offset can overflow.
+	var target int
+
+	switch last := len(q.order) - 1; {
+	case offset > last-pos:
+		target = last
+	case offset < -pos:
+		target = 0
+	default:
+		target = pos + offset
+	}
+
+	idx := q.order[pos]
+
+	q.order = slices.Insert(slices.Delete(q.order, pos, pos+1), target, idx)
+
+	return true
 }
 
 // ordered returns a copy of the entries in play order.
@@ -203,10 +246,26 @@ func (q *queue) restore(items []Item, order []int, shuffle bool) []uint64 {
 	return ids
 }
 
-// setShuffle turns shuffle on or off, keeping current first in the new order.
+// setShuffle turns shuffle on or off, keeping current first in the new order. Setting the mode
+// the queue already has keeps the play order, so moved or reshuffled entries stay where they
+// are.
 func (q *queue) setShuffle(on bool, current uint64) {
+	was := q.shuffle
+
 	q.shuffle = on
-	q.reorder(current)
+
+	if q.shuffle != was {
+		q.reorder(current)
+	}
+}
+
+// shuffleAfter shuffles the play order after the entry with id once. That entry and the ones
+// before it keep their places, and the shuffle mode is unchanged. When id is not queued, such
+// as 0 for no entry, the whole play order is shuffled.
+func (q *queue) shuffleAfter(id uint64) {
+	rest := q.order[q.position(id)+1:]
+
+	q.rng.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
 }
 
 // isPermutation reports whether order holds each of 0 to count-1 exactly once.

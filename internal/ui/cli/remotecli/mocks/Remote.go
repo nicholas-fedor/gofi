@@ -109,6 +109,57 @@ func (_c *MockRemote_Add_Call) RunAndReturn(run func(ctx context.Context, paths 
 	return _c
 }
 
+// Clear provides a mock function for the type MockRemote
+func (_mock *MockRemote) Clear(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Clear")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRemote_Clear_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Clear'
+type MockRemote_Clear_Call struct {
+	*mock.Call
+}
+
+// Clear is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockRemote_Expecter) Clear(ctx any) *MockRemote_Clear_Call {
+	return &MockRemote_Clear_Call{Call: _e.mock.On("Clear", ctx)}
+}
+
+func (_c *MockRemote_Clear_Call) Run(run func(ctx context.Context)) *MockRemote_Clear_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRemote_Clear_Call) Return(err error) *MockRemote_Clear_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRemote_Clear_Call) RunAndReturn(run func(ctx context.Context) error) *MockRemote_Clear_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Follow provides a mock function for the type MockRemote
 func (_mock *MockRemote) Follow(ctx context.Context, fn func(st *ipc.Status) error) error {
 	ret := _mock.Called(ctx, fn)
@@ -219,6 +270,69 @@ func (_c *MockRemote_Jump_Call) Return(err error) *MockRemote_Jump_Call {
 }
 
 func (_c *MockRemote_Jump_Call) RunAndReturn(run func(ctx context.Context, id uint64) error) *MockRemote_Jump_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Move provides a mock function for the type MockRemote
+func (_mock *MockRemote) Move(ctx context.Context, id uint64, offset int) error {
+	ret := _mock.Called(ctx, id, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Move")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, uint64, int) error); ok {
+		r0 = returnFunc(ctx, id, offset)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRemote_Move_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Move'
+type MockRemote_Move_Call struct {
+	*mock.Call
+}
+
+// Move is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint64
+//   - offset int
+func (_e *MockRemote_Expecter) Move(ctx any, id any, offset any) *MockRemote_Move_Call {
+	return &MockRemote_Move_Call{Call: _e.mock.On("Move", ctx, id, offset)}
+}
+
+func (_c *MockRemote_Move_Call) Run(run func(ctx context.Context, id uint64, offset int)) *MockRemote_Move_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 uint64
+		if args[1] != nil {
+			arg1 = args[1].(uint64)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRemote_Move_Call) Return(err error) *MockRemote_Move_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRemote_Move_Call) RunAndReturn(run func(ctx context.Context, id uint64, offset int) error) *MockRemote_Move_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -549,6 +663,57 @@ func (_c *MockRemote_Remove_Call) Return(err error) *MockRemote_Remove_Call {
 }
 
 func (_c *MockRemote_Remove_Call) RunAndReturn(run func(ctx context.Context, id uint64) error) *MockRemote_Remove_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Reshuffle provides a mock function for the type MockRemote
+func (_mock *MockRemote) Reshuffle(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Reshuffle")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRemote_Reshuffle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Reshuffle'
+type MockRemote_Reshuffle_Call struct {
+	*mock.Call
+}
+
+// Reshuffle is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockRemote_Expecter) Reshuffle(ctx any) *MockRemote_Reshuffle_Call {
+	return &MockRemote_Reshuffle_Call{Call: _e.mock.On("Reshuffle", ctx)}
+}
+
+func (_c *MockRemote_Reshuffle_Call) Run(run func(ctx context.Context)) *MockRemote_Reshuffle_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRemote_Reshuffle_Call) Return(err error) *MockRemote_Reshuffle_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRemote_Reshuffle_Call) RunAndReturn(run func(ctx context.Context) error) *MockRemote_Reshuffle_Call {
 	_c.Call.Return(run)
 	return _c
 }

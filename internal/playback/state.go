@@ -64,7 +64,7 @@ type State struct {
 	Status Status
 	// Repeat is the repeat mode.
 	Repeat Repeat
-	// Shuffle reports whether play order is shuffled.
+	// Shuffle reports whether shuffle mode is on.
 	Shuffle bool
 }
 

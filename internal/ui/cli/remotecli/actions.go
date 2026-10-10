@@ -51,6 +51,30 @@ func Jump(ctx context.Context, remote Remote, arg string) error {
 	return wrap("jump", remote.Jump(ctx, id))
 }
 
+// Move moves the queue entry an argument names by an offset in play order.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - remote: the running instance.
+//   - idArg: the entry ID.
+//   - offsetArg: how many places to move the entry, negative to move it up.
+//
+// Returns:
+//   - error: the ID, offset or call failure.
+func Move(ctx context.Context, remote Remote, idArg, offsetArg string) error {
+	id, err := ParseID(idArg)
+	if err != nil {
+		return err
+	}
+
+	offset, err := ParseOffset(offsetArg)
+	if err != nil {
+		return err
+	}
+
+	return wrap("move in queue", remote.Move(ctx, id, offset))
+}
+
 // Play replaces the queue with files and plays them. With no files it resumes.
 //
 // Parameters:

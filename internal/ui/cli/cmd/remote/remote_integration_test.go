@@ -129,6 +129,10 @@ func TestCommands(t *testing.T) {
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	ctrl.EXPECT().Jump(mock.Anything, uint64(1)).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(1)).Return(nil).Once()
+	ctrl.EXPECT().Move(mock.Anything, uint64(1), -2).Return(nil).Once()
+	ctrl.EXPECT().Move(mock.Anything, uint64(1), 3).Return(nil).Once()
+	ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once()
+	ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Once()
 
 	for _, args := range [][]string{
 		{"play", track},
@@ -145,6 +149,10 @@ func TestCommands(t *testing.T) {
 		{"shuffle"},
 		{"queue", "jump", "1"},
 		{"queue", "remove", "1"},
+		{"queue", "move", "1", "--", "-2"},
+		{"queue", "move", "1", "3"},
+		{"queue", "clear"},
+		{"queue", "reshuffle"},
 	} {
 		_, err := gofi(t, data, args...)
 		require.NoError(t, err, "gofi %v", args)

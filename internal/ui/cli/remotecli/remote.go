@@ -15,6 +15,7 @@ import (
 // Remote is the running instance as the commands see it.
 type Remote interface {
 	ipc.Player
+	ipc.Editor
 	Status(ctx context.Context) (ipc.Status, error)
 	Play(ctx context.Context, paths []string, start int) error
 	Add(ctx context.Context, paths []string) error

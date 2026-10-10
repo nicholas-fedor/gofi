@@ -39,6 +39,7 @@ type Player interface {
 
 // Queuer is the queue part of the playback controller.
 type Queuer interface {
+	Editor
 	State(ctx context.Context) (playback.State, error)
 	Play(ctx context.Context, items []playback.Item, start int) error
 	Add(ctx context.Context, items []playback.Item) error

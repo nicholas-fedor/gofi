@@ -187,6 +187,26 @@ func (h *harness) play(t *testing.T, n int) State {
 	return h.settle(t)
 }
 
+// queuedNext returns the ID of the entry the engine has opened to follow the decoding one,
+// even when that entry has left the queue, or 0 when none. Unlike settle, it reads the engine
+// as the last command left it, without syncing the next track first.
+func (h *harness) queuedNext(t *testing.T) uint64 {
+	t.Helper()
+
+	var id uint64
+
+	err := h.c.view(t.Context(), func(context.Context) error {
+		if _, next := h.c.engine.Tracks(); next != nil {
+			id = h.c.loaded[next]
+		}
+
+		return nil
+	})
+	require.NoError(t, err)
+
+	return id
+}
+
 // settle processes finished tracks synchronously and returns the state.
 func (h *harness) settle(t *testing.T) State {
 	t.Helper()
@@ -215,6 +235,16 @@ func items(refs ...string) []Item {
 	return out
 }
 
+// uniform returns track lengths for fakeOpener that give every ref the same number of frames.
+func uniform(frames int, refs ...string) map[string]int {
+	out := make(map[string]int, len(refs))
+	for _, ref := range refs {
+		out[ref] = frames
+	}
+
+	return out
+}
+
 // current returns the ref of the entry being heard, or "" when none.
 func current(st *State) string {
 	if idx := st.Index(); idx >= 0 {
@@ -222,6 +252,16 @@ func current(st *State) string {
 	}
 
 	return ""
+}
+
+// entryIDs returns the IDs of the queue entries in play order.
+func entryIDs(st *State) []uint64 {
+	out := make([]uint64, 0, len(st.Queue))
+	for _, e := range st.Queue {
+		out = append(out, e.ID)
+	}
+
+	return out
 }
 
 // refs returns the refs of the queue entries in play order.
