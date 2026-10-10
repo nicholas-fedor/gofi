@@ -13,12 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// drawer is a dialog that draws itself over an area.
-type drawer interface {
-	// draw draws the dialog in the middle of area.
-	draw(cv *canvas.Canvas, area *rect, pal *palette)
-}
-
 // warningRow draws a dialog of width over the rows above the player at 120x36, and returns the
 // row under its Server URL field and the style of the row's first cell inside the dialog.
 //
@@ -30,7 +24,7 @@ type drawer interface {
 // Returns:
 //   - string: the row's text inside the dialog, trimmed.
 //   - canvas.Style: the style of its first cell.
-func warningRow(t *testing.T, d drawer, width int) (string, canvas.Style) {
+func warningRow(t *testing.T, d dialogDrawer, width int) (string, canvas.Style) {
 	t.Helper()
 
 	pal := gofiPalette(t)

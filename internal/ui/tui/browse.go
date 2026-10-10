@@ -233,7 +233,7 @@ func (m *Model) follow() {
 	pos := &m.view.albumList
 
 	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, listRows(m.height))
+	pos.offset = scrolled(pos.offset, pos.cursor, listRows(m.height), m.view.albums.bound())
 }
 
 // playAll replaces the queue with items and plays the first.

@@ -123,9 +123,11 @@ func (g *albumGrid) key(key string, albums *window[sources.Album], pos *list) (t
 	}
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows)
+	rows := cardRows(albums.bound(), g.size.cols)
+
+	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, rows)
 	pos.cursor = cursor
-	g.top = scrolled(g.top, cursor/g.size.cols, g.size.rows)
+	g.top = scrolled(g.top, cursor/g.size.cols, g.size.rows, rows)
 
 	return g.load(albums, cursor), true
 }
@@ -163,7 +165,7 @@ func (g *albumGrid) toggle(albums *window[sources.Album], pos *list) tea.Cmd {
 		return nil
 	}
 
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows)
+	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, cardRows(albums.bound(), g.size.cols))
 
 	return g.load(albums, pos.cursor)
 }

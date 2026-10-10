@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // Output text.
@@ -21,6 +22,9 @@ const (
 	separator = " · "
 	// currentMarker marks the entry being heard in the queue list.
 	currentMarker = "▶"
+	// liveLength takes a live entry's length's place in the queue list, since a radio station
+	// has no length.
+	liveLength = "live"
 )
 
 // WriteStatus writes the playback state as two lines: what is playing, then the position,
@@ -84,7 +88,7 @@ func WriteStatusJSON(out io.Writer, st *ipc.Status) error {
 }
 
 // WriteQueue writes one line per queue entry: a marker on the current one, its ID, what it
-// is and its length.
+// is and its length, or live for a radio station.
 //
 // Parameters:
 //   - out: where the text goes.
@@ -112,8 +116,12 @@ func WriteQueue(out io.Writer, st *ipc.Status) error {
 			marker = currentMarker
 		}
 
-		_, err := fmt.Fprintf(out, "%s %*d  %s  %s\n",
-			marker, width, entry.ID, describe(entry), clock(entry.DurationMs))
+		length := clock(entry.DurationMs)
+		if entry.Source == radio.Name {
+			length = liveLength
+		}
+
+		_, err := fmt.Fprintf(out, "%s %*d  %s  %s\n", marker, width, entry.ID, describe(entry), length)
 		if err != nil {
 			return fmt.Errorf("write queue: %w", err)
 		}

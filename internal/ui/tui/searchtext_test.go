@@ -77,6 +77,45 @@ func TestSearchCounts(t *testing.T) {
 	}
 }
 
+// TestNothingFound covers when a search counts as having found nothing: once every source it
+// asked has finished and one of them answered, and never while a source searches, once any
+// answer holds a match, or before a query.
+func TestNothingFound(t *testing.T) {
+	t.Parallel()
+
+	answered := searchGroup{err: nil, results: sources.Results{}, took: time.Millisecond, status: searchDone}
+	found := answered
+	found.results = boardResults()
+	waiting := searchGroup{status: searchSearching}
+	failed := searchGroup{err: errHTTP500, status: searchFailed}
+	out := searchGroup{status: searchOut}
+
+	// tests lists each set of groups and whether it found nothing.
+	tests := []struct {
+		// name names the case.
+		name string
+		// groups are the search's groups.
+		groups []searchGroup
+		// want is whether the search found nothing.
+		want bool
+	}{
+		{name: "no query", groups: nil, want: false},
+		{name: "every source answered", groups: []searchGroup{answered, failed, out}, want: true},
+		{name: "a source searches", groups: []searchGroup{answered, waiting}, want: false},
+		{name: "an answer holds a match", groups: []searchGroup{answered, found}, want: false},
+		{name: "no source answered", groups: []searchGroup{failed, out}, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s := searchState{groups: tt.groups}
+			assert.Equal(t, tt.want, s.nothingFound())
+		})
+	}
+}
+
 // TestSearchFormats covers the small formatters of the results: answer times, album counts,
 // joined details and track lengths.
 func TestSearchFormats(t *testing.T) {

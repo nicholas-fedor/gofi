@@ -107,6 +107,7 @@ func (m *scanMeter) step(found, total int) {
 }
 
 // ScanAll indexes roots whole once no other scan runs, and tells the TUI how far it has come.
+// The log gets the counts, the failed files among them, and each failure at debug.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -122,14 +123,15 @@ func (u *libraryUpkeep) ScanAll(ctx context.Context, roots []string) ([]string, 
 	}
 
 	u.log.Info().Int("added", res.Added).Int("updated", res.Updated).Int("removed", res.Removed).
-		Strs("missing", res.Missing).Msg("rescanned the music folders")
+		Int("failed", res.Failed).Strs("missing", res.Missing).Msg("rescanned the music folders")
+	u.logFailures(&res)
 	u.landed(&res)
 
 	return res.Missing, nil
 }
 
 // ScanDirs indexes the paths that changed inside the music folder root once no other scan
-// runs.
+// runs. The log gets the counts, the failed files among them, and each failure, all at debug.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -146,7 +148,8 @@ func (u *libraryUpkeep) ScanDirs(ctx context.Context, root string, paths []strin
 	}
 
 	u.log.Debug().Str("folder", root).Int("added", res.Added).Int("updated", res.Updated).
-		Int("removed", res.Removed).Msg("rescanned the paths that changed")
+		Int("removed", res.Removed).Int("failed", res.Failed).Msg("rescanned the paths that changed")
+	u.logFailures(&res)
 	u.landed(&res)
 
 	return res.Missing, nil
@@ -159,6 +162,21 @@ func (u *libraryUpkeep) ScanDirs(ctx context.Context, root string, paths []strin
 func (u *libraryUpkeep) landed(res *library.Result) {
 	if changedIndex(res) {
 		u.send(libraryScannedMsg{err: nil, changed: true})
+	}
+}
+
+// logFailures logs each file a rescan could not read at debug, as gofi library scan prints them,
+// and how many more failed past the errors the result keeps.
+//
+// Parameters:
+//   - res: what the rescan found.
+func (u *libraryUpkeep) logFailures(res *library.Result) {
+	for _, err := range res.Errors {
+		u.log.Debug().Err(err).Msg("could not index a file")
+	}
+
+	if more := res.Failed - len(res.Errors); more > 0 {
+		u.log.Debug().Int("more", more).Msg("more files could not be indexed")
 	}
 }
 

@@ -69,7 +69,7 @@ var (
 // Returns:
 //   - tea.Cmd: the commands for the albums the list may now show, or nil.
 func (z albumRowZone) click(model *Model) tea.Cmd {
-	model.view.albumList.point(z.index, listRows(model.height))
+	model.view.albumList.point(z.index, listRows(model.height), model.view.albums.bound())
 	model.follow()
 
 	return model.loadAlbums()
@@ -143,7 +143,7 @@ func (gridCardZone) scroll(model *Model, key string) tea.Cmd {
 //   - tea.Cmd: nil.
 func (z detailRowZone) click(model *Model) tea.Cmd {
 	if detail := model.view.detail; detail != nil {
-		detail.pos.point(z.index, detail.rows)
+		detail.pos.point(z.index, detail.rows, len(detail.tracks))
 	}
 
 	return nil
@@ -194,7 +194,7 @@ func (detailRowZone) scroll(model *Model, key string) tea.Cmd {
 func (z trackRowZone) click(model *Model) tea.Cmd {
 	tracks := model.view.tracks
 
-	tracks.pos.point(z.index, tracks.rows)
+	tracks.pos.point(z.index, tracks.rows, tracks.tracks.bound())
 	tracks.follow()
 
 	return tracks.load()
@@ -273,10 +273,11 @@ func (z artistsRowZone) scroll(model *Model, key string) tea.Cmd {
 // Parameters:
 //   - index: the row.
 //   - rows: how many rows show.
-func (l *list) point(index, rows int) {
-	l.offset = scrolled(l.offset, l.cursor, rows)
+//   - count: how many rows there are.
+func (l *list) point(index, rows, count int) {
+	l.offset = scrolled(l.offset, l.cursor, rows, count)
 	l.cursor = index
-	l.offset = scrolled(l.offset, index, rows)
+	l.offset = scrolled(l.offset, index, rows, count)
 }
 
 // point puts the cursor on a card that a click picked, keeping the card rows that show where
@@ -290,9 +291,11 @@ func (l *list) point(index, rows int) {
 // Returns:
 //   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
 func (g *albumGrid) point(albums *window[sources.Album], pos *list, index int) tea.Cmd {
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows)
+	rows := cardRows(albums.bound(), g.size.cols)
+
+	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, rows)
 	pos.cursor = index
-	g.top = scrolled(g.top, index/g.size.cols, g.size.rows)
+	g.top = scrolled(g.top, index/g.size.cols, g.size.rows, rows)
 
 	return g.load(albums, index)
 }
@@ -311,15 +314,15 @@ func (s *artistsState) point(pane artistsPane, index int) tea.Cmd {
 
 	switch pane {
 	case artistsPaneArtists:
-		s.artistList.point(index, s.rows)
+		s.artistList.point(index, s.rows, s.count(pane))
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
 	case artistsPaneAlbums:
-		s.albumList.point(index, s.rows)
+		s.albumList.point(index, s.rows, s.count(pane))
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
 	case artistsPaneTracks:
-		s.trackList.point(index, s.rows)
+		s.trackList.point(index, s.rows, s.count(pane))
 
 		return nil
 	default:

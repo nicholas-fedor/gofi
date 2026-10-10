@@ -210,7 +210,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 
 	playing, _ := current(st)
 	visible := area.height - headerRows
-	offset := scrolled(detail.pos.offset, detail.pos.cursor, visible)
+	offset := scrolled(detail.pos.offset, detail.pos.cursor, visible, len(detail.tracks))
 
 	for i := range visible {
 		at := offset + i

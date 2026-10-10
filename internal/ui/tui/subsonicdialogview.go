@@ -40,6 +40,14 @@ func (d *subsonicDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out.
+//
+// Returns:
+//   - []int: the rows, as formGaps gives them.
+func (d *subsonicDialog) gaps() []int {
+	return formGaps(subsonicFields)
+}
+
 // draw draws the dialog in the middle of area: the Server URL, Username and masked Password
 // fields, the status line, Test at the left, and Cancel and Add source at the right. A click on
 // a field or its label focuses it, and a click on a button presses it. A plain http address

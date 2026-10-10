@@ -5,7 +5,9 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,6 +53,14 @@ func TestFailureToast(t *testing.T) {
 			title: toastFFmpegTitle, body: toastFFmpegBody,
 		},
 		{name: "anything else", err: errRefused, title: toastPlayTitle, body: toastLogBody},
+		{
+			name: "an entry that would not play",
+			err: errors.Join(
+				&playback.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 3},
+				&playback.PlayError{Err: errRefused, Op: "open", Title: "Groove Salad", ID: 4},
+			),
+			title: toastPlayTitle + " Dead Air", body: toastLogBody,
+		},
 	}
 
 	for _, tt := range tests {
@@ -95,6 +105,24 @@ func TestToastsInModel(t *testing.T) {
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.Empty(t, m.view.toasts.shown)
 	assert.Contains(t, plainFrame(m), "╭─ Queue", "esc dismissed the toasts rather than leave the view")
+}
+
+// TestPlayFailureToastNamesEntry covers the toast of an entry that would not play: it names the
+// entry from its queue item, cut to the toast's width, and keeps the body that points at the log.
+func TestPlayFailureToastNamesEntry(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+	st := queueBoardState()
+	long := strings.Repeat("Unfinished Sympathy ", 4)
+	st.Err = &playback.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
+
+	m.Update(stateMsg(st))
+	require.Equal(t, []string{toastPlayTitle + " " + long}, titlesOf(&m.view.toasts))
+
+	frame := plainFrame(m)
+	assert.Contains(t, frame, "× Could not play Unfinished Sympathy Unfini… ─╮")
+	assert.Contains(t, frame, toastLogBody)
 }
 
 // TestSignInToasts covers the warnings for the servers that need signing in to: Init warns of

@@ -1,0 +1,69 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package canvas
+
+// PasteRows copies rows of src onto the canvas, closing up the rows it leaves out: src's row
+// rows[i] lands on row at+i, across the columns from col for width cells, at the same columns
+// as in src. The zones of src that lie in the copied rows move with them, clipped to the
+// columns, so a zone loses the rows left out of it. Cells outside the canvas are ignored.
+//
+// Parameters:
+//   - src: the canvas to copy from, as wide as this one.
+//   - rows: the rows of src to copy, top down, each once.
+//   - col: the first column to copy.
+//   - width: how many columns to copy.
+//   - at: the row the first copied row lands on.
+func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
+	left, right := max(col, 0), min(col+width, src.width, c.width)
+	landing := make(map[int]int, len(rows))
+
+	for i, row := range rows {
+		if row < 0 || row >= src.height {
+			continue
+		}
+
+		landing[row] = at + i
+
+		for x := left; x < right; x++ {
+			c.put(x, at+i, src.cells[row*src.width+x])
+		}
+	}
+
+	for _, zone := range src.zones {
+		first, count := landed(&zone, landing)
+
+		zoneLeft, zoneRight := max(zone.Col, left), min(zone.Col+zone.Width, right)
+		if count > 0 && zoneLeft < zoneRight {
+			c.Mark(zoneLeft, first, zoneRight-zoneLeft, count, zone.Tag)
+		}
+	}
+}
+
+// landed returns where the copied rows of a zone land: the row the first of them lands on and
+// how many there are, which land one below another, since the rows are copied top down.
+//
+// Parameters:
+//   - zone: the zone of the source canvas.
+//   - landing: the row each copied row lands on, by its row in the source canvas.
+//
+// Returns:
+//   - first: the row the zone's first copied row lands on, or -1 when none is copied.
+//   - count: how many of the zone's rows are copied.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func landed(zone *Zone, landing map[int]int) (first, count int) {
+	first = -1
+
+	for row := zone.Row; row < zone.Row+zone.Height; row++ {
+		if dst, ok := landing[row]; ok {
+			if first < 0 {
+				first = dst
+			}
+
+			count++
+		}
+	}
+
+	return first, count
+}

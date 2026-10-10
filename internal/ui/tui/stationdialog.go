@@ -190,6 +190,14 @@ func (d *stationDialog) field() *textField {
 	}
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out.
+//
+// Returns:
+//   - []int: the rows, as formGaps gives them.
+func (d *stationDialog) gaps() []int {
+	return formGaps(stationFields)
+}
+
 // key handles a key press as the Add Navidrome / Subsonic dialog does: the focus keys, enter
 // on the control in focus, with the Stream URL field's enter adding the station, and esc to
 // close.

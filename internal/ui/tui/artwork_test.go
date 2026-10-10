@@ -9,6 +9,7 @@ import (
 	"errors"
 	"image/color"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -209,8 +210,9 @@ func TestArtworkLoad(t *testing.T) {
 }
 
 // TestArtworkLand covers landing tiles: a tile of the current generation is kept and leaves the
-// loads in flight, a failed load is kept as no cover so it is not loaded again, and a tile of an
-// older generation, drawn for colors the screen has left, is dropped.
+// loads in flight, an album without a cover is kept as none so it is not loaded again, a load
+// that failed for another reason keeps nothing and waits coverRetryWait for the album, and a
+// tile of an older generation, drawn for colors the screen has left, is dropped.
 func TestArtworkLand(t *testing.T) {
 	t.Parallel()
 
@@ -227,12 +229,31 @@ func TestArtworkLand(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, tile, kept)
 
-	failed := memoKey(2)
+	bare := memoKey(2)
+
+	assert.True(t, a.land(&coverMsg{err: sources.ErrNoArt, tile: nil, key: bare, gen: a.gen}))
+
+	_, ok = a.memo.get(bare)
+	assert.True(t, ok, "an album without a cover is not asked again")
+	assert.False(t, a.waiting(bare))
+
+	clock := time.Unix(1_000, 0)
+	a.now = func() time.Time { return clock }
+	failed := memoKey(4)
 
 	assert.True(t, a.land(&coverMsg{err: errOffline, tile: nil, key: failed, gen: a.gen}))
 
 	_, ok = a.memo.get(failed)
-	assert.True(t, ok, "a failed load is not asked again")
+	assert.False(t, ok, "a failed load keeps no tile")
+	assert.True(t, a.waiting(failed))
+
+	bigger := failed
+	bigger.size = tileSize{cols: 40, rows: 20}
+	assert.True(t, a.waiting(bigger), "the wait is the album's, at every size")
+
+	clock = clock.Add(coverRetryWait)
+	assert.False(t, a.waiting(failed), "the album is tried again once the wait is over")
+	assert.Empty(t, a.waits)
 
 	stale := memoKey(3)
 	old := a.gen

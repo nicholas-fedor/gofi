@@ -12,37 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// radioColumns are the columns of the station list, left to right.
-type radioColumns struct {
-	// station is the station's name.
-	station column
-	// genre is the station's genre.
-	genre column
-	// codec is the stream's codec.
-	codec column
-	// kbps is the stream's bitrate, right-aligned.
-	kbps column
-	// country is the station's country code.
-	country column
-	// decoder is what decodes the stream.
-	decoder column
-}
-
-// Station list columns, from the 120x36 Radio board. The columns right of the genre keep to the
-// right edge, and the station column takes what the genre leaves.
+// Radio panel layout, from the 120x36 Radio board.
 const (
-	// radioColumnGap is the space between two columns.
-	radioColumnGap = 2
-	// radioGenreWidth is the width of the genre column.
-	radioGenreWidth = 23
-	// radioCodecWidth is the width of the codec column, which fits HLS/AAC.
-	radioCodecWidth = 7
-	// radioKbpsWidth is the width of the bitrate column, which fits ~900.
-	radioKbpsWidth = 4
-	// radioCountryWidth is the width of the country column, which fits its title.
-	radioCountryWidth = 4
-	// radioDecoderWidth is the width of the decoder column, which fits the longest decoder label.
-	radioDecoderWidth = 14
 	// radioStreamInset is how far the NOW STREAMING block starts inside the panel.
 	radioStreamInset = 1
 	// radioButtonStep is a button and the rule before it, which leave the border together.
@@ -59,6 +30,8 @@ const (
 	radioImportButton = " Import M3U/PLS "
 	// radioBrowseButton browses a station directory.
 	radioBrowseButton = " Browse › "
+	// noStationsCopy is the one row of a list that holds no stations. No board shows it.
+	noStationsCopy = "No stations yet"
 )
 
 // drawRadio draws the Radio panel: the station list, and below it the NOW STREAMING block while
@@ -197,36 +170,8 @@ func drawRadioButtons(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palet
 	}
 }
 
-// radioLayout places the columns of the station list inside a panel.
-//
-// Parameters:
-//   - inside: the inside of the panel.
-//
-// Returns:
-//   - radioColumns: the columns.
-func radioLayout(inside *rect) radioColumns {
-	// The decoder ends one cell before the border, as the rule below the header does.
-	decoderCol := inside.col + inside.width - 1 - radioDecoderWidth
-	countryCol := decoderCol - radioColumnGap - radioCountryWidth
-	kbpsCol := countryCol - radioColumnGap - radioKbpsWidth
-	codecCol := kbpsCol - radioColumnGap - radioCodecWidth
-	genreCol := codecCol - radioColumnGap - radioGenreWidth
-	stationCol := inside.col + margin
-
-	stationWidth := max(genreCol-radioColumnGap-stationCol, 0)
-
-	return radioColumns{
-		station: column{title: "Station", col: stationCol, width: stationWidth, alignRight: false},
-		genre:   column{title: "Genre", col: genreCol, width: radioGenreWidth, alignRight: false},
-		codec:   column{title: "Codec", col: codecCol, width: radioCodecWidth, alignRight: false},
-		kbps:    column{title: "kbps", col: kbpsCol, width: radioKbpsWidth, alignRight: true},
-		country: column{title: "Ctry", col: countryCol, width: radioCountryWidth, alignRight: false},
-		decoder: column{title: "Decoder", col: decoderCol, width: radioDecoderWidth, alignRight: false},
-	}
-}
-
 // drawRadioStations draws the visible stations below the list header, or the row that says they
-// failed to load. A click on a station selects it, and a double-click plays it.
+// failed to load or that there are none. A click on a station selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -250,7 +195,17 @@ func drawRadioStations(cv *canvas.Canvas, rows *rect, rs *radioState, playing *p
 		return 1
 	}
 
-	offset := scrolled(rs.pos.offset, rs.pos.cursor, rows.height)
+	if rs.loaded && len(rs.stations) == 0 {
+		if rows.height < 1 {
+			return 0
+		}
+
+		drawNote(cv, cols.station.col, rows.row, emptyRow(noStationsCopy, pal).note)
+
+		return 1
+	}
+
+	offset := scrolled(rs.pos.offset, rs.pos.cursor, rows.height, len(rs.stations))
 	shown := 0
 
 	for i := offset; i < len(rs.stations) && shown < rows.height; i++ {

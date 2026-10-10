@@ -18,7 +18,7 @@ import (
 // text of an error, which the log holds.
 const (
 	// toastPlayTitle reports a track or a station that would not play, or a queue change the
-	// controller refused.
+	// controller refused. For an entry that would not play, the entry's title follows it.
 	toastPlayTitle = "Could not play"
 	// toastAlbumTitle reports an album whose tracks would not load for play or add.
 	toastAlbumTitle = "Could not load album"
@@ -90,7 +90,9 @@ func (m *Model) signInToasts(before []menuEntry) tea.Cmd {
 // failureToast returns the title and the body of the toast for a failure. Failures the user
 // caused or can see without a toast get none: seeking with nothing playing or in a track that
 // cannot seek, a seek the next track overtook, a queue entry that went away before the call
-// reached it, which the next snapshot shows, a closing controller and a canceled request.
+// reached it, which the next snapshot shows, a closing controller and a canceled request. An
+// entry that would not play is named after toastPlayTitle, as in Could not play Angel, from its
+// queue item's title rather than from the error's text, and the toast cuts it to fit.
 //
 // Parameters:
 //   - err: the failure.
@@ -113,6 +115,10 @@ func failureToast(err error, title string) (head, body string, ok bool) {
 	case errors.Is(err, audio.ErrNeedsFFmpeg):
 		return toastFFmpegTitle, toastFFmpegBody, true
 	default:
+		if failure, named := errors.AsType[*playback.PlayError](err); named && title == toastPlayTitle {
+			title += " " + failure.Title
+		}
+
 		return title, toastLogBody, true
 	}
 }

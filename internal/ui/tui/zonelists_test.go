@@ -21,11 +21,14 @@ func TestListPoint(t *testing.T) {
 	t.Parallel()
 
 	pos := list{cursor: 12, offset: 0}
-	pos.point(5, 10)
+	pos.point(5, 10, 30)
 	assert.Equal(t, list{cursor: 5, offset: 3}, pos, "the rows the cursor kept in view stay")
 
-	pos.point(20, 10)
+	pos.point(20, 10, 30)
 	assert.Equal(t, list{cursor: 20, offset: 11}, pos)
+
+	pos.point(20, 25, 30)
+	assert.Equal(t, list{cursor: 20, offset: 5}, pos, "no blank rows show below the last row")
 }
 
 // TestGridCardZones covers the cards of the Albums grid at both layouts: a click selects a card,

@@ -4,11 +4,14 @@
 package tui
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
 // TestTransportColumns covers the controls mirroring around the play/pause button, with the
@@ -43,6 +46,8 @@ func TestTransportColumns(t *testing.T) {
 			assert.Equal(t, []int{tt.shuffle, tt.prev, tt.start, tt.stop, tt.next, tt.again}, got)
 			assert.Equal(t, tt.again+1, tt.tr.end(playback.RepeatAll))
 			assert.Equal(t, tt.again+2, tt.tr.end(playback.RepeatOne), "repeat one is two cells wide")
+			assert.Equal(t, tt.again+2, tt.tr.slotEnd(), "the slot fits repeat one in every mode")
+			assert.Equal(t, tt.again+1+modeGap, tt.tr.followCol(), "what follows sits a gap after the plain glyph")
 		})
 	}
 }
@@ -64,6 +69,67 @@ func TestNarrowControls(t *testing.T) {
 
 	idle := playback.State{Volume: 1}
 	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕   ↻         ", renderRows(t, 37, 5, &idle)[3], "idle shows no times")
+}
+
+// TestRepeatSlotFitsEveryGlyph covers the repeat glyph's slot fitting the glyph of every mode,
+// so the slot is all that decides where the text after the controls goes.
+func TestRepeatSlotFitsEveryGlyph(t *testing.T) {
+	t.Parallel()
+
+	for _, mode := range []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne} {
+		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), repeatSlot, mode.String())
+	}
+
+	assert.Equal(t, repeatSlot, canvas.Width(glyphRepeatOne), "the slot is no wider than it must be")
+}
+
+// TestVolumeKeepsItsPlace covers the volume after the controls keeping its column and its text
+// in every repeat mode, in the full, compact and mini players alike.
+func TestVolumeKeepsItsPlace(t *testing.T) {
+	t.Parallel()
+
+	modes := []playback.Repeat{playback.RepeatOff, playback.RepeatAll, playback.RepeatOne}
+	volumes := []float64{0.72, 1}
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}, {60, 12}, {44, 30}, {37, 7}, {37, 5}} {
+		rows := make([]string, 0, len(modes)*len(volumes))
+
+		for _, mode := range modes {
+			for _, volume := range volumes {
+				st := designState()
+				st.Repeat, st.Volume = mode, volume
+
+				rows = append(rows, volumePlace(t, renderRows(t, size[0], size[1], &st), volume))
+			}
+		}
+
+		for i := range rows[2:] {
+			assert.Equal(t, rows[i%2], rows[i+2], "%dx%d", size[0], size[1])
+		}
+	}
+}
+
+// volumePlace describes where a frame draws the volume and what it reads.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the frame's rows.
+//   - volume: the volume the frame shows.
+//
+// Returns:
+//   - string: the volume's text, row and column, or that it shows nowhere.
+func volumePlace(t *testing.T, rows []string, volume float64) string {
+	t.Helper()
+
+	for _, label := range []string{volumeText(volume), " " + percentText(volume)} {
+		for y, row := range rows {
+			if before, _, found := strings.Cut(row, label); found {
+				return fmt.Sprintf("%q at row %d, column %d", label, y, canvas.Width(before))
+			}
+		}
+	}
+
+	return "nowhere"
 }
 
 // TestRepeatStyle covers repeat lighting up while on, and an unknown mode drawing like off.

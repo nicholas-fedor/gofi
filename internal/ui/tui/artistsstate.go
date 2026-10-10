@@ -133,6 +133,24 @@ func (s *artistsState) clearTracks() {
 	s.trackList = list{cursor: 0, offset: 0}
 }
 
+// count returns how many rows a column scrolls through, as bound gives them for a listing.
+//
+// Parameters:
+//   - pane: the column.
+//
+// Returns:
+//   - int: the rows.
+func (s *artistsState) count(pane artistsPane) int {
+	switch pane {
+	case artistsPaneArtists:
+		return s.artists.bound()
+	case artistsPaneAlbums:
+		return s.albums.bound()
+	default:
+		return len(s.tracks)
+	}
+}
+
 // crumbs returns the breadcrumb after the app name: the view, then the artist under the
 // artist cursor once it has loaded.
 //
@@ -201,6 +219,24 @@ func (s *artistsState) position(pane artistsPane) list {
 	}
 }
 
+// positionOf returns the cursor and scroll position of a column, for changing them.
+//
+// Parameters:
+//   - pane: the column.
+//
+// Returns:
+//   - *list: the column's cursor and scroll position.
+func (s *artistsState) positionOf(pane artistsPane) *list {
+	switch pane {
+	case artistsPaneArtists:
+		return &s.artistList
+	case artistsPaneAlbums:
+		return &s.albumList
+	default:
+		return &s.trackList
+	}
+}
+
 // reset drops the listing and lists src from the top in generation gen, with the Artists
 // column in focus. The picks are dropped, which cancels their requests.
 //
@@ -235,8 +271,10 @@ func (s *artistsState) reset(src *Source, gen uint64) {
 func (s *artistsState) resize(rows int) tea.Cmd {
 	s.rows = max(rows, 0)
 
-	for _, pos := range []*list{&s.artistList, &s.albumList, &s.trackList} {
-		pos.offset = scrolled(pos.offset, pos.cursor, s.rows)
+	for _, pane := range []artistsPane{artistsPaneArtists, artistsPaneAlbums, artistsPaneTracks} {
+		pos := s.positionOf(pane)
+
+		pos.offset = scrolled(pos.offset, pos.cursor, s.rows, s.count(pane))
 	}
 
 	return tea.Batch(s.loadArtists(), s.loadAlbums())
@@ -290,7 +328,7 @@ func (p *artistsPick) drop() {
 //   - list: the cursor and scroll position.
 func artistsClamped(pos list, length, rows int) list {
 	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows)
+	pos.offset = scrolled(pos.offset, pos.cursor, rows, length)
 
 	return pos
 }

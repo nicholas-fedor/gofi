@@ -1,0 +1,40 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
+// short for it, the hint flows from the artist's row on to the album's, the rooms a track's
+// artist and album would take, so it reads whole at the narrower players, and only what still
+// does not fit is cut.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the left column of the block.
+//   - row: the title row.
+//   - ends: the column just right of the space for each row.
+//   - pal: the styles to draw with.
+func drawIdleHint(cv *canvas.Canvas, col, row int, ends [blockRows]int, pal *palette) {
+	last := blockRows - 1
+	if canvas.Width(idleHint) <= ends[last]-col {
+		cv.Text(col, row+last, idleHint, pal.dim, -1)
+
+		return
+	}
+
+	words := strings.Fields(idleHint)
+	first, room := 0, ends[1]-col
+
+	for first < len(words) && canvas.Width(strings.Join(words[:first+1], " ")) <= room {
+		first++
+	}
+
+	cv.Text(col, row+1, strings.Join(words[:first], " "), pal.dim, -1)
+	cv.Text(col, row+last, canvas.Fit(strings.Join(words[first:], " "), ends[last]-col), pal.dim, -1)
+}

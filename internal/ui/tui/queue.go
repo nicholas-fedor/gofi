@@ -132,7 +132,7 @@ func (s *queueState) move(st *playback.State, key string) {
 
 	s.place(st, at)
 
-	s.offset = scrolled(s.offset, at, s.rows)
+	s.offset = scrolled(s.offset, at, s.rows, len(st.Queue))
 }
 
 // open puts the cursor on the playing entry, or on the first entry when nothing plays, and

@@ -46,6 +46,31 @@ func (d *plexDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// above the buttons, the one below the top border, the one below the link line, the other above
+// the buttons, the rows between the code or the servers and the status line, and the one below
+// the buttons.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func (d *plexDialog) gaps() []int {
+	status, above := plexStatusRow, plexCodeRow+codeBoxRows
+
+	if d.phase == plexChoosing {
+		status = max(plexStatusRow, plexChoicesRow+len(d.choices)+1)
+		above = plexChoicesRow + len(d.choices)
+	}
+
+	buttons := status + statusToButtons
+	gaps := []int{buttons - 1, 1, formTop + 1, status + 1}
+
+	for row := above; row < status; row++ {
+		gaps = append(gaps, row)
+	}
+
+	return append(gaps, buttons+1)
+}
+
 // draw draws the dialog in the middle of area: the line that names the link page, the code in
 // its box with the status line and its countdown, and Copy link and Cancel. While the servers
 // show, it lists them to choose from, with Cancel and Add source.

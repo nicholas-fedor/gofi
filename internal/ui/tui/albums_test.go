@@ -9,9 +9,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
 // TestAlbumText covers the year, track count, length, range and thousands formatting of the
@@ -150,6 +153,9 @@ func TestAlbumRows(t *testing.T) {
 	ends := newWindow[sources.Album](defaultPageSize)
 	deliver(ends, 10, listingPage(designAlbums(), 10, designAlbumCount))
 
+	empty := newWindow[sources.Album](defaultPageSize)
+	deliver(empty, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
+
 	// tests lists a window and the first visible row, with the text each row should start with.
 	tests := []struct {
 		win   *window[sources.Album]
@@ -173,6 +179,7 @@ func TestAlbumRows(t *testing.T) {
 			name: "end of the listing", win: ends, first: 1043,
 			want: []string{"Album", "Album", "Album"},
 		},
+		{name: "no albums", win: empty, first: 0, want: []string{noAlbumsCopy}},
 	}
 
 	for _, tt := range tests {
@@ -190,6 +197,24 @@ func TestAlbumRows(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// TestNoAlbumsRow covers a source whose listing holds no albums: the list and the grid show one
+// row in text-dim that says so, in place of a blank table.
+func TestNoAlbumsRow(t *testing.T) {
+	t.Parallel()
+
+	m, _ := tabsModel(t, 120, 36, listingBrowser("local", 0, 0))
+	frame := render(m.width, m.height, &m.state, &m.view, &m.palette)
+	rows := strings.Split(frame.Plain(), "\n")
+
+	at := strings.Index(rows[4], noAlbumsCopy)
+	require.GreaterOrEqual(t, at, 0, rows[4])
+	assert.Equal(t, m.palette.style(theme.TextDim, theme.Background, false),
+		frame.StyleAt(canvas.Width(rows[4][:at]), 4), "the row is dim")
+
+	pressAndLoad(t, m, keyRune('v'))
+	assert.Contains(t, plainFrame(m), noAlbumsCopy, "the grid says so too")
 }
 
 // rowText returns the text a table row starts with: its first cell, or its note.

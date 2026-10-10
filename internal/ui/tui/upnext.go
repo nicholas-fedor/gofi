@@ -90,7 +90,7 @@ func drawQueueRows(cv *canvas.Canvas, area *rect, entries []playback.Entry, curs
 		num := strconv.Itoa(i + 1)
 		cv.Text(queueIndexEnd-canvas.Width(num), row, num, index, -1)
 
-		length := clock(item.Duration)
+		length := entryLength(&item)
 		titleEnd := end - canvas.Width(length) - margin
 
 		if artist {
@@ -152,7 +152,9 @@ func upNext(st *playback.State) []playback.Entry {
 	return st.Queue[idx+1:]
 }
 
-// queueSummary describes entries as "12 · 65 min".
+// queueSummary describes entries as "12 · 65 min". Live entries, which have no length, count
+// among the entries and are left out of the minutes, and entries that are all live read as
+// "1 · live".
 //
 // Parameters:
 //   - entries: the entries to describe.
@@ -162,8 +164,18 @@ func upNext(st *playback.State) []playback.Entry {
 func queueSummary(entries []playback.Entry) string {
 	var total time.Duration
 
-	for _, e := range entries {
-		total += e.Item.Duration
+	timed := 0
+
+	for i := range entries {
+		if !isLive(&entries[i].Item) {
+			timed++
+
+			total += entries[i].Item.Duration
+		}
+	}
+
+	if timed == 0 && len(entries) > 0 {
+		return strconv.Itoa(len(entries)) + separator + liveLength
 	}
 
 	return fmt.Sprintf(

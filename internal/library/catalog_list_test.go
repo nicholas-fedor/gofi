@@ -15,7 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// listOrder lists the paths of [listRows] in the order of the track listing.
+// listOrder lists the paths of [listRows] in the order of the track listing: by each track's own
+// artist, so Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
+// track of Massive Attack rather than sitting in Mezzanine, the album it is filed under.
 var listOrder = []string{
 	"/music/Loose/untagged.wav",
 	"/music/Demos/a.wav",
@@ -26,10 +28,10 @@ var listOrder = []string{
 	"/music/Massive Attack/Blue Lines/01 Safe from Harm.flac",
 	"/music/Massive Attack/Blue Lines/02 One Love.flac",
 	"/music/Massive Attack/Mezzanine/1-01 Angel.flac",
-	"/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
 	"/music/Massive Attack/Mezzanine/1-03 Teardrop.flac",
 	"/music/Massive Attack/Mezzanine/2-01 Angel (Mad Professor Remix).flac",
 	"/music/Massive Attack/Protection/01 Protection.flac",
+	"/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
 	"/music/Loose/jam.flac",
 	"/music/YOASOBI/THE BOOK/01 夜に駆ける.flac",
 	"/music/宇多田ヒカル/First Love/01 Automatic.flac",
@@ -115,8 +117,8 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 	}
 }
 
-// TestCatalogTracks covers paging through every local track: the order by the artist they are
-// filed under, album, disc, track number and path, the listing's total on every page, and
+// TestCatalogTracks covers paging through every local track: the order by each track's own
+// artist, album, disc, track number and path, the listing's total on every page, and
 // short and empty pages at and past the end. Tracks without an album or an artist are listed.
 func TestCatalogTracks(t *testing.T) {
 	t.Parallel()
@@ -159,7 +161,7 @@ func TestCatalogTracks(t *testing.T) {
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 
-	page, err := listCatalog(t).Tracks(t.Context(), sources.ListQuery{Offset: 9, Limit: 1})
+	page, err := listCatalog(t).Tracks(t.Context(), sources.ListQuery{Offset: 12, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, sources.Page[sources.Track]{Items: []sources.Track{{
 		Source:   testKey,

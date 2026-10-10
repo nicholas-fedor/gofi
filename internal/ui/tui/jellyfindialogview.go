@@ -47,6 +47,15 @@ func (d *jellyfinDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out. Both modes
+// leave the rows of the password mode's form blank, around its status line and buttons.
+//
+// Returns:
+//   - []int: the rows, as formGaps gives them.
+func (d *jellyfinDialog) gaps() []int {
+	return formGaps(jellyfinFields)
+}
+
 // draw draws the dialog in the middle of area. The Quick Connect mode shows the address, then
 // the code in its box once the server gave one, the status line, and Use password and Cancel.
 // The password mode is the form of the Add Navidrome / Subsonic dialog, with Quick Connect in

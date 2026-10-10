@@ -21,10 +21,11 @@ type artWant struct {
 	size tileSize
 }
 
-// loadArt loads the covers of the art tiles the frame shows that are neither drawn nor loading,
-// each from its album's source. A source the TUI does not list, such as internet radio, or one
-// that fetches no covers keeps the placeholder. A theme that changed starts a new generation of
-// loads first, and the tiles on screen are marked as just used, so the memo keeps them.
+// loadArt loads the covers of the art tiles the frame shows that are neither drawn, loading, nor
+// waiting after a failure to try again, each from its album's source. A source the TUI does not
+// list, such as internet radio, or one that fetches no covers keeps the placeholder. A theme that
+// changed starts a new generation of loads first, and the tiles on screen are marked as just
+// used, so the memo keeps them.
 //
 // Returns:
 //   - tea.Cmd: one command per cover to load, or nil.
@@ -43,7 +44,7 @@ func (m *Model) loadArt() tea.Cmd {
 
 	for _, want := range wanted {
 		key, ok := covers.key(want.source, want.album, want.size, m.palette.theme.Color(want.bg))
-		if !ok || covers.memo.touch(key) || covers.pending[key] {
+		if !ok || covers.memo.touch(key) || covers.pending[key] || covers.waiting(key) {
 			continue
 		}
 
@@ -119,7 +120,8 @@ func (m *Model) panelArt() []artWant {
 func (m *Model) gridArt() []artWant {
 	area := mainPanelRect(m.width, m.height)
 	size := gridSizeOf(area.width, area.height)
-	first := scrolled(m.view.grid.top, m.view.albumList.cursor/size.cols, size.rows) * size.cols
+	rows := cardRows(m.view.albums.bound(), size.cols)
+	first := scrolled(m.view.grid.top, m.view.albumList.cursor/size.cols, size.rows, rows) * size.cols
 	cards := size.cols * size.rows
 
 	wanted := make([]artWant, 0, cards)

@@ -52,7 +52,9 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 	}
 
 	if vw.help.open && browses(mode) {
-		drawHelp(cv, &rect{col: 0, row: 0, width: width, height: height - playerRows(mode)}, pal)
+		area := dialogArea(width, height)
+
+		drawHelp(cv, &area, pal)
 		cv.Mark(0, 0, width, height, helpCloseZone{})
 	}
 
@@ -66,7 +68,7 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 //   - mode: the layout, the compact or full one.
 //
 // Returns:
-//   - int: the rows below the area the help overlay centers in.
+//   - int: the rows below the area the full layout's dialogs and help overlay show over.
 func playerRows(mode layoutMode) int {
 	if mode == modeFull {
 		return nowPlayingRows

@@ -274,7 +274,7 @@ func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *q
 // Returns:
 //   - int: the position of the first visible entry.
 func (s *queueState) top(st *playback.State, visible int) int {
-	return min(scrolled(s.offset, s.position(st), visible), max(len(st.Queue)-visible, 0))
+	return scrolled(s.offset, s.position(st), visible, len(st.Queue))
 }
 
 // point puts the cursor on an entry a click picked, keeping the entries that show where they
@@ -298,7 +298,7 @@ func (s *queueState) point(st *playback.State, at int) {
 //   - styles: the styles of the row.
 func (c *queueColumns) drawEntry(cv *canvas.Canvas, row, at int, item *playback.Item, styles *queueStyles) {
 	num := strconv.Itoa(at + 1)
-	length := queueLength(item.Duration)
+	length := queueLength(item)
 
 	cv.Text(c.indexEnd-canvas.Width(num), row, num, styles.index, -1)
 	cv.Text(c.title, row, canvas.Fit(item.Title, c.titleWidth), styles.title, -1)

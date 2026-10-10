@@ -44,6 +44,9 @@ const (
 	wideModeGap = 6
 	// gutter is the empty cells kept between track text and the controls beside it.
 	gutter = 2
+	// repeatSlot is the width of the repeat glyph's place, which fits the widest repeat glyph,
+	// the two cells of repeat one, so nothing drawn after the controls moves with the mode.
+	repeatSlot = 2
 	// percent converts a 0 to 1 volume to a percentage.
 	percent = 100
 )
@@ -64,7 +67,7 @@ func (tr transport) buttonStart() int {
 	return tr.center - tr.half()
 }
 
-// end returns the column just right of the repeat glyph.
+// end returns the column just right of the repeat glyph a mode draws.
 //
 // Parameters:
 //   - mode: the repeat mode, whose glyph may be wider than one cell.
@@ -73,6 +76,16 @@ func (tr transport) buttonStart() int {
 //   - int: the column after the controls.
 func (tr transport) end(mode playback.Repeat) int {
 	return tr.repeatCol() + canvas.Width(repeatGlyph(mode))
+}
+
+// followCol returns the first column of what follows the controls on their row, such as the
+// volume: gap cells after the plain repeat glyph. The repeat one glyph takes the first cell of
+// that gap, so what follows keeps its column in every repeat mode.
+//
+// Returns:
+//   - int: the column.
+func (tr transport) followCol() int {
+	return tr.repeatCol() + canvas.Width(glyphRepeat) + tr.gap
 }
 
 // half returns how far the play/pause button reaches either side of its center.
@@ -117,6 +130,15 @@ func (tr transport) repeatCol() int {
 //   - int: the column.
 func (tr transport) shuffleCol() int {
 	return tr.prevCol() - tr.gap - 1
+}
+
+// slotEnd returns the column just right of the repeat glyph's slot, the same in every repeat
+// mode.
+//
+// Returns:
+//   - int: the column after the slot.
+func (tr transport) slotEnd() int {
+	return tr.repeatCol() + repeatSlot
 }
 
 // drawTransport draws the controls tr places, each of which a click works. Without a current
@@ -188,14 +210,14 @@ func drawBox(cv *canvas.Canvas, tr transport, style canvas.Style) {
 }
 
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the controls, where the wheel turns it. It drops the note glyph first when space runs
-// out.
+// after the repeat glyph's slot, where the wheel turns it. It drops the note glyph first when
+// space runs out. The slot is as wide in every repeat mode, so the volume reads the same in all.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - tr: where the controls go.
 //   - end: the column just right of the volume.
-//   - st: the playback state, for the volume and the repeat glyph.
+//   - st: the playback state, for the volume.
 //   - pal: the styles to draw with.
 func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State, pal *palette) {
 	if _, ok := current(st); !ok {
@@ -203,7 +225,7 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 	}
 
 	texts := []string{volumeText(st.Volume), percentText(st.Volume)}
-	width := drawRightOf(cv, tr.end(st.Repeat), end, tr.row, texts, pal.muted)
+	width := drawRightOf(cv, tr.slotEnd(), end, tr.row, texts, pal.muted)
 
 	cv.Mark(end-width, tr.row, width, 1, volumeZone{})
 }

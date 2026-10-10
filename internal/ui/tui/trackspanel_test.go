@@ -264,6 +264,18 @@ func TestTracksNotes(t *testing.T) {
 			want:    map[int]string{3: "│  × load failed · ctrl+r                                                      │"},
 		},
 		{
+			name:    "no tracks",
+			browser: emptyTracks,
+			land: &trackPageMsg{
+				err: nil, key: boardServerKey, page: sources.Page[sources.Track]{Items: nil, Total: 0}, index: 0, gen: 1,
+			},
+			want: map[int]string{
+				0: "╭─ Tracks 0 ────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
+				3: "│  No tracks yet                                                               │",
+				4: "│                                                                              │",
+			},
+		},
+		{
 			name: "lists no tracks",
 			browser: func(t *testing.T) sources.Browser {
 				t.Helper()

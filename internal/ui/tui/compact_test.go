@@ -49,12 +49,12 @@ func TestCompactPlayer(t *testing.T) {
 			},
 		},
 		{
-			name: "idle shows the hint, no volume and an empty bar",
+			name: "idle shows the hint whole, no volume and an empty bar",
 			st:   &idle,
 			wants: map[int]string{
 				20: "   Nothing playing                ╭─────╮                                       ",
-				21: "                          ⇄   ▏◀  │  ▶  │  ▶▕   ↻                               ",
-				22: "   Pick something from your lib…  ╰─────╯                                       ",
+				21: "   Pick something from    ⇄   ▏◀  │  ▶  │  ▶▕   ↻                               ",
+				22: "   your library                   ╰─────╯                                       ",
 				23: "        ────────────────────────────────────────────────────────────────        ",
 			},
 		},

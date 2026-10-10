@@ -18,12 +18,11 @@ const (
 	listedArtist = "t.album != '' AND " + albumArtist + " != ''"
 	// trackTotal selects how many local tracks the index holds.
 	trackTotal = "SELECT COUNT(*) FROM tracks"
-	// trackOrder sorts tracks by the artist they are filed under, in the order of the artist
-	// listing, and then by album, ignoring ASCII case and then by the exact title, so an
-	// album's tracks stay together. Disc, track number and path follow, so every page of the
-	// listing is stable.
-	trackOrder = albumArtist + " COLLATE NOCASE, " + albumArtist +
-		", t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
+	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
+	// album, each ignoring ASCII case and then by the exact name, so the tracks of an artist's
+	// album stay together. Disc, track number and path follow, so every page of the listing is
+	// stable.
+	trackOrder = "t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
 )
 
 // Artists returns one page of the local album artists, by name ignoring ASCII case and then
@@ -75,9 +74,10 @@ func (c *Catalog) Artists(ctx context.Context, query sources.ListQuery) (sources
 	return sources.Page[sources.Artist]{Items: artists, Total: total}, nil
 }
 
-// Tracks returns one page of the local tracks, by the artist they are filed under, album,
-// disc, track number and path. Tracks without an album or an artist are listed too. A track's
-// ref is its file path, as in [Catalog.AlbumTracks].
+// Tracks returns one page of the local tracks, by their own artist, album, disc, track number
+// and path, so the order follows the artist each track shows rather than the album artist it is
+// filed under. Tracks without an album or an artist are listed too. A track's ref is its file
+// path, as in [Catalog.AlbumTracks].
 //
 // Parameters:
 //   - ctx: bounds the queries.

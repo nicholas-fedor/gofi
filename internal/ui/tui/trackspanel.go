@@ -21,14 +21,17 @@ const (
 	trackTitleShares = 32
 	// trackArtistShares is the artist's part of trackShares. The album takes the rest.
 	trackArtistShares = 25
-	// trackSortLabel names the order of the listing, which [sources.TrackBrowser] sorts by
-	// artist.
+	// trackSortLabel names the order of the listing: the local files by each track's own artist,
+	// as the Artist column shows it, and a server's tracks in the server's own order, as
+	// [sources.TrackBrowser] describes.
 	trackSortLabel = "Artist"
 	// trackLoadingCopy follows glyphLoading while the first page loads, before the name of the
 	// source.
 	trackLoadingCopy = " loading tracks from "
 	// trackUnlistedCopy is the note of a source that lists no tracks, before its name.
 	trackUnlistedCopy = "no track listing on "
+	// noTracksCopy is the one row of a listing that holds no tracks. No board shows it.
+	noTracksCopy = "No tracks yet"
 )
 
 // drawTracks draws the Tracks panel and its visible rows, and the source menu above them while it
@@ -46,7 +49,9 @@ const (
 //   - pal: the styles to draw with.
 func drawTracks(cv *canvas.Canvas, area *rect, st *playback.State, state *trackState, menu *sourceMenu, pal *palette) {
 	visible := area.height - borderCells - headerRows
-	pos := list{cursor: state.pos.cursor, offset: scrolled(state.pos.offset, state.pos.cursor, visible)}
+	pos := list{
+		cursor: state.pos.cursor, offset: scrolled(state.pos.offset, state.pos.cursor, visible, state.tracks.bound()),
+	}
 
 	spec := tracksPanel(state, menu, area.width, pos.offset, visible, pal)
 	inside := drawPanel(cv, area, &spec, pal)
@@ -212,6 +217,8 @@ func listedTracks(state *trackState, first, visible int, playing *playback.Item,
 		switch {
 		case ok:
 			rows = append(rows, trackTableRow(&track, playing))
+		case length == 0 && !more:
+			return append(rows, emptyRow(noTracksCopy, pal))
 		case i >= length && !more:
 			return rows
 		case win.err != nil:

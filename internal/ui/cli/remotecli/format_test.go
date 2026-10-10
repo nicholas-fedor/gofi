@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // errWrite is the error failWriter returns.
@@ -89,7 +90,8 @@ func TestWriteStatusJSON(t *testing.T) {
 	require.ErrorIs(t, WriteStatusJSON(failWriter{}, &st), errWrite)
 }
 
-// TestWriteQueue covers the current entry's marker, aligned IDs, and an empty queue.
+// TestWriteQueue covers the current entry's marker, aligned IDs, a radio station reading live in
+// place of a length, and an empty queue.
 func TestWriteQueue(t *testing.T) {
 	t.Parallel()
 
@@ -98,6 +100,12 @@ func TestWriteQueue(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, WriteQueue(&out, &st))
 	assert.Equal(t, "   9  Angel · Massive Attack · Mezzanine  6:19\n▶ 10  untitled  1:02:05\n", out.String())
+
+	live := designStatus()
+	live.Queue = append(live.Queue, ipc.Entry{Source: radio.Name, Title: "Groove Salad", ID: 11})
+	out.Reset()
+	require.NoError(t, WriteQueue(&out, &live))
+	assert.Contains(t, out.String(), "  11  Groove Salad  live\n")
 
 	empty := ipc.Status{}
 	out.Reset()

@@ -8,6 +8,7 @@ package e2e_test
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,12 +28,15 @@ const (
 	startTimeout = 20 * time.Second
 	// screenTimeout covers one frame after a key press.
 	screenTimeout = 10 * time.Second
-	// passphrase locks the secrets file of the remote source tests.
-	passphrase = "e2e-secret"
 )
 
-// binary is the gofi binary TestMain builds once for every test.
-var binary string
+var (
+	// binary is the gofi binary TestMain builds once for every test.
+	binary string
+	// passphrase locks the secrets file of the remote source tests. It is new on every run, so it
+	// can match no other text in a sandbox and the leak scan finds only a real leak.
+	passphrase = "e2e-secret-" + rand.Text()
+)
 
 // TestMain builds gofi with the null audio sink once, runs the tests and removes the build.
 func TestMain(m *testing.M) {

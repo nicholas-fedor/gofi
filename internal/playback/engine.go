@@ -12,13 +12,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// collect closes tracks the engine finished with and records decode errors.
+// collect closes tracks the engine finished with and records the failures of streams that
+// failed while they played. Such a failure shows in the state at once, and again once playback
+// moves on from the entry, so the listener learns why it stopped short.
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
 		if done.Err != nil {
 			entry, _ := c.queue.entry(c.loaded[done.Track])
+			err := &PlayError{Err: done.Err, Op: "play", Title: entry.Item.Title, ID: entry.ID}
 
-			c.state.Err = fmt.Errorf("play %q: %w", entry.Item.Title, done.Err)
+			c.ended = append(c.ended, err)
+			c.state.Err = err
 		}
 
 		// Close errors on a finished decoder leave nothing to recover.
@@ -30,7 +34,8 @@ func (c *Controller) collect() {
 
 // follow updates the current entry and position from what is being heard. While a seek waits
 // for its track to reopen, the position shows the seek's target, and a seek whose track is no
-// longer heard is abandoned.
+// longer heard is abandoned. Moving on to another entry, or running out of queue, replaces the
+// state's error with the failures of what playback skipped on the way.
 func (c *Controller) follow(pos audio.Position) {
 	if r := c.reopening; r != nil && pos.Track != r.heard {
 		c.cancelReopen(audio.ErrNotCurrent)
@@ -40,7 +45,10 @@ func (c *Controller) follow(pos audio.Position) {
 
 	switch {
 	case pos.Track != nil:
-		c.state.Current = c.loaded[pos.Track]
+		if id := c.loaded[pos.Track]; id != c.state.Current {
+			c.moved(c.state.Current, id)
+		}
+
 		c.state.Position = pos.Elapsed
 		c.state.Duration = c.length(c.state.Current, pos.Track)
 		c.state.Gain = c.applied[pos.Track].gain
@@ -52,28 +60,37 @@ func (c *Controller) follow(pos audio.Position) {
 		if cur, _ := c.engine.Tracks(); cur == nil {
 			// The queue ran out and its last audio has been heard. Resume starts over.
 			c.stopPlayback()
-
-			c.state.Current = 0
+			c.moved(c.state.Current, 0)
 		}
 	default:
 	}
 }
 
-// load opens entry id at offset and makes it the only loaded track. A seek waiting for its
-// track to reopen is abandoned. The caller sets the transport status.
+// load opens entry id at offset and makes it the only loaded track, clearing the state's error.
+// A seek waiting for its track to reopen is abandoned. A failure to open changes nothing else,
+// and the caller sets the transport status.
+//
+// Parameters:
+//   - ctx: bounds the open.
+//   - id: the entry.
+//   - offset: where to start.
+//
+// Returns:
+//   - error: the failure to open, a [*PlayError] for a queued entry.
 func (c *Controller) load(ctx context.Context, id uint64, offset time.Duration) error {
 	c.cancelReopen(audio.ErrNotCurrent)
 
 	track, start, err := c.open(ctx, id, offset)
 	if err != nil {
-		c.state.Err = err
-
 		return err
 	}
 
 	c.sink.Flush(func() { c.engine.Load(track, start) })
 	c.collect()
 
+	delete(c.failures, id)
+
+	c.ended = nil
 	c.resumeAt = 0
 	c.state.Err = nil
 	c.state.Current = id
@@ -111,7 +128,7 @@ func (c *Controller) length(id uint64, track *audio.Track) time.Duration {
 // Returns:
 //   - *audio.Track: the track.
 //   - [time.Duration]: where the track starts, which is offset unless the stream starts near it.
-//   - error: [ErrNotFound], or the open failure.
+//   - error: [ErrNotFound], or the open failure as a [*PlayError].
 func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) (*audio.Track, time.Duration, error) {
 	entry, ok := c.queue.entry(id)
 	if !ok {
@@ -129,7 +146,7 @@ func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) 
 
 	dec, err := c.opener.Open(ctx, &entry.Item)
 	if err != nil {
-		return nil, 0, fmt.Errorf("open %q: %w", entry.Item.Title, err)
+		return nil, 0, openError(&entry, err)
 	}
 
 	if offset > 0 {
@@ -137,7 +154,7 @@ func (c *Controller) open(ctx context.Context, id uint64, offset time.Duration) 
 		if err != nil {
 			_ = dec.Stream.Close()
 
-			return nil, 0, fmt.Errorf("open %q: %w", entry.Item.Title, err)
+			return nil, 0, openError(&entry, err)
 		}
 	}
 
@@ -246,39 +263,6 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 	}
 }
 
-// startPaused opens entry id at offset, makes it the only loaded track, and leaves output
-// paused.
-func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Duration) error {
-	err := c.load(ctx, id, offset)
-	if err != nil {
-		return err
-	}
-
-	c.sink.Pause()
-
-	c.state.Status = StatusPaused
-
-	c.syncNext(ctx)
-
-	return nil
-}
-
-// startPlaying opens entry id at offset, makes it the only loaded track, and plays it.
-func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Duration) error {
-	err := c.load(ctx, id, offset)
-	if err != nil {
-		return err
-	}
-
-	c.sink.Play()
-
-	c.state.Status = StatusPlaying
-
-	c.syncNext(ctx)
-
-	return nil
-}
-
 // stopPlayback abandons a seek waiting for its track, unloads every track and pauses output.
 func (c *Controller) stopPlayback() {
 	c.cancelReopen(audio.ErrNotCurrent)
@@ -292,38 +276,55 @@ func (c *Controller) stopPlayback() {
 }
 
 // syncNext makes sure the engine has the right track queued after the one being decoded.
-// Entries that fail to open are skipped.
+// Entries that fail to open are skipped and remembered, so later calls skip them without opening
+// them again, and their failures show once playback reaches the entry after them. Once
+// maxFailures entries in a row fail, nothing is queued and playback ends after the current track.
+//
+// Parameters:
+//   - ctx: bounds the opens.
 func (c *Controller) syncNext(ctx context.Context) {
+	c.forgetFailures()
+
 	cur, next := c.engine.Tracks()
 	if cur == nil {
 		return
 	}
 
 	want := c.queue.following(c.loaded[cur], c.state.Repeat, true)
-	if next != nil && c.loaded[next] == want {
-		return
-	}
+	failed := 0
 
 	for range len(c.queue.entries) {
 		if want == 0 {
-			c.engine.Enqueue(nil)
-			c.collect()
-
-			return
+			break
 		}
 
-		track, _, err := c.open(ctx, want, 0)
-		if err == nil {
-			// If the decoding track finished meanwhile, the engine starts this one at once.
-			c.engine.Enqueue(track)
-			c.collect()
+		if _, known := c.failures[want]; !known {
+			if next != nil && c.loaded[next] == want {
+				return
+			}
 
-			return
+			track, _, err := c.open(ctx, want, 0)
+			if err == nil {
+				// If the decoding track finished meanwhile, the engine starts this one at once.
+				c.engine.Enqueue(track)
+				c.collect()
+
+				return
+			}
+
+			c.failures[want] = err
+
+			failed++
+			if failed >= maxFailures {
+				break
+			}
 		}
 
-		c.state.Err = err
 		want = c.queue.following(want, c.state.Repeat, false)
 	}
+
+	c.engine.Enqueue(nil)
+	c.collect()
 }
 
 // seekDecoded moves a decoder that is not yet playing to offset.

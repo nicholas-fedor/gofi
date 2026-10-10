@@ -327,6 +327,27 @@ func TestDrawRadioStates(t *testing.T) {
 	assert.Equal(t, "╭─ Radio 1 station ──────────╮", tiny[0], "no button fits beside the title")
 }
 
+// TestDrawRadioNoStations covers a Radio view whose stations have loaded and hold none: one row
+// in text-dim says so, in place of a blank list.
+func TestDrawRadioNoStations(t *testing.T) {
+	t.Parallel()
+
+	clock := &radioClock{at: radioEpoch()}
+	idle := playback.State{}
+	view := newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{}, testRun(t), clock.now)
+	view.land(&radioStationsMsg{err: nil, stations: nil})
+
+	cv := drawnRadio(t, radioBoardWidth, 10, &idle, view)
+	rows := strings.Split(cv.Plain(), "\n")
+
+	assert.True(t, strings.HasPrefix(rows[0], "╭─ Radio 0 stations ─"), rows[0])
+	assert.True(t, strings.HasPrefix(rows[3], "│  "+noStationsCopy+" "), rows[3])
+	assert.Equal(t, gofiPalette(t).style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
+
+	low := drawnRadio(t, radioBoardWidth, borderCells+headerRows, &idle, view).Plain()
+	assert.NotContains(t, low, noStationsCopy, "a panel with no room for rows shows no note")
+}
+
 // TestDrawRadioStreamReport covers the NOW STREAMING block naming the codec and bitrate the
 // stream reported over the station's stored ones, cased as the boards case codecs, with a
 // variable bitrate marked approximate and a thousands separator.

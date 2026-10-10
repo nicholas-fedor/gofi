@@ -142,7 +142,7 @@ func (z queueToolZone) click(model *Model) tea.Cmd {
 func (z radioRowZone) click(model *Model) tea.Cmd {
 	radio := model.view.radio
 
-	radio.pos.point(z.index, radio.listRows())
+	radio.pos.point(z.index, radio.listRows(), len(radio.stations))
 
 	return nil
 }

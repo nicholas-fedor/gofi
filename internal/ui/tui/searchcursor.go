@@ -268,7 +268,5 @@ func scrollTo(offset, at, rows, total int) int {
 		return 0
 	}
 
-	offset = scrolled(offset, at, rows)
-
-	return max(min(offset, total-rows), 0)
+	return scrolled(offset, at, rows, total)
 }

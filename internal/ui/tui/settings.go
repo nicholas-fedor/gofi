@@ -304,7 +304,7 @@ func (s *settingsState) rowOf(pick themePick) int {
 // Returns:
 //   - int: the first visible row.
 func (s *settingsState) scroll(rows int) int {
-	return max(min(scrolled(s.list.offset, s.list.cursor, rows), len(s.choices)-rows), 0)
+	return scrolled(s.list.offset, s.list.cursor, rows, len(s.choices))
 }
 
 // themeKey handles a key press while the theme list has focus.

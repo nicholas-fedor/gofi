@@ -47,7 +47,7 @@ const (
 func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, grid *albumGrid, pal *palette) {
 	size := gridSizeOf(area.width, area.height)
 	cursor := vw.albumList.cursor
-	first := scrolled(grid.top, cursor/size.cols, size.rows) * size.cols
+	first := scrolled(grid.top, cursor/size.cols, size.rows, cardRows(vw.albums.bound(), size.cols)) * size.cols
 	cards := size.cols * size.rows
 	spec := gridPanel(vw, area.width, first, cards, pal)
 	inside := drawPanel(cv, area, &spec, pal)

@@ -288,8 +288,8 @@ func (m *Model) openDialog(dialog flowDialog) {
 	m.view.dialog = dialog
 }
 
-// drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, over
-// every row above the player.
+// drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in
+// the area dialogArea gives them, each fitted to it as drawFitted fits it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -299,11 +299,11 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
 	area := dialogArea(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
-		vw.welcome.draw(cv, &area, pal)
+		drawFitted(cv, &area, vw.welcome, pal)
 	}
 
 	if vw.dialog != nil {
-		vw.dialog.draw(cv, &area, pal)
+		drawFitted(cv, &area, vw.dialog, pal)
 	}
 }
 

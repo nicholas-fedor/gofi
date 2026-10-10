@@ -234,7 +234,7 @@ func drawNowViewUpNext(cv *canvas.Canvas, inside *rect, next []playback.Entry, p
 
 	for i := range min(len(next), nowViewUpNextMax, inside.row+inside.height-header-1) {
 		item, row := &next[i].Item, header+1+i
-		length := clock(item.Duration)
+		length := entryLength(item)
 		lengthCol := end - canvas.Width(length)
 		titleCol := col + nowViewUpNextTitleCol
 

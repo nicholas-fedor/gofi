@@ -81,7 +81,7 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, scroll u
 }
 
 // drawUpNextRow draws one entry of the Up next panel: its title, cut short before its length,
-// and its length at the right.
+// and its length at the right, or live for a live entry.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -91,7 +91,7 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, scroll u
 //   - title: the style of the title.
 //   - length: the style of the length.
 func drawUpNextRow(cv *canvas.Canvas, inside *rect, row int, item *playback.Item, title, length canvas.Style) {
-	text := clock(item.Duration)
+	text := entryLength(item)
 	end := inside.col + inside.width - upNextEndInset
 	lengthCol := end - canvas.Width(text)
 	titleCol := inside.col + upNextTitleInset

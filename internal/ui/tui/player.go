@@ -141,7 +141,7 @@ func drawBlockPlayer(cv *canvas.Canvas, area *rect, tr transport, st *playback.S
 
 	volumeEnd := tr.end(st.Repeat)
 	if _, ok := current(st); ok {
-		col := volumeEnd + tr.gap
+		col := tr.followCol()
 
 		volumeEnd = col + cv.Text(col, tr.row, volumeText(st.Volume), pal.muted, -1)
 		cv.Mark(col, tr.row, volumeEnd-col, 1, volumeZone{})
@@ -185,7 +185,8 @@ func insetBlock(width, row, center int) (rect, transport) {
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
-// before its column in ends.
+// before its column in ends. While nothing is current, the idle title takes the title's row and
+// the idle hint the album's, as drawIdleHint lays it out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -198,7 +199,7 @@ func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *pla
 	item, ok := current(st)
 	if !ok {
 		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.mutedBold, -1)
-		cv.Text(col, row+blockRows-1, canvas.Fit(idleHint, ends[blockRows-1]-col), pal.dim, -1)
+		drawIdleHint(cv, col, row, ends, pal)
 
 		return
 	}

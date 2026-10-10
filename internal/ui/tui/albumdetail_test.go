@@ -340,8 +340,8 @@ func TestAlbumDetailPassesOtherKeys(t *testing.T) {
 	assert.Equal(t, list{cursor: 0, offset: 0}, s.pos)
 }
 
-// TestAlbumDetailResize covers resize fitting the track rows to the panel height and scrolling
-// the cursor back into view.
+// TestAlbumDetailResize covers resize fitting the track rows to the panel height, scrolling the
+// cursor back into view, and showing every track once a taller panel fits them all.
 func TestAlbumDetailResize(t *testing.T) {
 	t.Parallel()
 
@@ -356,5 +356,5 @@ func TestAlbumDetailResize(t *testing.T) {
 	s.resize(29)
 
 	assert.Equal(t, 15, s.rows)
-	assert.Equal(t, list{cursor: 10, offset: 8}, s.pos, "a taller panel keeps the scroll position")
+	assert.Equal(t, list{cursor: 10, offset: 0}, s.pos, "a panel that fits every track shows them all")
 }

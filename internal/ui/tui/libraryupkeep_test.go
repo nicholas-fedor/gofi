@@ -57,9 +57,10 @@ func TestScanMeter(t *testing.T) {
 }
 
 // TestLibraryUpkeep covers the rescans the watch asks for: a whole rescan that indexes the
-// folder tells the TUI how far it came and that the index changed, one that finds nothing new
-// says nothing changed, a rescan of a folder that went away tells the TUI the index changed, a
-// failed rescan returns its error, and the watch's status reaches the TUI.
+// folder tells the TUI how far it came and that the index changed, and logs its counts with the
+// files that failed, each failure at debug, one that finds nothing new says nothing changed, a
+// rescan of a folder that went away tells the TUI the index changed, a failed rescan returns its
+// error, and the watch's status reaches the TUI.
 func TestLibraryUpkeep(t *testing.T) {
 	t.Parallel()
 
@@ -79,6 +80,10 @@ func TestLibraryUpkeep(t *testing.T) {
 	assert.Equal(t, scanProgressMsg{percent: 0, running: true}, sent[0])
 	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, sent[len(sent)-1])
 	assert.Contains(t, logs.String(), "rescanned the music folders")
+	assert.Contains(t, logs.String(), `"failed":1`, "the fixture's broken flac")
+	assert.Contains(t, logs.String(), `"level":"debug"`)
+	assert.Contains(t, logs.String(), "could not index a file")
+	assert.Contains(t, logs.String(), "broken.flac")
 
 	sent = nil
 
@@ -115,6 +120,11 @@ func TestLibraryUpkeep(t *testing.T) {
 
 	upkeep.report(watch.Status{PollEvery: 0, Watching: true})
 	assert.Equal(t, []tea.Msg{libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}}}, sent)
+
+	logs.Reset()
+	upkeep.logFailures(&library.Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4})
+	assert.Contains(t, logs.String(), os.ErrPermission.Error())
+	assert.Contains(t, logs.String(), `"more":3`, "the failures past the errors the result keeps")
 
 	assert.False(t, changedIndex(&library.Result{Errors: nil, Missing: nil, Unchanged: 3}))
 	assert.True(t, changedIndex(&library.Result{Errors: nil, Missing: nil, Removed: 1}))

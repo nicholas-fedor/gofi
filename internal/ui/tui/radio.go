@@ -227,7 +227,7 @@ func (s *radioState) move(key string) {
 	visible := s.listRows()
 
 	s.pos.cursor = moved(s.pos.cursor, len(s.stations), visible, key)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, visible)
+	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, visible, len(s.stations))
 }
 
 // observe takes in a playback snapshot. It notes whether a radio station is current, and when

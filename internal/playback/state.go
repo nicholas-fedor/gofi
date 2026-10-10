@@ -58,7 +58,10 @@ type Entry struct {
 
 // State is an immutable snapshot of playback.
 type State struct {
-	// Err is the most recent playback error, cleared when a track starts successfully.
+	// Err is why playback fell short since the current entry changed last: the entries that
+	// failed to open on the way to it, a stream that failed while it played, or why nothing
+	// opened. A [*PlayError] names each entry that failed. Err clears whenever the current entry
+	// changes, unless the change itself skipped a failure.
 	Err error
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string

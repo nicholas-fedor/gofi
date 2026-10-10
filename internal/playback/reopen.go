@@ -86,7 +86,8 @@ func (c *Controller) cancelReopen(err error) {
 
 // finishReopen swaps in the track a seek reopened, at a frame boundary, keeping the next track
 // queued. A result for a seek that was replaced or abandoned is closed and dropped. A failed
-// reopen leaves the track playing where it was.
+// reopen leaves the track playing where it was. When the engine had moved on to the next track,
+// the reopened one replaces everything, and its entry is current again with no error.
 //
 // Parameters:
 //   - ctx: bounds syncing the next track when the engine had moved on.
@@ -128,8 +129,13 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 
 	if errors.Is(err, audio.ErrNotCurrent) {
 		// The engine moved on while the heard track's tail played, so the reopened track
-		// replaces everything, as a seek in a local track does.
+		// replaces everything, as a seek in a local track does, and its entry is current again.
 		c.sink.Flush(func() { c.engine.Load(track, res.start) })
+
+		c.ended = nil
+		c.state.Err = nil
+		c.state.Current = pending.id
+
 		c.syncNext(ctx)
 	}
 
@@ -170,13 +176,13 @@ func (c *Controller) newTrack(id uint64, dec *audio.Decoded) *audio.Track {
 // Returns:
 //   - *audio.Decoded: the decoder.
 //   - [time.Duration]: where it starts.
-//   - error: the open failure.
+//   - error: the open failure as a [*PlayError].
 func (c *Controller) reopenAt(
 	ctx context.Context, entry *Entry, offset time.Duration,
 ) (*audio.Decoded, time.Duration, error) {
 	dec, start, err := c.reopener.OpenAt(ctx, &entry.Item, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("open %q: %w", entry.Item.Title, err)
+		return nil, 0, openError(entry, err)
 	}
 
 	return dec, start, nil

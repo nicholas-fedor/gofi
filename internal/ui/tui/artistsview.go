@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -101,6 +100,8 @@ const (
 	artistsGapFailed
 	// artistsGapUnlisted says the source cannot list its artists.
 	artistsGapUnlisted
+	// artistsGapEmpty says the source has no artists.
+	artistsGapEmpty
 )
 
 // Artists view layout, from the 120x36 design board.
@@ -131,51 +132,9 @@ const (
 	artistsLoadingAlbums = " loading albums"
 	// artistsUnlistedCopy says the source cannot list its artists.
 	artistsUnlistedCopy = "no artist list"
+	// artistsEmptyCopy says the source has no artists. No board shows it.
+	artistsEmptyCopy = "No artists yet"
 )
-
-// albumLines returns the count and the visible lines of the Albums column: nothing until an
-// artist is picked, and then the picked artist's albums as far as they have loaded.
-//
-// Parameters:
-//   - first: the first visible row.
-//   - visible: how many rows fit.
-//
-// Returns:
-//   - string: the count of the artist's albums, or "".
-//   - []artistsLine: the lines.
-func (s *artistsState) albumLines(first, visible int) (string, []artistsLine) {
-	if s.artist.ref == "" {
-		return "", nil
-	}
-
-	return countText(s.albums), artistsWindowLines(s.albums, first, visible, func(album *sources.Album) artistsLine {
-		cells := []string{album.Title, yearText(album.Year)}
-
-		return artistsLine{cells: cells, gap: artistsNoGap, playing: false, pending: false}
-	})
-}
-
-// artistLines returns the visible lines of the Artists column: a note when the source cannot
-// list its artists, and otherwise the artists as far as they have loaded.
-//
-// Parameters:
-//   - first: the first visible row.
-//   - visible: how many rows fit.
-//
-// Returns:
-//   - []artistsLine: the lines.
-func (s *artistsState) artistLines(first, visible int) []artistsLine {
-	switch {
-	case s.unlisted():
-		return []artistsLine{artistsGapLine(artistsGapUnlisted)}
-	case s.gen == 0:
-		return nil
-	default:
-		return artistsWindowLines(s.artists, first, visible, func(artist *sources.Artist) artistsLine {
-			return artistsLine{cells: []string{artist.Name}, gap: artistsNoGap, playing: false, pending: false}
-		})
-	}
-}
 
 // column describes one column for drawing, with its lines scrolled to show the cursor. The
 // column in focus selects its cursor row, the columns left of it keep theirs as the way to the
@@ -192,7 +151,7 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 	visible := area.height - headerRows
 	inner, end := area.col+artistsInset, area.col+area.width-artistsInset
 	pos := s.position(pane)
-	offset := scrolled(pos.offset, pos.cursor, visible)
+	offset := scrolled(pos.offset, pos.cursor, visible, s.count(pane))
 
 	col := artistsColumn{
 		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, first: offset,
@@ -223,50 +182,27 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 		}
 		col.count, col.lines = s.albumLines(offset, visible)
 	default:
-		length, title := end-lengthWidth, area.col+artistsTitleInset
+		// The numbers are the album detail's, and their column widens for a disc's, such as 2-3,
+		// with the title moving right with it.
+		numbers := detailNumbers(s.tracks)
+		number := artistsNumberWidth
+
+		for _, each := range numbers {
+			number = max(number, canvas.Width(each))
+		}
+
+		length, title := end-lengthWidth, area.col+artistsTitleInset+number-artistsNumberWidth
 
 		col.title, col.loading = tabTracks.title(), loadingTracksCopy
 		col.cells = []artistsCell{
-			{col: inner, width: artistsNumberWidth, kind: artistsCellNumber, alignRight: true},
+			{col: inner, width: number, kind: artistsCellNumber, alignRight: true},
 			{col: title, width: length - lengthGap - title, kind: artistsCellPrimary, alignRight: false},
 			{col: length, width: lengthWidth, kind: artistsCellMuted, alignRight: true},
 		}
-		col.count, col.lines = s.trackLines(offset, visible, playing)
+		col.count, col.lines = s.trackLines(offset, visible, numbers, playing)
 	}
 
 	return col
-}
-
-// trackLines returns the count and the visible lines of the Tracks column: nothing until an
-// album is picked, a note while its tracks load or when they failed to, and then its tracks.
-//
-// Parameters:
-//   - first: the first visible row.
-//   - visible: how many rows fit.
-//   - playing: the current item, or the zero item, which marks the playing track.
-//
-// Returns:
-//   - string: the count of the album's tracks, or "".
-//   - []artistsLine: the lines.
-func (s *artistsState) trackLines(first, visible int, playing *playback.Item) (string, []artistsLine) {
-	switch {
-	case s.album.ref == "":
-		return "", nil
-	case !s.tracksDone:
-		return "", []artistsLine{artistsGapLine(artistsGapLoading)}
-	case s.tracksErr != nil:
-		return "", []artistsLine{artistsGapLine(artistsGapFailed)}
-	default:
-		// The tracks have loaded.
-	}
-
-	lines := make([]artistsLine, 0, max(min(visible, len(s.tracks)-first), 0))
-
-	for i := first; i < first+visible && i < len(s.tracks); i++ {
-		lines = append(lines, artistsTrackLine(&s.tracks[i], playing))
-	}
-
-	return thousands(len(s.tracks)), lines
 }
 
 // drawArtists draws the Artists panel: the artists of the source, the albums of the artist under

@@ -88,19 +88,6 @@ const (
 	buttonsToBottom = 2
 )
 
-// dialogArea returns the part of the window the flow dialogs show over: every row above the
-// player, across the whole width, as the help overlay does.
-//
-// Parameters:
-//   - width: the window width.
-//   - height: the window height.
-//
-// Returns:
-//   - rect: the area.
-func dialogArea(width, height int) rect {
-	return rect{col: 0, row: 0, width: width, height: height - playerRows(modeFor(width, height))}
-}
-
 // drawFlowDialog draws the box of a flow dialog in the middle of area, cut to it: the border in
 // the focus color on the surface, with the title in the top border. The box keeps the clicks on
 // it from what is under it.

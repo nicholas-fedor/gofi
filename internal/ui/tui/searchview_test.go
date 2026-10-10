@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -181,6 +183,37 @@ func TestDrawSearchEmpty(t *testing.T) {
 
 	assert.Equal(t, "╭─ Search ─────────────────────────────────────────────────────────────────────╮", plain[0])
 	assert.Equal(t, "│"+strings.Repeat(" ", 78)+"│", plain[1])
+}
+
+// TestDrawSearchNothingFound covers a search every source has answered without a match: one row
+// in text-dim below the groups says so, while a search still waiting on a source shows none.
+func TestDrawSearchNothingFound(t *testing.T) {
+	t.Parallel()
+
+	s := newSearchState(t.Context(), idleMembers(t))
+	s.resize(10)
+	require.NotNil(t, s.setQuery("nothing here"))
+
+	answers := answersOf(t, s.tick(searchTickMsg{gen: s.gen}))
+	require.Len(t, answers, 3)
+
+	for i := range answers[:2] {
+		answers[i].answer = search.Answer{Results: sources.Results{}, Took: time.Millisecond}
+		s.answer(&answers[i])
+	}
+
+	assert.NotContains(t, drawn(t, s, 80, 12).Plain(), noResultsCopy, "a source is still searching")
+
+	answers[2].answer = search.Answer{Err: errHTTP500, Took: time.Millisecond}
+	s.answer(&answers[2])
+
+	cv := drawn(t, s, 80, 12)
+	plain := strings.Split(cv.Plain(), "\n")
+	row := slices.IndexFunc(plain, func(line string) bool { return strings.Contains(line, noResultsCopy) })
+	require.Positive(t, row, cv.Plain())
+	assert.True(t, strings.HasPrefix(plain[row], "│ "+noResultsCopy+" "), plain[row])
+	assert.Equal(t, gofiPalette(t).style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
+	assert.Contains(t, plain[row-1], "not in search", "it sits below the last group")
 }
 
 // TestColumnsFor covers the result columns at the 80x24 board's panel and at the 120x36

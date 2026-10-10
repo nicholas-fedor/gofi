@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"strconv"
-
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -118,8 +116,8 @@ func artistsGapLine(gap artistsGap) artistsLine {
 
 // artistsNote returns the note a line shows in place of a row. The loading note is the
 // glyph and what loads, as the Albums tab's is. The failure note names the key that loads the
-// source again. The note for a source that cannot list its artists is dim, as a source out of
-// search is in the Search view.
+// source again. The notes for a source that cannot list its artists and for one that has none
+// are dim, as a source out of search is in the Search view.
 //
 // Parameters:
 //   - gap: the note.
@@ -143,6 +141,8 @@ func artistsNote(gap artistsGap, loading string, pal *palette) []segment {
 		}
 	case artistsGapUnlisted:
 		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsUnlistedCopy}}
+	case artistsGapEmpty:
+		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsEmptyCopy}}
 	default:
 		return nil
 	}
@@ -191,21 +191,18 @@ func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight
 	return pal.style(text, background, primary && (mark == artistsTrail || line.playing))
 }
 
-// artistsTrackLine returns the line of a track: its number, title and length, each left out
-// when unknown. The track plays when the current item is the track itself, on its source.
+// artistsTrackLine returns the line of a track: the number the album detail gives it, its title
+// and its length, which is left out when unknown. The track plays when the current item is the
+// track itself, on its source.
 //
 // Parameters:
+//   - number: the track's number, such as 6 or 2-3 on an album of several discs.
 //   - track: the track.
 //   - playing: the current item, or the zero item.
 //
 // Returns:
 //   - artistsLine: the line.
-func artistsTrackLine(track *sources.Track, playing *playback.Item) artistsLine {
-	number := ""
-	if track.Number > 0 {
-		number = strconv.Itoa(track.Number)
-	}
-
+func artistsTrackLine(number string, track *sources.Track, playing *playback.Item) artistsLine {
 	length := ""
 	if track.Duration > 0 {
 		length = clock(track.Duration)

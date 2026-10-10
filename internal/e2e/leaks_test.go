@@ -34,7 +34,7 @@ func TestLeaks(t *testing.T) {
 	require.NoError(t, os.WriteFile(logFile, []byte(`{"token":"server-token-1"}`), fileMode))
 	require.NoError(t, os.WriteFile(notes, []byte("passphrase-1"), fileMode))
 
-	found, err := sb.Leaks("server-token-", "passphrase-1", "", "absent")
+	found, err := sb.Leaks("server-token-", "passphrase-1", "", "absent-value")
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{logFile + " holds server-token-", notes + " holds passphrase-1"}, found)
 
@@ -42,4 +42,24 @@ func TestLeaks(t *testing.T) {
 	require.ErrorIs(t, err, ErrLeak)
 	assert.Contains(t, err.Error(), logFile)
 	assert.Contains(t, err.Error(), notes)
+}
+
+// TestLeaksRefuseAmbiguousCredentials covers the credentials the scan refuses before it looks,
+// since they would match text that is no credential: one too short, such as "e2e", which the
+// sandbox's path and the fakes' answers hold, and one the sandbox's path holds.
+func TestLeaksRefuseAmbiguousCredentials(t *testing.T) {
+	t.Parallel()
+
+	sb, err := NewSandbox("gofi", nil)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = sb.Remove() })
+
+	for _, value := range []string{"e2e", filepath.Base(sb.Root)} {
+		found, err := sb.Leaks(value)
+		require.ErrorIs(t, err, ErrAmbiguousCredential, value)
+		assert.Nil(t, found, value)
+
+		require.ErrorIs(t, sb.checkLeaks(value), ErrAmbiguousCredential, value)
+	}
 }

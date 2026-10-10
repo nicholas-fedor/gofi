@@ -145,7 +145,10 @@ func searchRows(height int) int {
 //   - pal: the styles to draw with.
 func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	visible := area.height - borderCells - headerRows
-	pos := list{cursor: vw.albumList.cursor, offset: scrolled(vw.albumList.offset, vw.albumList.cursor, visible)}
+	pos := list{
+		cursor: vw.albumList.cursor,
+		offset: scrolled(vw.albumList.offset, vw.albumList.cursor, visible, vw.albums.bound()),
+	}
 
 	spec := albumsPanel(vw, area.width, pos.offset, visible, pal)
 	inside := drawPanel(cv, area, &spec, pal)

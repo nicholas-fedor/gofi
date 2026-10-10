@@ -89,6 +89,23 @@ func (w *welcomeState) click(at int) (tea.Cmd, welcomeAction) {
 	return w.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// above Skip and Start, the one below the top border, the ones after the intro, the count and
+// the server buttons, the other above Skip and Start, and the one below them.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func (w *welcomeState) gaps() []int {
+	// The rows of the count, the server buttons, the theme row and Skip and Start, as draw lays
+	// them out below the folders.
+	count := foldersRow + 1 + folderStride*len(w.folders)
+	servers := count + stepGap + 1
+	themes := servers + stepGap + 1
+	buttons := welcomeChrome + folderStride*len(w.folders) - 1 - dialogButtonsUp
+
+	return []int{buttons - 1, 1, introRow + 1, count + 1, servers + 1, themes + 1, buttons + 1}
+}
+
 // draw draws the Welcome dialog in the middle of area: the intro, the music folders with the
 // count of their audio files, the server buttons, the theme picker with its appearances, and
 // Skip and Start at the bottom right. A click on a folder focuses it, and a click on another

@@ -243,7 +243,7 @@ func (s *artistsState) withArtist(action albumAction) tea.Cmd {
 //   - list: the new cursor and scroll position.
 func artistsMoved(pos list, length, rows int, key string) list {
 	pos.cursor = moved(pos.cursor, length, rows, key)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows)
+	pos.offset = scrolled(pos.offset, pos.cursor, rows, length)
 
 	return pos
 }

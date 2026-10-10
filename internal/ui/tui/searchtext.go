@@ -48,6 +48,36 @@ func (s *searchState) counts() string {
 	return fmt.Sprintf("%s · %d of %d %s", plural(found, "result"), finished, asked, noun(asked, "source"))
 }
 
+// nothingFound reports whether the search has finished and found nothing: every source it asked
+// has finished, at least one of them answered, and no answer holds a match.
+//
+// Returns:
+//   - bool: whether the results are empty for good.
+func (s *searchState) nothingFound() bool {
+	answered := false
+
+	for i := range s.groups {
+		group := &s.groups[i]
+
+		switch group.status {
+		case searchSearching:
+			return false
+		case searchDone:
+			if resultCount(&group.results) > 0 {
+				return false
+			}
+
+			answered = true
+		case searchOut, searchTimedOut, searchFailed:
+			// No answer, and nothing more to wait for.
+		default:
+			// No other statuses exist.
+		}
+	}
+
+	return answered
+}
+
 // noun returns word, with an s when n is not 1.
 //
 // Parameters:

@@ -227,7 +227,7 @@ func (s *Subsonic) serve(resp http.ResponseWriter, req *http.Request) {
 	case "getArtist":
 		s.artist(resp, query.Get("id"))
 	case "search3":
-		s.search(resp, query.Get("query"))
+		s.search(resp, query)
 	case "stream":
 		s.stream(resp, req, query.Get("id"))
 	default:

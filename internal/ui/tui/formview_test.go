@@ -14,15 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// TestDialogArea covers the flow dialogs showing over every row above the player: the six rows
-// of the full layout's Now playing panel, and the five of the compact layout's player.
-func TestDialogArea(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, rect{col: 0, row: 0, width: 120, height: 30}, dialogArea(120, 36))
-	assert.Equal(t, rect{col: 0, row: 0, width: 80, height: 19}, dialogArea(80, 24))
-}
-
 // TestDrawFlowDialogFits covers a dialog larger than its area being cut to the area, so its
 // borders stay on the canvas.
 func TestDrawFlowDialogFits(t *testing.T) {

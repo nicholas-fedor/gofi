@@ -66,6 +66,22 @@ func (d *themeImportDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// above the buttons, the one below the top border, the one after the File field, the ones after
+// the details and the colors, the other above the buttons, and the one below the buttons.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func (d *themeImportDialog) gaps() []int {
+	// The two rows between the line of the colors changed, below the status line, and the buttons.
+	changes := themeStatusRow + 1
+	buttons := themeImportHeight - buttonsToBottom - 1
+
+	return []int{
+		buttons - 1, 1, formTop + fieldStride, themeSwatchesRow - 1, themeSwatchesRow + 1, changes + 1, buttons + 1,
+	}
+}
+
 // draw draws the dialog in the middle of area: the File field, and once the file is read its
 // format, name and variant, its colors, and whether it reads well with the colors the contrast
 // policy changed, or else the status line, and Keep original, Cancel and Import & apply.

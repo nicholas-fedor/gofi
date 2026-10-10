@@ -64,7 +64,10 @@ type Controller struct {
 	retired  map[*audio.Track]bool
 	// applied is the ReplayGain each loaded track plays at, with the settings it follows.
 	applied map[*audio.Track]trackGain
-	unsubs  chan *subscriber
+	// failures holds why each entry that failed to open did, until it opens or is chosen again.
+	// Auto advance skips these entries rather than opening them again on every command.
+	failures map[uint64]error
+	unsubs   chan *subscriber
 	// streams holds what each live stream said about itself when it opened, by streamKey, for
 	// the streams queue entries still play.
 	streams map[string]Stream
@@ -76,8 +79,11 @@ type Controller struct {
 	liveKey string
 	// liveTitle is the latest title a live stream reported.
 	liveTitle string
-	subs      []*subscriber
-	state     State
+	// ended holds the failures of streams that failed while they played, since the current
+	// entry changed last.
+	ended []error
+	subs  []*subscriber
+	state State
 	// gain configures ReplayGain.
 	gain GainSettings
 	// seeks tracks the reopen goroutines.
@@ -138,6 +144,8 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		loaded:    make(map[*audio.Track]uint64),
 		retired:   make(map[*audio.Track]bool),
 		applied:   make(map[*audio.Track]trackGain),
+		failures:  make(map[uint64]error),
+		ended:     nil,
 		subs:      nil,
 		liveKey:   "",
 		liveTitle: "",

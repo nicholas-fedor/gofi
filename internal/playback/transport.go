@@ -59,6 +59,8 @@ func (c *Controller) Pause(ctx context.Context) error {
 func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		id := c.queue.replace(items, start)
+		c.forgetFailures()
+
 		if id == 0 {
 			c.stopPlayback()
 
@@ -86,7 +88,8 @@ func (c *Controller) Prev(ctx context.Context) error {
 	})
 }
 
-// Remove deletes the queue entry with id. Removing the current entry plays the one after it.
+// Remove deletes the queue entry with id. Removing the current entry plays the one after it, or
+// stops and clears the state's error when none follows.
 func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		if id != c.state.Current {
@@ -105,6 +108,8 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 		if next == 0 || next == id {
 			c.stopPlayback()
 
+			c.ended = nil
+			c.state.Err = nil
 			c.state.Current = 0
 
 			return nil
@@ -118,14 +123,17 @@ func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	})
 }
 
-// Restore replaces playback with saved state, stopped. Resume then continues the current entry
-// from the saved position.
+// Restore replaces playback with saved state, stopped, and clears the state's error. Resume then
+// continues the current entry from the saved position.
 func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
 	return c.do(ctx, func(context.Context) error {
 		c.stopPlayback()
 
 		ids := c.queue.restore(saved.Items, saved.Order, saved.Shuffle)
+		c.forgetFailures()
 
+		c.ended = nil
+		c.state.Err = nil
 		c.state.Current = 0
 		c.state.Position = 0
 		c.resumeAt = 0

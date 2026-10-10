@@ -141,7 +141,7 @@ func (s *trackState) follow() {
 	length, _ := s.tracks.length()
 
 	s.pos.cursor = max(min(s.pos.cursor, length-1), 0)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows)
+	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, s.tracks.bound())
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.

@@ -16,6 +16,10 @@ import (
 	"strings"
 )
 
+// minCredential is the shortest credential the scan tells apart from other text. A shorter one,
+// such as "e2e", occurs in a sandbox's paths and in the fakes' own answers, which gofi keeps.
+const minCredential = 10
+
 // fakeCredentials are the credentials the fakes of this package and of package plextest accept
 // or hand out, and the prefixes of the tokens they number. gofi keeps them only in the encrypted
 // secrets file, so none may reach any other file of a sandbox, the log and the database among
@@ -26,19 +30,32 @@ var fakeCredentials = []string{
 	"account-token-", "server-token-", "transient-",
 }
 
-// ErrLeak is returned by [Term.Close] when a credential reached a file in the sandbox.
-var ErrLeak = errors.New("a credential reached a file in the sandbox")
+// Errors of the leak scan.
+var (
+	// ErrLeak is returned by [Term.Close] when a credential reached a file in the sandbox.
+	ErrLeak = errors.New("a credential reached a file in the sandbox")
+	// ErrAmbiguousCredential is returned by [Sandbox.Leaks] for a credential the scan cannot tell
+	// apart from text that is no credential: one shorter than minCredential, or one the
+	// sandbox's own path holds, which gofi writes into its database and log.
+	ErrAmbiguousCredential = errors.New("a credential the leak scan looks for is not unique")
+)
 
 // Leaks lists the files in the sandbox, its log, database and caches among them, that hold one
-// of values in plaintext.
+// of values in plaintext. A value that could match text that is no credential is refused before
+// the scan, so a match always means a leak.
 //
 // Parameters:
 //   - values: the credentials to look for. Empty ones are skipped.
 //
 // Returns:
 //   - []string: each leak, as the file and the value it holds.
-//   - error: the failure to walk the sandbox or read a file.
+//   - error: [ErrAmbiguousCredential], or the failure to walk the sandbox or read a file.
 func (sb *Sandbox) Leaks(values ...string) ([]string, error) {
+	err := sb.checkUnique(values)
+	if err != nil {
+		return nil, err
+	}
+
 	// The walk stays inside the sandbox root, whatever links gofi or a fake left in it.
 	root, err := os.OpenRoot(sb.Root)
 	if err != nil {
@@ -89,6 +106,24 @@ func (sb *Sandbox) checkLeaks(extra ...string) error {
 
 	if len(found) > 0 {
 		return fmt.Errorf("%w: %s", ErrLeak, strings.Join(found, ", "))
+	}
+
+	return nil
+}
+
+// checkUnique refuses a credential the leak scan cannot tell apart from text that is no
+// credential: one shorter than minCredential, or one the sandbox's path holds.
+//
+// Parameters:
+//   - values: the credentials. Empty ones are skipped.
+//
+// Returns:
+//   - error: [ErrAmbiguousCredential] naming the first such credential, or nil.
+func (sb *Sandbox) checkUnique(values []string) error {
+	for _, value := range values {
+		if value != "" && (len(value) < minCredential || strings.Contains(sb.Root, value)) {
+			return fmt.Errorf("look for leaks: %w: %q", ErrAmbiguousCredential, value)
+		}
 	}
 
 	return nil

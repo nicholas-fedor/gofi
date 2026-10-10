@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -327,7 +326,7 @@ func readStatus(imported *theme.Imported) flowStatus {
 	return flowStatus{text: readableCopy, tone: toneDone}
 }
 
-// counted returns a count and its noun.
+// counted returns a count, with thousands separators, and its noun.
 //
 // Parameters:
 //   - n: the count.
@@ -335,11 +334,11 @@ func readStatus(imported *theme.Imported) flowStatus {
 //   - many: the noun for any other count.
 //
 // Returns:
-//   - string: such as "2 colors".
+//   - string: such as "2 colors" or "1,046 tracks".
 func counted(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}
 
-	return strconv.Itoa(n) + " " + many
+	return thousands(n) + " " + many
 }

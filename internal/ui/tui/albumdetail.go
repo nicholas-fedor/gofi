@@ -139,7 +139,7 @@ func (s *albumDetailState) key(key string) (tea.Cmd, bool) {
 		}
 
 		s.pos.cursor = moved(s.pos.cursor, len(s.tracks), s.rows, key)
-		s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows)
+		s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, len(s.tracks))
 
 		return nil, true
 	}
@@ -211,7 +211,7 @@ func (s *albumDetailState) play() tea.Cmd {
 //   - height: the panel height in rows, including its border.
 func (s *albumDetailState) resize(height int) {
 	s.rows = detailTrackRows(height)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows)
+	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, len(s.tracks))
 }
 
 // loadAlbumTracks returns the command that loads the tracks of album. The command holds copies

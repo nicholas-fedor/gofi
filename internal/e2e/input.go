@@ -27,7 +27,8 @@ const (
 )
 
 // Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within
-// promptTimeout.
+// promptTimeout. It types promptSettle after the prompt shows, so the answer reaches the prompt
+// rather than an input reader still letting go of the terminal.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -43,6 +44,12 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) error {
 	err := t.WaitFor(ctx, prompt)
 	if err != nil {
 		return err
+	}
+
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("answer %q: %w", prompt, ctx.Err())
+	case <-time.After(promptSettle):
 	}
 
 	return t.write(text + "\r")

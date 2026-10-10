@@ -5,6 +5,7 @@ package tui
 
 import (
 	"maps"
+	"math"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -224,6 +225,21 @@ func (w *window[T]) length() (int, bool) {
 	}
 
 	return extent, true
+}
+
+// bound returns how many rows a list of the listing scrolls through: the rows the listing holds
+// once its total is known, and no bound while more may follow, since the rows past those that
+// loaded show that they are loading or failed to.
+//
+// Returns:
+//   - int: the rows, or [math.MaxInt] for no bound.
+func (w *window[T]) bound() int {
+	length, more := w.length()
+	if more {
+		return math.MaxInt
+	}
+
+	return length
 }
 
 // lastPage returns the page that holds the last row once the total is known. It marks nothing

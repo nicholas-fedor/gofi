@@ -8,6 +8,7 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -36,9 +37,10 @@ type CoverLoader interface {
 }
 
 // artwork holds the covers the TUI draws in its art tiles: the tiles drawn so far, the loads in
-// flight, the terminal's color depth, and the generation of the loads. A theme or color depth
-// that changes starts a new generation, which cancels the loads of the one before it and drops
-// the tiles they draw when they land, because those tiles show colors the screen has left.
+// flight, the albums whose covers failed to load and wait to be tried again, the terminal's
+// color depth, and the generation of the loads. A theme or color depth that changes starts a new
+// generation, which cancels the loads of the one before it and drops the tiles they draw when
+// they land, because those tiles show colors the screen has left.
 //
 // An artwork holds no lock, so only the update loop may use it. Loads run outside the loop and
 // hand their tiles back to it as a coverMsg.
@@ -57,11 +59,24 @@ type artwork struct {
 	memo *tileMemo
 	// pending holds the tiles the current generation is loading.
 	pending map[tileKey]bool
+	// waits holds when each album whose cover failed to load for another reason than having
+	// none may be tried again.
+	waits map[coverAlbum]time.Time
+	// now reads the clock the waits count from.
+	now func() time.Time
 	// gen counts the generations, starting at 1.
 	gen uint64
 	// profile is the color depth tiles are drawn in, or 0 until the terminal's is known or when
 	// it has fewer than 256 colors, which draws no covers.
 	profile art.Profile
+}
+
+// coverAlbum names an album of a source, whose cover the tiles of every size show.
+type coverAlbum struct {
+	// source is the key of the album's source.
+	source string
+	// album is the album's Ref in its source.
+	album string
 }
 
 // coverMsg delivers a tile a load drew, or why it drew none.
@@ -75,6 +90,10 @@ type coverMsg struct {
 	// gen is the generation the load ran in.
 	gen uint64
 }
+
+// coverRetryWait is how long an album whose cover failed to load waits before its tiles try
+// again, so a server that is down is not asked on every frame.
+const coverRetryWait = 30 * time.Second
 
 // newArtwork returns the covers of a TUI that knows no color depth yet, so it draws none until
 // the terminal reports one.
@@ -90,7 +109,7 @@ func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
 
 	return &artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, theme: nil, memo: newTileMemo(),
-		pending: map[tileKey]bool{}, gen: 1, profile: 0,
+		pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now, gen: 1, profile: 0,
 	}
 }
 
@@ -189,19 +208,30 @@ func (a *artwork) key(source, album string, size tileSize, bg color.Color) (tile
 }
 
 // land keeps the tile a load drew, or remembers that the album has none to show, so it is not
-// loaded again while the memo keeps it. A tile of an older generation is dropped.
+// loaded again while the memo keeps it. A load that failed for another reason keeps nothing, and
+// the album waits coverRetryWait before its tiles try again. A tile of an older generation is
+// dropped.
 //
 // Parameters:
 //   - msg: the load's outcome.
 //
 // Returns:
-//   - bool: whether the tile was kept, false for a stale one.
+//   - bool: whether the outcome was taken in, false for a stale one.
 func (a *artwork) land(msg *coverMsg) bool {
 	if msg.gen != a.gen {
 		return false
 	}
 
 	delete(a.pending, msg.key)
+
+	album := coverAlbum{source: msg.key.source, album: msg.key.album}
+	if msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+		a.waits[album] = a.now().Add(coverRetryWait)
+
+		return true
+	}
+
+	delete(a.waits, album)
 	a.memo.put(msg.key, msg.tile)
 
 	return true
@@ -272,4 +302,29 @@ func (a *artwork) tile(source, album string, size tileSize, bg color.Color) artT
 	tile, _ := a.memo.get(key)
 
 	return tile
+}
+
+// waiting reports whether an album's cover failed to load too recently to try again, and
+// forgets the failure once the wait is over.
+//
+// Parameters:
+//   - key: a tile of the album.
+//
+// Returns:
+//   - bool: whether the album's tiles wait.
+func (a *artwork) waiting(key tileKey) bool {
+	album := coverAlbum{source: key.source, album: key.album}
+
+	until, ok := a.waits[album]
+	if !ok {
+		return false
+	}
+
+	if a.now().Before(until) {
+		return true
+	}
+
+	delete(a.waits, album)
+
+	return false
 }

@@ -42,6 +42,8 @@ type fakeOpener struct {
 	lengthless map[string]bool
 	// remote names refs that stream from a server, so they cannot seek in place.
 	remote map[string]bool
+	// asked counts the opens asked for by ref, those that failed included.
+	asked  map[string]int
 	opened int
 	closed int
 	mu     sync.Mutex
@@ -101,6 +103,12 @@ func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
+	if f.asked == nil {
+		f.asked = map[string]int{}
+	}
+
+	f.asked[item.Ref]++
+
 	frames, ok := f.frames[item.Ref]
 	if !ok {
 		return nil, errMissing
@@ -121,6 +129,14 @@ func (f *fakeOpener) Open(_ context.Context, item *Item) (*audio.Decoded, error)
 		Frames:   length,
 		Seekable: length > 0 && !f.remote[item.Ref],
 	}, nil
+}
+
+// tries returns how many opens of ref were asked for, those that failed included.
+func (f *fakeOpener) tries(ref string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.asked[ref]
 }
 
 // counts returns how many tracks were opened and closed.

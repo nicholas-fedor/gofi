@@ -191,46 +191,6 @@ func (s *Subsonic) artist(resp http.ResponseWriter, id string) {
 	}}))
 }
 
-// search answers search3 with the artists, albums and songs whose name holds query, in any
-// case.
-//
-// Parameters:
-//   - resp: the response.
-//   - query: the text to look for.
-func (s *Subsonic) search(resp http.ResponseWriter, query string) {
-	matches := func(text string) bool { return strings.Contains(strings.ToLower(text), strings.ToLower(query)) }
-
-	var (
-		artists []subsonicArtist
-		albums  []subsonicAlbum
-		songs   []subsonicSong
-	)
-
-	for index := range s.albums {
-		album := &s.albums[index]
-
-		if matches(album.Artist) && s.artistIndex(album.Artist) == index {
-			artists = append(artists, subsonicArtist{
-				ID: artistPrefix + strconv.Itoa(index), Name: album.Artist, AlbumCount: s.albumCount(album.Artist),
-			})
-		}
-
-		if matches(album.Title) {
-			albums = append(albums, s.listed(index))
-		}
-
-		for track := range album.Tracks {
-			if matches(album.Tracks[track].Title) {
-				songs = append(songs, s.song(index, track))
-			}
-		}
-	}
-
-	writeSubsonic(resp, ok(map[string]any{"searchResult3": map[string]any{
-		"artist": artists, "album": albums, "song": songs,
-	}}))
-}
-
 // stream answers stream with the song's audio, or the part of it a Range header asks for, as
 // Navidrome serves a raw file. Each Range header is recorded.
 //

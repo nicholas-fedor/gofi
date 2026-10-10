@@ -5,35 +5,65 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
-// queueCount describes the queue for the panel title, such as "18 tracks · 1 h 38 min".
+// Queue text no board shows, for a live stream such as a radio station, which has no length.
+const (
+	// liveLength takes the place of a live entry's length in the lists that show lengths.
+	liveLength = "live"
+	// trackNoun follows the count of one track in the Queue panel's title.
+	trackNoun = "track"
+	// tracksNoun follows any other count of tracks.
+	tracksNoun = "tracks"
+	// stationNoun follows the count of one live entry in the Queue panel's title.
+	stationNoun = "station"
+	// stationsNoun follows any other count of live entries.
+	stationsNoun = "stations"
+)
+
+// queueCount describes the queue for the panel title, such as "18 tracks · 1 h 38 min". Live
+// entries, which have no length, are counted apart as stations and left out of the total, as in
+// "3 tracks · 17 min · 1 station" or "1 station".
 //
 // Parameters:
 //   - entries: the queue.
 //
 // Returns:
-//   - string: the track count and total time, or "" when the queue is empty.
+//   - string: the counts and total time, or "" when the queue is empty.
 func queueCount(entries []playback.Entry) string {
-	if len(entries) == 0 {
-		return ""
+	var (
+		total            time.Duration
+		tracks, stations int
+	)
+
+	for i := range entries {
+		if isLive(&entries[i].Item) {
+			stations++
+
+			continue
+		}
+
+		tracks++
+
+		total += entries[i].Item.Duration
 	}
 
-	var total time.Duration
+	var parts []string
 
-	for _, e := range entries {
-		total += e.Item.Duration
+	if tracks > 0 {
+		parts = append(parts, counted(tracks, trackNoun, tracksNoun)+separator+queueTotal(total))
 	}
 
-	noun := " tracks"
-	if len(entries) == 1 {
-		noun = " track"
+	if stations > 0 {
+		parts = append(parts, counted(stations, stationNoun, stationsNoun))
 	}
 
-	return thousands(len(entries)) + noun + separator + queueTotal(total)
+	return strings.Join(parts, separator)
 }
 
 // queueTotal formats a total time to the nearest minute, such as "1 h 38 min" or "38 min".
@@ -77,17 +107,48 @@ func queueFooter(count, playing int) string {
 	return "played " + thousands(played) + separator + "up next " + thousands(upNext)
 }
 
-// queueLength formats an entry's length, or nothing when it is unknown, as for a radio station.
+// queueLength formats an entry's length for the Queue view: live for a live entry, nothing when
+// the length is unknown, and the length otherwise.
 //
 // Parameters:
-//   - length: the length, or 0 when unknown.
+//   - item: the entry's item.
 //
 // Returns:
-//   - string: the length, such as "6:05", or "".
-func queueLength(length time.Duration) string {
-	if length <= 0 {
+//   - string: liveLength, "", or the length, such as "6:05".
+func queueLength(item *playback.Item) string {
+	switch {
+	case isLive(item):
+		return liveLength
+	case item.Duration <= 0:
 		return ""
+	default:
+		return clock(item.Duration)
+	}
+}
+
+// entryLength formats an entry's length for the up next lists: live for a live entry, and the
+// length otherwise, 0:00 when it is unknown.
+//
+// Parameters:
+//   - item: the entry's item.
+//
+// Returns:
+//   - string: liveLength, or the length, such as "6:05".
+func entryLength(item *playback.Item) string {
+	if isLive(item) {
+		return liveLength
 	}
 
-	return clock(length)
+	return clock(item.Duration)
+}
+
+// isLive reports whether an entry is a live stream, such as a radio station, which has no length.
+//
+// Parameters:
+//   - item: the entry's item.
+//
+// Returns:
+//   - bool: whether the item comes from internet radio.
+func isLive(item *playback.Item) bool {
+	return item.Source == radio.Name
 }

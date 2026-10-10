@@ -6,6 +6,7 @@ package tui
 import (
 	"slices"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -177,6 +178,34 @@ func TestLoadArt(t *testing.T) {
 	unloaded := artModel(t, 120, 36, nil, "gofi", src)
 	truecolor(t, unloaded)
 	assert.Nil(t, unloaded.loadArt())
+}
+
+// TestLoadArtRetriesFailedCover covers a cover that failed to load for another reason than the
+// album having none: the tile keeps the placeholder, the next frames do not ask again while the
+// wait lasts, and the frame after the wait asks again and draws the cover.
+func TestLoadArtRetriesFailedCover(t *testing.T) {
+	t.Parallel()
+
+	covers := knownCovers()
+	covers.err = errOffline
+	m := artModel(t, 120, 36, covers, "gofi", coverSource(t, coverAlbums(0)))
+	truecolor(t, m)
+
+	clock := time.Unix(1_000, 0)
+	m.view.artwork.now = func() time.Time { return clock }
+
+	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	require.Equal(t, []string{"local/" + coverRef}, covers.loads)
+
+	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	assert.Len(t, covers.loads, 1, "the cover is not asked again while it waits")
+
+	covers.err = nil
+	clock = clock.Add(coverRetryWait)
+
+	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	assert.Len(t, covers.loads, 2, "the cover is asked again once the wait is over")
+	assert.Equal(t, 1, m.view.artwork.memo.count(), "and draws")
 }
 
 // TestLoadArtNewTheme covers a theme that changes while a cover loads: the load of the old

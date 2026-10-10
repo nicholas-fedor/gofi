@@ -50,11 +50,15 @@ const (
 	seeAll = "see all › · "
 	// errorPrefix leads the status of a group whose search failed.
 	errorPrefix = "error: "
+	// noResultsCopy is the row below the groups of a search that found nothing. No board shows
+	// it.
+	noResultsCopy = "No results"
 )
 
-// drawSearch draws the Search panel: its title and counts, and the results of every group. A
-// click on a result selects it and a double-click plays or opens it, and a click on a group's
-// header searches its source alone, or every source again while one is searched.
+// drawSearch draws the Search panel: its title and counts, and the results of every group, with
+// one dim row below the groups once the search has found nothing. A click on a result selects it
+// and a double-click plays or opens it, and a click on a group's header searches its source
+// alone, or every source again while one is searched.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -100,6 +104,10 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 		default:
 			// Blank lines stay empty.
 		}
+	}
+
+	if row := inside.row + len(lines) - first; state.nothingFound() && row < inside.row+inside.height {
+		drawNote(cv, cols.first, row, emptyRow(noResultsCopy, pal).note)
 	}
 }
 

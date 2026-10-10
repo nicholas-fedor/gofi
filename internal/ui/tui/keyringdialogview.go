@@ -67,6 +67,22 @@ func (d *keyringDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
+// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// above the buttons, the one below the top border, the one after the line that asks to choose,
+// the other above the buttons, the ones between the choices, and the one below the buttons.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func (d *keyringDialog) gaps() []int {
+	// The blank rows below the first two choices, and the two between the last choice and the
+	// buttons.
+	below := keyringChoicesRow + keyringChoiceRows
+	last := below + (len(keyringChoiceList(&d.words))-1)*keyringChoiceStride
+	buttons := keyringHeight - buttonsToBottom - 1
+
+	return []int{buttons - 1, 1, keyringChooseRow + 1, last, below, below + keyringChoiceStride, buttons + 1}
+}
+
 // draw draws the dialog in the middle of area: the status line and the line that asks the user
 // to choose, the three choices with the one picked on the selection fill, and gofi doctor and
 // Continue.

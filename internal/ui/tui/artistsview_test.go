@@ -4,14 +4,17 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -282,25 +285,58 @@ func TestArtistsPanes(t *testing.T) {
 	}
 }
 
-// TestArtistsTrackLine covers a track's line leaving out an unknown number and length, and
-// marking only the track whose source and Ref the current item has.
+// TestArtistsTrackLine covers a track's line showing the number it is given and leaving out an
+// unknown length, and marking only the track whose source and Ref the current item has.
 func TestArtistsTrackLine(t *testing.T) {
 	t.Parallel()
 
 	track := artistsMezzanineTracks()[5]
 	playing := track.Item()
 
-	line := artistsTrackLine(&track, &playing)
+	line := artistsTrackLine("6", &track, &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, line.cells)
 	assert.True(t, line.playing)
 
 	other := playback.Item{Source: "server:1", Ref: track.Ref}
-	assert.False(t, artistsTrackLine(&track, &other).playing, "the same Ref on another source")
+	assert.False(t, artistsTrackLine("6", &track, &other).playing, "the same Ref on another source")
 
 	untagged := playback.Item{Source: local.Name, Ref: ""}
-	track.Number, track.Duration, track.Ref = 0, 0, ""
+	track.Duration, track.Ref = 0, ""
 
-	line = artistsTrackLine(&track, &untagged)
-	assert.Equal(t, []string{"", "Dissolved Girl", ""}, line.cells)
+	line = artistsTrackLine("6", &track, &untagged)
+	assert.Equal(t, []string{"6", "Dissolved Girl", ""}, line.cells)
 	assert.False(t, line.playing, "an item without a Ref marks no track")
+}
+
+// TestArtistsTracksDiscNumbers covers the Tracks column of an album of several discs: each track
+// shows the number the album detail gives it, such as 2-3, in a number column wide enough for
+// them, with the titles moved right to make room.
+func TestArtistsTracksDiscNumbers(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	tracks := make([]sources.Track, 0, 6)
+	for disc := 1; disc <= 2; disc++ {
+		for number := 1; number <= 3; number++ {
+			tracks = append(tracks, sources.Track{
+				Source: local.Name, Ref: fmt.Sprintf("d%dt%d", disc, number), Title: fmt.Sprintf("Part %d", number),
+				Disc: disc, Number: number, Duration: 3 * time.Minute,
+			})
+		}
+	}
+
+	s.tracks, s.tracksDone = tracks, true
+
+	area := rect{col: 0, row: 0, width: 36, height: 10}
+	col := s.column(artistsPaneTracks, &area, &playback.Item{})
+
+	numbers := make([]string, 0, len(col.lines))
+	for _, line := range col.lines {
+		numbers = append(numbers, line.cells[0])
+	}
+
+	assert.Equal(t, []string{"1-1", "1-2", "1-3", "2-1", "2-2", "2-3"}, numbers)
+	assert.Equal(t, 3, col.cells[0].width, "the number column fits a disc's numbers")
+	assert.Equal(t, artistsTitleInset+1, col.cells[1].col, "the titles move right with it")
 }

@@ -64,6 +64,8 @@ const (
 	failedCopy = " load failed"
 	// refreshKey refreshes the active source from any tab, which also loads a failed listing again.
 	refreshKey = "ctrl+r"
+	// noAlbumsCopy is the one row of a listing that holds no albums. No board shows it.
+	noAlbumsCopy = "No albums yet"
 )
 
 // albumTable lays out the visible albums as a table for a panel whose inside is area, with the
@@ -124,6 +126,8 @@ func albumRows(vw *view, first, visible int, now time.Time, playing *playback.It
 		switch {
 		case ok:
 			rows = append(rows, albumRow(&album, playing, now))
+		case length == 0 && !more:
+			return append(rows, emptyRow(noAlbumsCopy, pal))
 		case i >= length && !more:
 			return rows
 		case win.err != nil:
@@ -173,6 +177,21 @@ func loadingRow(source string, pal *palette) tableRow {
 		{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
 		{style: pal.style(theme.TextMuted, theme.Background, false), text: loadingCopy + source + glyphPending},
 	}, playing: false, pending: false}
+}
+
+// emptyRow returns the one row of a list that holds nothing: its note in text-dim.
+//
+// Parameters:
+//   - note: the note, such as noAlbumsCopy.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - tableRow: the row.
+func emptyRow(note string, pal *palette) tableRow {
+	return tableRow{
+		cells: nil, note: []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: note}},
+		playing: false, pending: false,
+	}
 }
 
 // failedRow returns the row shown where a page of albums failed to load.

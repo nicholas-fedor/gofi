@@ -101,6 +101,10 @@ const (
 	drainTimeout = 2 * time.Second
 	// promptTimeout is how long Launch waits for the passphrase prompt.
 	promptTimeout = 30 * time.Second
+	// promptSettle is how long Answer waits after a prompt shows before it types. A prompt the TUI
+	// asks on the terminal it hands over can show before the TUI's own input reader has let go of
+	// the terminal, and that reader would take the first keys typed.
+	promptSettle = 200 * time.Millisecond
 	// readyTimeout is how long Launch waits for the TUI to show.
 	readyTimeout = 30 * time.Second
 	// passphrasePrompt is what gofi asks before it unlocks the secrets file.

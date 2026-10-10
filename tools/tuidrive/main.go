@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"flag"
 	"fmt"
 	"io"
@@ -39,8 +40,9 @@ type config struct {
 	keep bool
 }
 
-// passphrase locks the secrets file of the fake Subsonic server's credentials.
-const passphrase = "e2e"
+// passphrasePrefix starts the passphrase that locks the secrets file of the fake Subsonic
+// server's credentials, which is new on every run.
+const passphrasePrefix = "tuidrive-"
 
 // main runs the driver and exits with its status.
 func main() {
@@ -141,10 +143,12 @@ func drive(ctx context.Context, cfg *config) error {
 		server = e2e.NewSubsonic(e2e.RemoteLibrary())
 		defer server.Close()
 
-		opts.Passphrase = passphrase
+		// A passphrase of its own can match no other text in the sandbox, so the leak scan at the
+		// end finds only a real leak.
+		opts.Passphrase = passphrasePrefix + rand.Text()
 	}
 
-	opts.Setup = setup(cfg, server)
+	opts.Setup = setup(cfg, server, opts.Passphrase)
 
 	term, err := e2e.Launch(ctx, &opts)
 	if err != nil {
@@ -163,10 +167,11 @@ func drive(ctx context.Context, cfg *config) error {
 // Parameters:
 //   - cfg: the flags.
 //   - server: the fake Subsonic server to add, or nil.
+//   - passphrase: locks the secrets file of the server's credentials.
 //
 // Returns:
 //   - func(context.Context, *e2e.Sandbox) error: the setup.
-func setup(cfg *config, server *e2e.Subsonic) func(context.Context, *e2e.Sandbox) error {
+func setup(cfg *config, server *e2e.Subsonic, passphrase string) func(context.Context, *e2e.Sandbox) error {
 	return func(ctx context.Context, sb *e2e.Sandbox) error {
 		if cfg.library {
 			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())

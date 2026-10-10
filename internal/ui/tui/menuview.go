@@ -150,7 +150,7 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 	drawRoundBox(cv, &box, edge, fill)
 	cv.Mark(box.col, box.row, box.width, box.height, menuBoxZone{})
 
-	first := min(scrolled(0, layout.cursor, rows), len(layout.rows)-rows)
+	first := scrolled(0, layout.cursor, rows, len(layout.rows))
 	for i := range rows {
 		index, line := first+i, box.row+1+i
 		shown := layout.rows[index]

@@ -242,24 +242,45 @@ func (r *rowStyles) cell(i, others int) canvas.Style {
 	}
 }
 
-// scrolled returns the first visible row that keeps cursor in view.
+// scrolled returns the first visible row that keeps cursor in view, with no blank rows below
+// the last row while the rows fill the view, so a view that grew shows as many rows as fit.
 //
 // Parameters:
 //   - offset: the current first visible row.
 //   - cursor: the highlighted row.
 //   - visible: how many rows fit.
+//   - count: how many rows there are.
 //
 // Returns:
 //   - int: the new first visible row.
-func scrolled(offset, cursor, visible int) int {
+func scrolled(offset, cursor, visible, count int) int {
 	switch {
 	case visible <= 0:
 		return 0
 	case cursor < offset:
-		return cursor
+		offset = cursor
 	case cursor >= offset+visible:
-		return cursor - visible + 1
+		offset = cursor - visible + 1
 	default:
-		return offset
+		// The cursor is in view.
 	}
+
+	return max(min(offset, count-visible), 0)
+}
+
+// cardRows returns how many rows of a grid count cards fill, cols to a row.
+//
+// Parameters:
+//   - count: how many cards there are, up to [math.MaxInt] for no bound.
+//   - cols: how many cards a row holds.
+//
+// Returns:
+//   - int: the rows, the last one perhaps part full.
+func cardRows(count, cols int) int {
+	if count <= 0 || cols <= 0 {
+		return 0
+	}
+
+	// Counting from the last card cannot overflow, even for no bound.
+	return (count-1)/cols + 1
 }
