@@ -24,7 +24,7 @@ func TestNewRootCmd(t *testing.T) {
 	assert.True(t, root.SilenceErrors)
 	require.NotNil(t, root.RunE)
 
-	for _, name := range []string{"data-dir", "log-level"} {
+	for _, name := range []string{"data-dir", "log-level", "debug"} {
 		assert.NotNil(t, root.PersistentFlags().Lookup(name), name)
 	}
 }

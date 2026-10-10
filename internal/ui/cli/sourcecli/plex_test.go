@@ -30,8 +30,10 @@ func plexLogin(fake *plextest.Fake, server string) PlexLogin {
 }
 
 // TestPlexLifecycle covers signing in through a PIN approved after two polls, adding the only
-// server with its tokens kept in the secrets store, then testing it, and a test once plex.tv
-// refuses the sign-in naming the commands that link the server again.
+// server with its tokens kept in the secrets store, then testing it, a test after the server
+// gave gofi a new token, which plex.tv renews for the test alone and which the secrets store does
+// not keep, and a test once plex.tv refuses the sign-in naming the commands that link the server
+// again.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +60,21 @@ func TestPlexLifecycle(t *testing.T) {
 	require.NoError(t, Test(ctx, &out, sess, "den", opts))
 	assert.Equal(t, "den works (plex).\n", out.String())
 
+	stored := fake.ServerToken()
+	lookups := fake.Lookups()
+
 	fake.Expire()
+	require.NotEqual(t, stored, fake.ServerToken())
+
+	out.Reset()
+	require.NoError(t, Test(ctx, &out, sess, "den", opts), "the test renews the refused token")
+	assert.Equal(t, "den works (plex).\n", out.String())
+	assert.Greater(t, fake.Lookups(), lookups, "the renewal asked plex.tv")
+
+	kept, err := store.Get(ctx, secrets.Item(acct.ID, remote.FieldPlexToken))
+	require.NoError(t, err)
+	assert.Equal(t, stored, kept.Reveal(), "the test keeps no renewed token")
+
 	fake.Revoke()
 
 	err = Test(ctx, &out, sess, "den", opts)

@@ -1,0 +1,80 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+)
+
+// fixedReader is settings that hold one text for every key.
+type fixedReader struct {
+	// text is the value of every key.
+	text string
+}
+
+// Get returns the fixed text.
+//
+// Returns:
+//   - settings.Value: the value, with the fixed text.
+//   - error: always nil.
+func (r fixedReader) Get(context.Context, string) (settings.Value, error) {
+	return settings.Value{Text: r.text, Def: settings.Def{}, Default: false}, nil
+}
+
+// TestReadLocalSearch covers reading search.local: a boolean reads as itself, and a failed read
+// or a value that is not a boolean is reported with the key.
+func TestReadLocalSearch(t *testing.T) {
+	t.Parallel()
+
+	on, err := readLocalSearch(t.Context(), fixedReader{text: "false"})
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	on, err = readLocalSearch(t.Context(), fixedReader{text: "true"})
+	require.NoError(t, err)
+	assert.True(t, on)
+
+	_, err = readLocalSearch(t.Context(), fixedReader{text: "maybe"})
+	require.ErrorContains(t, err, searchLocalKey)
+
+	_, err = readLocalSearch(t.Context(), failingReader{})
+	require.ErrorIs(t, err, errUnreadable)
+}
+
+// TestLocalSearchInModel covers the model following search.local after a change made elsewhere,
+// such as through gofi config set: the music folders leave search and join it again, which the
+// search's members and the Local card on the Sources view show at once, and the server's place in
+// search stays as it was.
+func TestLocalSearchInModel(t *testing.T) {
+	t.Parallel()
+
+	m, _ := sourcesModel(t)
+
+	pressAndLoad(t, m, keyRune('6'))
+	require.NotContains(t, plainFrame(m), notInSearchCopy)
+
+	_, cmd := m.Update(localSearchMsg{on: false})
+	assert.Nil(t, cmd)
+
+	src, ok := m.lineup.byKey(local.Name)
+	require.True(t, ok)
+	assert.False(t, src.InSearch)
+	assert.False(t, m.view.search.members[0].InSearch, "the search leaves the music folders out")
+	assert.True(t, m.view.search.members[1].InSearch, "the server stays in search")
+	assert.Contains(t, plainFrame(m), notInSearchCopy, "the Local card says so")
+
+	m.Update(localSearchMsg{on: false})
+	assert.False(t, m.view.search.members[0].InSearch, "the same value changes nothing")
+
+	m.Update(localSearchMsg{on: true})
+	assert.True(t, m.view.search.members[0].InSearch, "the music folders join search again")
+	assert.NotContains(t, plainFrame(m), notInSearchCopy)
+}

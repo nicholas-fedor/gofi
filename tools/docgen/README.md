@@ -1,6 +1,6 @@
 # docgen
 
-docgen writes gofi's CLI reference as Markdown, one page per command, into `docs/cli/`.
+docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
 
 ## How it works
 
@@ -28,7 +28,7 @@ tools/docgen/
 
 Every command that `gofi --help` lists except `help`, and their subcommands. Hidden commands, such as `gofi debug`, and deprecated commands get no page.
 
-Each page has the command's description, usage lines, examples, subcommands, its own flags, the global flags it inherits, and links back to its parent and the index. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines, so every page keeps one heading outline.
+Each page starts with Hugo frontmatter: the command path as the `title`, the command's own name as the `linkTitle` the site's navigation shows, its one-line description as the `description`, and `type: docs`. The values are double-quoted, so a colon or a quote in a description cannot change the frontmatter. The page then has the command's description, usage lines, examples, subcommands, its own flags and the global flags it inherits. Links between pages use the site's addresses, such as `/cli-reference/config/set/`. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines, so every page keeps one heading outline.
 
 ## Usage
 
@@ -39,28 +39,36 @@ task docs
 or directly:
 
 ```bash
-go run ./tools/docgen -out ./docs/cli
+go run ./tools/docgen -out ./docs/content/cli-reference
 ```
 
-| Flag   | Default      | Description                              |
-|--------|--------------|------------------------------------------|
-| `-out` | `./docs/cli` | Directory to write the Markdown pages to |
+| Flag   | Default                        | Description                          |
+|--------|--------------------------------|--------------------------------------|
+| `-out` | `./docs/content/cli-reference` | Directory to write the Hugo pages to |
 
 ## Output
 
+Each command's page is the `_index.md` of a directory named after the command, nested below its parent command's directory, so the site lists subcommands below their parent:
+
 ```text
-docs/cli/
-    README.md                      Index: every command and the global flags
-    gofi_auth.md
-    gofi_auth_init.md
+docs/content/cli-reference/
+    _index.md                      Index: every command and the global flags
+    auth/_index.md
+    auth/init/_index.md
     ...
-    gofi_volume.md
+    source/add/jellyfin/_index.md
+    ...
+    volume/_index.md
 ```
 
-Pages are named after the command path, such as `gofi_source_add_jellyfin.md`. A run removes the `gofi_*.md` pages of commands the tree no longer has and leaves every other file in the directory alone.
+A run removes the `_index.md` of every directory whose command the tree no longer has, and then each directory left empty. Every other file stays.
+
+## Checks
+
+`TestReferenceIsCurrent` generates the reference into a temporary directory and fails when a committed page differs, is missing, or documents no command, so `task test` and `task check` catch a reference that `task docs` was not run for.
 
 ## Notes
 
-- docgen is part of the main module. It has no `go.mod` of its own.
+- docgen is part of the main module. It has no `go.mod` of its own. The site's `docs/go.mod` only pins the Hugo theme module.
 - The templates are embedded, so docgen runs from any working directory.
 - Run `task docs` after any change to a command's descriptions, arguments, examples or flags, and commit the regenerated pages.

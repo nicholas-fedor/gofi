@@ -1,0 +1,11 @@
+# Hugo default output directory
+/public
+
+# Generated files by hugo
+/hugo_stats.json
+
+# Directory for storing Hugo resources
+/resources/_gen
+
+# Temporary lock file while building
+/.hugo_build.lock

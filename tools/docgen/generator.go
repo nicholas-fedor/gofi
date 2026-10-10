@@ -4,9 +4,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/spf13/cobra"
 )
@@ -14,15 +17,16 @@ import (
 // dirMode is the mode of a created output directory.
 const dirMode = 0o750
 
-// generate writes the index page and one page per available command of the tree into out,
-// then removes the pages of commands the tree no longer has.
+// generate writes the reference's index and one page per available command of the tree into
+// out, each command's page in a directory of its own below its parent's, then removes the pages
+// of commands the tree no longer has.
 //
 // Parameters:
 //   - root: the root of the command tree.
 //   - out: the output directory, created when missing.
 //
 // Returns:
-//   - error: the failure to create the directory, write a page or remove a stale one.
+//   - error: the failure to create a directory, write a page or remove a stale one.
 func generate(root *cobra.Command, out string) error {
 	err := os.MkdirAll(out, dirMode)
 	if err != nil {
@@ -34,10 +38,10 @@ func generate(root *cobra.Command, out string) error {
 		return err
 	}
 
-	doc := extract(root, nil)
+	doc := extract(root)
 	commands := flatten(doc)
 
-	err = pages.renderIndex(&indexDoc{Root: doc, Commands: commands}, filepath.Join(out, doc.File))
+	err = pages.renderIndex(&indexDoc{Root: doc, Commands: commands}, filepath.Join(out, indexFile))
 	if err != nil {
 		return err
 	}
@@ -45,42 +49,96 @@ func generate(root *cobra.Command, out string) error {
 	written := make(map[string]bool, len(commands))
 
 	for _, command := range commands {
-		err = pages.renderCommand(command, filepath.Join(out, command.File))
+		dir := filepath.Join(out, filepath.FromSlash(command.Dir))
+
+		err = os.MkdirAll(dir, dirMode)
+		if err != nil {
+			return fmt.Errorf("create %s: %w", dir, err)
+		}
+
+		err = pages.renderCommand(command, filepath.Join(dir, indexFile))
 		if err != nil {
 			return err
 		}
 
-		written[command.File] = true
+		written[command.Dir] = true
 	}
 
-	return prune(out, root.Name(), written)
+	return prune(out, written)
 }
 
-// prune removes the command pages in out that the last run did not write, so a removed or
-// renamed command leaves no page behind. Only files named like a command page are touched.
+// prune removes the pages in out that the last run did not write, so a removed or renamed
+// command leaves no page behind, and then the directories that held only such a page. Only the
+// page file of each directory is removed, so every other file stays, with its directory.
 //
 // Parameters:
 //   - out: the output directory.
-//   - rootName: the root command's name, which starts every command page's file name.
-//   - written: the file names of the pages the run wrote.
+//   - written: the directories of the pages the run wrote, with slashes, relative to out.
 //
 // Returns:
-//   - error: the failure to list or remove a stale page.
-func prune(out, rootName string, written map[string]bool) error {
-	stale, err := filepath.Glob(filepath.Join(out, rootName+"_*"+pageExt))
+//   - error: the failure to list the directories, or to remove a stale page or directory.
+func prune(out string, written map[string]bool) error {
+	var stale []string
+
+	err := filepath.WalkDir(out, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+
+		rel, relErr := filepath.Rel(out, path)
+		if relErr != nil {
+			return fmt.Errorf("list pages: %w", relErr)
+		}
+
+		if entry.IsDir() && rel != "." && !written[filepath.ToSlash(rel)] {
+			stale = append(stale, path)
+		}
+
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("list pages: %w", err)
 	}
 
-	for _, path := range stale {
-		if written[filepath.Base(path)] {
-			continue
-		}
+	// The deepest directories go first, so a stale parent is empty by the time its turn comes.
+	slices.Reverse(stale)
 
-		err = os.Remove(path)
+	for _, dir := range stale {
+		err = removeStale(dir)
 		if err != nil {
-			return fmt.Errorf("remove stale page: %w", err)
+			return err
 		}
+	}
+
+	return nil
+}
+
+// removeStale removes the page of a directory the last run did not write, and the directory
+// once nothing else is left in it.
+//
+// Parameters:
+//   - dir: the directory.
+//
+// Returns:
+//   - error: the failure to remove the page, list the directory, or remove it.
+func removeStale(dir string) error {
+	err := os.Remove(filepath.Join(dir, indexFile))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("remove stale page: %w", err)
+	}
+
+	left, err := os.ReadDir(dir)
+	if err != nil {
+		return fmt.Errorf("remove stale page: %w", err)
+	}
+
+	if len(left) > 0 {
+		return nil
+	}
+
+	err = os.Remove(dir)
+	if err != nil {
+		return fmt.Errorf("remove stale page: %w", err)
 	}
 
 	return nil

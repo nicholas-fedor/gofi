@@ -6,13 +6,17 @@ package scrobble_test
 import (
 	"bytes"
 	"io"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
@@ -42,7 +46,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 }
 
 // TestScrobbleCommands covers the scrobble commands without the OS keyring: status of a fresh
-// data directory, a logout of a service gofi does not know, and logins that fail closed
+// data directory, which creates no database, a logout of a service gofi does not know, and logins that fail closed
 // because the secrets file the settings name does not exist, before anything is asked. No
 // credential ever comes from the command line.
 func TestScrobbleCommands(t *testing.T) {
@@ -55,6 +59,7 @@ func TestScrobbleCommands(t *testing.T) {
 	assert.Equal(t, "listenbrainz  not linked                 on  0 queued\n"+
 		"lastfm        not linked                 on  0 queued\n"+
 		"servers       each server's own sign-in  on  0 queued\n", out)
+	assert.NoFileExists(t, filepath.Join(data, "gofi.db"), "the status creates no database")
 
 	_, err = gofi(t, data, "scrobble", "logout", "spotify")
 	require.ErrorIs(t, err, scrobble.ErrUnknownService)
@@ -74,4 +79,40 @@ func TestScrobbleCommands(t *testing.T) {
 
 	_, err = gofi(t, data, "scrobble", "listenbrainz", "login", "token")
 	require.Error(t, err, "a token is never an argument")
+}
+
+// TestScrobbleStatusWhileRunning covers scrobble status while gofi runs, which holds the instance
+// lock: the status reads the settings the running gofi keeps, alongside it.
+func TestScrobbleStatusWhileRunning(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+
+	_, err := running.Settings.Set(t.Context(), "scrobble.lastfm", []string{"false"})
+	require.NoError(t, err)
+
+	out, err := gofi(t, data, "scrobble", "status")
+	require.NoError(t, err)
+	assert.Equal(t, "listenbrainz  not linked                 on   0 queued\n"+
+		"lastfm        not linked                 off  0 queued\n"+
+		"servers       each server's own sign-in  on   0 queued\n", out)
+}
+
+// TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote, with no
+// gofi running: the status migrates the database under the instance lock, backing the old schema
+// up, and reads it.
+func TestScrobbleStatusOutdated(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	path := filepath.Join(data, "gofi.db")
+	version := storetest.Outdated(t, path)
+
+	out, err := gofi(t, data, "scrobble", "status")
+	require.NoError(t, err)
+	assert.Equal(t, "listenbrainz  not linked                 on  0 queued\n"+
+		"lastfm        not linked                 on  0 queued\n"+
+		"servers       each server's own sign-in  on  0 queued\n", out)
+	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
 }

@@ -35,8 +35,8 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 }
 
 // TestForwardSettings covers each change signal reaching the program as the theme and
-// appearance the settings hold then, a failed read being logged and skipped, and the forwarding
-// ending once the signal closes.
+// appearance the settings hold then, followed by whether search asks the music folders, a failed
+// read being logged and skipped, and the forwarding ending once the signal closes.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 
@@ -64,13 +64,18 @@ func TestForwardSettings(t *testing.T) {
 	changes <- struct{}{}
 
 	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceAuto}}, <-sent)
+	assert.Equal(t, localSearchMsg{on: true}, <-sent, "the default")
 
 	_, err = cfg.Set(ctx, appearanceSetting, []string{appearanceLight})
+	require.NoError(t, err)
+
+	_, err = cfg.Set(ctx, searchLocalKey, []string{"false"})
 	require.NoError(t, err)
 
 	changes <- struct{}{}
 
 	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceLight}}, <-sent)
+	assert.Equal(t, localSearchMsg{on: false}, <-sent)
 
 	close(changes)
 	<-done
@@ -84,6 +89,7 @@ func TestForwardSettings(t *testing.T) {
 
 	forwardSettings(ctx, failingReader{}, refused, func(tea.Msg) { t.Error("a failed read sends nothing") }, &failing)
 	assert.Contains(t, logged.String(), "could not read the theme settings")
+	assert.Contains(t, logged.String(), "could not read whether search asks the music folders")
 	assert.Contains(t, logged.String(), errUnreadable.Error())
 }
 

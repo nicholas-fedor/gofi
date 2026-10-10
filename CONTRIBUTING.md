@@ -72,7 +72,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in           |
 | `task run -- ARGS`      | Builds and runs gofi                                                   |
 | `task install`          | Installs gofi to `$GOBIN`                                              |
-| `task docs`             | Regenerates the CLI reference in `docs/cli/` from the command tree     |
+| `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`    |
 | `task mocks`            | Regenerates the mockery mocks                                          |
 | `task generate`         | Regenerates the built-in themes from `docs/design/tokens.json`         |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures |
@@ -81,7 +81,9 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task release:snapshot` | Builds every release artifact locally, without signing or publishing   |
 | `task clean`            | Removes `bin/`, `dist/` and the coverage profile                       |
 
-Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
+Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
+
+The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`. `docs/design/` is not part of the site.
 
 ## Architecture rules
 
@@ -92,7 +94,7 @@ These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explai
 - **No cgo.** Every release target builds with `CGO_ENABLED=0`. Do not add a dependency that needs cgo.
 - **`os/exec` only for ffmpeg**, in `internal/audio/ffmpeg*.go`. depguard enforces it. The e2e tooling is the one other user, behind the `e2e` tag.
 - **Secrets** live only in the OS keyring or the encrypted file the user chose. Never put a credential in the database, settings, logs, errors, IPC, flags or environment variables. Keep the least powerful credential, and fail closed when no store is available. [SECURITY.md](SECURITY.md) lists what each source stores.
-- **Settings** live in the database behind the typed registry in `internal/settings`. Only `--data-dir` and `--log-level` live outside it.
+- **Settings** live in the database behind the typed registry in `internal/settings`. Only `--data-dir`, `--log-level` and `--debug` live outside it.
 - **Paths** come from `adrg/xdg`, never hard-coded.
 - **Context everywhere.** Anything that does I/O, waits or starts a goroutine takes a `context.Context` first, from the root context in `internal/app`.
 - **No `init()` functions and no globals.** Wiring happens in `internal/app`. Build metadata is the one exception.

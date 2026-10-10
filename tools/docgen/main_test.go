@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -29,13 +30,13 @@ func TestRun(t *testing.T) {
 	}{
 		{
 			name:       "writes the pages",
-			args:       func(dir string) []string { return []string{"-out", filepath.Join(dir, "cli")} },
+			args:       func(dir string) []string { return []string{"-out", filepath.Join(dir, "cli-reference")} },
 			want:       0,
 			wantStderr: "",
 		},
 		{
 			name:       "output under a file",
-			args:       func(dir string) []string { return []string{"-out", filepath.Join(dir, "go.mod", "cli")} },
+			args:       func(dir string) []string { return []string{"-out", filepath.Join(dir, "go.mod", "cli-reference")} },
 			want:       exitFailure,
 			wantStderr: "docgen:",
 		},
@@ -72,26 +73,92 @@ func TestDocument(t *testing.T) {
 	out := t.TempDir()
 	require.NoError(t, document(out))
 
-	for _, name := range []string{
-		indexFile,
-		"gofi_auth_init.md",
-		"gofi_completion_bash.md",
-		"gofi_config_set.md",
-		"gofi_queue_add.md",
-		"gofi_scrobble_lastfm_login.md",
-		"gofi_source_add_jellyfin.md",
-		"gofi_theme_import.md",
-		"gofi_version.md",
+	for _, dir := range []string{
+		"",
+		"auth/init",
+		"completion/bash",
+		"config/set",
+		"queue/add",
+		"scrobble/lastfm/login",
+		"source/add/jellyfin",
+		"theme/import",
+		"version",
 	} {
-		assert.FileExists(t, filepath.Join(out, name))
+		assert.FileExists(t, filepath.Join(out, filepath.FromSlash(dir), indexFile))
 	}
 
-	for _, name := range []string{"gofi_debug.md", "gofi_debug_play.md", "gofi_help.md"} {
-		assert.NoFileExists(t, filepath.Join(out, name), "hidden and help commands get no page")
+	for _, dir := range []string{"debug", "debug/play", "help"} {
+		assert.NoDirExists(t, filepath.Join(out, filepath.FromSlash(dir)), "hidden and help commands get no page")
 	}
 
 	index, err := os.ReadFile(filepath.Join(out, indexFile))
 	require.NoError(t, err)
 	assert.Contains(t, string(index), "| `--log-level` | string | `info` |")
+	assert.Contains(t, string(index), "| `--debug` | bool | |")
 	assert.NotContains(t, string(index), "/elsewhere/data")
+}
+
+// TestReferenceIsCurrent fails when the CLI reference in the docs site is stale: the pages
+// gofi's command tree generates now must match the committed pages under
+// docs/content/cli-reference file for file, with no page missing and none left over. Run task
+// docs to bring the pages up to date. The bootstrap flags' environment variables are cleared, as
+// document clears them, so the test does not run in parallel.
+func TestReferenceIsCurrent(t *testing.T) {
+	t.Setenv(root.DataDirEnv, "")
+	t.Setenv(root.LogLevelEnv, "")
+
+	out := t.TempDir()
+	require.NoError(t, document(out))
+
+	want := readTree(t, out)
+	got := readTree(t, filepath.Join("..", "..", "docs", "content", "cli-reference"))
+
+	require.NotEmpty(t, want)
+
+	for name, page := range want {
+		assert.Equal(t, page, got[name], "%s is stale or missing (run task docs)", name)
+	}
+
+	for name := range got {
+		_, ok := want[name]
+		assert.True(t, ok, "%s documents no command (run task docs)", name)
+	}
+}
+
+// readTree returns the text of every file below a directory, by its slash-separated path
+// relative to the directory.
+//
+// Parameters:
+//   - t: the test.
+//   - dir: the directory.
+//
+// Returns:
+//   - map[string]string: the files' text, by path.
+func readTree(t *testing.T, dir string) map[string]string {
+	t.Helper()
+
+	files := map[string]string{}
+
+	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() {
+			return walkErr
+		}
+
+		data, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return readErr
+		}
+
+		rel, relErr := filepath.Rel(dir, path)
+		if relErr != nil {
+			return relErr
+		}
+
+		files[filepath.ToSlash(rel)] = string(data)
+
+		return nil
+	})
+	require.NoError(t, err)
+
+	return files
 }

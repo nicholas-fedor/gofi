@@ -30,7 +30,7 @@ func NewRootCmd() *cobra.Command {
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		return tui.Run(
 			cmd.Context(),
-			tui.RunOptions{DataDir: flags.DataDir, LogLevel: flags.LogLevel},
+			tui.RunOptions{DataDir: flags.DataDir, LogLevel: flags.Level()},
 		)
 	}
 

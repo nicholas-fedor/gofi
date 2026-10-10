@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
 // serveInstance plays the running gofi of a data directory: it holds the instance lock, as the
@@ -193,4 +194,34 @@ func TestOpenFailures(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	require.ErrorIs(t, Read(t.Context(), data, none), store.ErrNewerSchema)
+}
+
+// TestReadOutdated covers a read of a database an older gofi wrote with no gofi running: the
+// read migrates the database under the instance lock, backing the old schema up, and reads it.
+// While something else holds the lock, the read refuses with the lock's error and migrates
+// nothing.
+func TestReadOutdated(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	path := filepath.Join(data, "gofi.db")
+	version := storetest.Outdated(t, path)
+
+	assert.Equal(t, "gofi", readTheme(t, data))
+	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+
+	locked := t.TempDir()
+	lockedPath := filepath.Join(locked, "gofi.db")
+	lockedVersion := storetest.Outdated(t, lockedPath)
+
+	resolved, err := dirs.Resolve(locked)
+	require.NoError(t, err)
+
+	lock, err := instance.Acquire(t.Context(), resolved.Lock())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
+
+	err = Read(t.Context(), locked, func(context.Context, Reader) error { return nil })
+	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
+	assert.Empty(t, storetest.Backups(t, lockedPath, lockedVersion), "nothing was migrated")
 }

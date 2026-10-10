@@ -14,7 +14,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
@@ -84,6 +87,38 @@ func TestLibraryScanAndSearch(t *testing.T) {
 	assert.Equal(t, "Massive Attack - Teardrop (Mezzanine)  0:00\n",
 		mustRun(t, data, "library", "search", "massive", "tear"))
 	assert.Empty(t, mustRun(t, data, "library", "search", "nothing"))
+}
+
+// TestLibrarySearchReads covers library search reading without the instance lock: a fresh data
+// directory finds nothing and keeps no database, and while gofi runs, which holds the lock, the
+// search finds what the index holds.
+func TestLibrarySearchReads(t *testing.T) {
+	t.Parallel()
+
+	fresh := t.TempDir()
+
+	assert.Empty(t, mustRun(t, fresh, "library", "search", "angel"))
+	assert.NoFileExists(t, filepath.Join(fresh, "gofi.db"), "the search creates no database")
+
+	data := scannedLibrary(t)
+	ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+
+	assert.Equal(t, "Massive Attack - Angel (Mezzanine)  0:00\n", mustRun(t, data, "library", "search", "angel"),
+		"the search reads alongside the running gofi")
+}
+
+// TestLibrarySearchOutdated covers library search on a database an older gofi wrote, with no
+// gofi running: the search migrates the database under the instance lock, backing the old schema
+// up, and reads it.
+func TestLibrarySearchOutdated(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	path := filepath.Join(data, "gofi.db")
+	version := storetest.Outdated(t, path)
+
+	assert.Empty(t, mustRun(t, data, "library", "search", "angel"))
+	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
 }
 
 // TestLibraryErrors covers argument validation, a scan without folders, an unopenable data

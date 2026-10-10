@@ -19,6 +19,9 @@ var (
 	ErrNoDatabase = errors.New("no database yet")
 	// ErrReadOnly is returned by the writes of a store opened with [OpenReadOnly].
 	ErrReadOnly = errors.New("database is open read-only")
+	// ErrSchemaOutdated is returned by [OpenReadOnly] for a database an older gofi wrote, whose
+	// schema needs the migrations only [Open] runs before this gofi can read it.
+	ErrSchemaOutdated = errors.New("database needs migrating")
 )
 
 // OpenReadOnly opens the database at path for reading only, such as for a command that reads
@@ -32,8 +35,8 @@ var (
 //
 // Returns:
 //   - *Store: the store, which the caller closes.
-//   - error: [ErrNoDatabase] when there is no database yet, [ErrNewerSchema] when a newer gofi
-//     wrote it, or the open failure.
+//   - error: [ErrNoDatabase] when there is no database yet, [ErrSchemaOutdated] when an older
+//     gofi wrote it, [ErrNewerSchema] when a newer gofi wrote it, or the open failure.
 func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -74,8 +77,8 @@ func OpenReadOnly(ctx context.Context, path string) (*Store, error) {
 //   - path: the database file, for the errors.
 //
 // Returns:
-//   - error: [ErrNoDatabase] for a database without a schema, [ErrNewerSchema] for one a newer
-//     gofi wrote, or the read failure.
+//   - error: [ErrNoDatabase] for a database without a schema, [ErrSchemaOutdated] for one an
+//     older gofi wrote, [ErrNewerSchema] for one a newer gofi wrote, or the read failure.
 func checkReadable(ctx context.Context, db *sql.DB, path string) error {
 	steps, err := embeddedMigrations()
 	if err != nil {
@@ -90,6 +93,8 @@ func checkReadable(ctx context.Context, db *sql.DB, path string) error {
 	switch {
 	case current == 0:
 		return fmt.Errorf("%w: %s", ErrNoDatabase, path)
+	case current < len(steps):
+		return fmt.Errorf("%w: schema %d, this gofi knows %d", ErrSchemaOutdated, current, len(steps))
 	case current > len(steps):
 		return fmt.Errorf("%w: schema %d, this gofi knows %d", ErrNewerSchema, current, len(steps))
 	default:

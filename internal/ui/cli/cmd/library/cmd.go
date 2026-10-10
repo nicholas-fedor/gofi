@@ -38,7 +38,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "search QUERY...",
 			Short: "Search the library by title, artist, album and genre",
 			Args:  cobra.MinimumNArgs(1),
-			RunE:  withSession(rootFlags, searchAction),
+			RunE:  reading(rootFlags, searchAction),
 		},
 	)
 
@@ -65,14 +65,21 @@ func searchAction(ctx context.Context, out io.Writer, sess *session.Session, arg
 	return nil
 }
 
-// withSession opens a session around run.
-func withSession(
+// reading opens a read-only session around run, which takes no instance lock, so the command
+// works the same alongside a running gofi. The session closes after run, whatever run returns.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func reading(
 	rootFlags *root.Flags,
 	run func(ctx context.Context, out io.Writer, sess *session.Session, args []string) error,
 ) func(*cobra.Command, []string) error {
-	// The session closes after run, whatever run returns.
 	return func(cmd *cobra.Command, args []string) error {
-		sess, err := session.Open(cmd.Context(), rootFlags.DataDir)
+		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
 		if err != nil {
 			return fmt.Errorf("library: %w", err)
 		}

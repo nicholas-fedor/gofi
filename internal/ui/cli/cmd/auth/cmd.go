@@ -54,7 +54,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "status",
 			Short: "Show where credentials are stored and whether that store works",
 			Args:  cobra.NoArgs,
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, sess *session.Session) error {
+			RunE: reading(rootFlags, func(cmd *cobra.Command, sess *session.Session) error {
 				keyring := secrets.NewKeyring(secrets.DefaultTimeout)
 
 				return authcli.Status(cmd.Context(), cmd.OutOrStdout(), sess, keyring)
@@ -63,6 +63,28 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	)
 
 	return cmd
+}
+
+// reading opens a read-only session for the length of one command that only reads, which takes
+// no instance lock, so the command works the same alongside a running gofi.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func reading(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, _ []string) error {
+		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
+		if err != nil {
+			return fmt.Errorf("auth: %w", err)
+		}
+
+		return errors.Join(run(cmd, sess), sess.Close())
+	}
 }
 
 // withSession opens the session for the length of one command.

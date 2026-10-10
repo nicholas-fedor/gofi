@@ -1,0 +1,32 @@
+---
+title: "gofi source"
+linkTitle: "source"
+description: "Add, list, test and remove music servers, and choose what search asks"
+type: docs
+---
+
+Add, list, test and remove music servers, and choose what search asks
+
+## Usage
+
+```text
+gofi source [command]
+```
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| [gofi source add](/cli-reference/source/add/) | Add a music server |
+| [gofi source list](/cli-reference/source/list/) | List the music servers |
+| [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
+| [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |
+| [gofi source test](/cli-reference/source/test/) | Log in to a music server with its stored credentials |
+
+## Global flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--data-dir` | string | | Directory for the database and other data (env GOFI_DATA_DIR) |
+| `--debug` | bool | | Log at the debug level, as --log-level debug does (--log-level wins when both are given) |
+| `--log-level` | string | `info` | Log level: debug, info, warn or error (env GOFI_LOG_LEVEL) |

@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
@@ -56,4 +58,21 @@ func TestAuthInit(t *testing.T) {
 	out, err := gofi(t, data, "config", "get", "secrets.backend")
 	require.NoError(t, err)
 	assert.Contains(t, out, "keyring", "a failed init leaves the backend alone")
+}
+
+// TestAuthStatusWhileRunning covers auth status while gofi runs, which holds the instance lock:
+// the status reads the backend the running gofi's settings name, alongside it, and reports the
+// secrets file missing without unlocking anything. It leaves the OS keyring alone.
+func TestAuthStatusWhileRunning(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+
+	_, err := running.Settings.Set(t.Context(), "secrets.backend", []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	out, err := gofi(t, data, "auth", "status")
+	require.ErrorIs(t, err, secrets.ErrNoFile)
+	assert.Equal(t, "backend  file\nstore    "+running.Dirs.SecretsFile()+" (missing)\n", out)
 }

@@ -73,9 +73,9 @@ tasks:
       - ./bin/gofi{{exeExt}} {{.CLI_ARGS}}
 
   docs:
-    desc: "Regenerate the CLI reference under ./docs/cli"
+    desc: "Regenerate the Hugo CLI reference under ./docs/content/cli-reference"
     cmds:
-      - go run ./tools/docgen -out ./docs/cli
+      - go run ./tools/docgen -out ./docs/content/cli-reference
 
   generate:
     desc: "Regenerate the built-in themes from docs/design/tokens.json"

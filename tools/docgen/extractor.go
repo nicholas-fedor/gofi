@@ -4,6 +4,7 @@
 package main
 
 import (
+	"path"
 	"slices"
 	"strings"
 
@@ -11,12 +12,14 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Page file names.
+// Where the pages go on the site.
 const (
-	// indexFile is the root command's page, which GitHub shows for the directory.
-	indexFile = "README.md"
-	// pageExt is the extension of every page.
-	pageExt = ".md"
+	// indexFile is the page of every directory: the reference's index for the root command, and
+	// each command's page in a directory of its own, so a command's subcommands nest below it.
+	indexFile = "_index.md"
+	// sectionURL is the address of the reference on the site, which every page's address starts
+	// with.
+	sectionURL = "/cli-reference/"
 )
 
 // zeroDefaults lists the default values that cobra's help leaves out, because they are the zero
@@ -28,22 +31,24 @@ var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 //
 // Parameters:
 //   - cmd: the command to document.
-//   - parent: the parent command's page, or nil for the root command.
 //
 // Returns:
 //   - *commandDoc: the command's page, with its subcommands' pages.
-func extract(cmd *cobra.Command, parent *commandDoc) *commandDoc {
+func extract(cmd *cobra.Command) *commandDoc {
 	// Reading the inherited flags first merges them into the command's flag set, as running the
 	// command does, so the usage line matches the binary's help.
 	inherited := flagDocs(cmd.InheritedFlags())
 
+	dir := pageDir(cmd)
+
 	doc := &commandDoc{
-		Parent:      parent,
 		Path:        cmd.CommandPath(),
+		Name:        cmd.Name(),
 		Short:       cmd.Short,
 		Long:        longText(cmd),
 		Example:     dedent(cmd.Example),
-		File:        pageFile(cmd),
+		Dir:         dir,
+		URL:         pageURL(dir),
 		Usage:       usageLines(cmd),
 		Flags:       flagDocs(cmd.LocalFlags()),
 		Inherited:   inherited,
@@ -55,7 +60,7 @@ func extract(cmd *cobra.Command, parent *commandDoc) *commandDoc {
 			continue
 		}
 
-		doc.Subcommands = append(doc.Subcommands, extract(child, doc))
+		doc.Subcommands = append(doc.Subcommands, extract(child))
 	}
 
 	return doc
@@ -79,20 +84,33 @@ func flatten(doc *commandDoc) []*commandDoc {
 	return pages
 }
 
-// pageFile names a command's page after its path, such as gofi_config_set.md. The root command's
-// page is the index.
+// pageDir names a command's directory below the reference after its path without the root
+// command, such as config/set for gofi config set. The root command's page is the index.
 //
 // Parameters:
 //   - cmd: the command.
 //
 // Returns:
-//   - string: the page's file name.
-func pageFile(cmd *cobra.Command) string {
-	if !cmd.HasParent() {
-		return indexFile
+//   - string: the directory, with slashes, or empty for the root command.
+func pageDir(cmd *cobra.Command) string {
+	names := strings.Fields(cmd.CommandPath())
+
+	return path.Join(names[1:]...)
+}
+
+// pageURL returns the site address of the page in a directory below the reference.
+//
+// Parameters:
+//   - dir: the page's directory, or empty for the index.
+//
+// Returns:
+//   - string: the address, such as /cli-reference/config/set/.
+func pageURL(dir string) string {
+	if dir == "" {
+		return sectionURL
 	}
 
-	return strings.ReplaceAll(cmd.CommandPath(), " ", "_") + pageExt
+	return sectionURL + dir + "/"
 }
 
 // longText returns the command's description beyond its one-line summary, as Markdown.

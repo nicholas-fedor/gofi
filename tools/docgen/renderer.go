@@ -8,6 +8,7 @@ import (
 	"embed"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"text/template"
 )
@@ -46,9 +47,9 @@ var cellEscaper = strings.NewReplacer("|", `\|`, "\r\n", " ", "\n", " ")
 //   - error: the failure to parse a template.
 func newRenderer() (*renderer, error) {
 	funcs := template.FuncMap{
-		"cell":      cellEscaper.Replace,
-		"flagRef":   flagRef,
-		"indexFile": func() string { return indexFile },
+		"cell":    cellEscaper.Replace,
+		"flagRef": flagRef,
+		"quote":   quote,
 	}
 
 	command, err := template.New(commandTemplate).Funcs(funcs).ParseFS(templates, "templates/"+commandTemplate)
@@ -101,6 +102,18 @@ func flagRef(flag flagDoc) string {
 	}
 
 	return "`-" + flag.Shorthand + "`, `--" + flag.Name + "`"
+}
+
+// quote returns text as a double-quoted scalar for a page's frontmatter, so a colon, a quote or
+// a hash in a description cannot change what the frontmatter says. Go's escapes are YAML's too.
+//
+// Parameters:
+//   - text: the value.
+//
+// Returns:
+//   - string: the quoted value.
+func quote(text string) string {
+	return strconv.Quote(text)
 }
 
 // write renders a template and writes the result to a file.

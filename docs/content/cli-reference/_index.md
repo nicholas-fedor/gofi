@@ -1,0 +1,96 @@
+---
+title: "CLI reference"
+description: "Every gofi command and flag, generated from gofi itself"
+weight: 1
+type: docs
+---
+
+gofi is a terminal music player for all your music sources.
+
+These pages are generated from gofi's command tree by `task docs`. `gofi COMMAND --help` prints the same text in the terminal.
+
+## Usage
+
+```text
+gofi [flags]
+gofi [command]
+```
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| [gofi auth](/cli-reference/auth/) | Set up and check where credentials are stored |
+| [gofi auth init](/cli-reference/auth/init/) | Choose the OS keyring or an encrypted file for credentials |
+| [gofi auth status](/cli-reference/auth/status/) | Show where credentials are stored and whether that store works |
+| [gofi completion](/cli-reference/completion/) | Generate the autocompletion script for the specified shell |
+| [gofi completion bash](/cli-reference/completion/bash/) | Generate the autocompletion script for bash |
+| [gofi completion fish](/cli-reference/completion/fish/) | Generate the autocompletion script for fish |
+| [gofi completion powershell](/cli-reference/completion/powershell/) | Generate the autocompletion script for powershell |
+| [gofi completion zsh](/cli-reference/completion/zsh/) | Generate the autocompletion script for zsh |
+| [gofi config](/cli-reference/config/) | Read and change settings |
+| [gofi config export](/cli-reference/config/export/) | Write settings as TOML to FILE or standard output |
+| [gofi config get](/cli-reference/config/get/) | Print a setting |
+| [gofi config import](/cli-reference/config/import/) | Apply settings from a TOML file |
+| [gofi config list](/cli-reference/config/list/) | List every setting |
+| [gofi config reset](/cli-reference/config/reset/) | Restore a setting, or every setting, to its default |
+| [gofi config set](/cli-reference/config/set/) | Change a setting. Lists take one value per argument |
+| [gofi doctor](/cli-reference/doctor/) | Check that gofi can run on this system |
+| [gofi library](/cli-reference/library/) | Scan and search local music |
+| [gofi library scan](/cli-reference/library/scan/) | Index the folders in library.paths, or the OS music folder |
+| [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
+| [gofi next](/cli-reference/next/) | Skip to the next track |
+| [gofi pause](/cli-reference/pause/) | Pause playback |
+| [gofi play](/cli-reference/play/) | Play files and folders, replacing the queue, or resume with no paths |
+| [gofi prev](/cli-reference/prev/) | Restart the track or go back one |
+| [gofi queue](/cli-reference/queue/) | List the queue |
+| [gofi queue add](/cli-reference/queue/add/) | Add files and folders to the end of the queue |
+| [gofi queue clear](/cli-reference/queue/clear/) | Remove every queue entry except the current one |
+| [gofi queue jump](/cli-reference/queue/jump/) | Play a queue entry by the ID gofi queue lists |
+| [gofi queue move](/cli-reference/queue/move/) | Move a queue entry down by OFFSET places, or up when OFFSET is negative |
+| [gofi queue remove](/cli-reference/queue/remove/) | Remove a queue entry by the ID gofi queue lists |
+| [gofi queue reshuffle](/cli-reference/queue/reshuffle/) | Shuffle the queue entries up next once |
+| [gofi radio](/cli-reference/radio/) | Add, list, import, play and remove internet radio stations |
+| [gofi radio add](/cli-reference/radio/add/) | Add a station by its stream URL |
+| [gofi radio import](/cli-reference/radio/import/) | Add every station of an M3U or PLS playlist |
+| [gofi radio list](/cli-reference/radio/list/) | List the stations |
+| [gofi radio play](/cli-reference/radio/play/) | Play a station in the running gofi |
+| [gofi radio remove](/cli-reference/radio/remove/) | Remove a station |
+| [gofi repeat](/cli-reference/repeat/) | Set the repeat mode |
+| [gofi resume](/cli-reference/resume/) | Resume playback |
+| [gofi scrobble](/cli-reference/scrobble/) | Link ListenBrainz and Last.fm, and see what plays wait for them |
+| [gofi scrobble lastfm](/cli-reference/scrobble/lastfm/) | Link Last.fm |
+| [gofi scrobble lastfm login](/cli-reference/scrobble/lastfm/login/) | Link Last.fm with your own API account from last.fm/api/account/create |
+| [gofi scrobble listenbrainz](/cli-reference/scrobble/listenbrainz/) | Link ListenBrainz |
+| [gofi scrobble listenbrainz login](/cli-reference/scrobble/listenbrainz/login/) | Link ListenBrainz with the user token from listenbrainz.org/settings |
+| [gofi scrobble logout](/cli-reference/scrobble/logout/) | Unlink a service and drop the plays waiting for it |
+| [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
+| [gofi seek](/cli-reference/seek/) | Seek to a position such as 1:30, or by an offset such as +10s |
+| [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
+| [gofi source](/cli-reference/source/) | Add, list, test and remove music servers, and choose what search asks |
+| [gofi source add](/cli-reference/source/add/) | Add a music server |
+| [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |
+| [gofi source add plex](/cli-reference/source/add/plex/) | Add a Plex Media Server, approving gofi on plex.tv |
+| [gofi source add subsonic](/cli-reference/source/add/subsonic/) | Add a Navidrome or other Subsonic-compatible server |
+| [gofi source list](/cli-reference/source/list/) | List the music servers |
+| [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
+| [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |
+| [gofi source test](/cli-reference/source/test/) | Log in to a music server with its stored credentials |
+| [gofi status](/cli-reference/status/) | Show what is playing |
+| [gofi stop](/cli-reference/stop/) | Stop playback and keep the queue |
+| [gofi theme](/cli-reference/theme/) | Import and export themes |
+| [gofi theme export](/cli-reference/theme/export/) | Write a theme as gofi TOML, to PATH or to standard output |
+| [gofi theme import](/cli-reference/theme/import/) | Import a gofi, Ghostty, base16 or base24 theme |
+| [gofi toggle](/cli-reference/toggle/) | Pause or resume playback |
+| [gofi version](/cli-reference/version/) | Print application version |
+| [gofi volume](/cli-reference/volume/) | Set the volume in percent, or change it by an offset such as +5 |
+
+## Global flags
+
+These flags work with every command.
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--data-dir` | string | | Directory for the database and other data (env GOFI_DATA_DIR) |
+| `--debug` | bool | | Log at the debug level, as --log-level debug does (--log-level wins when both are given) |
+| `--log-level` | string | `info` | Log level: debug, info, warn or error (env GOFI_LOG_LEVEL) |

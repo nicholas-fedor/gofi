@@ -1,0 +1,43 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package storetest
+
+import (
+	"fmt"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// TestOutdated covers the database one migration behind: a read-only open refuses it as
+// outdated, opening it migrates it and keeps a backup at its old version, which Backups finds,
+// and it reads afterwards.
+func TestOutdated(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "gofi.db")
+
+	version := Outdated(t, path)
+	require.Positive(t, version)
+
+	_, err := store.OpenReadOnly(ctx, path)
+	require.ErrorIs(t, err, store.ErrSchemaOutdated)
+	assert.Contains(t, err.Error(), fmt.Sprintf("schema %d, this gofi knows %d", version, version+1))
+	assert.Empty(t, Backups(t, path, version), "a refused read takes no backup")
+
+	db, err := store.Open(ctx, path, store.Options{Migrations: nil})
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	assert.Len(t, Backups(t, path, version), 1, "the migration backs the old schema up")
+
+	reader, err := store.OpenReadOnly(ctx, path)
+	require.NoError(t, err, "the migrated database reads")
+	require.NoError(t, reader.Close())
+}

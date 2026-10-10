@@ -38,8 +38,10 @@ func themeBackground(t *testing.T, name string) color.Color {
 // TestConfigWhileRunning covers gofi config from a second process while gofi runs, which holds
 // the instance lock: the commands reach the running gofi over its socket, which writes each
 // change through its own settings. A ReplayGain mode set this way reads back from the running
-// gofi, and a theme set this way repaints the whole TUI at once, from the gofi background to the
-// Nord one.
+// gofi, a theme set this way repaints the whole TUI at once, from the gofi background to the
+// Nord one, and search.local set this way takes the music folders out of search and puts them
+// back at once: the Local card says so, and the search asks no source, then the music folders
+// again.
 func TestConfigWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -70,4 +72,26 @@ func TestConfigWhileRunning(t *testing.T) {
 	out, err = sb.Run(t.Context(), "", "config", "set", "audio.sample_rate", "48000")
 	require.NoError(t, err)
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n", out)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the Local card", containsAll("Sources 1 configured", "╭─ Local ─ files", "in search"),
+		screenTimeout)
+
+	out, err = sb.Run(t.Context(), "", "config", "set", "search.local", "false")
+	require.NoError(t, err)
+	assert.Equal(t, "search.local = false\n", out)
+
+	tui.WaitFor(t, "not in search", screenTimeout)
+
+	tui.Press("/")
+	tui.Type("massive")
+	tui.WaitFor(t, "0 results · 0 of 0 sources", screenTimeout)
+
+	out, err = sb.Run(t.Context(), "", "config", "set", "search.local", "true")
+	require.NoError(t, err)
+	assert.Equal(t, "search.local = true\n", out)
+
+	tui.Press("backspace")
+	tui.Type("e")
+	tui.WaitForFunc(t, "the local matches", containsAll("1 of 1 source", "Local 8"), screenTimeout)
 }

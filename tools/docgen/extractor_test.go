@@ -64,45 +64,48 @@ func flagNames(flags []flagDoc) []string {
 	return names
 }
 
-// TestExtract covers the pages of a tree: paths, file names, usage lines, local and inherited
-// flags, and the commands that are left out.
+// TestExtract covers the pages of a tree: paths, names, directories and addresses, usage lines,
+// local and inherited flags, and the commands that are left out.
 func TestExtract(t *testing.T) {
 	t.Parallel()
 
-	root := extract(newTestTree(), nil)
+	root := extract(newTestTree())
 
 	assert.Equal(t, "app", root.Path)
-	assert.Equal(t, indexFile, root.File)
+	assert.Equal(t, "app", root.Name)
+	assert.Empty(t, root.Dir, "the root command's page is the index")
+	assert.Equal(t, "/cli-reference/", root.URL)
 	assert.Equal(t, "App is a tool.", root.Long)
 	assert.Equal(t, []string{"app [flags]", "app [command]"}, root.Usage)
 	assert.Equal(t, []string{"data", "level"}, flagNames(root.Flags))
 	assert.Empty(t, root.Inherited)
-	assert.Nil(t, root.Parent)
 	require.Len(t, root.Subcommands, 1, "the hidden and deprecated commands are left out")
 
 	group := root.Subcommands[0]
 	assert.Equal(t, "app group", group.Path)
-	assert.Equal(t, "app_group.md", group.File)
+	assert.Equal(t, "group", group.Name)
+	assert.Equal(t, "group", group.Dir)
+	assert.Equal(t, "/cli-reference/group/", group.URL)
 	assert.Equal(t, []string{"app group [command]"}, group.Usage)
-	assert.Same(t, root, group.Parent)
 	require.Len(t, group.Subcommands, 1)
 
 	leaf := group.Subcommands[0]
 	assert.Equal(t, "app group leaf", leaf.Path)
-	assert.Equal(t, "app_group_leaf.md", leaf.File)
+	assert.Equal(t, "leaf", leaf.Name)
+	assert.Equal(t, "group/leaf", leaf.Dir, "a subcommand's page nests below its parent's")
+	assert.Equal(t, "/cli-reference/group/leaf/", leaf.URL)
 	assert.Equal(t, []string{"app group leaf NAME [flags]"}, leaf.Usage)
 	assert.Empty(t, leaf.Long, "a long description that repeats the short one is dropped")
 	assert.Equal(t, "app group leaf one\napp group leaf two    # a comment", leaf.Example)
 	assert.Equal(t, []string{"count", "force"}, flagNames(leaf.Flags), "the hidden flag is left out")
 	assert.Equal(t, []string{"data", "level"}, flagNames(leaf.Inherited))
-	assert.Same(t, group, leaf.Parent)
 }
 
 // TestFlatten covers the order of the pages below the root: each command, then its subcommands.
 func TestFlatten(t *testing.T) {
 	t.Parallel()
 
-	docs := flatten(extract(newTestTree(), nil))
+	docs := flatten(extract(newTestTree()))
 
 	paths := make([]string, 0, len(docs))
 	for _, doc := range docs {

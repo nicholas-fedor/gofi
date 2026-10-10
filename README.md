@@ -190,7 +190,7 @@ While gofi runs, these commands control it from another terminal:
 | `gofi queue`                                          | Lists the queue, with `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` |
 | `gofi radio play NAME`                                | Plays a saved station                                                          |
 
-`gofi config`, `gofi source search`, `gofi radio add|import|remove` and `gofi library scan` also work while gofi runs, and the running gofi takes the change. `gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so add and remove sources from the running gofi's Sources view, or close gofi first. The other `gofi source`, `gofi library`, `gofi radio`, `gofi scrobble` and `gofi auth` commands open the database themselves, and only one gofi at a time can, so they need gofi to be closed.
+`gofi config`, `gofi source search`, `gofi radio add|import|remove` and `gofi library scan` also work while gofi runs, and the running gofi takes the change. `gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so add and remove sources from the running gofi's Sources view, or close gofi first. `gofi source list`, `gofi source test`, `gofi radio list`, `gofi library search`, `gofi scrobble status` and `gofi auth status` only read, so they read the database themselves, alongside the running gofi or not. After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would. `gofi source test` opens the secrets store itself too, asking for the secrets file's passphrase when your credentials live there, and keeps nothing it reads. `gofi scrobble listenbrainz login`, `gofi scrobble lastfm login`, `gofi scrobble logout` and `gofi auth init` change credentials or the database themselves, so they need gofi to be closed.
 
 On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls and `playerctl -p gofi` work.
 
@@ -242,7 +242,7 @@ gofi keeps its files in the XDG base directories. On Linux these are:
 | `$XDG_STATE_HOME/gofi`  | `~/.local/state/gofi`  | The log, `gofi.log`                                       |
 | `$XDG_RUNTIME_DIR/gofi` | `/run/user/<uid>/gofi` | The remote control socket                                 |
 
-macOS and Windows use the same layout under their own application folders. `--data-dir` (or `GOFI_DATA_DIR`) moves the data directory, and `--log-level` (or `GOFI_LOG_LEVEL`) sets the log level to `debug`, `info`, `warn` or `error`. The TUI logs to `gofi.log` rather than the terminal, so look there when something goes wrong.
+macOS and Windows use the same layout under their own application folders. `--data-dir` (or `GOFI_DATA_DIR`) moves the data directory, and `--log-level` (or `GOFI_LOG_LEVEL`) sets the log level to `debug`, `info`, `warn` or `error`. `--debug` is short for `--log-level debug`, and a `--log-level` given with it wins. The TUI logs to `gofi.log` rather than the terminal, so look there when something goes wrong.
 
 ### Credentials
 
@@ -299,7 +299,7 @@ In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` cl
 
 ## Documentation
 
-- [CLI reference](docs/cli/README.md): every command and flag, generated from gofi itself.
+- [CLI reference](docs/content/cli-reference/_index.md): every command and flag, generated from gofi itself. It is part of the documentation site in `docs/`, a Hugo site you can preview with `hugo server --source docs`.
 - [Themes](THEMES.md): the built-in themes, the colour tokens and importing.
 - [Security](SECURITY.md): what gofi stores, and how to report a vulnerability.
 - [Contributing](CONTRIBUTING.md): the development workflow and checks.

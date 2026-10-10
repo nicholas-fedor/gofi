@@ -146,13 +146,16 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 	return write(out, "Removed %s.\n", name)
 }
 
-// Test logs in to a source with its stored credentials. A Plex server whose sign-in plex.tv no
-// longer accepts names the commands that link it again.
+// Test logs in to a source with its stored credentials, and writes nothing, so it runs on a
+// read-only session alongside a running gofi. A Plex server token that plex.tv renews during the
+// test serves the test alone and is not stored, and gofi renews it again the next time it signs
+// in. A Plex server whose sign-in plex.tv no longer accepts names the commands that link it
+// again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - out: where the result is reported.
-//   - sess: the session.
+//   - sess: the session, read-only or not.
 //   - name: the source name.
 //   - opts: the secrets store and the HTTP client.
 //
@@ -170,7 +173,7 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 		return err
 	}
 
-	server, err := remote.Connect(ctx, store, &acct, opts.HTTP)
+	server, err := remote.Connect(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("test %s: %w", name, err)
 	}

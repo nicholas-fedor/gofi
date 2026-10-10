@@ -6,9 +6,12 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,8 +62,9 @@ func TestOpenReadOnly(t *testing.T) {
 }
 
 // TestOpenReadOnlyRefuses covers the databases a read-only open refuses: none there yet, which
-// it leaves uncreated, an empty file without a schema, one a newer gofi wrote, a path under a
-// file, which is a failure rather than no database, and a canceled context.
+// it leaves uncreated, an empty file without a schema, one an older gofi wrote, which needs the
+// migration only Open runs, one a newer gofi wrote, a path under a file, which is a failure
+// rather than no database, and a canceled context.
 func TestOpenReadOnlyRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +85,20 @@ func TestOpenReadOnlyRefuses(t *testing.T) {
 	_, err = OpenReadOnly(ctx, empty)
 	require.ErrorIs(t, err, ErrNoDatabase, "an empty file holds no schema")
 
+	older := filepath.Join(dir, "older.db")
+
+	db, err := Open(ctx, older, Options{Migrations: allButLast(t)})
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	_, err = OpenReadOnly(ctx, older)
+	require.ErrorIs(t, err, ErrSchemaOutdated)
+	require.NotErrorIs(t, err, ErrNewerSchema, "an older schema is no newer one")
+	assert.Contains(t, err.Error(), fmt.Sprintf("schema %d, this gofi knows %d", latest(t)-1, latest(t)))
+
 	newer := filepath.Join(dir, "newer.db")
 
-	db, err := Open(ctx, newer, Options{Migrations: nil})
+	db, err = Open(ctx, newer, Options{Migrations: nil})
 	require.NoError(t, err)
 
 	_, err = db.writer.ExecContext(ctx, "PRAGMA user_version = 9999")
@@ -102,4 +117,50 @@ func TestOpenReadOnlyRefuses(t *testing.T) {
 
 	_, err = OpenReadOnly(canceled, newer)
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+// allButLast returns gofi's own migrations without the last one, as the gofi before it shipped
+// them.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - fstest.MapFS: the migrations.
+func allButLast(t *testing.T) fstest.MapFS {
+	t.Helper()
+
+	own, err := fs.Sub(embedded, "migrations")
+	require.NoError(t, err)
+
+	names, err := fs.Glob(own, "*.sql")
+	require.NoError(t, err)
+	require.NotEmpty(t, names)
+
+	older := fstest.MapFS{}
+
+	for _, name := range names[:len(names)-1] {
+		data, readErr := fs.ReadFile(own, name)
+		require.NoError(t, readErr)
+
+		older[name] = &fstest.MapFile{Data: data}
+	}
+
+	return older
+}
+
+// latest returns the schema version of gofi's own migrations.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - int: the version.
+func latest(t *testing.T) int {
+	t.Helper()
+
+	steps, err := embeddedMigrations()
+	require.NoError(t, err)
+
+	return len(steps)
 }

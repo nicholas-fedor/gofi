@@ -5,6 +5,7 @@ package source
 
 import (
 	"errors"
+	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -53,7 +54,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "list",
 			Short: "List the music servers",
 			Args:  cobra.NoArgs,
-			RunE: withSession(rootFlags, nil, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
+			RunE: reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
 				return sourcecli.List(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
@@ -61,7 +62,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "test NAME",
 			Short: "Log in to a music server with its stored credentials",
 			Args:  cobra.ExactArgs(1),
-			RunE: withSession(rootFlags, nil, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			RunE: reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				return sourcecli.Test(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
 			}),
 		},
@@ -205,11 +206,34 @@ func adding(
 	return withSession(rootFlags, sourcecli.ErrAddWhileRunning, run)
 }
 
-// withSession opens the session for the length of one command, as [sourcecli.Open] does.
+// reading opens a read-only session for the length of one command that only reads, which takes
+// no instance lock, so the command works the same alongside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - refusal: the error while gofi runs, for a command that handles credentials, or nil.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func reading(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
+		if err != nil {
+			return fmt.Errorf("source: %w", err)
+		}
+
+		return errors.Join(run(cmd, args, sess), sess.Close())
+	}
+}
+
+// withSession opens the session for the length of one command that handles credentials, as
+// [sourcecli.Open] does.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - refusal: the error while gofi runs.
 //   - run: the command body.
 //
 // Returns:

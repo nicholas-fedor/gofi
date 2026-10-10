@@ -16,12 +16,16 @@ import (
 )
 
 // TestCommandsWhileRunning covers the commands that change the database from a second process
-// while gofi runs, which holds the instance lock and the database writer. gofi source search
-// takes a server out of search through the running gofi, with nothing on standard input, so no
-// passphrase is asked for: its card says so at once, and the search then asks the local files
-// alone. gofi source remove, which handles credentials, is refused with a plain error that points
-// to the Sources view. gofi radio add adds a station the open Radio view lists at once, and gofi
-// library scan scans through the running gofi once its own startup rescan has ended.
+// while gofi runs, which holds the instance lock and the database writer, and the commands that
+// only read it there. gofi source search takes a server out of search through the running gofi,
+// with nothing on standard input, so no passphrase is asked for: its card says so at once, and
+// the search then asks the local files alone. gofi source list reads the change alongside the
+// running gofi, and gofi source test logs in with the credentials it reads from the secrets file
+// itself, unlocked with the passphrase on standard input, as credentials never cross the socket.
+// gofi source remove, which changes credentials, is refused with a plain error that points to
+// the Sources view. gofi radio add adds a station the open Radio view lists at once, which gofi
+// radio list reads too, and gofi library scan scans through the running gofi once its own startup
+// rescan has ended, and gofi library search reads the index.
 func TestCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -46,6 +50,14 @@ func TestCommandsWhileRunning(t *testing.T) {
 
 	tui.WaitFor(t, "not in search", screenTimeout)
 
+	out, err = sb.Run(t.Context(), "", "source", "list")
+	require.NoError(t, err)
+	assert.Regexp(t, `^Navidrome +subsonic +\S+ +\S+ +not in search\n$`, out)
+
+	out, err = sb.Run(t.Context(), passphrase+"\n", "source", "test", "Navidrome")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Navidrome works")
+
 	out, err = sb.Run(t.Context(), "", "source", "remove", "Navidrome")
 	require.Error(t, err)
 	assert.Equal(t, "gofi: already running: remove sources from its Sources view, or quit it first\n", out)
@@ -64,9 +76,17 @@ func TestCommandsWhileRunning(t *testing.T) {
 
 	tui.WaitForFunc(t, "the station listed", containsAll("Radio 1 station", "Groove Salad"), screenTimeout)
 
+	out, err = sb.Run(t.Context(), "", "radio", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Groove Salad")
+
 	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
 	out, err = sb.Run(t.Context(), "", "library", "scan")
 	require.NoError(t, err)
 	assert.Contains(t, out, ": 0 added, 0 updated, 0 removed, 0 failed", "the library is indexed already")
+
+	out, err = sb.Run(t.Context(), "", "library", "search", "angel")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Massive Attack - Angel (Mezzanine)")
 }

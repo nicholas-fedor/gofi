@@ -6,18 +6,21 @@ package main
 // commandDoc is one command's page. Fields stay exported because text/template reads only
 // exported fields.
 type commandDoc struct {
-	// Parent links the parent command's page, or is nil for the root command.
-	Parent *commandDoc
 	// Path is the full command path, such as gofi config set.
 	Path string
+	// Name is the command's own name, such as set, which the site's navigation shows.
+	Name string
 	// Short is the one-line description.
 	Short string
 	// Long is the full description, or empty when the command has none beyond Short.
 	Long string
 	// Example is the example block without its common indentation.
 	Example string
-	// File is the page's file name, such as gofi_config_set.md.
-	File string
+	// Dir is the page's directory below the reference, such as config/set, or empty for the root
+	// command, whose page is the reference's index.
+	Dir string
+	// URL is the page's address on the site, such as /cli-reference/config/set/.
+	URL string
 	// Usage lists the usage lines, as the command's help prints them.
 	Usage []string
 	// Flags lists the command's own flags.

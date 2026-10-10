@@ -21,7 +21,8 @@ type Session struct {
 	Store *store.Store
 	// Settings reads and writes settings.
 	Settings *settings.Settings
-	lock     *instance.Lock
+	// lock is the instance lock, or nil for a session from [OpenReadOnly].
+	lock *instance.Lock
 	// Dirs are the resolved directories.
 	Dirs dirs.Dirs
 }
@@ -63,9 +64,17 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	}, nil
 }
 
-// Close closes the database and releases the lock.
+// Close closes the database and releases the lock, which a read-only session does not hold.
+//
+// Returns:
+//   - error: the failures to close the database and to release the lock, joined.
 func (s *Session) Close() error {
-	return errors.Join(s.Store.Close(), s.lock.Release())
+	err := s.Store.Close()
+	if s.lock != nil {
+		err = errors.Join(err, s.lock.Release())
+	}
+
+	return err
 }
 
 // Secrets opens the credential store the settings name and checks that it can be used. The

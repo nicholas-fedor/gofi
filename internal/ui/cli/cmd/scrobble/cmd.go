@@ -79,7 +79,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "status",
 			Short: "Show which services are linked and how many plays wait for each",
 			Args:  cobra.NoArgs,
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
+			RunE: reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
 				return scrobblecli.Status(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
@@ -103,6 +103,28 @@ func options(cmd *cobra.Command, sess *session.Session) *scrobblecli.Options {
 	return &scrobblecli.Options{
 		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(),
 		Endpoints: scrobble.DefaultEndpoints(),
+	}
+}
+
+// reading opens a read-only session for the length of one command that only reads, which takes
+// no instance lock, so the command works the same alongside a running gofi.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func reading(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
+) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
+		if err != nil {
+			return fmt.Errorf("scrobble: %w", err)
+		}
+
+		return errors.Join(run(cmd, args, sess), sess.Close())
 	}
 }
 

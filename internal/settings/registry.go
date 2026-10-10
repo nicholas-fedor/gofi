@@ -128,7 +128,7 @@ func libraryDefs() []Def {
 			Default: textOn,
 			Choices: nil,
 			Bounds:  nil,
-			Restart: true,
+			Restart: false,
 		},
 	}
 }

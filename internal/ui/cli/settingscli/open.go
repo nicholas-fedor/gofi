@@ -28,7 +28,9 @@ var _ Reader = defaults{registry: nil}
 // Read runs fn with the settings of a data directory. While a gofi owns the directory, fn reads
 // the running gofi's settings over its socket. Otherwise fn reads the database, opened read-only
 // without the instance lock, so the read never stands in the way of a gofi that starts meanwhile,
-// or reads the defaults when there is no database yet.
+// or reads the defaults when there is no database yet. A database an older gofi wrote, as after
+// an upgrade before gofi has started once, is migrated first under the instance lock, as
+// [session.Open] migrates it, and fn reads it there.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.
@@ -37,7 +39,8 @@ var _ Reader = defaults{registry: nil}
 //
 // Returns:
 //   - error: the failures of fn and of closing what it read, joined, or the connect or open
-//     failure.
+//     failure, such as [instance.ErrAlreadyRunning] for a database to migrate while a gofi that
+//     does not answer on its socket holds the lock.
 func Read(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg Reader) error) error {
 	resolved, err := dirs.Resolve(dataDir)
 	if err != nil {
@@ -54,6 +57,8 @@ func Read(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg 
 	switch {
 	case errors.Is(err, store.ErrNoDatabase):
 		return fn(ctx, defaults{registry: settings.Builtin()})
+	case errors.Is(err, store.ErrSchemaOutdated):
+		return underLock(ctx, dataDir, func(ctx context.Context, cfg Writer) error { return fn(ctx, cfg) })
 	case err != nil:
 		return fmt.Errorf("open settings: %w", err)
 	default:
@@ -84,12 +89,7 @@ func Write(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg
 		return err
 	}
 
-	sess, err := session.Open(ctx, dataDir)
-	if err != nil {
-		return fmt.Errorf("open settings: %w", err)
-	}
-
-	return errors.Join(fn(ctx, sess.Settings), sess.Close())
+	return underLock(ctx, dataDir, fn)
 }
 
 // Get returns the default of key.
@@ -127,6 +127,27 @@ func (d defaults) List(_ context.Context) ([]settings.Value, error) {
 	}
 
 	return values, nil
+}
+
+// underLock runs fn with the settings of a data directory no gofi answers for, in a session that
+// holds the instance lock while fn runs. Opening the session migrates a database an older gofi
+// wrote, backing it up first.
+//
+// Parameters:
+//   - ctx: bounds opening and fn.
+//   - dataDir: the data directory override, or "" for the default.
+//   - fn: the command to run.
+//
+// Returns:
+//   - error: the failures of fn and of closing the session, joined, or the open failure, such as
+//     [instance.ErrAlreadyRunning] while another gofi holds the lock.
+func underLock(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg Writer) error) error {
+	sess, err := session.Open(ctx, dataDir)
+	if err != nil {
+		return fmt.Errorf("open settings: %w", err)
+	}
+
+	return errors.Join(fn(ctx, sess.Settings), sess.Close())
 }
 
 // throughInstance runs fn with the settings of the gofi that owns a data directory, when one

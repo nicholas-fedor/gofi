@@ -51,7 +51,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 			Use:   "list",
 			Short: "List the stations",
 			Args:  cobra.NoArgs,
-			RunE: withSession(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
+			RunE: reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
 				return radiocli.List(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
@@ -110,7 +110,8 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 	return cmd
 }
 
-// withSession opens the session for the length of one command.
+// reading opens a read-only session for the length of one command that only reads, which takes
+// no instance lock, so the command works the same alongside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -118,11 +119,11 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Returns:
 //   - func(*cobra.Command, []string) error: the RunE function.
-func withSession(
+func reading(
 	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, sess *session.Session) error,
 ) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
-		sess, err := session.Open(cmd.Context(), rootFlags.DataDir)
+		sess, err := session.OpenReadOnly(cmd.Context(), rootFlags.DataDir)
 		if err != nil {
 			return fmt.Errorf("radio: %w", err)
 		}

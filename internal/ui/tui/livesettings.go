@@ -29,11 +29,12 @@ type settingsChangedMsg struct {
 // The settings are what the TUI follows.
 var _ settingReader = (*settings.Settings)(nil)
 
-// forwardSettings hands the program a settingsChangedMsg after each change of the settings,
-// until changes closes as its context ends. Changes made while the program is busy collapse into
-// one, and each message carries the settings as they are when it is sent, so the TUI only ever
-// sees the latest. A failed read is logged, and the next change reads again. The TUI writes no
-// settings in answer: it follows them, as it follows the playback state.
+// forwardSettings hands the program a settingsChangedMsg and a localSearchMsg after each change
+// of the settings, until changes closes as its context ends. Changes made while the program is
+// busy collapse into one, and each message carries the settings as they are when it is sent, so
+// the TUI only ever sees the latest. A failed read is logged and sends nothing, the other read
+// still sends its message, and the next change reads again. The TUI writes no settings in
+// answer: it follows them, as it follows the playback state.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -49,11 +50,16 @@ func forwardSettings(
 		pick, err := readPick(ctx, cfg)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read the theme settings")
-
-			continue
+		} else {
+			send(settingsChangedMsg{pick: pick})
 		}
 
-		send(settingsChangedMsg{pick: pick})
+		on, err := readLocalSearch(ctx, cfg)
+		if err != nil {
+			log.Warn().Err(err).Msg("could not read whether search asks the music folders")
+		} else {
+			send(localSearchMsg{on: on})
+		}
 	}
 }
 
@@ -93,6 +99,10 @@ func readPick(ctx context.Context, cfg settingReader) (themePick, error) {
 //   - bool: whether the message was one of them.
 func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
+	case localSearchMsg:
+		m.followLocalSearch(&msg)
+
+		return nil, true
 	case settingsChangedMsg:
 		return m.settingsChanged(&msg), true
 	case themesReadMsg:

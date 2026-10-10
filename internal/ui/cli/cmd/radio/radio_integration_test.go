@@ -14,7 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
+	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
@@ -79,4 +82,43 @@ func TestRadioCommands(t *testing.T) {
 
 	_, err = gofi(t, data, "radio", "play", "Groove", "Salad")
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
+}
+
+// TestRadioListReads covers radio list reading without the instance lock: a fresh data directory
+// lists no stations and keeps no database, and while gofi runs, which holds the lock, the list
+// shows the station the running gofi keeps.
+func TestRadioListReads(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	out, err := gofi(t, data, "radio", "list")
+	require.NoError(t, err)
+	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out)
+	assert.NoFileExists(t, filepath.Join(data, "gofi.db"), "the list creates no database")
+
+	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+
+	_, err = stations.Add(t.Context(), running.Store, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	require.NoError(t, err)
+
+	out, err = gofi(t, data, "radio", "list")
+	require.NoError(t, err, "the list reads alongside the running gofi")
+	assert.Contains(t, out, "Groove Salad")
+}
+
+// TestRadioListOutdated covers radio list on a database an older gofi wrote, with no gofi
+// running: the list migrates the database under the instance lock, backing the old schema up,
+// and reads it.
+func TestRadioListOutdated(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	path := filepath.Join(data, "gofi.db")
+	version := storetest.Outdated(t, path)
+
+	out, err := gofi(t, data, "radio", "list")
+	require.NoError(t, err)
+	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out)
+	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
 }

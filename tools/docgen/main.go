@@ -21,8 +21,9 @@ const (
 	exitUsage = 2
 )
 
-// defaultOut is the directory the pages are written to when -out is not given.
-const defaultOut = "./docs/cli"
+// defaultOut is the directory the pages are written to when -out is not given: the CLI
+// reference section of the Hugo site under docs.
+const defaultOut = "./docs/content/cli-reference"
 
 // main writes the CLI reference and exits with the status of the run.
 func main() {
@@ -41,7 +42,7 @@ func run(args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("docgen", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 
-	out := flags.String("out", defaultOut, "directory to write the Markdown pages to")
+	out := flags.String("out", defaultOut, "directory to write the Hugo pages to")
 
 	err := flags.Parse(args)
 	if err != nil {

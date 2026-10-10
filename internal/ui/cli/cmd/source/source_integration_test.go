@@ -6,6 +6,7 @@ package source_test
 import (
 	"bytes"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,8 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
 )
@@ -47,7 +53,8 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 // TestSourceCommands covers listing no sources, naming one that does not exist, adding one
 // without a user, and asking for a sync, which only shows the help, since no such command
-// exists. None of them reach a server or the OS keyring.
+// exists. The list and the test only read, so they create no database in a fresh data
+// directory. None of them reach a server or the OS keyring.
 func TestSourceCommands(t *testing.T) {
 	t.Parallel()
 
@@ -59,6 +66,8 @@ func TestSourceCommands(t *testing.T) {
 
 	_, err = gofi(t, data, "source", "test", "home")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
+
+	assert.NoFileExists(t, filepath.Join(data, "gofi.db"), "the reads create no database")
 
 	_, err = gofi(t, data, "source", "remove", "home")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
@@ -127,9 +136,10 @@ func TestSourceSearchCommand(t *testing.T) {
 }
 
 // TestSourceCommandsWhileRunning covers the source commands while gofi runs, which holds the
-// instance lock: source search goes through the running gofi, while source add and source
-// remove, which handle credentials that never cross its socket, are refused with a plain error
-// that points to its Sources view, before anything asks for a password.
+// instance lock: source search goes through the running gofi, source list and source test read
+// the database alongside it, and source test opens the secrets store itself, as credentials never
+// cross the socket, while source add and source remove, which change credentials, are refused
+// with a plain error that points to its Sources view, before anything asks for a password.
 func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -137,11 +147,33 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	keeper := ipcmocks.NewMockKeeper(t)
 	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
-	ipctest.Serve(t, data, keeper)
+	running := ipctest.Serve(t, data, keeper)
 
 	out, err := gofi(t, data, "source", "search", "local", "off")
 	require.NoError(t, err)
 	assert.Equal(t, "local: not in search\n", out)
+
+	// The running gofi keeps credentials in a secrets file that does not exist, so source test
+	// stops at opening it and asks for nothing.
+	_, err = running.Settings.Set(t.Context(), "secrets.backend", []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	acct := accounts.Account{
+		Kind: sourcecli.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true,
+	}
+	_, err = accounts.Add(t.Context(), running.Store, secretstest.NewMemory(), &acct,
+		map[string]secrets.Secret{"apikey": secrets.New("k")})
+	require.NoError(t, err)
+
+	out, err = gofi(t, data, "source", "list")
+	require.NoError(t, err, "the list reads alongside the running gofi")
+	assert.Equal(t, "home  subsonic  https://music.example  nick\n", out)
+
+	_, err = gofi(t, data, "source", "test", "nope")
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+
+	_, err = gofi(t, data, "source", "test", "home")
+	require.ErrorIs(t, err, secrets.ErrNoFile, "the test reads the source and opens the secrets store")
 
 	// tests lists each command line that handles credentials with the refusal it gets.
 	tests := []struct {
@@ -167,4 +199,38 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 		require.ErrorIs(t, err, tt.want, strings.Join(tt.args, " "))
 		assert.Equal(t, tt.want.Error(), err.Error(), "the refusal is the whole message")
 	}
+}
+
+// TestSourceReadsOutdated covers source list and source test on a database an older gofi wrote,
+// as after an upgrade before gofi has started once, with no gofi running: the first read migrates
+// the database under the instance lock, backing the old schema up, and both read it. While
+// something else holds the lock, a read of such a database refuses with the lock's error.
+func TestSourceReadsOutdated(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	path := filepath.Join(data, "gofi.db")
+	version := storetest.Outdated(t, path)
+
+	out, err := gofi(t, data, "source", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No sources yet")
+	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+
+	_, err = gofi(t, data, "source", "test", "home")
+	require.ErrorIs(t, err, accounts.ErrNoAccount, "the test reads the migrated database")
+
+	locked := t.TempDir()
+	storetest.Outdated(t, filepath.Join(locked, "gofi.db"))
+
+	resolved, err := dirs.Resolve(locked)
+	require.NoError(t, err)
+
+	lock, err := instance.Acquire(t.Context(), resolved.Lock())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
+
+	_, err = gofi(t, locked, "source", "list")
+	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
+	assert.Contains(t, err.Error(), "source: already running")
 }

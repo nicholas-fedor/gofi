@@ -16,8 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestServe covers the played gofi holding the instance lock, so no command opens the database
-// itself, and answering on the data directory's socket through the keeper it was given.
+// TestServe covers the played gofi holding the instance lock, so no command takes the lock to
+// change the database itself, and answering on the data directory's socket through the keeper it
+// was given.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
