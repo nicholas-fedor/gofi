@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -85,18 +86,9 @@ const (
 //   - sources.Results: the matches, or none for a blank query or a limit below 1.
 //   - error: the query failure.
 func (c *Catalog) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
-	words := strings.Fields(query)
-	if len(words) == 0 || limit < 1 {
+	find, ok := finderFor(query, limit)
+	if !ok {
 		return sources.Results{}, nil
-	}
-
-	var find finder
-
-	// The unicode61 tokenizer does not split CJK text into words, so match it as substrings.
-	if hasCJK(query) {
-		find = likeFinder(words, limit)
-	} else {
-		find = ftsFinder(words, limit)
 	}
 
 	artists, err := c.searchArtists(ctx, &find)
@@ -115,6 +107,50 @@ func (c *Catalog) Search(ctx context.Context, query string, limit int) (sources.
 	}
 
 	return sources.Results{Artists: artists, Albums: albums, Tracks: tracks}, nil
+}
+
+// SearchKind returns up to limit of the local matches of one kind for query, as Search finds
+// them, through the one query that kind takes.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - query: the words to match.
+//   - kind: the kind of match to return, which Search returns with the others for
+//     [search.KindAll].
+//   - limit: the most results.
+//
+// Returns:
+//   - sources.Results: the matches of kind, or none for a blank query or a limit below 1.
+//   - error: the query failure.
+func (c *Catalog) SearchKind(ctx context.Context, query string, kind search.Kind, limit int) (sources.Results, error) {
+	find, ok := finderFor(query, limit)
+	if !ok {
+		return sources.Results{}, nil
+	}
+
+	var (
+		found sources.Results
+		err   error
+	)
+
+	switch kind {
+	case search.KindArtists:
+		found.Artists, err = c.searchArtists(ctx, &find)
+	case search.KindAlbums:
+		found.Albums, err = c.searchAlbums(ctx, &find)
+	case search.KindTracks:
+		found.Tracks, err = c.searchTracks(ctx, &find)
+	case search.KindAll:
+		return c.Search(ctx, query, limit)
+	default:
+		return c.Search(ctx, query, limit)
+	}
+
+	if err != nil {
+		return sources.Results{}, err
+	}
+
+	return found, nil
 }
 
 // searchAlbums returns the albums that match a search, best first. Their track counts, lengths,
@@ -200,6 +236,30 @@ func (c *Catalog) searchTracks(ctx context.Context, find *finder) ([]sources.Tra
 	}
 
 	return c.sourceTracks(tracks), nil
+}
+
+// finderFor returns the search for query: every word as a prefix through the full-text index,
+// or as a substring for Chinese, Japanese and Korean text, which the index's unicode61 tokenizer
+// does not split into words.
+//
+// Parameters:
+//   - query: the words to match.
+//   - limit: the most results of each kind.
+//
+// Returns:
+//   - finder: the search.
+//   - bool: false for a blank query or a limit below 1, which finds nothing.
+func finderFor(query string, limit int) (finder, bool) {
+	words := strings.Fields(query)
+	if len(words) == 0 || limit < 1 {
+		return finder{}, false
+	}
+
+	if hasCJK(query) {
+		return likeFinder(words, limit), true
+	}
+
+	return ftsFinder(words, limit), true
 }
 
 // ftsFinder returns the search that matches every word as a prefix through the full-text

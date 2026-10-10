@@ -37,9 +37,10 @@ const (
 )
 
 // drawSourcesPanel draws the Sources panel: the number of sources and the add source button in its
-// top border, then one card per source, the focused one in the focus colors. Cards that do not
-// fit page with the cursor, and the bottom border then shows the cards in view. While the
-// remove dialog is open, it shows over the cards and the panel loses its focus colors. A click on
+// top border, then one card per source, the focused one in the focus colors, which it keeps while
+// the panel has no focus. Cards that do not fit page with the cursor, and the bottom border then
+// shows the cards in view. While the remove dialog is open, it shows over the cards and the panel
+// loses its focus colors. A click on
 // a card focuses it, a double-click or a click on its button presses the button, and a click on
 // Add source asks to add one.
 //
@@ -60,9 +61,7 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 		footer = rangeText(first, visible, count, thousands(count))
 	}
 
-	menus := []segment{
-		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + glyphAdd + " " + addSourceCopy + " "},
-	}
+	menus := addButton(pal)
 	inside := drawPanel(cv, area, &panelSpec{
 		title: sourcesTitle, count: thousands(count) + " " + configuredCopy, footer: footer,
 		background: theme.Background, toolbar: nil, menus: menus, countCells: 0, dashes: 0,
@@ -70,6 +69,11 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 	}, pal)
 
 	cv.Mark(menusCol(area, menus), area.row, menusWidth(menus), 1, addSourceZone{})
+
+	// The focused card is the panel's cursor, which keeps its look while the panel has no focus.
+	sharp := *pal
+
+	sharp.blurred = false
 
 	for i := first; i < min(first+visible, count); i++ {
 		box := rect{
@@ -79,7 +83,7 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 
 		cv.Mark(box.col, box.row, box.width, box.height, sourceCardZone{index: i})
 
-		button := drawCard(cv, &box, &cards[i], pal)
+		button := drawCard(cv, &box, &cards[i], &sharp)
 		cv.Mark(button.col, button.row, button.width, button.height, cardButtonZone{index: i})
 	}
 

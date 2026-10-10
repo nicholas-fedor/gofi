@@ -42,8 +42,8 @@ func header(t *testing.T, crumbs []string, box *searchBox) *canvas.Canvas {
 // TestDrawHeader covers the header's search box at 80 columns. Closed, it shows the full
 // placeholder, or the short one when a long breadcrumb pushes the box right, and the breadcrumb
 // is cut where it would leave the box narrower than the short placeholder. Open, it shows the
-// query with the caret after it and the scope at its right, keeping the end of a long query and
-// cutting a long scope name.
+// query with the caret after it and the scope at its right, with a find's kind after it, keeping
+// the end of a long query and cutting a long scope name before the kind.
 func TestDrawHeader(t *testing.T) {
 	t.Parallel()
 
@@ -86,6 +86,16 @@ func TestDrawHeader(t *testing.T) {
 			name: "long scope", crumbs: []string{"Search"},
 			box:  searchBox{query: "", scope: "An Extremely Long Server Name", open: true, typing: true},
 			want: "  gofi › Search     ▎/ ▏                 An Extremely Lo… ▾             ? help  ",
+		},
+		{
+			name: "find", crumbs: []string{"Search"},
+			box:  searchBox{query: "blue", scope: localName, kind: "albums", open: true, typing: true},
+			want: "  gofi › Search     ▎/ blue▏               Local · albums ▾             ? help  ",
+		},
+		{
+			name: "long scope of a find", crumbs: []string{"Search"},
+			box:  searchBox{query: "", scope: "An Extremely Long Server Name", kind: "tracks", open: true, typing: true},
+			want: "  gofi › Search     ▎/ ▏                 An Ext… · tracks ▾             ? help  ",
 		},
 	}
 

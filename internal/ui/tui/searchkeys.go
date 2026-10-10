@@ -101,9 +101,11 @@ func (m *Model) closeSearch() tea.Cmd {
 	return m.loadAlbums()
 }
 
-// endSearch stops the search, so its late answers are dropped, and hides the Search view.
+// endSearch stops the search, so its late answers are dropped, ends a find, and hides the Search
+// view.
 func (m *Model) endSearch() {
 	m.view.search.stop()
+	m.view.search.endFind()
 
 	m.view.searching, m.view.typing = false, false
 }

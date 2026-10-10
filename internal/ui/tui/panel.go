@@ -50,7 +50,7 @@ type panelSpec struct {
 	countCells int
 	// dashes is the shortest rule between the count and the toolbar, in cells.
 	dashes int
-	// focused draws the border in the focus color.
+	// focused draws the border in the focus color, unless the palette is blurred.
 	focused bool
 }
 
@@ -74,7 +74,8 @@ const (
 )
 
 // drawPanel draws a rounded panel with its title, toolbar and menus in the top border and its
-// footer in the bottom border.
+// footer in the bottom border. A focused panel draws its border in the focus color and its title
+// in the accent, unless the palette is blurred.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -86,7 +87,7 @@ const (
 //   - rect: the area inside the border.
 func drawPanel(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palette) rect {
 	edgeToken := theme.Border
-	if spec.focused {
+	if spec.focused && !pal.blurred {
 		edgeToken = theme.BorderFocus
 	}
 
@@ -118,7 +119,7 @@ func drawPanel(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palette) rec
 func drawPanelTitle(cv *canvas.Canvas, area *rect, spec *panelSpec, edge canvas.Style, pal *palette) {
 	// The focused panel's title takes the accent color, and the others are muted.
 	titleToken := theme.TextMuted
-	if spec.focused {
+	if spec.focused && !pal.blurred {
 		titleToken = theme.Accent
 	}
 

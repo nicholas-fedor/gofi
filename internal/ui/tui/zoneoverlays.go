@@ -9,14 +9,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// menuItemZone is an entry of the open source or sort menu.
+// menuItemZone is an entry of the open source, sort or add source menu.
 type menuItemZone struct {
 	// index is the entry's place in the menu.
 	index int
 }
 
-// menuBoxZone is the box of the open source or sort menu, so a click on its border keeps the
-// menu open.
+// menuBoxZone is the box of the open source, sort or add source menu, so a click on its border
+// keeps the menu open.
 type menuBoxZone struct{}
 
 // toastZone is a toast, which a click dismisses.
@@ -93,6 +93,10 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 		model.view.sort.cursor = z.index
 
 		return model.sortPress(enterKey)
+	case model.view.adding.open:
+		model.view.adding.cursor = z.index
+
+		return model.addPress(enterKey)
 	default:
 		return nil
 	}

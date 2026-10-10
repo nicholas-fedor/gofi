@@ -12,6 +12,8 @@ import (
 
 // view is the TUI state that is not playback state.
 type view struct {
+	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
+	dialog flowDialog
 	// albums holds the albums of the active source that have loaded, most recently added first,
 	// or the albums of one artist while the artist filter is set.
 	albums *window[sources.Album]
@@ -35,14 +37,16 @@ type view struct {
 	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
 	// nil once it closed.
 	welcome *welcomeState
-	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
-	dialog flowDialog
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
 	artists *artistsState
 	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
 	// scroll position.
 	tracks *trackState
+	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
+	artwork *artwork
+	// nextList is the cursor of the Up next panel while it has focus.
+	nextList *queueState
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter
@@ -53,14 +57,12 @@ type view struct {
 	held string
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
-	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
-	// reported.
-	scrobble scrobbleState
-	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
-	artwork *artwork
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// album count. The model lists them again after every message.
 	lineup []menuEntry
+	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
+	// reported.
+	scrobble scrobbleState
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
 	nowPlaying nowPlayingView
@@ -71,8 +73,12 @@ type view struct {
 	menu sourceMenu
 	// sort is the order of the Albums tab's listing, and the sort menu that opens over its panel.
 	sort sortMenu
+	// adding is the add source menu, which opens over the Sources panel.
+	adding addMenu
 	// albumList is the cursor and scroll position of the Albums tab.
 	albumList list
+	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
+	upNext upNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
 	tab tab
@@ -80,8 +86,11 @@ type view struct {
 	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
 	cursor int
-	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
-	upNext upNextScroll
+	// focus is the panel of the full layout that has focus.
+	focus panelFocus
+	// sidebar is the position of the sidebar's cursor among the rows it stops on, while the
+	// sidebar has focus.
+	sidebar int
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help helpState
 	// searching reports whether the Search view shows in place of the open tab.
@@ -92,8 +101,9 @@ type view struct {
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
 // place, the search empty, the session's sort orders at their defaults, and the Up next panel
-// following the current entry. The views that drive the model, such as the Queue and Artists
-// views, are left nil for [NewModel] to make.
+// following the current entry, and the main panel in focus. The views that drive the model, such
+// as the Queue and Artists views and the Up next panel's cursor, are left nil for [NewModel] to
+// make.
 //
 // Parameters:
 //   - ctx: the root context, which the search and the album covers work under.
@@ -128,11 +138,15 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),
+		adding:     addMenu{cursor: 0, open: false},
 		albumList:  list{cursor: 0, offset: 0},
 		tab:        tabAlbums,
 		active:     0,
 		cursor:     0,
 		upNext:     upNextScroll{anchor: 0, shift: 0},
+		nextList:   nil,
+		focus:      focusMain,
+		sidebar:    0,
 		searching:  false,
 		typing:     false,
 	}

@@ -110,18 +110,18 @@ type Model struct {
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds the sources, which one is active, and the generation of its requests.
 	lineup *sourceSet
+	// held is the theme and appearance the settings hold, as their latest change reported them.
+	held themePick
 	// palette holds the styles of the current theme.
 	palette palette
 	// opts holds the settings the model was built with.
 	opts Options
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
-	// view is the state of the TUI itself.
-	view view
-	// held is the theme and appearance the settings hold, as their latest change reported them.
-	held themePick
 	// state is the latest playback snapshot.
 	state playback.State
+	// view is the state of the TUI itself.
+	view view
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
 	// unmuted is the volume to restore when mute ends, or zero when not muted.
@@ -179,6 +179,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	}
 
 	model.view.queue = newQueueState(ctrl, model.call)
+	model.view.nextList = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
@@ -214,7 +215,8 @@ func (m *Model) Init() tea.Cmd {
 // dialogs shows. The help overlay takes every key press while it shows, but ctrl+c. The Search
 // view takes its own messages next, and every key press and paste while it shows. Update then
 // lists the sources as they are after the message, in the sidebar and the open source menu, so
-// a status or count that changes shows at once, keeps the zones of the frame the message leaves,
+// a status or count that changes shows at once, gives the focus back to the main panel when it
+// should have it, keeps the zones of the frame the message leaves,
 // warns of each server that now needs signing in to, and loads the covers the frame shows.
 //
 // Parameters:
@@ -254,6 +256,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	m.listSources()
+	m.keepFocus()
 	m.keepZones()
 
 	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt())
@@ -320,9 +323,9 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 // resize takes the new window size, keeps the album cursor in view and the search results
 // fitted to their panel, fits the Albums grid and the Settings view to the main panel, and asks
 // for the albums, artists and tracks the larger lists may now show. The first size starts loading
-// the active source. A size whose layout has no main panel closes the source and sort menus, the
-// help overlay and the Now playing and Settings views, putting back a theme preview, and stops the
-// search, which only the compact and full layouts draw.
+// the active source. A size whose layout has no main panel closes the menus, the help overlay and
+// the Now playing and Settings views, putting back a theme preview, and stops the search, which
+// only the compact and full layouts draw.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -335,7 +338,8 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.follow()
 
 	if !browses(modeFor(width, height)) {
-		m.view.menu.open, m.view.sort.open = false, false
+		m.view.closeMenus()
+
 		m.view.help.open = false
 		m.closeCovers()
 

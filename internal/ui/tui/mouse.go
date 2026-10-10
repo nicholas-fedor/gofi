@@ -140,8 +140,8 @@ func (m *Model) mouseMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// mouseDown handles a press of a mouse button. Only the left button clicks. An open source or
-// sort menu takes every click, and a click outside it closes it. The Sources view's remove dialog
+// mouseDown handles a press of a mouse button. Only the left button clicks. An open source, sort
+// or add source menu takes every click, and a click outside it closes it. The Sources view's remove dialog
 // keeps every click from the zones outside it, as it keeps every key, and so do the flow dialogs
 // and the first run's Welcome dialog, the one on top. A press on the progress bar starts a drag,
 // and a press anywhere ends a drag whose release never came.
@@ -162,7 +162,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 
 	switch {
 	case m.view.menuOpen() && !inMenu(zone.Tag):
-		m.view.menu.open, m.view.sort.open = false, false
+		m.view.closeMenus()
 
 		return nil
 	case m.view.sources.removing != "" && !inDialog(zone.Tag):
@@ -243,7 +243,7 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	return nil
 }
 
-// inMenu reports whether a zone belongs to the open source or sort menu.
+// inMenu reports whether a zone belongs to the open source, sort or add source menu.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

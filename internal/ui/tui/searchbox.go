@@ -14,6 +14,9 @@ type searchBox struct {
 	query string
 	// scope names the sources the search asks, such as "all sources" or "Navidrome".
 	scope string
+	// kind names the kind of match a find asks for, such as albums, or is "" for a search of
+	// every kind.
+	kind string
 	// open reports whether the Search view shows, which turns the box into its input: the query,
 	// the caret and the scope take the place of the placeholder.
 	open bool
@@ -49,15 +52,19 @@ const (
 //   - searchBox: the search input while the Search view shows, or else the closed box.
 func boxOf(vw *view) searchBox {
 	if !vw.searching {
-		return searchBox{query: "", scope: "", open: false, typing: false}
+		return searchBox{query: "", scope: "", kind: "", open: false, typing: false}
 	}
 
-	return searchBox{query: vw.search.query, scope: vw.search.scopeName(), open: true, typing: vw.typing}
+	return searchBox{
+		query: vw.search.query, scope: vw.search.scopeName(), kind: vw.search.kindName(), open: true,
+		typing: vw.typing,
+	}
 }
 
 // drawSearchBox draws the search box on the header row. Closed, it shows the slash and the
 // placeholder, cut short when the box is narrow. Open, it shows an edge in the accent color, the
-// slash, the query, the caret and, at its right, the scope with a menu arrow. The end of a long
+// slash, the query, the caret and, at its right, the scope, a find's kind and a menu arrow, the
+// scope cut short where the box is too narrow for them, so the kind shows whole. The end of a long
 // query stays next to the caret. The caret takes the accent color while the input has focus. A
 // click on the scope searches the next one.
 //
@@ -83,7 +90,12 @@ func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *palette
 	accent := pal.style(theme.Accent, theme.SurfaceAlt, false)
 	cv.Text(col, 0, glyphInputEdge, accent, 1)
 
-	scope := canvas.Fit(box.scope, (end-textCol)/halves-canvas.Width(menuArrow)) + menuArrow
+	kind := ""
+	if box.kind != "" {
+		kind = separator + box.kind
+	}
+
+	scope := canvas.Fit(box.scope, (end-textCol)/halves-canvas.Width(kind+menuArrow)) + kind + menuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.style(theme.TextMuted, theme.SurfaceAlt, false), -1)
 	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, searchScopeZone{})

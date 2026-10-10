@@ -63,7 +63,8 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // the Albums board's albums as cards, with Jellyfin offline. The Artists board shows Massive
 // Attack's albums with Mezzanine in focus, and the Tracks board the local files' tracks with
 // the cursor on Reckoner. The Radio board lists its stations with NTS Radio 1 under the cursor.
-// The other boards show no albums.
+// The add source menu, find and sidebar focus boards show what featureBoard sets up. The other
+// boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
@@ -92,7 +93,7 @@ func designView(t *testing.T, file string) view {
 		vw.source = boardServerName
 	}
 
-	if sortMenuBoard(t, &vw, board) {
+	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) {
 		return vw
 	}
 

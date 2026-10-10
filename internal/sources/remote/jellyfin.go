@@ -45,7 +45,7 @@ var ErrMissingDetails = errors.New("source details are missing (remove and add t
 
 var (
 	_ Server                = (*jellyfinServer)(nil)
-	_ search.Searcher       = (*jellyfinServer)(nil)
+	_ search.KindSearcher   = (*jellyfinServer)(nil)
 	_ sources.ArtistBrowser = (*jellyfinServer)(nil)
 	_ sources.TrackBrowser  = (*jellyfinServer)(nil)
 )
@@ -158,33 +158,6 @@ func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
 	}
 
 	return KindJellyfin, nil
-}
-
-// Search finds the user's album artists, albums and tracks whose names match query. The client
-// sends its three requests at once.
-//
-// Parameters:
-//   - ctx: bounds the calls, within the API timeout.
-//   - query: the words to match. A blank query sends no request.
-//   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
-//
-// Returns:
-//   - sources.Results: the matches, in the server's order of relevance.
-//   - error: the first call failure.
-func (s *jellyfinServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	artists, albums, tracks, err := s.client.Search(ctx, s.userID, query, limit)
-	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return sources.Results{
-		Artists: each(artists, s.artist),
-		Albums:  each(albums, s.album),
-		Tracks:  playable(tracks, s.track),
-	}, nil
 }
 
 // Source returns the playback source.

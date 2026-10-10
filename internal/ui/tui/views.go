@@ -120,8 +120,9 @@ func (m *Model) helpAllowed() bool {
 		(!vw.searching || !vw.typing)
 }
 
-// press handles a key press outside the Search view. What covers the open tab of the compact and
-// full layouts takes it first: the toasts, and the Now playing and Settings views. While one of
+// press handles a key press outside the Search view. The keys of panel focus come first, then
+// what covers the open tab of the compact and full layouts: the toasts, and the Now playing and
+// Settings views. While one of
 // those views shows, the keys it leaves are the global keys, which skip the tab it hides.
 // Otherwise the open view takes the key when it binds keys the global keys also use, and the rest
 // go to key.
@@ -132,6 +133,10 @@ func (m *Model) helpAllowed() bool {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) press(key string) tea.Cmd {
+	if cmd, ok := m.focusKey(key); ok {
+		return cmd
+	}
+
 	if cmd, ok := m.coverKey(key); ok {
 		return cmd
 	}
@@ -241,7 +246,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case sourcesChangedMsg:
 		return m.sourcesChanged(msg), true
 	case addSourceMsg:
-		return m.withSecrets(serverFlow{key: "", kind: flowNavidrome}), true
+		return m.openAddMenu(), true
 	case signInMsg:
 		return m.withSecrets(serverFlow{key: msg.key, kind: flowSignIn}), true
 	default:

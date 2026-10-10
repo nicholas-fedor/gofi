@@ -66,7 +66,7 @@ var (
 	_ sources.Browser       = (*Catalog)(nil)
 	_ sources.ArtistBrowser = (*Catalog)(nil)
 	_ sources.TrackBrowser  = (*Catalog)(nil)
-	_ search.Searcher       = (*Catalog)(nil)
+	_ search.KindSearcher   = (*Catalog)(nil)
 )
 
 // NewCatalog returns the catalog of the local files in db.

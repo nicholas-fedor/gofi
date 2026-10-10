@@ -1,11 +1,11 @@
   gofi › Settings › Appearance         / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
-│  ♫ Artists         1 ││                                                                                              │
-│  ◉ Albums          2 ││                                                                                              │
-│  ♪ Tracks          3 ││                                                                                              │
-│  ≡ Queue 18        4 │╭─ Import theme ───────────────────────────────────────────────────────╮                       │
+│  ♫ Artists         1 ││                  │ Appearance                                                                │
+│  ◉ Albums          2 ││  Playback        │                                                                           │
+│  ♪ Tracks          3 ││  Library         │ Theme                                    Import…    Export…   gofi Dark ▾ │
+│  ≡ Queue 18        4 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
 │  ◎ Radio           5 ││                                                                      │                       │
-│                      ││  File                                                                │                       │
+│                      ││  File                                                                │────────────────────── │
 │  SOURCES           6 ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
 │▎ ● Local       1,046 ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
 │  ● Jellyfin          ││                                                                      │                       │
@@ -15,17 +15,17 @@
 │                      ││                                                                      │                       │
 │                      ││                                                                      │                       │
 │                      ││                                                                      │                       │
-│                      ││  ✓ Readable · 2 colours adjusted for contrast                        │                       │
+│                      ││  ✓ Readable · 2 colours adjusted for contrast                        │────────────────────── │
 │                      ││    text-dim 3.8 → 4.6:1 · error 4.1 → 4.7:1                          │                       │
 │                      ││                                                                      │                       │
-│                      ││                                                                      │                       │
+│                      ││                                                                      │  Auto   Dark   Light  │
 │                      ││   Keep original                           Cancel    Import & apply   │                       │
 │                      ││                                                                      │                       │
 │                      │╰──────────────────────────────────────────────────────────────────────╯                       │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
 │▎ ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮

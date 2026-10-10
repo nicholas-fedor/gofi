@@ -24,6 +24,20 @@ type searchCall struct {
 	path string
 }
 
+// Limits are the most matches of each kind a search returns. A limit of zero or less skips its
+// kind, whose request is not sent.
+type Limits struct {
+	// Artists is the most album artists.
+	Artists int
+	// Albums is the most albums.
+	Albums int
+	// Tracks is the most tracks.
+	Tracks int
+}
+
+// searchKinds is how many kinds of match a search finds: album artists, albums and tracks.
+const searchKinds = 3
+
 // Search finds the user's album artists, albums and tracks whose names match query. It sends
 // the three requests at once. The first to fail cancels the others, and its error is the one
 // returned, so the cancellations it causes never hide what went wrong.
@@ -45,24 +59,63 @@ type searchCall struct {
 func (c *Client) Search(
 	ctx context.Context, userID, query string, limit int,
 ) (artists, albums, tracks []Item, err error) {
+	return c.SearchWithin(ctx, userID, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
+}
+
+// SearchWithin finds the user's matches as Search does, with a limit for each kind, and sends
+// the requests of the kinds whose limit is above zero alone, such as the albums' alone for a
+// search of albums.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - userID: the user whose library is searched.
+//   - query: the search text. A blank query matches nothing and sends no request.
+//   - limits: the most matches of each kind.
+//
+// Returns:
+//   - artists: the matching album artists, or none when their limit skips them.
+//   - albums: the matching albums, or none when their limit skips them.
+//   - tracks: the matching tracks, or none when their limit skips them.
+//   - err: the first failure.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (c *Client) SearchWithin(
+	ctx context.Context, userID, query string, limits Limits,
+) (artists, albums, tracks []Item, err error) {
 	term := strings.Join(strings.Fields(query), " ")
-	if term == "" || limit <= 0 {
+	if term == "" {
 		return nil, nil, nil, nil
 	}
 
-	// The artist listing takes no Recursive parameter, because it always covers the library.
-	artistQuery := withSearch(userQuery(userID), term, limit)
-	albumQuery := withSearch(listQuery(userID, typeAlbum), term, limit)
-	albumQuery.Set("Fields", albumFields)
+	calls := make([]searchCall, 0, searchKinds)
 
-	trackQuery := withSearch(listQuery(userID, typeAudio), term, limit)
-	trackQuery.Set("Fields", trackFields)
+	if limits.Artists > 0 {
+		// The artist listing takes no Recursive parameter, because it always covers the library.
+		calls = append(calls, searchCall{
+			items: &artists, query: withSearch(userQuery(userID), term, limits.Artists), kind: "artists",
+			path: "/Artists/AlbumArtists",
+		})
+	}
 
-	err = c.searchAll(ctx, []searchCall{
-		{items: &artists, query: artistQuery, kind: "artists", path: "/Artists/AlbumArtists"},
-		{items: &albums, query: albumQuery, kind: "albums", path: "/Items"},
-		{items: &tracks, query: trackQuery, kind: "tracks", path: "/Items"},
-	})
+	if limits.Albums > 0 {
+		albumQuery := withSearch(listQuery(userID, typeAlbum), term, limits.Albums)
+		albumQuery.Set("Fields", albumFields)
+
+		calls = append(calls, searchCall{items: &albums, query: albumQuery, kind: "albums", path: "/Items"})
+	}
+
+	if limits.Tracks > 0 {
+		trackQuery := withSearch(listQuery(userID, typeAudio), term, limits.Tracks)
+		trackQuery.Set("Fields", trackFields)
+
+		calls = append(calls, searchCall{items: &tracks, query: trackQuery, kind: "tracks", path: "/Items"})
+	}
+
+	if len(calls) == 0 {
+		return nil, nil, nil, nil
+	}
+
+	err = c.searchAll(ctx, calls)
 	if err != nil {
 		return nil, nil, nil, err
 	}

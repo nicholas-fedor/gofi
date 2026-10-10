@@ -3,7 +3,7 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││                                                                                              │
 │  ♪ Tracks          3 ││                                                                                              │
-│  ≡ Queue 18        4╭─ Welcome to gofi ────────────────────────────────────────────────────────╮                     │
+│  ≡ Queue           4╭─ Welcome to gofi ────────────────────────────────────────────────────────╮                     │
 │  ◎ Radio           5│                                                                          │                     │
 │                     │  Let’s find your music. You can change this later.                       │                     │
 │  SOURCES           6│                                                                          │                     │

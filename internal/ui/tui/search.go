@@ -49,6 +49,8 @@ type searchState struct {
 	// scope is the Key of the one source to search, or "" for every source in search. A scope
 	// that matches no source is kept as given and asks nothing.
 	scope string
+	// before is the scope a find replaced, which comes back as the find ends.
+	before string
 	// members are the sources a search can ask: Local first, then the rest by name.
 	members []search.Participant
 	// groups are the slots of the current query, in the order of members.
@@ -63,6 +65,9 @@ type searchState struct {
 	pending int
 	// gen is the current generation.
 	gen uint64
+	// kind is the one kind of match a find asks for, or [search.KindAll] for a search of every
+	// kind.
+	kind search.Kind
 }
 
 // searchTickMsg starts the search of a generation, once typing has paused.
@@ -126,6 +131,8 @@ func newSearchState(ctx context.Context, all []search.Participant) *searchState 
 		cancel:  nil,
 		query:   "",
 		scope:   "",
+		before:  "",
+		kind:    search.KindAll,
 		cursor:  searchPick{key: "", kind: 0, index: 0},
 		members: members,
 		groups:  nil,
@@ -207,8 +214,8 @@ func (s *searchState) restart() {
 }
 
 // tick starts the search of the current generation, once its debounce has passed. Each source
-// in scope gets its own request, bounded by [search.DefaultTimeout], and the requests share
-// one context that the next generation cancels.
+// in scope gets its own request, bounded by [search.DefaultTimeout], which a find narrows to its
+// kind, and the requests share one context that the next generation cancels.
 //
 // Parameters:
 //   - msg: the tick.
@@ -238,6 +245,7 @@ func (s *searchState) tick(msg searchTickMsg) []tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(targets))
 	for _, target := range targets {
+		target.Searcher = search.Narrow(target.Searcher, s.kind)
 		cmds = append(cmds, askSource(ctx, target, s.query, limit, s.gen))
 	}
 

@@ -15,8 +15,8 @@ import (
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
-// browse handles the keys of the compact and full layouts: the view keys, the search key, the
-// keys that change the source and the keys of the open view.
+// browse handles the keys of the compact and full layouts: the view keys, the search and find
+// keys, the keys that change the source and the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
@@ -33,6 +33,10 @@ func (m *Model) browse(key string) tea.Cmd {
 	if key == searchOpenKey {
 		m.openSearch()
 
+		return nil
+	}
+
+	if key == findKey && m.openFind() {
 		return nil
 	}
 

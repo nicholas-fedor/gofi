@@ -52,11 +52,11 @@ const (
 	signInPoll = time.Second
 	// finishTimeout bounds the add that follows an approval, which a cancel no longer stops.
 	finishTimeout = 2 * time.Minute
-	// jellyfinSourceName names Jellyfin servers: on the first run's button, and as the name of a
-	// server added.
+	// jellyfinSourceName names Jellyfin servers: on the first run's button and in the add source
+	// menu, and as the name of a server added.
 	jellyfinSourceName = "Jellyfin"
-	// plexSourceName names Plex servers: on the first run's button, and as the name of a server
-	// added.
+	// plexSourceName names Plex servers: on the first run's button and in the add source menu,
+	// and as the name of a server added.
 	plexSourceName = "Plex"
 )
 

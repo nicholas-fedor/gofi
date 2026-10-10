@@ -94,8 +94,8 @@ func detailState() playback.State {
 }
 
 // stateFor returns the playback state a design board shows, chosen by its file name: the
-// Queue board's own queue, the Radio board's station streaming, the history state for the other
-// boards of the full layout, played from Navidrome where the Now playing panel names it, from
+// Queue board's own queue, the Radio board's station streaming, nothing queued on the first run
+// board, the history state for the other boards of the full layout, played from Navidrome where the Now playing panel names it, from
 // FLAC files on the 200x50 boards, and with the Refs the Artists and Tracks boards mark the
 // playing track by, and the design state for the rest.
 func stateFor(file string) playback.State {
@@ -109,11 +109,11 @@ func stateFor(file string) playback.State {
 		st.Status = playback.StatusPaused
 
 		return st
-	case board == "sources-120x36", board == "settings-appearance-120x36", board == "search-120x36-single-source",
-		strings.HasPrefix(board, "flow-"):
+	case strings.HasPrefix(board, "sources-120x36"), board == "settings-appearance-120x36",
+		board == "search-120x36-single-source", strings.HasPrefix(board, "flow-"):
 		return serverState()
 	case board == "first-run-120x36":
-		return idleHistoryState()
+		return firstRunState()
 	case strings.Contains(board, "200x50"):
 		return flacState()
 	case board == "artists-120x36":

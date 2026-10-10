@@ -21,6 +21,15 @@ type upNextScroll struct {
 	shift int
 }
 
+// upNextLook is how the Up next panel shows beyond its queue: how far the wheel has scrolled it,
+// and its cursor while it has focus.
+type upNextLook struct {
+	// scroll is how far the wheel has scrolled the panel.
+	scroll upNextScroll
+	// cursor is the position of the entry under the cursor while the panel has focus, or -1.
+	cursor int
+}
+
 // Up next panel layout, from the 200x50 design board.
 const (
 	// upNextTitle is the name in the panel's top border.
@@ -38,24 +47,25 @@ const (
 
 // drawUpNextPanel draws the Up next panel: the whole queue as far as the wheel has scrolled it,
 // with the played entries dim, the current one marked in the playing color and the ones after it
-// in the body text. The top border counts the entries after the current one and their length. A
-// double-click on an entry plays it, and the wheel scrolls the entries.
+// in the body text. The top border counts the entries after the current one and their length.
+// While the panel has focus, its border takes the focus colors and the entry under its cursor
+// the selection colors. A double-click on an entry plays it, and the wheel scrolls the entries.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state whose queue is shown.
-//   - scroll: how far the wheel has scrolled the panel.
+//   - look: how far the wheel has scrolled the panel, and its cursor.
 //   - pal: the styles to draw with.
-func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, scroll upNextScroll, pal *palette) {
+func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, look *upNextLook, pal *palette) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: upNextTitle, count: queueSummary(upNext(st)), footer: "", toolbar: nil, menus: nil,
-		background: theme.Surface, countCells: 0, dashes: 0, focused: false,
+		background: theme.Surface, countCells: 0, dashes: 0, focused: look.cursor >= 0,
 	}, pal)
 
 	surface := paletteOn(pal.theme, theme.Surface)
 	playing := st.Index()
-	first := scroll.first(st, inside.height)
+	first := look.scroll.first(st, inside.height)
 
 	for i := 0; i < inside.height && first+i < len(st.Queue); i++ {
 		index, row := first+i, inside.row+i
@@ -73,6 +83,16 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, scroll u
 			title = surface.style(theme.Playing, theme.Surface, true)
 
 			cv.Text(inside.col+upNextMarkerInset, row, glyphPlaying, marker, 1)
+		}
+
+		if index == look.cursor {
+			title, length = surface.cursorBold, surface.cursor
+
+			cv.Fill(inside.col, row, inside.width, 1, surface.cursor)
+
+			if index == playing {
+				cv.Text(inside.col+upNextMarkerInset, row, glyphPlaying, surface.cursor, 1)
+			}
 		}
 
 		drawUpNextRow(cv, &inside, row, &st.Queue[index].Item, title, length)
@@ -138,6 +158,32 @@ func (s *upNextScroll) first(st *playback.State, rows int) int {
 	return max(min(follow+s.shift, len(st.Queue)-rows), 0)
 }
 
+// hold keeps the panel starting at an entry, as far as the queue reaches, while the entry
+// current now stays current.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//   - first: the position of the first entry to show.
+func (s *upNextScroll) hold(st *playback.State, rows, first int) {
+	first = max(min(first, len(st.Queue)-rows), 0)
+	s.anchor, s.shift = st.Current, first-upNextFirst(st.Index(), len(st.Queue), rows)
+}
+
+// reveal scrolls the Up next panel as little as it takes to show the entry at a position, such
+// as the one under the panel's cursor, and anchors the scroll to the current entry.
+//
+// Parameters:
+//   - st: the playback state whose queue is shown.
+//   - rows: how many entries fit.
+//   - at: the position of the entry to show.
+func (s *upNextScroll) reveal(st *playback.State, rows, at int) {
+	first := s.first(st, rows)
+	if shown := scrolled(first, at, rows, len(st.Queue)); shown != first {
+		s.hold(st, rows, shown)
+	}
+}
+
 // scroll moves the Up next panel's entries one row for a step of the wheel, as far as the queue
 // reaches, and anchors the scroll to the current entry.
 //
@@ -157,6 +203,5 @@ func (s *upNextScroll) scroll(st *playback.State, rows int, key string) {
 		return
 	}
 
-	first = max(min(first, len(st.Queue)-rows), 0)
-	s.anchor, s.shift = st.Current, first-upNextFirst(st.Index(), len(st.Queue), rows)
+	s.hold(st, rows, first)
 }

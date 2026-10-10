@@ -185,9 +185,9 @@ func sourcesModel(t *testing.T) (*Model, *fakeAdmin) {
 }
 
 // TestSourcesViewInModel covers the Sources view in the model: 6 reads the card details, its
-// keys come before the playback keys, so n asks for the add source flow rather than the next
-// track, i takes a server out of search, which the search hears of, and removing the active
-// server lists the local files in its place.
+// keys come before the playback keys, so n opens the add source menu rather than skipping to the
+// next track, and esc closes it, i takes a server out of search, which the search hears of, and
+// removing the active server lists the local files in its place.
 func TestSourcesViewInModel(t *testing.T) {
 	t.Parallel()
 
@@ -201,6 +201,10 @@ func TestSourcesViewInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "Sources 2 configured")
 
 	pressAndLoad(t, m, keyRune('n'))
+	assert.True(t, m.view.adding.open, "n opens the add source menu")
+
+	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	assert.False(t, m.view.adding.open, "esc closes the menu")
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('i'))

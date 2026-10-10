@@ -144,7 +144,7 @@ type sourcesChangedMsg struct {
 	switched bool
 }
 
-// addSourceMsg asks the model for the add source flow.
+// addSourceMsg asks the model for the add source menu.
 type addSourceMsg struct{}
 
 // signInMsg asks the model for the sign-in flow of a server.
@@ -155,7 +155,7 @@ type signInMsg struct {
 
 // Keys of the Sources view, from the keymap board.
 const (
-	// addSourceKey opens the add source flow.
+	// addSourceKey opens the add source menu.
 	addSourceKey = "n"
 	// testSourceKey tests the focused source.
 	testSourceKey = "t"

@@ -36,7 +36,7 @@ const subsonicPage = 500
 
 var (
 	_ Server                = (*subsonicServer)(nil)
-	_ search.Searcher       = (*subsonicServer)(nil)
+	_ search.KindSearcher   = (*subsonicServer)(nil)
 	_ sources.ArtistBrowser = (*subsonicServer)(nil)
 	_ sources.TrackBrowser  = (*subsonicServer)(nil)
 )
@@ -121,19 +121,37 @@ func (s *subsonicServer) Describe(ctx context.Context) (string, error) {
 //   - sources.Results: the matches, in the server's order.
 //   - error: the call failure.
 func (s *subsonicServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
+	return s.searchCounts(ctx, query, limit, limit, limit)
+}
 
-	found, err := s.client.Search(ctx, query, limit, limit, limit)
-	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
+// SearchKind finds the matches of one kind for query, through one search3 call that asks for up
+// to limit of that kind and none of the others.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the words to match. A blank query sends no request.
+//   - kind: the kind of match to return, which Search returns with the others for
+//     [search.KindAll].
+//   - limit: the most matches to return, at most 500.
+//
+// Returns:
+//   - sources.Results: the matches of kind, in the server's order.
+//   - error: the call failure.
+func (s *subsonicServer) SearchKind(
+	ctx context.Context, query string, kind search.Kind, limit int,
+) (sources.Results, error) {
+	switch kind {
+	case search.KindArtists:
+		return s.searchCounts(ctx, query, limit, 0, 0)
+	case search.KindAlbums:
+		return s.searchCounts(ctx, query, 0, limit, 0)
+	case search.KindTracks:
+		return s.searchCounts(ctx, query, 0, 0, limit)
+	case search.KindAll:
+		return s.Search(ctx, query, limit)
+	default:
+		return s.Search(ctx, query, limit)
 	}
-
-	return sources.Results{
-		Artists: each(found.Artists, s.artist),
-		Albums:  each(found.Albums, s.album),
-		Tracks:  playable(found.Songs, s.track),
-	}, nil
 }
 
 // Source returns the playback source.
@@ -187,6 +205,37 @@ func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
 	s.openSubsonic.Store(new(server.OpenSubsonic))
 
 	return server, nil
+}
+
+// searchCounts finds the artists, albums and songs that match query, through one search3 call
+// that asks for up to the given count of each, where 0 asks for none.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the words to match.
+//   - artists: the most artists to return.
+//   - albums: the most albums to return.
+//   - songs: the most songs to return.
+//
+// Returns:
+//   - sources.Results: the matches, in the server's order.
+//   - error: the call failure.
+func (s *subsonicServer) searchCounts(
+	ctx context.Context, query string, artists, albums, songs int,
+) (sources.Results, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	found, err := s.client.Search(ctx, query, artists, albums, songs)
+	if err != nil {
+		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	return sources.Results{
+		Artists: each(found.Artists, s.artist),
+		Albums:  each(found.Albums, s.album),
+		Tracks:  playable(found.Songs, s.track),
+	}, nil
 }
 
 // track turns a song into a listed track.

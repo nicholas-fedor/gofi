@@ -85,8 +85,9 @@ func (r *flowRig) send(t *testing.T, msg tea.Msg) {
 	drain(t, r.model, cmd)
 }
 
-// TestAddSourceFlow covers n on the Sources view opening the Add Navidrome / Subsonic dialog,
-// which takes the keys the views bind, and adding the server through it: the server joins the
+// TestAddSourceFlow covers n on the Sources view opening the add source menu, whose Navidrome /
+// Subsonic entry opens the Add Navidrome / Subsonic dialog, which takes the keys the views bind,
+// and adding the server through it: the server joins the
 // sources between the local files and Zed with the album count its login gave, the dialog
 // closes, and the password reaches only the adder.
 func TestAddSourceFlow(t *testing.T) {
@@ -95,7 +96,12 @@ func TestAddSourceFlow(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.send(t, keyRune('6'))
 	rig.send(t, keyRune('n'))
+	require.True(t, rig.model.view.adding.open)
+
+	rig.send(t, keyRune('j'))
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 	require.IsType(t, &subsonicDialog{}, rig.model.view.dialog)
+	assert.False(t, rig.model.view.adding.open, "the menu closes as the dialog opens")
 
 	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyTab})

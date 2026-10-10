@@ -1,25 +1,25 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Sources 4 configured ───────────────────────────────────────────────────────────────────────╮
+╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
 │  ♫ Artists         1 ││                                                                                              │
-│  ◉ Albums          2 ││                                                                                              │
-│  ♪ Tracks          3 ││╭─ Local ───────────────────────────────────────────────────────────────────────────────────╮ │
-│  ≡ Queue 18        4 │││                                                                                           │ │
-│  ◎ Radio           5 │││ ╭─ No keyring available ─────────────────────────────────────────╮                        │ │
+│  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
+│  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
+│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
+│  ◎ Radio           5 ││╰─╭─ No keyring available ─────────────────────────────────────────╮────────────────────────╯ │
+│                      ││  │                                                                │                          │
+│▎ SOURCES           6 ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
+│▎ ● Local       1,046 │││ │    Choose where to keep credentials:                           │                        │ │
+│  ● Jellyfin      498 │││ │                                                                │                  Test  │ │
+│  ● Navidrome   2,104 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
+│  ▲ Plex      sign in ││  │     Passphrase-protected (age) · asked once per session        │                          │
+│  + Add source        ││╭─│                                                                │────────── ● connected ─╮ │
+│                      │││ │   ○ Unlock a keyring, then retry                               │                        │ │
+│                      │││ │     gnome-keyring, KWallet or KeePassXC                        │                  Test  │ │
 │                      ││╰─│                                                                │────────────────────────╯ │
-│  SOURCES           6 ││  │  × No Secret Service on this session.                          │                          │
-│▎ ● Local       1,046 ││╭─│    Choose where to keep credentials:                           │────────────────────────╮ │
-│  ● Jellyfin      498 │││ │                                                                │                        │ │
-│  ● Navidrome   2,104 │││ │   ● Encrypted file                                             │                        │ │
-│  ▲ Plex      sign in ││╰─│     Passphrase-protected (age) · asked once per session        │────────────────────────╯ │
-│  + Add source        ││  │                                                                │                          │
-│                      ││  │   ○ Unlock a keyring, then retry                               │                          │
-│                      ││  │     gnome-keyring, KWallet or KeePassXC                        │                          │
-│                      ││  │                                                                │                          │
 │                      ││  │   ○ Skip for now                                               │                          │
-│                      ││  │     Source stays disconnected                                  │                          │
-│                      ││  │                                                                │                          │
-│                      ││  │                                                                │                          │
-│                      ││  │   gofi doctor                                      Continue    │                          │
+│                      ││╭─│     Source stays disconnected                                  │───────── ▲ not linked ─╮ │
+│                      │││ │                                                                │                        │ │
+│                      │││ │                                                                │               Sign in  │ │
+│                      ││╰─│   gofi doctor                                       Continue   │────────────────────────╯ │
 │                      ││  │                                                                │                          │
 │                      ││  ╰────────────────────────────────────────────────────────────────╯                          │
 │                      ││                                                                                              │

@@ -123,8 +123,20 @@ func (s *searchState) scopeName() string {
 	return targets[0].Name
 }
 
+// kindName names the kind of match a find asks for, which the search box shows after the scope.
+//
+// Returns:
+//   - string: the kind, such as albums, or "" for a search of every kind.
+func (s *searchState) kindName() string {
+	if s.kind == search.KindAll {
+		return ""
+	}
+
+	return s.kind.String()
+}
+
 // stop ends the search: it cancels the requests in flight and clears the query, so answers that
-// arrive later are dropped and the view opens empty next time. The scope stays.
+// arrive later are dropped and the view opens empty next time. The scope and a find's kind stay.
 func (s *searchState) stop() {
 	s.query = ""
 	s.restart()

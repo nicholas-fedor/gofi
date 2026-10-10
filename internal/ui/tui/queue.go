@@ -85,6 +85,14 @@ func newQueueState(ctrl queueControls, call callFunc) *queueState {
 	return &queueState{ctrl: ctrl, call: call, cursor: 0, at: 0, offset: 0, rows: 0}
 }
 
+// fit takes how many entries a list without a header shows at once, such as the Up next panel.
+//
+// Parameters:
+//   - rows: the entries the list shows.
+func (s *queueState) fit(rows int) {
+	s.rows = max(rows, 0)
+}
+
 // key handles a key press while the Queue view shows. Enter plays the entry under the cursor,
 // x removes it, J and K move it down and up, c clears the queue but for the current entry, S
 // shuffles the entries up next, and the list keys move the cursor. Every other key is left to

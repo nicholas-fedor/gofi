@@ -369,6 +369,27 @@ func TestSearchNothing(t *testing.T) {
 	}
 }
 
+// TestSearchWithin covers a limit of zero skipping its kind: a search of albums sends the album
+// request alone, with its own limit.
+func TestSearchWithin(t *testing.T) {
+	t.Parallel()
+
+	asked := make(chan string, 1) // The one request the search sends.
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		asked <- searchKind(r) + " " + r.URL.Query().Get("Limit")
+
+		writeJSON(w, `{"Items":[{"Name":"Angel Dust","Id":"al9","Type":"MusicAlbum"}]}`)
+	})
+
+	limits := Limits{Artists: 0, Albums: 7, Tracks: 0}
+	artists, albums, tracks, err := newClient(t, server, testToken).SearchWithin(t.Context(), testUserID, "angel", limits)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"al9"}, ids(albums))
+	assert.Nil(t, artists)
+	assert.Nil(t, tracks)
+	assert.Equal(t, kindAlbums+" 7", <-asked)
+}
+
 // answerEmptyRequest answers any request with an empty listing.
 //
 // Parameters:

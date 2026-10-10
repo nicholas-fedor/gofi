@@ -265,12 +265,12 @@ func subsonicBoard(t *testing.T) *subsonicDialog {
 	return d
 }
 
-// idleHistoryState is the history state with nothing playing, as the first run board shows its
-// queue of 18 beside the idle player.
-func idleHistoryState() playback.State {
+// firstRunState is the playback state the first run board shows: the history state with nothing
+// queued and nothing playing, as on a first start.
+func firstRunState() playback.State {
 	st := historyState()
 
-	st.Current, st.Position, st.Duration, st.Status = 0, 0, 0, playback.StatusStopped
+	st.Queue, st.Current, st.Position, st.Duration, st.Status = nil, 0, 0, 0, playback.StatusStopped
 
 	return st
 }

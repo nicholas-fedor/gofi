@@ -11,7 +11,7 @@ import (
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
 // playing view or the Settings view while it shows in place of the open tab, or else the open
-// view's panel.
+// view's panel, with the add source menu over the Sources panel while it is open.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -39,6 +39,7 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		drawRadio(cv, area, st, vw.radio, pal)
 	case tabSources:
 		drawSourcesPanel(cv, area, vw.sources, pal)
+		drawAddMenu(cv, area, &vw.adding, pal)
 	default:
 		// No other views exist.
 	}

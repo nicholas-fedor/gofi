@@ -45,6 +45,10 @@ type menuLayout struct {
 	inset int
 	// chrome is how many cells of a row hold neither the name nor its label.
 	chrome int
+	// end is the column of the menu's right border for a menu that ends under the last cell of
+	// the button it hangs from, such as the add source menu, or 0 for a menu whose names line up
+	// under its picker.
+	end int
 }
 
 // Menu layout, from the source menu and sort menu boards.
@@ -94,7 +98,7 @@ func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu
 		rows = append(rows, menuRowOf(&menu.entries[i], pal))
 	}
 
-	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome}
+	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome, end: 0}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
@@ -118,16 +122,16 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pa
 		})
 	}
 
-	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome}
+	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
 
 // drawMenu draws an open menu over the top of a panel, on the row under its top border. The menu
-// hides the cells under it. Its names line up under the picker text, and it moves left when the
-// panel is too narrow for that. A panel too short for every entry shows the ones around the
-// cursor, and the cursor's entry shows in the selection colors. A click on an entry chooses it,
-// and the wheel moves the cursor.
+// hides the cells under it. Its names line up under the picker text, or its right border sits on
+// the layout's end column, and it moves left when the panel is too narrow for that. A panel too
+// short for every entry shows the ones around the cursor, and the cursor's entry shows in the
+// selection colors. A click on an entry chooses it, and the wheel moves the cursor.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -144,6 +148,11 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 	content := min(menuContent(layout.rows), panel.width-borderCells-layout.chrome)
 	width := content + layout.chrome
 	col := max(min(picker-layout.inset, panel.col+panel.width-1-width), panel.col+1)
+
+	if layout.end > 0 {
+		col = max(min(layout.end+1, panel.col+panel.width-1)-width, panel.col+1)
+	}
+
 	box := rect{col: col, row: panel.row + 1, width: width, height: rows + borderCells}
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)

@@ -17,7 +17,8 @@ import (
 )
 
 // TestAddSubsonicDialog covers adding a Subsonic server through the Sources view's Add Navidrome
-// / Subsonic dialog: n opens it, Test logs in and names the server and its album count, Add
+// / Subsonic dialog: n opens the add source menu under the panel's button, its Navidrome /
+// Subsonic entry opens the dialog, Test logs in and names the server and its album count, Add
 // source adds it, and the new server joins the sidebar and the cards, and lists its albums. The
 // password shows masked, and never reaches the log. The secrets file opens at start, for the
 // server added before it.
@@ -36,8 +37,14 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.WaitFor(t, "Sources 2 configured", screenTimeout)
 
 	tui.Press("n")
+	tui.WaitForFunc(t, "the add source menu",
+		containsAll("│ Jellyfin             │", "│ Navidrome / Subsonic │", "│ Plex                 │"), screenTimeout)
+	tui.Snapshot("add-source-menu")
+
+	tui.Press("j", "enter")
 	tui.WaitForFunc(t, "the dialog", containsAll("╭─ Add Navidrome / Subsonic ─", "Server URL", "Username"),
 		screenTimeout)
+	assert.NotContains(t, tui.Text(), "│ Plex                 │", "the menu closed as the dialog opened")
 
 	tui.Type(second.URL())
 	tui.Press("tab")

@@ -21,7 +21,7 @@ const sortMenuKey = "ctrl+o"
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open
+	return vw.menu.open || vw.sort.open || vw.adding.open
 }
 
 // menuKey hands a key press to the open menu: the source menu or the sort menu.
@@ -38,6 +38,8 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.menuPress(key), true
 	case m.view.sort.open:
 		return m.sortPress(key), true
+	case m.view.adding.open:
+		return m.addPress(key), true
 	default:
 		return nil, false
 	}

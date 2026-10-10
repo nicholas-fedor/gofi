@@ -26,7 +26,7 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	cv := canvas.New(upNextWidth, height, pal.base)
 
 	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: height - fullTop}, st,
-		upNextScroll{anchor: 0, shift: 0}, pal)
+		&upNextLook{scroll: upNextScroll{anchor: 0, shift: 0}, cursor: -1}, pal)
 
 	return cv
 }
@@ -112,7 +112,8 @@ func TestUpNextScroll(t *testing.T) {
 
 	pal := gofiPalette(t)
 	cv := canvas.New(upNextWidth, 12, pal.base)
-	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: 11}, &st, scroll, pal)
+	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: 11}, &st,
+		&upNextLook{scroll: scroll, cursor: -1}, pal)
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
@@ -220,4 +221,26 @@ func TestUpNextColors(t *testing.T) {
 			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
 		})
 	}
+}
+
+// TestUpNextReveal covers the panel scrolling as little as it takes to show an entry, such as the
+// one under its cursor: an entry in view leaves the scroll as it is, one below it puts it on the
+// last row, one above it on the first, and the scroll lasts while the current entry stays.
+func TestUpNextReveal(t *testing.T) {
+	t.Parallel()
+
+	st := historyState()
+	rows := 4
+	scroll := upNextScroll{anchor: 0, shift: 0}
+	follow := scroll.first(&st, rows)
+
+	scroll.reveal(&st, rows, follow+1)
+	assert.Equal(t, upNextScroll{anchor: 0, shift: 0}, scroll, "an entry in view leaves the scroll")
+
+	scroll.reveal(&st, rows, follow+rows+2)
+	assert.Equal(t, follow+3, scroll.first(&st, rows), "an entry below shows on the last row")
+	assert.Equal(t, st.Current, scroll.anchor)
+
+	scroll.reveal(&st, rows, 0)
+	assert.Equal(t, 0, scroll.first(&st, rows), "an entry above shows on the first row")
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
@@ -120,6 +121,47 @@ func TestSubsonicSearch(t *testing.T) {
 				assert.Equal(t, []string{limit, limit, limit},
 					[]string{params.Get("artistCount"), params.Get("albumCount"), params.Get("songCount")})
 			}
+		})
+	}
+}
+
+// TestSubsonicSearchKind covers a search of one kind asking search3 in one call for up to the
+// limit of that kind and none of the others, and every kind asking for the limit of each.
+func TestSubsonicSearchKind(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each kind with the counts search3 is sent, as artistCount, albumCount and
+	// songCount, and how many artists, albums and tracks the search finds.
+	tests := []struct {
+		name   string
+		kind   search.Kind
+		counts []string
+		found  []int
+	}{
+		{name: "artists", kind: search.KindArtists, counts: []string{"2", "0", "0"}, found: []int{1, 0, 0}},
+		{name: "albums", kind: search.KindAlbums, counts: []string{"0", "2", "0"}, found: []int{0, 1, 0}},
+		{name: "tracks", kind: search.KindTracks, counts: []string{"0", "0", "2"}, found: []int{0, 0, 2}},
+		{name: "every kind", kind: search.KindAll, counts: []string{"2", "2", "2"}, found: []int{1, 1, 2}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true})
+
+			results, err := server.SearchKind(t.Context(), "1", tt.kind, 2)
+			require.NoError(t, err)
+			found := []int{len(results.Artists), len(results.Albums), len(results.Tracks)}
+			assert.Equal(t, tt.found, found)
+
+			sent := count.sent("/rest/search3")
+			require.Len(t, sent, 1, "one call asks for the kind")
+
+			params, err := url.ParseQuery(sent[0])
+			require.NoError(t, err)
+			counts := []string{params.Get("artistCount"), params.Get("albumCount"), params.Get("songCount")}
+			assert.Equal(t, tt.counts, counts)
 		})
 	}
 }

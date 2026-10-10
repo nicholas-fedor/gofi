@@ -62,8 +62,10 @@ const (
 // source are selected. No view is selected while the Search or the Now playing view shows in the
 // open view's place, Settings is selected while the Settings view shows, and the SOURCES header
 // is selected while the Sources view is open. Sources that do not fit above Settings are left
-// out. A click on a view's row or the SOURCES header opens the view, one on a source makes it
-// active, and one on Settings opens the Settings view.
+// out. While the sidebar has focus, its border takes the focus colors, and the row under its
+// cursor the selection colors without the marker, unless the row is selected. A click on a view's
+// row or the SOURCES header opens the view, one on a source makes it active, and one on Settings
+// opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -74,9 +76,10 @@ const (
 func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: sidebarTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Surface,
-		countCells: 0, dashes: 0, focused: false,
+		countCells: 0, dashes: 0, focused: vw.focus == focusSidebar,
 	}, pal)
 	surface := paletteOn(pal.theme, theme.Surface)
+	cursor := sidebarCursor(vw, sidebarRoom(inside.height))
 	open := vw.tab
 
 	if covers(vw) {
@@ -91,8 +94,14 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 		}
 
 		item := viewItem(each, st, &surface)
-		if each == open {
+
+		switch {
+		case each == open:
 			item = selectRow(cv, &inside, row, &item, pal)
+		case cursor == tabZone{tab: each}:
+			item = cursorRow(cv, &inside, row, &item, pal)
+		default:
+			// Other rows keep their look.
 		}
 
 		drawSidebarItem(cv, &inside, row, &item)
@@ -102,14 +111,21 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	}
 
 	settings := inside.row + inside.height - 1
-	drawSources(cv, &inside, &rect{col: inside.col, row: row, width: inside.width, height: settings - row}, vw, pal)
+	rows := rect{col: inside.col, row: row, width: inside.width, height: settings - row}
+	drawSources(cv, &inside, &rows, vw, cursor, pal)
 
 	gear := sidebarItem{
 		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.muted,
 		nameStyle: surface.text, noteStyle: surface.dim, labelStyle: surface.dim,
 	}
-	if vw.settings != nil {
+
+	switch {
+	case vw.settings != nil:
 		gear = selectRow(cv, &inside, settings, &gear, pal)
+	case cursor == settingsZone{}:
+		gear = cursorRow(cv, &inside, settings, &gear, pal)
+	default:
+		// Settings keeps its look.
 	}
 
 	drawSidebarItem(cv, &inside, settings, &gear)
@@ -117,17 +133,19 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 }
 
 // drawSources draws the sources from the top of rows down, the active one selected, then the
-// row that adds a source, as far as rows reaches. A click on a source makes it active, and one
-// on the last row asks to add a source. While the first run shows and no server was added, the
-// music folders it is picking are no source yet, and none yet stands in their row.
+// row that adds a source, as far as rows reaches, with the row under the sidebar's cursor in the
+// selection colors. A click on a source makes it active, and one on the last row asks to add a
+// source. While the first run shows and no server was added, the music folders it is picking
+// are no source yet, and none yet stands in their row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the sidebar.
 //   - rows: the rows the sources may take.
 //   - vw: the TUI state, which holds the sources and the active one.
+//   - cursor: the zone tag of the row under the sidebar's cursor, or nil.
 //   - pal: the styles to draw with.
-func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) {
+func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, cursor any, pal *palette) {
 	surface := paletteOn(pal.theme, theme.Surface)
 	row, end := rows.row, rows.row+rows.height
 	lineup := vw.lineup
@@ -156,8 +174,13 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) 
 			noteStyle: surface.dim, labelStyle: surface.style(tone, theme.Surface, false),
 		}
 
-		if i == vw.active {
+		switch {
+		case i == vw.active:
 			item = selectRow(cv, inside, row, &item, pal)
+		case cursor == sourceZone{index: i}:
+			item = cursorRow(cv, inside, row, &item, pal)
+		default:
+			// Other sources keep their look.
 		}
 
 		drawSidebarItem(cv, inside, row, &item)
@@ -167,13 +190,32 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) 
 	}
 
 	if row < end {
-		add := sidebarItem{
-			icon: glyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: surface.dim, nameStyle: surface.dim,
-			noteStyle: surface.dim, labelStyle: surface.dim,
-		}
-		drawSidebarItem(cv, inside, row, &add)
-		cv.Mark(inside.col, row, inside.width, 1, addSourceZone{})
+		drawAddRow(cv, inside, row, cursor, pal)
 	}
+}
+
+// drawAddRow draws the sidebar's add source row, dim, or in the selection colors under the
+// sidebar's cursor. A click on it asks to add a source.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - row: the canvas row.
+//   - cursor: the zone tag of the row under the sidebar's cursor, or nil.
+//   - pal: the styles to draw with.
+func drawAddRow(cv *canvas.Canvas, inside *rect, row int, cursor any, pal *palette) {
+	dim := pal.style(theme.TextDim, theme.Surface, false)
+	add := sidebarItem{
+		icon: glyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: dim, nameStyle: dim, noteStyle: dim,
+		labelStyle: dim,
+	}
+
+	if cursor == (addSourceZone{}) {
+		add = cursorRow(cv, inside, row, &add, pal)
+	}
+
+	drawSidebarItem(cv, inside, row, &add)
+	cv.Mark(inside.col, row, inside.width, 1, addSourceZone{})
 }
 
 // selectRow paints a row of the sidebar selected: the selection colors across the inside of the
@@ -189,10 +231,29 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) 
 // Returns:
 //   - sidebarItem: the row with every text in the selection colors and the name in bold.
 func selectRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal *palette) sidebarItem {
+	shown := cursorRow(cv, inside, row, item, pal)
+
+	cv.Text(inside.col, row, glyphSelected, pal.style(theme.Accent, theme.SelectionBg, false), 1)
+
+	return shown
+}
+
+// cursorRow paints the row under the sidebar's cursor: the selection colors across the inside of
+// the sidebar, as the lists draw their cursor row, with no marker.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - row: the canvas row.
+//   - item: the row's texts and styles.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - sidebarItem: the row with every text in the selection colors and the name in bold.
+func cursorRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal *palette) sidebarItem {
 	plain := pal.style(theme.SelectionFg, theme.SelectionBg, false)
 
 	cv.Fill(inside.col, row, inside.width, 1, plain)
-	cv.Text(inside.col, row, glyphSelected, pal.style(theme.Accent, theme.SelectionBg, false), 1)
 
 	shown := *item
 

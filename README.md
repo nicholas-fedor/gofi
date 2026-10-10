@@ -279,6 +279,7 @@ Press `?` in gofi for the main keys. This table also has a few that the overlay 
 | `o`               | Now playing                                    |
 | `,`               | Settings                                       |
 | `/`               | Search every source                            |
+| `f`               | Find in this list, in its source alone         |
 | `ctrl+s`, `[` `]` | Choose the source to browse                    |
 | `ctrl+o`          | Sort albums                                    |
 | `ctrl+r`          | Refresh the source                             |
@@ -293,9 +294,10 @@ Press `?` in gofi for the main keys. This table also has a few that the overlay 
 | `a`, `A`          | Add to the queue, or add the whole album       |
 | `v`               | Albums as a list or a grid                     |
 | `esc`             | Back                                           |
+| `tab` `shift+tab` | Next or previous panel                         |
 | `q`, `ctrl+c`     | Quit                                           |
 
-In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` clears everything but the current track, and `S` reshuffles what is up next. With the mouse, a click selects, a double-click plays, the wheel scrolls, and a click on the progress bar seeks. Set `ui.mouse` to `false` to leave the mouse to your terminal.
+In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` clears everything but the current track, and `S` reshuffles what is up next. The Up next panel takes the same keys while it has focus, and the sidebar takes `j` `k` and `enter`. On the Sources view, `n` adds a source. With the mouse, a click selects, a double-click plays, the wheel scrolls, and a click on the progress bar seeks. Set `ui.mouse` to `false` to leave the mouse to your terminal.
 
 ## Documentation
 

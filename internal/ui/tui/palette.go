@@ -45,6 +45,9 @@ type palette struct {
 	cursorBold canvas.Style
 	// art is the cover art placeholder.
 	art canvas.Style
+	// blurred draws every panel without its focus colors, for the main panel while another
+	// panel has focus.
+	blurred bool
 }
 
 // newPalette builds the styles for th on the theme background. Every cell is painted with a
@@ -111,6 +114,7 @@ func paletteOn(th *theme.Theme, background theme.Token) palette {
 			Italic:    false,
 			Underline: false,
 		},
+		blurred: false,
 	}
 }
 

@@ -26,7 +26,8 @@ const (
 // drawFull draws the full layout: the header, the sidebar, the open view's panel or the Search
 // view, the Up next panel on the right of wide windows, and the Now playing panel across the
 // bottom. The window's background is the surface color, and the main panel keeps the darker
-// background.
+// background. The panel with focus draws its border in the focus colors, and the main panel
+// draws its own without them while the sidebar or the Up next panel has focus.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -47,12 +48,21 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 
 	if showsUpNext(width, height) {
 		panel := rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}
+		look := upNextLook{scroll: vw.upNext, cursor: -1}
 
-		drawUpNextPanel(cv, &panel, st, vw.upNext, pal)
+		if vw.focus == focusUpNext && vw.nextList != nil {
+			look.cursor = vw.nextList.position(st)
+		}
+
+		drawUpNextPanel(cv, &panel, st, &look, pal)
 	}
 
 	main := mainPanelRect(width, height)
 
-	drawMainPanel(cv, &main, st, vw, pal)
+	mainPal := *pal
+
+	mainPal.blurred = vw.focus != focusMain
+
+	drawMainPanel(cv, &main, st, vw, &mainPal)
 	drawNowPlaying(cv, height-nowPlayingRows, st, vw, pal)
 }

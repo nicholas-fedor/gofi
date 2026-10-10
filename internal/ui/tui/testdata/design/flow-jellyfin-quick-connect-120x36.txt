@@ -1,25 +1,25 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Sources 4 configured ───────────────────────────────────────────────────────────────────────╮
+╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
 │  ♫ Artists         1 ││                                                                                              │
-│  ◉ Albums          2 ││                                                                                              │
-│  ♪ Tracks          3 ││╭─ Local ───────────────────────────────────────────────────────────────────────────────────╮ │
-│  ≡ Queue 18        4 │││                                                                                           │ │
-│  ◎ Radio           5 │││    ╭─ Add Jellyfin ───────────────────────────────────────────╮                           │ │
+│  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
+│  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
+│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
+│  ◎ Radio           5 ││╰────╭─ Add Jellyfin ───────────────────────────────────────────╮───────────────────────────╯ │
+│                      ││     │                                                          │                             │
+│▎ SOURCES           6 ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
+│▎ ● Local       1,046 │││ htt│   https://jellyfin.home.lan                              │                           │ │
+│  ● Jellyfin      498 │││ Cre│                                                          │                     Test  │ │
+│  ● Navidrome   2,104 ││╰────│                                                          │───────────────────────────╯ │
+│  ▲ Plex      sign in ││     │  Quick Connect code                                      │                             │
+│  + Add source        ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
+│                      │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
+│                      │││ Cre│                    ╰───────────────╯                     │                     Test  │ │
 │                      ││╰────│                                                          │───────────────────────────╯ │
-│  SOURCES           6 ││     │  Server URL                                              │                             │
-│▎ ● Local       1,046 ││╭─ Je│   https://jellyfin.home.lan                              │───────────────────────────╮ │
-│  ● Jellyfin      498 │││    │                                                          │                           │ │
-│  ● Navidrome   2,104 │││    │                                                          │                           │ │
-│  ▲ Plex      sign in ││╰────│  Quick Connect code                                      │───────────────────────────╯ │
-│  + Add source        ││     │                    ╭───────────────╮                     │                             │
-│                      ││     │                    │  4 8 2 1 9 3  │                     │                             │
-│                      ││     │                    ╰───────────────╯                     │                             │
-│                      ││     │                                                          │                             │
 │                      ││     │  ◐ Waiting for approval in Jellyfin                      │                             │
-│                      ││     │                                                          │                             │
-│                      ││     │                                                          │                             │
-│                      ││     │   Use password                                  Cancel   │                             │
-│                      ││     │                                                          │                             │
+│                      ││╭─ Pl│                                                          │──────────── ▲ not linked ─╮ │
+│                      │││ Not│                                                          │                           │ │
+│                      │││ Cre│   Use password                                  Cancel   │                  Sign in  │ │
+│                      ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     ╰──────────────────────────────────────────────────────────╯                             │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

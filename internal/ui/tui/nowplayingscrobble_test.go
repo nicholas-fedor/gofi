@@ -226,3 +226,52 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 		})
 	}
 }
+
+// TestScrobbleLegend covers the Scrobble row in each state the scrobble legend board draws, with
+// both services in the one state: the mark in its color, the label dim twelve cells before the
+// first mark, each name muted one cell after its mark, and two cells between a name and the next
+// mark.
+func TestScrobbleLegend(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	st := nowViewState()
+
+	// tests lists each of the legend's rows with the play's state, the mark and its color.
+	tests := []struct {
+		name string
+		mark string
+		play scrobble.PlayState
+		tone theme.Token
+	}{
+		{name: "playing", play: scrobble.PlayPlaying, mark: "●", tone: theme.TextDim},
+		{name: "not taken", play: scrobble.PlayNone, mark: "●", tone: theme.TextDim},
+		{name: "counted and sending", play: scrobble.PlayCounted, mark: "◐", tone: theme.Accent},
+		{name: "sent", play: scrobble.PlaySent, mark: "✓", tone: theme.Success},
+		{name: "queued after a failure", play: scrobble.PlayQueued, mark: "▲", tone: theme.Warning},
+		{name: "refused", play: scrobble.PlayRefused, mark: "×", tone: theme.Error},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			from := nowViewFrom(nowViewOutput, nowViewReport(&st, tt.play, tt.play))
+			cv := nowViewCanvasFrom(t, nowViewBoardWidth, nowViewBoardHeight, &st, from)
+			row := []rune(strings.Split(cv.Plain(), "\n")[10])
+
+			label := 1 + nowViewInfoCol
+			first := label + nowViewValueCol
+			second := first + 2 + len(lastfmName) + scrobbleGap
+			want := nowViewScrobbleLabel + "    " + tt.mark + " " + lastfmName + "  " + tt.mark + " " + listenBrainzName
+
+			assert.Equal(t, want, string(row[label:label+len([]rune(want))]))
+
+			for col, tone := range map[int]theme.Token{
+				label: theme.TextDim, first: tt.tone, first + 2: theme.TextMuted, second: tt.tone, second + 2: theme.TextMuted,
+			} {
+				assert.Equal(t, pal.style(tone, theme.Background, false), cv.StyleAt(col, 10), "column %d", col)
+			}
+		})
+	}
+}

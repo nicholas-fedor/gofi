@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -173,6 +174,43 @@ func TestCatalogSearch(t *testing.T) {
 			for _, track := range res.Tracks {
 				assert.Equal(t, testKey, track.Source)
 			}
+		})
+	}
+}
+
+// TestCatalogSearchKind covers SearchKind finding the matches of one kind as Search does, with
+// the other kinds empty, every kind for [search.KindAll], and nothing for a blank query.
+func TestCatalogSearchKind(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+
+	all, err := catalog.Search(t.Context(), "massive", 10)
+	require.NoError(t, err)
+	require.NotEmpty(t, all.Artists)
+	require.NotEmpty(t, all.Albums)
+	require.NotEmpty(t, all.Tracks)
+
+	// tests lists each kind and query with the matches the search should find.
+	tests := []struct {
+		name, query string
+		kind        search.Kind
+		want        sources.Results
+	}{
+		{name: "artists", query: "massive", kind: search.KindArtists, want: sources.Results{Artists: all.Artists}},
+		{name: "albums", query: "massive", kind: search.KindAlbums, want: sources.Results{Albums: all.Albums}},
+		{name: "tracks", query: "massive", kind: search.KindTracks, want: sources.Results{Tracks: all.Tracks}},
+		{name: "every kind", query: "massive", kind: search.KindAll, want: all},
+		{name: "blank", query: "  ", kind: search.KindAlbums, want: sources.Results{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := catalog.SearchKind(t.Context(), tt.query, tt.kind, 10)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
