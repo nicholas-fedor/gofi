@@ -21,6 +21,8 @@ The columns are **#**, **Title**, **Artist**, **Album** and **Length**. A `▶` 
 
 None of them asks for confirmation. The cursor follows an entry you move, and any entry can move, the current one too. The playback keys keep their meaning here: `s` turns shuffle mode on or off, and `n` and `p` skip.
 
+In the full layout from 180 columns, the Up next panel takes the same keys once `tab` has moved the [focus](/tui/keys/#panel-focus) to it, so you can edit the queue from any view.
+
 The panel's top border has three buttons for the mouse: **⇄ Shuffle** does what `S` does, **↻ Repeat** cycles the repeat mode as `r` does, and **Clear** does what `c` does. They hide when the panel is too narrow.
 
 [The queue](/playback/queue/) explains how playing, adding, shuffle and repeat change the queue, and [`gofi queue`](/cli-reference/queue/) edits it from the shell.

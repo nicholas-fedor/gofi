@@ -12,7 +12,7 @@ gofi keeps its files in the XDG base directories, each in a `gofi` folder of its
 |-------------------------|------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | `$XDG_DATA_HOME/gofi`   | `~/.local/share/gofi`  | The database `gofi.db` and the files SQLite keeps beside it, the lock `gofi.lock`, database backups, and `secrets.age` if you chose it |
 | `$XDG_CONFIG_HOME/gofi` | `~/.config/gofi`       | Imported themes, in `themes/`                                                                                                          |
-| `$XDG_CACHE_HOME/gofi`  | `~/.cache/gofi`        | Cover art, in `art/`                                                                                                                   |
+| `$XDG_CACHE_HOME/gofi`  | `~/.cache/gofi`        | Cover art, in `art/`, and the station IDs of the last radio-browser.info search, in `radio-search.json`                                |
 | `$XDG_STATE_HOME/gofi`  | `~/.local/state/gofi`  | The log, `gofi.log`, and the previous one, `gofi.log.1`                                                                                |
 | `$XDG_RUNTIME_DIR/gofi` | `/run/user/<uid>/gofi` | The remote control socket                                                                                                              |
 
@@ -29,7 +29,7 @@ On these systems the database, the lock, `secrets.age`, `themes/`, the log and t
 
 ## Permissions
 
-gofi creates its directories readable by you only (mode 0700), and its files with mode 0600: the database and its backups, the lock, `secrets.age`, the log, the socket, and exported settings and themes. Directories that already exist keep their permissions. Commands that only read, such as `gofi config list` on a fresh system, create nothing.
+gofi creates its directories readable by you only (mode 0700), and its files with mode 0600: the database and its backups, the lock, `secrets.age`, the log, the socket, `radio-search.json`, and exported settings and themes. Directories that already exist keep their permissions. Commands that only read, such as `gofi config list` on a fresh system, create nothing.
 
 ## The database
 

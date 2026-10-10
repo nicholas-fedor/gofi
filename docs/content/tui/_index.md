@@ -22,10 +22,12 @@ A terminal at least 120 columns wide but under 28 rows uses the compact layout, 
 
 The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`. Below it:
 
-- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and its album count, then **+ Add source**, and **⚙ Settings** at the bottom.
+- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and its album count, then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom.
 - **The main panel** shows the open view.
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
 - **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
+
+`tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
 Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album detail and the albums grid. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place.
 
@@ -61,6 +63,7 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 | `5` | [Radio](/sources/radio/#the-radio-view)        | Your internet radio stations                     |
 | `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                   |
 | `/` | [Search](/tui/search/)                         | Every source at once, or one                     |
+| `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse      |
 | `o` | [Now playing](/tui/now-playing/)               | The current track in detail                      |
 | `,` | [Settings](/settings/#in-the-tui)              | Themes and appearance                            |
 | `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                    |

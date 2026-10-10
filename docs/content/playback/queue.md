@@ -10,15 +10,15 @@ Everything gofi plays goes through the queue: local tracks, server songs and rad
 
 Playing replaces the queue and starts the track you chose:
 
-| Where                              | `enter` plays                                                                        |
-|------------------------------------|--------------------------------------------------------------------------------------|
-| Album detail, Artists track column | The whole album, from the track under the cursor                                     |
-| Artists album column               | The album, from its first track                                                      |
-| Albums list or grid                | Nothing: `enter` opens the album's detail view                                       |
-| Tracks view                        | The track under the cursor, followed by the loaded tracks after it, up to 100 in all |
-| Search results                     | A track on its own, or an album whole                                                |
-| Radio view                         | The station                                                                          |
-| Queue view, mini player's Up next  | The entry under the cursor, leaving the queue as it is                               |
+| Where                                  | `enter` plays                                                                        |
+|----------------------------------------|--------------------------------------------------------------------------------------|
+| Album detail, Artists track column     | The whole album, from the track under the cursor                                     |
+| Artists album column                   | The album, from its first track                                                      |
+| Albums list or grid                    | Nothing: `enter` opens the album's detail view                                       |
+| Tracks view                            | The track under the cursor, followed by the loaded tracks after it, up to 100 in all |
+| Search results                         | A track on its own, or an album whole                                                |
+| Radio view                             | The station                                                                          |
+| Queue view, Up next panel, mini player | The entry under the cursor, leaving the queue as it is                               |
 
 With shuffle off, the queue keeps its order and the entries before the chosen track count as already played. With shuffle on, the chosen track plays first and the rest follow in a shuffled order.
 
@@ -42,7 +42,7 @@ gofi queue add ~/Music/Portishead/Dummy
 
 ## Editing the queue
 
-In the [Queue view](/tui/queue/), or with the matching `gofi queue` command:
+In the [Queue view](/tui/queue/), in the Up next panel once it has the [focus](/tui/keys/#panel-focus), or with the matching `gofi queue` command:
 
 | Key      | Command                                                   | Does                                                                                                                               |
 |----------|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|

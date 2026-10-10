@@ -8,7 +8,7 @@ gofi works with [Navidrome](https://www.navidrome.org) and any other server that
 
 ## Adding the server
 
-In the TUI, press `n` in the [Sources view](/sources/#the-sources-view), or click **+ Add source**, to open **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
+In the TUI, choose **Navidrome / Subsonic** in the [add source menu](/sources/#adding-sources), which `n` in the [Sources view](/sources/#the-sources-view) and **+ Add source** open, or **+ Navidrome** on the first run's Welcome screen. Either opens **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
 
 From the shell, with gofi closed:
 

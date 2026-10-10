@@ -6,25 +6,37 @@ weight: 3
 
 gofi plays from these sources:
 
-| Source                                       | How gofi uses it                                                        |
-|----------------------------------------------|-------------------------------------------------------------------------|
-| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                  |
-| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key               |
-| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                |
-| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                         |
-| [Internet radio](/sources/radio/)            | Stations you save by their stream URL, with the title the station sends |
+| Source                                       | How gofi uses it                                                                                      |
+|----------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                                                |
+| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key                                             |
+| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                              |
+| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                       |
+| [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends |
 
 Only your music folders are copied into gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
 
 ## Adding sources
 
-| Source              | In the TUI                                                  | From the shell, with gofi closed                                                                                            |
-|---------------------|-------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| Music folders       | The first run's Welcome screen                              | [`gofi config set library.paths`](/sources/local/#choosing-the-folders), also while gofi runs                               |
-| Navidrome, Subsonic | `n` in the Sources view, **+ Add source**, or the first run | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                           |
-| Jellyfin            | The first run                                               | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                           |
-| Plex                | The first run                                               | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                   |
-| Radio stations      | The first run                                               | [`gofi radio add`](/cli-reference/radio/add/) and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
+| Source              | In the TUI                            | From the shell, with gofi closed                                                                                                                                                                                                   |
+|---------------------|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Music folders       | The first run's Welcome screen        | [`gofi config set library.paths`](/sources/local/#choosing-the-folders), also while gofi runs                                                                                                                                      |
+| Navidrome, Subsonic | The add source menu, or the first run | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
+| Jellyfin            | The add source menu, or the first run | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
+| Plex                | The add source menu, or the first run | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
+| Radio stations      | The first run                         | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
+
+`n` in the Sources view, or a click on **+ Add source** in the sidebar or the Sources panel's border, opens the add source menu:
+
+```text
+╭──────────────────────╮
+│ Jellyfin             │
+│ Navidrome / Subsonic │
+│ Plex                 │
+╰──────────────────────╯
+```
+
+`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](/sources/jellyfin/#adding-the-server), [Navidrome or Subsonic](/sources/subsonic/#adding-the-server) or [Plex](/sources/plex/#linking) server. `esc` or `n` closes the menu. The dialogs are the ones the first run's Welcome screen opens. Before one opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
@@ -51,7 +63,7 @@ The Local card's status is `● ready`, or `● scanning 42%` during a scan, and
 
 | Key     | Does                                                                                |
 |---------|-------------------------------------------------------------------------------------|
-| `n`     | Adds a Navidrome or other Subsonic server                                           |
+| `n`     | Opens the [add source menu](#adding-sources)                                        |
 | `enter` | Presses the card's button: **Sign in** when the server needs it, **Test** otherwise |
 | `t`     | Tests the server with one request                                                   |
 | `i`     | Puts the source in searches of every source, or leaves it out. Local too            |

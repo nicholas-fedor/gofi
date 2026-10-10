@@ -28,7 +28,7 @@ Waiting for approval...
 
 Enter the code in Jellyfin's Quick Connect, signed in as the user gofi should play as. gofi waits up to 5 minutes, then prints `Added den`, with `jellyfin` and the server's version in brackets. When the time runs out, it prints `the sign-in was not approved in time, run the command again`.
 
-In the TUI, **+ Jellyfin** on the first run's Welcome screen opens **Add Jellyfin**. Enter the **Server URL** and press `enter`: the dialog shows the **Quick Connect code** and **Waiting for approval in Jellyfin** until you approve it. If the server has Quick Connect off, the dialog says `Quick Connect is off on this server`.
+In the TUI, choose **Jellyfin** in the [add source menu](/sources/#adding-sources), which `n` in the Sources view and **+ Add source** open, or **+ Jellyfin** on the first run's Welcome screen. Either opens **Add Jellyfin**. Enter the **Server URL** and press `enter`: the dialog shows the **Quick Connect code** and **Waiting for approval in Jellyfin** until you approve it. If the server has Quick Connect off, the dialog says `Quick Connect is off on this server`.
 
 ### Password
 

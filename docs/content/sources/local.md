@@ -51,7 +51,7 @@ It prints up to 50 tracks as `Artist - Title (Album)  6:19`, best matches first.
 
 ## Keeping the library current
 
-While gofi runs, it rescans the music folders once it starts, then keeps them current:
+While gofi runs, it rescans the folders in `library.paths` once it starts, then keeps them current. With the list empty, the running gofi watches no folder, not even the system's music folder that `gofi library scan` indexes then.
 
 | Folder                                                       | gofi                                                                  | The Local card reads           |
 |--------------------------------------------------------------|-----------------------------------------------------------------------|--------------------------------|

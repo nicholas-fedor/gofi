@@ -4,7 +4,7 @@ description: Search every source at once, or one source, from the TUI
 weight: 4
 ---
 
-`/` opens Search, or a click on the search box in the header. gofi asks your music folders and every server at once, and shows the results grouped by source as they arrive.
+`/` opens Search, or a click on the search box in the header. gofi asks your music folders and every server at once, and shows the results grouped by source as they arrive. `f` opens a [find](#find) instead, in one source and for one kind.
 
 ## Typing a query
 
@@ -47,5 +47,9 @@ The playback keys keep working while the results have focus: `space`, `n`, `p`, 
 `→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search asks for up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
 
 An artist you open with `enter` shows their albums in the [Albums view](/tui/library/#albums). `esc` there brings back the search results.
+
+## Find
+
+`f` in the Albums, Artists or Tracks view opens Search as a find: a search of the source you browse, for albums, artists or tracks alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](/tui/library/#finding-in-a-list).
 
 [Search across sources](/sources/search/) explains which sources a search asks, how to leave one out, and how local files match.

@@ -24,7 +24,7 @@ gofi source add plex den --server "Living Room"
 
 Without `--server`, gofi lists the servers' names so you can pick one. The name matches whatever its case.
 
-In the TUI, **+ Plex** on the first run's Welcome screen opens **Link Plex**. It shows a short code with **Open plex.tv/link and enter:** and counts down, as in **Waiting for approval · expires in 3:58**. Open [plex.tv/link](https://plex.tv/link) on any device, enter the code, and gofi adds the server. **Copy link** copies the address, where your terminal allows it. When the account has several servers, the dialog asks you to **Choose a server**. When the code expires, the dialog says `The code expired`. Close it and start again.
+In the TUI, choose **Plex** in the [add source menu](/sources/#adding-sources), which `n` in the Sources view and **+ Add source** open, or **+ Plex** on the first run's Welcome screen. Either opens **Link Plex**. It shows a short code with **Open plex.tv/link and enter:** and counts down, as in **Waiting for approval · expires in 3:58**. Open [plex.tv/link](https://plex.tv/link) on any device, enter the code, and gofi adds the server. **Copy link** copies the address, where your terminal allows it. When the account has several servers, the dialog asks you to **Choose a server**. When the code expires, the dialog says `The code expired`. Close it and start again.
 
 ## Choosing an address
 

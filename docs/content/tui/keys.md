@@ -10,27 +10,28 @@ gofi's keys are fixed. Keys are named as your terminal sends them: `A` is `shift
 
 These work in every view of the compact and full layouts. The playback keys also work in the [mini player](/tui/#mini).
 
-| Key                  | Does                                                      |
-|----------------------|-----------------------------------------------------------|
-| `1` to `6`           | Artists, Albums, Tracks, Queue, Radio, Sources            |
-| `/`                  | Search                                                    |
-| `o`                  | Now playing view                                          |
-| `,`                  | Settings                                                  |
-| `?`                  | Help overlay                                              |
-| `q`, `ctrl+c`        | Quit                                                      |
-| `esc`                | Back, or dismiss the toasts first when any show           |
-| `ctrl+r`             | Refresh the source, or the station list in the Radio view |
-| `space`              | Play or pause                                             |
-| `n`, `p`             | Next track, or restart the track or go back one           |
-| `←`, `→`             | Seek 5 seconds back or forward                            |
-| `shift+←`, `shift+→` | Seek 30 seconds back or forward                           |
-| `+` or `=`, `-`      | Volume up or down 5%                                      |
-| `m`                  | Mute, or restore the volume                               |
-| `s`                  | Shuffle on or off                                         |
-| `r`                  | Repeat off, all, one                                      |
+| Key                  | Does                                                       |
+|----------------------|------------------------------------------------------------|
+| `1` to `6`           | Artists, Albums, Tracks, Queue, Radio, Sources             |
+| `/`                  | Search                                                     |
+| `o`                  | Now playing view                                           |
+| `,`                  | Settings                                                   |
+| `?`                  | Help overlay                                               |
+| `q`, `ctrl+c`        | Quit                                                       |
+| `esc`                | Back, or dismiss the toasts first when any show            |
+| `tab`, `shift+tab`   | Next or previous panel, in the [full layout](#panel-focus) |
+| `ctrl+r`             | Refresh the source, or the station list in the Radio view  |
+| `space`              | Play or pause                                              |
+| `n`, `p`             | Next track, or restart the track or go back one            |
+| `←`, `→`             | Seek 5 seconds back or forward                             |
+| `shift+←`, `shift+→` | Seek 30 seconds back or forward                            |
+| `+` or `=`, `-`      | Volume up or down 5%                                       |
+| `m`                  | Mute, or restore the volume                                |
+| `s`                  | Shuffle on or off                                          |
+| `r`                  | Repeat off, all, one                                       |
 
 > [!TIP]
-> `ctrl+c` quits from anywhere. `q` types into a dialog's field or the search box instead, and does nothing while the help overlay shows.
+> `ctrl+c` quits from anywhere. `q` quits too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query. There it types into the field, or does nothing.
 
 ## Lists
 
@@ -42,12 +43,24 @@ These work in every view of the compact and full layouts. The playback keys also
 | `pgup`, `pgdown` | Up or down a page |
 | `enter`          | Open or play      |
 
+## Panel focus
+
+In the [full layout](/tui/#full), `tab` moves the focus from the sidebar to the main panel and then to the Up next panel, where it shows, and round again. `shift+tab` goes the other way. The panel with focus has its border in the focus colour. The compact layout has only the main panel, so there `tab` moves no focus.
+
+| Panel   | Takes                                                                                                                             |
+|---------|-----------------------------------------------------------------------------------------------------------------------------------|
+| Sidebar | The list keys move its cursor. `enter` opens the view, browses the source, opens the add source menu, or opens or closes Settings |
+| Up next | The list keys move its cursor. `enter`, `x`, `J`, `K`, `c` and `S` do what they do in the [Queue view](#queue-view)               |
+
+The sidebar's cursor starts on the open view, and the Up next panel's on the current entry. The sidebar keeps the focus after `enter`, so `tab` then moves it to the view you opened. Every other key does what it does with the main panel in focus, and the playback keys keep working. Search, a menu or a dialog gives the focus back to the main panel.
+
 ## Library views
 
 | Key      | View                            | Does                                                           |
 |----------|---------------------------------|----------------------------------------------------------------|
+| `f`      | Albums, detail, Artists, Tracks | Find albums, artists or tracks in the source you browse        |
 | `ctrl+s` | Albums, Artists, Tracks         | Source menu                                                    |
-| `[`, `]` | Albums, Artists, Tracks         | Previous or next source                                        |
+| `[`, `]` | Albums, detail, Artists, Tracks | Previous or next source                                        |
 | `ctrl+o` | Albums                          | Sort menu                                                      |
 | `v`      | Albums                          | List or grid                                                   |
 | `a`      | Albums, detail, Artists, Tracks | Add what the cursor is on to the queue                         |
@@ -56,7 +69,7 @@ These work in every view of the compact and full layouts. The playback keys also
 | `←`, `→` | Artists                         | Move between the Artists, Albums and Tracks columns            |
 | `esc`    | Albums, detail, Artists         | Back to the albums, the previous column, or the search results |
 
-[Library views](/tui/library/) says what `enter`, `a` and `A` do in each view.
+[Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 
 ## Queue view
 
@@ -77,17 +90,17 @@ These work in every view of the compact and full layouts. The playback keys also
 | `a`      | Add the station to the queue |
 | `ctrl+r` | Reload the stations          |
 
-In the Radio view, `n` does not skip to the next track.
+In the Radio view, `n` does not skip to the next track, and `ctrl+r` reloads the stations rather than the source.
 
 ## Sources view
 
-| Key     | Does                                                        |
-|---------|-------------------------------------------------------------|
-| `n`     | Add a Navidrome or other Subsonic server                    |
-| `enter` | Sign in again, or test the server                           |
-| `t`     | Test the server                                             |
-| `i`     | Put the source in searches of every source, or leave it out |
-| `x`     | Remove the server, after you confirm with `y` or `enter`    |
+| Key     | Does                                                                       |
+|---------|----------------------------------------------------------------------------|
+| `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex** |
+| `enter` | Sign in again, or test the server                                          |
+| `t`     | Test the server                                                            |
+| `i`     | Put the source in searches of every source, or leave it out                |
+| `x`     | Remove the server, after you confirm with `y` or `enter`                   |
 
 In the Sources view, `n` does not skip to the next track, and `pgup` and `pgdown` jump to the first and last card.
 
@@ -104,7 +117,7 @@ In the Sources view, `n` does not skip to the next track, and `pgup` and `pgdown
 | `enter`             | Play the track or album, or open the artist's albums |
 | `a`                 | Add the track or album to the queue                  |
 
-While you type a query, every key goes into it, except `ctrl+c`.
+While you type a query, every key goes into it, except `ctrl+c`. A [find](/tui/library/#finding-in-a-list) on `f` takes the same keys.
 
 ## Settings
 
@@ -119,4 +132,4 @@ While you type a query, every key goes into it, except `ctrl+c`.
 
 ## Menus and dialogs
 
-In the source and sort menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste.
+In the source, sort and add source menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste.

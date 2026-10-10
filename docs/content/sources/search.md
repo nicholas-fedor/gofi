@@ -39,6 +39,8 @@ A search of every source asks each source for up to 10 artists, albums and track
 
 So `mass ang` finds Angel by Massive Attack in your music folders, and `bjork` finds Björk. For Chinese, Japanese and Korean, a local search matches the text anywhere in those fields. What a server matches is up to the server.
 
+A [find](/tui/library/#finding-in-a-list) on `f` wants one kind of match: albums, artists or tracks. It asks your music folders, Navidrome and Subsonic servers, and Jellyfin for that kind alone, and keeps only that kind from a Plex server's answer.
+
 ## From the shell
 
 `gofi library search` searches your music folders only:

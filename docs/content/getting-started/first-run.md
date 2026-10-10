@@ -55,4 +55,4 @@ gofi source add plex den
 gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
 ```
 
-`gofi radio add` also works while gofi runs. In the TUI, `n` in the [Sources view](/sources/#the-sources-view) adds a Navidrome or other Subsonic server at any time.
+`gofi radio add` also works while gofi runs, and [`gofi radio search`](/sources/radio/#finding-stations-on-radio-browserinfo) finds stations to add on radio-browser.info. In the TUI, `n` in the [Sources view](/sources/#the-sources-view) opens the add source menu at any time, for a Jellyfin, Navidrome or other Subsonic, or Plex server.

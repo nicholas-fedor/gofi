@@ -1,6 +1,6 @@
 ---
 title: Security and privacy
-description: Where gofi keeps credentials, what it never stores, the encrypted file, and plain http
+description: Where gofi keeps credentials, what it never stores, the encrypted file, plain http, and what radio-browser.info sees
 weight: 10
 ---
 
@@ -71,7 +71,7 @@ gofi keeps the least powerful credential each service offers, and never a passwo
 
 No credential is ever written to:
 
-- **The database**, which holds the library, the queue, settings, stations, the scrobble queue, each source's name, URL and user name, and the user names of the linked scrobbling accounts. Do not put a password or token in a server URL, because the URL is saved as you typed it.
+- **The database**, which holds the library, the queue, settings, stations, the scrobble queue, each source's name, URL and user name, and the user names of the linked scrobbling accounts. It also keeps what a server told gofi that is not a credential, such as a Jellyfin server's device ID for gofi or a Plex server's machine ID, and the radio-browser.info ID of a station added from there. Do not put a password or token in a Navidrome, Subsonic or Jellyfin URL, because the URL is saved as you typed it. A Plex server's URL is the address gofi chose.
 - **Settings or exports**. `gofi config export` writes settings only.
 - **The log**. URLs in network errors lose their query string, fragment and user info before they are logged or shown, and the TUI's error toasts never show error text.
 - **The remote control socket**, which carries playback, queue and settings commands only.
@@ -89,11 +89,19 @@ Server URLs may use plain `http://`. gofi warns when you add a server at a plain
 
 gofi always verifies TLS certificates, and has no option to skip that. It uses proxies from the standard `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables.
 
-For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, uses plain `http` only for private addresses, and never sends a token to a public `http` address. [Plex](/sources/plex/) has the details.
+For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, and uses plain `http` only for a private, loopback or link-local IP address, never a host name. It never sends a Plex token over plain `http` to any other address. [Plex](/sources/plex/) has the details.
+
+While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Connect secret to the server in a query string, as Jellyfin's API asks. gofi strips query strings from the errors it logs or shows, but a proxy in front of the server, or the server itself, may log the secret.
 
 ## Your files and your desktop
 
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
 - The database and its backups, the log, the lock, `secrets.age`, the socket, exported settings and themes are readable by you only (mode 0600).
-- The remote control socket refuses connections from other users on Linux and macOS.
-- On Linux, the [MPRIS media controls](/desktop/) publish the current track's details, its file location and the location of its cached cover on your session bus, and [notifications](/desktop/#notifications) send the track's details to your notification server. Both stay on your own session.
+- The remote control socket refuses connections from other users on Linux and macOS. Other systems, such as Windows and the BSDs, have no such check, and rely on the socket's permissions and its directory's alone.
+- On Linux, the [MPRIS media controls](/desktop/) publish the current track's details on your session bus, with a local file's location and the cover gofi cached for the track as `file://` URLs, and [notifications](/desktop/#notifications) send the track's details to your notification server. Both stay on your own session.
+
+## radio-browser.info
+
+`gofi radio search` and `gofi radio browse` send your words and flags to [radio-browser.info](https://www.radio-browser.info), and `gofi radio add --from-browser` asks it for the station you picked. Each request names gofi and its version as its User-Agent.
+
+The running gofi tells radio-browser.info each time a station you added from it starts playing, as the directory asks of every app, so that popular stations rank higher. The request names the station and comes from your address, so radio-browser.info learns which of its stations you play. Stations you add by their URL or import from a playlist never contact it, unless you also added the same stream from radio-browser.info, and a gofi that plays none of the stations from it never contacts it at all. No setting turns these requests off, so add a station by its stream URL to keep its plays to yourself. See [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees).

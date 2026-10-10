@@ -26,11 +26,15 @@ The commands control a running gofi, but playback runs in the TUI, so start `gof
 
 ## Why can't I add a server while gofi runs?
 
-`gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so they work only while gofi is closed. While it runs, add a Navidrome or Subsonic server from the [Sources view](/sources/#the-sources-view) with `n`. Jellyfin and Plex servers are added from the first run's Welcome screen, or from the shell with gofi closed.
+`gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so they work only while gofi is closed. While it runs, add a Jellyfin, Navidrome or other Subsonic, or Plex server from the [Sources view](/sources/#adding-sources): `n` opens the add source menu, as **+ Add source** does.
 
 ## How do I add a radio station or import a playlist in the TUI?
 
 From the shell, with `gofi radio add` or `gofi radio import`, whether gofi runs or not. The running gofi's Radio view shows the new stations at once. In the TUI, only the first run's Welcome screen adds a station. See [Internet radio](/sources/radio/).
+
+## How do I find a station's stream URL?
+
+Search radio-browser.info with `gofi radio search`, then add a station it finds with `gofi radio add --from-browser` and the ID it shows. Each play of a station added that way tells radio-browser.info that it started. See [Finding stations on radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo).
 
 ## Does gofi store my passwords?
 

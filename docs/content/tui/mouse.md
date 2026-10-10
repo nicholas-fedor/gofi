@@ -24,7 +24,7 @@ The progress bar seeks only in a track whose length gofi knows, and never in a s
 
 ## Sidebar and tabs
 
-In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on a source makes it the one you browse, **+ Add source** adds a server, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
+In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on a source makes it the one you browse, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
 
 ## Views
 
@@ -47,11 +47,11 @@ The panels' borders hold more controls:
 - **Album detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
 - **Tracks**: the source picker opens the source menu.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
-- **Sources**: **+ Add source**, and each card's **Sign in** or **Test** button.
+- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic** and **Plex**, and each card has its **Sign in** or **Test** button.
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
 - **Settings**: **Import…** opens the Import theme dialog, and **Auto**, **Dark** and **Light** preview that appearance.
 
-In a menu, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. While a menu or dialog is open, clicks elsewhere do nothing else.
+In the source, sort and add source menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. While a menu or dialog is open, clicks elsewhere do nothing else.
 
 ## The mini player
 

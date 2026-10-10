@@ -125,7 +125,7 @@ Credentials never cross gofi's socket, so the commands that save or remove them 
 
 The TUI's [Sources view](/sources/#the-sources-view) adds, signs in and removes servers while gofi runs.
 
-`gofi version`, `gofi doctor`, `gofi help` and `gofi completion` never touch the database.
+`gofi version`, `gofi doctor`, `gofi help` and `gofi completion` never touch the database. Nor do [`gofi radio search`](/cli-reference/radio/search/) and [`gofi radio browse`](/cli-reference/radio/browse/), which ask [radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo) themselves, so they work whether gofi runs or not. `gofi radio add --from-browser` goes through the running gofi as any `gofi radio add` does.
 
 ## The socket
 

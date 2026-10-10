@@ -48,7 +48,7 @@ esc       back
 
 Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
 
-The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `shift+←` `shift+→` to seek 30 seconds, and the keys of each view. [Keys](/tui/keys/) has them all. Its `tab  next panel` does nothing in the library views. `tab` moves between the groups of search results and between the controls of a dialog.
+The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `f` to find, `shift+←` `shift+→` to seek 30 seconds, and the keys of each view. [Keys](/tui/keys/) has them all. Its `tab  next panel` moves the [focus](/tui/keys/#panel-focus) between the sidebar, the main panel and the Up next panel of the full layout. The compact layout has no other panel, so there `tab` only moves between the groups of search results and between the controls of a dialog, as it does in every layout.
 
 The help overlay opens only in the compact and full layouts, and not while a menu or dialog is open or while you type a search.
 

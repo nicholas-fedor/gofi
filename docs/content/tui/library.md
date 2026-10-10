@@ -14,7 +14,7 @@ The library views browse one source at a time: your music folders, or one of you
 | `[`, `]` | Switches to the previous or next source, wrapping round |
 | `ctrl+r` | Refreshes the source, reloading what the view shows     |
 
-These work in the Albums, Artists and Tracks views. The source menu lists Local first, then your servers by name, each with a mark and its album count once known:
+These work in the Albums, Artists and Tracks views. The album detail takes `[`, `]` and `ctrl+r`, but not `ctrl+s`. The source menu lists Local first, then your servers by name, each with a mark and its album count once known:
 
 | Mark | Means                                            |
 |------|--------------------------------------------------|
@@ -25,6 +25,22 @@ These work in the Albums, Artists and Tracks views. The source menu lists Local 
 `↑` `↓` or `j` `k` move in the menu, `enter` switches to the source, and `esc` or `ctrl+s` closes it. In the Albums view, `ctrl+o` switches from it to the sort menu. A click on the source picker in the panel's border opens the menu too.
 
 Servers are browsed live: gofi asks the server for each page as you scroll, and keeps what it fetched for up to 10 minutes. `ctrl+r` drops that and asks again, which is also how you retry a listing that failed.
+
+In the full layout, the sidebar lists the sources under **SOURCES** too. A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it.
+
+## Finding in a list
+
+`f` opens a find: a [search](/tui/search/) of the source you browse alone, for the kind of thing the view lists. It works in these views:
+
+| View                    | Finds   |
+|-------------------------|---------|
+| Albums and album detail | Albums  |
+| Artists                 | Artists |
+| Tracks                  | Tracks  |
+
+The search box shows the source and the kind at its right, such as `Local · albums ▾`. Type the query, and the results show as they do for a search of one source, up to 50 of them. `enter` and `a` act on them as in Search.
+
+In the results, `[` and `]` step the find through every source at once and then each source in turn, and `←` widens it to every source. The find keeps asking for the same kind. `esc` in the query closes it, and the next `/` searches for everything again, in the scope you used before the find.
 
 ## Albums
 
