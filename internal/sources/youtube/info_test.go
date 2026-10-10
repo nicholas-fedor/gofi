@@ -23,7 +23,7 @@ func TestSearchTracks(t *testing.T) {
 	listing, err := decodeEntry(fixture(t, "search.json"))
 	require.NoError(t, err)
 
-	tracks := listing.tracks(testKey)
+	tracks := listing.tracks(testKey, lockedAvailability)
 	require.Len(t, tracks, 3)
 
 	assert.Equal(t, sources.Track{
@@ -69,7 +69,7 @@ func TestPlaylistListing(t *testing.T) {
 	}, listing.playlist(testKey))
 
 	refs := make([]string, 0, len(listing.Entries))
-	for _, track := range listing.tracks(testKey) {
+	for _, track := range listing.tracks(testKey, lockedAvailability) {
 		refs = append(refs, track.Ref)
 	}
 
@@ -83,7 +83,7 @@ func TestVideoTrack(t *testing.T) {
 
 	video, err := decodeEntry(fixture(t, "video.json"))
 	require.NoError(t, err)
-	require.True(t, video.isVideo())
+	require.True(t, video.isVideo(lockedAvailability))
 
 	track := video.track(testKey)
 	assert.Equal(t, "Night Drive", track.Title)

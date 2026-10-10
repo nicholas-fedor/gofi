@@ -187,15 +187,24 @@ func addPlexCommand(rootFlags *root.Flags) *cobra.Command {
 // Returns:
 //   - *cobra.Command: the command.
 func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
-	return &cobra.Command{
+	var youTubeFlags source.YouTubeFlags
+
+	cmd := &cobra.Command{
 		Use:   "youtube [NAME]",
 		Short: "Turn on YouTube and YouTube Music, played through the yt-dlp you install",
 		Long: "Turn on YouTube and YouTube Music, played through the yt-dlp you install, which needs a " +
-			"JavaScript runtime such as Deno. gofi doctor checks both. The source is called youtube unless " +
-			"you name it, keeps no credentials, and shows in gofi from its next start. gofi source remove " +
-			"youtube turns it off.",
-		Example: "  gofi source add youtube",
-		Args:    cobra.MaximumNArgs(1),
+			"JavaScript runtime such as Deno. gofi doctor checks both. The source is called YouTube unless " +
+			"you name it, and shows in gofi from its next start. gofi source remove YouTube turns it off.\n\n" +
+			"With no flag, gofi reads YouTube as an anonymous viewer and keeps no credentials. " +
+			"--cookies-from-browser has yt-dlp read your YouTube session from a browser for your playlists, " +
+			"searches and playback, and gofi keeps only the browser and profile names. --google lists your " +
+			"playlists through the YouTube Data API with your own Google Cloud OAuth client of the TVs and " +
+			"Limited Input devices type: gofi asks for its client ID and secret on the terminal, shows a code to " +
+			"enter at google.com/device, and keeps the client and the refresh token in the secrets store. " +
+			"Search and playback stay anonymous with a Google account.",
+		Example: "  gofi source add youtube\n  gofi source add youtube --cookies-from-browser firefox\n" +
+			"  gofi source add youtube --google",
+		Args: cobra.MaximumNArgs(1),
 		RunE: withSession(rootFlags, sourcecli.ErrAddYouTubeWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				name := ""
@@ -203,10 +212,19 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 					name = args[0]
 				}
 
-				return sourcecli.AddYouTube(cmd.Context(), cmd.OutOrStdout(), sess, name, options(cmd, sess))
+				login := sourcecli.YouTubeLogin{
+					Cookies: youTubeFlags.Cookies, Poll: 0, Wait: 0, Google: youTubeFlags.Google,
+				}
+
+				return sourcecli.AddYouTube(cmd.Context(), cmd.OutOrStdout(), sess, name, &login, options(cmd, sess))
 			},
 		),
 	}
+
+	youTubeFlags.Bind(cmd.Flags())
+	cmd.MarkFlagsMutuallyExclusive(source.CookiesFlag, source.GoogleFlag)
+
+	return cmd
 }
 
 // options returns the outside world the source commands use: the terminal for questions, the
@@ -220,9 +238,11 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 //   - *sourcecli.Options: the options.
 func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
+	client := httpx.NewClient()
 
 	return &sourcecli.Options{
-		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: httpx.NewClient(), Ytdlp: sourcecli.FindYtdlp,
+		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: client, Ytdlp: sourcecli.FindYtdlp,
+		YouTube: sourcecli.ConnectYouTube(client),
 	}
 }
 

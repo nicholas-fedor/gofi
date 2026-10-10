@@ -15,7 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestOpen covers playing a video: yt-dlp resolves it once, gofi fetches the file itself in
@@ -165,4 +168,52 @@ func TestDescribe(t *testing.T) {
 
 	_, err = newTestSource(t, broken, nil).Describe(t.Context())
 	require.Error(t, err)
+}
+
+// TestConnect covers building the source of each kind of account: one with no account or with
+// cookies opens no secrets store, a Google account reads its client and refresh token, and one
+// whose credentials are missing or whose store is unavailable needs signing in again, while one
+// that records what gofi does not know cannot be built.
+func TestConnect(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	runner := newFake(t).runner()
+
+	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: Home}
+
+	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient)
+	require.NoError(t, err)
+	assert.Equal(t, ModeNone, src.Login().Mode)
+	assert.Equal(t, "youtube:3", src.key)
+
+	cookies := cookieAccount()
+
+	src, err = Connect(ctx, nil, &cookies, runner, http.DefaultClient)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"--cookies-from-browser", testCookies}, src.args.cookies)
+
+	googled := googleAccount()
+	creds := googleStore(t, &googled)
+
+	src, err = Connect(ctx, creds, &googled, runner, http.DefaultClient)
+	require.NoError(t, err)
+	assert.NotNil(t, src.session)
+
+	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient)
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+
+	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, FieldRefreshToken)))
+
+	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient)
+	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, secrets.ErrNotFound)
+
+	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}
+
+	_, err = Connect(ctx, nil, &unknown, runner, http.DefaultClient)
+	require.ErrorIs(t, err, ErrBadLogin)
+
+	assert.Equal(t, "1 playlist", playlistCount(1))
+	require.NoError(t, signedOut(nil))
 }

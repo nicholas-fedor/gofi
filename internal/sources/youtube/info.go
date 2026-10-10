@@ -85,6 +85,9 @@ var (
 	ErrBadOutput = errors.New("yt-dlp printed something gofi cannot read")
 	// lockedAvailability lists the availabilities an anonymous viewer cannot play.
 	lockedAvailability = []string{"needs_auth", "premium_only", "subscriber_only"}
+	// placeholderTitles are the titles a flat listing gives a video its viewer cannot see at
+	// all, which no account plays but its owner's, whose listing names it.
+	placeholderTitles = []string{"[Private video]", "[Deleted video]"}
 )
 
 // decodeEntry reads one JSON object yt-dlp printed.
@@ -114,18 +117,23 @@ func (e *entry) isPlaylist() bool {
 	return e.IEKey == extractorTab && playlistID.MatchString(e.ID) && strings.Contains(e.URL, "list=")
 }
 
-// isVideo reports whether an entry is a video gofi can play: a video ID, from the video
-// extractor or no extractor at all, neither a live video yet to start nor one only a signed-in
-// viewer may watch.
+// isVideo reports whether an entry is a video its viewer can play: a video ID, from the video
+// extractor or no extractor at all, neither a live video yet to start, nor one hidden from the
+// viewer, nor one of an availability the viewer cannot play.
+//
+// Parameters:
+//   - locked: the availabilities the viewer cannot play, such as lockedAvailability for an
+//     anonymous viewer.
 //
 // Returns:
 //   - bool: whether the entry plays.
-func (e *entry) isVideo() bool {
+func (e *entry) isVideo(locked []string) bool {
 	if !videoID.MatchString(e.ID) || (e.IEKey != "" && e.IEKey != extractorVideo) {
 		return false
 	}
 
-	return e.LiveStatus != liveUpcoming && !containsString(lockedAvailability, e.Availability)
+	return e.LiveStatus != liveUpcoming && !containsString(placeholderTitles, e.Title) &&
+		!containsString(locked, e.Availability)
 }
 
 // playlist returns the playlist a flat entry or a listing names.
@@ -162,18 +170,19 @@ func (e *entry) track(key string) sources.Track {
 	}
 }
 
-// tracks returns the playable videos of a listing, in order.
+// tracks returns the videos of a listing its viewer can play, in order.
 //
 // Parameters:
 //   - key: the key of the source the tracks play from.
+//   - locked: the availabilities the viewer cannot play.
 //
 // Returns:
 //   - []sources.Track: the tracks.
-func (e *entry) tracks(key string) []sources.Track {
+func (e *entry) tracks(key string, locked []string) []sources.Track {
 	found := make([]sources.Track, 0, len(e.Entries))
 
 	for i := range e.Entries {
-		if e.Entries[i].isVideo() {
+		if e.Entries[i].isVideo(locked) {
 			found = append(found, e.Entries[i].track(key))
 		}
 	}

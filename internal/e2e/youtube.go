@@ -76,13 +76,17 @@ const (
 
 // fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
 // verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
-// playlist search and for the playlist's listing.
+// playlist search and for the playlist's listing, and an empty listing for the lookup of a
+// playlist's thumbnail.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
 case "$args" in
 *--version*)
 	echo 2026.08.19
+	;;
+*--playlist-end*)
+	echo '{"_type": "playlist", "entries": []}'
 	;;
 *ytsearch*)
 	cat <<'JSON'

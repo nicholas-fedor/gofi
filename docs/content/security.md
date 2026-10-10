@@ -68,6 +68,7 @@ gofi keeps the least powerful credential each service offers, and never a passwo
 | Plex                | The account token and the server's access token   |
 | ListenBrainz        | Your user token                                   |
 | Last.fm             | Your API key and shared secret, and a session key |
+| YouTube             | Nothing with no account or with your browser's cookies, which yt-dlp reads itself. With a Google account, your OAuth client's ID and secret, and a refresh token |
 
 No credential is ever written to:
 

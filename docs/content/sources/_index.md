@@ -1,19 +1,20 @@
 ---
 title: Sources
-description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, internet radio and podcasts, and the Sources view that manages them
+description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, YouTube, internet radio and podcasts, and the Sources view that manages them
 weight: 3
 ---
 
 gofi plays from these sources:
 
-| Source                                       | How gofi uses it                                                                                      |
-|----------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                                                |
-| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key                                             |
-| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                              |
-| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                       |
-| [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends |
-| [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                              |
+| Source                                       | How gofi uses it                                                                                           |
+|----------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                                                     |
+| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key                                                  |
+| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                                   |
+| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                            |
+| [YouTube](/sources/youtube/)                 | Searched and played through yt-dlp, with your playlists through your browser's cookies or a Google account |
+| [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends      |
+| [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                                   |
 
 Only your music folders and the podcasts you follow are kept in gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
 
@@ -25,6 +26,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 | Navidrome, Subsonic | The add source menu, or the first run                              | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
 | Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
 | Plex                | The add source menu, or the first run                              | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
+| YouTube             | None, add it from the shell                                        | [`gofi source add youtube`](/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
 | Radio stations      | The [Radio view](/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
 | Podcasts            | None                                                               | [`gofi podcast add`](/cli-reference/podcast/add/) and [`gofi podcast import`](/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 

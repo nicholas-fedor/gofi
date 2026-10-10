@@ -37,7 +37,8 @@ type signInSource struct {
 // could not fix, a revoked Plex sign-in, and a Plex server kept at a plain http address on a
 // public network, which a new sign-in replaces with one that may carry the token. [Connect],
 // [Register], and the servers and playback sources they build return such failures wrapped with
-// it, so callers tell them apart with [errors.Is] whatever the source's kind.
+// it, as the youtube source does for a Google sign-in Google no longer accepts, so callers tell
+// them apart with [errors.Is] whatever the source's kind.
 var ErrSignIn = errors.New("sign in again")
 
 var (

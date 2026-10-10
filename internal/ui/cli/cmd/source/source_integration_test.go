@@ -251,3 +251,23 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, "No sources yet")
 }
+
+// TestSourceAddYouTubeFlags covers the flags that reach a YouTube account: both at once are
+// refused before the command runs, and a browser yt-dlp does not read cookies from is refused
+// before yt-dlp is looked for. Neither records a source.
+func TestSourceAddYouTubeFlags(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	_, err := gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "firefox", "--google")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "none of the others can be")
+
+	_, err = gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "netscape")
+	require.ErrorIs(t, err, youtube.ErrBadBrowser)
+
+	out, err := gofi(t, data, "source", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "No sources yet")
+}

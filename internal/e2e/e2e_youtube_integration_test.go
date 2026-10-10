@@ -81,7 +81,7 @@ func TestYouTube(t *testing.T) {
 
 	out, err = tui.Sandbox().Run(t.Context(), "", "source", "list")
 	require.NoError(t, err)
-	assert.Regexp(t, `^youtube +youtube +https://www\.youtube\.com`, out)
+	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out)
 }
 
 // TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp: the Albums view of a

@@ -27,7 +27,7 @@ func TestPipe(t *testing.T) {
 		data := fixture(t, "dash.webm")
 		yt := newFake(t, fakeRule{Match: "--output -", Cat: fixturePath(t, "dash.webm")})
 
-		body, err := yt.runner().pipe(t.Context(), pipeArgs(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
 		require.NoError(t, err)
 
 		require.NoError(t, iotest.TestReader(body, data))
@@ -39,7 +39,7 @@ func TestPipe(t *testing.T) {
 
 		yt := newFake(t, fakeRule{Match: "", Stdout: "part", Exit: 1, Stderr: "ERROR: HTTP Error 403: Forbidden\n"})
 
-		body, err := yt.runner().pipe(t.Context(), pipeArgs(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
 		require.NoError(t, err)
 
 		data, err := io.ReadAll(body)
@@ -56,7 +56,7 @@ func TestPipe(t *testing.T) {
 
 		yt := newFake(t, fakeRule{Match: "", Sleep: "1m"})
 
-		body, err := yt.runner().pipe(t.Context(), pipeArgs(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
 		require.NoError(t, err)
 
 		start := time.Now()

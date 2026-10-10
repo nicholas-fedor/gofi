@@ -9,11 +9,20 @@ import (
 	"strconv"
 )
 
-// The argument lists gofi runs yt-dlp with. Every list is fixed but for the link or search
-// term, which comes last, after "--", so it never reads as an option. The user's yt-dlp
-// configuration is ignored, so no option of theirs, such as --exec or --output, changes what
-// yt-dlp prints. Every JavaScript runtime yt-dlp supports is enabled, since yt-dlp enables only
-// Deno by default, and it uses the first of them it finds, in its own order.
+// runArgs builds the argument lists of one source's runs. Every list is fixed but for the link
+// or search term, which comes last, after "--", so it never reads as an option, and for the
+// browser and profile of a source that reads the user's browser cookies, which pass as one fixed
+// --cookies-from-browser pair before it. The cookies themselves never pass through gofi.
+type runArgs struct {
+	// cookies is the --cookies-from-browser pair, or nil for a source that reads YouTube as an
+	// anonymous viewer.
+	cookies []string
+}
+
+// The argument lists gofi runs yt-dlp with. The user's yt-dlp configuration is ignored, so no
+// option of theirs, such as --exec or --output, changes what yt-dlp prints. Every JavaScript
+// runtime yt-dlp supports is enabled, since yt-dlp enables only Deno by default, and it uses the
+// first of them it finds, in its own order.
 const (
 	// audioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP,
 	// then any audio-only format, such as a live stream's HLS, then the best format of all.
@@ -31,55 +40,74 @@ const (
 	playlistFilter = "EgIQAw=="
 	// searchPage is YouTube's search page.
 	searchPage = Home + "/results?search_query="
+	// feedPage is the page of the playlists the signed-in user made or saved.
+	feedPage = Home + "/feed/playlists"
 	// socketTimeout is how many seconds yt-dlp waits on a connection before it gives up.
 	socketTimeout = "20"
 )
 
-// baseArgs returns the options every run that reaches YouTube starts with.
+// cookieArgs returns the run arguments of a source that reads the user's browser cookies.
+//
+// Parameters:
+//   - cookies: the browser and profile.
+//
+// Returns:
+//   - runArgs: the arguments, each list with the --cookies-from-browser pair.
+func cookieArgs(cookies Cookies) runArgs {
+	return runArgs{cookies: []string{"--cookies-from-browser", cookies.Spec()}}
+}
+
+// base returns the options every run that reaches YouTube starts with, then the cookie pair of a
+// source that reads the user's browser cookies.
 //
 // Returns:
 //   - []string: the options, in a new slice.
-func baseArgs() []string {
-	return []string{
+func (a runArgs) base() []string {
+	return slices.Concat([]string{
 		"--ignore-config", "--no-warnings", "--no-progress", "--encoding", "utf-8",
 		"--socket-timeout", socketTimeout,
 		"--js-runtimes", "deno", "--js-runtimes", "node", "--js-runtimes", "quickjs", "--js-runtimes", "bun",
-	}
+	}, a.cookies)
 }
 
-// searchArgs returns the run that searches YouTube's videos: a flat listing of the results,
-// in YouTube's order.
-//
-// Parameters:
-//   - query: the cleaned query.
-//   - limit: the most results.
+// feed returns the run that lists the playlists the signed-in user made or saved, flat, up to
+// the first thousand.
 //
 // Returns:
 //   - []string: the arguments.
-func searchArgs(query string, limit int) []string {
-	return slices.Concat(baseArgs(), []string{
-		"--flat-playlist", "--dump-single-json", "--", "ytsearch" + strconv.Itoa(limit) + ":" + query,
-	})
+func (a runArgs) feed() []string {
+	return a.playlist(feedPage)
 }
 
-// playlistSearchArgs returns the run that searches YouTube's playlists: the search page with
-// the playlist filter, listed flat.
+// firstEntry returns the run that lists a playlist flat with its first video alone, for the
+// playlist's thumbnail.
 //
 // Parameters:
-//   - query: the cleaned query.
-//   - limit: the most results.
+//   - page: the playlist's page.
 //
 // Returns:
 //   - []string: the arguments.
-func playlistSearchArgs(query string, limit int) []string {
-	page := searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(playlistFilter)
-
-	return slices.Concat(baseArgs(), []string{
-		"--flat-playlist", "--dump-single-json", "--playlist-items", "1:" + strconv.Itoa(limit), "--", page,
+func (a runArgs) firstEntry(page string) []string {
+	return slices.Concat(a.base(), []string{
+		"--flat-playlist", "--dump-single-json", "--playlist-end", "1", "--", page,
 	})
 }
 
-// playlistArgs returns the run that lists a playlist, a mix or an album flat, up to its first
+// pipe returns the run that downloads a video's audio to yt-dlp's output.
+//
+// Parameters:
+//   - page: the video's watch page.
+//   - format: the format selector, such as audioFormat or a format ID.
+//
+// Returns:
+//   - []string: the arguments.
+func (a runArgs) pipe(page, format string) []string {
+	return slices.Concat(a.base(), []string{
+		"--no-playlist", "--quiet", "--format", format, "--output", "-", "--", page,
+	})
+}
+
+// playlist returns the run that lists a playlist, a mix or an album flat, up to its first
 // thousand entries.
 //
 // Parameters:
@@ -87,24 +115,30 @@ func playlistSearchArgs(query string, limit int) []string {
 //
 // Returns:
 //   - []string: the arguments.
-func playlistArgs(page string) []string {
-	return slices.Concat(baseArgs(), []string{
+func (a runArgs) playlist(page string) []string {
+	return slices.Concat(a.base(), []string{
 		"--flat-playlist", "--dump-single-json", "--playlist-items", playlistItems, "--", page,
 	})
 }
 
-// videoArgs returns the run that prints a video's metadata.
+// playlistSearch returns the run that searches YouTube's playlists: the search page with the
+// playlist filter, listed flat.
 //
 // Parameters:
-//   - page: the video's watch page.
+//   - query: the cleaned query.
+//   - limit: the most results.
 //
 // Returns:
 //   - []string: the arguments.
-func videoArgs(page string) []string {
-	return slices.Concat(baseArgs(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
+func (a runArgs) playlistSearch(query string, limit int) []string {
+	page := searchPage + url.QueryEscape(query) + "&sp=" + url.QueryEscape(playlistFilter)
+
+	return slices.Concat(a.base(), []string{
+		"--flat-playlist", "--dump-single-json", "--playlist-items", "1:" + strconv.Itoa(limit), "--", page,
+	})
 }
 
-// resolveArgs returns the run that picks a video's audio format and prints its media URL and
+// resolve returns the run that picks a video's audio format and prints its media URL and
 // request headers, downloading nothing.
 //
 // Parameters:
@@ -113,29 +147,41 @@ func videoArgs(page string) []string {
 //
 // Returns:
 //   - []string: the arguments.
-func resolveArgs(page, format string) []string {
-	return slices.Concat(baseArgs(), []string{
+func (a runArgs) resolve(page, format string) []string {
+	return slices.Concat(a.base(), []string{
 		"--no-playlist", "--format", format, "--print", mediaTemplate, "--", page,
 	})
 }
 
-// pipeArgs returns the run that downloads a video's audio to yt-dlp's output.
+// search returns the run that searches YouTube's videos: a flat listing of the results, in
+// YouTube's order.
 //
 // Parameters:
-//   - page: the video's watch page.
-//   - format: the format selector, such as audioFormat or a format ID.
+//   - query: the cleaned query.
+//   - limit: the most results.
 //
 // Returns:
 //   - []string: the arguments.
-func pipeArgs(page, format string) []string {
-	return slices.Concat(baseArgs(), []string{
-		"--no-playlist", "--quiet", "--format", format, "--output", "-", "--", page,
+func (a runArgs) search(query string, limit int) []string {
+	return slices.Concat(a.base(), []string{
+		"--flat-playlist", "--dump-single-json", "--", "ytsearch" + strconv.Itoa(limit) + ":" + query,
 	})
+}
+
+// video returns the run that prints a video's metadata.
+//
+// Parameters:
+//   - page: the video's watch page.
+//
+// Returns:
+//   - []string: the arguments.
+func (a runArgs) video(page string) []string {
+	return slices.Concat(a.base(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
 }
 
 // probeArgs returns the run that prints yt-dlp's debug header, which names its version and the
 // optional libraries it loads, such as yt-dlp-ejs, and reaches nothing. It enables no
-// JavaScript runtime, so no runtime runs.
+// JavaScript runtime, so no runtime runs, and it reads no cookies.
 //
 // Returns:
 //   - []string: the arguments.

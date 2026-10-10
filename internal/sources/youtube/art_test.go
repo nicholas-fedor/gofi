@@ -10,12 +10,14 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
 // pixel returns a one-pixel PNG.
@@ -82,7 +84,8 @@ func TestArtMissing(t *testing.T) {
 	server.refuse("gone", http.StatusNotFound)
 	server.refuse("down", http.StatusServiceUnavailable)
 
-	src := newTestSource(t, newFake(t), server)
+	yt := newFake(t, fakeRule{Match: "--playlist-end 1", Stdout: `{"id": "PLfakeNightDriveMix0000000000000001"}`})
+	src := newTestSource(t, yt, server)
 
 	_, _, err := src.Art(t.Context(), "PLfakeNightDriveMix0000000000000001")
 	require.ErrorIs(t, err, sources.ErrNoArt)
@@ -96,6 +99,96 @@ func TestArtMissing(t *testing.T) {
 	_, _, err = src.Art(t.Context(), "downVideo00")
 	require.ErrorIs(t, err, ErrRefused)
 	require.NotErrorIs(t, err, sources.ErrNoArt)
+}
+
+// TestArtUnlistedPlaylist covers the art of a playlist the source has not listed since gofi
+// started, as for the videos of a restored queue that came from it: yt-dlp lists the playlist
+// with its first video alone, and its own thumbnail shows, or else the first video's, or else
+// the first video's standard thumbnail. A playlist with none of them, and one that is gone, has
+// no art. Each playlist is looked up once.
+func TestArtUnlistedPlaylist(t *testing.T) {
+	t.Parallel()
+
+	server := newMediaServer(t, pixel(t))
+	yt := newFake(t,
+		fakeRule{Match: "PLownThumb", Cat: fixturePath(t, "playlist.json")},
+		fakeRule{Match: "PLentryThumb", Stdout: `{"id": "PLentryThumb", "entries": [{"_type": "url", ` +
+			`"ie_key": "Youtube", "id": "abcdefghijk", "thumbnails": [{"url": ` +
+			`"https://i.ytimg.com/vi/abcdefghijk/hq720.jpg", "width": 720, "height": 404}]}]}`},
+		fakeRule{Match: "PLentryOnly01", Stdout: `{"id": "PLentryOnly01", "entries": [{"_type": "url", ` +
+			`"ie_key": "Youtube", "id": "bcdefghijkl"}]}`},
+		fakeRule{Match: "PLnothing", Stdout: `{"id": "PLnothing", "entries": []}`},
+		fakeRule{Match: "PLgone", Exit: 1, Stderr: "ERROR: [youtube:tab] PLgone: The playlist does not exist.\n"},
+		fakeRule{Match: "PLbroken", Exit: 1, Stderr: "ERROR: Unable to download API page\n"},
+	)
+	src := newTestSource(t, yt, server)
+	ctx := t.Context()
+
+	for _, ref := range []string{"PLownThumb", "PLentryThumb", "PLentryOnly01", "PLownThumb"} {
+		body, _, err := src.Art(ctx, ref)
+		require.NoError(t, err, ref)
+		require.NoError(t, body.Close())
+	}
+
+	assert.Equal(t, []string{
+		"/vi/nTR4o5Qy9dk/hqdefault.jpg", "/vi/abcdefghijk/hq720.jpg", "/vi/bcdefghijkl/hqdefault.jpg",
+		"/vi/nTR4o5Qy9dk/hqdefault.jpg",
+	}, server.requestPaths())
+
+	runs := yt.runs(t)
+	require.Len(t, runs, 3, "the playlist looked up before is remembered")
+	assert.Equal(t, []string{"--playlist-end", "1", "--", Home + "/playlist?list=PLownThumb"}, runs[0][len(runs[0])-4:])
+
+	for _, ref := range []string{"PLnothing", "PLgone", "PLnothing", "PLgone"} {
+		_, _, err := src.Art(ctx, ref)
+		require.ErrorIs(t, err, sources.ErrNoArt, ref)
+	}
+
+	assert.Len(t, yt.runs(t), 5, "a playlist with no art is not looked up again")
+
+	for range 2 {
+		_, _, err := src.Art(ctx, "PLbroken")
+		require.Error(t, err)
+		require.NotErrorIs(t, err, sources.ErrNoArt)
+	}
+
+	assert.Len(t, yt.runs(t), 7, "a failed lookup is tried again")
+
+	_, _, err := src.Art(ctx, "not a ref")
+	require.ErrorIs(t, err, sources.ErrNoArt)
+}
+
+// TestArtUnlistedGoogle covers the art of a playlist a Google account has not listed since gofi
+// started: the Data API names its image, and no run of yt-dlp is made, while a playlist the API
+// does not have, such as a mix, is looked up through yt-dlp.
+func TestArtUnlistedGoogle(t *testing.T) {
+	t.Parallel()
+
+	media := newMediaServer(t, pixel(t))
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1})
+	yt := newFake(t, fakeRule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
+
+	acct := googleAccount()
+	toMedia := redirectClient(t, media.server)
+	split := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(req.URL.Hostname(), "googleapis.com") {
+			return api.Client().Transport.RoundTrip(req)
+		}
+
+		return toMedia.Transport.RoundTrip(req)
+	})}
+
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.runner(), split)
+	require.NoError(t, err)
+
+	for _, ref := range []string{LikedVideos, "RDfakeMix0001"} {
+		body, _, artErr := src.Art(t.Context(), ref)
+		require.NoError(t, artErr, ref)
+		require.NoError(t, body.Close())
+	}
+
+	assert.Equal(t, []string{"/vi/LL/480x360.jpg", "/vi/nTR4o5Qy9dk/hqdefault.jpg"}, media.requestPaths())
+	require.Len(t, yt.runs(t), 1, "only the mix needs yt-dlp")
 }
 
 // TestPickThumb covers choosing a thumbnail: the largest square one, else the largest, else the
@@ -133,4 +226,17 @@ func TestThumbsBound(t *testing.T) {
 	memory.keep("", []thumbnail{{URL: "https://x"}})
 	memory.keep("none", nil)
 	assert.Empty(t, memory.get("none"))
+
+	_, known := memory.lookup("none")
+	assert.False(t, known, "a ref without a thumbnail is not remembered until a lookup misses")
+
+	memory.miss("none")
+	memory.miss("")
+
+	target, known := memory.lookup("none")
+	assert.True(t, known)
+	assert.Empty(t, target)
+
+	_, known = memory.lookup("")
+	assert.False(t, known)
 }

@@ -53,13 +53,13 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 	)
 
 	wg.Go(func() {
-		listing, err := s.list(listCtx, playlistSearchArgs(query, limit))
+		listing, err := s.list(listCtx, s.args.playlistSearch(query, limit))
 		if err == nil {
 			playlists = listing.playlists(s.key)
 		}
 	})
 
-	listing, err := s.list(ctx, searchArgs(query, limit))
+	listing, err := s.list(ctx, s.args.search(query, limit))
 
 	grace := time.AfterFunc(playlistGrace, stopLists)
 	defer grace.Stop()
@@ -71,7 +71,7 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 	}
 
 	return sources.Results{
-		Artists: nil, Albums: nil, Tracks: listing.tracks(s.key), Playlists: playlists,
+		Artists: nil, Albums: nil, Tracks: listing.tracks(s.key, s.locked()), Playlists: playlists,
 	}, nil
 }
 
@@ -102,12 +102,12 @@ func (s *Source) Link(ctx context.Context, raw string) ([]sources.Track, int, er
 		return []sources.Track{track}, 0, nil
 	}
 
-	listing, err := s.list(ctx, playlistArgs(found.page()))
+	listing, err := s.list(ctx, s.args.playlist(found.page()))
 	if err != nil {
 		return nil, 0, fmt.Errorf("read link: %w", err)
 	}
 
-	tracks := listing.tracks(s.key)
+	tracks := listing.tracks(s.key, s.locked())
 	start := max(slices.IndexFunc(tracks, func(track sources.Track) bool { return track.Ref == found.video }), 0)
 
 	return tracks, start, nil
@@ -124,7 +124,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]sources.Track, int, er
 //   - error: [ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
 //     failure.
 func (s *Source) video(ctx context.Context, found target) (sources.Track, error) {
-	out, err := s.runner.output(ctx, videoArgs(found.page()))
+	out, err := s.runner.output(ctx, s.args.video(found.page()))
 	if err != nil {
 		return sources.Track{}, fmt.Errorf("read link: %w", err)
 	}
@@ -134,7 +134,7 @@ func (s *Source) video(ctx context.Context, found target) (sources.Track, error)
 		return sources.Track{}, fmt.Errorf("read link: %w", err)
 	}
 
-	if !video.isVideo() {
+	if !video.isVideo(s.locked()) {
 		return sources.Track{}, fmt.Errorf("read link: %w: %s", ErrUnavailable, found.video)
 	}
 

@@ -28,6 +28,9 @@ type Options struct {
 	HTTP *http.Client
 	// Ytdlp finds the yt-dlp a YouTube source runs, such as [FindYtdlp].
 	Ytdlp func() (Ytdlp, error)
+	// YouTube builds the source of a YouTube account, such as [ConnectYouTube] does, with the
+	// secrets store for a Google account, or nil.
+	YouTube func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error)
 }
 
 // SubsonicLogin is how a Subsonic source logs in.
@@ -114,7 +117,8 @@ func List(ctx context.Context, out io.Writer, sess *session.Session) error {
 
 // Remove deletes a source and its credentials, then drops its songs from the saved queue. A
 // source whose credentials cannot be deleted stays, and so do its queued songs. A source with no
-// credentials, such as YouTube, never opens the secrets store.
+// credentials, such as YouTube with no account or with browser cookies, never opens the secrets
+// store.
 //
 // Parameters:
 //   - ctx: bounds the calls.
