@@ -28,6 +28,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                      | At once           |
 | [`scrobble.lastfm`](/scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                           | At once           |
 | [`scrobble.servers`](/scrobbling/#your-music-servers)                 | `true`    | Whether music servers hear of the plays of their own tracks                                             | At once           |
+| [`podcasts.refresh_hours`](/sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                           | At once           |
 
 "At once" means a running gofi applies the change as soon as you make it, from `gofi config` in another terminal too.
 
@@ -63,6 +64,7 @@ secrets.backend            keyring  default
 scrobble.listenbrainz      true     default
 scrobble.lastfm            true     default
 scrobble.servers           true     default
+podcasts.refresh_hours     6        default
 ```
 
 `gofi config set` takes one value, or for `library.paths` one argument per folder. Booleans take `true` or `false`. A negative number needs `--` before it, as in `gofi config set audio.replaygain_preamp -- -3`. A change that needs a restart says so:
@@ -106,6 +108,9 @@ watch = true
 [notifications]
 enabled = true
 
+[podcasts]
+refresh_hours = 6
+
 [scrobble]
 lastfm = true
 listenbrainz = true
@@ -128,19 +133,19 @@ An import checks every value first, then applies them all at once, or none when 
 
 ## In the TUI
 
-`,` opens Settings on its Appearance section, where the theme list has focus. Esc goes back to the section list at the left, where `↑` and `↓` choose a section and `enter` or `→` opens it. Inside a section, `↑` and `↓` move between its rows, `←` and `→` change a choice or a number, `enter` takes the next choice or presses a button, and esc goes back to the list. Esc in the list closes Settings. A click on a section, a row, a choice, a stepper's arrow or a button does the same. A change is written at once, as `gofi config set` writes it, and the rows that say **Applies after a restart.** take effect at the next start.
+`,` opens the [Settings view](/tui/settings/), whose sections change most settings while gofi runs. A change is written at once, as `gofi config set` writes it, and the rows that say **Applies after a restart.** take effect at the next start.
 
-| Section       | Rows                                                                                                                                                                                                                                            |
-|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Playback      | `audio.sample_rate`, the output in use, `audio.replaygain`, `audio.replaygain_preamp` and `audio.replaygain_fallback` in steps of 0.5 dB, and `audio.replaygain_clip` as **Prevent clipping**                                                   |
-| Library       | The music folders, each with how gofi keeps it current, **Add folder…**, **Rescan now**, **Remove** on the folder under the cursor, which asks first, then `library.watch`, `library.poll_minutes` and `search.local`                           |
-| Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme), with `i` to import a theme                                                                                                                                                         |
-| Sources       | Each source with its status and whether a search of every source asks it, which `←`, `→` and `enter` change, and **Open Sources view**                                                                                                          |
-| Scrobbling    | **Link…** or **Unlink** for [ListenBrainz and Last.fm](/scrobbling/#from-the-tui), with each one's account and queued plays, `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`                                                  |
-| Notifications | `notifications.enabled`, and the desktop as [`gofi doctor`](/cli-reference/doctor/) reports it, checked as the section first shows                                                                                                              |
-| Advanced      | `ui.mouse`, where credentials are kept, which `gofi auth init` and the keyring dialog set, **Show the welcome again**, which turns `ui.first_run` back on and opens the Welcome screen, gofi's directories, and the log level gofi started with |
+| Section       | Settings                                                                                                                              |
+|---------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| Playback      | `audio.sample_rate`, `audio.replaygain`, `audio.replaygain_preamp`, `audio.replaygain_clip` and `audio.replaygain_fallback`           |
+| Library       | `library.paths`, with **Add folder…**, **Rescan now** and **Remove**, then `library.watch`, `library.poll_minutes` and `search.local` |
+| Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme)                                                                           |
+| Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
+| Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |
+| Notifications | `notifications.enabled`                                                                                                               |
+| Advanced      | `ui.mouse`, and **Show the welcome again**, which turns `ui.first_run` back on                                                        |
 
-**Add folder…** asks for a folder, which can start with `~`, and adds it once it is there. **Rescan now** scans the music folders as [`gofi library scan`](/cli-reference/library/) does, and the Local card shows how far it has come. Removing a folder drops its tracks from the library when other folders are left to scan, and keeps them when it was the last one.
+`secrets.backend` shows in Advanced, but only `gofi auth init` and the No keyring available dialog change it. `podcasts.refresh_hours` has no row, so set it from the shell.
 
 Besides Settings, the TUI changes a few settings as you use it:
 

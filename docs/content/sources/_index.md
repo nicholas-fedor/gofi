@@ -1,6 +1,6 @@
 ---
 title: Sources
-description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex and internet radio, and the Sources view that manages them
+description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, internet radio and podcasts, and the Sources view that manages them
 weight: 3
 ---
 
@@ -13,18 +13,20 @@ gofi plays from these sources:
 | [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                              |
 | [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                       |
 | [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends |
+| [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                              |
 
-Only your music folders are copied into gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
+Only your music folders and the podcasts you follow are kept in gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
 
 ## Adding sources
 
-| Source              | In the TUI                            | From the shell, with gofi closed                                                                                                                                                                                                   |
-|---------------------|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Music folders       | The first run's Welcome screen        | [`gofi config set library.paths`](/sources/local/#choosing-the-folders), also while gofi runs                                                                                                                                      |
-| Navidrome, Subsonic | The add source menu, or the first run | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
-| Jellyfin            | The add source menu, or the first run | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
-| Plex                | The add source menu, or the first run | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
-| Radio stations      | The first run                         | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
+| Source              | In the TUI                                                         | From the shell, with gofi closed                                                                                                                                                                                                   |
+|---------------------|--------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Music folders       | The first run's Welcome screen                                     | [`gofi config set library.paths`](/sources/local/#choosing-the-folders), also while gofi runs                                                                                                                                      |
+| Navidrome, Subsonic | The add source menu, or the first run                              | [`gofi source add subsonic`](/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
+| Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
+| Plex                | The add source menu, or the first run                              | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
+| Radio stations      | The [Radio view](/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
+| Podcasts            | None                                                               | [`gofi podcast add`](/cli-reference/podcast/add/) and [`gofi podcast import`](/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 
 `n` in the Sources view, or a click on **+ Add source** in the sidebar or the Sources panel's border, opens the add source menu:
 
@@ -57,7 +59,7 @@ A server's card shows its name, its kind, and its status at the right, then its 
 | `▲ not linked`  | The same for Plex                                                      |
 | `× offline`     | The server did not answer                                              |
 
-gofi contacts no server when it starts, so every card reads `not checked` until you browse, search or test it. The status then follows each answer, so a search that times out shows the server `offline` until it next answers.
+gofi contacts no server when it starts, so every card reads `not checked` until you browse, search or test it. The status then follows each answer: a request that fails shows the server `offline` until it next answers, and a search that times out leaves the status as it was.
 
 The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi keeps them current, and whether they are in search. [Local folders](/sources/local/#keeping-the-library-current) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
 

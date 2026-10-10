@@ -1,6 +1,6 @@
 ---
 title: Seeking
-description: Seeking in local files and server songs, and what each source and format allows
+description: Seeking in local files, server songs and podcast episodes, and what each source and format allows
 weight: 2
 ---
 
@@ -45,6 +45,10 @@ When a seek is not possible, the TUI leaves the position where it was, and `gofi
 
 Jellyfin streams FLAC, MP3, WAV and Ogg Vorbis as they are, and transcodes every other format to MP3 at 320 kbps for playback too. Navidrome and other Subsonic servers, and Plex, send the original file.
 
+## Podcasts
+
+A [podcast](/sources/podcasts/) episode seeks by byte ranges of its file, as a Plex song does: WAV, FLAC with a seek table and MP3 episodes seek, from a host that answers byte range requests, and other formats cannot seek. `gofi podcast play` resumes an episode the same way.
+
 ## Radio
 
-A station is live, so it cannot seek. The seek keys and the progress bar do nothing while a station plays, and `gofi seek` prints `gofi: seek: track is not seekable`.
+A station is live, so it cannot seek, an HLS station included. The seek keys and the progress bar do nothing while a station plays, and `gofi seek` prints `gofi: seek: track is not seekable`.

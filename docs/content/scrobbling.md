@@ -10,6 +10,8 @@ gofi reports what you play to [ListenBrainz](https://listenbrainz.org), to [Last
 
 A play counts once it has played for 30 seconds, and for half the track or 4 minutes, whichever comes first. Paused time and the parts you seek past do not count. Tracks shorter than 30 seconds never count, and a track of unknown length counts after 4 minutes. Seeking back to the first 5 seconds after a play has counted starts a new play.
 
+A [podcast](/sources/podcasts/) episode is not a music play, so no service hears of it, your music servers included.
+
 When a track starts, gofi also tells each service what is playing now. That report is never queued.
 
 ## ListenBrainz
@@ -40,10 +42,10 @@ The API key, the shared secret and the session key go to your secrets store. The
 
 ## From the TUI
 
-Settings › Scrobbling links both services while gofi runs: press `,`, then `esc`, `↓` twice and `enter`. Each service's row reads `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…**, and its **Send plays** row turns its [setting](#turning-services-off) on and off. **Music servers** turns `scrobble.servers` on and off.
+[Settings › Scrobbling](/tui/settings/#scrobbling) links both services while gofi runs: press `,`, then `esc`, `↓` twice and `enter`. Each service's row reads `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…**, and its **Send plays** row turns its [setting](#turning-services-off) on and off. **Music servers** turns `scrobble.servers` on and off.
 
-- **ListenBrainz**: **Link…** opens the Link ListenBrainz dialog. Paste or type your user token and press **Link**. gofi checks the token with ListenBrainz and stores it, as `gofi scrobble listenbrainz login` does.
-- **Last.fm**: **Link…** opens the Link Last.fm dialog. Enter your API key and shared secret and press **Continue**. The dialog then reads `Open last.fm/api/auth and allow gofi to scrobble.` and waits for you. **Copy link** copies the page, which carries your API key, to the clipboard through the terminal. Once you allow gofi there, the dialog reads `✓ Linked as <user>`, and **Done** closes it.
+- **ListenBrainz**: **Link…** opens the Link ListenBrainz dialog. Paste or type your user token and press **Link**. gofi checks the token with ListenBrainz and stores it, as `gofi scrobble listenbrainz login` does. A token ListenBrainz refuses reads `ListenBrainz refused the token`.
+- **Last.fm**: **Link…** opens the Link Last.fm dialog. Enter your API key and shared secret and press **Continue**. The dialog then reads `Open last.fm/api/auth and allow gofi to scrobble.` and waits for you, asking Last.fm every 2 seconds for up to an hour. **Copy link** copies the page, which carries your API key, to the clipboard through the terminal. Once you allow gofi there, the dialog reads `✓ Linked as <user>`, and **Done** closes it. An API account Last.fm refuses reads `Wrong API key or shared secret`, and a wait that runs out reads `Last.fm did not allow gofi in time`.
 - **Unlink** asks first, naming the queued plays it drops, then removes the service's credentials, its link and the plays waiting for it, as `gofi scrobble logout` does.
 
 The fields show a bullet for each character, and gofi wipes them once the link takes what they hold. The credentials go only to your secrets store, never to the screen, the log or the database. When the secrets file is locked, or no keyring answers, gofi asks first, as it does before a server sign-in. With the encrypted secrets file, a service linked here while gofi did not unlock the file at start keeps its plays in the queue until gofi starts again.

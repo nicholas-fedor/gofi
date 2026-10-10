@@ -1,7 +1,7 @@
 ---
 title: Keys
 description: Every key the TUI binds, globally and in each view
-weight: 7
+weight: 9
 ---
 
 gofi's keys are fixed. Keys are named as your terminal sends them: `A` is `shift+a`, and `J`, `K` and `S` are `shift+j`, `shift+k` and `shift+s`.
@@ -31,7 +31,7 @@ These work in every view of the compact and full layouts. The playback keys also
 | `r`                  | Repeat off, all, one                                       |
 
 > [!TIP]
-> `ctrl+c` quits from anywhere. `q` quits too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query. There it types into the field, or does nothing.
+> `ctrl+c` quits from anywhere. `q` quits too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query or a search in the Radio view's Browse. There it types into the field, or does nothing.
 
 ## Lists
 
@@ -84,13 +84,31 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 
 ## Radio view
 
-| Key      | Does                         |
-|----------|------------------------------|
-| `enter`  | Play the station             |
-| `a`      | Add the station to the queue |
-| `ctrl+r` | Reload the stations          |
+| Key      | Does                                              |
+|----------|---------------------------------------------------|
+| `enter`  | Play the station                                  |
+| `a`      | Add the station to the queue                      |
+| `n`      | Open Add station                                  |
+| `e`      | Open Edit station on the station under the cursor |
+| `i`      | Open Import M3U/PLS                               |
+| `b`      | Open Browse                                       |
+| `ctrl+r` | Reload the stations                               |
 
-In the Radio view, `n` does not skip to the next track, and `ctrl+r` reloads the stations rather than the source.
+In the Radio view, `n` opens Add station rather than skipping to the next track, and `ctrl+r` reloads the stations rather than the source.
+
+In Browse:
+
+| Key      | Does                             |
+|----------|----------------------------------|
+| `enter`  | Play the station                 |
+| `a`      | Add the station to your stations |
+| `/`      | Move to the search field         |
+| `f`      | Open the tag picker              |
+| `ctrl+o` | Open the sort picker             |
+| `ctrl+r` | Ask radio-browser.info again     |
+| `esc`    | Back to the Radio list           |
+
+The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓` leave it. In a picker's menu, `←` and `→` move to the picker beside, `enter` chooses, and `esc`, `f` or `ctrl+o` close it. In Import M3U/PLS, `space` checks a station and `a` checks them all. [Radio view](/tui/radio/) has the details.
 
 ## Sources view
 
@@ -140,6 +158,8 @@ In a section:
 | `i`              | Import a theme, in Appearance                                              |
 | `,`              | Close Settings                                                             |
 
+[Settings view](/tui/settings/) lists the rows of each section.
+
 ## Menus and dialogs
 
-In the source, sort and add source menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste.
+In the source, sort and add source menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.

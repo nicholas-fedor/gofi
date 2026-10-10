@@ -1,12 +1,12 @@
 ---
 title: gofi
-description: A terminal music player for local files, Navidrome, Jellyfin and Plex servers, and internet radio
+description: A terminal music player for local files, Navidrome, Jellyfin and Plex servers, internet radio and podcasts
 type: docs
 cascade:
   type: docs
 ---
 
-**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, and internet radio from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
+**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio and podcasts from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
 
 ```bash
 gofi
@@ -19,7 +19,7 @@ Run with no arguments, gofi opens its terminal interface. The first run offers y
 {{< cards cols="2" >}}
   {{< card link="/getting-started/" title="Getting started" icon="download" subtitle="Install gofi, check the requirements and take the first run." >}}
   {{< card link="/tui/" title="The TUI" icon="desktop-computer" subtitle="Layouts, views, keys and the mouse." >}}
-  {{< card link="/sources/" title="Sources" icon="server" subtitle="Music folders, Navidrome, Jellyfin, Plex, radio and search." >}}
+  {{< card link="/sources/" title="Sources" icon="server" subtitle="Music folders, Navidrome, Jellyfin, Plex, radio, podcasts and search." >}}
   {{< card link="/playback/" title="Playback" icon="play" subtitle="The queue, seeking, gapless playback, ReplayGain and output." >}}
 {{< /cards >}}
 

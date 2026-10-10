@@ -6,7 +6,7 @@ weight: 13
 
 ## Which music sources does gofi play?
 
-Your local music folders, Navidrome and other Subsonic-compatible servers, Jellyfin, Plex, and internet radio stations. See [Sources](/sources/).
+Your local music folders, Navidrome and other Subsonic-compatible servers, Jellyfin, Plex, internet radio stations and podcasts. See [Sources](/sources/).
 
 ## Does gofi copy my server's library?
 
@@ -30,11 +30,19 @@ The commands control a running gofi, but playback runs in the TUI, so start `gof
 
 ## How do I add a radio station or import a playlist in the TUI?
 
-From the shell, with `gofi radio add` or `gofi radio import`, whether gofi runs or not. The running gofi's Radio view shows the new stations at once. In the TUI, only the first run's Welcome screen adds a station. See [Internet radio](/sources/radio/).
+In the [Radio view](/tui/radio/) (`5`): `n` adds a station by its stream URL, `i` imports an M3U or PLS playlist, and `b` browses radio-browser.info. From the shell, `gofi radio add` and `gofi radio import` do the same, whether gofi runs or not. See [Internet radio](/sources/radio/).
 
 ## How do I find a station's stream URL?
 
-Search radio-browser.info with `gofi radio search`, then add a station it finds with `gofi radio add --from-browser` and the ID it shows. Each play of a station added that way tells radio-browser.info that it started. See [Finding stations on radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo).
+Browse radio-browser.info with `b` in the Radio view, or search it with `gofi radio search` and add a station it finds with `gofi radio add --from-browser` and the ID it shows. Each play of a station from the directory tells radio-browser.info that it started. See [Finding stations on radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo).
+
+## Does gofi play HLS stations?
+
+Yes, when their segments are MP3, AAC or MPEG-TS. gofi refuses encrypted streams and fragmented MP4 segments. See [HLS stations](/sources/radio/#hls-stations).
+
+## Can I listen to podcasts?
+
+Yes. `gofi podcast add` follows a podcast by its RSS or Atom feed, and `gofi podcast play` plays an episode in the running gofi from where it stopped. `gofi podcast import` and `export` read and write the OPML lists other podcast apps use. The TUI's library views do not list podcasts. See [Podcasts](/sources/podcasts/).
 
 ## Does gofi store my passwords?
 

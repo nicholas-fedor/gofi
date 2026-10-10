@@ -1,14 +1,14 @@
 ---
 title: Search across sources
 description: Which sources a search asks, how to leave one out, timeouts, and how each source matches
-weight: 6
+weight: 8
 ---
 
 A search in the TUI asks your music folders and every server at once, and shows the results grouped by source as they arrive. [Search](/tui/search/) covers the view and its keys. This page covers what a search asks and how.
 
 ## Which sources take part
 
-A search of every source asks your music folders and each server that is in search. Every source starts in search. Radio stations are never searched.
+A search of every source asks your music folders and each server that is in search. Every source starts in search. Radio stations and [podcasts](/sources/podcasts/) are never searched.
 
 To leave a source out, press `i` on its card in the [Sources view](/sources/#the-sources-view), or from the shell:
 
@@ -24,7 +24,7 @@ A source that sits out still shows in the results as `not in search`, and you ca
 
 ## Timeouts and failures
 
-Each source has 5 seconds to answer. A source that takes longer reads `timed out`, and a source that fails reads `error:` with the reason, without holding up the others. A server that times out or fails is marked offline until it next answers, and one that refuses its credentials is marked as needing a sign-in.
+Each source has 5 seconds to answer. A source that takes longer reads `timed out`, and a source that fails reads `error:` with the reason, without holding up the others. A server whose search fails is marked offline until it next answers, and one that refuses its credentials is marked as needing a sign-in. A timeout leaves the server's status as it was, since a slow server may still be up.
 
 A search of every source asks each source for up to 10 artists, albums and tracks, and shows up to 3 artists, 5 albums and 10 tracks from each. A search of one source asks for up to 50 of each.
 

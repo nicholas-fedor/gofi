@@ -18,7 +18,7 @@ gofi is built without cgo, so it has no audio libraries to link at build time. O
 
 ## ffmpeg (optional)
 
-gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. [ffmpeg](https://ffmpeg.org) adds AAC, M4A and ALAC, Opus, WebM, WMA, AIFF, Monkey's Audio and WavPack files, and the radio stations and server streams in AAC, MP4, Opus or WebM. Install it with your system's package manager. gofi looks for `ffmpeg` on your `PATH` when it starts.
+gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. [ffmpeg](https://ffmpeg.org) adds AAC, M4A and ALAC, Opus, WebM, WMA, AIFF, Monkey's Audio and WavPack files, the radio stations, server streams and podcast episodes in AAC, MP4, Opus or WebM, and HLS stations that send AAC or MPEG-TS. Install it with your system's package manager. gofi looks for `ffmpeg` on your `PATH` when it starts.
 
 ## A keyring (optional)
 
@@ -47,13 +47,14 @@ On Linux, a D-Bus session bus gives gofi [media controls and notifications](/des
 gofi doctor
 ```
 
-`gofi doctor` opens the audio output, looks for ffmpeg, and checks the desktop session:
+`gofi doctor` opens the audio output, looks for ffmpeg, and checks the desktop session and the keyring:
 
 ```console
 $ gofi doctor
 ok    audio output  44100 Hz, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg
 warn  desktop       no session bus, so no media controls or notifications
+ok    keyring       Secret Service on the session bus
 ```
 
 [Troubleshooting](/troubleshooting/#gofi-doctor) explains each line.

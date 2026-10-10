@@ -51,7 +51,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 - **A keyring (optional):** the Secret Service (gnome-keyring, KWallet or KeePassXC) on Linux, the Keychain on macOS, or the Credential Manager on Windows. Without one, you can keep credentials in a passphrase-protected file instead.
 - **A terminal with 256 colours or truecolor** to see cover art.
 
-`gofi doctor` checks the audio output, ffmpeg and the desktop integration:
+`gofi doctor` checks the audio output, ffmpeg, the desktop integration and the keyring:
 
 ```bash
 gofi doctor
@@ -205,7 +205,7 @@ On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls a
 
 ## Configuration
 
-Settings live in gofi's database. Change them with `gofi config`. In the TUI, Settings (`,`) changes only the theme and the appearance:
+Settings live in gofi's database. Change them with `gofi config`, or in the TUI's Settings (`,`), whose sections change all but `secrets.backend` and `podcasts.refresh_hours`:
 
 ```bash
 gofi config list
@@ -307,7 +307,7 @@ Press `?` in gofi for the main keys. This table also has a few that the overlay 
 | `tab` `shift+tab` | Next or previous panel, in the full layout                                                    |
 | `q`, `ctrl+c`     | Quit                                                                                          |
 
-`ctrl+c` quits from anywhere. The help overlay, dialogs, the Welcome screen, the remove confirmation and the search box take `q` instead of quitting. In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` clears everything but the current track, and `S` reshuffles what is up next. The Up next panel takes the same keys while it has focus, and the sidebar takes the list keys and `enter`. On the Sources view, `n` opens the add source menu, and on the Radio view it does nothing, so on those two views it does not skip. With the mouse, a click selects, a double-click plays, the wheel scrolls, and a click on the progress bar seeks. Set `ui.mouse` to `false` to leave the mouse to your terminal.
+`ctrl+c` quits from anywhere. The help overlay, dialogs, the Welcome screen, the remove confirmation and the search boxes take `q` instead of quitting. In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` clears everything but the current track, and `S` reshuffles what is up next. The Up next panel takes the same keys while it has focus, and the sidebar takes the list keys and `enter`. On the Sources view, `n` opens the add source menu, and on the Radio view it opens Add station, so on those two views it does not skip. The Radio view also takes `e` to edit a station, `i` to import a playlist and `b` to browse radio-browser.info. With the mouse, a click selects, a double-click plays, the wheel scrolls, and a click on the progress bar seeks. Set `ui.mouse` to `false` to leave the mouse to your terminal.
 
 ## Documentation
 

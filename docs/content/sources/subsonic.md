@@ -51,4 +51,4 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 
 ## When the password changes
 
-When the server refuses the stored token, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in. See [Signing in again](/sources/#signing-in-again).
+When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in. See [Signing in again](/sources/#signing-in-again).

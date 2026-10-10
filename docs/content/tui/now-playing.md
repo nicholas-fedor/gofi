@@ -1,7 +1,7 @@
 ---
 title: Now playing
 description: The Now playing view with the cover, the track's details, the scrobble row and what is up next
-weight: 5
+weight: 6
 ---
 
 `o` opens the Now playing view over the main panel, and `o` or `esc` closes it. A click on the player's cover or title opens and closes it too.
@@ -20,6 +20,6 @@ The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has cou
 
 **UP NEXT** lists up to 6 of the tracks that follow. With nothing playing, the view reads `Nothing playing` and `Pick something from your library`.
 
-While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`.
+While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`. While a [podcast](/sources/podcasts/#podcasts-in-the-tui) episode plays, the artist is the podcast's author, the album is the podcast, and Source reads `Podcast`.
 
 The playback keys keep working while the view is open. `1` to `6`, `/`, `,`, `ctrl+s` and `ctrl+o` close it and then do what they do.

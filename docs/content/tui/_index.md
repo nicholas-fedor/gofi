@@ -60,12 +60,12 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 | `2` | [Albums](/tui/library/#albums)                 | Albums as a list or a grid, and the album detail |
 | `3` | [Tracks](/tui/library/#tracks)                 | Every track of the source                        |
 | `4` | [Queue](/tui/queue/)                           | What plays and what is up next                   |
-| `5` | [Radio](/sources/radio/#the-radio-view)        | Your internet radio stations                     |
+| `5` | [Radio](/tui/radio/)                           | Your stations, and Browse for more               |
 | `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                   |
 | `/` | [Search](/tui/search/)                         | Every source at once, or one                     |
 | `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse      |
 | `o` | [Now playing](/tui/now-playing/)               | The current track in detail                      |
-| `,` | [Settings](/settings/#in-the-tui)              | Playback, library, theme, sources and more       |
+| `,` | [Settings](/tui/settings/)                     | Playback, library, theme, sources and more       |
 | `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                    |
 
 gofi starts in the Albums view, browsing your music folders. [Keys](/tui/keys/) lists every key, and [Mouse](/tui/mouse/) every click.

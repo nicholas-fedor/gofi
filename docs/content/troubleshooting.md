@@ -13,15 +13,17 @@ $ gofi doctor
 ok    audio output  44100 Hz, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg
 warn  desktop       session bus, but no notification service
+ok    keyring       Secret Service on the session bus
 ```
 
-| Check        | `ok`                                                               | Otherwise                                                                                                                                                                   |
-|--------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| audio output | gofi opened the device and played a moment of silence, at 44100 Hz | `FAIL` with the reason the device would not open                                                                                                                            |
-| ffmpeg       | Where `ffmpeg` is                                                  | `warn  ffmpeg  not installed, so AAC, M4A, Opus and some radio stations will not play`                                                                                      |
-| desktop      | The session bus, and which notification server answers             | `warn` with `session bus, but no notification service`, or `no session bus, so no media controls or notifications`. On macOS and Windows it reads `not used on this system` |
+| Check        | `ok`                                                                                                        | Otherwise                                                                                                                                                                   |
+|--------------|-------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| audio output | gofi opened the device and played a moment of silence, at your `audio.sample_rate`                          | `FAIL` with the reason the device would not open                                                                                                                            |
+| ffmpeg       | Where `ffmpeg` is                                                                                           | `warn  ffmpeg  not installed, so AAC, M4A, Opus and some radio stations will not play`                                                                                      |
+| desktop      | The session bus, and which notification server answers                                                      | `warn` with `session bus, but no notification service`, or `no session bus, so no media controls or notifications`. On macOS and Windows it reads `not used on this system` |
+| keyring      | Which keyring answered: Secret Service on the session bus, the macOS Keychain or Windows Credential Manager | `FAIL` with the keyring's reason and `run gofi auth init --backend file to use an encrypted file instead`                                                                   |
 
-A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. `gofi doctor` opens the audio output at your `audio.sample_rate`, and checks that the keyring answers: Secret Service on the session bus on Linux, the Keychain on macOS, or Credential Manager on Windows. With `secrets.backend` set to `file`, the keyring line reads `not used`. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
+A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
 
 ## The log
 
@@ -50,7 +52,11 @@ The TUI does not start, and gofi prints `open audio device:` with the reason and
 
 The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi library scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
 
-A station whose stream URL is an HLS stream or a playlist link does not play. Download the playlist and add it with `gofi radio import`.
+An [HLS station](/sources/radio/#hls-stations) that encrypts its segments or sends fragmented MP4 does not play, and one that sends AAC or MPEG-TS needs ffmpeg. A stream URL that is a plain M3U or PLS playlist link does not play either. Download the playlist and add it with `gofi radio import`, or Import M3U/PLS in the Radio view.
+
+### A podcast episode starts from the beginning
+
+Only `gofi podcast play` starts an episode where it stopped, and only an MP3, a FLAC with a seek table or a WAV from a host that answers byte range requests. Any other episode plays from its start. An episode played again from the queue, such as with `enter` in the Queue view, also starts from its beginning. See [How far you played](/sources/podcasts/#how-far-you-played).
 
 ### The keyring cannot be reached
 
@@ -108,7 +114,7 @@ Only one gofi runs per data directory. A second `gofi` prints `gofi: start playe
 
 ### Commands say gofi is not running
 
-The playback commands need the TUI to be running, and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means `$XDG_RUNTIME_DIR` is too long for a Unix socket's path.
+The playback commands need the TUI to be running, and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder that holds the socket has too long a path.
 
 ### The database was created by a newer gofi
 

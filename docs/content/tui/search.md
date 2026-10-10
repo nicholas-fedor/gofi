@@ -1,7 +1,7 @@
 ---
 title: Search
 description: Search every source at once, or one source, from the TUI
-weight: 4
+weight: 5
 ---
 
 `/` opens Search, or a click on the search box in the header. gofi asks your music folders and every server at once, and shows the results grouped by source as they arrive. `f` opens a [find](#find) instead, in one source and for one kind.

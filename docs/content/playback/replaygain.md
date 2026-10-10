@@ -46,6 +46,8 @@ Every ReplayGain setting applies at once, also in a running gofi. The track that
 | Jellyfin            | The track's and the album's normalization gain, without peaks                                                                                |
 | Plex                | The gain and peak of the track's and the album's audio stream                                                                                |
 
-gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
+gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](/sources/podcasts/) episodes carry no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
 
-gofi does not show the gain it applies. To check that ReplayGain works, compare a quiet and a loud track with it off and on.
+## Checking the gain
+
+While ReplayGain is on, the [Now playing view](/tui/now-playing/) has a ReplayGain row with the gain gofi applies to the current track and where it comes from: `track`, `album` or `fallback`, the gain in dB, and the peak once known, such as `album  −7.1 dB  (peak 0.98)`. `· limited` follows a gain the clip limit lowered.

@@ -1,7 +1,7 @@
 ---
 title: Help and toasts
 description: The help overlay and the toasts that report problems
-weight: 6
+weight: 8
 ---
 
 ## The help overlay
@@ -75,6 +75,11 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **3 scrobbles queued**, **Sent when Last.fm is reachable**       | Plays wait in the [offline queue](/scrobbling/#the-offline-queue)                                                              |
 | **Exported** and the theme's name, with the file's path          | **Export…** in Settings › Appearance saved the theme under the cursor                                                          |
 | **Could not export theme**, **Details in gofi.log**              | The export failed                                                                                                              |
+| **Added to stations** and the station's name                     | `a` in the Radio view's [Browse](/tui/radio/#browse) added the station                                                         |
+| **Already in stations** and the station's name                   | A station of yours has that name already                                                                                       |
+| **Could not add station**, **Details in gofi.log**               | Browse could not add the station                                                                                               |
+| **Stations imported**, **9 stations added**                      | [Import M3U/PLS](/tui/radio/#importing-a-playlist) added stations                                                              |
+| **Could not remove station**, **Details in gofi.log**            | Removing a station failed                                                                                                      |
 
 The sign-in toasts name the server, and the scrobble toast names the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
 

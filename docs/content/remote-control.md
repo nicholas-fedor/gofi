@@ -23,8 +23,9 @@ These commands control the running gofi, and need one to be running:
 | [`gofi status`](/cli-reference/status/)                                                                                 | Shows what is playing, once or as it changes                                          |
 | [`gofi queue`](/cli-reference/queue/)                                                                                   | Lists the queue, and `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` edit it |
 | [`gofi radio play NAME`](/cli-reference/radio/play/)                                                                    | Plays a saved station                                                                 |
+| [`gofi podcast play NAME [EPISODE]`](/cli-reference/podcast/play/)                                                      | Plays a [podcast](/sources/podcasts/) episode from where it stopped                   |
 
-On success they print nothing, except `status` and `queue`, which print what they show. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
+On success they print nothing, except `status` and `queue`, which print what they show, and `podcast play`, which names the episode it plays. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
 
 A negative offset needs `--` before it, so that it is not read as a flag:
 
@@ -79,15 +80,15 @@ It runs until you interrupt it, and then exits with status 0. A change of positi
 
 Each queue entry has these keys:
 
-| Key          | Type   | Meaning                                                                  |
-|--------------|--------|--------------------------------------------------------------------------|
-| `source`     | string | `local`, `radio`, or the server's kind and number, such as `navidrome:3` |
-| `title`      | string | The title                                                                |
-| `artist`     | string | The artist, or empty when unknown                                        |
-| `album`      | string | The album, or empty when unknown                                         |
-| `id`         | number | The entry's ID, as `gofi queue` lists it                                 |
-| `durationMs` | number | The length in milliseconds                                               |
-| `year`       | number | The year                                                                 |
+| Key          | Type   | Meaning                                                                             |
+|--------------|--------|-------------------------------------------------------------------------------------|
+| `source`     | string | `local`, `radio`, `podcast`, or the server's kind and number, such as `navidrome:3` |
+| `title`      | string | The title                                                                           |
+| `artist`     | string | The artist, or empty when unknown                                                   |
+| `album`      | string | The album, or empty when unknown                                                    |
+| `id`         | number | The entry's ID, as `gofi queue` lists it                                            |
+| `durationMs` | number | The length in milliseconds                                                          |
+| `year`       | number | The year                                                                            |
 
 For example, with [jq](https://jqlang.org), this prints the current title, or the status when nothing is current, for every state gofi sends:
 
@@ -102,12 +103,13 @@ Commands that change settings, stations or the library go through the running go
 
 - [`gofi config`](/cli-reference/config/) `set`, `reset`, `import`, and also `get`, `list` and `export`
 - [`gofi radio add`](/cli-reference/radio/add/), [`import`](/cli-reference/radio/import/) and [`remove`](/cli-reference/radio/remove/)
+- [`gofi podcast add`](/cli-reference/podcast/add/), [`import`](/cli-reference/podcast/import/), [`refresh`](/cli-reference/podcast/refresh/) and [`remove`](/cli-reference/podcast/remove/), for which the running gofi fetches the feeds
 - [`gofi source search`](/cli-reference/source/search/)
 - [`gofi library scan`](/cli-reference/library/scan/), which shows the running gofi's scan progress
 
 These commands only read the database, so they work alongside a running gofi, or without one:
 
-- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
+- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
 - [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads
 
 After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would.

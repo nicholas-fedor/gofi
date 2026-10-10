@@ -117,4 +117,4 @@ gofi version
 gofi doctor
 ```
 
-`gofi doctor` checks the audio output, ffmpeg and the desktop integration, and [Troubleshooting](/troubleshooting/#gofi-doctor) explains each line. Then [start gofi](/getting-started/first-run/).
+`gofi doctor` checks the audio output, ffmpeg, the desktop integration and the keyring, and [Troubleshooting](/troubleshooting/#gofi-doctor) explains each line. Then [start gofi](/getting-started/first-run/).

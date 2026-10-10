@@ -8,7 +8,7 @@ gofi keeps one queue and one player. The TUI, the [remote control commands](/rem
 
 {{< cards cols="2" >}}
   {{< card link="/playback/queue/" title="The queue" icon="view-list" subtitle="Playing, adding, moving and removing, shuffle, repeat, and what a restart keeps." >}}
-  {{< card link="/playback/seeking/" title="Seeking" icon="fast-forward" subtitle="Local files, server songs and what each source and format allows." >}}
+  {{< card link="/playback/seeking/" title="Seeking" icon="fast-forward" subtitle="Local files, server songs, podcast episodes and what each format allows." >}}
   {{< card link="/playback/replaygain/" title="ReplayGain" icon="adjustments" subtitle="Track, album and auto gain, the preamp, clipping and the fallback." >}}
   {{< card link="/playback/output/" title="Audio output" icon="volume-up" subtitle="Gapless playback, the sample rate, volume, backends and ffmpeg." >}}
 {{< /cards >}}
