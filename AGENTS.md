@@ -9,13 +9,7 @@
 
 ## Quick Summary
 
-gofi is a terminal music player for any music source: local files, media servers, internet radio
-and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through
-the same `sources.Source` contract, so new services are added without touching playback or the
-TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files
-are indexed. Every other source is browsed live and searched in parallel. Credentials live only in
-the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design.
-Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
+gofi is a terminal music player for any music source: local files, media servers, internet radio and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through the same `sources.Source` contract, so new services are added without touching playback or the TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files are indexed. Every other source is browsed live and searched in parallel. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
 
 | Need                   | See                                                        |
 |------------------------|------------------------------------------------------------|
@@ -30,14 +24,10 @@ Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run(
 
 ## Working Agreements
 
-1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and
-   no stubs: delete rather than stub.
-2. **Done means proven.** A step is done only when `task check` passes and the user has run the
-   demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
-3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser
-   and theme parsing.
-4. **Commits.** During greenfield development on the private remote, commit verified slices to
-   `main`. Never force-push, tag, rewrite history or publish without the user's approval.
+1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and no stubs: delete rather than stub.
+2. **Done means proven.** A step is done only when `task check` passes and the user has run the demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
+3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser and theme parsing.
+4. **Commits.** During greenfield development on the private remote, commit verified slices to `main`. Never force-push, tag, rewrite history or publish without the user's approval.
 
 ---
 
@@ -59,9 +49,7 @@ task check    # fmt, vet (host and every release OS), modernize, test (race, 80%
 task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), betteralign
 ```
 
-`task lint` must report 0 issues before every commit. Every `//nolint` names the linter and gives a
-reason: `//nolint:gosec // The path is the user's own settings file.` `go build` and `task build`
-are fine for demos, but they never replace `task check`.
+`task lint` must report 0 issues before every commit. Every `//nolint` names the linter and gives a reason: `//nolint:gosec // The path is the user's own settings file.` `go build` and `task build` are fine for demos, but they never replace `task check`.
 
 ### 4. Context Everywhere
 
@@ -75,104 +63,75 @@ are fine for demos, but they never replace `task check`.
 - Return explicit zero values with errors. No naked returns.
 - Log once, at the boundary. Never log and return.
 - `ErrFoo` vars for `errors.Is`, `FooError` types for `errors.As`.
-- **EOF is never wrapped.** Any `Read` must return a bare `io.EOF`. Test readers with
-  `testing/iotest.TestReader`.
-- **Ownership:** if a function returns an object that keeps reading from a handle, the caller
-  owns closing it. Never `defer f.Close()` in a helper that hands `f` to a lazy decoder.
+- **EOF is never wrapped.** Any `Read` must return a bare `io.EOF`. Test readers with `testing/iotest.TestReader`.
+- **Ownership:** if a function returns an object that keeps reading from a handle, the caller owns closing it. Never `defer f.Close()` in a helper that hands `f` to a lazy decoder.
 
 ### 6. Single-Owner Playback Controller
 
 - `internal/playback` owns all playback state in one goroutine.
 - Commands are method calls that send on a command channel and wait for a reply.
-- State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest
-  snapshot only (1-slot, drops stale).
-- The TUI, IPC server and integrations (MPRIS, scrobbling, notifications) are subscribers. They
-  never mutate playback state directly, and no other package keeps its own copy of it.
+- State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest snapshot only (1-slot, drops stale).
+- The TUI, IPC server and integrations (MPRIS, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
 
 ### 7. Audio Thread Rules
 
-Code called from the sink's read goroutine (the `audio.Engine` and everything below it) must
-follow these rules.
+Code called from the sink's read goroutine (the `audio.Engine` and everything below it) must follow these rules.
 
-- No network I/O and no logging. Decoders may read local files, because the sink reads ahead.
-  Remote streams arrive through a read-ahead buffer.
+- No network I/O and no logging. Decoders may read local files, because the sink reads ahead. Remote streams arrive through a read-ahead buffer.
 - Never call back into the controller.
 - Hold no lock across more than 1,024 frames.
 - Signal outward only with a non-blocking send on a 1-slot channel.
-- Never return a non-EOF error to oto, because it closes the player for good. On failure, emit
-  silence and report through the signal path.
+- Never return a non-EOF error to oto, because it closes the player for good. On failure, emit silence and report through the signal path.
 
 The oto context is opened once per process. Tracks with a different sample rate are resampled.
 
 ### 8. No cgo, and `os/exec` Only for ffmpeg
 
-- **No cgo.** Every release target builds with `CGO_ENABLED=0`. On Linux, oto talks to
-  PulseAudio (and PipeWire) natively and falls back to loading `libasound.so.2` through purego at
-  runtime. Neither is a build dependency. `gofi doctor` reports when neither is available. Do not
-  add dependencies that need cgo.
-- **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use
-  `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`. The e2e test tooling
-  (`internal/e2e`, `tools/tuidrive`) also runs the built gofi binary, behind the `e2e` build tag.
+- **No cgo.** Every release target builds with `CGO_ENABLED=0`. On Linux, oto talks to PulseAudio (and PipeWire) natively and falls back to loading `libasound.so.2` through purego at runtime. Neither is a build dependency. `gofi doctor` reports when neither is available. Do not add dependencies that need cgo.
+- **`os/exec`** is allowed only in `internal/audio/ffmpeg*.go` (enforced by depguard). Use `exec.LookPath`, no shell, bind to `ctx`, and always `Wait`. The e2e test tooling (`internal/e2e`, `tools/tuidrive`) also runs the built gofi binary, behind the `e2e` build tag.
 
 ### 9. Secrets
 
-- Stored only in the OS keyring (`zalando/go-keyring`) or an age scrypt file (`filippo.io/age`)
-  the user explicitly chose. Never in the DB, settings, env vars, flags, argv, logs, error
-  strings, IPC payloads, history, queue or exports.
-- Track IDs are opaque. Auth is attached only when a stream is opened. Signed URLs are never
-  stored or sent over IPC. `*url.Error` is redacted before it is logged or returned.
-- Prefer the least-powerful credential: Subsonic salt+token or apiKey, Jellyfin access token,
-  Plex account token from the PIN flow. Never store a password when a token will do.
+- Stored only in the OS keyring (`zalando/go-keyring`) or an age scrypt file (`filippo.io/age`) the user explicitly chose. Never in the DB, settings, env vars, flags, argv, logs, error strings, IPC payloads, history, queue or exports.
+- Track IDs are opaque. Auth is attached only when a stream is opened. Signed URLs are never stored or sent over IPC. `*url.Error` is redacted before it is logged or returned.
+- Prefer the least-powerful credential: Subsonic salt+token or apiKey, Jellyfin access token, Plex account token from the PIN flow. Never store a password when a token will do.
 - Fail closed: if no store is available, refuse. Never fall back to plaintext.
 - Keyring calls have timeouts. Store one item per credential field (OS size limits).
 
 ### 10. Storage and Settings
 
-- SQLite via `modernc.org/sqlite` (pure Go, FTS5). `mattn/go-sqlite3`, BadgerDB and viper are
-  banned.
-- One writer connection plus a read pool. Migrations run in `BEGIN IMMEDIATE`, take a
-  `VACUUM INTO` backup first, and refuse a schema newer than the binary.
-- Settings live in the DB behind a typed registry (`internal/settings`), with
-  `gofi config export|import|reset`. Only bootstrap options (`--data-dir`/`GOFI_DATA_DIR`,
-  `--log-level`, `--debug`) live outside the DB.
+- SQLite via `modernc.org/sqlite` (pure Go, FTS5). `mattn/go-sqlite3`, BadgerDB and viper are banned.
+- One writer connection plus a read pool. Migrations run in `BEGIN IMMEDIATE`, take a `VACUUM INTO` backup first, and refuse a schema newer than the binary.
+- Settings live in the DB behind a typed registry (`internal/settings`), with `gofi config export|import|reset`. Only bootstrap options (`--data-dir`/`GOFI_DATA_DIR`, `--log-level`, `--debug`) live outside the DB.
 - Artwork is cached on disk under `$XDG_CACHE_HOME/gofi/art/`, never in the DB.
 
 ### 11. Single Instance and IPC
 
 - The running `gofi` holds a file lock and owns the TUI, playback, DB writer and IPC socket.
-- CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned
-  handshake). With no instance running, DB-writing commands take the same lock first.
+- CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned handshake). With no instance running, DB-writing commands take the same lock first.
 
 ### 12. XDG Only
 
-No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CONFIG_HOME/gofi`,
-cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket under
-`$XDG_RUNTIME_DIR/gofi`.
+No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CONFIG_HOME/gofi`, cache `$XDG_CACHE_HOME/gofi`, state and logs `$XDG_STATE_HOME/gofi`, socket under `$XDG_RUNTIME_DIR/gofi`.
 
 ### 13. UI Follows the Locked Design
 
-- The TUI implements the Penpot design in `docs/design/`. Layout, breakpoints and copy match the
-  boards.
+- The TUI implements the Penpot design in `docs/design/`. Layout, breakpoints and copy match the boards.
 - Colours come only from the semantic theme tokens. Hard-coded colours are forbidden.
-- A design change starts in Penpot (and its changelog page), then `docs/design/` is re-exported,
-  then code changes.
+- A design change starts in Penpot (and its changelog page), then `docs/design/` is re-exported, then code changes.
 - No em-dashes in UI copy, docs or messages.
 
 ### 14. Entry Points
 
 - `main.go` only calls `app.Run()`. No logic, no signals.
-- `internal/ui/cli/cmd` holds only cobra command definitions, with no business logic. All flags
-  live in `internal/ui/cli/flags/<command>`.
+- `internal/ui/cli/cmd` holds only cobra command definitions, with no business logic. All flags live in `internal/ui/cli/flags/<command>`.
 - `version`, `help` and `config` never open audio or the TUI (lazy init in `internal/app`).
 
 ---
 
 ## Code Style
 
-gofi follows its Go house style, which wins over the table below where they
-differ. gofi keeps three deliberate exceptions to it: settings live in SQLite rather than a YAML
-file, logging uses zerolog rather than slog, and the package layout stays as it is
-(`internal/ui/cli/cmd`, `internal/ui/cli/flags`, `internal/app/metadata`).
+gofi follows its Go house style, which wins over the table below where they differ. gofi keeps three deliberate exceptions to it: settings live in SQLite rather than a YAML file, logging uses zerolog rather than slog, and the package layout stays as it is (`internal/ui/cli/cmd`, `internal/ui/cli/flags`, `internal/app/metadata`).
 
 | Rule                              | Detail                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
@@ -199,14 +158,10 @@ file, logging uses zerolog rather than slog, and the package layout stays as it 
 
 ## Testing
 
-- One `<file>_test.go` per production file, white-box in the same package. Black-box integration
-  tests live in `<pkg>_integration_test.go` in package `<pkg>_test`.
-- Table-driven tests with `t.Run` subtests, `t.Parallel()` everywhere it is safe, and a doc comment
-  on every test and helper. `require` for fatal checks, `assert` for the rest.
+- One `<file>_test.go` per production file, white-box in the same package. Black-box integration tests live in `<pkg>_integration_test.go` in package `<pkg>_test`.
+- Table-driven tests with `t.Run` subtests, `t.Parallel()` everywhere it is safe, and a doc comment on every test and helper. `require` for fatal checks, `assert` for the rest.
 - `task test` fails below 80% total coverage. Aim for 90% or more per package.
-- **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into
-  `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations
-  would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
+- **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
 - Packages that resolve real paths isolate `HOME` and the XDG variables in a `TestMain`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `docs/design/`.
@@ -232,8 +187,7 @@ file, logging uses zerolog rather than slog, and the package layout stays as it 
 
 ## Commit Hygiene
 
-- Commit and push verified slices to `main` as Working Agreement 4 allows. Never tag, force-push,
-  rewrite history or publish without the user's approval.
+- Commit and push verified slices to `main` as Working Agreement 4 allows. Never tag, force-push, rewrite history or publish without the user's approval.
 - Conventional Commits with a scope where it helps: `feat(playback):`, `fix(secrets):`.
 - Body: up to 5 imperative bullet points, no prose.
 

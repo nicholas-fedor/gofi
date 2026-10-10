@@ -59,8 +59,7 @@ go install github.com/nicholas-fedor/gofi@latest
 
 ## Configuration
 
-All configuration is done through either the TUI or CLI.
-Configuration data is stored locally in a BadgerDB database.
+All configuration is done through either the TUI or CLI. Configuration data is stored locally in a SQLite database under the XDG data directory.
 
 ## Music Providers
 

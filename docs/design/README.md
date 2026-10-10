@@ -1,30 +1,22 @@
 # gofi TUI design (v0.1, locked)
 
-The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: PNG
-exports of every locked board in `screens/` and the colour tokens in `tokens.json`.
+The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: PNG exports of every locked board in `screens/` and the colour tokens in `tokens.json`.
 
-To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export.
-Code follows the design, not the other way round.
+To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export. Code follows the design, not the other way round.
 
 ## Cell grid
 
-One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every
-board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells.
-Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain
-Unicode characters. Cover art is half-block `▀` pixels (two pixels per cell).
+One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art is half-block `▀` pixels (two pixels per cell).
 
-Only solid colours from tokens are used. There is no opacity, gradient or shadow, and no emoji
-or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
+Only solid colours from tokens are used. There is no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
 
 ## Layout rules
 
 - Feishin-style bordered panels:
-  - The panel title and count sit in the top border, along with toolbars such as List/Grid,
-    source and sort.
+  - The panel title and count sit in the top border, along with toolbars such as List/Grid, source and sort.
   - Position counters (`1-25 of 1,284`) sit in the bottom border.
   - The focused panel has a `border-focus` border.
-- The sidebar shows Library entries with icons and per-source status. It has no key-hint row.
-  `?` opens help.
+- The sidebar shows Library entries with icons and per-source status. It has no key-hint row. `?` opens help.
 - Breakpoints:
 
 | Terminal size    | Layout                                       |
@@ -35,8 +27,7 @@ or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
 | ≥ 30×5           | Mini player, bottom-anchored                 |
 | < 30×5           | Terminal too small                           |
 
-- Mini player rows have 2-column side margins and equal top and bottom padding. Info is always
-  separated from the controls by a blank row or the progress bar.
+- Mini player rows have 2-column side margins and equal top and bottom padding. Info is always separated from the controls by a blank row or the progress bar.
 
 | Rows | Content                                  |
 |------|------------------------------------------|
@@ -60,8 +51,7 @@ or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
   - `appearance` is `dark` or `light`.
   - `adjustments` lists every change made to the upstream palette to meet the contrast policy.
 
-Built-in themes are generated from this file into `internal/ui/theme/builtin/` by
-`task generate`. The Terminal (ANSI) theme exists only in code.
+Built-in themes are generated from this file into `internal/ui/theme/builtin/` by `task generate`. The Terminal (ANSI) theme exists only in code.
 
 | Token             | Used for                                                    |
 |-------------------|-------------------------------------------------------------|
