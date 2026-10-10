@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -43,8 +44,8 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 	}
 }
 
-// drawCover draws the view that shows in place of the open tab: the Search, the Now playing or
-// the Settings view.
+// drawCover draws the view that shows in place of the open tab: the empty Library panel the
+// first run's Welcome dialog shows over, or the Search, the Now playing or the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -54,6 +55,11 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 //   - pal: the styles to draw with.
 func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	switch {
+	case vw.welcome != nil:
+		drawPanel(cv, area, &panelSpec{
+			title: sidebarTitle, count: "", footer: "", background: theme.Background, toolbar: nil, menus: nil,
+			countCells: 0, dashes: 0, focused: false,
+		}, pal)
 	case vw.searching:
 		drawSearch(cv, area, vw.search, pal)
 	case vw.nowPlaying.open:

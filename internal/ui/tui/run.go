@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/mpris"
@@ -126,7 +127,10 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { desktopStopped(log, "notifications", notify.Run(ctx, ctrl, sess.Settings, log)) })
 
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
-	admin := newAccountAdmin(sess.Store, sess.Settings, creds, ctrl)
+	admin := newAccountAdmin(&adminDeps{
+		creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
+		db: sess.Store, cfg: sess.Settings,
+	})
 
 	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, ff, log)
 	if err != nil {
@@ -255,15 +259,17 @@ func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Sessi
 //   - ctrl: the controller the model drives.
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
-//   - admin: changes the sources the Sources view lists.
+//   - admin: changes the sources the Sources view lists, and adds the servers the add flows
+//     ask for.
 //   - ff: the ffmpeg decoder, or nil when ffmpeg is not installed.
 //   - log: the logger the model writes to.
 //
 // Returns:
-//   - *Model: the root model.
+//   - *Model: the root model, which shows the first run when gofi has no music folders and no
+//     servers.
 //   - error: the theme or settings failure.
 func modelFromSettings(
-	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin SourceAdmin,
+	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admin *accountAdmin,
 	ff *audio.FFmpeg, log *zerolog.Logger,
 ) (*Model, error) {
 	// Themes come from the built-in set, and the settings pick one of them.
@@ -287,6 +293,11 @@ func modelFromSettings(
 		return nil, fmt.Errorf("read mouse: %w", err)
 	}
 
+	welcome, err := welcomeDue(ctx, sess.Settings, lineup)
+	if err != nil {
+		return nil, err
+	}
+
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Themes:     themes,
@@ -298,6 +309,10 @@ func modelFromSettings(
 		FFmpeg:     ff,
 		Settings:   sess.Settings,
 		Admin:      admin,
+		Adder:      admin,
+		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: ff},
+		Folder:     homeShort(dirs.Music()),
+		Welcome:    welcome,
 	}), nil
 }
 

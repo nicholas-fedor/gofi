@@ -28,6 +28,19 @@ type runFunc func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 // reports its failure as an errMsg, as [Model.call] does.
 type callFunc func(fn func(ctx context.Context) error) tea.Cmd
 
+// runUnder returns the runFunc of work that runs under ctx.
+//
+// Parameters:
+//   - ctx: the context the work runs under.
+//
+// Returns:
+//   - runFunc: the runner.
+func runUnder(ctx context.Context) runFunc {
+	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+		return func() tea.Msg { return fn(ctx) }
+	}
+}
+
 // openTab opens a view of the compact and full layouts, and closes the album detail, so the
 // Albums key goes back to the album list. A view that changes readies its state: the Artists and
 // Tracks views list the active source, from the top when it changed since they last showed, the
@@ -227,7 +240,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case sourcesChangedMsg:
 		return m.sourcesChanged(msg), true
 	case addSourceMsg:
-		m.log.Info().Msg("the TUI has no add source flow")
+		m.openAddSource()
 
 		return nil, true
 	case signInMsg:

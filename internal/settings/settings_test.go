@@ -162,6 +162,40 @@ func TestBuiltinMouse(t *testing.T) {
 	assert.False(t, on)
 }
 
+// TestBuiltinFirstRun covers the built-in ui.first_run setting, which shows the first run until
+// Skip or Start turns it off, and which a reset brings back. It needs no restart, since gofi
+// reads it as it starts.
+func TestBuiltinFirstRun(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	_, st := newSettings(t)
+	s := New(st, Builtin())
+
+	def, err := Builtin().Lookup("ui.first_run")
+	require.NoError(t, err)
+	assert.Equal(t, KindBool, def.Kind)
+	assert.False(t, def.Restart)
+	assert.NotEmpty(t, def.Doc)
+
+	on, err := s.Bool(ctx, "ui.first_run")
+	require.NoError(t, err)
+	assert.True(t, on, "the first run shows by default")
+
+	_, err = s.Set(ctx, "ui.first_run", []string{"false"})
+	require.NoError(t, err)
+
+	on, err = s.Bool(ctx, "ui.first_run")
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	require.NoError(t, s.Reset(ctx, "ui.first_run"))
+
+	on, err = s.Bool(ctx, "ui.first_run")
+	require.NoError(t, err)
+	assert.True(t, on, "a reset brings the first run back")
+}
+
 // TestBuiltinNotificationsEnabled covers the built-in notifications.enabled setting, which shows
 // desktop notifications until it is turned off, and takes effect without a restart, because the
 // notifications read it before each one.

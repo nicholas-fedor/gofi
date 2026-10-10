@@ -1,0 +1,260 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+)
+
+// fakeAdder is a server adder that records what it is asked and answers from memory. It keeps
+// the passwords it is given so tests can check where they went.
+type fakeAdder struct {
+	// testErr fails TestSubsonic when set.
+	testErr error
+	// addErr fails AddSubsonic when set.
+	addErr error
+	// conn is what AddSubsonic returns.
+	conn remote.Connection
+	// login is what TestSubsonic and AddSubsonic return.
+	login remote.SubsonicLogin
+	// forms records each form asked about, in order.
+	forms []subsonicForm
+	// mu guards forms.
+	mu sync.Mutex
+}
+
+// fakeSetup is a library setup that records what it is asked and answers from memory.
+type fakeSetup struct {
+	// countErr fails CountFiles when set.
+	countErr error
+	// keepErr fails KeepFolders when set.
+	keepErr error
+	// stationErr fails AddStation when set.
+	stationErr error
+	// counted records the folders of each count, in order.
+	counted [][]string
+	// kept records the folders of each keep, in order.
+	kept [][]string
+	// stations records each station added, as name=url.
+	stations []string
+	// found is what CountFiles returns.
+	found library.FileCount
+	// scans counts the calls to Scan.
+	scans int
+	// mu guards the records.
+	mu sync.Mutex
+}
+
+// Board values of the flow boards.
+const (
+	// boardFiles is how many audio files the first run board counts.
+	boardFiles = 8412
+	// boardPassword is the password the Add Navidrome / Subsonic board masks: twelve characters.
+	boardPassword = "hunter2hunte"
+)
+
+// The fakes stand in for the admins.
+var (
+	_ ServerAdder  = (*fakeAdder)(nil)
+	_ LibrarySetup = (*fakeSetup)(nil)
+)
+
+// errFake is a failure the fakes return.
+var errFake = errors.New("fake failure")
+
+// AddSubsonic records the form and returns conn and login, or addErr.
+//
+// Parameters:
+//   - rawURL: the server address.
+//   - user: the account name.
+//   - password: the password.
+//
+// Returns:
+//   - remote.Connection: conn.
+//   - remote.SubsonicLogin: login.
+//   - error: addErr.
+func (f *fakeAdder) AddSubsonic(
+	_ context.Context, rawURL, user string, password secrets.Secret,
+) (remote.Connection, remote.SubsonicLogin, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.forms = append(f.forms, subsonicForm{url: rawURL, user: user, password: password})
+
+	return f.conn, f.login, f.addErr
+}
+
+// TestSubsonic records the form and returns login, or testErr.
+//
+// Parameters:
+//   - rawURL: the server address.
+//   - user: the account name.
+//   - password: the password.
+//
+// Returns:
+//   - remote.SubsonicLogin: login.
+//   - error: testErr.
+func (f *fakeAdder) TestSubsonic(
+	_ context.Context, rawURL, user string, password secrets.Secret,
+) (remote.SubsonicLogin, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.forms = append(f.forms, subsonicForm{url: rawURL, user: user, password: password})
+
+	return f.login, f.testErr
+}
+
+// AddStation records the station and returns stationErr.
+//
+// Parameters:
+//   - name: the station name.
+//   - rawURL: the stream address.
+//
+// Returns:
+//   - error: stationErr.
+func (f *fakeSetup) AddStation(_ context.Context, name, rawURL string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.stations = append(f.stations, name+"="+rawURL)
+
+	return f.stationErr
+}
+
+// CountFiles records the folders and returns found, or countErr.
+//
+// Parameters:
+//   - ctx: fails the count once canceled.
+//   - folders: the folders.
+//
+// Returns:
+//   - library.FileCount: found.
+//   - error: countErr, or the cancellation of ctx.
+func (f *fakeSetup) CountFiles(ctx context.Context, folders []string) (library.FileCount, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.counted = append(f.counted, folders)
+
+	if ctx.Err() != nil {
+		return library.FileCount{}, ctx.Err()
+	}
+
+	return f.found, f.countErr
+}
+
+// KeepFolders records the folders and returns keepErr.
+//
+// Parameters:
+//   - folders: the folders.
+//
+// Returns:
+//   - error: keepErr.
+func (f *fakeSetup) KeepFolders(_ context.Context, folders []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.kept = append(f.kept, folders)
+
+	return f.keepErr
+}
+
+// Scan counts the call.
+//
+// Returns:
+//   - library.Result: no changes.
+//   - error: nil.
+func (f *fakeSetup) Scan(context.Context) (library.Result, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.scans++
+
+	return library.Result{}, nil
+}
+
+// newFakeAdder returns an adder whose logins report Navidrome 0.58 with 2,104 albums, as the
+// Add Navidrome / Subsonic board shows.
+func newFakeAdder() *fakeAdder {
+	return &fakeAdder{
+		testErr: nil, addErr: nil, conn: remote.Connection{Server: nil, Err: nil},
+		login: remote.SubsonicLogin{
+			Server: subsonic.Server{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
+			Albums: menuServerCount,
+		},
+		forms: nil, mu: sync.Mutex{},
+	}
+}
+
+// newFakeSetup returns a setup whose counts find the first run board's files.
+func newFakeSetup() *fakeSetup {
+	return &fakeSetup{
+		countErr: nil, keepErr: nil, stationErr: nil, counted: nil, kept: nil, stations: nil,
+		found: library.FileCount{Missing: nil, Files: boardFiles}, scans: 0, mu: sync.Mutex{},
+	}
+}
+
+// welcomeBoard returns the Welcome dialog the first run board shows: ~/Music counted at 8,412
+// audio files, gofi's theme following the terminal, which is dark, and the folder in focus.
+func welcomeBoard(t *testing.T) *welcomeState {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	w := newWelcome(&welcomeDeps{
+		parent: t.Context(), setup: newFakeSetup(), store: nil, apply: func(string, string) {}, run: testRun(t),
+		folder: "~/Music", kept: themePick{name: fallbackTheme, mode: appearanceAuto}, themes: themes,
+		detected: theme.Dark,
+	})
+	w.count = folderCount{files: boardFiles, state: countDone}
+
+	return w
+}
+
+// subsonicBoard returns the Add Navidrome / Subsonic dialog its board shows: the server's
+// address and user filled in, the twelve characters of the password typed with the focus on
+// it, and a test that connected to Navidrome 0.58 with 2,104 albums.
+func subsonicBoard(t *testing.T) *subsonicDialog {
+	t.Helper()
+
+	adder := newFakeAdder()
+	d := newSubsonicDialog(adder, testRun(t))
+
+	d.url = newTextField("https://music.home.lan")
+	d.user = newTextField("nick")
+	d.password.insert(boardPassword)
+	d.focus.at = subsonicPasswordControl
+	d.status = loginStatus(nil, &adder.login)
+
+	return d
+}
+
+// idleHistoryState is the history state with nothing playing, as the first run board shows its
+// queue of 18 beside the idle player.
+func idleHistoryState() playback.State {
+	st := historyState()
+
+	st.Current, st.Position, st.Duration, st.Status = 0, 0, 0, playback.StatusStopped
+
+	return st
+}
+
+// boardSecret returns the board's password as a secret, for the tests that check where it went.
+func boardSecret() secrets.Secret {
+	return secrets.New(boardPassword)
+}

@@ -185,21 +185,37 @@ func Register(
 	conns := make([]Connection, 0, len(all))
 
 	for i := range all {
-		server, connectErr := Connect(ctx, creds, &all[i], client)
-		if connectErr != nil {
-			conns = append(conns, Connection{
-				Server: nil, Err: fmt.Errorf("connect %s: %w", all[i].Name, connectErr), Acct: all[i],
-			})
-
-			continue
-		}
-
-		registrar.Register(Key(&all[i]), server.Source())
-
-		conns = append(conns, Connection{Server: server, Err: nil, Acct: all[i]})
+		conns = append(conns, Enlist(ctx, creds, &all[i], registrar, client))
 	}
 
 	return conns, nil
+}
+
+// Enlist builds the server of one account and adds its playback source to registrar under the
+// account's [Key], as [Register] does for each account at startup and as adding a server while
+// gofi runs does for the new one. Building the server sends it no request.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - registrar: receives the source.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - Connection: the account's connection, whose Err says why its server could not be built
+//     and matches [ErrSignIn] when signing in again fixes it. Nothing registers then.
+func Enlist(
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, registrar Registrar, client *http.Client,
+) Connection {
+	server, err := Connect(ctx, creds, acct, client)
+	if err != nil {
+		return Connection{Server: nil, Err: fmt.Errorf("connect %s: %w", acct.Name, err), Acct: *acct}
+	}
+
+	registrar.Register(Key(acct), server.Source())
+
+	return Connection{Server: server, Err: nil, Acct: *acct}
 }
 
 // checkAlbumQuery refuses an album page that starts before the first album or holds none, and

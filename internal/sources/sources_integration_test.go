@@ -89,6 +89,33 @@ func TestRegistryOpen(t *testing.T) {
 	})
 }
 
+// TestRegistryRegisterWhileOpening covers a source registering while items open, as a server
+// the user adds while gofi plays does, which the race detector checks, and the new source
+// opening once it is registered.
+func TestRegistryRegisterWhileOpening(t *testing.T) {
+	t.Parallel()
+
+	reg := sources.NewRegistry()
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		for range 100 {
+			_, _ = reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+		}
+	}()
+
+	for range 100 {
+		reg.Register("remote", failingSource{})
+	}
+
+	<-done
+
+	_, err := reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+	require.ErrorIs(t, err, errOffline)
+}
+
 // TestRegistryOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the
 // registry has it, and failing with a clear error before.
 func TestRegistryOpenFFmpeg(t *testing.T) {

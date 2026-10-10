@@ -50,6 +50,11 @@ type Options struct {
 	Log zerolog.Logger
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin SourceAdmin
+	// Adder adds the servers the add flows ask for. A model without one opens no add flow.
+	Adder ServerAdder
+	// Setup keeps the music folders and stations the first run picks. A model without one
+	// shows no first run.
+	Setup LibrarySetup
 	// Store is the open database, which lists the radio stations. A model without one lists no
 	// stations.
 	Store *store.Store
@@ -66,11 +71,16 @@ type Options struct {
 	// Sources are the sources the TUI browses, in display order: the local files first, then
 	// the servers by name. The first one is active at startup.
 	Sources []Source
+	// Folder is the folder the first run offers, such as ~/Music, or "".
+	Folder string
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
 	// motion mode. Off, the terminal keeps the mouse for its own selection.
 	Mouse bool
+	// Welcome shows the first run's Welcome dialog at startup, for a gofi with no music
+	// folders and no servers whose first run was not dismissed.
+	Welcome bool
 }
 
 // Model is the root Bubble Tea model.
@@ -148,6 +158,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			sources:    nil,
 			detail:     nil,
 			settings:   nil,
+			welcome:    nil,
+			dialog:     nil,
 			toasts:     toastState{shown: nil},
 			nowPlaying: nowPlayingView{open: false},
 			artists:    nil,
@@ -173,9 +185,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		height:   0,
 	}
 
-	model.run = func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
-		return func() tea.Msg { return fn(ctx) }
-	}
+	model.run = runUnder(ctx)
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
@@ -186,18 +196,19 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.showSource()
 	model.listSources()
 	model.repaint()
+	model.openWelcome(ctx)
 
 	return model
 }
 
-// Init asks the terminal for its background color when the appearance follows it, and warns of
-// the servers that need signing in to. It asks no source for anything: the first window size
-// starts loading the active source's albums.
+// Init asks the terminal for its background color when the appearance follows it, warns of the
+// servers that need signing in to, and counts the audio files of the first run's folder. It
+// asks no source for anything: the first window size starts loading the active source's albums.
 //
 // Returns:
-//   - tea.Cmd: the background color request and the warnings' timers, or nil.
+//   - tea.Cmd: the background color request, the warnings' timers and the count, or nil.
 func (m *Model) Init() tea.Cmd {
-	warnings := m.signInToasts(nil)
+	warnings := tea.Batch(m.signInToasts(nil), m.countWelcome())
 
 	if m.opts.Appearance == appearanceAuto {
 		return tea.Batch(tea.RequestBackgroundColor, warnings)
@@ -207,11 +218,12 @@ func (m *Model) Init() tea.Cmd {
 }
 
 // Update handles one message. The mouse messages go to the zones of the frame on screen first.
-// The help overlay takes every key press while it shows, but ctrl+c. The Search view takes its
-// own messages next, and every key press and paste while it shows. Update then lists the sources
-// as they are after the message, in the sidebar and the open source menu, so a status or count
-// that changes shows at once, keeps the zones of the frame the message leaves, and warns of each
-// server that now needs signing in to.
+// The flows take theirs next, and every key press but ctrl+c and every paste while one of their
+// dialogs shows. The help overlay takes every key press while it shows, but ctrl+c. The Search
+// view takes its own messages next, and every key press and paste while it shows. Update then
+// lists the sources as they are after the message, in the sidebar and the open source menu, so
+// a status or count that changes shows at once, keeps the zones of the frame the message leaves,
+// and warns of each server that now needs signing in to.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -225,6 +237,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	before := m.view.lineup
 
 	cmd, ok := m.mouseMsg(msg)
+	if !ok {
+		cmd, ok = m.flowMsg(msg)
+	}
+
 	if !ok {
 		ok = m.helpMsg(msg)
 	}

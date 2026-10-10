@@ -142,8 +142,9 @@ func (m *Model) mouseMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 // mouseDown handles a press of a mouse button. Only the left button clicks. An open source or
 // sort menu takes every click, and a click outside it closes it. The Sources view's remove dialog
-// keeps every click from the zones outside it, as it keeps every key. A press on the progress
-// bar starts a drag, and a press anywhere ends a drag whose release never came.
+// keeps every click from the zones outside it, as it keeps every key, and so do the flow dialogs
+// and the first run's Welcome dialog, the one on top. A press on the progress bar starts a drag,
+// and a press anywhere ends a drag whose release never came.
 //
 // Parameters:
 //   - at: where the press came and which button it was.
@@ -165,6 +166,8 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 
 		return nil
 	case m.view.sources.removing != "" && !inDialog(zone.Tag):
+		return nil
+	case m.view.flowHolds(m.width, m.height) && !m.view.flowTakes(zone.Tag):
 		return nil
 	default:
 		// Nothing open keeps the click from the zone.
@@ -206,7 +209,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
-// wheel over it and drops it elsewhere, and the help overlay and the remove dialog drop it.
+// wheel over it and drops it elsewhere, and the help overlay, the remove dialog, the flow dialogs
+// and the Welcome dialog drop it.
 //
 // Parameters:
 //   - at: where the wheel turned and which way.
@@ -226,7 +230,9 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
-	if (m.view.menuOpen() && !inMenu(zone.Tag)) || m.view.sources.removing != "" {
+	dialog := m.view.sources.removing != "" || m.view.flowHolds(m.width, m.height)
+
+	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialog {
 		return nil
 	}
 

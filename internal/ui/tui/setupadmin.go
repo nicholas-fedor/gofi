@@ -1,0 +1,145 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// LibrarySetup keeps what the first run picks: the music folders, which it counts and scans,
+// and the radio stations it adds. Its calls run outside the update loop.
+type LibrarySetup interface {
+	// CountFiles counts the audio files a scan of folders would read.
+	CountFiles(ctx context.Context, folders []string) (library.FileCount, error)
+	// KeepFolders records folders as the music folders.
+	KeepFolders(ctx context.Context, folders []string) error
+	// Scan indexes the music folders.
+	Scan(ctx context.Context) (library.Result, error)
+	// AddStation adds an internet radio station.
+	AddStation(ctx context.Context, name, rawURL string) error
+}
+
+// libraryAdmin sets up the library of the running gofi in-process, as gofi config set,
+// gofi library scan and gofi radio add do.
+type libraryAdmin struct {
+	// db is the open store, which holds the index and the stations.
+	db *store.Store
+	// cfg is the settings, which hold the music folders.
+	cfg *settings.Settings
+	// ff is the ffmpeg decoder, which the scan reads lengths with, or nil.
+	ff *audio.FFmpeg
+}
+
+// The admin keeps what the first run picks.
+var _ LibrarySetup = (*libraryAdmin)(nil)
+
+// AddStation adds an internet radio station through [stations.Add].
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - name: the station name.
+//   - rawURL: the stream address.
+//
+// Returns:
+//   - error: a stations error such as [stations.ErrExists] or [stations.ErrBadURL], or the
+//     write failure.
+func (a *libraryAdmin) AddStation(ctx context.Context, name, rawURL string) error {
+	_, err := stations.Add(ctx, a.db, name, rawURL)
+
+	return err //nolint:wrapcheck // stations errors already say what failed.
+}
+
+// CountFiles counts the audio files a scan of folders would read, each folder expanded as the
+// music folders setting stores it. A folder that is not there counts as missing.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - folders: the folders, such as ~/Music.
+//
+// Returns:
+//   - library.FileCount: the files and the missing folders.
+//   - error: the cancellation of ctx.
+func (a *libraryAdmin) CountFiles(ctx context.Context, folders []string) (library.FileCount, error) {
+	roots := make([]string, 0, len(folders))
+	missing := make([]string, 0, len(folders))
+
+	for _, folder := range folders {
+		root, err := settings.ExpandPath(folder)
+		if err != nil {
+			missing = append(missing, folder)
+
+			continue
+		}
+
+		roots = append(roots, root)
+	}
+
+	found, err := a.scanner().Count(ctx, roots)
+	if err != nil {
+		return library.FileCount{}, fmt.Errorf("count audio files: %w", err)
+	}
+
+	found.Missing = append(missing, found.Missing...)
+
+	return found, nil
+}
+
+// KeepFolders records folders as the music folders, as gofi config set library.paths does.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - folders: the folders, expanded as the setting stores them.
+//
+// Returns:
+//   - error: the settings failure.
+func (a *libraryAdmin) KeepFolders(ctx context.Context, folders []string) error {
+	_, err := a.cfg.Set(ctx, libraryPathsKey, folders)
+	if err != nil {
+		return fmt.Errorf("set %s: %w", libraryPathsKey, err)
+	}
+
+	return nil
+}
+
+// Scan indexes the music folders, as gofi library scan does.
+//
+// Parameters:
+//   - ctx: stops the scan.
+//
+// Returns:
+//   - library.Result: what the scan found.
+//   - error: the settings or scan failure.
+func (a *libraryAdmin) Scan(ctx context.Context) (library.Result, error) {
+	roots, err := a.cfg.Paths(ctx, libraryPathsKey)
+	if err != nil {
+		return library.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
+	}
+
+	res, err := a.scanner().Scan(ctx, roots)
+	if err != nil {
+		return library.Result{}, fmt.Errorf("scan library: %w", err)
+	}
+
+	return res, nil
+}
+
+// scanner returns a scanner of the index that reads what ffmpeg decodes when it is installed.
+//
+// Returns:
+//   - *library.Scanner: the scanner.
+func (a *libraryAdmin) scanner() *library.Scanner {
+	scanner := library.NewScanner(a.db)
+	if a.ff != nil {
+		scanner.UseFFmpeg(a.ff)
+	}
+
+	return scanner
+}

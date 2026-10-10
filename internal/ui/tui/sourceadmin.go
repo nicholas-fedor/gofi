@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -31,8 +32,31 @@ type queueEditor interface {
 // records they do, and the live queue in place of the saved one, which the running gofi saves
 // over.
 type accountAdmin struct {
-	// creds is the secrets store opened at startup, or nil when it could not be opened.
+	// creds holds the secrets store.
+	creds *secretsHolder
+	// registry receives the playback source of each server the add flows add.
+	registry remote.Registrar
+	// http sends the add flows' requests to servers.
+	http *http.Client
+	// queue is the playback controller.
+	queue queueEditor
+	// db is the open store.
+	db *store.Store
+	// cfg is the settings.
+	cfg *settings.Settings
+}
+
+// adminDeps is what [newAccountAdmin] builds the admin from.
+type adminDeps struct {
+	// creds is the secrets store opened at startup, or nil when it was not opened.
 	creds secrets.Store
+	// open opens the secrets store when startup did not, without asking for anything on the
+	// terminal the TUI holds, or is nil when it cannot be opened at all.
+	open func(ctx context.Context) (secrets.Store, error)
+	// registry receives the playback source of each server the add flows add.
+	registry remote.Registrar
+	// http sends the add flows' requests to servers.
+	http *http.Client
 	// queue is the playback controller.
 	queue queueEditor
 	// db is the open store.
@@ -51,8 +75,8 @@ const (
 	secretsBackendKey = "secrets.backend"
 )
 
-// errNoSecrets is returned by [accountAdmin.Remove] when the secrets store could not be opened
-// at startup, so the source's credentials cannot be deleted with it.
+// errNoSecrets is returned when the secrets store was not opened at startup and cannot be
+// opened while the TUI runs, so no credential can be stored or deleted.
 var errNoSecrets = errors.New("the secrets store is not open")
 
 // The admin serves the Sources view, the controller is the live queue it edits, and a
@@ -66,17 +90,16 @@ var (
 // newAccountAdmin returns the admin of the running gofi's sources.
 //
 // Parameters:
-//   - db: the open store.
-//   - cfg: the settings.
-//   - creds: the secrets store opened at startup, or nil when it could not be opened. It is
-//     never opened here, because opening the encrypted file asks for its passphrase on the
-//     terminal the TUI holds.
-//   - queue: the playback controller.
+//   - deps: the secrets store or how to open it, the registry, the HTTP client, the playback
+//     controller, the store and the settings.
 //
 // Returns:
 //   - *accountAdmin: the admin.
-func newAccountAdmin(db *store.Store, cfg *settings.Settings, creds secrets.Store, queue queueEditor) *accountAdmin {
-	return &accountAdmin{creds: creds, queue: queue, db: db, cfg: cfg}
+func newAccountAdmin(deps *adminDeps) *accountAdmin {
+	return &accountAdmin{
+		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
+		db: deps.db, cfg: deps.cfg,
+	}
 }
 
 // Accounts lists the servers the user added.
@@ -134,11 +157,12 @@ func (a *accountAdmin) Folders(ctx context.Context) ([]string, error) {
 //   - key: the server's key.
 //
 // Returns:
-//   - error: errNoSecrets, [accounts.ErrNoAccount], or the secrets, database or controller
-//     failure.
+//   - error: errNoSecrets or the failure to open the secrets store, [accounts.ErrNoAccount],
+//     or the secrets, database or controller failure.
 func (a *accountAdmin) Remove(ctx context.Context, key string) error {
-	if a.creds == nil {
-		return fmt.Errorf("remove %s: %w", key, errNoSecrets)
+	creds, err := a.creds.get(ctx)
+	if err != nil {
+		return fmt.Errorf("remove %s: %w", key, err)
 	}
 
 	acct, err := a.find(ctx, key)
@@ -146,7 +170,7 @@ func (a *accountAdmin) Remove(ctx context.Context, key string) error {
 		return err
 	}
 
-	err = accounts.Remove(ctx, a.db, a.creds, &acct)
+	err = accounts.Remove(ctx, a.db, creds, &acct)
 	if err != nil {
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}

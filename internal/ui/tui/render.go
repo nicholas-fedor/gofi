@@ -43,6 +43,7 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 		area := mainPanelRect(width, height)
 
 		drawToasts(cv, &area, &vw.toasts, pal)
+		drawDialogs(cv, vw, pal)
 	}
 
 	if vw.help.open && browses(mode) {

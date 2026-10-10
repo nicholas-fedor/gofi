@@ -130,6 +130,14 @@ func interfaceDefs() []Def {
 			Restart: true,
 		},
 		{
+			Key:     "ui.first_run",
+			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
+			Kind:    KindBool,
+			Default: "true",
+			Choices: nil,
+			Restart: false,
+		},
+		{
 			Key:     "notifications.enabled",
 			Doc:     "Whether a desktop notification shows when the track changes",
 			Kind:    KindBool,
@@ -259,7 +267,7 @@ func parsePaths(args []string) (string, error) {
 	paths := make([]string, 0, len(args))
 
 	for _, arg := range args {
-		path, err := expandPath(strings.TrimSpace(arg))
+		path, err := ExpandPath(strings.TrimSpace(arg))
 		if err != nil {
 			return "", err
 		}
@@ -275,8 +283,17 @@ func parsePaths(args []string) (string, error) {
 	return string(encoded), nil
 }
 
-// expandPath resolves "~" and relative paths to a clean absolute path.
-func expandPath(path string) (string, error) {
+// ExpandPath resolves "~" and relative paths to a clean absolute path, as a paths setting
+// stores them.
+//
+// Parameters:
+//   - path: the path the user gave.
+//
+// Returns:
+//   - string: the absolute path.
+//   - error: [ErrInvalidValue] for an empty path, or the failure to find the home or working
+//     directory.
+func ExpandPath(path string) (string, error) {
 	if path == "" {
 		return "", fmt.Errorf("%w: empty path", ErrInvalidValue)
 	}

@@ -118,7 +118,8 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 
 // drawSources draws the sources from the top of rows down, the active one selected, then the
 // row that adds a source, as far as rows reaches. A click on a source makes it active, and one
-// on the last row asks to add a source.
+// on the last row asks to add a source. While the first run shows and no server was added, the
+// music folders it is picking are no source yet, and none yet stands in their row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -129,8 +130,20 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, pal *palette) {
 	surface := paletteOn(pal.theme, theme.Surface)
 	row, end := rows.row, rows.row+rows.height
+	lineup := vw.lineup
 
-	for i := range vw.lineup {
+	if vw.welcome != nil && len(lineup) <= 1 {
+		if row < end {
+			col := inside.col + sidebarNameInset
+			cv.Text(col, row, noSourcesCopy, surface.dim, inside.col+inside.width-col)
+
+			row++
+		}
+
+		lineup = nil
+	}
+
+	for i := range lineup {
 		if row >= end {
 			return
 		}

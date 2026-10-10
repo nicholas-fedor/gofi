@@ -1,0 +1,301 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"errors"
+	"unicode"
+	"unicode/utf8"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// flowDialog is a dialog of the add and link flows. It shows over the screen and takes every
+// key press and paste but ctrl+c while it is open, in the compact and full layouts.
+type flowDialog interface {
+	// key handles a key press and reports whether the dialog closed.
+	key(key, text string) (tea.Cmd, bool)
+	// land takes in the outcome of one of the dialog's calls, and reports whether the dialog
+	// closed and whether the message was the dialog's.
+	land(msg tea.Msg) (closed, ok bool)
+	// click focuses the control at a place in the focus order, presses it when it is a button,
+	// and reports whether the dialog closed.
+	click(at int) (tea.Cmd, bool)
+	// paste puts pasted text into the field in focus.
+	paste(text string)
+	// release drops what the dialog holds that must not outlive it, such as a password.
+	release()
+	// draw draws the dialog in the middle of area.
+	draw(cv *canvas.Canvas, area *rect, pal *palette)
+}
+
+// Status lines the flows write in their own words.
+const (
+	// missingCopy starts the status line that names a field left empty.
+	missingCopy = "Enter the "
+	// wrongLoginCopy is the status line of a refused login.
+	wrongLoginCopy = "Wrong username or password"
+	// badURLCopy is the status line of an address that is not http or https.
+	badURLCopy = "The server URL starts with http:// or https://"
+	// noSecretsCopy is the status line when no secrets store can keep the credentials.
+	noSecretsCopy = "No secrets store to keep the credentials in"
+	// secretsLockedCopy is the status line when the secrets file needs its passphrase.
+	secretsLockedCopy = "The secrets file is locked"
+)
+
+// The dialogs of the flows.
+var (
+	_ flowDialog = (*subsonicDialog)(nil)
+	_ flowDialog = (*stationDialog)(nil)
+)
+
+// closeDialog closes the open flow dialog, dropping what it holds.
+func (m *Model) closeDialog() {
+	if m.view.dialog == nil {
+		return
+	}
+
+	m.view.dialog.release()
+
+	m.view.dialog = nil
+}
+
+// flowKey hands a key press to the open flow dialog, or to the Welcome dialog when no flow
+// dialog shows over it. Neither takes ctrl+c.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether a dialog took the key.
+func (m *Model) flowKey(key, text string) (tea.Cmd, bool) {
+	switch {
+	case key == quitKey:
+		return nil, false
+	case m.view.dialog != nil:
+		cmd, closed := m.view.dialog.key(key, text)
+		if closed {
+			m.closeDialog()
+		}
+
+		return cmd, true
+	case m.view.welcome != nil:
+		return m.welcomeKey(key, text), true
+	default:
+		return nil, false
+	}
+}
+
+// flowMsg hands a message to the flows: the outcomes of their calls, and every key press but
+// ctrl+c and every paste while one of their dialogs shows in the compact or full layout. The
+// open flow dialog takes them before the Welcome dialog under it.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+//   - bool: whether the flows took the message.
+func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.flowReply(msg); ok {
+		return cmd, true
+	}
+
+	if !browses(modeFor(m.width, m.height)) {
+		return nil, false
+	}
+
+	switch msg := msg.(type) {
+	case tea.PasteMsg:
+		switch {
+		case m.view.dialog != nil:
+			m.view.dialog.paste(msg.Content)
+
+			return nil, true
+		case m.view.welcome != nil:
+			return m.view.welcome.paste(msg.Content), true
+		default:
+			return nil, false
+		}
+	case tea.KeyPressMsg:
+		return m.flowKey(msg.String(), msg.Text)
+	default:
+		return nil, false
+	}
+}
+
+// flowOutcome takes in the outcomes that change the model whether their dialog still shows or
+// not: an added server or station, the scan the first run started, and the first run's
+// dismissal, whose failure is logged.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the outcome starts, or nil.
+//   - bool: whether the message was such an outcome.
+func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case serverAddedMsg:
+		return m.landServer(&msg), true
+	case stationAddedMsg:
+		return m.landStation(&msg), true
+	case libraryScannedMsg:
+		return m.landScan(&msg), true
+	case welcomeDismissedMsg:
+		if msg.err != nil {
+			m.log.Warn().Err(msg.err).Msg("could not keep the first run dismissed")
+		}
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
+// flowReply takes in the outcomes of the flows' calls: the ones that change the model whatever
+// dialog shows, and the replies the open dialog and the Welcome dialog wait for.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the outcome starts, or nil.
+//   - bool: whether the message was the flows'.
+func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
+	landed, ours := m.flowOutcome(msg)
+
+	if m.view.dialog != nil {
+		if closed, ok := m.view.dialog.land(msg); ok {
+			if closed {
+				m.closeDialog()
+			}
+
+			return landed, true
+		}
+	}
+
+	if m.view.welcome != nil {
+		if cmd, ok := m.view.welcome.land(msg); ok {
+			return cmd, true
+		}
+	}
+
+	return landed, ours
+}
+
+// landServer takes in the outcome of adding a server. An added server joins the sources in
+// display order, with its album count when the server gave one, as a server added before
+// startup does. A failed add is logged, and its dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the commands that list the new sources, or nil when the add failed.
+func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
+	if msg.err != nil {
+		m.log.Warn().Err(msg.err).Msg("could not add the server")
+
+		return nil
+	}
+
+	src := serverSource(&msg.conn)
+	m.lineup.add(src)
+
+	if msg.albums >= 0 {
+		m.lineup.counted(src.Key, msg.albums)
+	}
+
+	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open())
+}
+
+// openAddSource opens the Add Navidrome / Subsonic dialog, the add source flow, unless the
+// model has nothing to add servers with.
+func (m *Model) openAddSource() {
+	if m.opts.Adder == nil {
+		return
+	}
+
+	m.openDialog(newSubsonicDialog(m.opts.Adder, m.run))
+}
+
+// openDialog opens a flow dialog over the screen, in place of one already open.
+//
+// Parameters:
+//   - dialog: the dialog.
+func (m *Model) openDialog(dialog flowDialog) {
+	m.closeDialog()
+
+	m.view.dialog = dialog
+}
+
+// drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, over
+// every row above the player.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
+	area := dialogArea(cv.Width(), cv.Height())
+
+	if vw.welcome != nil {
+		vw.welcome.draw(cv, &area, pal)
+	}
+
+	if vw.dialog != nil {
+		vw.dialog.draw(cv, &area, pal)
+	}
+}
+
+// failedStatus returns the status line of a failed call: the failures the flows name in their
+// own words, or the error's text with its first letter in capitals. Errors never carry a
+// password or a token, because the clients redact the addresses they report.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - flowStatus: the status line.
+func failedStatus(err error) flowStatus {
+	text := capitalized(err.Error())
+
+	switch {
+	case errors.Is(err, subsonic.ErrBadCredentials):
+		text = wrongLoginCopy
+	case errors.Is(err, subsonic.ErrBadURL):
+		text = badURLCopy
+	case errors.Is(err, errNoSecrets), errors.Is(err, secrets.ErrUnavailable):
+		text = noSecretsCopy
+	case errors.Is(err, errSecretsLocked):
+		text = secretsLockedCopy
+	default:
+		// The error says what failed.
+	}
+
+	return flowStatus{text: text, tone: toneFailed}
+}
+
+// capitalized returns text with its first letter in capitals.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - string: the text.
+func capitalized(text string) string {
+	first, size := utf8.DecodeRuneInString(text)
+	if size == 0 {
+		return text
+	}
+
+	return string(unicode.ToUpper(first)) + text[size:]
+}

@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,7 +13,7 @@ import (
 )
 
 // TestRenderMatchesDesign covers render reproducing each plain-text design board under
-// testdata/design at the board's own size.
+// testdata/design at the board's own size, a flow board's dialog over the board it shows over.
 func TestRenderMatchesDesign(t *testing.T) {
 	t.Parallel()
 
@@ -26,10 +25,7 @@ func TestRenderMatchesDesign(t *testing.T) {
 		t.Run(filepath.Base(file), func(t *testing.T) {
 			t.Parallel()
 
-			data, err := os.ReadFile(file)
-			require.NoError(t, err)
-
-			want := strings.TrimSuffix(string(data), "\n")
+			want := designFrame(t, file)
 			lines := strings.Split(want, "\n")
 			width, height := len([]rune(lines[0])), len(lines)
 

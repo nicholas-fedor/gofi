@@ -7,7 +7,35 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
+
+// add puts a server the user added into the set, after the local files and among the other
+// servers by name, as [connectSources] orders them at startup. The active source stays active.
+//
+// Parameters:
+//   - src: the server. A key the set already holds changes nothing.
+func (s *sourceSet) add(src Source) {
+	if slices.ContainsFunc(s.list, func(each Source) bool { return each.Key == src.Key }) {
+		return
+	}
+
+	index := len(s.list)
+
+	for i := range s.list {
+		if s.list[i].Key != local.Name && compareServers(src, s.list[i]) < 0 {
+			index = i
+
+			break
+		}
+	}
+
+	s.list = slices.Insert(s.list, index, src)
+
+	if index <= s.index && len(s.list) > 1 {
+		s.index++
+	}
+}
 
 // drop removes the source with key from the set, as when the user removes a server. When the
 // source was active, the first source becomes active and a new generation starts, which

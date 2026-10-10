@@ -37,6 +37,10 @@ type unavailable struct {
 // localName is what the sidebar calls the local files.
 const localName = "Local"
 
+// errSecretsLocked is the failure to open the secrets file while the TUI runs, since its
+// passphrase cannot be asked for on the terminal the TUI holds.
+var errSecretsLocked = errors.New("the secrets file is locked")
+
 // A server that could not be connected still browses and searches, by failing.
 var (
 	_ sources.Browser = unavailable{err: nil}
@@ -89,15 +93,25 @@ func connectSources(db *store.Store, conns []remote.Connection, searchLocal bool
 		servers = append(servers, serverSource(&conns[i]))
 	}
 
-	slices.SortFunc(servers, func(a, b Source) int {
-		return cmp.Or(
-			strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
-			strings.Compare(a.Name, b.Name),
-			strings.Compare(a.Key, b.Key),
-		)
-	})
+	slices.SortFunc(servers, compareServers)
 
 	return append([]Source{localSource(db, searchLocal)}, servers...)
+}
+
+// compareServers orders servers as the TUI lists them: alphabetically by name, ignoring case.
+//
+// Parameters:
+//   - a: one server.
+//   - b: the other.
+//
+// Returns:
+//   - int: negative when a comes first, positive when b does, and zero for the same source.
+func compareServers(a, b Source) int {
+	return cmp.Or(
+		strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+		strings.Compare(a.Name, b.Name),
+		strings.Compare(a.Key, b.Key),
+	)
 }
 
 // localInSearch reads whether a search of every source asks the local files. A setting that
@@ -250,6 +264,26 @@ func registerRemote(
 	}
 
 	return conns, creds
+}
+
+// openSecretsLater returns how the Sources view and the add flows open the secrets store when
+// startup did not, because no server was added yet: the store the settings name, opened
+// without asking for anything, since the TUI holds the terminal. The secrets file, which needs
+// its passphrase, fails closed with errSecretsLocked then.
+//
+// Parameters:
+//   - sess: the session with the secrets settings.
+//
+// Returns:
+//   - func(context.Context) (secrets.Store, error): opens the store.
+func openSecretsLater(sess *session.Session) func(ctx context.Context) (secrets.Store, error) {
+	locked := func(string) secrets.Prompter {
+		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, errSecretsLocked }
+	}
+
+	return func(ctx context.Context) (secrets.Store, error) {
+		return sess.Secrets(ctx, locked)
+	}
 }
 
 // unreachable returns a connection for each account that carries err in place of a server.

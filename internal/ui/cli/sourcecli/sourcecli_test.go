@@ -11,7 +11,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -353,14 +352,4 @@ func TestOpenSecrets(t *testing.T) {
 
 	_, err = OpenSecrets(sess, answers("nope"))(ctx)
 	require.ErrorIs(t, err, secrets.ErrWrongPassphrase)
-}
-
-// TestDescribe covers naming servers that report more or less about themselves.
-func TestDescribe(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "navidrome 0.53.3", describe(&subsonic.Server{Type: "navidrome", Version: "0.53.3"}))
-	assert.Equal(t, "gonic", describe(&subsonic.Server{Type: "gonic"}))
-	assert.Equal(t, "Subsonic API 1.16.1", describe(&subsonic.Server{API: "1.16.1"}))
-	assert.True(t, strings.HasPrefix(describe(&subsonic.Server{}), "Subsonic API"))
 }

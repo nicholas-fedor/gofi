@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
@@ -185,6 +186,30 @@ func TestConnectSources(t *testing.T) {
 			assert.Equal(t, wantKeys, gotKeys, "search asks the sources in search, in display order")
 		})
 	}
+}
+
+// TestOpenSecretsLater covers opening the secrets store while the TUI runs: the secrets file
+// fails closed, missing or locked, since its passphrase is never asked for on the terminal the
+// TUI holds.
+func TestOpenSecretsLater(t *testing.T) {
+	t.Parallel()
+
+	sess, err := session.Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Close() })
+
+	_, err = sess.Settings.Set(t.Context(), secretsBackendKey, []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	open := openSecretsLater(sess)
+
+	_, err = open(t.Context())
+	require.ErrorIs(t, err, secrets.ErrNoFile)
+
+	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
+
+	_, err = open(t.Context())
+	require.ErrorIs(t, err, errSecretsLocked)
 }
 
 // TestLocalInSearch covers reading the search.local setting: the music folders start in

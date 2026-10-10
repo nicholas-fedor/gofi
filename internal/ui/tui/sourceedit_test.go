@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -63,6 +64,45 @@ func TestSourceSetDrop(t *testing.T) {
 			assert.Equal(t, tt.dropped == "s9", counted, "a removed source forgets its count")
 		})
 	}
+}
+
+// TestSourceSetAdd covers a server the user added joining the set after the local files and
+// among the other servers by name, the active source staying active as the list shifts, and a
+// key the set already holds changing nothing.
+func TestSourceSetAdd(t *testing.T) {
+	t.Parallel()
+
+	server := func(key, name string) Source {
+		return Source{Key: key, Name: name, Kind: "subsonic", Status: StatusUnchecked, InSearch: true}
+	}
+
+	set := newSourceSet(t.Context(), []Source{
+		{Key: local.Name, Name: localName, Kind: local.Name}, server("b:1", "beta"), server("d:2", "Delta"),
+	})
+	require.True(t, set.activate("d:2"))
+
+	set.add(server("a:3", "Alpha"))
+	set.add(server("c:4", "charlie"))
+	set.add(server("z:5", "Zulu"))
+	set.add(server("c:4", "again"))
+
+	keys := make([]string, 0, 6)
+	for _, src := range set.all() {
+		keys = append(keys, src.Key)
+	}
+
+	assert.Equal(t, []string{local.Name, "a:3", "b:1", "c:4", "d:2", "z:5"}, keys)
+
+	active, ok := set.active()
+	require.True(t, ok)
+	assert.Equal(t, "d:2", active.Key)
+
+	alone := newSourceSet(t.Context(), nil)
+	alone.add(server("a:1", "Alpha"))
+
+	only, ok := alone.active()
+	require.True(t, ok)
+	assert.Equal(t, "a:1", only.Key)
 }
 
 // TestSourceSetMarkInSearch covers putting a source in search or leaving it out, which the

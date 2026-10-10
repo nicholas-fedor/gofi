@@ -126,7 +126,10 @@ func newAdminFixture(t *testing.T) *adminFixture {
 	cfg := settings.New(db, settings.Builtin())
 
 	return &adminFixture{
-		admin: newAccountAdmin(db, cfg, creds, queue), creds: creds, queue: queue, db: db, cfg: cfg,
+		admin: newAccountAdmin(&adminDeps{
+			creds: creds, open: nil, registry: nil, http: nil, queue: queue, db: db, cfg: cfg,
+		}),
+		creds: creds, queue: queue, db: db, cfg: cfg,
 		navidrome: keys[0], jellyfin: keys[1],
 	}
 }
@@ -225,7 +228,7 @@ func TestAccountAdminRemoveFails(t *testing.T) {
 	}{
 		{
 			name: "no secrets store", want: errNoSecrets, kept: true,
-			setup: func(f *adminFixture) { f.admin.creds = nil },
+			setup: func(f *adminFixture) { f.admin.creds = newSecretsHolder(nil, nil) },
 		},
 		{name: "unknown", key: "plex:9", want: accounts.ErrNoAccount, kept: true, setup: func(*adminFixture) {}},
 		{

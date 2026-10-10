@@ -1,0 +1,85 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// TestWelcomeDrawFolders covers a second folder growing the dialog by two rows, with add folder
+// beside the last folder and the line under the folder in focus.
+func TestWelcomeDrawFolders(t *testing.T) {
+	t.Parallel()
+
+	w := welcomeBoard(t)
+	w.folders = append(w.folders, newTextField("/mnt/nas/music"))
+	w.focus = focusRing{at: 1, count: len(w.controls())}
+
+	pal := gofiPalette(t)
+	cv := canvas.New(120, 30, pal.base)
+	area := rect{col: 0, row: 0, width: 120, height: 30}
+
+	w.draw(cv, &area, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+
+	assert.True(t, strings.HasPrefix(rows[4], strings.Repeat(" ", 22)+"╭─ Welcome to gofi ─"), rows[4])
+	assert.Contains(t, rows[9], "~/Music ")
+	assert.NotContains(t, rows[9], addFolderCopy)
+	assert.Contains(t, rows[11], "/mnt/nas/music▏")
+	assert.Contains(t, rows[11], addFolderCopy)
+	assert.Contains(t, rows[12], "▔▔▔▔")
+	assert.Contains(t, rows[13], "8,412 audio files found")
+	assert.True(t, strings.HasPrefix(rows[24], strings.Repeat(" ", 22)+"╰"), "the dialog is 21 rows tall")
+}
+
+// TestWelcomeDrawFocus covers the look of the controls in focus and of the picked appearance:
+// the theme picker and a focused button underlined, and the picked appearance in the accent
+// fill.
+func TestWelcomeDrawFocus(t *testing.T) {
+	t.Parallel()
+
+	w := welcomeBoard(t)
+	w.pick.mode = appearanceDark
+
+	pal := gofiPalette(t)
+	area := rect{col: 0, row: 0, width: 120, height: 30}
+
+	for _, tt := range []struct {
+		control welcomeControl
+		col     int
+		row     int
+		want    canvas.Style
+	}{
+		{control: welcomeTheme, col: 29, row: 18, want: underlined(pal.style(theme.Accent, theme.Surface, true))},
+		{control: welcomeNavidrome, col: 44, row: 15, want: underlined(pal.style(theme.Text, theme.SurfaceAlt, false))},
+		{control: welcomeAddFolder, col: 75, row: 10, want: underlined(pal.style(theme.Accent, theme.Surface, false))},
+		{control: welcomeStart, col: 83, row: 21, want: underlined(pal.style(theme.AccentFg, theme.Accent, true))},
+	} {
+		for i, each := range w.controls() {
+			if each == tt.control {
+				w.focus.at = i
+			}
+		}
+
+		cv := canvas.New(120, 30, pal.base)
+		w.draw(cv, &area, pal)
+
+		assert.Equal(t, tt.want, cv.StyleAt(tt.col, tt.row), "control %d", tt.control)
+		assert.Equal(t, pal.style(theme.AccentFg, theme.Accent, true), cv.StyleAt(51, 18), "Dark is picked")
+	}
+}
+
+// underlined returns style with its text underlined, as a control in focus draws it.
+func underlined(style canvas.Style) canvas.Style {
+	style.Underline = true
+
+	return style
+}

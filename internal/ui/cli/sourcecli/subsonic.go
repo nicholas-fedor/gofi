@@ -7,17 +7,17 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// AddSubsonic logs in to a Subsonic server and adds it as a source. The password is turned
-// into a salted token and dropped. Nothing is stored unless the server accepts the login.
+// AddSubsonic logs in to a Subsonic server and adds it as a source through [remote.AddSubsonic].
+// The password is turned into a salted token and dropped. Nothing is stored unless the server
+// accepts the login.
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
@@ -54,67 +54,12 @@ func AddSubsonic(
 		return err
 	}
 
-	client, err := subsonic.New(rawURL, auth, opts.HTTP)
+	_, added, err := remote.AddSubsonic(ctx, sess.Store, store, name, rawURL, auth, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	server, err := ping(ctx, client)
-	if err != nil {
-		return fmt.Errorf("log in to %s: %w", name, err)
-	}
-
-	acct := accounts.Account{
-		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: server.Type,
-		Extra: nil, Fields: nil, ID: 0, InSearch: true,
-	}
-
-	_, err = accounts.Add(ctx, sess.Store, store, &acct, auth.Fields())
-	if err != nil {
-		return fmt.Errorf("add %s: %w", name, err)
-	}
-
-	return write(out, "Added %s (%s).\n", name, describe(&server))
-}
-
-// describe names the server software and version.
-//
-// Parameters:
-//   - server: what the ping reported.
-//
-// Returns:
-//   - string: such as "navidrome 0.53.3", or "Subsonic API 1.16.1" when the server does not say.
-func describe(server *subsonic.Server) string {
-	if server.Type == "" {
-		return "Subsonic API " + server.API
-	}
-
-	if server.Version == "" {
-		return server.Type
-	}
-
-	return server.Type + " " + server.Version
-}
-
-// ping checks a server within the API timeout.
-//
-// Parameters:
-//   - ctx: the parent context.
-//   - client: the server's client.
-//
-// Returns:
-//   - subsonic.Server: what the server reports.
-//   - error: the ping failure.
-func ping(ctx context.Context, client *subsonic.Client) (subsonic.Server, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	server, err := client.Ping(ctx)
-	if err != nil {
-		return subsonic.Server{}, err //nolint:wrapcheck // The callers name the source.
-	}
-
-	return server, nil
+	return write(out, "Added %s (%s).\n", name, remote.DescribeSubsonic(&added.Server))
 }
 
 // subsonicAuth asks for the password or API key and builds the credentials.

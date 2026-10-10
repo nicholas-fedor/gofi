@@ -72,14 +72,8 @@ func drawConfirm(cv *canvas.Canvas, area *rect, dialog *confirmDialog, pal *pale
 	}
 
 	surface := pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, &box, pal.style(theme.BorderFocus, theme.Surface, false), surface)
+	drawDialogFrame(cv, &box, dialog.title, pal)
 	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
-
-	title := canvas.Fit(dialog.title, width-dialogInsets)
-	written := cv.Text(box.col+margin+1, box.row, title, pal.style(theme.Accent, theme.Surface, true), -1)
-
-	cv.Text(box.col+margin, box.row, " ", surface, 1)
-	cv.Text(box.col+margin+1+written, box.row, " ", surface, 1)
 
 	textWidth := width - dialogInsets
 	for i, line := range dialog.lines {

@@ -109,8 +109,11 @@ func stateFor(file string) playback.State {
 		st.Status = playback.StatusPaused
 
 		return st
-	case board == "sources-120x36", board == "settings-appearance-120x36", board == "search-120x36-single-source":
+	case board == "sources-120x36", board == "settings-appearance-120x36", board == "search-120x36-single-source",
+		board == "flow-add-navidrome-120x36":
 		return serverState()
+	case board == "first-run-120x36":
+		return idleHistoryState()
 	case strings.Contains(board, "200x50"):
 		return flacState()
 	case board == "artists-120x36":

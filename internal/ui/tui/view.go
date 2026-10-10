@@ -31,6 +31,11 @@ type view struct {
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
 	settings *settingsState
+	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
+	// nil once it closed.
+	welcome *welcomeState
+	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
+	dialog flowDialog
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
 	artists *artistsState
