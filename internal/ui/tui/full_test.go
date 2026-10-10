@@ -68,6 +68,18 @@ func serverState() playback.State {
 	return st
 }
 
+// flacState is the history state played from FLAC files at 16 bits and 44.1 kHz, as the 200x50
+// boards' format line shows it.
+func flacState() playback.State {
+	st := historyState()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+	}
+
+	return st
+}
+
 // detailState is the history state whose Mezzanine tracks carry the Refs the album detail
 // board's tracks have, so the detail marks the playing track.
 func detailState() playback.State {
@@ -82,9 +94,10 @@ func detailState() playback.State {
 }
 
 // stateFor returns the playback state a design board shows, chosen by its file name: the
-// Queue board's own queue, the history state for the other boards of the full layout, with the
-// Refs the Artists and Tracks boards mark the playing track by, and the design state for the
-// rest.
+// Queue board's own queue, the history state for the other boards of the full layout, played
+// from Navidrome where the Now playing panel names it, from FLAC files on the 200x50 boards, and
+// with the Refs the Artists and Tracks boards mark the playing track by, and the design state for
+// the rest.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
@@ -96,8 +109,10 @@ func stateFor(file string) playback.State {
 		st.Status = playback.StatusPaused
 
 		return st
-	case board == "sources-120x36", board == "settings-appearance-120x36":
+	case board == "sources-120x36", board == "settings-appearance-120x36", board == "search-120x36-single-source":
 		return serverState()
+	case strings.Contains(board, "200x50"):
+		return flacState()
 	case board == "artists-120x36":
 		return artistsBoardPlayback()
 	case board == "tracks-120x36":
@@ -122,10 +137,9 @@ func boardRows(t *testing.T, width, height int) []string {
 }
 
 // TestFullLayout covers the regions of the full layout at the narrowest and lowest window that
-// gets it, at the 120x36 board and at the 200x50 board: the search box centered on the header,
-// the sidebar, the main panel ending at the right edge or at the Up next panel, and the Now
-// playing panel across the bottom. The rows of the 200x50 board outside the album table and the
-// format line match it.
+// gets it, at the 120x36 board, on either side of the Up next panel's breakpoint, and at the
+// 200x50 board: the search box centered on the header, the sidebar, the main panel ending at the
+// right edge or at the Up next panel, and the Now playing panel across the bottom.
 func TestFullLayout(t *testing.T) {
 	t.Parallel()
 
@@ -160,21 +174,6 @@ func TestFullLayout(t *testing.T) {
 			assert.True(t, strings.HasSuffix(rows[bottom], " Next ─╮"), "row %d", bottom)
 			assert.True(t, strings.HasPrefix(rows[tt.height-1], "╰──"))
 		})
-	}
-
-	rows := boardRows(t, 200, 50)
-
-	// wants lists the rows of the 200x50 board outside the album table and the format line,
-	// keyed by row.
-	wants := map[int]string{
-		0:  "  gofi › Albums                                                                / Search artists, albums, tracks…                                                                                ? help  ",
-		45: "│           Dissolved Girl                                                                      ╭─────╮                                                                                 Man Next Door  │",
-		46: "│           Massive Attack                                                           ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                                                          Massive Attack  │",
-		48: "│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────────────────────────────────────────────────────────── 6:05  │",
-	}
-
-	for row, want := range wants {
-		assert.Equal(t, want, rows[row], "row %d", row)
 	}
 }
 

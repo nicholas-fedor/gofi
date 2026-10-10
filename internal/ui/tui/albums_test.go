@@ -6,9 +6,9 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -66,19 +66,21 @@ func TestCountText(t *testing.T) {
 }
 
 // TestAlbumTableColumns covers the compact table matching the 80x24 board, the full layout's
-// main panel matching the 120x36 board with the track count column between the year and the
-// length, and a wide window keeping the album and artist together at their capped widths while
-// the numbers stay at the right edge.
+// main panel matching the 120x36 board with the track count between the year and the length,
+// and the 200x50 board's panel adding the genre after the artist and the added time after the
+// length. A panel a cell narrower than that keeps the 120x36 columns, and a wider one gives the
+// genre the room. The last column always ends one cell before the border.
 func TestAlbumTableColumns(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the inside of the panel at each width, with the first column of each column
-	// by title and the widths of the album and the artist.
+	// by title and the widths of the album, the artist and the genre.
 	tests := []struct {
 		cols                    map[string]int
 		name                    string
 		area                    rect
 		albumWidth, artistWidth int
+		genreWidth              int
 	}{
 		{
 			name: "80 columns", area: rect{col: 1, row: 3, width: 78, height: 15},
@@ -91,9 +93,23 @@ func TestAlbumTableColumns(t *testing.T) {
 			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
 		},
 		{
-			name: "200 columns", area: rect{col: 1, row: 3, width: 198, height: 20},
-			cols:       map[string]int{"Album": 3, "Artist": 43, "Year": 181, "Trk": 187, "Length": 192},
+			name: "a cell short of the genre", area: rect{col: 25, row: 2, width: 133, height: 41},
+			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 140, "Trk": 146, "Length": 151},
 			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
+		},
+		{
+			name: "200 columns beside the Up next panel", area: rect{col: 25, row: 2, width: 134, height: 41},
+			cols: map[string]int{
+				"Album": 27, "Artist": 71, "Genre": 107, "Year": 130, "Trk": 136, "Length": 141, "Added": 149,
+			},
+			albumWidth: genreAlbumWidth, artistWidth: genreArtistWidth, genreWidth: genreMinWidth,
+		},
+		{
+			name: "179 columns without the Up next panel", area: rect{col: 25, row: 2, width: 153, height: 31},
+			cols: map[string]int{
+				"Album": 27, "Artist": 71, "Genre": 107, "Year": 149, "Trk": 155, "Length": 160, "Added": 168,
+			},
+			albumWidth: genreAlbumWidth, artistWidth: genreArtistWidth, genreWidth: 40,
 		},
 	}
 
@@ -104,19 +120,17 @@ func TestAlbumTableColumns(t *testing.T) {
 			vw := designView(t, "compact-albums-80x24.txt")
 			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
 
-			cols := map[string]int{}
+			cols, widths, last := map[string]int{}, map[string]int{}, 0
 			for _, col := range tbl.columns {
-				cols[col.title] = col.col
+				cols[col.title], widths[col.title] = col.col, col.width
+				last = max(last, col.col+col.width)
 			}
 
 			assert.Equal(t, tt.cols, cols)
-			assert.Equal(t, tt.albumWidth, tbl.columns[0].width)
-			assert.Equal(t, tt.artistWidth, tbl.columns[1].width)
-
-			length := tbl.columns[3]
-			require.Equal(t, "Length", length.title)
-			assert.Equal(t, tt.area.col+tt.area.width-1, length.col+length.width,
-				"the length ends one cell before the border")
+			assert.Equal(t, tt.albumWidth, widths["Album"])
+			assert.Equal(t, tt.artistWidth, widths["Artist"])
+			assert.Equal(t, tt.genreWidth, widths["Genre"])
+			assert.Equal(t, tt.area.col+tt.area.width-1, last, "the last column ends one cell before the border")
 			assert.Len(t, tbl.rows, tt.area.height-headerRows, "only the visible rows are built")
 		})
 	}
@@ -166,7 +180,7 @@ func TestAlbumRows(t *testing.T) {
 			t.Parallel()
 
 			vw := view{albums: tt.win, source: localName, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0}
-			rows := albumRows(&vw, tt.first, 5, &playback.Item{}, pal)
+			rows := albumRows(&vw, tt.first, 5, time.Time{}, &playback.Item{}, pal)
 
 			got := make([]string, 0, len(rows))
 			for i := range rows {
@@ -211,6 +225,45 @@ func TestPlayingMarker(t *testing.T) {
 	copied := album
 	copied.Source = "navidrome:3"
 
-	assert.True(t, albumRow(&album, &playing).playing, "the local Mezzanine plays")
-	assert.False(t, albumRow(&copied, &playing).playing, "the Navidrome copy is not the one playing")
+	assert.True(t, albumRow(&album, &playing, time.Time{}).playing, "the local Mezzanine plays")
+	assert.False(t, albumRow(&copied, &playing, time.Time{}).playing, "the Navidrome copy is not the one playing")
+}
+
+// TestAlbumTableClock covers the table reading the clock once, for the added times of every row,
+// and only where the added time column shows, so narrower panels never read it.
+func TestAlbumTableClock(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the inside of a panel with how many times the table reads the clock.
+	tests := []struct {
+		name  string
+		area  rect
+		reads int
+	}{
+		{name: "120x36", area: rect{col: 25, row: 2, width: 94, height: 27}, reads: 0},
+		{name: "200x50", area: rect{col: 25, row: 2, width: 134, height: 41}, reads: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			reads := 0
+			vw := designView(t, "albums-200x50-playing.txt")
+			vw.now = func() time.Time {
+				reads++
+
+				return designNow()
+			}
+
+			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+
+			assert.Equal(t, tt.reads, reads)
+
+			if tt.reads > 0 {
+				assert.Equal(t, "2 h ago", tbl.rows[0].cells[cellAdded])
+				assert.Equal(t, "Trip hop", tbl.rows[0].cells[cellAdded-1])
+			}
+		})
+	}
 }

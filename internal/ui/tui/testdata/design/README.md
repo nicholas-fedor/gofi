@@ -16,20 +16,22 @@ of built views that show what the TUI does not draw yet:
 - `radio-120x36.txt`: the Now playing panel shows the live radio player (the LIVE badge, the
   listening time, the station's description and the stream's bitrate and metadata line).
   `TestDrawRadioMatchesBoard` covers the Radio panel itself.
-- `albums-200x50-*.txt`: the Albums panel adds the Genre and Added columns, and the Now playing
-  panel the format line. `TestFullLayout` covers the rows outside them.
 - `now-playing-120x36.txt`: the view shows what no source reports yet: the track's number on its
   album and the album's track count, the bitrate, the server's host, and the ReplayGain, Output
   and Scrobble rows. `TestNowPlayingViewBoard` covers the panel with those cells blank.
-- `search-120x36-single-source.txt`: the board lists 64 tracks from one source and counts 74
-  results, where a search of one source asks it for at most 50 matches of each kind, so the
-  view lists at most 60 results there.
 
 Some boards need sample data of their own. The Settings board lists nine of the built-in themes,
 in the order the theme list shows them, and the 120x36 Search board shows Navidrome timed out
 and Jellyfin still searching, where the 80x24 board shows Jellyfin failed and Navidrome
 searching. The 120x36 sort menu board lists Navidrome's albums and its six orders while the
-player plays from the local files, so no album shows the playing marker.
+player plays from the local files, so no album shows the playing marker. The single-source
+Search board lists Navidrome's matches while the player plays from Navidrome, and the 200x50
+boards play from FLAC files, which their format line names.
+
+The 200x50 boards' Added column counts hours, days, weeks and months, from a fixed clock in the
+tests. Two texts show on no board yet: an album added less than an hour ago, or at a time past
+the clock's, reads `just now`, and one added a year or more ago reads `1 yr ago`, `2 yr ago`
+and so on.
 
 The frames hold text only, so a board whose colors or weights disagree with the other boards
 still passes. Where such a board draws text weaker than the others, the TUI follows the others,

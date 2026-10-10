@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -24,6 +25,9 @@ const (
 	nowPlayingEndInset = 3
 	// sourceMarkGap is the space between the source's status mark and its name.
 	sourceMarkGap = 1
+	// formatGap is the space between the source's name and the track's format after it, as the
+	// 200x50 board shows them.
+	formatGap = 2
 )
 
 // drawNowPlaying draws the Now playing panel of the full layout from row down: the cover art,
@@ -79,9 +83,9 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, pal *palette) {
 }
 
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the
-// status color and its name. A source the sidebar does not list shows its kind with the mark of
-// a source not checked yet. Nothing shows without a current track or the room for the mark and
-// a cell of the name.
+// status color and its name, followed by the track's format where drawFormat shows it. A source
+// the sidebar does not list shows its kind with the mark of a source not checked yet. Nothing
+// shows without a current track or the room for the mark and a cell of the name.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,10 +113,65 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 		}
 	}
 
+	end = drawFormat(cv, start+1+sourceMarkGap+canvas.Width(name), end, row, st, pal)
+
 	look := lookOf(status)
-	text := canvas.Fit(name, room)
+	text := canvas.Fit(name, end-start-1-sourceMarkGap)
 	col := end - canvas.Width(text)
 
 	cv.Text(col, row, text, pal.dim, -1)
 	cv.Text(col-sourceMarkGap-1, row, look.mark, pal.style(look.tone, theme.Surface, false), 1)
+}
+
+// drawFormat draws the current track's format, as trackFormat gives it, right-aligned to end and
+// dim, in a window wide enough for the Up next panel, as the 200x50 board shows it after the
+// source. Narrower windows leave it out, as the 120x36 board does. It shows only when the
+// source's line still fits whole left of it, so a short row drops the format first.
+//
+// Parameters:
+//   - cv: the canvas to draw on, sized to the window.
+//   - least: the column the source's line needs to end at or past.
+//   - end: the column just right of the format.
+//   - row: the row to draw on.
+//   - st: the playback state.
+//   - pal: the styles on the panel's surface.
+//
+// Returns:
+//   - int: the column just right of the room left for the source's line, or end when the
+//     format does not show.
+func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal *palette) int {
+	format := trackFormat(st)
+	col := end - canvas.Width(format)
+
+	if format == "" || cv.Width() < upNextMinWidth || col-formatGap < least {
+		return end
+	}
+
+	cv.Text(col, row, format, pal.dim, -1)
+
+	return col - formatGap
+}
+
+// trackFormat returns the format the Now playing panel names after the current track's source:
+// its codec, bit depth and sample rate, without the bitrate, as the 200x50 board shows them. A
+// radio station or another live stream gets none, because the live player names the stream's
+// format itself.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - string: the format, or "" without a current track, for a live stream, or when nothing is
+//     known.
+func trackFormat(st *playback.State) string {
+	item, ok := current(st)
+	if !ok || item.Source == radio.Name || st.Stream != (playback.Stream{}) {
+		return ""
+	}
+
+	format := item.Format
+
+	format.Bitrate = 0
+
+	return formatText(format)
 }

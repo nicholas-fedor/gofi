@@ -3,13 +3,19 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/sources"
+import (
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
 
 // view is the TUI state that is not playback state.
 type view struct {
 	// albums holds the albums of the active source that have loaded, most recently added first,
 	// or the albums of one artist while the artist filter is set.
 	albums *window[sources.Album]
+	// now reads the clock, which the Albums table's added times count from.
+	now func() time.Time
 	// search is the state of the Search view. It keeps its query and results while an artist
 	// opened from them shows, so esc can go back to them.
 	search *searchState

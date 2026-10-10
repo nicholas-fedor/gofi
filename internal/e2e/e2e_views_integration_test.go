@@ -333,3 +333,22 @@ func TestBrowseSourceKeys(t *testing.T) {
 		return e2e.Contains(screen, "source Navidrome ▾") && !e2e.Contains(screen, "Teardrop")
 	}, screenTimeout)
 }
+
+// TestWideAlbumColumns covers the 200x50 layout over the seeded library: the Albums table adds
+// the Genre and Added columns, with each album's added time counted from its files' changes and
+// ending where the panel's values end, and the playing track's format follows its source in the
+// Now playing panel. The fixture files carry no genre, so the Genre cells stay blank.
+func TestWideAlbumColumns(t *testing.T) {
+	t.Parallel()
+
+	tui := startLibrary(t, 200, 50)
+	tui.WaitForFunc(t, "the genre and added columns", func(screen []string) bool {
+		row := rowOf(screen, "Mezzanine")
+
+		return containsAll("Genre", "Year", "Trk", "Length", "Added")(screen) && row >= 0 &&
+			strings.Contains(screen[row], " ago │")
+	}, screenTimeout)
+
+	playMezzanine(t, tui)
+	tui.WaitFor(t, "● Local  WAV · 8-bit · 8 kHz", screenTimeout)
+}

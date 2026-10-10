@@ -132,6 +132,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		state:   playback.State{},
 		view: view{
 			albums:     newWindow[sources.Album](defaultPageSize),
+			now:        time.Now,
 			search:     newSearchState(ctx, lineup.participants()),
 			queue:      nil,
 			radio:      nil,

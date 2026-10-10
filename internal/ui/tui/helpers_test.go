@@ -187,44 +187,6 @@ func failPage(win *window[sources.Album], index int) {
 	win.fail(index, errWindowLoad)
 }
 
-// designAlbums returns the local albums the design boards list, with the track counts the
-// 120x36 board shows, padded with untitled albums up to the total the boards report.
-func designAlbums() []sources.Album {
-	albums := boardListing(local.Name, designAlbumCount, 0, []boardAlbum{
-		{"Mezzanine", "Massive Attack", mmss(63, 23), 1998},
-		{"Dummy", "Portishead", mmss(49, 16), 1994},
-		{"Moon Safari", "Air", mmss(43, 46), 1998},
-		{"Endtroducing.....", "DJ Shadow", mmss(63, 3), 1996},
-		{"In Rainbows", "Radiohead", mmss(42, 39), 2007},
-		{"Kid A", "Radiohead", mmss(49, 56), 2000},
-		{"Donuts", "J Dilla", mmss(43, 16), 2006},
-		{"Since I Left You", "The Avalanches", mmss(60, 5), 2000},
-		{"Selected Ambient Works 85–92", "Aphex Twin", mmss(74, 26), 1992},
-		{"Music Has the Right to Children", "Boards of Canada", mmss(70, 44), 1998},
-		{"Blue Lines", "Massive Attack", mmss(45, 1), 1991},
-		{"Homogenic", "Björk", mmss(43, 35), 1997},
-		{"Ágætis byrjun", "Sigur Rós", mmss(71, 50), 1999},
-		{"Mm..Food", "MF DOOM", mmss(48, 51), 2004},
-		{"Vespertine", "Björk", mmss(55, 39), 2001},
-		{"Geogaddi", "Boards of Canada", mmss(66, 7), 2002},
-		{"Hounds of Love", "Kate Bush", mmss(47, 36), 1985},
-		{"Loveless", "My Bloody Valentine", mmss(48, 36), 1991},
-		{"Ambient 1: Music for Airports", "Brian Eno", mmss(48, 27), 1978},
-		{"The Low End Theory", "A Tribe Called Quest", mmss(48, 3), 1991},
-		{"Untrue", "Burial", mmss(50, 42), 2007},
-		{"Discovery", "Daft Punk", mmss(60, 50), 2001},
-		{"Heaven or Las Vegas", "Cocteau Twins", mmss(37, 47), 1990},
-		{"Pink Moon", "Nick Drake", mmss(28, 22), 1972},
-		{"Kind of Blue", "Miles Davis", mmss(45, 44), 1959},
-	})
-
-	for i, tracks := range []int{11, 11, 10, 13, 10, 10, 31, 18, 13, 18, 9, 10, 10, 15, 12, 23, 12, 11, 4, 14, 13, 14, 10, 11, 5} {
-		albums[i].Tracks = tracks
-	}
-
-	return albums
-}
-
 // rowsLoadingAlbums returns the server's first page on the board whose second page is still
 // loading. The board shows its last six albums.
 func rowsLoadingAlbums() []sources.Album {

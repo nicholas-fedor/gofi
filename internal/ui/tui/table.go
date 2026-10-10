@@ -71,7 +71,8 @@ const (
 	mutedFrom = 2
 )
 
-// drawTable draws the header, the rule and the visible rows of tbl inside area.
+// drawTable draws the header, the rule and the visible rows of tbl inside area. A right-aligned
+// column's title ends where its values do.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -80,8 +81,14 @@ const (
 //   - pal: the styles to draw with.
 func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
 	header := pal.style(theme.TextMuted, theme.Background, true)
+
 	for _, col := range tbl.columns {
-		cv.Text(col.col, area.row, col.title, header, -1)
+		start := col.col
+		if col.alignRight {
+			start = col.col + col.width - canvas.Width(col.title)
+		}
+
+		cv.Text(start, area.row, col.title, header, -1)
 	}
 
 	// The rule leaves the last inside cell free, as the design does.

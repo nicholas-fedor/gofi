@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"time"
+
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -49,7 +51,8 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 	spec := gridPanel(vw, area.width, first, cards, pal)
 	inside := drawPanel(cv, area, &spec, pal)
 	playing, _ := current(st)
-	rows := albumRows(vw, first, cards, &playing, pal)
+	// The cards show no added time, so the grid reads no clock.
+	rows := albumRows(vw, first, cards, time.Time{}, &playing, pal)
 
 	for i := range rows {
 		box := rect{

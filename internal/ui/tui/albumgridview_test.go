@@ -6,6 +6,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -261,7 +262,7 @@ func TestAlbumCardCell(t *testing.T) {
 
 	playing := playback.Item{}
 	album := designAlbums()[1]
-	row := albumRow(&album, &playing)
+	row := albumRow(&album, &playing, time.Time{})
 	short := tableRow{cells: []string{glyphPending}, note: nil, playing: false, pending: true}
 
 	assert.Equal(t, "Dummy", albumCardCell(&row, cellTitle))

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -109,4 +110,60 @@ func TestNowPlayingColors(t *testing.T) {
 
 	idle := strings.Split(render(120, 36, &playback.State{Volume: 1}, &vw, pal).Render(), "\n")
 	assert.Equal(t, styleCode(t, pal.style(theme.TextMuted, theme.Surface, true)), styleAt(t, idle[31], "Nothing playing"))
+}
+
+// TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough
+// for the Up next panel, as the 200x50 board shows it: the codec, bit depth and sample rate of a
+// server's track without its bitrate, and nothing for a radio station or another live stream,
+// whose format the live player names. The line leaves the format out in narrower windows, for a
+// track whose format is unknown, and where the row has no room for it whole.
+func TestNowPlayingFormat(t *testing.T) {
+	t.Parallel()
+
+	flac, plain, long := flacState(), historyState(), flacState()
+	long.Queue[5].Item.Format.Codec = strings.Repeat("X", 100)
+
+	server, station, live := serverState(), historyState(), flacState()
+	server.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
+	station.Queue[5].Item.Source = radio.Name
+	station.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
+	live.Stream = playback.Stream{
+		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,
+		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	}
+
+	// tests lists a window size and a state with how the source line should end.
+	tests := []struct {
+		st            *playback.State
+		name, want    string
+		width, height int
+	}{
+		{name: "200 columns", st: &flac, width: 200, height: 50, want: "  ● Local  FLAC · 16-bit · 44.1 kHz  │"},
+		{name: "beside the Up next panel", st: &flac, width: upNextMinWidth, height: 40, want: "  ● Local  FLAC · 16-bit · 44.1 kHz  │"},
+		{name: "without the Up next panel", st: &flac, width: upNextMinWidth - 1, height: 40, want: "  ● Local  │"},
+		{name: "no format known", st: &plain, width: 200, height: 50, want: "  ● Local  │"},
+		{name: "no room for the format", st: &long, width: 200, height: 50, want: "  ● Local  │"},
+		{name: "a server's track", st: &server, width: 200, height: 50, want: "  ● Navidrome  MP3 · 44.1 kHz  │"},
+		{name: "a radio station", st: &station, width: 200, height: 50, want: "  ● Internet radio  │"},
+		{name: "a live stream", st: &live, width: 200, height: 50, want: "  ● Local  │"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			vw := designView(t, "albums-200x50-playing.txt")
+			rows := strings.Split(render(tt.width, tt.height, tt.st, &vw, gofiPalette(t)).Plain(), "\n")
+			line := rows[tt.height-nowPlayingRows+3]
+
+			assert.True(t, strings.HasSuffix(line, tt.want), "%q", line)
+			assert.NotContains(t, line, "kbps", "the line names no bitrate")
+		})
+	}
+
+	pal := gofiPalette(t)
+	vw := designView(t, "albums-200x50-playing.txt")
+	rows := strings.Split(render(200, 50, &flac, &vw, pal).Render(), "\n")
+
+	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[47], "FLAC"))
 }

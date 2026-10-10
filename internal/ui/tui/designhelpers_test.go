@@ -6,6 +6,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,8 +55,9 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // orders offered. The Albums boards at 80x24 list the local files, with or without the source
 // or sort menu open, one artist's local albums, or a Navidrome server in each loading and failure
 // state. The Albums boards of the full layout list the local files, with or without the source
-// menu open, or Navidrome's albums with the sort menu open. The Search board
-// shows the search for "boards". The Queue board shows its queue with the cursor on Black
+// menu open, or Navidrome's albums with the sort menu open, and the added times count from
+// designNow. The Search boards show the search for "boards", of every source or of Navidrome
+// alone. The Queue board shows its queue with the cursor on Black
 // Milk, the Sources board the cards of its sources, and the album detail board Mezzanine's
 // tracks. The help overlay board shows the overlay over the Albums board, and the grid board
 // the Albums board's albums as cards, with Jellyfin offline. The Artists board shows Massive
@@ -66,6 +68,7 @@ func designView(t *testing.T, file string) view {
 
 	vw := view{
 		albums:    newWindow[sources.Album](defaultPageSize),
+		now:       designNow,
 		search:    nil,
 		queue:     newQueueState(nil, nil),
 		artist:    artistFilter{ref: "", name: ""},
@@ -151,9 +154,13 @@ func designView(t *testing.T, file string) view {
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36":
 		vw.settings = boardCursorRig(t).state
-	case "search-120x36":
+	case "search-120x36", "search-120x36-single-source":
 		vw.search = wideSearchState(t, searchRows(36))
-		// The board highlights the first album, one row below the artist.
+		if board == "search-120x36-single-source" {
+			vw.search = scopedBoardState(t, searchRows(36))
+		}
+
+		// The boards highlight the first album, one row below the artist.
 		vw.search.move("down")
 		vw.searching = true
 	case "artists-120x36":
@@ -256,6 +263,48 @@ func wideSearchState(t *testing.T, rows int) *searchState {
 	} {
 		s.answer(&msg)
 	}
+
+	return s
+}
+
+// scopedBoardState returns the search the 120x36 single-source board shows for "boards", scoped
+// to Navidrome, which answered in 41 ms with one artist, nine albums and 50 tracks, the most a
+// search of one source asks it for. The panel is rows lines tall inside.
+func scopedBoardState(t *testing.T, rows int) *searchState {
+	t.Helper()
+
+	board := boardResults()
+	found := sources.Results{
+		Artists: []sources.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+		Albums:  slices.Clone(board.Albums),
+		Tracks:  slices.Clone(board.Tracks[:10]),
+	}
+
+	for _, album := range []sources.Album{
+		{Title: "Twoism", Year: 1995}, {Title: "Hi Scores", Year: 1996}, {Title: "Peel Session", Year: 1999},
+	} {
+		album.Source, album.Ref, album.Artist = "navidrome:1", album.Title, "Boards of Canada"
+		found.Albums = append(found.Albums, album)
+	}
+
+	found.Tracks = append(found.Tracks, sources.Track{
+		Source: "navidrome:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
+		Album: "Hi Scores", Duration: mmss(5, 7),
+	})
+
+	for len(found.Tracks) < searchLimitOne {
+		found.Tracks = append(found.Tracks, board.Tracks[len(found.Tracks)%len(board.Tracks)])
+	}
+
+	s := newSearchState(t.Context(), idleMembers(t))
+	s.resize(rows)
+	require.NotNil(t, s.setQuery("boards"))
+
+	answers := answersOf(t, s.tick(tickOf(t, s.setScope("navidrome:1"))))
+	require.Len(t, answers, 1)
+
+	answers[0].answer = search.Answer{Results: found, Took: 41 * time.Millisecond}
+	s.answer(&answers[0])
 
 	return s
 }

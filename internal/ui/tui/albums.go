@@ -23,10 +23,10 @@ type list struct {
 
 // Album table columns, from the 80x24, 120x36 and 200x50 design boards.
 const (
-	// albumMaxWidth caps the album column on wide windows, as the 200x50 board does, so the
-	// artist stays next to the album.
+	// albumMaxWidth caps the album column of a panel without the genre column, as the 120x36
+	// board does, so the artist stays next to the album.
 	albumMaxWidth = 38
-	// artistMaxWidth caps the artist column on wide windows.
+	// artistMaxWidth caps the artist column of a panel without the genre column.
 	artistMaxWidth = 30
 	// firstYear is the earliest year shown. Earlier years come from broken tags.
 	firstYear = 1000
@@ -66,14 +66,12 @@ const (
 	refreshKey = "ctrl+r"
 )
 
-// albumTable lays out the visible albums as a table for a panel whose inside is area. The year
-// and length keep to the right edge. The album takes half the width left of the year, and the
-// artist follows it. A wide panel adds the track count between the year and the length, which
-// takes its room from the artist.
+// albumTable lays out the visible albums as a table for a panel whose inside is area, with the
+// columns albumColumns gives it. The clock is read once, and only when the added time shows.
 //
 // Parameters:
 //   - area: the inside of the panel.
-//   - vw: the TUI state, which holds the albums and the name of their source.
+//   - vw: the TUI state, which holds the albums, the name of their source and the clock.
 //   - st: the playback state, which marks the playing album.
 //   - pos: the cursor and the first visible row.
 //   - pal: the styles of the rows that hold no album.
@@ -81,40 +79,18 @@ const (
 // Returns:
 //   - table: the table to draw.
 func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palette) table {
-	// The length ends one cell before the border, as the rule below the header does.
-	lengthCol := area.col + area.width - 1 - lengthWidth
-	yearCol := lengthCol - lengthGap - yearWidth
-
-	albumCol := area.col + margin
-	albumWidth := min((yearCol-albumCol)/halves, albumMaxWidth)
-	artistCol := albumCol + albumWidth + margin
-
-	// The cells of a row are in the order of these columns, so the track count, which comes last
-	// in the cells, shows only when its column is added.
-	columns := []column{{title: "Album", col: albumCol, width: albumWidth, alignRight: false}}
-
-	var tracks []column
-
-	if wide(area.width + borderCells) {
-		tracksCol := lengthCol - lengthGap - tracksWidth
-
-		yearCol = tracksCol - lengthGap - yearWidth
-		tracks = []column{{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true}}
-	}
-
-	artistWidth := min(yearCol-margin-artistCol, artistMaxWidth)
-
-	columns = append(columns,
-		column{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
-		column{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-		column{title: "Length", col: lengthCol, width: lengthWidth, alignRight: true},
-	)
-
+	columns := albumColumns(area)
 	playing, _ := current(st)
 
+	var now time.Time
+
+	if len(columns) > cellAdded {
+		now = vw.now()
+	}
+
 	return table{
-		columns:   append(columns, tracks...),
-		rows:      albumRows(vw, pos.offset, area.height-headerRows, &playing, pal),
+		columns:   columns,
+		rows:      albumRows(vw, pos.offset, area.height-headerRows, now, &playing, pal),
 		markerCol: area.col,
 		cursor:    pos.cursor - pos.offset,
 		others:    mutedFrom,
@@ -131,12 +107,13 @@ func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palett
 //   - vw: the TUI state, which holds the albums and the name of their source.
 //   - first: the first visible row.
 //   - visible: how many rows fit.
+//   - now: the time the added times count from, or the zero time where they do not show.
 //   - playing: the current item, or the zero item, which marks the playing album.
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
 //   - []tableRow: the rows, from the first visible one down.
-func albumRows(vw *view, first, visible int, playing *playback.Item, pal *palette) []tableRow {
+func albumRows(vw *view, first, visible int, now time.Time, playing *playback.Item, pal *palette) []tableRow {
 	win := vw.albums
 	length, more := win.length()
 	rows := make([]tableRow, 0, max(visible, 0))
@@ -146,7 +123,7 @@ func albumRows(vw *view, first, visible int, playing *playback.Item, pal *palett
 
 		switch {
 		case ok:
-			rows = append(rows, albumRow(&album, playing))
+			rows = append(rows, albumRow(&album, playing, now))
 		case i >= length && !more:
 			return rows
 		case win.err != nil:
@@ -161,18 +138,21 @@ func albumRows(vw *view, first, visible int, playing *playback.Item, pal *palett
 	return rows
 }
 
-// albumRow returns the table row of a loaded album.
+// albumRow returns the table row of a loaded album, with its cells in the order albumColumns
+// lays the columns out.
 //
 // Parameters:
 //   - album: the album.
 //   - playing: the current item, or the zero item.
+//   - now: the time the added time counts from, or the zero time where it does not show.
 //
 // Returns:
 //   - tableRow: the row, marked when the current item plays from the album.
-func albumRow(album *sources.Album, playing *playback.Item) tableRow {
+func albumRow(album *sources.Album, playing *playback.Item, now time.Time) tableRow {
 	return tableRow{
 		cells: []string{
 			album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
+			album.Genre, addedText(album.Added, now),
 		},
 		note:    nil,
 		playing: isPlaying(playing, album),
