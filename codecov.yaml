@@ -1,0 +1,56 @@
+codecov:
+  # Uploads count only once every CI check has passed.
+  require_ci_to_pass: true
+
+coverage:
+  # Rounds coverage to 2 decimal places (e.g., 85.43%).
+  precision: 2
+  # Rounds down for conservative estimates.
+  round: down
+  # Below 60% is red, 60-95% is the gradient, above 95% is green.
+  range: "60...95"
+
+  status:
+    # Overall project coverage.
+    project:
+      default:
+        # Matches the 80% gate that task test enforces.
+        target: 80%
+        # Allows a 1% drop from uncovered new code before failing.
+        threshold: 1%
+        # Compares against the base branch.
+        base: auto
+        # Applies to these branches.
+        branches:
+          - main
+        # Fails when CI fails.
+        if_ci_failed: error
+
+    # Coverage of new code in pull requests.
+    patch:
+      default:
+        # Requires 80% of new or changed code in a pull request to be covered.
+        target: 80%
+        # Allows 5% of the new code to go uncovered before failing.
+        threshold: 5%
+        # Applies only to pull requests.
+        only_pulls: true
+
+    # Detects unexpected coverage changes outside the pull request's diff.
+    changes:
+      default:
+        enabled: true
+
+comment:
+  # Customizes the pull request comment layout.
+  layout: "reach, diff, files"
+  # Posts a comment on pull requests with coverage info.
+  behavior: default
+  # Comments only when coverage changes.
+  require_changes: true
+
+# Excludes files and directories from coverage.
+ignore:
+  # The generated mockery doubles are never exercised directly. task test leaves them out of its
+  # gate too.
+  - "**/mocks/**"

@@ -1,50 +1,214 @@
-# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
-#
-# gofi release configuration. Every target builds without cgo. On Linux, oto loads ALSA at
-# runtime, so libasound2 is a runtime dependency rather than a build dependency.
+################################################################################
+#                                                                              #
+#                  GoReleaser OSS Stable Release Configuration                 #
+#                                                                              #
+# Project: gofi                                                                #
+# Repository: https://github.com/nicholas-fedor/gofi/                          #
+#                                                                              #
+# GoReleaser URL: https://goreleaser.com/                                      #
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json      #
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj                                             #
+#                                                                              #
+################################################################################
 
+################################################################################
+# Configuration Version
 version: 2
+################################################################################
 
-project_name: gofi
+################################################################################
+# Project Configuration
+# https://goreleaser.com/customization/project/
+################################################################################
+project_name: "gofi"
 
+################################################################################
+# Verifiable Builds (Supply Chain Security)
+# https://goreleaser.com/customization/builds/verifiable_builds/
+################################################################################
+gomod:
+  proxy: true
+  env:
+    - GOPROXY=https://proxy.golang.org,direct
+    - GOSUMDB=sum.golang.org
+
+################################################################################
+# Global Hooks
+# https://goreleaser.com/customization/hooks/
+################################################################################
 before:
   hooks:
     - go mod tidy -diff
 
+################################################################################
+# Go Binary Build Configuration
+# https://goreleaser.com/customization/builds/go/
+#
+# Every target builds without cgo. On Linux, oto talks to PulseAudio and
+# PipeWire natively and loads libasound.so.2 at runtime when neither is
+# running, so no audio library is a build dependency.
+################################################################################
 builds:
-  - id: gofi
-    binary: gofi
-    goos: [linux, darwin, windows]
-    goarch: [amd64, arm64]
-    env:
-      - CGO_ENABLED=0
-    flags: [-trimpath]
+  - id: "gofi"
+    main: "main.go"
+    binary: "gofi"
+    flags:
+      - -trimpath
     ldflags:
       - -s -w
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.Version={{ .Version }}
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.CommitSHA={{ .ShortCommit }}
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.BuildTime={{ .Date }}
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.Version={{.Version}}
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.CommitSHA={{.ShortCommit}}
+      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.BuildTime={{.Date}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
 
+################################################################################
+# macOS Universal Binary Configuration
+# https://goreleaser.com/customization/builds/universalbinaries/
+################################################################################
 universal_binaries:
-  - ids: [gofi]
+  - ids:
+      - gofi
     replace: true
+    mod_timestamp: "{{ .CommitTimestamp }}"
 
+################################################################################
+# Binary Archive Configuration
+# https://goreleaser.com/customization/package/archives/
+################################################################################
 archives:
-  - formats: [tar.gz]
+  - formats: ["tar.gz"]
+    name_template: >-
+      {{- .ProjectName }}_
+      {{- if eq .Os "darwin" }}macOS
+      {{- else }}{{ .Os }}{{ end }}_
+      {{- if eq .Arch "all" }}universal
+      {{- else if eq .Arch "arm64" }}arm64v8
+      {{- else }}{{ .Arch }}{{ end }}_
+      {{- .Version -}}
     format_overrides:
       - goos: windows
-        formats: [zip]
-    name_template: >-
-      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ if eq .Arch "all" }}universal{{ else }}{{ .Arch }}{{ end }}
+        formats: ["zip"]
     files:
       - LICENSE.md
       - README.md
+    builds_info:
+      mtime: "{{ .CommitDate }}"
 
+################################################################################
+# Linux Distro Packages (nFPM)
+# https://goreleaser.com/customization/package/nfpm/
+#
+# Attaches .deb, .rpm, .apk, and Arch packages to the GitHub Release.
+# File names match the archives (no ConventionalFileName: GitHub rewrites
+# '~' and would invalidate checksums). ffmpeg is only suggested, because gofi
+# plays FLAC, MP3, Ogg Vorbis and WAV without it.
+################################################################################
+nfpms:
+  - id: gofi
+    package_name: gofi
+    ids:
+      - gofi
+    vendor: Nicholas Fedor
+    homepage: https://github.com/nicholas-fedor/gofi
+    maintainer: Nicholas Fedor <nick@nickfedor.com>
+    description: Terminal music player for local files, media servers and internet radio.
+    license: AGPL-3.0-or-later
+    formats:
+      - deb
+      - rpm
+      - apk
+      - archlinux
+    bindir: /usr/bin
+    section: sound
+    priority: optional
+    mtime: "{{ .CommitDate }}"
+    suggests:
+      - ffmpeg
+    archlinux:
+      packager: Nicholas Fedor <nick@nickfedor.com>
+
+    file_name_template: >-
+      {{- .PackageName }}_
+      {{- .Os }}_
+      {{- if eq .Arch "arm64" }}arm64v8
+      {{- else }}{{ .Arch }}{{ end }}_
+      {{- .Version }}
+    contents:
+      - src: LICENSE.md
+        dst: /usr/share/doc/gofi/LICENSE
+      - src: README.md
+        dst: /usr/share/doc/gofi/README.md
+
+################################################################################
+# Source Archive Configuration
+################################################################################
+source:
+  enabled: true
+  name_template: "gofi.src"
+
+################################################################################
+# Checksums Configuration
+# https://goreleaser.com/customization/package/checksum/
+################################################################################
 checksum:
-  name_template: checksums.txt
+  name_template: "checksums.txt"
 
+################################################################################
+# Software Bill of Materials (SBOM) Configuration
+# https://goreleaser.com/customization/sbom/
+################################################################################
+sboms:
+  - id: binaries
+    artifacts: archive
+  - id: source
+    artifacts: source
+
+################################################################################
+# Signing Configuration (Cosign - Keyless OIDC)
+# https://goreleaser.com/customization/sign/
+################################################################################
+signs:
+  - id: cosign-checksums
+    cmd: cosign
+    args:
+      - "sign-blob"
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum
+    output: true
+
+################################################################################
+# Release Configuration
+# https://goreleaser.com/customization/publish/release/
+#
+# Named explicitly, so a release goes to GitHub whatever the local remote is.
+################################################################################
+release:
+  github:
+    owner: nicholas-fedor
+    name: gofi
+  prerelease: auto
+
+################################################################################
+# Snapshot Configuration
+# https://goreleaser.com/customization/publish/snapshots/
+################################################################################
 snapshot:
   version_template: "{{ incpatch .Version }}-snapshot+{{ .ShortCommit }}"
 
+################################################################################
+# Changelog Configuration
+# https://goreleaser.com/customization/changelog/
+################################################################################
 changelog:
   disable: true

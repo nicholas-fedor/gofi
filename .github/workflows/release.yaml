@@ -1,0 +1,62 @@
+---
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      DRY_RUN:
+        description: "Build and sign a snapshot without publishing it"
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+
+permissions:
+  contents: read # Set default read-only permissions
+
+jobs:
+  validate-tag:
+    name: Validate Release Tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Require a Release Tag Format
+        if: ${{ github.ref_type == 'tag' }}
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$TAG' is not a vMAJOR.MINOR.PATCH release tag."
+            exit 1
+          fi
+          echo "Releasing $TAG"
+
+  lint:
+    name: Lint
+    needs: [validate-tag]
+    uses: ./.github/workflows/lint.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    permissions:
+      contents: read # For code checkout
+
+  test:
+    name: Test
+    needs: [validate-tag]
+    uses: ./.github/workflows/test.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    permissions:
+      contents: read # For code checkout
+
+  build:
+    name: Build
+    needs: [lint, test]
+    uses: ./.github/workflows/build.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    permissions:
+      contents: write # For code checkout and publishing releases
+      attestations: write # For generating build provenance
+      id-token: write # For keyless Sigstore signing and attestations
+    with:
+      DRY_RUN: ${{ inputs.DRY_RUN || false }}

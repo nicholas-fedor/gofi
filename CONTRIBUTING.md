@@ -1,0 +1,205 @@
+# Contributing to gofi
+
+Thank you for helping with gofi. This guide covers the tools, the checks every change must pass, and the conventions the code follows. [AGENTS.md](AGENTS.md) has the full set of project rules, and it is worth reading before a larger change.
+
+## Contents
+
+- [Setup](#setup)
+- [The gate](#the-gate)
+- [Other tasks](#other-tasks)
+- [Architecture rules](#architecture-rules)
+- [Code style](#code-style)
+- [Tests](#tests)
+- [Design changes](#design-changes)
+- [Commit messages](#commit-messages)
+- [Pull requests](#pull-requests)
+- [Releases](#releases)
+- [AI-assisted contributions](#ai-assisted-contributions)
+- [License](#license)
+
+## Setup
+
+| Tool                                                   | Version          | Used by                               |
+|--------------------------------------------------------|------------------|---------------------------------------|
+| [Go](https://go.dev/dl/)                               | 1.27.1 or later  | Everything                            |
+| [Task](https://taskfile.dev)                           | 3.x              | Every task below                      |
+| [golangci-lint](https://golangci-lint.run)             | v2               | `task fmt`, `task lint`, `task e2e`   |
+| [betteralign](https://github.com/dkorunic/betteralign) | v0.15.2 or later | `task fmt`, `task lint`               |
+| [mockery](https://vektra.github.io/mockery/)           | v3               | `task mocks`                          |
+| [GoReleaser](https://goreleaser.com)                   | v2               | `task release:snapshot`               |
+| [Syft](https://github.com/anchore/syft)                | Any              | The SBOMs of `task release:snapshot`  |
+| ffmpeg                                                 | Any              | The ffmpeg tests, and `task fixtures` |
+| dbus-daemon                                            | Any              | The D-Bus tests on Linux              |
+
+The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task fixtures` also needs `flac`, `metaflac` and `python3`. govulncheck runs through `go tool`, so it needs no install.
+
+```bash
+git clone https://github.com/nicholas-fedor/gofi
+cd gofi
+task check
+```
+
+`task` alone lists every task.
+
+## The gate
+
+Every change passes both of these before it is committed:
+
+```bash
+task check
+task e2e
+```
+
+`task check` runs, in order:
+
+1. `fmt`: golangci-lint's formatters, then `betteralign -apply` to align structs.
+2. `vet`: `go vet` for the host, and without cgo for linux/arm64, darwin/arm64 and windows/amd64.
+3. `modernize`: fails when `go fix` suggests a change. `FIX=true task modernize` applies them.
+4. `test`: every package with the race detector, and a gate of 80% total coverage.
+5. `lint`: `go mod tidy -diff`, golangci-lint with `build/golangci-lint/golangci-lint.yaml`, and betteralign. It must report 0 issues.
+6. `vuln`: govulncheck.
+
+The lint config enables every linter and sets `issues.fix`, so `task check` can rewrite files. Review `git diff` after it runs, before you commit. CI fails when golangci-lint would still rewrite a file.
+
+`task e2e` lints the code behind the `e2e` build tag, then builds gofi with that tag and drives the real binary in a pseudo-terminal, with fake Subsonic, Jellyfin, plex.tv, ListenBrainz and radio servers and a null audio sink. CI runs it on Linux.
+
+Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lint` to use a betteralign other than `$(go env GOPATH)/bin/betteralign`.
+
+## Other tasks
+
+| Task                    | Does                                                                   |
+|-------------------------|------------------------------------------------------------------------|
+| `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in           |
+| `task run -- ARGS`      | Builds and runs gofi                                                   |
+| `task install`          | Installs gofi to `$GOBIN`                                              |
+| `task docs`             | Regenerates the CLI reference in `docs/cli/` from the command tree     |
+| `task mocks`            | Regenerates the mockery mocks                                          |
+| `task generate`         | Regenerates the built-in themes from `docs/design/tokens.json`         |
+| `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures |
+| `task bench`            | Runs the benchmarks                                                    |
+| `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                    |
+| `task release:snapshot` | Builds every release artifact locally, without signing or publishing   |
+| `task clean`            | Removes `bin/`, `dist/` and the coverage profile                       |
+
+Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
+
+## Architecture rules
+
+These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explains each one.
+
+- **One owner of playback state.** `internal/playback` owns it in one goroutine. The TUI, the IPC server, MPRIS, scrobbling and notifications subscribe to its snapshots and send it commands. No other package keeps its own copy.
+- **The audio thread** (the `audio.Engine` and everything below it) does no network I/O and no logging, never calls back into the controller, and never returns a non-EOF error to oto. A failure plays silence and is reported through the signal channel.
+- **No cgo.** Every release target builds with `CGO_ENABLED=0`. Do not add a dependency that needs cgo.
+- **`os/exec` only for ffmpeg**, in `internal/audio/ffmpeg*.go`. depguard enforces it. The e2e tooling is the one other user, behind the `e2e` tag.
+- **Secrets** live only in the OS keyring or the encrypted file the user chose. Never put a credential in the database, settings, logs, errors, IPC, flags or environment variables. Keep the least powerful credential, and fail closed when no store is available. [SECURITY.md](SECURITY.md) lists what each source stores.
+- **Settings** live in the database behind the typed registry in `internal/settings`. Only `--data-dir` and `--log-level` live outside it.
+- **Paths** come from `adrg/xdg`, never hard-coded.
+- **Context everywhere.** Anything that does I/O, waits or starts a goroutine takes a `context.Context` first, from the root context in `internal/app`.
+- **No `init()` functions and no globals.** Wiring happens in `internal/app`. Build metadata is the one exception.
+
+## Code style
+
+gofi follows the Go house style that AGENTS.md describes, with three deliberate differences: settings live in SQLite, logging uses zerolog, and the package layout stays as it is. The essentials:
+
+- Every Go file starts with the license header that goheader checks:
+
+  ```go
+  // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+  // SPDX-License-Identifier: AGPL-3.0-or-later
+  ```
+
+- Give every package a `doc.go`, and every declaration a doc comment, exported or not. Functions list their inputs and outputs under `Parameters:` and `Returns:`. Comments describe what the code does and why, never its history.
+- Wrap errors with `%w` and short context (`open track: %w`, never "failed to"). Check them with `errors.Is` and `errors.As`. Never wrap `io.EOF`.
+- Set every field in a struct literal, and give every `switch` a `default`. Declare types, then constants, variables and functions.
+- Keep lines within 120 columns, files within 400 lines, and nesting within 4 levels.
+- Group imports in three: the standard library, third-party modules, then `github.com/nicholas-fedor/gofi`.
+- Every `//nolint` names the linter and gives a reason: `//nolint:gosec // The path is the user's own settings file.`
+- Take colours only from the theme tokens. Keep UI copy terse, and never use an em dash in gofi, its docs or its messages.
+
+## Tests
+
+- One `<file>_test.go` per production file, in the same package. Black-box tests of the exported API go in `<pkg>_integration_test.go`, in package `<pkg>_test`.
+- Table-driven tests with `t.Run`, `t.Parallel()` wherever it is safe, and a doc comment on every test, table and helper. Use testify: `require` for fatal checks, `assert` for the rest.
+- No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and a `TestMain` that points `HOME` and the XDG variables at a temporary directory in packages that resolve paths.
+- mockery generates testify mocks for every exported interface under `internal/` into `<pkg>/mocks/`. Hand-written fakes are fine where call expectations would be brittle, such as the fake audio sink and the in-memory secrets store.
+- Race tests cover anything concurrent. Use `testing/synctest` for anything driven by time.
+- The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/ui/tui/testdata/design/`, at 80×24, 120×36 and 200×50.
+- A test that exposes a bug stays in the suite. Fix the bug rather than weaken the test.
+
+## Design changes
+
+The TUI implements a locked design in the Penpot file **tui**. `docs/design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
+
+A change to the layout, copy, keys or colours goes in this order:
+
+1. Change the board in Penpot, and log the change on its **99 Changelog** page.
+2. Re-export `docs/design/`.
+3. Change the code to match, and run `task generate` if the tokens changed.
+
+Code follows the design, never the other way round. [docs/design/README.md](docs/design/README.md) describes the cell grid, the breakpoints and the tokens.
+
+## Commit messages
+
+gofi uses [Conventional Commits](https://www.conventionalcommits.org) with the Angular types:
+
+```text
+<type>(<scope>): <subject>
+
+- <bullet point 1>
+- <bullet point 2>
+- <bullet point 3>
+```
+
+- **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`.
+- **Scope** is optional, such as `feat(playback)` or `fix(secrets)`.
+- **Subject:** imperative, lower case, no trailing period.
+- **Body:** up to 5 bullet points, most significant first, each imperative and starting with a capital letter. No prose body.
+- Add a footer only for a breaking change or an issue reference.
+
+```text
+fix(scrobble): retry a failed submission after the backoff
+
+- Keep the play in the queue when the service is unreachable
+- Double the wait after each failure, up to an hour
+- Drop plays older than 14 days
+```
+
+## Pull requests
+
+- Open pull requests against `main`. Keep each one to a single change of a few hundred lines at most.
+- The title uses the commit format, such as `feat(theme): import base24 schemes`.
+- The body follows this layout:
+
+  ```markdown
+  This PR <brief 2-3 sentence description>
+
+  ## Problem
+
+  <prose>
+
+  ## Solution
+
+  <prose>
+
+  ## Changes
+
+  - <flat bullet>
+  - <flat bullet>
+  ```
+
+- CI runs the linters, the tests on Linux, macOS and Windows, the end-to-end tests on Linux, and gosec and govulncheck. Every check must pass.
+- CodeRabbit reviews every pull request. Work through each of its comments, either with a fix or with a reply that says why the comment does not apply.
+
+## Releases
+
+Maintainers release by pushing a `vMAJOR.MINOR.PATCH` tag. The Release workflow runs the linters and tests, then GoReleaser builds every target without cgo, packages them as archives and `.deb`, `.rpm`, `.apk` and Arch packages, writes SBOMs, signs `checksums.txt` with Sigstore keyless signing, and attests the build provenance. The configuration is `build/goreleaser/goreleaser.yaml`.
+
+`task release:snapshot` builds the same artifacts into `dist/` locally, without signing or publishing. Running the Release workflow by hand with `DRY_RUN` builds and signs a snapshot in CI without publishing it.
+
+## AI-assisted contributions
+
+AI tools are welcome, on the same terms as any other code: you review and understand every line you submit, you can explain what it does and why, and it passes the gate and the review like any other change.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [GNU Affero General Public License v3.0 or later](LICENSE.md).

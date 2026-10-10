@@ -24,6 +24,10 @@ vars:
     sh: echo "$(go env GOPATH)/bin/betteralign"
   PKGS:
     sh: go list ./... | grep -v /mocks$ | tr '\n' ' '
+  # RACE turns on the race detector, which needs cgo. Set GOFI_RACE to an empty value where no C
+  # toolchain exists, such as the Windows CI runners.
+  RACE:
+    sh: echo "${GOFI_RACE--race}"
 
 tasks:
   default:
@@ -67,6 +71,11 @@ tasks:
     deps: [build]
     cmds:
       - ./bin/gofi{{exeExt}} {{.CLI_ARGS}}
+
+  docs:
+    desc: "Regenerate the CLI reference under ./docs/cli"
+    cmds:
+      - go run ./tools/docgen -out ./docs/cli
 
   generate:
     desc: "Regenerate the built-in themes from docs/design/tokens.json"
@@ -116,7 +125,7 @@ tasks:
     vars:
       COVERAGE_MIN: "80"
     cmds:
-      - go test -race -count=1 -coverprofile=coverage.out {{.PKGS}}
+      - go test {{.RACE}} -count=1 -coverprofile=coverage.out {{.PKGS}}
       - |
         go tool cover -func=coverage.out \
           | awk -v min={{.COVERAGE_MIN}} '/^total:/ { gsub(/%/, "", $3);

@@ -1,0 +1,84 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+)
+
+// Exit codes.
+const (
+	// exitFailure reports a failed generation.
+	exitFailure = 1
+	// exitUsage reports bad flags, as the flag package does.
+	exitUsage = 2
+)
+
+// defaultOut is the directory the pages are written to when -out is not given.
+const defaultOut = "./docs/cli"
+
+// main writes the CLI reference and exits with the status of the run.
+func main() {
+	os.Exit(run(os.Args[1:], os.Stderr))
+}
+
+// run parses the flags and writes the CLI reference.
+//
+// Parameters:
+//   - args: the arguments after the program name.
+//   - stderr: where flag errors and the generation failure are reported.
+//
+// Returns:
+//   - int: 0 on success, 1 when generation fails, 2 for bad flags.
+func run(args []string, stderr io.Writer) int {
+	flags := flag.NewFlagSet("docgen", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+
+	out := flags.String("out", defaultOut, "directory to write the Markdown pages to")
+
+	err := flags.Parse(args)
+	if err != nil {
+		return exitUsage
+	}
+
+	err = document(*out)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "docgen:", err)
+
+		return exitFailure
+	}
+
+	return 0
+}
+
+// document writes the reference of gofi's command tree into out.
+//
+// The bootstrap flags take their defaults from the environment, so the variables are cleared
+// first, and the pages show the built-in defaults rather than the caller's environment. The
+// completion command is added the way cobra adds it when the binary runs.
+//
+// Parameters:
+//   - out: the output directory.
+//
+// Returns:
+//   - error: the failure to clear the environment or to write a page.
+func document(out string) error {
+	for _, name := range []string{root.DataDirEnv, root.LogLevelEnv} {
+		err := os.Unsetenv(name)
+		if err != nil {
+			return fmt.Errorf("clear %s: %w", name, err)
+		}
+	}
+
+	tree := cmd.NewRootCmd()
+	tree.InitDefaultCompletionCmd()
+
+	return generate(tree, out)
+}

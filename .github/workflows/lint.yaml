@@ -1,0 +1,56 @@
+---
+name: Lint Go
+
+on:
+  workflow_call:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read # Set default read-only permissions
+
+jobs:
+  lint:
+    name: Run Linters
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the Runner (Step Security)
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          cache: true
+          cache-dependency-path: "**/go.sum"
+          go-version-file: go.mod
+
+      - name: Check go.mod Is Tidy
+        run: go mod tidy -diff
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.14.0
+          args: --timeout=5m --config=build/golangci-lint/golangci-lint.yaml
+          only-new-issues: false
+
+      # The config sets issues.fix, so golangci-lint rewrites what it can fix instead of reporting
+      # it. A rewritten file means the change was not linted before it was pushed.
+      - name: Check for Lint Fixes
+        run: |
+          if ! git diff --exit-code; then
+            echo "::error::golangci-lint rewrote files. Run 'task lint' and commit the result."
+            exit 1
+          fi
+
+      - name: Install betteralign
+        run: go install github.com/dkorunic/betteralign/cmd/betteralign@v0.15.2
+
+      - name: Run betteralign
+        run: betteralign ./...

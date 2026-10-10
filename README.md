@@ -12,63 +12,296 @@
 
 <!-- markdownlint-enable -->
 
-## Installation
+gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and internet radio from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
 
-### Release
+## Contents
 
-### Go Install
+- [Features](#features)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Remote control](#remote-control)
+- [Configuration](#configuration)
+- [Key bindings](#key-bindings)
+- [Documentation](#documentation)
+- [License](#license)
 
-Run the following CLI command:
+## Features
+
+- **Local files**, indexed from your music folders. MP3, FLAC, Ogg Vorbis and WAV play natively. AAC, M4A, ALAC, Opus, WebM, WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
+- **Navidrome and other Subsonic servers, Jellyfin and Plex**, browsed live, one source at a time, without copying their libraries.
+- **Internet radio**, with the station's current title, and import from M3U and PLS playlists.
+- **Parallel search** across every source, with the results grouped by source. Any source can sit out of search.
+- **Cover art** from tags, folder images and servers, drawn in the full layout and cached on disk.
+- **Remote control** from the shell with `gofi play`, `gofi status` and friends, and **MPRIS** media controls and desktop notifications on Linux.
+- **Scrobbling** to ListenBrainz, Last.fm (with your own API account) and the music servers, with an offline queue.
+- **ReplayGain** by track, by album, or by album while an album plays in order, from tags and from the servers.
+- **25 built-in themes**, including a Terminal (ANSI) theme that uses your terminal's own colours. Import Ghostty, base16, base24 and gofi themes.
+- **Credentials only in the OS keyring**, or in an encrypted file you choose. Passwords are never stored.
+- **Layouts** for every terminal size, from a mini player at 30×5 to a full layout with an Up next panel at 180 columns, with mouse support.
+- One binary, built without cgo, for Linux, macOS and Windows on amd64 and arm64.
+
+## Requirements
+
+- **Audio on Linux:** PulseAudio, or PipeWire through its PulseAudio server (`pipewire-pulse`). Without either, gofi uses ALSA through `libasound.so.2`. macOS and Windows need nothing extra.
+- **ffmpeg (optional):** only for the formats listed above that gofi does not decode itself, and for AAC and Opus radio stations.
+- **A keyring (optional):** the Secret Service (gnome-keyring, KWallet or KeePassXC) on Linux, the Keychain on macOS, or the Credential Manager on Windows. Without one, you can keep credentials in a passphrase-protected file instead.
+- **A terminal with 256 colours or truecolor** to see cover art.
+
+`gofi doctor` checks the audio output, ffmpeg and the desktop integration:
+
+```bash
+gofi doctor
+```
+
+## Install
+
+### Release archives
+
+Download the archive for your system from the [releases page](https://github.com/nicholas-fedor/gofi/releases/latest), extract it, and put `gofi` (or `gofi.exe`) on your `PATH`.
+
+| System  | Archive                                 |
+|---------|-----------------------------------------|
+| Linux   | `gofi_linux_amd64_<version>.tar.gz`     |
+| Linux   | `gofi_linux_arm64v8_<version>.tar.gz`   |
+| macOS   | `gofi_macOS_universal_<version>.tar.gz` |
+| Windows | `gofi_windows_amd64_<version>.zip`      |
+| Windows | `gofi_windows_arm64v8_<version>.zip`    |
+
+The macOS archive holds one universal binary for Intel and Apple silicon.
+
+### Linux packages
+
+Releases attach `.deb`, `.rpm`, `.apk` and Arch packages for amd64 and arm64. Download the one for your distribution, then install it from the directory you saved it in.
+
+Debian, Ubuntu:
+
+```bash
+sudo dpkg -i gofi_linux_*.deb
+```
+
+Fedora, RHEL, openSUSE:
+
+```bash
+sudo rpm -Uvh gofi_linux_*.rpm
+```
+
+Alpine:
+
+```bash
+sudo apk add --allow-untrusted gofi_linux_*.apk
+```
+
+Arch, Manjaro:
+
+```bash
+sudo pacman -U gofi_linux_*.pkg.tar.zst
+```
+
+The `.deb` and `.rpm` packages suggest ffmpeg.
+
+### Verify a download
+
+Each release's `checksums.txt` is signed with Sigstore keyless signing, and every file has a build provenance attestation. Check the signature of `checksums.txt`, then the checksum of your download:
+
+```bash
+cosign verify-blob \
+  --bundle checksums.txt.sig \
+  --certificate-identity-regexp '^https://github.com/nicholas-fedor/gofi/' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+  checksums.txt
+sha256sum --ignore-missing -c checksums.txt
+```
+
+Or check the provenance with the GitHub CLI:
+
+```bash
+gh attestation verify gofi_linux_amd64_<version>.tar.gz --repo nicholas-fedor/gofi
+```
+
+Each archive also has an SPDX software bill of materials (`<archive>.sbom.json`).
+
+### Go
+
+Requires Go 1.27.1 or later.
 
 ```bash
 go install github.com/nicholas-fedor/gofi@latest
 ```
 
-### From Source
+### From source
 
-1. Clone the repository
+Requires Go 1.27.1 or later and [Task](https://taskfile.dev).
 
-    ```bash
-    git clone https://github.com/nicholas-fedor/gofi
-    ```
+```bash
+git clone https://github.com/nicholas-fedor/gofi
+cd gofi
+task install
+```
 
-2. Enter the directory
+`task build` builds `./bin/gofi` instead.
 
-    ```bash
-    cd gofi
-    ```
+## Quick start
 
-3. Build the binary
-
-    ```bash
-    go build -o ./bin/gofi
-    ```
-
-## Quick Start
-
-1. Run the application from the terminal
+1. Start gofi:
 
     ```bash
     gofi
     ```
 
-2. Use the navigation keys to select the provider
-3. Follow the prompts to setup the provider
-4. Navigate through the provider menu to select your music
-5. Start playing
+2. The first run opens the **Welcome** screen. It offers your music folder (add more with **+ add folder**), the servers to add (**+ Jellyfin**, **+ Navidrome**, **+ Plex**, **+ Radio**) and a theme. **Start** saves the folders, scans them and opens the library. **Skip** goes straight to the library.
+3. Press `1` to `6` for Artists, Albums, Tracks, Queue, Radio and Sources, `enter` to play, and `?` for the main keys.
+
+Servers and stations can be added later from the command line, while gofi is closed:
+
+```bash
+gofi source add subsonic home https://music.example.com --user you
+gofi source add jellyfin den https://jellyfin.example.com --quick-connect
+gofi source add plex den
+gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
+```
+
+In the TUI, the Sources view (`6`) adds Navidrome and other Subsonic servers with `n`. The Plex command prints a link that approves gofi on plex.tv, and Jellyfin's `--quick-connect` prints a code to approve in Jellyfin, so gofi never sees those passwords. A Subsonic password is turned into a salted token at once and is never stored.
+
+To add music folders later, close gofi, then set them and scan:
+
+```bash
+gofi config set library.paths ~/Music /mnt/music
+gofi library scan
+```
+
+gofi does not watch the folders for changes, so run `gofi library scan`, with gofi closed, after you add music.
+
+## Remote control
+
+While gofi runs, these commands control it from another terminal:
+
+| Command                                               | Does                                                                           |
+|-------------------------------------------------------|--------------------------------------------------------------------------------|
+| `gofi play [PATH...]`                                 | Plays files and folders, replacing the queue, or resumes                       |
+| `gofi pause`, `gofi resume`, `gofi toggle`            | Pauses or resumes playback                                                     |
+| `gofi stop`                                           | Stops playback and keeps the queue                                             |
+| `gofi next`, `gofi prev`                              | Skips forward or back                                                          |
+| `gofi seek 1:30`, `gofi seek +10s`                    | Seeks to a position or by an offset                                            |
+| `gofi volume 70`, `gofi volume +5`                    | Sets or changes the volume in percent                                          |
+| `gofi repeat off\|all\|one`, `gofi shuffle [on\|off]` | Sets the repeat and shuffle modes                                              |
+| `gofi status [--json] [--follow]`                     | Shows what is playing, once or as it changes                                   |
+| `gofi queue`                                          | Lists the queue, with `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` |
+| `gofi radio play NAME`                                | Plays a saved station                                                          |
+
+`gofi config`, `gofi source search`, `gofi radio add|import|remove` and `gofi library scan` also work while gofi runs, and the running gofi takes the change. `gofi source add` and `gofi source remove` handle credentials, which never cross gofi's socket, so add and remove sources from the running gofi's Sources view, or close gofi first. The other `gofi source`, `gofi library`, `gofi radio`, `gofi scrobble` and `gofi auth` commands open the database themselves, and only one gofi at a time can, so they need gofi to be closed.
+
+On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls and `playerctl -p gofi` work.
 
 ## Configuration
 
-All configuration is done through either the TUI or CLI. Configuration data is stored locally in a SQLite database under the XDG data directory.
+Settings live in gofi's database. Change them in the TUI or with `gofi config`:
 
-## Music Providers
+```bash
+gofi config list
+gofi config get ui.theme
+gofi config set audio.replaygain album
+gofi config reset audio.replaygain
+gofi config export settings.toml
+gofi config import settings.toml
+```
 
-### Filesystem
+| Setting                     | Default   | Meaning                                                                             |
+|-----------------------------|-----------|-------------------------------------------------------------------------------------|
+| `audio.sample_rate`         | `44100`   | Output sample rate in Hz: 44100, 48000 or 96000                                     |
+| `audio.replaygain`          | `off`     | ReplayGain: off, track, album, or auto for album gain while an album plays in order |
+| `audio.replaygain_preamp`   | `0`       | Gain in dB added to each track's ReplayGain, from -15 to 15                         |
+| `audio.replaygain_clip`     | `true`    | Lowers ReplayGain where it would make a track's peak clip                           |
+| `audio.replaygain_fallback` | `0`       | Gain in dB of tracks without ReplayGain data, from -15 to 15                        |
+| `library.paths`             | `[]`      | Folders scanned for music                                                           |
+| `search.local`              | `true`    | Whether a search of every source includes the music folders                         |
+| `ui.theme`                  | `gofi`    | Theme family, such as `gofi` or `catppuccin`, or a single theme                     |
+| `ui.appearance`             | `auto`    | Dark or light variant, or auto to follow the terminal                               |
+| `ui.mouse`                  | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection          |
+| `ui.first_run`              | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers     |
+| `notifications.enabled`     | `true`    | Whether a desktop notification shows when the track changes                         |
+| `secrets.backend`           | `keyring` | Where credentials live: `keyring` or `file`, set with `gofi auth init`              |
+| `scrobble.listenbrainz`     | `true`    | Whether plays go to ListenBrainz once linked                                        |
+| `scrobble.lastfm`           | `true`    | Whether plays go to Last.fm once linked                                             |
+| `scrobble.servers`          | `true`    | Whether music servers hear of the plays of their own tracks                         |
 
-### Internet Radio
+`gofi config set` says when a change takes effect only after gofi restarts.
 
-### Navidrome
+### Files
 
-### Plex
+gofi keeps its files in the XDG base directories. On Linux these are:
 
-### Youtube
+| Directory               | Default                | Holds                                                     |
+|-------------------------|------------------------|-----------------------------------------------------------|
+| `$XDG_DATA_HOME/gofi`   | `~/.local/share/gofi`  | The database `gofi.db`, and `secrets.age` if you chose it |
+| `$XDG_CONFIG_HOME/gofi` | `~/.config/gofi`       | Imported themes in `themes/`                              |
+| `$XDG_CACHE_HOME/gofi`  | `~/.cache/gofi`        | Cover art in `art/`                                       |
+| `$XDG_STATE_HOME/gofi`  | `~/.local/state/gofi`  | The log, `gofi.log`                                       |
+| `$XDG_RUNTIME_DIR/gofi` | `/run/user/<uid>/gofi` | The remote control socket                                 |
+
+macOS and Windows use the same layout under their own application folders. `--data-dir` (or `GOFI_DATA_DIR`) moves the data directory, and `--log-level` (or `GOFI_LOG_LEVEL`) sets the log level to `debug`, `info`, `warn` or `error`. The TUI logs to `gofi.log` rather than the terminal, so look there when something goes wrong.
+
+### Credentials
+
+gofi stores credentials only in the OS keyring, or in an age-encrypted file protected by a passphrase. It never falls back to plaintext.
+
+```bash
+gofi auth status
+gofi auth init --backend file
+```
+
+With the encrypted file, gofi asks for the passphrase the first time a run needs a credential. If the TUI finds no keyring, it offers the encrypted file. [SECURITY.md](SECURITY.md) lists exactly what is stored.
+
+### Scrobbling
+
+```bash
+gofi scrobble listenbrainz login
+gofi scrobble lastfm login
+gofi scrobble status
+```
+
+ListenBrainz asks for the user token from listenbrainz.org/settings. Last.fm asks for the API key and shared secret of your own API account from last.fm/api/account/create, then for your approval on last.fm. A play counts once it has played for 30 seconds and for half the track or 4 minutes, whichever comes first.
+
+### Themes
+
+Pick a theme in Settings (`,`), or set `ui.theme`. [THEMES.md](THEMES.md) lists the built-in themes and explains importing your own.
+
+## Key bindings
+
+Press `?` in gofi for the main keys. This table also has a few that the overlay leaves out, such as `o`, `,` and the `shift` seek.
+
+| Key               | Action                                         |
+|-------------------|------------------------------------------------|
+| `1` to `6`        | Artists, Albums, Tracks, Queue, Radio, Sources |
+| `o`               | Now playing                                    |
+| `,`               | Settings                                       |
+| `/`               | Search every source                            |
+| `ctrl+s`, `[` `]` | Choose the source to browse                    |
+| `ctrl+o`          | Sort albums                                    |
+| `ctrl+r`          | Refresh the source                             |
+| `space`           | Play or pause                                  |
+| `n`, `p`          | Next or previous track                         |
+| `←` `→`           | Seek 5 seconds, or 30 seconds with `shift`     |
+| `+` `-`           | Volume up or down                              |
+| `m`               | Mute                                           |
+| `s`, `r`          | Shuffle, and repeat (off, all, one)            |
+| `↑` `↓`, `j` `k`  | Move in a list                                 |
+| `enter`           | Open or play                                   |
+| `a`, `A`          | Add to the queue, or add the whole album       |
+| `v`               | Albums as a list or a grid                     |
+| `esc`             | Back                                           |
+| `q`, `ctrl+c`     | Quit                                           |
+
+In the Queue view, `x` removes an entry, `J` and `K` move it down and up, `c` clears everything but the current track, and `S` reshuffles what is up next. With the mouse, a click selects, a double-click plays, the wheel scrolls, and a click on the progress bar seeks. Set `ui.mouse` to `false` to leave the mouse to your terminal.
+
+## Documentation
+
+- [CLI reference](docs/cli/README.md): every command and flag, generated from gofi itself.
+- [Themes](THEMES.md): the built-in themes, the colour tokens and importing.
+- [Security](SECURITY.md): what gofi stores, and how to report a vulnerability.
+- [Contributing](CONTRIBUTING.md): the development workflow and checks.
+- [TUI design](docs/design/README.md): the layout rules and tokens the interface is built to.
+
+## License
+
+gofi is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE.md).
