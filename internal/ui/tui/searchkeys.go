@@ -20,9 +20,9 @@ const (
 	searchOpenKey = "/"
 	// seeAllKey scopes a search of every source to the source of the group under the cursor, as
 	// the group's see all › offers. The arrow points the way the › does.
-	seeAllKey = "right"
+	seeAllKey = rightKey
 	// allSourcesKey scopes a search of one source back to every source in search.
-	allSourcesKey = "left"
+	allSourcesKey = leftKey
 )
 
 // searchMsg handles the messages of the Search view: the debounce ticks and the answers, which

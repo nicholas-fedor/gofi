@@ -76,7 +76,8 @@ func (m *Model) leaveArtist() tea.Cmd {
 }
 
 // crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
-// Albums tab lists one artist's albums, then the album while its detail shows.
+// Albums tab lists one artist's albums, then the album while its detail shows. The Artists view
+// ends it with the artist under its cursor.
 //
 // Parameters:
 //   - vw: the TUI state.
@@ -89,6 +90,8 @@ func crumbsOf(vw *view) []string {
 	switch {
 	case vw.searching:
 		return []string{searchTitle}
+	case vw.tab == tabArtists:
+		return vw.artists.crumbs()
 	case vw.tab != tabAlbums:
 		return crumbs
 	case vw.artist.set():

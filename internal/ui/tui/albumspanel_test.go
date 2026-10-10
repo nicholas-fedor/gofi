@@ -8,19 +8,24 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// TestAlbumsPanel covers the toolbar naming the listed source before the sort order, the count
-// and counter reading the source's total, and the count keeping its cells for the toolbar.
+// TestAlbumsPanel covers the toolbar naming the listed source before the sort order, with the
+// separator between them in the pickers' muted color as the boards show it, the count and
+// counter reading the source's total, and the count keeping its cells for the toolbar.
 func TestAlbumsPanel(t *testing.T) {
 	t.Parallel()
 
+	pal := gofiPalette(t)
 	vw := designView(t, "albums-80x24-rows-loading.txt")
-	spec := albumsPanel(&vw, compactMinWidth, 94, 13, gofiPalette(t))
+	spec := albumsPanel(&vw, compactMinWidth, 94, 13, pal)
 
 	require.Len(t, spec.menus, 3)
 	assert.Equal(t, "Navidrome ▾", spec.menus[0].text)
 	assert.Equal(t, " · ", spec.menus[1].text)
+	assert.Equal(t, pal.style(theme.TextMuted, theme.Background, false), spec.menus[1].style)
 	assert.Equal(t, "Recently added ▾", spec.menus[2].text)
 	assert.Equal(t, "2,104", spec.count)
 	assert.Equal(t, "95–107 of 2,104", spec.footer)

@@ -22,6 +22,15 @@ type view struct {
 	// detail is the album detail the Albums tab shows in place of the album list, or nil while the
 	// list shows.
 	detail *albumDetailState
+	// artists is the state of the Artists view: its three columns, their cursors and the column
+	// in focus.
+	artists *artistsState
+	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
+	// scroll position.
+	tracks *trackState
+	// grid is the cover grid of the Albums tab, which shows in place of the album list while it
+	// is on.
+	grid albumGrid
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter

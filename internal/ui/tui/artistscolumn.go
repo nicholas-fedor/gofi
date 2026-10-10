@@ -1,0 +1,260 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// drawArtistsColumn draws one column of the Artists view: its header with the count at the
+// right, the rule below it, and its lines. The header and the rule of the column in focus take
+// the accent color.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the column.
+//   - pal: the styles to draw with.
+func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *palette) {
+	area := &col.area
+	title, rule := theme.TextMuted, theme.Border
+
+	if col.mark == artistsSelected {
+		title, rule = theme.Accent, theme.Accent
+	}
+
+	inner, end := area.col+artistsInset, area.col+area.width-artistsInset
+	used := cv.Text(inner, area.row, canvas.Fit(col.title, end-inner), pal.style(title, theme.Background, true), -1)
+	count := canvas.Fit(col.count, max(end-inner-used-1, 0))
+
+	cv.Text(end-canvas.Width(count), area.row, count, pal.style(theme.TextDim, theme.Background, false), -1)
+	drawRule(cv, area.col, area.row+1, area.width, pal.style(rule, theme.Background, false))
+
+	for i := range min(len(col.lines), area.height-headerRows) {
+		drawArtistsLine(cv, col, i, pal)
+	}
+}
+
+// drawArtistsLine draws one line of a column: its note, or its values with the cursor highlight
+// on the cursor row and the playing marker before a playing track.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the column.
+//   - i: the position of the line in the column's lines.
+//   - pal: the styles to draw with.
+func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette) {
+	area := &col.area
+	row := area.row + headerRows + i
+	line := &col.lines[i]
+
+	if line.gap != artistsNoGap {
+		note := artistsNote(line.gap, col.loading, pal)
+		drawArtistsNote(cv, area.col+artistsInset, row, area.width-artistsInset*borderCells, note)
+
+		return
+	}
+
+	mark := artistsPlain
+	if i == col.cursor {
+		mark = col.mark
+	}
+
+	if mark != artistsPlain {
+		cv.Fill(area.col, row, area.width, 1, artistsStyle(artistsCellPrimary, line, mark, pal))
+	}
+
+	if line.playing {
+		cv.Text(area.col, row, glyphPlaying, artistsStyle(artistsCellNumber, line, mark, pal), 1)
+	}
+
+	for j, cell := range col.cells[:min(len(col.cells), len(line.cells))] {
+		text := canvas.Fit(line.cells[j], cell.width)
+
+		start := cell.col
+		if cell.alignRight {
+			start += cell.width - canvas.Width(text)
+		}
+
+		cv.Text(start, row, text, artistsStyle(cell.kind, line, mark, pal), cell.width)
+	}
+}
+
+// drawArtistsNote draws the segments of a note one after another, cut to width cells.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first cell of the note.
+//   - row: the canvas row to draw on.
+//   - width: the most cells the note takes.
+//   - note: the segments of the note.
+func drawArtistsNote(cv *canvas.Canvas, col, row, width int, note []segment) {
+	for _, seg := range note {
+		if width <= 0 {
+			return
+		}
+
+		used := cv.Text(col, row, canvas.Fit(seg.text, width), seg.style, width)
+
+		col, width = col+used, width-used
+	}
+}
+
+// artistsGapLine returns a line that shows a note in place of a row.
+//
+// Parameters:
+//   - gap: the note.
+//
+// Returns:
+//   - artistsLine: the line.
+func artistsGapLine(gap artistsGap) artistsLine {
+	return artistsLine{cells: nil, gap: gap, playing: false, pending: false}
+}
+
+// artistsNote returns the note a line shows in place of a row. The loading note is the
+// glyph and what loads, as the Albums tab's is. The failure note names the key that loads the
+// source again. The note for a source that cannot list its artists is dim, as a source out of
+// search is in the Search view.
+//
+// Parameters:
+//   - gap: the note.
+//   - loading: what loads in the line's column, such as artistsLoadingArtists.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - []segment: the note, or nil for artistsNoGap.
+func artistsNote(gap artistsGap, loading string, pal *palette) []segment {
+	switch gap {
+	case artistsGapLoading:
+		return []segment{
+			{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
+			{style: pal.style(theme.TextMuted, theme.Background, false), text: loading + glyphPending},
+		}
+	case artistsGapFailed:
+		return []segment{
+			{style: pal.style(theme.Error, theme.Background, false), text: glyphFailed + failedCopy},
+			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
+			{style: pal.style(theme.TextMuted, theme.Background, false), text: refreshKey},
+		}
+	case artistsGapUnlisted:
+		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsUnlistedCopy}}
+	default:
+		return nil
+	}
+}
+
+// artistsStyle returns the style of a value of a line. The cursor row of the column in focus
+// takes the selection, with its name or title bold. The cursor row of a column left of the
+// focus keeps its colors on the alternate surface, with its name bold. A playing track takes
+// the playing color in its marker, number and title, with the title bold, and a row still
+// loading is dim. Years and lengths are muted away from the selection. The playing title and
+// the muted years and lengths match the Albums, Tracks, Queue and album detail boards, where
+// the Artists board draws a regular title and dim years and lengths.
+//
+// Parameters:
+//   - kind: how the value is drawn.
+//   - line: the line.
+//   - mark: how the line stands out.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - canvas.Style: the style.
+func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight, pal *palette) canvas.Style {
+	primary := kind == artistsCellPrimary
+	background, text := theme.Background, theme.Text
+
+	switch mark {
+	case artistsSelected:
+		return pal.style(theme.SelectionFg, theme.SelectionBg, primary)
+	case artistsTrail:
+		background = theme.SurfaceAlt
+	default:
+		// Other rows keep the panel background.
+	}
+
+	switch {
+	case kind == artistsCellMuted:
+		text = theme.TextMuted
+	case line.playing:
+		text = theme.Playing
+	case line.pending:
+		text = theme.TextDim
+	default:
+		// Names, titles and numbers keep the body text.
+	}
+
+	return pal.style(text, background, primary && (mark == artistsTrail || line.playing))
+}
+
+// artistsTrackLine returns the line of a track: its number, title and length, each left out
+// when unknown. The track plays when the current item is the track itself, on its source.
+//
+// Parameters:
+//   - track: the track.
+//   - playing: the current item, or the zero item.
+//
+// Returns:
+//   - artistsLine: the line.
+func artistsTrackLine(track *sources.Track, playing *playback.Item) artistsLine {
+	number := ""
+	if track.Number > 0 {
+		number = strconv.Itoa(track.Number)
+	}
+
+	length := ""
+	if track.Duration > 0 {
+		length = clock(track.Duration)
+	}
+
+	return artistsLine{
+		cells:   []string{number, track.Title, length},
+		gap:     artistsNoGap,
+		playing: playing.Ref != "" && playing.Source == track.Source && playing.Ref == track.Ref,
+		pending: false,
+	}
+}
+
+// artistsWindowLines returns the visible lines of a column whose rows load page by page.
+//
+// A loaded row shows its values. A row still loading shows a dim ellipsis. While nothing has
+// loaded, one line says the column is loading. After a failure, the first line that did not
+// load says so, and the lines after it stay blank. Lines past the end of the listing stay blank.
+//
+// Parameters:
+//   - win: the listing.
+//   - first: the first visible row.
+//   - visible: how many rows fit.
+//   - line: returns the line of a loaded row.
+//
+// Returns:
+//   - []artistsLine: the lines, from the first visible one down.
+func artistsWindowLines[T any](win *window[T], first, visible int, line func(row *T) artistsLine) []artistsLine {
+	length, more := win.length()
+	lines := make([]artistsLine, 0, max(visible, 0))
+
+	for i := first; i < first+visible; i++ {
+		row, ok := win.row(i)
+
+		switch {
+		case ok:
+			lines = append(lines, line(&row))
+		case i >= length && !more:
+			return lines
+		case win.err != nil:
+			return append(lines, artistsGapLine(artistsGapFailed))
+		case length == 0:
+			return append(lines, artistsGapLine(artistsGapLoading))
+		default:
+			pending := artistsLine{cells: []string{glyphPending}, gap: artistsNoGap, playing: false, pending: true}
+
+			lines = append(lines, pending)
+		}
+	}
+
+	return lines
+}

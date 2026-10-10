@@ -59,3 +59,14 @@ func TestBrowses(t *testing.T) {
 	assert.False(t, browses(modeMini))
 	assert.False(t, browses(modeTooSmall))
 }
+
+// TestMainPanelWidth covers the main panel taking the whole window in the compact layout, and
+// the window less the sidebar in the full layout, less the Up next panel too from 180 columns.
+func TestMainPanelWidth(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, compactMinWidth, mainPanelWidth(compactMinWidth, compactMinHeight))
+	assert.Equal(t, fullMinWidth-sidebarWidth, mainPanelWidth(fullMinWidth, 36))
+	assert.Equal(t, 200-sidebarWidth-upNextWidth, mainPanelWidth(200, 50))
+	assert.Equal(t, 37, mainPanelWidth(37, 12), "the mini player has no main panel to take from")
+}

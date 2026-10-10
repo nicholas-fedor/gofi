@@ -23,9 +23,9 @@ const (
 )
 
 // albumsPanel describes the Albums panel borders. The source picker takes the accent color while
-// the source menu is open. The sort picker names the order of the listing: recently added for
-// every album, and year for one artist's albums. A wide panel names both pickers and brings the
-// toolbar a cell closer to the count.
+// the source menu is open, and the separator after it the pickers' muted color. The sort picker
+// names the order of the listing: recently added for every album, and year for one artist's
+// albums. A wide panel names both pickers and brings the toolbar a cell closer to the count.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the albums and the name of their source.
@@ -40,11 +40,6 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	picker := pal.style(theme.TextMuted, theme.Background, false)
 	label := pal.style(theme.TextDim, theme.Background, false)
 
-	source := picker
-	if vw.menu.open {
-		source = pal.style(theme.Accent, theme.Background, false)
-	}
-
 	order := sortLabel
 	if vw.artist.set() {
 		order = yearLabel
@@ -54,8 +49,8 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	count := countText(vw.albums)
 
 	menus := []segment{
-		{style: source, text: vw.source + menuArrow},
-		{style: label, text: separator},
+		sourcePicker(vw.source, &vw.menu, pal),
+		{style: picker, text: separator},
 		{style: picker, text: order + menuArrow},
 	}
 	dashes := narrowDashes
@@ -82,12 +77,32 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	}
 }
 
-// sourcePickerCol returns the column of the source picker's text in the Albums panel's top
-// border, past its name in a wide panel, which the source menu's names line up under.
+// sourcePicker returns the source picker of a panel's top border: the name of the source the
+// panel lists and the menu arrow, in the accent color while the source menu is open.
+//
+// Parameters:
+//   - name: the display name of the source.
+//   - menu: the source menu.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - segment: the picker.
+func sourcePicker(name string, menu *sourceMenu, pal *palette) segment {
+	style := pal.style(theme.TextMuted, theme.Background, false)
+	if menu.open {
+		style = pal.style(theme.Accent, theme.Background, false)
+	}
+
+	return segment{style: style, text: name + menuArrow}
+}
+
+// sourcePickerCol returns the column of the source picker's text in the top border of the
+// Albums, Artists or Tracks panel, past its name in a wide panel, which the source menu's names
+// line up under.
 //
 // Parameters:
 //   - area: the panel area.
-//   - spec: the panel's borders, as albumsPanel describes them.
+//   - spec: the panel's borders, whose menus start with the source picker.
 //
 // Returns:
 //   - int: the column.

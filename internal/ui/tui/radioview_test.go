@@ -127,7 +127,7 @@ func radioBoardView(t *testing.T, st *playback.State) *radioState {
 
 	clock := &radioClock{at: radioEpoch()}
 	rs := newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{},
-		radioRunner(t), clock.now)
+		testRun(t), clock.now)
 
 	rs.resize(radioBoardHeight - borderCells)
 	rs.land(&radioStationsMsg{err: nil, stations: radioBoardStations()})
@@ -144,15 +144,15 @@ func radioBoardView(t *testing.T, st *playback.State) *radioState {
 	return rs
 }
 
-// radioRunner returns a runner that runs work at once under the test's context, as a stand-in
+// testRun returns a runner that runs work at once under the test's context, as a stand-in
 // for [Model]'s.
 //
 // Parameters:
 //   - t: the test, whose context the work runs under.
 //
 // Returns:
-//   - func(func(context.Context) tea.Msg) tea.Cmd: the runner.
-func radioRunner(t *testing.T) func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
+//   - runFunc: the runner.
+func testRun(t *testing.T) runFunc {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
@@ -292,7 +292,7 @@ func TestDrawRadioStates(t *testing.T) {
 
 	// newView returns a Radio view with nothing loaded.
 	newView := func() *radioState {
-		return newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{}, radioRunner(t), clock.now)
+		return newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{}, testRun(t), clock.now)
 	}
 
 	blank := "│" + strings.Repeat(" ", radioBoardWidth-2) + "│"

@@ -223,9 +223,9 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 	t.Parallel()
 
 	album := detailAlbum()
-	waiting := newAlbumDetail(&album, tuimocks.NewMockControls(t), detailCall(t))
+	waiting := newAlbumDetail(&album, tuimocks.NewMockControls(t), testCall(t))
 
-	failed := newAlbumDetail(&album, tuimocks.NewMockControls(t), detailCall(t))
+	failed := newAlbumDetail(&album, tuimocks.NewMockControls(t), testCall(t))
 	failed.err = errDetailGone
 
 	// tests lists each state and the row below the table's rule.
@@ -234,7 +234,7 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 		name  string
 		want  string
 	}{
-		{waiting, "loading", glyphLoading + detailLoadingCopy + glyphPending},
+		{waiting, "loading", glyphLoading + loadingTracksCopy + glyphPending},
 		{failed, "failed", glyphFailed + failedCopy + separator + refreshKey},
 	}
 

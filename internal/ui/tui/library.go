@@ -42,11 +42,33 @@ type tracksMsg struct {
 
 // loadAlbums asks the active source for the pages of albums missing around the cursor, under
 // the current generation, so a source switch cancels them. While the artist filter is set, the
-// pages hold only that artist's albums.
+// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
+// than the list's rows.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page, or nil when none is missing.
 func (m *Model) loadAlbums() tea.Cmd {
+	if _, ok := m.lineup.active(); !ok {
+		return nil
+	}
+
+	visible := listRows(m.height)
+	if m.view.grid.on {
+		visible = m.view.grid.visible()
+	}
+
+	return m.fetchAlbums(m.view.albums.missing(m.view.albumList.cursor, visible))
+}
+
+// fetchAlbums asks the active source for pages of albums under the current generation, filtered
+// to the artist while the artist filter is set.
+//
+// Parameters:
+//   - pages: the indexes of the pages, which [window.missing] has marked in flight.
+//
+// Returns:
+//   - tea.Cmd: one command per page, or nil when there is no source or no page.
+func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 	src, ok := m.lineup.active()
 	if !ok {
 		return nil
@@ -54,7 +76,6 @@ func (m *Model) loadAlbums() tea.Cmd {
 
 	ctx, gen := m.lineup.generation()
 	win := m.view.albums
-	pages := win.missing(m.view.albumList.cursor, listRows(m.height))
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {

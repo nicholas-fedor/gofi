@@ -1,0 +1,122 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// trackPlayLimit is the most tracks enter queues: the track under the cursor and the loaded
+// tracks after it, as many as a page holds.
+const trackPlayLimit = defaultPageSize
+
+// add appends the track under the cursor to the queue.
+//
+// Returns:
+//   - tea.Cmd: the add command, or nil when the cursor is on no loaded track.
+func (s *trackState) add() tea.Cmd {
+	track, ok := s.tracks.row(s.pos.cursor)
+	if !ok {
+		return nil
+	}
+
+	ctrl, items := s.ctrl, []playback.Item{track.Item()}
+
+	return s.call(func(ctx context.Context) error {
+		err := ctrl.Add(ctx, items)
+		if err != nil {
+			return fmt.Errorf("add: %w", err)
+		}
+
+		return nil
+	})
+}
+
+// from returns the loaded tracks from a row on as queue items, up to the first row that is not
+// loaded.
+//
+// Parameters:
+//   - first: the first row.
+//   - limit: the most items to return.
+//
+// Returns:
+//   - []playback.Item: the items in listing order, or nil when the first row is not loaded.
+func (s *trackState) from(first, limit int) []playback.Item {
+	var items []playback.Item
+
+	for i := first; i < first+limit; i++ {
+		track, ok := s.tracks.row(i)
+		if !ok {
+			break
+		}
+
+		items = append(items, track.Item())
+	}
+
+	return items
+}
+
+// key handles a key press while the Tracks view shows: enter plays from the cursor, a adds the
+// track under it, and the list keys move it. The keys that change the source and the source
+// menu key are left to the caller, which also handles the global and playback keys before the
+// view sees them. When the active source or generation has changed since the view last listed
+// it, the key only lists the new one, so enter never plays from a list not seen yet.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the key was the view's to handle.
+func (s *trackState) key(key string) (tea.Cmd, bool) {
+	if key == "[" || key == "]" || key == sourceMenuKey {
+		return nil, false
+	}
+
+	if s.sync() {
+		return s.load(), true
+	}
+
+	switch key {
+	case enterKey:
+		return s.play(), true
+	case "a":
+		return s.add(), true
+	default:
+		length, _ := s.tracks.length()
+
+		s.pos.cursor = moved(s.pos.cursor, length, s.rows, key)
+		s.follow()
+
+		return s.load(), true
+	}
+}
+
+// play replaces the queue with the track under the cursor and the loaded tracks after it, up to
+// trackPlayLimit of them or the first track still loading, and plays the first.
+//
+// Returns:
+//   - tea.Cmd: the play command, or nil when the cursor is on no loaded track.
+func (s *trackState) play() tea.Cmd {
+	items := s.from(s.pos.cursor, trackPlayLimit)
+	if len(items) == 0 {
+		return nil
+	}
+
+	ctrl := s.ctrl
+
+	return s.call(func(ctx context.Context) error {
+		err := ctrl.Play(ctx, items, 0)
+		if err != nil {
+			return fmt.Errorf("play: %w", err)
+		}
+
+		return nil
+	})
+}

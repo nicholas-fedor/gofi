@@ -43,9 +43,9 @@ func (m *Model) loadDetail(src *Source) tea.Cmd {
 	return m.view.detail.load(ctx, gen, src.Browser.AlbumTracks)
 }
 
-// detailKey handles a key press while the album detail shows. The detail takes its own keys, [
-// and ] switch the source, which closes the detail, and every other key of the Albums tab, such
-// as the source menu key, waits for the detail to close.
+// detailKey handles a key press while the album detail shows. The detail takes its own keys, and
+// every other key of the Albums tab waits for the detail to close. The source keys reach
+// sourceKey first, so [ and ] switch the source, which closes the detail.
 //
 // Parameters:
 //   - key: the key press.
@@ -53,18 +53,9 @@ func (m *Model) loadDetail(src *Source) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) detailKey(key string) tea.Cmd {
-	if cmd, ok := m.view.detail.key(key); ok {
-		return cmd
-	}
+	cmd, _ := m.view.detail.key(key)
 
-	switch key {
-	case "[":
-		return m.switchSource(m.lineup.previous)
-	case "]":
-		return m.switchSource(m.lineup.next)
-	default:
-		return nil
-	}
+	return cmd
 }
 
 // landDetail takes in the tracks the album detail asked for. An answer for the open album and

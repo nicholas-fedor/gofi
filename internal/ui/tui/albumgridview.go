@@ -1,0 +1,216 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// Lines of an album card, from the 120x36 grid board.
+const (
+	// albumCardTitleRow is the row of a card's title, below the outline and the art. The artist and
+	// the year follow it.
+	albumCardTitleRow = 1 + albumCardArtRows
+	// cellTitle is the album title's place in an album's table cells.
+	cellTitle = 0
+	// cellArtist is the artist's place in an album's table cells.
+	cellArtist = 1
+	// cellYear is the year's place in an album's table cells.
+	cellYear = 2
+	// playingMarkCells is the playing marker and the space after it, before the title.
+	playingMarkCells = 2
+)
+
+// drawAlbumGrid draws the Albums panel with its albums as a grid of cards, and the source menu
+// above them while it is open. It changes nothing: the grid's key handling keeps its scroll
+// position, and drawing only makes sure the cursor's row shows.
+//
+// The cards hold the same albums as the list's rows: a loaded album shows its art, title, artist
+// and year, an album still loading shows its art and a dim ellipsis, and the loading and failure
+// notes take the place of the first card that did not load. The cursor draws an outline around
+// its card.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes.
+//   - st: the playback state, which marks the playing album.
+//   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
+//     source menu.
+//   - grid: the grid, which holds the first visible card row.
+//   - pal: the styles to draw with.
+func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, grid *albumGrid, pal *palette) {
+	size := gridSizeOf(area.width, area.height)
+	cursor := vw.albumList.cursor
+	first := scrolled(grid.top, cursor/size.cols, size.rows) * size.cols
+	cards := size.cols * size.rows
+	spec := gridPanel(vw, area.width, first, cards, pal)
+	inside := drawPanel(cv, area, &spec, pal)
+	playing, _ := current(st)
+	rows := albumRows(vw, first, cards, &playing, pal)
+
+	for i := range rows {
+		box := rect{
+			col:    inside.col + i%size.cols*(albumCardBoxWidth+albumCardGap),
+			row:    inside.row + i/size.cols*albumCardHeight,
+			width:  albumCardBoxWidth,
+			height: albumCardHeight,
+		}
+
+		if len(rows[i].note) > 0 {
+			drawAlbumCardNote(cv, &box, inside.col+inside.width, rows[i].note)
+
+			continue
+		}
+
+		styles := albumCardStyles(&rows[i], pal)
+		if first+i == cursor {
+			focusAlbumCard(cv, &box, &styles, pal)
+		}
+
+		drawAlbumCard(cv, &box, &rows[i], &styles, pal)
+	}
+
+	if vw.menu.open {
+		drawSourceMenu(cv, area, sourcePickerCol(area, &spec), &vw.menu, pal)
+	}
+}
+
+// gridPanel describes the Albums panel borders while the grid shows: the list's borders, with
+// the grid toggle active and the range counted in cards.
+//
+// Parameters:
+//   - vw: the TUI state, which holds the albums and the name of their source.
+//   - width: the width of the panel, including its border.
+//   - first: the first visible card, from zero.
+//   - visible: how many cards fit.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - panelSpec: the panel's title, count, toolbar, menus and footer.
+func gridPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
+	spec := albumsPanel(vw, width, first, visible, pal)
+
+	spec.toolbar = []segment{
+		{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + listIcon + " List "},
+		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + gridIcon + " Grid "},
+	}
+
+	return spec
+}
+
+// drawAlbumCard draws one album card: the art placeholder, then the title, the artist and the year
+// below it. The playing album's title follows the playing marker.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card, including the cells of its outline.
+//   - data: the album's table row, whose cells are the title, the artist and the year.
+//   - styles: the styles of the card's lines, as albumCardStyles and focusAlbumCard leave them.
+//   - pal: the styles to draw with.
+func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, pal *palette) {
+	col, row := box.col+1, box.row+albumCardTitleRow
+	titleCol, titleWidth := col, albumCardWidth
+
+	cv.Fill(col, box.row+1, albumCardWidth, albumCardArtRows, pal.art)
+
+	if data.playing {
+		cv.Text(col, row, glyphPlaying+" ", styles.marker, playingMarkCells)
+
+		titleCol, titleWidth = col+playingMarkCells, albumCardWidth-playingMarkCells
+	}
+
+	title := canvas.Fit(albumCardCell(data, cellTitle), titleWidth)
+	artist := canvas.Fit(albumCardCell(data, cellArtist), albumCardWidth)
+	year := canvas.Fit(albumCardCell(data, cellYear), albumCardWidth)
+
+	cv.Text(titleCol, row, title, styles.primary, titleWidth)
+	cv.Text(col, row+1, artist, styles.secondary, albumCardWidth)
+	cv.Text(col, row+albumCardTextRows-1, year, styles.other, albumCardWidth)
+}
+
+// focusAlbumCard draws the outline around the card under the cursor and gives its title the accent,
+// which takes the place of the playing color while the playing marker keeps it.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card, including the cells of its outline.
+//   - styles: the styles of the card's lines, whose title style it changes.
+//   - pal: the styles to draw with.
+func focusAlbumCard(cv *canvas.Canvas, box *rect, styles *rowStyles, pal *palette) {
+	drawRoundBox(cv, box, pal.style(theme.BorderFocus, theme.Background, false), pal.style(
+		theme.Text, theme.Background, false,
+	))
+
+	styles.primary = pal.style(theme.Accent, theme.Background, true)
+}
+
+// drawAlbumCardNote draws a loading or failure note in place of a card, from the card's first text
+// cell on its top row, so the note for the first card sits on the panel's first row as the
+// list's does. The cards after it stay blank, so the note may run past its card, up to the
+// inside of the panel.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card the note takes the place of.
+//   - end: the column just right of the panel's inside.
+//   - note: the segments of the note.
+func drawAlbumCardNote(cv *canvas.Canvas, box *rect, end int, note []segment) {
+	col := box.col + 1
+
+	for _, seg := range note {
+		if col >= end {
+			return
+		}
+
+		col += cv.Text(col, box.row, seg.text, seg.style, end-col)
+	}
+}
+
+// albumCardStyles returns the styles of a card's lines away from the cursor: the title in the
+// primary style, the artist in the secondary one and the year in the other one.
+//
+// Parameters:
+//   - data: the album's table row, whose playing flag brightens the title and whose pending
+//     flag dims it.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - rowStyles: the card's styles.
+func albumCardStyles(data *tableRow, pal *palette) rowStyles {
+	title := pal.style(theme.Text, theme.Background, false)
+
+	switch {
+	case data.playing:
+		title = pal.style(theme.Playing, theme.Background, true)
+	case data.pending:
+		title = pal.style(theme.TextDim, theme.Background, false)
+	default:
+		// Other cards keep the body text.
+	}
+
+	return rowStyles{
+		primary:   title,
+		secondary: pal.style(theme.TextMuted, theme.Background, false),
+		other:     pal.style(theme.TextDim, theme.Background, false),
+		marker:    pal.style(theme.Playing, theme.Background, false),
+	}
+}
+
+// albumCardCell returns one of a card's table cells.
+//
+// Parameters:
+//   - data: the album's table row.
+//   - i: the place of the cell.
+//
+// Returns:
+//   - string: the cell, or "" when the row has no such cell, as a row still loading does.
+func albumCardCell(data *tableRow, i int) string {
+	if i >= len(data.cells) {
+		return ""
+	}
+
+	return data.cells[i]
+}

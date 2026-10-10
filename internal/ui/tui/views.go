@@ -7,7 +7,18 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
+
+// queuer is the part of the playback controller that plays and adds items, which the Radio and
+// Tracks views drive.
+type queuer interface {
+	// Play replaces the queue with items and plays the one at start.
+	Play(ctx context.Context, items []playback.Item, start int) error
+	// Add appends items to the queue.
+	Add(ctx context.Context, items []playback.Item) error
+}
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
 // model was made with, as [Model]'s run does.
@@ -18,9 +29,10 @@ type runFunc func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 type callFunc func(fn func(ctx context.Context) error) tea.Cmd
 
 // openTab opens a view of the compact and full layouts, and closes the album detail, so the
-// Albums key goes back to the album list. A view that changes readies its state: the Queue view
-// puts its cursor on the playing entry, the Radio view loads its stations the first time it
-// opens, and the Sources view reads the details its cards show.
+// Albums key goes back to the album list. A view that changes readies its state: the Artists and
+// Tracks views list the active source, from the top when it changed since they last showed, the
+// Queue view puts its cursor on the playing entry, the Radio view loads its stations the first
+// time it opens, and the Sources view reads the details its cards show.
 //
 // Parameters:
 //   - next: the view to open.
@@ -38,6 +50,10 @@ func (m *Model) openTab(next tab) tea.Cmd {
 	m.view.detail = nil
 
 	switch next {
+	case tabArtists:
+		return m.view.artists.open()
+	case tabTracks:
+		return m.view.tracks.open()
 	case tabQueue:
 		m.view.queue.open(&m.state)
 	case tabRadio:
@@ -46,8 +62,8 @@ func (m *Model) openTab(next tab) tea.Cmd {
 		}
 	case tabSources:
 		return m.view.sources.open()
-	case tabArtists, tabAlbums, tabTracks:
-		// These views keep their state while they are closed.
+	case tabAlbums:
+		// The Albums view keeps its state while it is closed.
 	default:
 		// No other views exist.
 	}
@@ -108,9 +124,11 @@ func (m *Model) press(key string) tea.Cmd {
 }
 
 // viewKey hands a key press to the open view before the global keys, for the views that bind
-// keys they also use: n adds a source on the Sources view, whose remove dialog takes every key
-// but ctrl+c, and the Radio view keeps n from skipping the track and ctrl+r from refreshing the
-// active source. The source menu, when open, and the mini layout take the key instead.
+// keys they also use: the arrows move between the Artists view's columns and between the cards
+// of the Albums grid rather than seek, n adds a source on the Sources view, whose remove dialog
+// takes every key but ctrl+c, and the Radio view keeps n from skipping the track and ctrl+r from
+// refreshing the active source. The Albums tab takes the view toggle key, but not while the album
+// detail shows. The source menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -124,20 +142,48 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	}
 
 	switch m.view.tab {
+	case tabArtists:
+		return m.view.artists.key(key)
+	case tabAlbums:
+		return m.gridKey(key)
 	case tabRadio:
 		return m.view.radio.key(key)
 	case tabSources:
 		return m.view.sources.key(key)
-	case tabArtists, tabAlbums, tabTracks, tabQueue:
+	case tabTracks, tabQueue:
 		return nil, false
 	default:
 		return nil, false
 	}
 }
 
-// viewMsg handles the messages of the views other than the Search view: the stations the
-// Radio view asked for, the tracks and the way back of the album detail, the outcomes of the
-// Sources view's calls, and the changes they make to the source list.
+// gridKey hands a key press of the Albums tab to its grid: the view toggle key, and while the
+// grid shows, the keys that move between its cards. The album detail, while it shows, takes the
+// keys instead.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command that loads the albums the grid shows, or nil.
+//   - bool: whether the grid took the key.
+func (m *Model) gridKey(key string) (tea.Cmd, bool) {
+	if m.view.detail != nil {
+		return nil, false
+	}
+
+	cmd, ok := m.view.grid.key(key, m.view.albums, &m.view.albumList)
+	if ok {
+		m.follow()
+	}
+
+	return cmd, ok
+}
+
+// viewMsg handles the messages of the views other than the Search view: the artists, albums
+// and tracks the Artists view asked for, the pages of the Tracks view, the stations the Radio
+// view asked for, the tracks and the way back of the album detail, the outcomes of the Sources
+// view's calls, and the changes they make to the source list.
 //
 // Parameters:
 //   - msg: the message.
@@ -178,8 +224,31 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
+		return m.browseMsg(msg)
+	}
+}
+
+// browseMsg handles the messages of the Artists and Tracks views: the artists, albums and
+// tracks the Artists view asked for, and the pages of the Tracks view. They arrive whether the
+// views show or not.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+//   - bool: whether the message was the Artists or the Tracks view's.
+func (m *Model) browseMsg(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.view.artists.update(msg); ok {
+		return cmd, true
+	}
+
+	page, ok := msg.(trackPageMsg)
+	if !ok {
 		return nil, false
 	}
+
+	return m.view.tracks.land(&page), true
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks
@@ -201,7 +270,26 @@ func (m *Model) sourcesChanged(msg sourcesChangedMsg) tea.Cmd {
 	m.view.detail = nil
 	m.showSource()
 
-	return m.loadAlbums()
+	return tea.Batch(m.loadAlbums(), m.reopenTab())
+}
+
+// reopenTab lists the active source again in the open Artists or Tracks view, after a source
+// switch or a refresh started a new generation. Their listings follow the generation, so the
+// view starts over from the top. The other views list no source of their own.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the open view, or nil.
+func (m *Model) reopenTab() tea.Cmd {
+	switch m.view.tab {
+	case tabArtists:
+		return m.view.artists.open()
+	case tabTracks:
+		return m.view.tracks.open()
+	case tabAlbums, tabQueue, tabRadio, tabSources:
+		return nil
+	default:
+		return nil
+	}
 }
 
 // tabKey hands a key press to the open view of the compact and full layouts.
@@ -219,11 +307,15 @@ func (m *Model) tabKey(key string) tea.Cmd {
 		}
 
 		return m.albumKey(key)
+	case tabTracks:
+		cmd, _ := m.view.tracks.key(key)
+
+		return cmd
 	case tabQueue:
 		cmd, _ := m.view.queue.key(key, &m.state)
 
 		return cmd
-	case tabArtists, tabTracks, tabRadio, tabSources:
+	case tabArtists, tabRadio, tabSources:
 		return nil
 	default:
 		return nil

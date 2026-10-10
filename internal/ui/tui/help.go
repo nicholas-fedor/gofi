@@ -105,7 +105,7 @@ func helpGroups() []helpGroup {
 		{title: "PLAYBACK", entries: []helpEntry{
 			{caps: spaceKey, text: "play / pause", keys: []string{spaceKey}},
 			{caps: "n  p", text: "next / prev track", keys: []string{"n", "p"}},
-			{caps: "← →", text: seek, keys: []string{"left", "right"}},
+			{caps: "← →", text: seek, keys: []string{leftKey, rightKey}},
 			{caps: "+ −", text: "volume", keys: []string{"+", "=", "-"}},
 			{caps: "s  r", text: "shuffle / repeat", keys: []string{"s", "r"}},
 			{caps: "m", text: "mute", keys: []string{"m"}},
@@ -113,9 +113,9 @@ func helpGroups() []helpGroup {
 		{title: "LISTS", entries: []helpEntry{
 			{caps: "↑↓ j k", text: "move", keys: []string{upKey, downKey, "j", "k"}},
 			{caps: enterKey, text: "open / play", keys: []string{enterKey}},
-			{caps: "a", text: "add to queue", keys: []string{"a"}},
-			{caps: "A", text: "add album", keys: []string{"A"}},
-			{caps: "v", text: "list / grid", keys: []string{"v"}},
+			{caps: addKey, text: "add to queue", keys: []string{addKey}},
+			{caps: addAlbumKey, text: "add album", keys: []string{addAlbumKey, addAlbumShiftKey}},
+			{caps: viewToggleKey, text: "list / grid", keys: []string{viewToggleKey}},
 			{caps: escKey, text: "back", keys: []string{escKey}},
 			{caps: "[ ]", text: "change source", keys: []string{"[", "]"}},
 		}},

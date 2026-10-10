@@ -25,3 +25,12 @@ built views whose boards have a defect. Those wait in `next/` until the board is
 - `albums-200x50-*.txt`: the Albums panel adds the Genre and Added columns, and the Now playing
   panel the format line, which the TUI does not draw yet. The board also lists 25 albums in a
   panel with room for 39.
+
+The frames hold text only, so a board whose colors or weights disagree with the other boards
+still passes. Where such a board draws text weaker than the others, the TUI follows the others:
+
+- `artists-120x36.txt`: the Artists board draws the playing track's title in the regular weight
+  and the years and lengths in text-dim, where the Albums, Tracks, Queue and album detail boards
+  draw the playing title bold and the years and lengths in text-muted. Its track numbers are in
+  the body text, where the Queue and album detail boards draw them in text-dim, and the TUI
+  keeps the board's numbers.

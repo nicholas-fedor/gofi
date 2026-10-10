@@ -61,16 +61,6 @@ type albumTracksMsg struct {
 // albumBackMsg asks the parent to close the album detail view and show the album list again.
 type albumBackMsg struct{}
 
-// Keys of the album detail view, from the keymap board's LISTS section.
-const (
-	// detailAddTrackKey adds the track under the cursor to the queue.
-	detailAddTrackKey = "a"
-	// detailAddAlbumKey adds the whole album to the queue.
-	detailAddAlbumKey = "A"
-	// detailAddAlbumShiftKey is detailAddAlbumKey as a terminal reports it without its text.
-	detailAddAlbumShiftKey = "shift+a"
-)
-
 // newAlbumDetail returns the album detail view of album, with no tracks loaded and the cursor
 // on the first track.
 //
@@ -138,9 +128,9 @@ func (s *albumDetailState) key(key string) (tea.Cmd, bool) {
 	switch key {
 	case enterKey:
 		return s.play(), true
-	case detailAddTrackKey:
+	case addKey:
 		return s.addTrack(), true
-	case detailAddAlbumKey, detailAddAlbumShiftKey:
+	case addAlbumKey, addAlbumShiftKey:
 		return s.addAlbum(), true
 	case escKey:
 		return func() tea.Msg { return albumBackMsg{} }, true

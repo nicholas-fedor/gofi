@@ -44,7 +44,7 @@ var errRadio = errors.New("radio fake failed")
 // The fakes stand in for the store and the controller.
 var (
 	_ radioLister = (*fakeRadioLister)(nil)
-	_ radioPlayer = (*fakeRadioPlayer)(nil)
+	_ queuer      = (*fakeRadioPlayer)(nil)
 )
 
 // Stations returns the stations, or err.
@@ -98,11 +98,11 @@ func (f *fakeRadioPlayer) Add(_ context.Context, items []playback.Item) error {
 //
 // Returns:
 //   - *radioState: the view.
-func radioWith(t *testing.T, player radioPlayer, rows int) *radioState {
+func radioWith(t *testing.T, player queuer, rows int) *radioState {
 	t.Helper()
 
 	lister := &fakeRadioLister{stations: radioBoardStations(), err: nil}
-	rs := newRadioState(lister, player, radioRunner(t), time.Now)
+	rs := newRadioState(lister, player, testRun(t), time.Now)
 
 	rs.resize(rows)
 
@@ -137,7 +137,7 @@ func TestRadioLoad(t *testing.T) {
 	assert.Equal(t, "9 stations", radioStationCount(rs))
 
 	failing := newRadioState(&fakeRadioLister{stations: nil, err: errRadio}, &fakeRadioPlayer{},
-		radioRunner(t), time.Now)
+		testRun(t), time.Now)
 	assert.Empty(t, radioStationCount(failing), "nothing is counted before the stations arrive")
 
 	msg, ok := failing.load()().(radioStationsMsg)
@@ -240,7 +240,7 @@ func TestRadioKeysLeftToTheCaller(t *testing.T) {
 	t.Parallel()
 
 	player := &fakeRadioPlayer{}
-	empty := newRadioState(&fakeRadioLister{stations: nil, err: nil}, player, radioRunner(t), time.Now)
+	empty := newRadioState(&fakeRadioLister{stations: nil, err: nil}, player, testRun(t), time.Now)
 	empty.land(&radioStationsMsg{err: nil, stations: nil})
 
 	for _, key := range []string{"enter", "a"} {
@@ -269,7 +269,7 @@ func TestRadioRefreshKey(t *testing.T) {
 	t.Parallel()
 
 	lister := &fakeRadioLister{stations: radioBoardStations()[:2], err: nil}
-	rs := newRadioState(lister, &fakeRadioPlayer{}, radioRunner(t), time.Now)
+	rs := newRadioState(lister, &fakeRadioPlayer{}, testRun(t), time.Now)
 
 	cmd, handled := radioPress(rs, refreshKey)
 	require.True(t, handled)
@@ -290,7 +290,7 @@ func TestRadioObserve(t *testing.T) {
 
 	clock := &radioClock{at: radioEpoch()}
 	start := clock.at
-	rs := newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{}, radioRunner(t), clock.now)
+	rs := newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{}, testRun(t), clock.now)
 
 	rs.resize(27)
 

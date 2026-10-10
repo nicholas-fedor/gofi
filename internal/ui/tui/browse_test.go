@@ -46,7 +46,8 @@ func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 }
 
 // TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album
-// cursor, page keys included, with the end key reaching the last album of the total.
+// cursor, page keys included, with the end key reaching the last album of the total. A tab that
+// lists no source leaves the album cursor and the source alone.
 func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
@@ -74,13 +75,13 @@ func TestBrowseKeys(t *testing.T) {
 		assert.Equal(t, step.cursor, m.view.albumList.cursor, step.key.String())
 	}
 
-	press(t, m, keyRune('3'))
-	assert.Equal(t, tabTracks, m.view.tab)
+	press(t, m, keyRune('4'))
+	assert.Equal(t, tabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))
 	assert.Equal(t, 0, m.view.albumList.cursor, "other tabs leave the album cursor alone")
 
-	assert.Nil(t, press(t, m, keyRune(']')), "other tabs keep the source")
+	assert.Nil(t, press(t, m, keyRune(']')), "the Queue tab keeps the source")
 	assert.Equal(t, localName, m.view.source)
 
 	press(t, m, keyRune('2'))

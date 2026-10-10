@@ -77,3 +77,26 @@ func browses(mode layoutMode) bool {
 func showsUpNext(width, height int) bool {
 	return modeFor(width, height) == modeFull && width >= upNextMinWidth
 }
+
+// mainPanelWidth returns the width of the main panel, border included: the whole window in the
+// compact layout, and in the full layout the window less the sidebar, and less the Up next panel
+// where it shows.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - int: the panel width.
+func mainPanelWidth(width, height int) int {
+	if modeFor(width, height) != modeFull {
+		return width
+	}
+
+	main := width - sidebarWidth
+	if showsUpNext(width, height) {
+		main -= upNextWidth
+	}
+
+	return main
+}

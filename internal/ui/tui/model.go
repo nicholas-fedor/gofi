@@ -133,6 +133,9 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 			radio:     nil,
 			sources:   nil,
 			detail:    nil,
+			artists:   nil,
+			tracks:    nil,
+			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
 			help:      helpState{open: false},
 			artist:    artistFilter{ref: "", name: ""},
 			source:    "",
@@ -157,6 +160,9 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.radio = newRadioState(radioStore{db: opts.Store}, ctrl, model.run, time.Now)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
+	model.view.artists = newArtistsState(lineup, ctrl, model.run, model.call, &model.log)
+	model.view.tracks = newTrackState(lineup, ctrl, model.call, &model.log)
+	model.view.grid = newAlbumGrid(model.fetchAlbums)
 
 	model.showSource()
 	model.listSources()
@@ -294,17 +300,17 @@ func (m *Model) repaint() {
 }
 
 // resize takes the new window size, keeps the album cursor in view and the search results
-// fitted to their panel, and asks for the albums the larger list may now show. The first size
-// starts loading the active source. A size whose layout has no main panel closes the source
-// menu and the help overlay and stops the search, which only the compact and full layouts
-// draw.
+// fitted to their panel, fits the Albums grid to the main panel, and asks for the albums,
+// artists and tracks the larger lists may now show. The first size starts loading the active
+// source. A size whose layout has no main panel closes the source menu and the help overlay and
+// stops the search, which only the compact and full layouts draw.
 //
 // Parameters:
 //   - width: the window width in cells.
 //   - height: the window height in cells.
 //
 // Returns:
-//   - tea.Cmd: the commands for the missing pages of albums, or nil.
+//   - tea.Cmd: the commands for the missing pages, or nil.
 func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 	m.follow()
@@ -326,7 +332,11 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.detail.resize(panelHeight(height))
 	}
 
-	return m.loadAlbums()
+	m.view.grid.fit(mainPanelWidth(width, height), panelHeight(height))
+
+	return tea.Batch(
+		m.loadAlbums(), m.view.artists.resize(artistsRows(height)), m.view.tracks.resize(listRows(height)),
+	)
 }
 
 // setState stores a snapshot, keeps the cursor in range and logs new playback errors.

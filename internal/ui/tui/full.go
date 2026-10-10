@@ -42,16 +42,15 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
 
 	rows := panelHeight(height)
-	mainWidth := width - sidebarWidth
 
 	drawSidebar(cv, &rect{col: 0, row: fullTop, width: sidebarWidth, height: rows}, st, vw, pal)
 
 	if showsUpNext(width, height) {
-		mainWidth -= upNextWidth
-
 		drawUpNextPanel(cv, &rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}, st, pal)
 	}
 
-	drawMainPanel(cv, &rect{col: sidebarWidth, row: fullTop, width: mainWidth, height: rows}, st, vw, pal)
+	main := rect{col: sidebarWidth, row: fullTop, width: mainPanelWidth(width, height), height: rows}
+
+	drawMainPanel(cv, &main, st, vw, pal)
 	drawNowPlaying(cv, height-nowPlayingRows, st, vw, pal)
 }

@@ -15,8 +15,8 @@ import (
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
-// browse handles the keys of the compact and full layouts: the view keys, the search key and
-// the keys of the open view.
+// browse handles the keys of the compact and full layouts: the view keys, the search key, the
+// keys that change the source and the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
@@ -36,12 +36,54 @@ func (m *Model) browse(key string) tea.Cmd {
 		return nil
 	}
 
+	if cmd, ok := m.sourceKey(key); ok {
+		return cmd
+	}
+
 	return m.tabKey(key)
 }
 
+// sourceKey handles the keys that change the active source, on the Albums, Artists and Tracks
+// views, which list it: [ and ] switch to the source before or after it, and the source menu
+// key opens the source menu over the panel's source picker. The album detail, which has no
+// source picker, takes [ and ] but leaves the source menu key.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the commands for the new source's first pages, or nil.
+//   - bool: whether the key changes the source on the open view.
+func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
+	switch m.view.tab {
+	case tabAlbums, tabArtists, tabTracks:
+		// These views list the active source.
+	case tabQueue, tabRadio, tabSources:
+		return nil, false
+	default:
+		return nil, false
+	}
+
+	switch key {
+	case "[":
+		return m.switchSource(m.lineup.previous), true
+	case "]":
+		return m.switchSource(m.lineup.next), true
+	case sourceMenuKey:
+		if m.view.detail != nil {
+			return nil, false
+		}
+
+		m.openMenu()
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
 // albumKey handles the keys of the Albums tab. Enter opens the album detail of the album under
-// the cursor, a and A add the album to the queue, the source menu key opens the source menu, and
-// esc leaves an artist's albums.
+// the cursor, a and A add the album to the queue, and esc leaves an artist's albums.
 //
 // Parameters:
 //   - key: the key press.
@@ -52,17 +94,9 @@ func (m *Model) albumKey(key string) tea.Cmd {
 	switch key {
 	case enterKey:
 		return m.openDetail()
-	case "a", detailAddAlbumKey, detailAddAlbumShiftKey:
+	case addKey, addAlbumKey, addAlbumShiftKey:
 		return m.addAlbum()
-	case "[":
-		return m.switchSource(m.lineup.previous)
-	case "]":
-		return m.switchSource(m.lineup.next)
-	case sourceMenuKey:
-		m.openMenu()
-
-		return nil
-	case "esc":
+	case escKey:
 		if !m.view.artist.set() {
 			return nil
 		}
@@ -134,10 +168,10 @@ func (m *Model) loadAlbum(src *Source, ref string, fn albumAction) tea.Cmd {
 	})
 }
 
-// switchSource makes another source active and lists it from its first album. The switch
-// starts a new generation, which cancels the requests made for the source before it, and drops
-// the artist filter and closes the album detail, whose Refs only mean something to the source
-// before it.
+// switchSource makes another source active and lists it from its first album, and from its
+// first artist or track while the Artists or Tracks view shows. The switch starts a new
+// generation, which cancels the requests made for the source before it, and drops the artist
+// filter and closes the album detail, whose Refs only mean something to the source before it.
 //
 // Parameters:
 //   - step: the move to the other source, such as [sourceSet.next].
@@ -154,13 +188,14 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 	m.view.detail = nil
 	m.showSource()
 
-	return m.loadAlbums()
+	return tea.Batch(m.loadAlbums(), m.reopenTab())
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from
 // its first album, with the artist filter kept. The refresh starts a new generation, which
 // cancels the requests made before it, so their pages never land. It is how a listing that
-// failed to load is asked for again. An open album detail loads its tracks again too.
+// failed to load is asked for again. An open album detail loads its tracks again too, and the
+// Artists or Tracks view, while it shows, lists the source again from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
@@ -169,7 +204,7 @@ func (m *Model) refreshSource() tea.Cmd {
 	m.lineup.refresh()
 	m.showSource()
 
-	return tea.Batch(m.loadAlbums(), m.reloadDetail())
+	return tea.Batch(m.loadAlbums(), m.reloadDetail(), m.reopenTab())
 }
 
 // showSource lists the active source: it names it and empties the albums, the cursor and the

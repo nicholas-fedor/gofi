@@ -56,8 +56,9 @@ const (
 	// detailMetaSeparator joins the parts of the meta row, which the board spaces wider than the
 	// footer.
 	detailMetaSeparator = "  ·  "
-	// detailLoadingCopy follows glyphLoading while the tracks load.
-	detailLoadingCopy = " loading tracks"
+	// loadingTracksCopy follows glyphLoading while an album's tracks load, in the album detail and
+	// in the Artists view's Tracks column.
+	loadingTracksCopy = " loading tracks"
 	// detailAddGlyph starts the Add to queue button, as it starts Add source in the sidebar.
 	detailAddGlyph = "+"
 )
@@ -184,7 +185,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 	case !detail.loaded:
 		drawNote(cv, tbl.columns[1].col, first, []segment{
 			{style: pal.accent, text: glyphLoading},
-			{style: pal.muted, text: detailLoadingCopy + glyphPending},
+			{style: pal.muted, text: loadingTracksCopy + glyphPending},
 		})
 
 		return
@@ -244,6 +245,7 @@ func detailTrackTable(area *rect, numbers []string) table {
 		rows:      nil,
 		markerCol: area.col,
 		cursor:    0,
+		others:    mutedFrom,
 	}
 }
 

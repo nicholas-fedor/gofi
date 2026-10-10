@@ -21,14 +21,6 @@ type radioLister interface {
 	Stations(ctx context.Context) ([]radioStation, error)
 }
 
-// radioPlayer is the part of the playback controller the Radio view drives.
-type radioPlayer interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
-
 // radioDecoder is what decodes a station's stream.
 type radioDecoder int
 
@@ -62,7 +54,7 @@ type radioStationsMsg struct {
 }
 
 // radioAction is what a key does with the station under the cursor, such as radioPlay.
-type radioAction func(ctx context.Context, player radioPlayer, item playback.Item) error
+type radioAction func(ctx context.Context, player queuer, item playback.Item) error
 
 // radioState is the state of the Radio view: the stations, the cursor, and when the title of
 // the playing station last changed.
@@ -72,7 +64,7 @@ type radioState struct {
 	// lister loads the stations.
 	lister radioLister
 	// player receives the play and add commands.
-	player radioPlayer
+	player queuer
 	// err is why the stations could not be loaded, or nil.
 	err error
 	// run turns work into a command that runs outside the update loop.
@@ -150,7 +142,7 @@ const (
 //
 // Returns:
 //   - *radioState: the view, which loads nothing until load is called.
-func newRadioState(lister radioLister, player radioPlayer, run runFunc, now func() time.Time) *radioState {
+func newRadioState(lister radioLister, player queuer, run runFunc, now func() time.Time) *radioState {
 	return &radioState{
 		lister: lister, player: player, err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{},
 		title: radioStreamKey{title: "", entry: 0}, stations: nil, pos: list{cursor: 0, offset: 0}, rows: 0,
@@ -317,7 +309,7 @@ func (s *radioState) withStation(fn radioAction) tea.Cmd {
 //
 // Returns:
 //   - error: the controller failure.
-func radioPlay(ctx context.Context, player radioPlayer, item playback.Item) error {
+func radioPlay(ctx context.Context, player queuer, item playback.Item) error {
 	err := player.Play(ctx, []playback.Item{item}, 0)
 	if err != nil {
 		return fmt.Errorf("play station: %w", err)
@@ -335,7 +327,7 @@ func radioPlay(ctx context.Context, player radioPlayer, item playback.Item) erro
 //
 // Returns:
 //   - error: the controller failure.
-func radioQueue(ctx context.Context, player radioPlayer, item playback.Item) error {
+func radioQueue(ctx context.Context, player queuer, item playback.Item) error {
 	err := player.Add(ctx, []playback.Item{item})
 	if err != nil {
 		return fmt.Errorf("add station: %w", err)

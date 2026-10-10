@@ -82,14 +82,19 @@ func detailState() playback.State {
 }
 
 // stateFor returns the playback state a design board shows, chosen by its file name: the
-// Queue board's own queue, the history state for the other boards of the full layout, and the
-// design state for the rest.
+// Queue board's own queue, the history state for the other boards of the full layout, with the
+// Refs the Artists and Tracks boards mark the playing track by, and the design state for the
+// rest.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
 	switch {
 	case board == "queue-120x36":
 		return queueBoardState()
+	case board == "artists-120x36":
+		return artistsBoardPlayback()
+	case board == "tracks-120x36":
+		return tracksBoardPlayback()
 	case board == "sources-120x36":
 		return serverState()
 	case board == "album-detail-120x36":
@@ -201,8 +206,7 @@ func fullModel(t *testing.T) *Model {
 }
 
 // TestFullViews covers the keys 1 to 6 opening each view in the full layout: the main panel and
-// the breadcrumb name it, the sidebar selects it, and views not built yet show their empty
-// panel. Key 6 selects the SOURCES header.
+// the breadcrumb name it, and the sidebar selects it. Key 6 selects the SOURCES header.
 func TestFullViews(t *testing.T) {
 	t.Parallel()
 

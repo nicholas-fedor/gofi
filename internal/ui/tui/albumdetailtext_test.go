@@ -54,7 +54,7 @@ func TestDetailText(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := newAlbumDetail(&tt.album, tuimocks.NewMockControls(t), detailCall(t))
+			s := newAlbumDetail(&tt.album, tuimocks.NewMockControls(t), testCall(t))
 			s.tracks, s.loaded = tt.tracks, tt.loaded
 
 			assert.Equal(t, tt.meta, detailMeta(s))

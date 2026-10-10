@@ -79,9 +79,9 @@ func detailTracks() []sources.Track {
 	return tracks
 }
 
-// detailCall returns a caller that runs each controller call at once under the test's context,
+// testCall returns a caller that runs each controller call at once under the test's context,
 // and delivers its failure as an errMsg, as [Model.call] does.
-func detailCall(t *testing.T) callFunc {
+func testCall(t *testing.T) callFunc {
 	t.Helper()
 
 	return func(fn func(ctx context.Context) error) tea.Cmd {
@@ -102,7 +102,7 @@ func detailLoaded(t *testing.T, ctrl Controls, rows int) *albumDetailState {
 	t.Helper()
 
 	album := detailAlbum()
-	s := newAlbumDetail(&album, ctrl, detailCall(t))
+	s := newAlbumDetail(&album, ctrl, testCall(t))
 
 	cmd := s.load(t.Context(), 1, func(context.Context, string) ([]sources.Track, error) {
 		return detailTracks(), nil
@@ -130,7 +130,7 @@ func TestAlbumDetailLoadsUnderItsGeneration(t *testing.T) {
 	t.Parallel()
 
 	album := detailAlbum()
-	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), detailCall(t))
+	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), testCall(t))
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -177,7 +177,7 @@ func TestAlbumDetailLandsFailure(t *testing.T) {
 	t.Parallel()
 
 	album := detailAlbum()
-	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), detailCall(t))
+	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), testCall(t))
 
 	fail := func(context.Context, string) ([]sources.Track, error) { return nil, errDetailGone }
 
@@ -262,7 +262,7 @@ func TestAlbumDetailKeysWaitForTracks(t *testing.T) {
 	t.Parallel()
 
 	album := detailAlbum()
-	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), detailCall(t))
+	s := newAlbumDetail(&album, tuimocks.NewMockControls(t), testCall(t))
 
 	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyEnter}, keyRune('a'), detailShiftA()} {
 		cmd, ok := s.key(key.String())

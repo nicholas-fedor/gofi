@@ -37,9 +37,9 @@ type tableRow struct {
 type rowStyles struct {
 	// primary styles the first column.
 	primary canvas.Style
-	// secondary styles the second column.
+	// secondary styles the columns after the first, up to the table's others.
 	secondary canvas.Style
-	// other styles the remaining columns.
+	// other styles the columns from the table's others on.
 	other canvas.Style
 	// marker styles the playing marker.
 	marker canvas.Style
@@ -55,6 +55,9 @@ type table struct {
 	markerCol int
 	// cursor is the position of the highlighted row in rows, which may fall outside them.
 	cursor int
+	// others is the first column drawn in the row's other style, which is the muted one away
+	// from the cursor. The columns between the first and it take the secondary style.
+	others int
 }
 
 // Table layout inside a panel.
@@ -63,6 +66,9 @@ const (
 	headerRows = 2
 	// glyphPlaying marks the playing row.
 	glyphPlaying = "▶"
+	// mutedFrom is where most tables start their muted columns: after the primary column and
+	// one secondary column, as the Albums board shows the album and the artist.
+	mutedFrom = 2
 )
 
 // drawTable draws the header, the rule and the visible rows of tbl inside area.
@@ -140,7 +146,7 @@ func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles
 			start = col.col + col.width - canvas.Width(text)
 		}
 
-		cv.Text(start, row, text, styles.cell(i), col.width)
+		cv.Text(start, row, text, styles.cell(i, tbl.others), col.width)
 	}
 }
 
@@ -195,15 +201,16 @@ func cursorStyles(pal *palette) rowStyles {
 //
 // Parameters:
 //   - i: the column index.
+//   - others: the first column in the other style.
 //
 // Returns:
-//   - canvas.Style: the primary style for the first column, the secondary for the second and
-//     the muted style for the rest.
-func (r *rowStyles) cell(i int) canvas.Style {
-	switch i {
-	case 0:
+//   - canvas.Style: the primary style for the first column, the secondary style up to others,
+//     and the other style from others on.
+func (r *rowStyles) cell(i, others int) canvas.Style {
+	switch {
+	case i == 0:
 		return r.primary
-	case 1:
+	case i < others:
 		return r.secondary
 	default:
 		return r.other

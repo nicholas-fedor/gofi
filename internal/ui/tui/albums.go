@@ -119,6 +119,7 @@ func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palett
 		rows:      albumRows(vw, pos.offset, area.height-headerRows, &playing, pal),
 		markerCol: area.col,
 		cursor:    pos.cursor - pos.offset,
+		others:    mutedFrom,
 	}
 }
 

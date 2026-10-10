@@ -27,6 +27,19 @@ const (
 	upKey = "up"
 	// downKey moves a list cursor down.
 	downKey = "down"
+	// leftKey seeks back, or moves left where a view lays its rows out across, such as the
+	// Artists view's columns and the Albums grid's cards.
+	leftKey = "left"
+	// rightKey seeks forward, or moves right where a view lays its rows out across.
+	rightKey = "right"
+	// addKey adds what the cursor is on to the queue, such as an album, an artist's tracks or a
+	// track.
+	addKey = "a"
+	// addAlbumKey adds the album the cursor is in to the queue, or every album of the artist
+	// the cursor is on.
+	addAlbumKey = "A"
+	// addAlbumShiftKey is addAlbumKey as a terminal reports it without its text.
+	addAlbumShiftKey = "shift+a"
 )
 
 // call turns a controller call into a command that reports its failure as an errMsg.
@@ -56,7 +69,7 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) adjust(key string) tea.Cmd {
 	switch key {
-	case "left", "right", "shift+left", "shift+right":
+	case leftKey, rightKey, "shift+left", "shift+right":
 		return m.seek(key)
 	case "+", "=", "-":
 		return m.volume(key)
@@ -166,7 +179,7 @@ func (m *Model) mute() tea.Cmd {
 //   - tea.Cmd: the seek command.
 func (m *Model) seek(key string) tea.Cmd {
 	step := map[string]time.Duration{
-		"left": -seekStep, "right": seekStep, "shift+left": -seekJump, "shift+right": seekJump,
+		leftKey: -seekStep, rightKey: seekStep, "shift+left": -seekJump, "shift+right": seekJump,
 	}[key]
 	target := max(m.state.Position+step, 0)
 

@@ -4,12 +4,12 @@
 package tui
 
 import (
-	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
 // mmss builds a duration from minutes and seconds.
@@ -240,117 +241,6 @@ func pageFailedAlbums() []sources.Album {
 	})
 }
 
-// designView returns the TUI state each design board shows, chosen by its file name. Every board
-// lists the sources of the source menu boards, with the local files active. The Albums boards
-// at 80x24 list the local files, with or without the source menu open, one artist's local
-// albums, or a Navidrome server in each loading and failure state. The Albums boards of the
-// full layout list the local files, with or without the source menu open. The Search board
-// shows the search for "boards". The Queue board shows its queue with the cursor on Black
-// Milk, the Sources board the cards of its sources, and the album detail board Mezzanine's
-// tracks. The help overlay board shows the overlay over the Albums board. The other boards show
-// no albums.
-func designView(t *testing.T, file string) view {
-	t.Helper()
-
-	vw := view{
-		albums:    newWindow[sources.Album](defaultPageSize),
-		search:    nil,
-		queue:     newQueueState(nil, nil),
-		artist:    artistFilter{ref: "", name: ""},
-		source:    localName,
-		lineup:    designMenu(),
-		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
-		albumList: list{cursor: 0, offset: 0},
-		tab:       tabAlbums,
-		active:    0,
-		cursor:    0,
-		searching: false,
-		typing:    false,
-	}
-
-	board := strings.TrimSuffix(filepath.Base(file), ".txt")
-	if strings.HasPrefix(board, "albums-80x24-") {
-		vw.source = boardServerName
-	}
-
-	switch board {
-	case "albums-80x24-source-menu":
-		vw.source = localName
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		// The board highlights Moon Safari, the third album, and opens the menu on Local.
-		vw.albumList.cursor = 2
-		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
-	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		// The boards highlight Moon Safari, the third album.
-		vw.albumList.cursor = 2
-		vw.help.open = board == "help-overlay-120x36"
-	case "albums-120x36-source-menu", "albums-200x50-source-menu":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.albumList.cursor = 2
-		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
-	case "compact-albums-80x24":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		// The board highlights Moon Safari, the third album.
-		vw.albumList.cursor = 2
-	case "albums-80x24-first-page-loading":
-		vw.albums.missing(0, listRows(compactMinHeight))
-	case "albums-80x24-rows-loading":
-		deliver(vw.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
-		// The board highlights Tomorrow’s Harvest, the third row shown.
-		vw.albumList = list{cursor: 96, offset: 94}
-	case "albums-80x24-artist":
-		vw.source = localName
-		vw.artist = artistFilter{ref: boardArtist, name: boardArtist}
-		deliver(vw.albums, 0, sources.Page[sources.Album]{Items: artistAlbums(), Total: len(artistAlbums())})
-		// The board highlights Geogaddi, the third album.
-		vw.albumList.cursor = 2
-	case "search-80x24":
-		vw.search = boardState(t, searchRows(compactMinHeight))
-		// The board highlights the first album, one row below the artist, with the results in
-		// focus.
-		vw.search.move("down")
-		vw.searching = true
-	case "queue-120x36":
-		st := queueBoardState()
-		vw.tab = tabQueue
-		vw.queue = boardQueueState(&st, panelHeight(36))
-	case "album-detail-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.detail = detailBoardState(t)
-	case "sources-120x36":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup)
-	case "albums-80x24-load-failed":
-		failPage(vw.albums, 0)
-	case "albums-80x24-page-failed":
-		for index := range pageFailedLoaded / defaultPageSize {
-			deliver(vw.albums, index, listingPage(pageFailedAlbums(), index, sources.TotalUnknown))
-		}
-
-		failPage(vw.albums, pageFailedLoaded/defaultPageSize)
-		// The board highlights Disintegration, the third row shown.
-		vw.albumList = list{cursor: 490, offset: 488}
-	default:
-		// The mini player and too small boards show no albums.
-	}
-
-	return vw
-}
-
-// designMenu returns the sources the source menu boards list: the local files and Navidrome
-// connected with the counts the boards show, Jellyfin not checked yet, and Plex waiting to be
-// signed in to.
-func designMenu() []menuEntry {
-	return []menuEntry{
-		{key: local.Name, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
-		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
-		{key: boardServerKey, name: boardServerName, count: menuServerCount, status: StatusConnected, counted: true},
-		{key: "plex:2", name: "Plex", count: 0, status: StatusSignIn, counted: false},
-	}
-}
-
 // lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
 // no expectations, so switching or refreshing that calls a source fails the test.
 func lineup(t *testing.T, n int) []Source {
@@ -366,4 +256,65 @@ func lineup(t *testing.T, n int) []Source {
 	}
 
 	return list
+}
+
+// modelOver builds a model over the browsers, without sending it a window size, so nothing is
+// loaded. The first browser is the local files and the others are servers named "server 1" on,
+// in order. A mock controller with no expectations drives it.
+//
+// Parameters:
+//   - t: the test.
+//   - browsers: the browsers of the sources, in display order.
+//
+// Returns:
+//   - *Model: the model.
+//   - *mocks.MockControls: the controller mock, for setting expectations.
+func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+	t.Helper()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	srcs := make([]Source, 0, len(browsers))
+	for i, browser := range browsers {
+		key, name := local.Name, localName
+		if i > 0 {
+			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
+		}
+
+		srcs = append(srcs, Source{
+			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
+			Status: StatusUnchecked, InSearch: true,
+		})
+	}
+
+	ctrl := mocks.NewMockControls(t)
+	m := NewModel(t.Context(), ctrl, &Options{
+		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
+	})
+
+	return m, ctrl
+}
+
+// tabsModel builds the model of modelOver at a window size, with every page the first frame
+// asks for landed.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the window width.
+//   - height: the window height.
+//   - browsers: the browsers of the sources, in display order.
+//
+// Returns:
+//   - *Model: the model.
+//   - *mocks.MockControls: the controller mock, for setting expectations.
+func tabsModel(t *testing.T, width, height int, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+	t.Helper()
+
+	m, ctrl := modelOver(t, browsers...)
+
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: width, Height: height})
+	drain(t, m, cmd)
+
+	return m, ctrl
 }

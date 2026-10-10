@@ -6,11 +6,9 @@ package tui
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -36,32 +33,12 @@ import (
 func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockControls) {
 	t.Helper()
 
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	lineup := make([]Source, 0, len(browsers))
-	for i, browser := range browsers {
-		key, name := local.Name, localName
-		if i > 0 {
-			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
-		}
-
-		lineup = append(lineup, Source{
-			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
-			Status: StatusUnchecked, InSearch: true,
-		})
+	all := make([]sources.Browser, 0, len(browsers))
+	for _, browser := range browsers {
+		all = append(all, browser)
 	}
 
-	ctrl := mocks.NewMockControls(t)
-	m := NewModel(t.Context(), ctrl, &Options{
-		Sources:    lineup,
-		Themes:     themes,
-		Theme:      "gofi",
-		Appearance: "dark",
-		Log:        zerolog.Nop(),
-	})
-
-	return m, ctrl
+	return modelOver(t, all...)
 }
 
 // drain runs cmd and every command the messages it delivers start, feeding each message to m,

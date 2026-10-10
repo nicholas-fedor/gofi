@@ -83,7 +83,7 @@ func drawRadio(cv *canvas.Canvas, area *rect, st *playback.State, rs *radioState
 	cols := radioLayout(&inside)
 	tbl := table{
 		columns: []column{cols.station, cols.genre, cols.codec, cols.kbps, cols.country, cols.decoder},
-		rows:    nil, markerCol: inside.col, cursor: 0,
+		rows:    nil, markerCol: inside.col, cursor: 0, others: mutedFrom,
 	}
 
 	// drawTable draws the header and the rule, and the rows below follow this board's colors.

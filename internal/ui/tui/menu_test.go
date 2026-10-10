@@ -158,16 +158,29 @@ func TestMenuTakesKeys(t *testing.T) {
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, ctrlKey('c')))
 }
 
-// TestMenuOpensOnAlbumsOnly covers ctrl+s doing nothing on another tab or in the mini player,
-// and a resize out of the compact layout closing the open menu, which only that layout draws.
-func TestMenuOpensOnAlbumsOnly(t *testing.T) {
+// TestMenuOpensOnBrowseTabs covers ctrl+s opening the menu on the Albums, Artists and Tracks
+// tabs, whose panels have a source picker, and doing nothing on another tab or in the mini
+// player, and a resize out of the compact layout closing the open menu, which only that layout
+// draws.
+func TestMenuOpensOnBrowseTabs(t *testing.T) {
 	t.Parallel()
 
 	m, _ := menuModel(t)
 
-	press(t, m, keyRune('3'))
+	press(t, m, keyRune('4'))
 	press(t, m, ctrlKey('s'))
-	assert.False(t, m.view.menu.open, "the Tracks tab has no source picker")
+	assert.False(t, m.view.menu.open, "the Queue tab has no source picker")
+
+	// The compact layout has no sidebar, so only the open menu names the second server.
+	for _, key := range []rune{'1', '3'} {
+		press(t, m, keyRune(key))
+		press(t, m, ctrlKey('s'))
+		assert.True(t, m.view.menu.open, "tab %c", key)
+		assert.Contains(t, plainFrame(m), "server 2", "tab %c draws the menu", key)
+
+		press(t, m, keyCode(tea.KeyEscape))
+		require.False(t, m.view.menu.open)
+	}
 
 	press(t, m, keyRune('2'))
 	press(t, m, ctrlKey('s'))

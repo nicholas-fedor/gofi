@@ -5,13 +5,11 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view while it
-// shows, or else the open view's panel, which is the album detail in place of the Albums panel
-// while it is open. Views not built yet show their empty panel.
+// shows, or else the open view's panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -28,26 +26,39 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 
 	switch vw.tab {
 	case tabAlbums:
-		if vw.detail != nil {
-			drawAlbumDetail(cv, area, vw.detail, st, pal)
-
-			return
-		}
-
-		drawAlbums(cv, area, st, vw, pal)
+		drawAlbumsTab(cv, area, st, vw, pal)
+	case tabArtists:
+		drawArtists(cv, area, st, vw.artists, &vw.menu, pal)
+	case tabTracks:
+		drawTracks(cv, area, st, vw.tracks, &vw.menu, pal)
 	case tabQueue:
 		drawQueue(cv, area, st, vw.queue, pal)
 	case tabRadio:
 		drawRadio(cv, area, st, vw.radio, pal)
 	case tabSources:
 		drawSourcesPanel(cv, area, vw.sources, pal)
-	case tabArtists, tabTracks:
-		drawPanel(cv, area, &panelSpec{
-			title: vw.tab.title(), count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
-			countCells: 0, dashes: 0, focused: true,
-		}, pal)
 	default:
 		// No other views exist.
+	}
+}
+
+// drawAlbumsTab draws the panel of the Albums tab: the album detail while it is open, and
+// otherwise the album grid while it is on, or the album list.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes.
+//   - st: the playback state, which marks the playing album or track.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+	switch {
+	case vw.detail != nil:
+		drawAlbumDetail(cv, area, vw.detail, st, pal)
+	case vw.grid.on:
+		drawAlbumGrid(cv, area, st, vw, &vw.grid, pal)
+	default:
+		drawAlbums(cv, area, st, vw, pal)
 	}
 }
 

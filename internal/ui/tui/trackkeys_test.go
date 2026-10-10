@@ -1,0 +1,211 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"bytes"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+)
+
+// TestTrackKeys covers the list keys moving the cursor within the listing and asking for the
+// pages around it, and the source keys the view leaves to the caller.
+func TestTrackKeys(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the keys pressed in order, the cursor they leave, whether the last was handled
+	// and the offsets asked for after the first page's.
+	tests := []struct {
+		name    string
+		keys    []string
+		offsets []int
+		cursor  int
+		handled bool
+	}{
+		{name: "down", keys: []string{"j", "down"}, cursor: 2, handled: true},
+		{name: "up at the top", keys: []string{"k", "up"}, cursor: 0, handled: true},
+		{name: "page down", keys: []string{"pgdown", "pgdown"}, cursor: 50, handled: true, offsets: []int{100}},
+		{name: "page up", keys: []string{"pgdown", "pgup"}, cursor: 0, handled: true, offsets: []int{100}},
+		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true, offsets: []int{100, 200}},
+		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true, offsets: []int{100, 200}},
+		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{100, 200}},
+		{name: "previous source", keys: []string{"["}, cursor: 0, handled: false},
+		{name: "next source", keys: []string{"]"}, cursor: 0, handled: false},
+		{name: "source menu", keys: []string{sourceMenuKey}, cursor: 0, handled: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			state, browser, _ := shownTracks(t, 250, 250)
+
+			var handled bool
+
+			for _, key := range tt.keys {
+				var cmd tea.Cmd
+
+				cmd, handled = state.key(key)
+				landTrackPages(t, state, cmd)
+			}
+
+			assert.Equal(t, tt.handled, handled)
+			assert.Equal(t, tt.cursor, state.pos.cursor)
+			assert.Equal(t, append([]int{0}, tt.offsets...), browser.offsets())
+		})
+	}
+}
+
+// TestTrackBottomUnknownTotal covers G on a listing whose source reports no total: the cursor
+// goes to the last loaded track, and the pages after it load.
+func TestTrackBottomUnknownTotal(t *testing.T) {
+	t.Parallel()
+
+	state, browser, _ := shownTracks(t, 250, sources.TotalUnknown)
+
+	cmd, handled := state.key("G")
+	require.True(t, handled)
+	landTrackPages(t, state, cmd)
+
+	assert.Equal(t, defaultPageSize-1, state.pos.cursor)
+	assert.Equal(t, []int{0, 100}, browser.offsets())
+	assert.Equal(t, "200+", countText(state.tracks))
+}
+
+// TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after
+// it, as many as a page holds and up to the first track still loading, and playing the first.
+func TestTrackPlay(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the keys that place the cursor and the rows enter should queue.
+	tests := []struct {
+		name        string
+		keys        []string
+		first, last int
+	}{
+		{name: "to the first gap", keys: []string{"j", "j", "j"}, first: 3, last: 99},
+		{name: "a page", keys: []string{"pgdown", "pgdown"}, first: 50, last: 149},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			state, browser, ctrl := shownTracks(t, 250, 250)
+			for _, key := range tt.keys {
+				cmd, _ := state.key(key)
+				landTrackPages(t, state, cmd)
+			}
+
+			items := make([]playback.Item, 0, tt.last-tt.first+1)
+			for _, track := range browser.listing[tt.first : tt.last+1] {
+				items = append(items, track.Item())
+			}
+
+			ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
+
+			cmd, handled := state.key(enterKey)
+			require.True(t, handled)
+			require.NotNil(t, cmd)
+			assert.Nil(t, cmd())
+		})
+	}
+}
+
+// TestTrackAdd covers a appending the track under the cursor to the queue.
+func TestTrackAdd(t *testing.T) {
+	t.Parallel()
+
+	state, browser, ctrl := shownTracks(t, 250, 250)
+
+	cmd, _ := state.key("j")
+	require.Nil(t, cmd)
+
+	ctrl.EXPECT().Add(mock.Anything, []playback.Item{browser.listing[1].Item()}).Return(nil).Once()
+
+	cmd, handled := state.key("a")
+	require.True(t, handled)
+	require.NotNil(t, cmd)
+	assert.Nil(t, cmd())
+}
+
+// TestTrackCommandFails covers a refused play or add coming back as an errMsg that wraps the
+// controller's error.
+func TestTrackCommandFails(t *testing.T) {
+	t.Parallel()
+
+	state, _, ctrl := shownTracks(t, 250, 250)
+
+	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(playback.ErrClosed).Once()
+	ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(playback.ErrClosed).Once()
+
+	for _, key := range []string{enterKey, "a"} {
+		cmd, handled := state.key(key)
+		require.True(t, handled)
+		require.NotNil(t, cmd)
+
+		msg, ok := cmd().(errMsg)
+		require.True(t, ok, "%s reports its failure", key)
+		require.ErrorIs(t, msg.err, playback.ErrClosed)
+	}
+}
+
+// TestTrackNothingToPlay covers enter and a on a row still loading, and on a source that lists
+// no tracks, doing nothing while still taking the key.
+func TestTrackNothingToPlay(t *testing.T) {
+	t.Parallel()
+
+	loading, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
+		trackSource(local.Name, localName, listingTracks(t, local.Name, 250, 250)))
+	require.NotNil(t, loading.open(), "the first page is in flight")
+
+	unlisted, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
+		trackSource(boardServerKey, boardServerName, sourcemocks.NewMockBrowser(t)))
+	require.Nil(t, unlisted.open())
+
+	for _, view := range []*trackState{loading, unlisted} {
+		for _, key := range []string{enterKey, "a"} {
+			cmd, handled := view.key(key)
+			assert.True(t, handled)
+			assert.Nil(t, cmd)
+		}
+	}
+}
+
+// TestTrackKeyFollowsSource covers a key press after the source changed without the view being
+// opened again: the source keys leave the listing as it is, and enter lists the new source and
+// asks for its first page without playing, which the controller mock would reject.
+func TestTrackKeyFollowsSource(t *testing.T) {
+	t.Parallel()
+
+	browser := listingTracks(t, local.Name, 250, 250)
+	other := listingTracks(t, boardServerKey, 10, 10)
+	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
+		trackSource(local.Name, localName, browser), trackSource(boardServerKey, boardServerName, other))
+
+	landTrackPages(t, state, state.open())
+	require.True(t, lineup.next())
+
+	cmd, handled := state.key("]")
+	assert.False(t, handled)
+	assert.Nil(t, cmd)
+	assert.Equal(t, localName, state.source, "the source keys are the caller's")
+
+	cmd, handled = state.key(enterKey)
+	require.True(t, handled)
+	landTrackPages(t, state, cmd)
+
+	assert.Equal(t, boardServerName, state.source)
+	assert.Equal(t, []int{0}, other.offsets())
+	assert.Equal(t, "Track 0", firstTrackRow(t, state))
+}
