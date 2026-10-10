@@ -32,7 +32,7 @@ func TestFollow(t *testing.T) {
 
 		ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
 
-		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t)))
+		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
 		require.NoError(t, err)
 
 		playing := playback.State{Status: playback.StatusPlaying, Volume: 1}
@@ -93,7 +93,7 @@ func TestFollowEnds(t *testing.T) {
 			},
 		).Once()
 
-		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t)))
+		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
 		require.NoError(t, err)
 
 		ctx, cancel := context.WithCancel(t.Context())
@@ -126,7 +126,7 @@ func TestFollowSubscribeFails(t *testing.T) {
 	ctrl := mocks.NewMockController(t)
 	ctrl.EXPECT().Subscribe(mock.Anything).Return(nil, errRefused).Once()
 
-	client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t)))
+	client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
 	require.NoError(t, err)
 
 	err = client.Follow(t.Context(), func(*Status) error { return nil })

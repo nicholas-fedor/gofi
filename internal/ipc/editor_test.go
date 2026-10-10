@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -43,15 +42,15 @@ func TestClientEditsTheQueue(t *testing.T) {
 func TestMoveRejectsBadParams(t *testing.T) {
 	t.Parallel()
 
-	conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+	conn := serveMocks(t)
 
 	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"queue.move","params":{"id":3,"offset":"up"}}`,
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":1},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":2},"id":1}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":2}`,
 	}, got)
 }

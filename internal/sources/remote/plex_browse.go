@@ -17,9 +17,11 @@ import (
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
 // track. Each track's Ref is its file's part key, and tracks without a file are left out. Each
 // track's AlbumRef is album, also for a track the server lists without its album's rating key.
+// The listing carries no streams, so the tracks' own metadata is looked up in one more call,
+// which gives each track its bit depth, sample rate and gain data.
 //
 // Parameters:
-//   - ctx: bounds the call, within the API timeout.
+//   - ctx: bounds the calls, each within the API timeout.
 //   - album: the album's rating key.
 //
 // Returns:
@@ -28,6 +30,11 @@ import (
 //     album the server does not have, or the call failure.
 func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
 	tracks, err := s.children(ctx, album)
+	if err != nil {
+		return nil, err
+	}
+
+	err = s.fillStreams(ctx, tracks)
 	if err != nil {
 		return nil, err
 	}
@@ -139,54 +146,6 @@ func (s *plexServer) children(ctx context.Context, key string) ([]plex.Metadata,
 	return children, nil
 }
 
-// fillFiles fills in the files of the tracks that have none, through one request for all of
-// them. A track the server no longer has stays without a file.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - tracks: the tracks, whose missing files are filled in place.
-//
-// Returns:
-//   - error: the call failure.
-func (s *plexServer) fillFiles(ctx context.Context, tracks []plex.Metadata) error {
-	var keys []string
-
-	for i := range tracks {
-		if _, ok := tracks[i].File(); !ok {
-			keys = append(keys, string(tracks[i].RatingKey))
-		}
-	}
-
-	if len(keys) == 0 {
-		return nil
-	}
-
-	found, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Metadata, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
-
-		return server.Metadata(callCtx, keys)
-	})
-	if err != nil {
-		return err //nolint:wrapcheck // The caller names the source.
-	}
-
-	// The server answers in its own order, so the files are matched up by rating key.
-	media := make(map[string][]plex.Media, len(found))
-
-	for i := range found {
-		media[string(found[i].RatingKey)] = found[i].Media
-	}
-
-	for i := range tracks {
-		if _, ok := tracks[i].File(); !ok {
-			tracks[i].Media = media[string(tracks[i].RatingKey)]
-		}
-	}
-
-	return nil
-}
-
 // track turns a track into a listed track.
 //
 // Parameters:
@@ -210,7 +169,8 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 // plexGain returns the gain data of a track's first file, from the server's loudness analysis
 // on its audio stream: the track and album gains in dB to -18 LUFS, the ReplayGain reference,
 // and the track and album peaks. The server lists streams for a track's own metadata and not in
-// album listings, so a listed track usually has no gain data.
+// listings, so a track has gain data once its own metadata filled in its files, as album tracks
+// and search results do.
 //
 // Parameters:
 //   - track: the track.
@@ -232,7 +192,8 @@ func plexGain(track *plex.Metadata) playback.Gain {
 // plexFormat returns how a track's first file is encoded: the codec its encoding names, or else
 // its audio stream's or its container, the bit depth and sample rate of its audio stream, and
 // the encoding's bitrate, or else its audio stream's. Listings carry the encoding's codec and
-// bitrate but usually no streams, so the bit depth and sample rate are mostly 0.
+// bitrate but no streams, so the bit depth and sample rate are 0 for a track whose own metadata
+// did not fill in its files, such as one of a page of every track.
 //
 // Parameters:
 //   - track: the track.

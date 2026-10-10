@@ -8,14 +8,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
-	"maps"
-	"slices"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/pelletier/go-toml/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -73,37 +68,6 @@ func (s *Settings) Bool(ctx context.Context, key string) (bool, error) {
 	return typed[bool](ctx, s, key, KindBool)
 }
 
-// Export writes every setting as TOML, grouped into tables by the first part of each key.
-func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
-	values, err := s.List(ctx)
-	if err != nil {
-		return err
-	}
-
-	doc := make(map[string]any)
-
-	for _, value := range values {
-		decoded, decodeErr := value.Def.Decode(value.Text)
-		if decodeErr != nil {
-			return decodeErr
-		}
-
-		setNested(doc, strings.Split(value.Def.Key, "."), decoded)
-	}
-
-	out, err := toml.Marshal(doc)
-	if err != nil {
-		return fmt.Errorf("export settings: %w", err)
-	}
-
-	_, err = writer.Write(out)
-	if err != nil {
-		return fmt.Errorf("export settings: %w", err)
-	}
-
-	return nil
-}
-
 // Get returns the value of key.
 func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	def, err := s.registry.Lookup(key)
@@ -124,64 +88,6 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	default:
 		return Value{Text: text, Def: def, Default: false}, nil
 	}
-}
-
-// Import reads TOML written by Export and applies it in one transaction. Every value is
-// validated before anything is written. It returns the keys it set, sorted.
-func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
-	var doc map[string]any
-
-	err := toml.NewDecoder(r).Decode(&doc)
-	if err != nil {
-		return nil, fmt.Errorf("import settings: %w", err)
-	}
-
-	flat := make(map[string]any)
-	flatten("", doc, flat)
-
-	parsed := make(map[string]string, len(flat))
-	defs := make(map[string]Def, len(flat))
-
-	for key, raw := range flat {
-		def, lookupErr := s.registry.Lookup(key)
-		if lookupErr != nil {
-			return nil, fmt.Errorf("import settings: %w", lookupErr)
-		}
-
-		args, argsErr := importArgs(key, raw)
-		if argsErr != nil {
-			return nil, fmt.Errorf("import settings: %w", argsErr)
-		}
-
-		text, parseErr := def.Parse(args)
-		if parseErr != nil {
-			return nil, fmt.Errorf("import settings: %w", parseErr)
-		}
-
-		parsed[key], defs[key] = text, def
-	}
-
-	keys := slices.Sorted(maps.Keys(parsed))
-
-	err = s.store.Write(ctx, func(tx *sql.Tx) error {
-		for _, key := range keys {
-			def := defs[key]
-
-			putErr := s.put(ctx, tx, &def, parsed[key])
-			if putErr != nil {
-				return putErr
-			}
-		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("import settings: %w", err)
-	}
-
-	s.changed()
-
-	return keys, nil
 }
 
 // Int returns the value of an integer setting.
@@ -217,89 +123,6 @@ func (s *Settings) List(ctx context.Context) ([]Value, error) {
 // Paths returns the value of a path list setting.
 func (s *Settings) Paths(ctx context.Context, key string) ([]string, error) {
 	return typed[[]string](ctx, s, key, KindPaths)
-}
-
-// Reset restores key to its default. An empty key resets every known setting and keeps keys
-// this gofi does not know.
-func (s *Settings) Reset(ctx context.Context, key string) error {
-	keys := []string{key}
-
-	if key == "" {
-		keys = keys[:0]
-		for _, def := range s.registry.Defs() {
-			keys = append(keys, def.Key)
-		}
-	} else {
-		_, err := s.registry.Lookup(key)
-		if err != nil {
-			return err
-		}
-	}
-
-	err := s.store.Write(ctx, func(tx *sql.Tx) error {
-		for _, k := range keys {
-			_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", k)
-			if err != nil {
-				return fmt.Errorf("delete %s: %w", k, err)
-			}
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("reset settings: %w", err)
-	}
-
-	s.changed()
-
-	return nil
-}
-
-// Set validates args for key and stores the result. A value equal to the default is stored as
-// unset.
-func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, error) {
-	def, err := s.registry.Lookup(key)
-	if err != nil {
-		return Value{}, err
-	}
-
-	text, err := def.Parse(args)
-	if err != nil {
-		return Value{}, err
-	}
-
-	err = s.store.Write(ctx, func(tx *sql.Tx) error {
-		return s.put(ctx, tx, &def, text)
-	})
-	if err != nil {
-		return Value{}, fmt.Errorf("set %s: %w", key, err)
-	}
-
-	s.changed()
-
-	return Value{Text: text, Def: def, Default: text == def.Default}, nil
-}
-
-// put stores text for def inside tx.
-func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) error {
-	if text == def.Default {
-		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", def.Key)
-		if err != nil {
-			return fmt.Errorf("write setting %s: %w", def.Key, err)
-		}
-
-		return nil
-	}
-
-	_, err := tx.ExecContext(ctx,
-		`INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
-		 ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-		def.Key, text, s.now().Unix())
-	if err != nil {
-		return fmt.Errorf("write setting %s: %w", def.Key, err)
-	}
-
-	return nil
 }
 
 // stored returns every stored key and value.

@@ -4,9 +4,109 @@
 package settings
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"strconv"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
 )
+
+// Export writes every setting as TOML, as [WriteTOML] lays it out.
+func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
+	values, err := s.List(ctx)
+	if err != nil {
+		return err
+	}
+
+	return WriteTOML(writer, values)
+}
+
+// Import reads TOML written by Export and applies it in one transaction, as [Settings.SetAll]
+// does. Every value is validated before anything is written. It returns the keys it set, sorted.
+func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
+	values, err := ReadTOML(r)
+	if err != nil {
+		return nil, err
+	}
+
+	keys, err := s.SetAll(ctx, values)
+	if err != nil {
+		return nil, fmt.Errorf("import settings: %w", err)
+	}
+
+	return keys, nil
+}
+
+// ReadTOML reads TOML written by [Settings.Export] into the arguments of each setting it holds,
+// in the form [Settings.Set] takes them. It checks the shape of each value but not the value
+// itself, which [Settings.SetAll] validates against its setting.
+//
+// Parameters:
+//   - r: the TOML document.
+//
+// Returns:
+//   - map[string][]string: the arguments of each setting, by its dotted key.
+//   - error: the decode failure, or [ErrInvalidValue] for a value of a type no setting takes.
+func ReadTOML(r io.Reader) (map[string][]string, error) {
+	var doc map[string]any
+
+	err := toml.NewDecoder(r).Decode(&doc)
+	if err != nil {
+		return nil, fmt.Errorf("import settings: %w", err)
+	}
+
+	flat := make(map[string]any)
+	flatten("", doc, flat)
+
+	values := make(map[string][]string, len(flat))
+
+	for key, raw := range flat {
+		args, argsErr := importArgs(key, raw)
+		if argsErr != nil {
+			return nil, fmt.Errorf("import settings: %w", argsErr)
+		}
+
+		values[key] = args
+	}
+
+	return values, nil
+}
+
+// WriteTOML writes values as TOML, grouped into tables by the first part of each key, as
+// [ReadTOML] reads them back.
+//
+// Parameters:
+//   - writer: where the document goes.
+//   - values: the settings to write, such as [Settings.List] returns them.
+//
+// Returns:
+//   - error: a stored value that does not decode, or the encode or write failure.
+func WriteTOML(writer io.Writer, values []Value) error {
+	doc := make(map[string]any)
+
+	for _, value := range values {
+		decoded, err := value.Def.Decode(value.Text)
+		if err != nil {
+			return err
+		}
+
+		setNested(doc, strings.Split(value.Def.Key, "."), decoded)
+	}
+
+	out, err := toml.Marshal(doc)
+	if err != nil {
+		return fmt.Errorf("export settings: %w", err)
+	}
+
+	_, err = writer.Write(out)
+	if err != nil {
+		return fmt.Errorf("export settings: %w", err)
+	}
+
+	return nil
+}
 
 // setNested stores value under the path of keys, creating tables as needed.
 func setNested(doc map[string]any, path []string, value any) {

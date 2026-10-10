@@ -1,0 +1,138 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playback
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/gopxl/beep/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+)
+
+// TestSeekAfterEngineMovedOn covers seeking in the heard track after the engine has already
+// started decoding the next one. Seek reopens the heard track, and the next track still follows.
+func TestSeekAfterEngineMovedOn(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, map[string]int{"a": 100, "b": 1000})
+	require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
+
+	// The engine has decoded past the end of a, but a is still being heard.
+	st := h.play(t, 80)
+	require.Equal(t, "a", current(&st))
+
+	require.NoError(t, h.c.Seek(ctx, 20*time.Millisecond))
+
+	st = h.settle(t)
+	assert.Equal(t, "a", current(&st))
+	assert.Equal(t, 20*time.Millisecond, st.Position)
+	assert.Equal(t, "b", current(new(h.play(t, 100))))
+}
+
+// TestOpenErrors covers how a track that fails to open is handled: a manual play reports it, auto
+// advance skips it, and an empty queue reports the matching sentinel errors.
+func TestOpenErrors(t *testing.T) {
+	t.Parallel()
+
+	t.Run("manual play reports the error", func(t *testing.T) {
+		t.Parallel()
+
+		h := newHarness(t, map[string]int{})
+		err := h.c.Play(t.Context(), items("gone"), 0)
+		require.ErrorIs(t, err, errMissing)
+
+		st := h.settle(t)
+		require.ErrorIs(t, st.Err, errMissing)
+		assert.Equal(t, StatusStopped, st.Status)
+	})
+
+	t.Run("auto advance skips it", func(t *testing.T) {
+		t.Parallel()
+
+		h := newHarness(t, map[string]int{"a": 100, "c": 100})
+		require.NoError(t, h.c.Play(t.Context(), items("a", "gone", "c"), 0))
+
+		st := h.play(t, 150)
+		assert.Equal(t, "c", current(&st))
+		require.ErrorIs(t, st.Err, errMissing)
+	})
+
+	t.Run("empty queue", func(t *testing.T) {
+		t.Parallel()
+
+		h := newHarness(t, map[string]int{})
+		require.ErrorIs(t, h.c.Play(t.Context(), nil, 0), ErrNotFound)
+		require.ErrorIs(t, h.c.Resume(t.Context()), ErrNothingPlaying)
+		require.ErrorIs(t, h.c.Prev(t.Context()), ErrNothingPlaying)
+	})
+}
+
+// TestDeviceErrorStops covers that a sink error stops playback and is reported in the state.
+func TestDeviceErrorStops(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"a": 1000})
+	require.NoError(t, h.c.Play(t.Context(), items("a"), 0))
+
+	h.sink.SetErr(errDevice)
+
+	st := h.settle(t)
+	assert.Equal(t, StatusStopped, st.Status)
+	require.ErrorIs(t, st.Err, errDevice)
+}
+
+// TestOpenSeekErrors covers that open rejects an unknown entry ID and that seekDecoded rejects a
+// stream that is not seekable.
+func TestOpenSeekErrors(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"a": 1000})
+	ctrl := h.c
+
+	err := ctrl.view(t.Context(), func(ctx context.Context) error {
+		ctrl.queue.replace(items("a"), 0)
+
+		_, openErr := ctrl.open(ctx, 999, 0)
+		require.ErrorIs(t, openErr, ErrNotFound)
+
+		return nil
+	})
+	require.NoError(t, err)
+
+	dec := &audio.Decoded{
+		Stream: &seqStream{opener: h.opener, frames: 10},
+		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
+		Frames: 10,
+	}
+	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
+}
+
+// TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,
+// taking its length from the queue item so the player can show the total and the bar.
+func TestUnknownLengthUsesMetadata(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"remote": testRate * 4, "silent": testRate})
+	h.opener.lengthless = map[string]bool{"remote": true, "silent": true}
+
+	queued := items("remote", "silent")
+	queued[0].Duration = 4 * time.Second
+
+	require.NoError(t, h.c.Play(t.Context(), queued, 0))
+
+	st := h.settle(t)
+	assert.Equal(t, 4*time.Second, st.Duration, "the item's length fills in")
+
+	require.NoError(t, h.c.Next(t.Context()))
+
+	st = h.settle(t)
+	assert.Equal(t, "silent", current(&st))
+	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
+}

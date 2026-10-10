@@ -314,7 +314,7 @@ func (l *library) serveItems(resp http.ResponseWriter, req *http.Request, keys s
 	items := itemsOf(found)
 
 	for i := range items {
-		items[i].Media = withStreams(items[i].Media)
+		items[i].Media = withStreams(items[i].Media, items[i].Index)
 	}
 
 	writeListing(resp, &listingBody{

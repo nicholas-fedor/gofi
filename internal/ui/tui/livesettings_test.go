@@ -1,0 +1,149 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// failingReader is settings that cannot be read.
+type failingReader struct{}
+
+// errUnreadable is the failure failingReader returns.
+var errUnreadable = errors.New("database locked")
+
+// Get fails.
+//
+// Returns:
+//   - settings.Value: always the zero value.
+//   - error: always errUnreadable.
+func (failingReader) Get(context.Context, string) (settings.Value, error) {
+	return settings.Value{}, errUnreadable
+}
+
+// TestForwardSettings covers each change signal reaching the program as the theme and
+// appearance the settings hold then, a failed read being logged and skipped, and the forwarding
+// ending once the signal closes.
+func TestForwardSettings(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+
+	cfg := settings.New(db, settings.Builtin())
+	changes := make(chan struct{}, 1)
+	sent := make(chan tea.Msg, 1)
+	done := make(chan struct{})
+	log := zerolog.Nop()
+
+	go func() {
+		defer close(done)
+
+		forwardSettings(ctx, cfg, changes, func(msg tea.Msg) { sent <- msg }, &log)
+	}()
+
+	_, err = cfg.Set(ctx, themeSetting, []string{"nord"})
+	require.NoError(t, err)
+
+	changes <- struct{}{}
+
+	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceAuto}}, <-sent)
+
+	_, err = cfg.Set(ctx, appearanceSetting, []string{appearanceLight})
+	require.NoError(t, err)
+
+	changes <- struct{}{}
+
+	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceLight}}, <-sent)
+
+	close(changes)
+	<-done
+
+	var logged strings.Builder
+
+	failing := zerolog.New(&logged)
+	refused := make(chan struct{}, 1)
+	refused <- struct{}{}
+	close(refused)
+
+	forwardSettings(ctx, failingReader{}, refused, func(tea.Msg) { t.Error("a failed read sends nothing") }, &failing)
+	assert.Contains(t, logged.String(), "could not read the theme settings")
+	assert.Contains(t, logged.String(), errUnreadable.Error())
+}
+
+// TestSettingsChanged covers the model following the settings: a theme the screen does not
+// show repaints the whole TUI, the one it shows changes nothing, and while the Settings view
+// previews a theme the preview stays, with the new theme the one esc puts back.
+func TestSettingsChanged(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+	require.Equal(t, "gofi-dark", m.palette.theme.ID)
+
+	_, cmd := m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	assert.Equal(t, "nord", m.palette.theme.ID, "the whole TUI repaints")
+	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
+	assert.Nil(t, cmd)
+
+	m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	assert.Equal(t, "nord", m.palette.theme.ID, "the theme on screen stays")
+
+	press(t, m, keyRune(','))
+	press(t, m, keyCode(tea.KeyDown))
+
+	preview := m.palette.theme.ID
+	require.NotEqual(t, "nord", preview)
+
+	m.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
+	assert.Equal(t, preview, m.palette.theme.ID, "the preview stays")
+	assert.Equal(t, themePick{name: "gofi", mode: appearanceDark}, m.view.settings.kept)
+
+	press(t, m, keyCode(tea.KeyEscape))
+	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "esc puts back the theme the settings hold")
+}
+
+// TestSettingsChangedOverTheFirstRun covers a change while the first run previews a theme: the
+// preview stays, and the new theme is the one Skip puts back.
+func TestSettingsChangedOverTheFirstRun(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, true)
+	require.NotNil(t, rig.model.view.welcome)
+
+	shown := rig.model.palette.theme.ID
+
+	rig.model.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	assert.Equal(t, shown, rig.model.palette.theme.ID)
+	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, rig.model.view.welcome.kept)
+}
+
+// TestSettingsChangedReadsSources covers the Sources view, while it is the open tab, reading its
+// details again after a change, since they show the music folders.
+func TestSettingsChangedReadsSources(t *testing.T) {
+	t.Parallel()
+
+	rig := newFlowRig(t, false)
+	rig.model.openTab(tabSources)
+
+	_, cmd := rig.model.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
+	require.NotNil(t, cmd)
+
+	_, ok := cmd().(sourceDetailsMsg)
+	assert.True(t, ok, "the view reads its details again")
+}

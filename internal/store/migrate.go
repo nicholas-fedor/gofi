@@ -146,14 +146,7 @@ func (s *Store) migrate(ctx context.Context, migrations fs.FS) error {
 
 // version returns the schema version recorded in the database.
 func (s *Store) version(ctx context.Context) (int, error) {
-	var version int
-
-	err := s.writer.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version)
-	if err != nil {
-		return 0, fmt.Errorf("read schema version: %w", err)
-	}
-
-	return version, nil
+	return schemaVersion(ctx, s.writer)
 }
 
 // loadMigrations reads files named NNNN_description.sql and checks they are numbered from 1
@@ -194,6 +187,26 @@ func loadMigrations(migrations fs.FS) ([]migration, error) {
 	}
 
 	return steps, nil
+}
+
+// schemaVersion returns the schema version recorded in a database.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - db: the database.
+//
+// Returns:
+//   - int: the version, 0 for a database without a schema.
+//   - error: the read failure.
+func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
+	var version int
+
+	err := db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("read schema version: %w", err)
+	}
+
+	return version, nil
 }
 
 // mostlyFree reports whether free pages make up at least one page in [compactShare] of a

@@ -154,6 +154,9 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 		db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 	})
 
+	// The TUI follows the settings from before it reads them, so it misses no change.
+	settingsChanges := sess.Settings.Changes(ctx)
+
 	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, &devices, covers, log)
 	if err != nil {
 		return err
@@ -162,6 +165,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	program := tea.NewProgram(model, tea.WithContext(ctx))
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
+	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
 
 	_, err = program.Run()
 
@@ -294,12 +298,14 @@ func saveQueue(ctx context.Context, ctrl *playback.Controller, sess *session.Ses
 }
 
 // serveRemote answers gofi commands on the session's socket until ctx is canceled. Playback
-// carries on without remote control when the socket cannot be bound.
+// carries on without remote control when the socket cannot be bound. The commands change the
+// session's own settings, so every watcher of them hears of the change.
 //
 // Parameters:
 //   - ctx: cancellation for the server.
 //   - ctrl: the controller the commands drive.
-//   - sess: the session whose directories name the socket and whose store resolves paths.
+//   - sess: the session whose directories name the socket, whose store resolves paths and whose
+//     settings the config commands change.
 //   - log: the logger for server failures.
 func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.Session, log *zerolog.Logger) {
 	ln, err := ipc.Listen(ctx, sess.Dirs.Socket())
@@ -309,7 +315,7 @@ func serveRemote(ctx context.Context, ctrl *playback.Controller, sess *session.S
 		return
 	}
 
-	err = ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, log).Serve(ctx, ln)
+	err = ipc.NewServer(ctrl, storeLibrary{db: sess.Store}, sess.Settings, log).Serve(ctx, ln)
 	if err != nil {
 		log.Error().Err(err).Msg("remote control stopped")
 	}

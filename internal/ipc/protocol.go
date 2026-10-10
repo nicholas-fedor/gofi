@@ -109,8 +109,9 @@ type moveParams struct {
 
 // Protocol limits and version.
 const (
-	// ProtoVersion is the protocol version this build speaks.
-	ProtoVersion = 1
+	// ProtoVersion is the protocol version this build speaks. A client and a server of other
+	// versions refuse each other, so each change to the methods or their params takes a new one.
+	ProtoVersion = 2
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes.
@@ -173,6 +174,16 @@ const (
 	methodQueueReshuffle = "queue.reshuffle"
 	// methodRadioPlay replaces the queue with a radio station and plays it.
 	methodRadioPlay = "radio.play"
+	// methodConfigGet returns one setting.
+	methodConfigGet = "config.get"
+	// methodConfigList returns every setting.
+	methodConfigList = "config.list"
+	// methodConfigSet changes one setting.
+	methodConfigSet = "config.set"
+	// methodConfigReset restores one setting, or every setting, to its default.
+	methodConfigReset = "config.reset"
+	// methodConfigImport changes several settings at once.
+	methodConfigImport = "config.import"
 	// methodSubscribe turns the connection into a stream of state notifications.
 	methodSubscribe = "subscribe"
 	// methodState is the notification that carries a new state.

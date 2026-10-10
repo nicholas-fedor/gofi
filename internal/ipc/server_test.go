@@ -22,7 +22,8 @@ import (
 )
 
 // TestHandshake covers the server refusing a connection that skips hello, sends an invalid
-// message, or speaks another protocol version, and accepting one that greets correctly.
+// message, or speaks another protocol version, such as version 1 without the config methods, and
+// accepting one that greets with version 2.
 func TestHandshake(t *testing.T) {
 	t.Parallel()
 
@@ -33,27 +34,34 @@ func TestHandshake(t *testing.T) {
 	}{
 		{
 			name:  "hello",
-			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
-			want:  []string{`{"jsonrpc":"2.0","result":{"proto":1},"id":1}`},
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`},
+			want:  []string{`{"jsonrpc":"2.0","result":{"proto":2},"id":1}`},
 		},
 		{
 			name: "no hello",
 			lines: []string{
 				`{"jsonrpc":"2.0","id":1,"method":"next"}`,
-				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":1}}`,
+				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":2}}`,
 			},
 			want: []string{`{"error":{"message":"expected hello","code":2},"jsonrpc":"2.0","id":1}`},
+		},
+		{
+			name:  "version 1",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
+			want: []string{
+				`{"error":{"message":"protocol 1 not supported, this gofi speaks 2","code":2},"jsonrpc":"2.0","id":1}`,
+			},
 		},
 		{
 			name:  "other version",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":9}}`},
 			want: []string{
-				`{"error":{"message":"protocol 9 not supported, this gofi speaks 1","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 9 not supported, this gofi speaks 2","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "not json",
-			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
+			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`},
 			want:  []string{`{"error":{"message":"invalid message","code":-32700},"jsonrpc":"2.0","id":0}`},
 		},
 	}
@@ -62,7 +70,7 @@ func TestHandshake(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+			conn := serveMocks(t)
 			assert.Equal(t, tt.want, exchange(t, conn, tt.lines...))
 		})
 	}
@@ -73,17 +81,17 @@ func TestHandshake(t *testing.T) {
 func TestRequestErrors(t *testing.T) {
 	t.Parallel()
 
-	conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+	conn := serveMocks(t)
 
 	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"dance"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"seek","params":{"positionMs":"soon"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"repeat","params":{"mode":"twice"}}`,
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":1},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":2},"id":1}`,
 		`{"error":{"message":"unknown method dance","code":-32601},"jsonrpc":"2.0","id":2}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
 		`{"error":{"message":"unknown repeat mode: \"twice\"","code":-32602},"jsonrpc":"2.0","id":4}`,
@@ -110,7 +118,9 @@ func TestServeOverSocket(t *testing.T) {
 		serveErr error
 	)
 
-	wg.Go(func() { serveErr = NewServer(ctrl, mocks.NewMockResolver(t), &log).Serve(ctx, ln) })
+	srv := NewServer(ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t), &log)
+
+	wg.Go(func() { serveErr = srv.Serve(ctx, ln) })
 
 	client, err := Dial(t.Context(), path)
 	require.NoError(t, err)
@@ -134,7 +144,8 @@ func TestServeAcceptFailure(t *testing.T) {
 	require.NoError(t, ln.Close())
 
 	log := zerolog.Nop()
-	err = NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), &log).Serve(t.Context(), ln)
+	srv := NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t), &log)
+	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
 }
 
@@ -143,7 +154,7 @@ func TestIdleConnectionCloses(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		conn := serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t))
+		conn := serveMocks(t)
 
 		time.Sleep(idleTimeout + time.Second)
 

@@ -18,8 +18,9 @@ import (
 )
 
 // TestPlexBrowseFailures covers a call failing partway through: a library that cannot be
-// listed fails the whole page, a failed lookup of the files fails the search, and the error says
-// what was being listed without carrying the server's token.
+// listed fails the whole page, a failed lookup of the files fails the search, a failed lookup of
+// the streams fails the album's tracks, and the error says what was being listed without
+// carrying the server's token.
 func TestPlexBrowseFailures(t *testing.T) {
 	t.Parallel()
 
@@ -59,6 +60,14 @@ func TestPlexBrowseFailures(t *testing.T) {
 			},
 		},
 		{
+			name: "streams of the album's tracks", refused: "/library/metadata/332,333", want: "/library/metadata",
+			call: func(ctx context.Context, server *plexServer) error {
+				_, err := server.AlbumTracks(ctx, "321")
+
+				return err
+			},
+		},
+		{
 			name: "search", refused: "/hubs/search", want: "/hubs/search",
 			call: func(ctx context.Context, server *plexServer) error {
 				_, err := server.Search(ctx, "3-0", 5)
@@ -85,9 +94,10 @@ func TestPlexBrowseFailures(t *testing.T) {
 }
 
 // TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
-// key, the album's hoisted details and rating key, their disc and track numbers and the codec without the
-// streams the listing leaves out, and so without gain data, the first one playing, and the refs that list
-// nothing or fail.
+// key, the album's hoisted details and rating key, their disc and track numbers, and the bit
+// depth, sample rate and gain data of each track's own streams, which one lookup of every track
+// fills in since the listing leaves them out. It also covers the first one playing, and the refs
+// that list nothing or fail.
 func TestPlexAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -99,16 +109,17 @@ func TestPlexAlbumTracks(t *testing.T) {
 	assert.Equal(t, []sources.Track{
 		{
 			Source: plexKey, Ref: "/library/parts/332/1/file.flac", Title: "Track 3-1-1", Artist: "Artist 3-0",
-			Album: "Album 3-1", AlbumRef: "321", Format: plexListed, Year: 1998, Disc: 1, Number: 1,
-			Duration: time.Minute,
+			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzed, Year: 1998, Disc: 1,
+			Number: 1, Duration: time.Minute,
 		},
 		{
 			Source: plexKey, Ref: "/library/parts/333/1/file.flac", Title: "Track 3-1-2", Artist: "Artist 3-0",
-			Album: "Album 3-1", AlbumRef: "321", Format: plexListed, Year: 1998, Disc: 1, Number: 2,
-			Duration: time.Minute,
+			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzedSecond, Year: 1998,
+			Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/library/metadata/321/children"))
+	assert.Equal(t, 1, count.calls("/library/metadata/332,333"), "one lookup fills in every track's streams")
 
 	item := tracks[0].Item()
 
@@ -189,7 +200,8 @@ func TestPlexSearch(t *testing.T) {
 					},
 					{
 						Source: plexKey, Ref: "/library/parts/331/1/file.flac", Title: "Track 3-0-2",
-						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
+						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed,
+						Gain: plexAnalyzedSecond,
 						Year: 1998, Disc: 1,
 						Number: 2, Duration: time.Minute,
 					},

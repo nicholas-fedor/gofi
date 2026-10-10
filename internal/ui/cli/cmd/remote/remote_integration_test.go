@@ -75,7 +75,9 @@ func serve(t *testing.T, data string) (*mocks.MockController, *mocks.MockResolve
 
 	var wg sync.WaitGroup
 
-	wg.Go(func() { _ = ipc.NewServer(ctrl, items, &log).Serve(ctx, ln) })
+	srv := ipc.NewServer(ctrl, items, mocks.NewMockConfigurer(t), &log)
+
+	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 
 	t.Cleanup(func() {
 		cancel()

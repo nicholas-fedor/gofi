@@ -22,6 +22,8 @@ type Server struct {
 	ctrl Controller
 	// items turns paths into queue items.
 	items Resolver
+	// cfg holds the settings the config methods read and change.
+	cfg Configurer
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
@@ -55,17 +57,18 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that drives ctrl.
+// NewServer returns a server that drives ctrl and changes the settings in cfg.
 //
 // Parameters:
 //   - ctrl: the controller to drive.
 //   - items: turns the paths clients send into queue items.
+//   - cfg: the instance's own settings, whose watchers hear of every change a client makes.
 //   - log: receives connection failures.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
-func NewServer(ctrl Controller, items Resolver, log *zerolog.Logger) *Server {
-	srv := &Server{ctrl: ctrl, items: items, log: log, methods: nil}
+func NewServer(ctrl Controller, items Resolver, cfg Configurer, log *zerolog.Logger) *Server {
+	srv := &Server{ctrl: ctrl, items: items, cfg: cfg, log: log, methods: nil}
 
 	srv.methods = srv.handlers()
 

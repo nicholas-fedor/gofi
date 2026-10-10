@@ -240,6 +240,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	if !ok {
+		cmd, ok = m.settingsMsg(msg)
+	}
+
+	if !ok {
 		cmd = m.handle(msg)
 	}
 

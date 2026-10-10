@@ -67,8 +67,13 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	return opened, nil
 }
 
-// Backup writes a consistent copy of the database to dest, which must not exist.
+// Backup writes a consistent copy of the database to dest, which must not exist. A store opened
+// with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Backup(ctx context.Context, dest string) error {
+	if s.writer == nil {
+		return ErrReadOnly
+	}
+
 	_, err := s.writer.ExecContext(ctx, "VACUUM INTO ?", dest)
 	if err != nil {
 		return fmt.Errorf("back up database: %w", err)
@@ -77,9 +82,13 @@ func (s *Store) Backup(ctx context.Context, dest string) error {
 	return nil
 }
 
-// Close closes both connection pools.
+// Close closes the connection pools.
 func (s *Store) Close() error {
-	err := errors.Join(s.reader.Close(), s.writer.Close())
+	err := s.reader.Close()
+	if s.writer != nil {
+		err = errors.Join(err, s.writer.Close())
+	}
+
 	if err != nil {
 		return fmt.Errorf("close database: %w", err)
 	}
@@ -98,8 +107,13 @@ func (s *Store) Read() *sql.DB {
 }
 
 // Write runs apply in a write transaction, committing when apply returns nil and rolling back
-// otherwise. Writes are serialized.
+// otherwise. Writes are serialized. A store opened with [OpenReadOnly] refuses with
+// [ErrReadOnly].
 func (s *Store) Write(ctx context.Context, apply func(tx *sql.Tx) error) error {
+	if s.writer == nil {
+		return ErrReadOnly
+	}
+
 	tx, err := s.writer.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin write: %w", err)

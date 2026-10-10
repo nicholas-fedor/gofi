@@ -17,7 +17,9 @@ import (
 // Kind is a setting's value type.
 type Kind int
 
-// Def defines one setting.
+// Def defines one setting. A setting never holds a credential, since gofi config prints and
+// exports the settings and the running gofi sends them to commands over its socket. Credentials
+// live in the secrets store.
 type Def struct {
 	// Bounds, when set, is the range a number must lie in.
 	Bounds *Bounds

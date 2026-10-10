@@ -27,16 +27,17 @@ var errRefused = errors.New("refused")
 //   - t: the test.
 //   - ctrl: the controller the server drives.
 //   - items: the resolver the server uses.
+//   - cfg: the settings the server reads and changes.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveOnPipe(t *testing.T, ctrl Controller, items Resolver) net.Conn {
+func serveOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer) net.Conn {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(ctrl, items, &log)
+	srv := NewServer(ctrl, items, cfg, &log)
 
 	var wg sync.WaitGroup
 
@@ -49,6 +50,20 @@ func serveOnPipe(t *testing.T, ctrl Controller, items Resolver) net.Conn {
 	})
 
 	return client
+}
+
+// serveMocks runs a server over mocks of the controller, the resolver and the settings for one
+// in-memory connection, for tests that expect the server to call none of them.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - net.Conn: the client end of the connection.
+func serveMocks(t *testing.T) net.Conn {
+	t.Helper()
+
+	return serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t))
 }
 
 // newPipeClient returns a client talking to a server over an in-memory connection, with mocks
@@ -66,7 +81,7 @@ func newPipeClient(t *testing.T) (*Client, *mocks.MockController, *mocks.MockRes
 
 	ctrl, items := mocks.NewMockController(t), mocks.NewMockResolver(t)
 
-	client, err := greet(t.Context(), serveOnPipe(t, ctrl, items))
+	client, err := greet(t.Context(), serveOnPipe(t, ctrl, items, mocks.NewMockConfigurer(t)))
 	require.NoError(t, err)
 
 	return client, ctrl, items

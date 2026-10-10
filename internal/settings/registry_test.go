@@ -6,6 +6,7 @@ package settings
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -85,6 +86,25 @@ func TestBuiltinDefaultsAreValid(t *testing.T) {
 
 		if len(def.Choices) > 0 {
 			assert.Contains(t, def.Choices, def.Default, def.Key)
+		}
+	}
+}
+
+// TestBuiltinHoldsNoSecrets covers every built-in setting naming no credential. gofi config list
+// prints the settings, export writes them to a file and the running gofi sends them to commands
+// over its socket, so a credential belongs in the secrets store and never in a setting. A new
+// setting whose key names one fails here.
+func TestBuiltinHoldsNoSecrets(t *testing.T) {
+	t.Parallel()
+
+	credentials := []string{"password", "passphrase", "token", "secret", "apikey", "api_key", "salt", "credential"}
+
+	for _, def := range Builtin().Defs() {
+		parts := strings.Split(def.Key, ".")
+		name := strings.ToLower(parts[len(parts)-1])
+
+		for _, word := range credentials {
+			assert.NotContains(t, name, word, "%s names a credential", def.Key)
 		}
 	}
 }

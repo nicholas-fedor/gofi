@@ -5,15 +5,21 @@ package config_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
@@ -63,7 +69,8 @@ func mustRun(t *testing.T, dataDir string, args ...string) string {
 }
 
 // TestConfigFlow covers set, get, list, reset of one key and reset of every key against one
-// data directory.
+// data directory while no gofi runs. A change that takes effect only after a restart says so, and
+// a reset prints what it changed.
 func TestConfigFlow(t *testing.T) {
 	t.Parallel()
 
@@ -71,17 +78,18 @@ func TestConfigFlow(t *testing.T) {
 
 	assert.Contains(t, mustRun(t, data, "list"), "audio.sample_rate          44100    default")
 
-	assert.Equal(t, "audio.sample_rate = 48000 (applies after restart)\n",
+	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
 	assert.Equal(t, "library.paths = /a, /b\n", mustRun(t, data, "set", "library.paths", "/a", "/b"))
 	assert.Equal(t, "48000\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Contains(t, mustRun(t, data, "list"), "48000")
 
-	assert.Empty(t, mustRun(t, data, "reset", "audio.sample_rate"))
+	assert.Equal(t, "audio.sample_rate = 44100 (takes effect after a restart)\n",
+		mustRun(t, data, "reset", "audio.sample_rate"))
 	assert.Equal(t, "44100\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Equal(t, "/a\n/b\n", mustRun(t, data, "get", "library.paths"))
 
-	assert.Empty(t, mustRun(t, data, "reset"))
+	assert.Equal(t, "library.paths = (none)\n", mustRun(t, data, "reset"))
 	assert.Empty(t, mustRun(t, data, "get", "library.paths"), "reset restores every key")
 }
 
@@ -104,7 +112,8 @@ func TestConfigExportImport(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, stdout, string(written))
 
-	assert.Regexp(t, `^imported \d+ settings\n$`, mustRun(t, dst, "import", file))
+	assert.Regexp(t, `^imported \d+ settings\naudio\.sample_rate = 96000 \(takes effect after a restart\)\n$`,
+		mustRun(t, dst, "import", file))
 	assert.Equal(t, "96000\n", mustRun(t, dst, "get", "audio.sample_rate"))
 }
 
@@ -132,7 +141,7 @@ func TestConfigErrors(t *testing.T) {
 			name:     "unopenable data directory",
 			args:     []string{"list"},
 			dataDir:  filepath.Join(blocker, "data"),
-			wantText: "config: ",
+			wantText: "config list: open settings",
 		},
 		{
 			name:     "get unknown key",
@@ -193,4 +202,96 @@ func TestConfigListWriteError(t *testing.T) {
 	err := runTo(t, t.TempDir(), failWriter{}, "list")
 	require.ErrorIs(t, err, errWrite)
 	assert.Contains(t, err.Error(), "config list")
+}
+
+// startInstance plays the running gofi of a data directory: it opens the directory's session,
+// which holds the instance lock as the running gofi does, and serves its settings on the
+// directory's socket until the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//
+// Returns:
+//   - *settings.Settings: the instance's settings.
+func startInstance(t *testing.T, dataDir string) *settings.Settings {
+	t.Helper()
+
+	sess, err := session.Open(t.Context(), dataDir)
+	require.NoError(t, err)
+
+	ln, err := ipc.Listen(t.Context(), sess.Dirs.Socket())
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	log := zerolog.Nop()
+	srv := ipc.NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), sess.Settings, &log)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { _ = srv.Serve(ctx, ln) })
+
+	t.Cleanup(func() {
+		cancel()
+		wg.Wait()
+		assert.NoError(t, sess.Close())
+	})
+
+	return sess.Settings
+}
+
+// TestConfigWithInstance covers every config command while gofi runs: each reaches the instance
+// over its socket, which holds the lock, so none could have opened the database itself. A change
+// is written through the instance's own settings, whose watchers hear of it, a relative path is
+// made absolute against the command's working directory, and the output matches the output
+// without an instance.
+func TestConfigWithInstance(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	live := startInstance(t, data)
+	changes := live.Changes(t.Context())
+
+	cwd, err := os.Getwd()
+	require.NoError(t, err)
+
+	assert.Equal(t, "audio.replaygain = track\n", mustRun(t, data, "set", "audio.replaygain", "track"))
+
+	select {
+	case <-changes:
+	default:
+		t.Fatal("the instance's watchers hear of the change")
+	}
+
+	mode, err := live.Get(t.Context(), "audio.replaygain")
+	require.NoError(t, err)
+	assert.Equal(t, "track", mode.Text)
+	assert.Equal(t, "track\n", mustRun(t, data, "get", "audio.replaygain"))
+
+	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
+		mustRun(t, data, "set", "audio.sample_rate", "48000"))
+	assert.Equal(t, "library.paths = "+filepath.Join(cwd, "rel")+"\n", mustRun(t, data, "set", "library.paths", "rel"))
+	assert.Contains(t, mustRun(t, data, "list"), "audio.replaygain           track")
+
+	file := filepath.Join(t.TempDir(), "settings.toml")
+	assert.Empty(t, mustRun(t, data, "export", file))
+
+	exported, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, string(exported), "replaygain = 'track'")
+
+	assert.Equal(t, "audio.sample_rate = 44100 (takes effect after a restart)\n",
+		mustRun(t, data, "reset", "audio.sample_rate"))
+	assert.Regexp(t, `^imported \d+ settings\naudio\.sample_rate = 48000 \(takes effect after a restart\)\n$`,
+		mustRun(t, data, "import", file))
+
+	rate, err := live.Int(t.Context(), "audio.sample_rate")
+	require.NoError(t, err)
+	assert.Equal(t, 48000, rate, "the import went through the instance")
+
+	_, err = run(t, data, "set", "audio.replaygain", "loud")
+	require.ErrorIs(t, err, settings.ErrInvalidValue, "a mistake fails as it does without an instance")
+
+	_, err = run(t, data, "get", "no.such.key")
+	require.ErrorIs(t, err, settings.ErrUnknownKey)
 }

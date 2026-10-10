@@ -3,6 +3,10 @@
 
 package plextest
 
+import (
+	"strconv"
+)
+
 // fakeMedia is one encoding of a generated track.
 type fakeMedia struct {
 	// AudioCodec is the encoding's codec.
@@ -46,8 +50,9 @@ type fakeStream struct {
 }
 
 // The audio stream of every generated track: a 16-bit FLAC at 44.1 kHz and 1,011 kbps, whose
-// loudness analysis gives a track gain of -7.10 dB at a peak of 0.98 and an album gain of
-// -6.50 dB at a peak of 1.
+// loudness analysis gives an album gain of -6.50 dB at a peak of 1, and a track gain at a peak of
+// 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on, so each
+// track's details are its own.
 const (
 	// streamCodec is the stream's codec.
 	streamCodec = "flac"
@@ -59,8 +64,10 @@ const (
 	streamSamplingRate = 44100
 	// mediaBitrate is the encoding's bitrate in kbps.
 	mediaBitrate = 1011
-	// streamGain is the track gain, as the server's text.
-	streamGain = "-7.10"
+	// streamGainBase plus a track's number is the whole part of its gain, in dB below zero.
+	streamGainBase = 6
+	// streamGainFraction ends the text of every track gain.
+	streamGainFraction = ".10"
 	// streamAlbumGain is the album gain, as the server's text.
 	streamAlbumGain = "-6.50"
 	// streamPeak is the track peak, as the server's text.
@@ -97,10 +104,11 @@ func filePart(id string) fakePart {
 //
 // Parameters:
 //   - media: the encodings.
+//   - number: the track's number on its album, which sets its gain.
 //
 // Returns:
 //   - []fakeMedia: the copy, or nil for a track without encodings.
-func withStreams(media []fakeMedia) []fakeMedia {
+func withStreams(media []fakeMedia, number int) []fakeMedia {
 	if media == nil {
 		return nil
 	}
@@ -113,7 +121,7 @@ func withStreams(media []fakeMedia) []fakeMedia {
 		for _, part := range encoding.Part {
 			part.Stream = []fakeStream{{
 				Codec: streamCodec, StreamType: streamAudio, BitDepth: streamBitDepth, SamplingRate: streamSamplingRate,
-				Gain: streamGain, AlbumGain: streamAlbumGain, Peak: streamPeak, AlbumPeak: streamAlbumPeak,
+				Gain: trackGain(number), AlbumGain: streamAlbumGain, Peak: streamPeak, AlbumPeak: streamAlbumPeak,
 			}}
 			parts = append(parts, part)
 		}
@@ -122,4 +130,15 @@ func withStreams(media []fakeMedia) []fakeMedia {
 	}
 
 	return streamed
+}
+
+// trackGain returns the track gain of a track, as the server's text.
+//
+// Parameters:
+//   - number: the track's number on its album.
+//
+// Returns:
+//   - string: the gain in dB, -7.10 for the first track, -8.10 for the second, and so on.
+func trackGain(number int) string {
+	return "-" + strconv.Itoa(streamGainBase+number) + streamGainFraction
 }

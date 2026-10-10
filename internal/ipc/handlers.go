@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -17,7 +18,7 @@ import (
 // Returns:
 //   - map[string]handler: the handlers by method name.
 func (s *Server) handlers() map[string]handler {
-	return map[string]handler{
+	methods := map[string]handler{
 		methodStatus:         s.status,
 		methodToggle:         plain(s.ctrl.Toggle),
 		methodPause:          plain(s.ctrl.Pause),
@@ -38,6 +39,10 @@ func (s *Server) handlers() map[string]handler {
 		methodQueueReshuffle: plain(s.ctrl.Reshuffle),
 		methodRadioPlay:      withParams(s.playStation),
 	}
+
+	maps.Copy(methods, s.configHandlers())
+
+	return methods
 }
 
 // add appends the files to the queue.

@@ -90,7 +90,9 @@ func startInstance(t *testing.T, data string) func() {
 
 	var wg sync.WaitGroup
 
-	wg.Go(func() { _ = ipc.NewServer(ctrl, ipcmocks.NewMockResolver(t), &log).Serve(ctx, ln) })
+	srv := ipc.NewServer(ctrl, ipcmocks.NewMockResolver(t), ipcmocks.NewMockConfigurer(t), &log)
+
+	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 
 	stop := sync.OnceFunc(func() {
 		cancel()

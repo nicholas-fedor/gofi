@@ -28,17 +28,24 @@ const (
 	plexKey = "plex:2"
 )
 
-// The formats of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz and 1,011 kbps.
+// The formats and gain data of the fake Plex's tracks, which are all 16-bit FLAC at 44.1 kHz and
+// 1,011 kbps.
 var (
 	// plexListed is a track's format as listings give it: the codec and the bitrate, without the
 	// streams that carry the bit depth and sample rate.
 	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
 	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
-	// plexAnalyzed is a track's gain data as the loudness analysis on its streams gives it, which the
-	// fake sends as text.
+	// plexAnalyzed is the gain data of an album's first track as the loudness analysis on its
+	// streams gives it, which the fake sends as text.
 	plexAnalyzed = playback.Gain{
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
+		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
+	}
+	// plexAnalyzedSecond is the gain data of an album's second track, whose track gain the fake
+	// sets 1 dB lower than the first's, so each track's details are its own.
+	plexAnalyzedSecond = playback.Gain{
+		TrackGain: -8.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
 )

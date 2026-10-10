@@ -4,10 +4,7 @@
 package settings
 
 import (
-	"bytes"
-	"database/sql"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,55 +23,6 @@ func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Cleanup(func() { assert.NoError(t, st.Close()) })
 
 	return New(st, testRegistry()), st
-}
-
-// TestSetGetReset covers Get, Set, Int and Reset on one key: defaults, stored values,
-// setting the default storing nothing, and the errors for invalid values, unknown keys
-// and a typed read of the wrong kind.
-func TestSetGetReset(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	s, _ := newSettings(t)
-
-	value, err := s.Get(ctx, "audio.rate")
-	require.NoError(t, err)
-	assert.True(t, value.Default)
-	assert.Equal(t, "44100", value.Text)
-
-	value, err = s.Set(ctx, "audio.rate", []string{"48000"})
-	require.NoError(t, err)
-	assert.False(t, value.Default)
-
-	rate, err := s.Int(ctx, "audio.rate")
-	require.NoError(t, err)
-	assert.Equal(t, 48000, rate)
-
-	_, err = s.Set(ctx, "audio.rate", []string{"44100"})
-	require.NoError(t, err)
-
-	value, err = s.Get(ctx, "audio.rate")
-	require.NoError(t, err)
-	assert.True(t, value.Default, "setting the default stores nothing")
-
-	_, err = s.Set(ctx, "audio.rate", []string{"48000"})
-	require.NoError(t, err)
-	require.NoError(t, s.Reset(ctx, "audio.rate"))
-
-	rate, err = s.Int(ctx, "audio.rate")
-	require.NoError(t, err)
-	assert.Equal(t, 44100, rate)
-
-	_, err = s.Set(ctx, "audio.rate", []string{"22050"})
-	require.ErrorIs(t, err, ErrInvalidValue)
-	_, err = s.Set(ctx, "nope", []string{"1"})
-	require.ErrorIs(t, err, ErrUnknownKey)
-	require.ErrorIs(t, s.Reset(ctx, "nope"), ErrUnknownKey)
-	_, err = s.Get(ctx, "nope")
-	require.ErrorIs(t, err, ErrUnknownKey)
-
-	_, err = s.Paths(ctx, "audio.rate")
-	require.ErrorIs(t, err, ErrWrongKind)
 }
 
 // TestBool covers Bool reading a boolean setting's default, a stored value and the default
@@ -253,113 +201,6 @@ func TestBuiltinScrobble(t *testing.T) {
 			on, err = s.Bool(ctx, key)
 			require.NoError(t, err)
 			assert.False(t, on)
-		})
-	}
-}
-
-// TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
-// a key this registry does not know, as written by a newer gofi. The unknown key is
-// neither listed nor removed.
-func TestResetAllKeepsUnknownKeys(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	s, st := newSettings(t)
-
-	_, err := s.Set(ctx, "ui.theme", []string{"nord"})
-	require.NoError(t, err)
-
-	require.NoError(t, st.Write(ctx, func(tx *sql.Tx) error {
-		_, execErr := tx.ExecContext(ctx,
-			"INSERT INTO settings (key, value, updated_at) VALUES ('future.key', 'x', 0)")
-
-		return execErr
-	}))
-
-	values, err := s.List(ctx)
-	require.NoError(t, err)
-	require.Len(t, values, 5, "unknown keys are not listed")
-
-	require.NoError(t, s.Reset(ctx, ""))
-
-	value, err := s.Get(ctx, "ui.theme")
-	require.NoError(t, err)
-	assert.True(t, value.Default)
-
-	var kept string
-	require.NoError(t, st.Read().QueryRowContext(ctx,
-		"SELECT value FROM settings WHERE key = 'future.key'").Scan(&kept))
-	assert.Equal(t, "x", kept, "a newer gofi's settings survive a reset")
-}
-
-// TestExportImportRoundTrip covers exporting settings to TOML and importing them into
-// a fresh store, which reports every key and reproduces the same values.
-func TestExportImportRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	src, _ := newSettings(t)
-
-	_, err := src.Set(ctx, "audio.rate", []string{"48000"})
-	require.NoError(t, err)
-	_, err = src.Set(ctx, "ui.mouse", []string{"false"})
-	require.NoError(t, err)
-	_, err = src.Set(ctx, "library.paths", []string{"/music/a", "/music/b c"})
-	require.NoError(t, err)
-
-	var buf bytes.Buffer
-	require.NoError(t, src.Export(ctx, &buf))
-	assert.Contains(t, buf.String(), "[audio]")
-	assert.Contains(t, buf.String(), "rate = 48000")
-
-	dst, _ := newSettings(t)
-	keys, err := dst.Import(ctx, &buf)
-	require.NoError(t, err)
-	assert.Equal(t, []string{
-		"audio.level", "audio.rate", "library.paths", "ui.mouse", "ui.theme",
-	}, keys)
-
-	srcValues, err := src.List(ctx)
-	require.NoError(t, err)
-	dstValues, err := dst.List(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, srcValues, dstValues)
-
-	paths, err := dst.Paths(ctx, "library.paths")
-	require.NoError(t, err)
-	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
-}
-
-// TestImportIsAllOrNothing covers Import of documents with one bad entry, which fails
-// without writing the valid entries either.
-func TestImportIsAllOrNothing(t *testing.T) {
-	t.Parallel()
-
-	// tests lists import documents that each pair a valid theme with one bad entry.
-	tests := []struct {
-		name string
-		doc  string
-	}{
-		{name: "unknown key", doc: "[ui]\ntheme = \"nord\"\n[future]\nkey = 1\n"},
-		{name: "invalid value", doc: "[ui]\ntheme = \"nord\"\n[audio]\nrate = 22050\n"},
-		{name: "wrong type", doc: "[ui]\ntheme = \"nord\"\n[audio]\nrate = 4.5\n"},
-		{name: "list of numbers", doc: "[ui]\ntheme = \"nord\"\n[library]\npaths = [1]\n"},
-		{name: "not toml", doc: "theme = = nord"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := t.Context()
-			s, _ := newSettings(t)
-
-			_, err := s.Import(ctx, strings.NewReader(tt.doc))
-			require.Error(t, err)
-
-			value, err := s.Get(ctx, "ui.theme")
-			require.NoError(t, err)
-			assert.True(t, value.Default, "nothing is written when any value fails")
 		})
 	}
 }
