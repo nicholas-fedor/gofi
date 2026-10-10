@@ -136,11 +136,24 @@ func runPlayer(ctx context.Context, sess *session.Session, log *zerolog.Logger) 
 	wg.Go(func() { bridge(ctx, ctrl, program) })
 
 	_, err = program.Run()
-	if err != nil && !errors.Is(err, tea.ErrProgramKilled) {
-		return fmt.Errorf("run tui: %w", err)
+
+	return runError(err)
+}
+
+// runError turns the program's exit error into the run's result. A killed program is the normal
+// quit path, unless bubbletea killed it after recovering from a panic, which fails the run.
+//
+// Parameters:
+//   - err: the error [tea.Program.Run] returned, or nil.
+//
+// Returns:
+//   - error: nil for a clean quit, or the wrapped failure.
+func runError(err error) error {
+	if err == nil || (errors.Is(err, tea.ErrProgramKilled) && !errors.Is(err, tea.ErrProgramPanic)) {
+		return nil
 	}
 
-	return nil
+	return fmt.Errorf("run tui: %w", err)
 }
 
 // newController opens the audio device at the configured sample rate and builds the playback
