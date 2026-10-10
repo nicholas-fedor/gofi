@@ -99,6 +99,7 @@ func TestSourcesTest(t *testing.T) {
 	cmd, ok := pressKey(s, testSourceKey)
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "the local files are not tested")
+	assert.Nil(t, s.testKey("nowhere:1"), "a source the set does not hold is not tested")
 }
 
 // TestSourcesTestBuiltServer covers t on a server built as at startup: the test asks the

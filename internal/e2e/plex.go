@@ -22,7 +22,7 @@ import "context"
 // Returns:
 //   - error: the command failure.
 func AddPlex(ctx context.Context, sb *Sandbox, name, passphrase string) error {
-	err := sb.initSecrets(ctx, passphrase)
+	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err
 	}

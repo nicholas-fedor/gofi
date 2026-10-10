@@ -193,13 +193,16 @@ func serverSource(conn *remote.Connection) Source {
 //
 // Returns:
 //   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
-//     [StatusSignIn] for an error that signing in again fixes ([remote.ErrSignIn]), and
+//     [StatusSignIn] for an error that signing in again fixes ([remote.ErrSignIn], or a keyring
+//     that cannot be reached, [secrets.ErrUnavailable]), and
 //     [StatusOffline] for any other error.
 func statusOf(err error) Status {
 	switch {
 	case err == nil:
 		return StatusConnected
-	case errors.Is(err, remote.ErrSignIn):
+	case errors.Is(err, remote.ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
+		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
+		// ones where they can be reached.
 		return StatusSignIn
 	case errors.Is(err, errors.ErrUnsupported):
 		// The server answered and only lacks the listing, such as tracks on a plain Subsonic

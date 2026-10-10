@@ -125,16 +125,32 @@ func (s *sourcesState) remove() tea.Cmd {
 	})
 }
 
-// test checks the server of the focused card with the server built at startup, so it sends one
-// request and reads no credentials. A server that could not be built has nothing to check, and
-// its test gives back the reason it could not be built. The local files are not tested, a
-// source already being tested is not tested twice, and a source with neither a server to check
-// nor a reason is not tested at all.
+// test checks the server of the focused card, as testKey does.
 //
 // Returns:
 //   - tea.Cmd: the command that tests the server and delivers a sourceTestedMsg, or nil.
 func (s *sourcesState) test() tea.Cmd {
 	src, ok := s.focused()
+	if !ok {
+		return nil
+	}
+
+	return s.testKey(src.Key)
+}
+
+// testKey checks the server with key with the server built for it, so it sends one request and
+// reads no credentials. A server that could not be built has nothing to check, and its test
+// gives back the reason it could not be built. The local files are not tested, a source already
+// being tested is not tested twice, and a source with neither a server to check nor a reason,
+// or one the sources do not hold, is not tested at all.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: the command that tests the server and delivers a sourceTestedMsg, or nil.
+func (s *sourcesState) testKey(key string) tea.Cmd {
+	src, ok := s.lineup.byKey(key)
 	if !ok || src.Key == local.Name {
 		return nil
 	}
@@ -143,7 +159,7 @@ func (s *sourcesState) test() tea.Cmd {
 		return nil
 	}
 
-	key, built := src.Key, src.Err
+	built := src.Err
 
 	server, live := src.Searcher.(describer)
 	if !live && built == nil {

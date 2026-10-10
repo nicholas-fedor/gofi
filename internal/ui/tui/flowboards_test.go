@@ -13,12 +13,26 @@ import (
 )
 
 // flowBoard is a flow board whose dialog shows over a placeholder of another board: the board
-// the TUI draws under the dialog, and the dialog's box.
+// the TUI draws under the dialog, the dialog's box, and the board's defects the test corrects.
 type flowBoard struct {
 	// backdrop is the file of the board the dialog shows over.
 	backdrop string
+	// fixes are the board's reported defects, corrected until the board is.
+	fixes []boardFix
 	// box is the dialog's box on the flow board, borders included.
 	box rect
+}
+
+// boardFix is a reported board defect that the test corrects until the board is fixed: a row's
+// text as the board has it, and as every other board would place it. The test fails once the
+// board no longer has the defect, so the fix goes with it.
+type boardFix struct {
+	// board is the text as the board has it.
+	board string
+	// fixed is the text as the other boards place it.
+	fixed string
+	// row is the board's row.
+	row int
 }
 
 // flowBoards returns the flow boards, by file name. Their boards draw the screen under the
@@ -38,6 +52,14 @@ func flowBoards() map[string]flowBoard {
 		"flow-jellyfin-quick-connect-120x36.txt": {
 			backdrop: "sources-120x36.txt",
 			box:      rect{col: 30, row: 6, width: jellyfinWidth, height: formHeight(jellyfinFields)},
+		},
+		"flow-keyring-unavailable-120x36.txt": {
+			backdrop: "sources-120x36.txt", box: rect{col: 27, row: 6, width: keyringWidth, height: keyringHeight},
+			// The board ends Continue one cell short of where every other flow board ends its
+			// last button.
+			fixes: []boardFix{{
+				row: 21, board: "Continue    │", fixed: " Continue   │",
+			}},
 		},
 	}
 }
@@ -61,6 +83,8 @@ func flowBoardDialog(t *testing.T, board string) flowDialog {
 		return plexBoard(t)
 	case "flow-jellyfin-quick-connect-120x36":
 		return jellyfinBoard(t)
+	case "flow-keyring-unavailable-120x36":
+		return keyringBoard()
 	default:
 		return nil
 	}
@@ -87,6 +111,12 @@ func designFrame(t *testing.T, file string) string {
 
 	under := readFrame(t, filepath.Join(filepath.Dir(file), board.backdrop))
 	require.Len(t, under, len(want))
+
+	for _, fix := range board.fixes {
+		require.Contains(t, want[fix.row], fix.board, "the board's defect is gone, so its fix goes too")
+
+		want[fix.row] = strings.Replace(want[fix.row], fix.board, fix.fixed, 1)
+	}
 
 	for row := board.box.row; row < board.box.row+board.box.height; row++ {
 		dialog, backdrop := []rune(want[row]), []rune(under[row])

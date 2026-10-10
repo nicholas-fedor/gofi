@@ -6,6 +6,7 @@
 package e2e
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"time"
@@ -24,6 +25,28 @@ const (
 	// ctrlC is the byte ctrl+c sends.
 	ctrlC = "\x03"
 )
+
+// Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within
+// promptTimeout.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - prompt: the prompt text.
+//   - text: the answer.
+//
+// Returns:
+//   - error: the wait or write failure.
+func (t *Term) Answer(ctx context.Context, prompt, text string) error {
+	ctx, cancel := context.WithTimeout(ctx, promptTimeout)
+	defer cancel()
+
+	err := t.WaitFor(ctx, prompt)
+	if err != nil {
+		return err
+	}
+
+	return t.write(text + "\r")
+}
 
 // Press sends key presses in order, named as bubbletea names them: a single character such as
 // q, / or 2, a named key such as enter, esc, tab, space, backspace, up, down, left, right,

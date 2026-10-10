@@ -120,6 +120,26 @@ func (sb *Sandbox) Env() []string {
 	return append([]string(nil), sb.env...)
 }
 
+// InitSecrets creates the encrypted secrets file, locked with passphrase, with gofi auth init
+// when the sandbox has none, so that gofi keeps credentials in it.
+//
+// Parameters:
+//   - ctx: bounds the command.
+//   - passphrase: the secrets file's passphrase.
+//
+// Returns:
+//   - error: the command failure.
+func (sb *Sandbox) InitSecrets(ctx context.Context, passphrase string) error {
+	_, err := os.Stat(filepath.Join(sb.Data, "secrets.age"))
+	if !errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+
+	_, err = sb.Run(ctx, passphrase+"\n"+passphrase+"\n", "auth", "init", "--backend", "file")
+
+	return err
+}
+
 // Log returns the gofi log written so far.
 //
 // Returns:
@@ -174,26 +194,6 @@ func (sb *Sandbox) Run(ctx context.Context, stdin string, args ...string) (strin
 	}
 
 	return out.String(), nil
-}
-
-// initSecrets creates the encrypted secrets file, locked with passphrase, with gofi auth init
-// when the sandbox has none, so that gofi source add keeps credentials in it.
-//
-// Parameters:
-//   - ctx: bounds the command.
-//   - passphrase: the secrets file's passphrase.
-//
-// Returns:
-//   - error: the command failure.
-func (sb *Sandbox) initSecrets(ctx context.Context, passphrase string) error {
-	_, err := os.Stat(filepath.Join(sb.Data, "secrets.age"))
-	if !errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-
-	_, err = sb.Run(ctx, passphrase+"\n"+passphrase+"\n", "auth", "init", "--backend", "file")
-
-	return err
 }
 
 // logReport returns the end of the gofi log for a failure report.

@@ -82,12 +82,12 @@ func (s *Session) Close() error {
 //
 //nolint:ireturn // The backend is chosen at run time.
 func (s *Session) Secrets(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
-	backend, err := s.Settings.Get(ctx, "secrets.backend")
+	backend, err := s.Settings.Get(ctx, backendKey)
 	if err != nil {
 		return nil, fmt.Errorf("read secrets backend: %w", err)
 	}
 
-	creds, err := secrets.Open(backend.Text, s.Dirs.SecretsFile(), ask("Secrets passphrase: "))
+	creds, err := secrets.Open(backend.Text, s.Dirs.SecretsFile(), ask(passphraseLabel))
 	if err != nil {
 		return nil, fmt.Errorf("open secrets: %w", err)
 	}

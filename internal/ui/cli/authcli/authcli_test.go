@@ -103,7 +103,7 @@ func TestInitFile(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a", "b")), ErrMismatch)
+	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a", "b")), session.ErrPassphraseMismatch)
 	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring)), errTestNoAnswer)
 	require.ErrorIs(t, Init(t.Context(), &out, sess, secrets.BackendFile, options(keyring, "a")), errTestNoAnswer)
 

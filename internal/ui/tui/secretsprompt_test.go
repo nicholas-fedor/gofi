@@ -1,0 +1,142 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
+)
+
+// typedInput returns a pipe that holds lines, one answer each, as typed at a prompt.
+//
+// Parameters:
+//   - t: the test.
+//   - lines: the answers.
+//
+// Returns:
+//   - *os.File: the pipe's read end, closed when the test ends.
+func typedInput(t *testing.T, lines ...string) *os.File {
+	t.Helper()
+
+	read, write, err := os.Pipe()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = read.Close() })
+
+	_, err = write.WriteString(strings.Join(lines, "\n") + "\n")
+	require.NoError(t, err)
+	require.NoError(t, write.Close())
+
+	return read
+}
+
+// TestSecretsPromptRun covers the prompt asking again after each failure of the passphrase,
+// naming it, until the file opens, giving up after promptAttempts tries, and ending at once on
+// any other failure. The answers reach only the keeper, never the terminal.
+func TestSecretsPromptRun(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the keeper's failures, attempt by attempt, and how the prompt ends.
+	tests := []struct {
+		// want is the prompt's error.
+		want error
+		// name names the case.
+		name string
+		// fails are the keeper's failures, one per attempt, nil once the file opens.
+		fails []error
+		// shown are the failures named on the terminal.
+		shown int
+	}{
+		{name: "first try", fails: []error{nil}, want: nil, shown: 0},
+		{name: "repeat differs", fails: []error{session.ErrPassphraseMismatch, nil}, want: nil, shown: 1},
+		{
+			name: "out of tries", want: secrets.ErrWrongPassphrase, shown: 3,
+			fails: []error{secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase, secrets.ErrWrongPassphrase},
+		},
+		{name: "store down", fails: []error{errFake}, want: errFake, shown: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				out      bytes.Buffer
+				attempts int
+				answers  []string
+			)
+
+			prompt := newSecretsPrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
+				answer, err := ask("Secrets passphrase: ")(ctx)
+				require.NoError(t, err)
+
+				answers = append(answers, answer.Reveal())
+				err = tt.fails[attempts]
+				attempts++
+
+				if err != nil {
+					return fmt.Errorf("use secrets file: %w", err)
+				}
+
+				return nil
+			})
+
+			prompt.SetStdin(typedInput(t, "one", "two", "three"))
+			prompt.SetStdout(nil)
+			prompt.SetStderr(&out)
+
+			err := prompt.Run()
+			if tt.want == nil {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, tt.want)
+			}
+
+			assert.Equal(t, []string{"one", "two", "three"}[:attempts], answers)
+			assert.Equal(t, tt.shown, strings.Count(out.String(), "gofi: "))
+			assert.NotContains(t, out.String(), "one", "the answer never shows")
+		})
+	}
+}
+
+// TestSecretsPromptEnds covers the prompt asking nothing more once its context ends, as after
+// a ctrl+c while the terminal is handed over.
+func TestSecretsPromptEnds(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	attempts := 0
+
+	prompt := newSecretsPrompt(ctx, func(context.Context, secrets.Asker) error {
+		attempts++
+		cancel()
+
+		return secrets.ErrEmptyPassphrase
+	})
+	prompt.SetStderr(&bytes.Buffer{})
+
+	require.ErrorIs(t, prompt.Run(), context.Canceled)
+	assert.Equal(t, 1, attempts)
+}
+
+// TestSecretsPromptInput covers the prompt reading from the process's own input when the
+// terminal it is handed is not a file.
+func TestSecretsPromptInput(t *testing.T) {
+	t.Parallel()
+
+	prompt := newSecretsPrompt(t.Context(), func(context.Context, secrets.Asker) error { return errFake })
+	prompt.SetStdin(strings.NewReader("ignored"))
+
+	require.ErrorIs(t, prompt.Run(), errFake)
+	assert.NoError(t, passphraseFailure(nil))
+}

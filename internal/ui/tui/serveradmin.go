@@ -227,6 +227,17 @@ func (h *secretsHolder) get(ctx context.Context) (secrets.Store, error) {
 	return store, nil
 }
 
+// keep holds store from now on, in place of the store open opens.
+//
+// Parameters:
+//   - store: the store.
+func (h *secretsHolder) keep(store secrets.Store) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.store = store
+}
+
 // serverName returns the source name for a server that names its software: the software's name
 // with its first letter in capitals, such as Navidrome, kept to the letters, digits, dots,
 // dashes and underscores a source name allows, or fallback when nothing of it is left.

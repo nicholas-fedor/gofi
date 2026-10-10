@@ -51,11 +51,13 @@
 // silent MP3 files whose ID3v2 tags hold a front cover in one color. [NewSubsonic] serves
 // albums such as [RemoteLibrary] as a fake Subsonic server, and [AddSubsonic] adds it with gofi
 // auth init and gofi source add, keeping the credentials in an encrypted secrets file. gofi then
-// asks for the file's passphrase on the terminal at start, which [Options.Passphrase] answers.
-// [NewJellyfin] serves albums as a fake Jellyfin server that signs in with a password, or
-// through Quick Connect once the test approves the code, and [AddJellyfin] adds it with a
-// password. [AddPlex] adds the server of a fake plex.tv, such as the one in package plextest,
-// which the e2e build of gofi reaches at the address GOFI_E2E_PLEX_TV names in [Options.Env].
+// asks for the file's passphrase on the terminal at start, which [Options.Passphrase] answers,
+// and [TUI.Answer] answers the prompts gofi asks later, while the TUI hands the terminal over.
+// [Sandbox.InitSecrets] creates the file alone. [NewJellyfin] serves albums as a fake Jellyfin
+// server that signs in with a password, or through Quick Connect once the test approves the
+// code, and [AddJellyfin] adds it with a password. [AddPlex] adds the server of a fake
+// plex.tv, such as the one in package plextest, which the e2e build of gofi reaches at the
+// address GOFI_E2E_PLEX_TV names in [Options.Env].
 // [NewStation] serves a fake internet radio station that streams silent MP3 audio with ICY
 // headers and metadata, and [AddStation] adds it with gofi radio add. [LinkListenBrainz] links
 // a fake ListenBrainz, such as the one listenbrainztest serves, with gofi scrobble listenbrainz
@@ -84,9 +86,7 @@
 // # Limits
 //
 // The harness runs on Linux and macOS, where pseudo-terminals exist. The sandbox has no keyring,
-// so credentials go to the encrypted secrets file, which gofi opens at start only when a server
-// was added before it. The tests therefore add servers with gofi source add and cover the TUI's
-// sign-ins to them, and cover the adds the first run offers before any server exists only as
-// far as their refusal to sign in with no store for the token. The gofi binary is built without
-// the race detector, which covers the harness only.
+// so credentials go to the encrypted secrets file, which the tests create with gofi auth init or
+// through the TUI's No keyring available dialog. No test reaches an OS keyring that answers. The
+// gofi binary is built without the race detector, which covers the harness only.
 package e2e

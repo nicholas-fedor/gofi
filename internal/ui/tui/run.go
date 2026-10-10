@@ -151,7 +151,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	lineup := connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log))
 	admin := newAccountAdmin(&adminDeps{
 		creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
-		db: sess.Store, cfg: sess.Settings, plexTV: plex.TVBase(),
+		db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 	})
 
 	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admin, &devices, covers, log)
@@ -206,80 +206,6 @@ func runError(err error) error {
 	}
 
 	return fmt.Errorf("run tui: %w", err)
-}
-
-// newController opens the audio device at the configured sample rate and builds the playback
-// controller on it, playing from registry with the configured ReplayGain.
-//
-// Parameters:
-//   - ctx: cancellation for the settings reads and the device open.
-//   - sess: the session with the settings.
-//   - registry: the sources the controller plays from, which take ffmpeg when it is installed.
-//
-// Returns:
-//   - *playback.Controller: the controller, not yet running.
-//   - playerDevices: the ffmpeg decoder, nil when ffmpeg is not installed, and what the audio
-//     output plays through.
-//   - error: the settings or audio device failure.
-func newController(
-	ctx context.Context, sess *session.Session, registry *sources.Registry,
-) (*playback.Controller, playerDevices, error) {
-	rate, err := sess.Settings.Int(ctx, "audio.sample_rate")
-	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("read sample rate: %w", err)
-	}
-
-	// The first track plays at its gain from its first frame, before the watch starts.
-	gain, err := replaygain.Read(ctx, sess.Settings)
-	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("read ReplayGain: %w", err)
-	}
-
-	engine := audio.NewEngine(rate)
-
-	// ffmpeg decodes straight to the output rate, so nothing needs resampling after it. Without
-	// it, the formats only ffmpeg reads fail to open, and gofi doctor says why. ff is nil then.
-	ff, err := audio.FindFFmpeg(rate)
-	if err == nil {
-		registry.UseFFmpeg(ff)
-	}
-
-	sink, err := audio.Open(ctx, audio.Options{
-		AppName:      appName,
-		SampleRate:   rate,
-		DeviceBuffer: 0,
-		StreamBuffer: streamBuffer,
-	}, engine)
-	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
-	}
-
-	devices := playerDevices{ff: ff, output: sink.Device()}
-
-	return playback.New(sink, engine, registry, playback.Options{Rand: nil, Tick: 0, Gain: gain}), devices, nil
-}
-
-// restore loads the saved queue into the controller.
-//
-// Parameters:
-//   - ctx: cancellation for the load and the restore.
-//   - ctrl: the controller to restore into.
-//   - sess: the session whose store holds the saved queue.
-//
-// Returns:
-//   - error: the load or restore failure.
-func restore(ctx context.Context, ctrl *playback.Controller, sess *session.Session) error {
-	saved, err := resume.Load(ctx, sess.Store)
-	if err != nil {
-		return fmt.Errorf("load queue: %w", err)
-	}
-
-	err = ctrl.Restore(ctx, &saved)
-	if err != nil {
-		return fmt.Errorf("restore queue: %w", err)
-	}
-
-	return nil
 }
 
 // modelFromSettings builds the root model from the settings.
@@ -344,6 +270,7 @@ func modelFromSettings(
 		Settings:   sess.Settings,
 		Admin:      admin,
 		Adder:      admin,
+		Secrets:    admin,
 		Jellyfin:   admin,
 		Plex:       admin,
 		Setup:      &libraryAdmin{db: sess.Store, cfg: sess.Settings, ff: devices.ff},

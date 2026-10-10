@@ -144,7 +144,7 @@ func Launch(ctx context.Context, opts *Options) (*Term, error) {
 	}
 
 	if opts.Passphrase != "" {
-		err = term.answer(ctx, passphrasePrompt, opts.Passphrase)
+		err = term.Answer(ctx, passphrasePrompt, opts.Passphrase)
 		if err != nil {
 			return nil, errors.Join(err, term.Close())
 		}
@@ -198,27 +198,6 @@ func (t *Term) WaitExit(ctx context.Context) error {
 	}
 
 	return t.result(true)
-}
-
-// answer waits for a prompt and types the answer and enter.
-//
-// Parameters:
-//   - ctx: bounds the wait.
-//   - prompt: the prompt text.
-//   - text: the answer.
-//
-// Returns:
-//   - error: the wait or write failure.
-func (t *Term) answer(ctx context.Context, prompt, text string) error {
-	ctx, cancel := context.WithTimeout(ctx, promptTimeout)
-	defer cancel()
-
-	err := t.WaitFor(ctx, prompt)
-	if err != nil {
-		return err
-	}
-
-	return t.write(text + "\r")
 }
 
 // quit sends ctrl+c unless gofi has exited, and waits for it to exit.

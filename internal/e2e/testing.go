@@ -45,6 +45,23 @@ func Start(tb testing.TB, opts Options) *TUI {
 	return tui
 }
 
+// Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
+// while the TUI hands the terminal over, and types the answer and enter, failing tb with the
+// screen when the prompt does not show.
+//
+// Parameters:
+//   - tb: the test or subtest to fail.
+//   - prompt: the prompt text.
+//   - answer: the answer.
+func (u *TUI) Answer(tb testing.TB, prompt, answer string) {
+	tb.Helper()
+
+	err := u.term.Answer(tb.Context(), prompt, answer)
+	if err != nil {
+		tb.Fatalf("answer %q: %v\n%s%s", prompt, err, u.term.Text(), u.term.Sandbox().logReport())
+	}
+}
+
 // Cell returns the cell at a column and row, counted from 0, as [Term.Cell] does.
 //
 // Parameters:

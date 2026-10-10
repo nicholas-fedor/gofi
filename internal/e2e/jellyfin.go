@@ -104,7 +104,7 @@ func NewJellyfin(albums []Album) *Jellyfin {
 // Returns:
 //   - error: the command failure.
 func AddJellyfin(ctx context.Context, sb *Sandbox, name string, server *Jellyfin, passphrase string) error {
-	err := sb.initSecrets(ctx, passphrase)
+	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err
 	}

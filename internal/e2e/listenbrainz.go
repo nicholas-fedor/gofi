@@ -38,7 +38,7 @@ func ListenBrainzEnv(url string) string {
 // Returns:
 //   - error: the command failure.
 func LinkListenBrainz(ctx context.Context, sb *Sandbox, token, passphrase string) error {
-	err := sb.initSecrets(ctx, passphrase)
+	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err
 	}

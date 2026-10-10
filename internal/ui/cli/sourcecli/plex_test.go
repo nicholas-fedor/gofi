@@ -30,7 +30,8 @@ func plexLogin(fake *plextest.Fake, server string) PlexLogin {
 }
 
 // TestPlexLifecycle covers signing in through a PIN approved after two polls, adding the only
-// server with its tokens kept in the secrets store, then testing it.
+// server with its tokens kept in the secrets store, then testing it, and a test once plex.tv
+// refuses the sign-in naming the commands that link the server again.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -56,6 +57,14 @@ func TestPlexLifecycle(t *testing.T) {
 	out.Reset()
 	require.NoError(t, Test(ctx, &out, sess, "den", opts))
 	assert.Equal(t, "den works (plex).\n", out.String())
+
+	fake.Expire()
+	fake.Revoke()
+
+	err = Test(ctx, &out, sess, "den", opts)
+	require.ErrorIs(t, err, remote.ErrSignedOut)
+	assert.Contains(t, err.Error(),
+		"signed out of plex.tv (run gofi source remove den, then gofi source add plex den)")
 }
 
 // TestAddPlexRefusals covers an unknown server name, a sign-in nobody approves, and an

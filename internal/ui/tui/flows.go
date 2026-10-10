@@ -187,7 +187,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		return nil, false
+		return m.secretsOutcome(msg)
 	}
 }
 
@@ -223,14 +223,16 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // landRelink takes in the outcome of signing in to a server again. The server's new connection
-// takes the old one's place in the sources, and while it is the active source, it is listed
-// again. A failed sign-in is logged, and its dialog says why.
+// takes the old one's place in the sources and is tested at once, so its card shows whether it
+// works, and while it is the active source, it is listed again. A failed sign-in is logged, and
+// its dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the commands that list the sources again, or nil when the sign-in failed.
+//   - tea.Cmd: the commands that test the server and list the sources again, or nil when the
+//     sign-in failed.
 func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not sign in to the server")
@@ -240,22 +242,26 @@ func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
 
 	var refresh tea.Cmd
 
-	if m.lineup.replace(serverSource(&msg.conn)) {
+	src := serverSource(&msg.conn)
+	if m.lineup.replace(src) {
 		refresh = m.refreshSource()
 	}
 
-	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(), refresh)
+	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(), refresh,
+		m.view.sources.testKey(src.Key))
 }
 
 // landServer takes in the outcome of adding a server. An added server joins the sources in
 // display order, with its album count when the server gave one, as a server added before
-// startup does. A failed add is logged, and its dialog says why.
+// startup does, and is tested at once, so its card shows whether it works. A failed add is
+// logged, and its dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
 //
 // Returns:
-//   - tea.Cmd: the commands that list the new sources, or nil when the add failed.
+//   - tea.Cmd: the commands that test the new server and list the sources, or nil when the add
+//     failed.
 func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not add the server")
@@ -270,7 +276,8 @@ func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
 		m.lineup.counted(src.Key, msg.albums)
 	}
 
-	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open())
+	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(),
+		m.view.sources.testKey(src.Key))
 }
 
 // openDialog opens a flow dialog over the screen, in place of one already open.
@@ -329,6 +336,8 @@ func failedStatus(err error) flowStatus {
 		text = quickConnectOffCopy
 	case errors.Is(err, jellyfin.ErrBadCredentials):
 		text = wrongLoginCopy
+	case passphraseFailure(err) != nil:
+		text = capitalized(passphraseFailure(err).Error())
 	default:
 		// The error says what failed.
 	}

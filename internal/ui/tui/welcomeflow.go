@@ -146,11 +146,11 @@ func (m *Model) welcomeKey(key, text string) tea.Cmd {
 func (m *Model) welcomeAct(cmd tea.Cmd, action welcomeAction) tea.Cmd {
 	switch action {
 	case welcomeOpensJellyfin:
-		m.openJellyfin()
+		return tea.Batch(cmd, m.withSecrets(serverFlow{key: "", kind: flowJellyfin}))
 	case welcomeOpensNavidrome:
-		m.openAddSource()
+		return tea.Batch(cmd, m.withSecrets(serverFlow{key: "", kind: flowNavidrome}))
 	case welcomeOpensPlex:
-		return tea.Batch(cmd, m.openPlex())
+		return tea.Batch(cmd, m.withSecrets(serverFlow{key: "", kind: flowPlex}))
 	case welcomeOpensStation:
 		m.openDialog(newStationDialog(m.opts.Setup, m.run))
 	case welcomeCloses:

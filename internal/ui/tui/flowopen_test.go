@@ -92,9 +92,9 @@ func TestOpenFlowsWithout(t *testing.T) {
 }
 
 // TestRelinkedServer covers a server signed in to again taking its old connection's place in
-// the sources, listed again while it is active, and a failed sign-in being logged. The new
-// connection carries an error, so its listing fails without a server. The commands are not
-// run, since the toasts of the servers that need signing in wait on timers.
+// the sources, tested at once and listed again while it is active, and a failed sign-in being
+// logged. The new connection carries an error, so its listing fails without a server. The
+// commands are not run, since the toasts of the servers that need signing in wait on timers.
 func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 
@@ -113,7 +113,22 @@ func TestRelinkedServer(t *testing.T) {
 
 	active, _ := rig.model.lineup.active()
 	assert.Equal(t, boardPlexKey, active.Key)
+	assert.Contains(t, rig.model.view.sources.testing, boardPlexKey, "the card tests the server at once")
 
 	rig.model.Update(serverAddedMsg{err: errFake, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: true})
 	assert.Contains(t, rig.log.String(), "could not sign in to the server")
+}
+
+// TestAddedServerTested covers a server added through a flow being tested at once, so its card
+// shows whether it works rather than that it was not checked.
+func TestAddedServerTested(t *testing.T) {
+	t.Parallel()
+
+	rig, _, _ := signInRig(t)
+	conn := jellyfinConn()
+	conn.Acct.ID, conn.Err = 8, errFake
+
+	_, cmd := rig.model.Update(serverAddedMsg{err: nil, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: false})
+	assert.NotNil(t, cmd)
+	assert.Contains(t, rig.model.view.sources.testing, remote.Key(&conn.Acct))
 }

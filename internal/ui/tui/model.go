@@ -56,6 +56,9 @@ type Options struct {
 	Jellyfin JellyfinAdder
 	// Plex links the Plex servers the flows ask for, or is nil.
 	Plex PlexLinker
+	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
+	// open the flows at once.
+	Secrets SecretsKeeper
 	// Setup keeps the music folders and stations the first run picks. A model without one
 	// shows no first run.
 	Setup LibrarySetup

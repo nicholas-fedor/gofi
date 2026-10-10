@@ -28,9 +28,6 @@ type Options struct {
 // backendKey is the setting that names the credential store.
 const backendKey = "secrets.backend"
 
-// ErrMismatch is returned when the repeated passphrase differs.
-var ErrMismatch = errors.New("the passphrases do not match")
-
 // Init chooses where credentials are stored. The keyring must answer before it is chosen. The
 // file is created with a passphrase asked for twice.
 //
@@ -42,7 +39,8 @@ var ErrMismatch = errors.New("the passphrases do not match")
 //   - opts: the keyring, the passphrase prompt and the file's work factor.
 //
 // Returns:
-//   - error: [secrets.ErrUnavailable], [ErrMismatch], [secrets.ErrFileExists], or the failure.
+//   - error: [secrets.ErrUnavailable], [session.ErrPassphraseMismatch], [secrets.ErrFileExists], or
+//     the failure.
 func Init(ctx context.Context, out io.Writer, sess *session.Session, backend string, opts *Options) error {
 	var where string
 
@@ -55,9 +53,9 @@ func Init(ctx context.Context, out io.Writer, sess *session.Session, backend str
 
 		where = "the OS keyring"
 	case secrets.BackendFile:
-		err := createFile(ctx, sess.Dirs.SecretsFile(), opts.Ask, opts.File)
+		_, err := sess.CreateSecretsFile(ctx, opts.Ask, opts.File)
 		if err != nil {
-			return err
+			return err //nolint:wrapcheck // session errors already say what failed.
 		}
 
 		where = sess.Dirs.SecretsFile()
@@ -113,39 +111,6 @@ func Status(ctx context.Context, out io.Writer, sess *session.Session, keyring s
 	}
 
 	return err
-}
-
-// createFile asks for a passphrase twice and creates the secrets file with it.
-//
-// Parameters:
-//   - ctx: bounds the questions.
-//   - path: the secrets file.
-//   - ask: asks for the passphrase.
-//   - opts: the scrypt work factor.
-//
-// Returns:
-//   - error: [ErrMismatch], [secrets.ErrFileExists], or the failure.
-func createFile(ctx context.Context, path string, ask secrets.Asker, opts secrets.FileOptions) error {
-	first, err := ask("New passphrase: ")(ctx)
-	if err != nil {
-		return fmt.Errorf("ask for passphrase: %w", err)
-	}
-
-	second, err := ask("Repeat passphrase: ")(ctx)
-	if err != nil {
-		return fmt.Errorf("ask for passphrase: %w", err)
-	}
-
-	if first.Reveal() != second.Reveal() {
-		return ErrMismatch
-	}
-
-	err = secrets.CreateFile(path, first, opts)
-	if err != nil {
-		return fmt.Errorf("create secrets file: %w", err)
-	}
-
-	return nil
 }
 
 // fileStatus describes the secrets file without unlocking it.

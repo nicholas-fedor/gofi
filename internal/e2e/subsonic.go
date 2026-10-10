@@ -135,7 +135,7 @@ func NewSubsonic(albums []Album) *Subsonic {
 // Returns:
 //   - error: the command failure.
 func AddSubsonic(ctx context.Context, sb *Sandbox, name string, server *Subsonic, passphrase string) error {
-	err := sb.initSecrets(ctx, passphrase)
+	err := sb.InitSecrets(ctx, passphrase)
 	if err != nil {
 		return err
 	}

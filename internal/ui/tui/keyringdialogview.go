@@ -1,0 +1,146 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// keyringOption is a choice of the dialog as it shows.
+type keyringOption struct {
+	// name names the choice.
+	name string
+	// note describes the choice.
+	note string
+}
+
+// Layout of the No keyring available dialog, from its board.
+const (
+	// keyringWidth is the dialog's width, borders included.
+	keyringWidth = 66
+	// keyringHeight is the dialog's height, borders included.
+	keyringHeight = 18
+	// keyringChooseRow is the row of the line that asks the user to choose.
+	keyringChooseRow = 3
+	// keyringChoicesRow is the row of the first choice's name.
+	keyringChoicesRow = 5
+	// keyringChoiceStride is how many rows each choice takes: its name, its note and a blank
+	// row.
+	keyringChoiceStride = 3
+	// keyringTextIndent is how far the line under the status line starts from the status mark,
+	// below the status text.
+	keyringTextIndent = 2
+	// keyringChoiceIndent is how far each choice's mark starts from the status mark.
+	keyringChoiceIndent = 1
+	// keyringNameIndent is how far each choice's name and note start from the status mark.
+	keyringNameIndent = 3
+	// keyringChoiceRows is how many rows each choice's fill takes: its name and its note.
+	keyringChoiceRows = 2
+)
+
+// click focuses the control at a place in the focus order: a choice is picked, and a button is
+// pressed, as enter does.
+//
+// Parameters:
+//   - at: the control's place in the focus order.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+//   - bool: whether the dialog closed.
+func (d *keyringDialog) click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= keyringControls {
+		return nil, false
+	}
+
+	d.focus.at = at
+
+	if at < keyringChoices {
+		d.choice = at
+
+		return nil, false
+	}
+
+	return d.press()
+}
+
+// draw draws the dialog in the middle of area: the status line and the line that asks the user
+// to choose, the three choices with the one picked on the selection fill, and gofi doctor and
+// Continue.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - pal: the styles to draw with.
+func (d *keyringDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+	box := drawFlowDialog(cv, area, keyringTitle, keyringWidth, keyringHeight, pal)
+	col, width := box.col+dialogInset, box.width-dialogInsets
+	text := col + keyringTextIndent
+
+	drawStatus(cv, col, box.row+formTop, width, &d.status, pal)
+	cv.Text(text, box.row+keyringChooseRow, canvas.Fit(chooseKeepCopy, width-keyringTextIndent),
+		pal.style(theme.TextMuted, theme.Surface, false), width-keyringTextIndent)
+
+	for i, choice := range keyringChoiceList() {
+		place := rect{
+			col: col, row: box.row + keyringChoicesRow + i*keyringChoiceStride, width: width,
+			height: keyringChoiceRows,
+		}
+
+		d.drawChoice(cv, &place, i, &choice, pal)
+	}
+
+	drawButtonRow(cv, &rect{col: col, row: box.row + box.height - buttonsToBottom - 1, width: width, height: 1},
+		[]button{{
+			tag: formZone{index: keyringDoctorControl}, label: doctorCopy, kind: buttonSecondary,
+			focused: d.focus.at == keyringDoctorControl,
+		}},
+		[]button{{
+			tag: formZone{index: keyringContinueControl}, label: continueCopy, kind: buttonPrimary,
+			focused: d.focus.at == keyringContinueControl,
+		}}, pal)
+}
+
+// drawChoice draws one choice on its two rows: its mark and name, and its note. The choice
+// picked shows on the selection fill, and the others show their marks and notes dimmed.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - place: the choice's rows, from the status mark's column across the dialog's inside.
+//   - index: the choice's control.
+//   - choice: the choice.
+//   - pal: the styles to draw with.
+func (d *keyringDialog) drawChoice(cv *canvas.Canvas, place *rect, index int, choice *keyringOption, pal *palette) {
+	mark, fill := glyphNotChosen, theme.Surface
+	markTone, nameTone, noteTone := theme.TextDim, theme.Text, theme.TextDim
+
+	if index == d.choice {
+		mark, fill = glyphChosen, theme.SelectionBg
+		markTone, nameTone, noteTone = theme.SelectionFg, theme.SelectionFg, theme.SelectionFg
+
+		cv.Fill(place.col, place.row, place.width, place.height, pal.style(theme.SelectionFg, fill, false))
+	}
+
+	room := place.width - keyringNameIndent
+	text := place.col + keyringNameIndent
+
+	cv.Text(place.col+keyringChoiceIndent, place.row, mark, pal.style(markTone, fill, false), 1)
+	cv.Text(text, place.row, canvas.Fit(choice.name, room), pal.style(nameTone, fill, true), room)
+	cv.Text(text, place.row+1, canvas.Fit(choice.note, room), pal.style(noteTone, fill, false), room)
+	cv.Mark(place.col, place.row, place.width, place.height, formZone{index: index})
+}
+
+// keyringChoiceList returns the dialog's choices, in focus order.
+//
+// Returns:
+//   - []keyringOption: the secrets file, the retry and the skip.
+func keyringChoiceList() []keyringOption {
+	return []keyringOption{
+		{name: encryptedFileChoiceCopy, note: encryptedFileNote},
+		{name: retryKeyringCopy, note: retryKeyringNote},
+		{name: skipForNowCopy, note: skipForNowNote},
+	}
+}

@@ -369,6 +369,7 @@ func TestStatusOf(t *testing.T) {
 		{name: "success", err: nil, want: StatusConnected},
 		{name: "sign in again", err: fmt.Errorf("albums: %w", remote.ErrSignIn), want: StatusSignIn},
 		{name: "plex signed out", err: fmt.Errorf("den: %w", remote.ErrSignedOut), want: StatusSignIn},
+		{name: "keyring out of reach", err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable), want: StatusSignIn},
 		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
 		{name: "no track listing", err: fmt.Errorf("tracks: %w", remote.ErrNoTrackListing), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},

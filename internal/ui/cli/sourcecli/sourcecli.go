@@ -146,7 +146,8 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 	return write(out, "Removed %s.\n", name)
 }
 
-// Test logs in to a source with its stored credentials.
+// Test logs in to a source with its stored credentials. A Plex server whose sign-in plex.tv no
+// longer accepts names the commands that link it again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -156,7 +157,8 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 //   - opts: the secrets store and the HTTP client.
 //
 // Returns:
-//   - error: [accounts.ErrNoAccount], a login failure, or the failure.
+//   - error: [accounts.ErrNoAccount], a login failure, which for a Plex sign-in plex.tv refused
+//     matches [remote.ErrSignedOut], or the failure.
 func Test(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *Options) error {
 	acct, err := accounts.Find(ctx, sess.Store, name)
 	if err != nil {
@@ -174,6 +176,11 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 	}
 
 	software, err := server.Describe(ctx)
+	if errors.Is(err, remote.ErrSignedOut) {
+		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add plex %s)", name, err,
+			name, name)
+	}
+
 	if err != nil {
 		return fmt.Errorf("log in to %s: %w", name, err)
 	}
