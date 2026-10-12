@@ -37,7 +37,7 @@ On Linux, a D-Bus session bus gives gofi [media controls and notifications](/des
 ## The terminal
 
 - At least 30×5 for the mini player, 80×24 for the compact layout, and 120×28 for the full layout. See [Layouts](/tui/#layouts).
-- 256 colours or truecolor for cover art. With 16 colours, gofi draws everything but the covers.
+- 256 colours or truecolor for cover art, and kitty graphics or sixel to draw it at the terminal's own resolution. With 16 colours, gofi draws everything but the covers. See [Cover art](/tui/#cover-art).
 - A font with the box-drawing and block characters, which every common terminal font has. gofi needs no Nerd Font or emoji.
 - Mouse reporting, for the [mouse](/tui/mouse/). Turn it off with `gofi config set ui.mouse false` to keep the terminal's own selection.
 

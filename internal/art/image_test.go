@@ -111,7 +111,7 @@ func TestDecodeImage(t *testing.T) {
 		// limit is the byte limit.
 		limit int
 	}{
-		{name: "PNG", data: cover, want: image.Pt(320, 240), limit: len(cover)},
+		{name: "PNG", data: cover, want: image.Pt(800, 600), limit: len(cover)},
 		{name: "JPEG", data: fixture(t, "cover.jpg"), want: image.Pt(64, 48), limit: 1 << 20},
 		{name: "WebP", data: fixture(t, "cover.webp"), want: image.Pt(16, 16), limit: 1 << 20},
 		{name: "GIF", data: encodeGIF(t), want: image.Pt(3, 2), limit: 1 << 20},
@@ -174,10 +174,10 @@ func TestShrink(t *testing.T) {
 		// want is the shrunk size.
 		want image.Point
 	}{
-		{bounds: image.Rect(0, 0, 320, 240), want: image.Pt(300, 225)},
-		{bounds: image.Rect(0, 0, 240, 320), want: image.Pt(225, 300)},
-		{bounds: image.Rect(0, 0, 1000, 2), want: image.Pt(300, 1)},
-		{bounds: image.Rect(0, 0, 300, 300), want: image.Pt(300, 300)},
+		{bounds: image.Rect(0, 0, 800, 600), want: image.Pt(600, 450)},
+		{bounds: image.Rect(0, 0, 600, 800), want: image.Pt(450, 600)},
+		{bounds: image.Rect(0, 0, 2000, 2), want: image.Pt(600, 1)},
+		{bounds: image.Rect(0, 0, 600, 600), want: image.Pt(600, 600)},
 		{bounds: image.Rect(0, 0, 64, 48), want: image.Pt(64, 48)},
 		{bounds: image.Rect(10, 20, 74, 68), want: image.Pt(64, 48)},
 	}

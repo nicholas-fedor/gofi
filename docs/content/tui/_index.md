@@ -29,7 +29,7 @@ The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`,
 
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
-Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album detail and the albums grid. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place.
+Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album detail and the albums grid. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place. [Cover art](#cover-art) says how sharp it draws.
 
 ### Compact
 
@@ -51,6 +51,22 @@ The mini player is for a small terminal split, such as a corner of a tiling wind
 From 60 columns the player uses the same block as the compact layout, and from 80 the divider reads Now playing.
 
 The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek and volume keys, `m`, `ctrl+r` and `q`. `↑` `↓`, `j` `k`, `g` `G` move in the queue above the player, and `enter` plays the entry under the cursor. The views, Search, the help overlay, toasts and dialogs need the compact or full layout. Shrinking the terminal to the mini player closes the menus, the help overlay, Now playing, Settings and Search.
+
+## Cover art
+
+gofi draws covers at the terminal's own resolution when the terminal can show pictures, and as half-block pixels, two to a cell, when it cannot. It asks the terminal which it can do as it starts, and logs the answer to `gofi.log` as `cover art`.
+
+| Terminal                                                     | Covers draw with |
+|--------------------------------------------------------------|------------------|
+| kitty, Ghostty                                               | kitty graphics   |
+| Konsole, WezTerm, VS Code, and others that report sixel      | sixel            |
+| Others, and any terminal inside zellij or GNU screen         | half blocks      |
+
+- **tmux:** gofi asks the terminal tmux runs in. kitty graphics need `set -g allow-passthrough on` in your tmux configuration, and sixel needs a tmux with sixel built in. Without passthrough, covers draw as half blocks.
+- **VS Code:** turn on `terminal.integrated.enableImages`, then open a new terminal.
+- **Sixel** sends a cover again each time it moves on screen, such as when the albums grid scrolls, which is slower over a remote connection than kitty graphics.
+
+`ui.cover_art`, **Cover art** in **Settings › Advanced**, picks for the terminal: `auto` by default, or `kitty`, `sixel` or `blocks`. A terminal that draws kitty graphics without Unicode placeholders, such as Konsole, WezTerm or VS Code, shows broken cells with `kitty`, so leave those on `auto` or `sixel`.
 
 ## Views
 

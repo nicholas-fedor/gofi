@@ -64,6 +64,10 @@ gofi signs in to Last.fm with an API account you create, and keeps its key and s
 
 Covers need the full layout, a terminal of 120×28 or more, and 256 colours or truecolor. See [No cover art](/troubleshooting/#no-cover-art).
 
+## Why are the covers blocky?
+
+Your terminal draws neither kitty graphics nor sixel, or gofi runs where it cannot ask the terminal, such as inside zellij, or inside tmux without passthrough. See [Cover art](/tui/#cover-art).
+
 ## Can I play a file without adding it to my library?
 
 Yes, with gofi running: `gofi play song.flac` plays files and folders by path, replacing the queue, and `gofi queue add` adds them to the end.

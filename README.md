@@ -35,7 +35,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 - **Internet radio**, Icecast, Shoutcast and HLS stations alike, with the station's current title. Find stations on radio-browser.info, or import M3U and PLS playlists, in the TUI's Radio view or from the shell.
 - **Podcasts** from their RSS or Atom feeds, refreshed while gofi runs, with each episode resuming where it stopped, and OPML import and export. A private feed's URL, such as a Patreon or Substack one, lives in the secrets store.
 - **Parallel search** across every source, with the results grouped by source. Any source can sit out of search.
-- **Cover art** from tags, folder images and servers, drawn in the full layout and cached on disk.
+- **Cover art** from tags, folder images and servers, cached on disk and drawn in the full layout at the terminal's own resolution with kitty graphics or sixel, or as half blocks where the terminal has neither.
 - **Remote control** from the shell with `gofi play`, `gofi status` and friends, and **MPRIS** media controls and desktop notifications on Linux.
 - **Scrobbling** to ListenBrainz, Last.fm (with your own API account) and the music servers, with an offline queue.
 - **ReplayGain** by track, by album, or by album whenever the track before or after in play order is from the same album, from tags and from the servers.
@@ -49,7 +49,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 - **Audio on Linux:** PulseAudio, or PipeWire through its PulseAudio server (`pipewire-pulse`). Without either, gofi uses ALSA through `libasound.so.2`. macOS and Windows need nothing extra.
 - **ffmpeg (optional):** only for the formats listed above that gofi does not decode itself, and for AAC, M4A, Opus and WebM radio streams, AAC over HLS included.
 - **A keyring (optional):** the Secret Service (gnome-keyring, KWallet or KeePassXC) on Linux, the Keychain on macOS, or the Credential Manager on Windows. Without one, you can keep credentials in a passphrase-protected file instead.
-- **A terminal with 256 colours or truecolor** to see cover art.
+- **A terminal with 256 colours or truecolor** to see cover art, and kitty graphics or sixel to see it sharp: kitty, Ghostty, Konsole, WezTerm, or VS Code with `terminal.integrated.enableImages` on.
 
 `gofi doctor` checks the audio output, ffmpeg, the desktop integration and the keyring:
 

@@ -65,7 +65,7 @@ func checkArt(t *testing.T, fetcher sources.ArtFetcher, cases []artCase) {
 	}
 }
 
-// TestSubsonicArt covers an album's cover through getCoverArt at 300 pixels, read whole so it
+// TestSubsonicArt covers an album's cover through getCoverArt at [sources.ArtSize] pixels, read whole so it
 // outlives the call's timeout, and the server's not found error and an empty image as no
 // cover art.
 func TestSubsonicArt(t *testing.T) {
@@ -81,7 +81,7 @@ func TestSubsonicArt(t *testing.T) {
 	assert.Equal(t, 3, count.calls("/rest/getCoverArt"))
 }
 
-// TestJellyfinArt covers an album's primary image at most 300 pixels a side, and a 404 or an
+// TestJellyfinArt covers an album's primary image at most [sources.ArtSize] pixels a side, and a 404 or an
 // empty ID as no cover art.
 func TestJellyfinArt(t *testing.T) {
 	t.Parallel()

@@ -51,8 +51,10 @@ const (
 	dirMode = 0o700
 )
 
-// fileName names an album's cache files by a hash of the source key and the album's ref, so no
-// ref reaches the file system. The key's length goes first, so no two pairs hash alike.
+// fileName names an album's cache files by a hash of the size the cache keeps, the source key
+// and the album's ref, so no ref reaches the file system. The size goes first, so the covers
+// kept at another size are fetched again, and the key's length next, so no two pairs hash
+// alike.
 //
 // Parameters:
 //   - key: the source's key.
@@ -61,7 +63,9 @@ const (
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
 func fileName(key, album string) string {
-	data := binary.AppendUvarint(nil, uint64(len(key)))
+	data := binary.AppendUvarint(nil, sources.ArtSize)
+
+	data = binary.AppendUvarint(data, uint64(len(key)))
 
 	data = append(data, key...)
 	data = append(data, album...)

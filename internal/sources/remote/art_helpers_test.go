@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // fakeCover returns the bytes a fake server sends as the cover of the album with id: the start
@@ -37,7 +39,7 @@ func (c subsonicCatalog) coverArt(w http.ResponseWriter, query url.Values) {
 		return
 	}
 
-	if _, ok := c.number(id, "al", c.albums); !ok || query.Get("size") != "300" {
+	if _, ok := c.number(id, "al", c.albums); !ok || query.Get("size") != strconv.Itoa(sources.ArtSize) {
 		subsonicReply(w, "error", map[string]any{"code": 70, "message": "Cover art not found"})
 
 		return
@@ -47,7 +49,7 @@ func (c subsonicCatalog) coverArt(w http.ResponseWriter, query url.Values) {
 	_, _ = w.Write(fakeCover(id))
 }
 
-// primaryImage answers an album's primary image when the request asks for at most 300 pixels a
+// primaryImage answers an album's primary image when the request asks for at most [sources.ArtSize] pixels a
 // side, and 404 for an item the user does not have.
 //
 // Parameters:
@@ -58,7 +60,7 @@ func (c jellyfinCatalog) primaryImage(w http.ResponseWriter, r *http.Request) {
 	number, err := strconv.Atoi(strings.TrimPrefix(id, "j"))
 	query := r.URL.Query()
 
-	if err != nil || number < 0 || number >= c.albums || query.Get("maxWidth") != "300" {
+	if err != nil || number < 0 || number >= c.albums || query.Get("maxWidth") != strconv.Itoa(sources.ArtSize) {
 		http.NotFound(w, r)
 
 		return

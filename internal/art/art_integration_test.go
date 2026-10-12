@@ -58,7 +58,7 @@ func TestCacheAcrossRuns(t *testing.T) {
 
 	img, err := first.Load(t.Context(), src, "local", "Mezzanine")
 	require.NoError(t, err)
-	assert.Equal(t, image.Pt(300, 225), img.Bounds().Size())
+	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
 	_, err = first.Load(t.Context(), src, "local", "Homogenic")
 	require.ErrorIs(t, err, sources.ErrNoArt)
@@ -72,7 +72,7 @@ func TestCacheAcrossRuns(t *testing.T) {
 
 	img, err = later.Load(t.Context(), none, "local", "Mezzanine")
 	require.NoError(t, err, "the kept cover answers without the source")
-	assert.Equal(t, image.Pt(300, 225), img.Bounds().Size())
+	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
 	_, err = later.Load(t.Context(), src, "local", "Homogenic")
 	require.ErrorIs(t, err, sources.ErrNoArt, "the album without a cover is remembered")

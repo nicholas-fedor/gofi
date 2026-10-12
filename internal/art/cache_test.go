@@ -45,7 +45,7 @@ func TestNew(t *testing.T) {
 }
 
 // TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards: a
-// PNG wider than the cache keeps is scaled down to 300 pixels wide, and a JPEG and a WebP
+// PNG wider than the cache keeps is scaled down to 600 pixels wide, and a JPEG and a WebP
 // smaller than that keep their size, whatever media type the source gave.
 func TestLoadKeepsCover(t *testing.T) {
 	t.Parallel()
@@ -57,7 +57,7 @@ func TestLoadKeepsCover(t *testing.T) {
 		// want is the kept size.
 		want image.Point
 	}{
-		{file: "cover.png", want: image.Pt(300, 225)},
+		{file: "cover.png", want: image.Pt(600, 450)},
 		{file: "cover.jpg", want: image.Pt(64, 48)},
 		{file: "cover.webp", want: image.Pt(16, 16)},
 	}

@@ -14,8 +14,8 @@ ff() {
 	ffmpeg -hide_banner -loglevel error -y -fflags +bitexact -flags +bitexact "$@"
 }
 
-# A 320x240 gradient PNG, wider than tall.
-ff -f lavfi -i "gradients=s=320x240:c0=0x61E0EE:c1=0xD6C295:x0=0:y0=0:x1=319:y1=239:nb_colors=2:seed=1" \
+# An 800x600 gradient PNG, wider than tall.
+ff -f lavfi -i "gradients=s=800x600:c0=0x61E0EE:c1=0xD6C295:x0=0:y0=0:x1=799:y1=599:nb_colors=2:seed=1" \
 	-frames:v 1 -update 1 cover.png
 
 # A 64x48 test pattern JPEG.

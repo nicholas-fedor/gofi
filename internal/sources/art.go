@@ -38,7 +38,7 @@ type ArtFetcher interface {
 const (
 	// ArtSize is the side in pixels a source asks its server to scale cover art to, and the
 	// largest side the art cache keeps.
-	ArtSize = 300
+	ArtSize = 600
 	// ArtLimit is the most bytes of one cover image a source downloads and the art cache reads.
 	ArtLimit = 16 << 20
 )

@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-// BenchmarkRender draws a 20x10 tile, 20x20 pixels, from a 300x300 cover, the largest the art
+// BenchmarkRender draws a 20x10 tile, 20x20 pixels, from a 600x600 cover, the largest the art
 // cache keeps, in each profile.
 func BenchmarkRender(b *testing.B) {
-	const side = 300
+	const side = 600
 
 	cover := image.NewRGBA(image.Rect(0, 0, side, side))
 
@@ -41,9 +41,10 @@ func BenchmarkRender(b *testing.B) {
 }
 
 // BenchmarkPixmap draws the Now playing view's 32x16 tile at a 10x20 pixel cell, 320x320
-// pixels, from a 300x300 cover, as kitty graphics and sixel upload it.
+// pixels, from a 600x600 cover, the largest the art cache keeps, as kitty graphics and sixel
+// upload it.
 func BenchmarkPixmap(b *testing.B) {
-	const side = 300
+	const side = 600
 
 	cover := image.NewRGBA(image.Rect(0, 0, side, side))
 

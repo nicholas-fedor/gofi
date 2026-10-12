@@ -110,6 +110,24 @@ On a network share or a FUSE mount, gofi checks for changes every `library.poll_
 
 Covers show only in the full layout, from 120×28, and need a terminal with 256 colours or truecolor. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
 
+### Covers look blocky
+
+gofi logs how it draws covers as it starts. Find the line in `~/.local/state/gofi/gofi.log`:
+
+```sh
+grep '"cover art"' ~/.local/state/gofi/gofi.log | tail -1
+```
+
+`protocol` is `kitty`, `sixel` or `blocks`, and `terminal` names the terminal that answered.
+
+- Inside tmux, add `set -g allow-passthrough on` to your tmux configuration and start gofi again.
+- In VS Code, turn on `terminal.integrated.enableImages` and open a new terminal.
+- For a terminal gofi does not know, try `gofi config set ui.cover_art sixel`, or `kitty` for one that draws kitty graphics Unicode placeholders.
+
+### Covers leave pictures behind or flicker
+
+Set `gofi config set ui.cover_art blocks` and report the terminal and its version, as the log line names them.
+
 ### Media keys or notifications do nothing
 
 They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds one, and `playerctl -l` should list `gofi` while it runs. See [Desktop integration](/desktop/).
