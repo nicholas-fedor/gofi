@@ -204,9 +204,9 @@ func (a *artwork) release() tea.Cmd {
 	return tea.Raw(deletes)
 }
 
-// paintCover draws a loaded cover into its tile: half-block cells for blocks, or, for kitty
-// graphics, a picture of the tile's size in pixels and the sequences that upload it under the
-// tile's image ID.
+// paintCover draws a loaded cover into its tile: half-block cells for blocks, or a picture of
+// the tile's size in pixels, which kitty graphics upload under the tile's image ID and sixel
+// encodes to draw over the tile's cells, a whole number of sixel bands tall.
 //
 // Parameters:
 //   - img: the cover.
@@ -216,23 +216,40 @@ func (a *artwork) release() tea.Cmd {
 //
 // Returns:
 //   - *artTile: the tile.
-//   - string: the upload, or "" for cells.
+//   - string: the kitty graphics upload, or "".
 //   - error: the encoding failure.
 func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Terminal) (*artTile, string, error) {
-	if key.protocol != graphics.Kitty {
-		cells := art.Render(img, key.size.cols, key.size.rows, key.profile, key.bg)
+	tile := &artTile{ink: nil, sixel: "", cells: nil, size: key.size, image: 0}
+	width, height := key.size.cols*key.cell.Width, key.size.rows*key.cell.Height
 
-		return &artTile{ink: nil, cells: cells, size: key.size, image: 0}, "", nil
+	switch key.protocol {
+	case graphics.Kitty:
+		upload, err := graphics.Upload(id, art.Pixmap(img, width, height, key.bg), key.size.cols, key.size.rows, term)
+		if err != nil {
+			return nil, "", fmt.Errorf("draw cover: %w", err)
+		}
+
+		tile.ink, tile.image = inkOf(id, key.profile), id
+
+		return tile, upload, nil
+	case graphics.Sixel:
+		seq, err := graphics.EncodeSixel(art.Pixmap(img, width, height-height%graphics.SixelBand, key.bg))
+		if err != nil {
+			return nil, "", fmt.Errorf("draw cover: %w", err)
+		}
+
+		tile.sixel = seq
+
+		return tile, "", nil
+	case graphics.Blocks:
+		tile.cells = art.Render(img, key.size.cols, key.size.rows, key.profile, key.bg)
+
+		return tile, "", nil
+	default:
+		tile.cells = art.Render(img, key.size.cols, key.size.rows, key.profile, key.bg)
+
+		return tile, "", nil
 	}
-
-	pix := art.Pixmap(img, key.size.cols*key.cell.Width, key.size.rows*key.cell.Height, key.bg)
-
-	upload, err := graphics.Upload(id, pix, key.size.cols, key.size.rows, term)
-	if err != nil {
-		return nil, "", fmt.Errorf("draw cover: %w", err)
-	}
-
-	return &artTile{ink: inkOf(id, key.profile), cells: nil, size: key.size, image: id}, upload, nil
 }
 
 // inkOf returns the foreground color the placeholders of an image name it by: the ID as a

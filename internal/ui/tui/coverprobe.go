@@ -93,6 +93,8 @@ func (m *Model) graphicsMsg(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return nil, true
+	case sixelPaintMsg:
+		return m.paintSixels(msg), true
 	default:
 		return nil, m.answerMsg(msg)
 	}
@@ -166,7 +168,8 @@ func (m *Model) askTerminal() tea.Cmd {
 }
 
 // askCellSize asks the terminal its cell size again after a resize, as a change of font size
-// makes, while covers draw as kitty graphics, whose pictures are as large as their cells.
+// makes, while covers draw as kitty graphics or sixel, whose pictures are as large as their
+// cells.
 //
 // Parameters:
 //   - msg: the message the model handled.
@@ -178,7 +181,7 @@ func (m *Model) askCellSize(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 
-	if m.view.artwork.gfx.protocol != graphics.Kitty {
+	if m.view.artwork.gfx.protocol == graphics.Blocks || m.view.artwork.gfx.protocol == 0 {
 		return nil
 	}
 

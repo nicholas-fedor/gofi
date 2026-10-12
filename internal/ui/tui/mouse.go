@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
 // clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
@@ -93,16 +94,28 @@ func (m *Model) frame() *canvas.Canvas {
 	return render(m.width, m.height, &st, &m.view, &m.palette)
 }
 
-// keepZones keeps the zones of the frame the model now draws, which the next mouse message is
-// looked up in. While ui.mouse is off, no mouse message comes and no zone is kept.
+// keepZones keeps what the next messages need of the frame the model now draws: its zones,
+// which the next mouse message is looked up in, and the sixel images it places. While ui.mouse
+// is off, no mouse message comes and no zone is kept, and while covers draw otherwise than as
+// sixel, the frame places no image.
 func (m *Model) keepZones() {
-	if !m.opts.Mouse {
-		m.pointer.zones = nil
+	sixel := m.view.artwork != nil && m.view.artwork.gfx.protocol == graphics.Sixel
 
+	m.pointer.zones, m.sixel.shown = nil, nil
+
+	if !m.opts.Mouse && !sixel {
 		return
 	}
 
-	m.pointer.zones = m.frame().Zones()
+	cv := m.frame()
+
+	if m.opts.Mouse {
+		m.pointer.zones = cv.Zones()
+	}
+
+	if sixel {
+		m.sixel.shown = cv.Pictures()
+	}
 }
 
 // mouseMsg handles the mouse messages: a press of the left button clicks the zone under the

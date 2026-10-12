@@ -40,6 +40,8 @@ type Canvas struct {
 	cells []cell
 	// zones are the zones the pointer can hit, in the order they were marked.
 	zones Zones
+	// pictures are the pictures drawn over cells, in the order they were placed.
+	pictures []placed
 	// width is the number of columns.
 	width int
 	// height is the number of rows.
@@ -61,7 +63,7 @@ const ellipsis = "…"
 func New(width, height int, style Style) *Canvas {
 	width, height = max(width, 0), max(height, 0)
 
-	c := &Canvas{width: width, height: height, cells: make([]cell, width*height), zones: nil}
+	c := &Canvas{width: width, height: height, cells: make([]cell, width*height), zones: nil, pictures: nil}
 	c.Fill(0, 0, width, height, style)
 
 	return c

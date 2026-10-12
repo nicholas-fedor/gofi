@@ -200,7 +200,7 @@ func (a *artwork) follow(th *theme.Theme) {
 // key returns the key of a tile the current generation can draw: an album with a ref, in a color
 // depth of 256 colors or more, over a panel of a fixed color, once the protocol it draws with
 // is known. A theme that draws on the terminal's own background, such as the Terminal theme,
-// keeps the placeholder. A kitty graphics tile is drawn for the terminal's cell size.
+// keeps the placeholder. A kitty graphics or sixel tile is drawn for the terminal's cell size.
 //
 // Parameters:
 //   - source: the key of the album's source.
@@ -226,7 +226,7 @@ func (a *artwork) key(source, album string, size tileSize, bg color.Color) (tile
 		cell: graphics.Size{Width: 0, Height: 0},
 	}
 
-	if key.protocol == graphics.Kitty {
+	if key.protocol != graphics.Blocks {
 		key.cell = a.gfx.answers.Cell
 		if !key.cell.Known() {
 			key.cell = defaultCell

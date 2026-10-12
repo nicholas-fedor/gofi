@@ -109,6 +109,8 @@ type Model struct {
 	palette palette
 	// opts holds the settings the model was built with.
 	opts Options
+	// sixel draws the sixel images the frame places once it is on the screen.
+	sixel sixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
 	// state is the latest playback snapshot.
@@ -169,6 +171,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		unmuted:  0,
 		width:    0,
 		height:   0,
+		sixel:    newSixelPainter(),
 	}
 
 	model.view.queue = newQueueState(ctrl, model.call)
@@ -260,7 +263,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepFocus()
 	m.keepZones()
 
-	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt(), m.askCellSize(msg))
+	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt(), m.askCellSize(msg), m.planSixels(msg))
 }
 
 // View draws the current frame. It changes nothing: the update loop keeps the frame's zones.

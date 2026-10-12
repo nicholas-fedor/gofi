@@ -10,12 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
-// artTile is a cover drawn into a tile: its half-block cells row by row, or a kitty graphics
-// image its placeholders show. A nil *artTile is an album without a cover, whose tile keeps the
-// art placeholder.
+// artTile is a cover drawn into a tile: its half-block cells row by row, a kitty graphics image
+// its placeholders show, or a sixel image drawn over its cells. A nil *artTile is an album
+// without a cover, whose tile keeps the art placeholder.
 type artTile struct {
 	// ink is the foreground color the placeholders name the image by, or nil for cells.
 	ink color.Color
+	// sixel is the sixel image, or "" for cells and kitty graphics.
+	sixel string
 	// cells are the cover's half-block cells row by row, or nil for an image.
 	cells [][]art.Cell
 	// size is the tile's size, which an image's placeholders fill.
@@ -48,8 +50,8 @@ type tileKey struct {
 	bg color.RGBA
 	// protocol is how the terminal draws the tile.
 	protocol graphics.Protocol
-	// cell is the size of a cell in pixels for a kitty graphics image, which sets its pixels,
-	// and the zero size for cells.
+	// cell is the size of a cell in pixels for a kitty graphics or sixel image, which sets its
+	// pixels, and the zero size for cells.
 	cell graphics.Size
 }
 
