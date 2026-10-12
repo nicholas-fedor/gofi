@@ -6,7 +6,7 @@ To change the design, change Penpot first, log it on the **99 Changelog** page, 
 
 ## Cell grid
 
-One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art is half-block `▀` pixels (two pixels per cell).
+One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art fills the same cells at the terminal's own pixel resolution, with kitty graphics in kitty and Ghostty and with sixel in Konsole, WezTerm and VS Code. Other terminals draw it as half-block `▀` pixels (two pixels per cell), as the boards show it.
 
 Only solid colours from tokens are used. There is no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `00-foundations-glyph-inventory.png`).
 
