@@ -81,7 +81,7 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover artTile, pal *palette) {
+func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal *palette) {
 	cv.Fill(artCol, row, artWidth, artRows, pal.art)
 	drawArtTile(cv, &rect{col: artCol, row: row, width: artWidth, height: artRows}, cover)
 

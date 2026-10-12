@@ -115,7 +115,7 @@ func gridPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 //   - styles: the styles of the card's lines, as albumCardStyles and focusAlbumCard leave them.
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, cover artTile, pal *palette) {
+func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, cover *artTile, pal *palette) {
 	col, row := box.col+1, box.row+albumCardTitleRow
 	titleCol, titleWidth := col, albumCardWidth
 

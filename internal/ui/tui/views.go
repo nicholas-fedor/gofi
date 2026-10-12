@@ -283,8 +283,8 @@ func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if m.artMsg(msg) {
-		return nil, true
+	if cmd, ok := m.artMsg(msg); ok {
+		return cmd, true
 	}
 
 	switch msg := msg.(type) {

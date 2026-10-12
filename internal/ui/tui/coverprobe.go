@@ -112,6 +112,11 @@ func (m *Model) answerMsg(msg tea.Msg) bool {
 	switch msg := msg.(type) {
 	case uv.KittyGraphicsEvent:
 		answers.Graphics(msg.Options.ID, string(msg.Payload))
+
+		if msg.Options.ID != graphics.ProbeID {
+			m.log.Debug().Int("image", msg.Options.ID).Bytes("answer", msg.Payload).
+				Msg("kitty graphics refused an image")
+		}
 	case tea.TerminalVersionMsg:
 		answers.Version(msg.Name)
 	case uv.CellSizeEvent:
@@ -158,6 +163,39 @@ func (m *Model) askTerminal() tea.Cmd {
 			tea.Tick(probeWait, func(time.Time) tea.Msg { return probeWaitMsg{} }),
 		)
 	}
+}
+
+// askCellSize asks the terminal its cell size again after a resize, as a change of font size
+// makes, while covers draw as kitty graphics, whose pictures are as large as their cells.
+//
+// Parameters:
+//   - msg: the message the model handled.
+//
+// Returns:
+//   - tea.Cmd: the question, or nil.
+func (m *Model) askCellSize(msg tea.Msg) tea.Cmd {
+	if _, resized := msg.(tea.WindowSizeMsg); !resized || m.view.artwork == nil {
+		return nil
+	}
+
+	if m.view.artwork.gfx.protocol != graphics.Kitty {
+		return nil
+	}
+
+	return tea.Raw(graphics.CellQuery)
+}
+
+// Farewell returns the sequences that delete every kitty graphics image gofi uploaded, for the
+// terminal to free their data as gofi quits. It returns "" when gofi uploaded none.
+//
+// Returns:
+//   - string: the sequences.
+func (m *Model) Farewell() string {
+	if m.view.artwork == nil {
+		return ""
+	}
+
+	return m.view.artwork.images.farewell(m.view.artwork.gfx.term)
 }
 
 // settleGraphics ends the probe and picks the protocol from what the terminal answered.

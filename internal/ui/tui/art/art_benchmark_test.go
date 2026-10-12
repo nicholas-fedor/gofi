@@ -39,3 +39,25 @@ func BenchmarkRender(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkPixmap draws the Now playing view's 32x16 tile at a 10x20 pixel cell, 320x320
+// pixels, from a 300x300 cover, as kitty graphics and sixel upload it.
+func BenchmarkPixmap(b *testing.B) {
+	const side = 300
+
+	cover := image.NewRGBA(image.Rect(0, 0, side, side))
+
+	for y := range side {
+		for x := range side {
+			cover.SetRGBA(x, y, opaque(uint8(x*255/side), uint8(y*255/side), uint8((x+y)*255/(2*side))))
+		}
+	}
+
+	bg := opaque(0x1A, 0x1B, 0x26)
+
+	b.ReportAllocs()
+
+	for b.Loop() {
+		_ = Pixmap(cover, 320, 320, bg)
+	}
+}

@@ -24,6 +24,7 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
 // errOffline is the failure of a cover that could not be loaded.
@@ -45,19 +46,23 @@ func truecolorArt(t *testing.T, covers CoverLoader) *artwork {
 
 	a := newArtwork(t.Context(), covers)
 	a.depth(colorprofile.TrueColor)
+	a.gfx.protocol = graphics.Blocks
 
 	return a
 }
 
 // TestArtworkKey covers which tiles draw a cover: an album with a ref over a panel of a fixed
-// color, once the terminal's color depth is known, and never without covers, a loader, a known
-// depth, an album ref, or over the terminal's own background or one of its 16 colors.
+// color, once the terminal's color depth and protocol are known, and never without covers, a
+// loader, a known depth or protocol, an album ref, or over the terminal's own background or one
+// of its 16 colors.
 func TestArtworkKey(t *testing.T) {
 	t.Parallel()
 
 	drawing := truecolorArt(t, knownCovers())
 	unknown := newArtwork(t.Context(), knownCovers())
 	unloaded := truecolorArt(t, nil)
+	unprobed := truecolorArt(t, knownCovers())
+	unprobed.gfx.protocol = 0
 
 	// tests lists each artwork, album and panel color, and whether a tile draws.
 	tests := []struct {
@@ -76,6 +81,7 @@ func TestArtworkKey(t *testing.T) {
 		{name: "no covers", covers: nil, album: coverRef, bg: panelColor, ok: false},
 		{name: "no loader", covers: unloaded, album: coverRef, bg: panelColor, ok: false},
 		{name: "no color depth yet", covers: unknown, album: coverRef, bg: panelColor, ok: false},
+		{name: "no protocol yet", covers: unprobed, album: coverRef, bg: panelColor, ok: false},
 		{name: "no album ref", covers: drawing, album: "", bg: panelColor, ok: false},
 		{name: "terminal background", covers: drawing, album: coverRef, bg: nil, ok: false},
 		{name: "terminal color", covers: drawing, album: coverRef, bg: ansi.BrightBlack, ok: false},
@@ -92,6 +98,7 @@ func TestArtworkKey(t *testing.T) {
 			if tt.ok {
 				assert.Equal(t, tileKey{
 					source: local.Name, album: coverRef, size: cardTile(), profile: art.TrueColor, bg: panelColor,
+					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
 		})
@@ -189,8 +196,10 @@ func TestArtworkLoad(t *testing.T) {
 	require.NoError(t, msg.err)
 	assert.Equal(t, key, msg.key)
 	assert.Equal(t, a.gen, msg.gen)
-	assert.Equal(t, artTile(art.Render(quadrants(), nowViewArtWidth, nowViewArtHeight, art.TrueColor, panelColor)),
+	assert.Equal(t, cellTile(art.Render(quadrants(), nowViewArtWidth, nowViewArtHeight, art.TrueColor, panelColor)),
 		msg.tile)
+	assert.Empty(t, msg.upload)
+	assert.Zero(t, msg.image)
 	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
 	assert.Equal(t, []sources.ArtFetcher{src}, covers.srcs)
 
@@ -222,7 +231,7 @@ func TestArtworkLand(t *testing.T) {
 
 	a.pending[drawn] = true
 
-	assert.True(t, a.land(&coverMsg{err: nil, tile: tile, key: drawn, gen: a.gen}))
+	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: drawn, gen: a.gen, image: 0})))
 	assert.NotContains(t, a.pending, drawn)
 
 	kept, ok := a.memo.get(drawn)
@@ -231,7 +240,7 @@ func TestArtworkLand(t *testing.T) {
 
 	bare := memoKey(2)
 
-	assert.True(t, a.land(&coverMsg{err: sources.ErrNoArt, tile: nil, key: bare, gen: a.gen}))
+	assert.True(t, taken(a.land(&coverMsg{err: sources.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
 
 	_, ok = a.memo.get(bare)
 	assert.True(t, ok, "an album without a cover is not asked again")
@@ -241,7 +250,7 @@ func TestArtworkLand(t *testing.T) {
 	a.now = func() time.Time { return clock }
 	failed := memoKey(4)
 
-	assert.True(t, a.land(&coverMsg{err: errOffline, tile: nil, key: failed, gen: a.gen}))
+	assert.True(t, taken(a.land(&coverMsg{err: errOffline, tile: nil, upload: "", key: failed, gen: a.gen, image: 0})))
 
 	_, ok = a.memo.get(failed)
 	assert.False(t, ok, "a failed load keeps no tile")
@@ -260,7 +269,7 @@ func TestArtworkLand(t *testing.T) {
 
 	a.bump()
 
-	assert.False(t, a.land(&coverMsg{err: nil, tile: tile, key: stale, gen: old}))
+	assert.False(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: stale, gen: old, image: 0})))
 
 	_, ok = a.memo.get(stale)
 	assert.False(t, ok, "a stale tile is dropped")
@@ -297,22 +306,90 @@ func TestArtMsg(t *testing.T) {
 	m.log = zerolog.New(&logs).Level(zerolog.DebugLevel)
 	m.view.artwork = newArtwork(t.Context(), knownCovers())
 
-	assert.True(t, m.artMsg(tea.ColorProfileMsg{Profile: colorprofile.TrueColor}))
+	assert.True(t, taken(m.artMsg(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})))
 	assert.Equal(t, art.TrueColor, m.view.artwork.profile)
 
 	gen := m.view.artwork.gen
 
-	assert.True(t, m.artMsg(coverMsg{err: sources.ErrNoArt, tile: nil, key: memoKey(1), gen: gen}))
+	assert.True(t, taken(m.artMsg(coverMsg{err: sources.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
 	assert.Empty(t, logs.String(), "an album without a cover is not a failure")
 
-	assert.True(t, m.artMsg(coverMsg{err: errOffline, tile: nil, key: memoKey(2), gen: gen}))
+	assert.True(t, taken(m.artMsg(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(2), gen: gen, image: 0})))
 	assert.Contains(t, logs.String(), "could not load a cover")
 	assert.Contains(t, logs.String(), errOffline.Error())
 
 	logs.Reset()
 
-	assert.True(t, m.artMsg(coverMsg{err: errOffline, tile: nil, key: memoKey(3), gen: gen - 1}))
+	assert.True(t, taken(m.artMsg(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(3), gen: gen - 1, image: 0})))
 	assert.Empty(t, logs.String(), "a stale failure is dropped unlogged")
 
-	assert.False(t, m.artMsg(tea.WindowSizeMsg{Width: 80, Height: 24}))
+	assert.False(t, taken(m.artMsg(tea.WindowSizeMsg{Width: 80, Height: 24})))
+}
+
+// taken returns whether a cover message was taken in, leaving out the command it started.
+//
+// Parameters:
+//   - cmd: the command, ignored.
+//   - ok: whether the message was taken in.
+//
+// Returns:
+//   - bool: ok.
+func taken(_ tea.Cmd, ok bool) bool {
+	return ok
+}
+
+// TestArtworkKittyLoad covers loading a kitty graphics tile: its key carries the terminal's cell
+// size, or a default one before the terminal gives it, the load takes an image ID and uploads
+// it when it lands, a stale or failed load gives its ID back, and a screen of 256 colors with
+// every 8-bit ID in use loads nothing.
+func TestArtworkKittyLoad(t *testing.T) {
+	t.Parallel()
+
+	a := truecolorArt(t, knownCovers())
+	a.gfx.protocol = graphics.Kitty
+	src := sourcemocks.NewMockArtFetcher(t)
+
+	key, ok := a.key(local.Name, coverRef, playerTile(), panelColor)
+	require.True(t, ok)
+	assert.Equal(t, defaultCell, key.cell)
+
+	a.gfx.answers.CellSize(9, 19)
+	key, _ = a.key(local.Name, coverRef, playerTile(), panelColor)
+	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
+
+	msg, isCover := a.load(key, src)().(coverMsg)
+	require.True(t, isCover)
+	require.NoError(t, msg.err)
+	require.NotZero(t, msg.image)
+	assert.Contains(t, a.images.live, msg.image)
+
+	upload, kept := a.land(&msg)
+	require.True(t, kept)
+
+	raw, isRaw := upload().(tea.RawMsg)
+	require.True(t, isRaw)
+	assert.Equal(t, msg.upload, raw.Msg)
+
+	staleKey := key
+	staleKey.size = cardTile()
+
+	stale, _ := a.load(staleKey, src)().(coverMsg)
+	require.NotZero(t, stale.image)
+	a.bump()
+
+	_, kept = a.land(&stale)
+	assert.False(t, kept)
+	assert.NotContains(t, a.images.live, stale.image, "a stale load gives its ID back")
+
+	narrow := truecolorArt(t, knownCovers())
+	narrow.depth(colorprofile.ANSI256)
+	narrow.gfx.protocol = graphics.Kitty
+
+	for id := graphics.ID(narrowFirst); id <= narrowLast; id++ {
+		narrow.images.live[id] = true
+	}
+
+	key, _ = narrow.key(local.Name, coverRef, playerTile(), panelColor)
+	assert.Nil(t, narrow.load(key, src), "no 8-bit ID is free")
+	assert.NotContains(t, narrow.pending, key)
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
 // CoverLoader loads album covers, as the art cache does: from its disk, or else from the
@@ -57,6 +58,8 @@ type artwork struct {
 	theme *theme.Theme
 	// memo keeps the tiles drawn so far.
 	memo *tileMemo
+	// images hands out the IDs of the kitty graphics images the tiles upload.
+	images *imagePool
 	// pending holds the tiles the current generation is loading.
 	pending map[tileKey]bool
 	// waits holds when each album whose cover failed to load for another reason than having
@@ -86,11 +89,15 @@ type coverMsg struct {
 	// err is why the cover could not be loaded, or nil.
 	err error
 	// tile is the drawn cover, or nil when err is set.
-	tile artTile
+	tile *artTile
+	// upload sends the tile's kitty graphics image to the terminal, or is "" for cells.
+	upload string
 	// key names the tile.
 	key tileKey
 	// gen is the generation the load ran in.
 	gen uint64
+	// image is the ID the load drew its kitty graphics image under, or 0 for cells.
+	image graphics.ID
 }
 
 // coverRetryWait is how long an album whose cover failed to load waits before its tiles try
@@ -111,8 +118,8 @@ func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
 
 	return &artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, theme: nil, memo: newTileMemo(),
-		pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now, gen: 1, profile: 0,
-		gfx: newCoverGraphics(),
+		images: newImagePool(), pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now,
+		gen: 1, profile: 0, gfx: newCoverGraphics(),
 	}
 }
 
@@ -123,21 +130,23 @@ func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
 //   - msg: the message.
 //
 // Returns:
+//   - tea.Cmd: the upload of a kitty graphics image a load drew, or nil.
 //   - bool: whether the message was one of the covers'.
-func (m *Model) artMsg(msg tea.Msg) bool {
+func (m *Model) artMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.ColorProfileMsg:
 		m.view.artwork.depth(msg.Profile)
 
-		return true
+		return nil, true
 	case coverMsg:
-		if m.view.artwork.land(&msg) && msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+		upload, taken := m.view.artwork.land(&msg)
+		if taken && msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
 			m.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
 		}
 
-		return true
+		return upload, true
 	default:
-		return false
+		return nil, false
 	}
 }
 
@@ -189,8 +198,9 @@ func (a *artwork) follow(th *theme.Theme) {
 }
 
 // key returns the key of a tile the current generation can draw: an album with a ref, in a color
-// depth of 256 colors or more, over a panel of a fixed color. A theme that draws on the
-// terminal's own background, such as the Terminal theme, keeps the placeholder.
+// depth of 256 colors or more, over a panel of a fixed color, once the protocol it draws with
+// is known. A theme that draws on the terminal's own background, such as the Terminal theme,
+// keeps the placeholder. A kitty graphics tile is drawn for the terminal's cell size.
 //
 // Parameters:
 //   - source: the key of the album's source.
@@ -203,41 +213,72 @@ func (a *artwork) follow(th *theme.Theme) {
 //   - bool: false when the tile keeps the placeholder.
 func (a *artwork) key(source, album string, size tileSize, bg color.Color) (tileKey, bool) {
 	back, fixed := bg.(color.RGBA)
-	if a == nil || a.loader == nil || a.profile == 0 || album == "" || !fixed {
+	if a == nil || a.loader == nil || album == "" || !fixed {
 		return tileKey{}, false
 	}
 
-	return tileKey{source: source, album: album, size: size, profile: a.profile, bg: back}, true
+	if a.profile == 0 || a.gfx.protocol == 0 {
+		return tileKey{}, false
+	}
+
+	key := tileKey{
+		source: source, album: album, size: size, profile: a.profile, bg: back, protocol: a.gfx.protocol,
+		cell: graphics.Size{Width: 0, Height: 0},
+	}
+
+	if key.protocol == graphics.Kitty {
+		key.cell = a.gfx.answers.Cell
+		if !key.cell.Known() {
+			key.cell = defaultCell
+		}
+	}
+
+	return key, true
 }
 
 // land keeps the tile a load drew, or remembers that the album has none to show, so it is not
-// loaded again while the memo keeps it. A load that failed for another reason keeps nothing, and
-// the album waits coverRetryWait before its tiles try again. A tile of an older generation is
-// dropped.
+// loaded again while the memo keeps it, and uploads a kitty graphics image the tile shows. A
+// load that failed for another reason keeps nothing, and the album waits coverRetryWait before
+// its tiles try again. A tile of an older generation is dropped. The image ID of a tile that
+// is not kept goes back to the pool.
 //
 // Parameters:
 //   - msg: the load's outcome.
 //
 // Returns:
+//   - tea.Cmd: the upload of the tile's image, or nil.
 //   - bool: whether the outcome was taken in, false for a stale one.
-func (a *artwork) land(msg *coverMsg) bool {
+func (a *artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 	if msg.gen != a.gen {
-		return false
+		a.images.free(msg.image)
+
+		return nil, false
 	}
 
 	delete(a.pending, msg.key)
 
 	album := coverAlbum{source: msg.key.source, album: msg.key.album}
 	if msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+		a.images.free(msg.image)
+
 		a.waits[album] = a.now().Add(coverRetryWait)
 
-		return true
+		return nil, true
 	}
 
 	delete(a.waits, album)
+
+	if msg.tile == nil {
+		a.images.free(msg.image)
+	}
+
 	a.memo.put(msg.key, msg.tile)
 
-	return true
+	if msg.upload == "" {
+		return nil, true
+	}
+
+	return tea.Raw(msg.upload), true
 }
 
 // load starts loading one tile under the current generation, marking it in flight. The command
@@ -250,19 +291,28 @@ func (a *artwork) land(msg *coverMsg) bool {
 // Returns:
 //   - tea.Cmd: the command, whose message is a coverMsg.
 func (a *artwork) load(key tileKey, src sources.ArtFetcher) tea.Cmd {
-	ctx, gen, loader := a.ctx, a.gen, a.loader
+	ctx, gen, loader, term := a.ctx, a.gen, a.loader, a.gfx.term
+
+	var id graphics.ID
+
+	if key.protocol == graphics.Kitty {
+		id = a.images.take(key.profile)
+		if id == 0 {
+			return nil
+		}
+	}
 
 	a.pending[key] = true
 
 	return func() tea.Msg {
 		img, err := loader.Load(ctx, src, key.source, key.album)
 		if err != nil {
-			return coverMsg{err: err, tile: nil, key: key, gen: gen}
+			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
 		}
 
-		tile := art.Render(img, key.size.cols, key.size.rows, key.profile, key.bg)
+		tile, upload, err := paintCover(img, &key, id, term)
 
-		return coverMsg{err: nil, tile: tile, key: key, gen: gen}
+		return coverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, image: id}
 	}
 }
 
@@ -274,9 +324,9 @@ func (a *artwork) load(key tileKey, src sources.ArtFetcher) tea.Cmd {
 //   - bg: the color of the panel behind the tile.
 //
 // Returns:
-//   - artTile: the tile, or nil while the placeholder shows, as tile gives it, and when no
+//   - *artTile: the tile, or nil while the placeholder shows, as tile gives it, and when no
 //     entry is current.
-func (a *artwork) playing(st *playback.State, size tileSize, bg color.Color) artTile {
+func (a *artwork) playing(st *playback.State, size tileSize, bg color.Color) *artTile {
 	item, ok := current(st)
 	if !ok {
 		return nil
@@ -294,9 +344,9 @@ func (a *artwork) playing(st *playback.State, size tileSize, bg color.Color) art
 //   - bg: the color of the panel behind the tile.
 //
 // Returns:
-//   - artTile: the tile, or nil while the placeholder shows: before the cover loads, for an
+//   - *artTile: the tile, or nil while the placeholder shows: before the cover loads, for an
 //     album without one, and wherever key keeps the placeholder.
-func (a *artwork) tile(source, album string, size tileSize, bg color.Color) artTile {
+func (a *artwork) tile(source, album string, size tileSize, bg color.Color) *artTile {
 	key, ok := a.key(source, album, size, bg)
 	if !ok {
 		return nil

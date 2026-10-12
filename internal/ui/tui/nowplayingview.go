@@ -73,7 +73,7 @@ const (
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawNowPlayingView(
-	cv *canvas.Canvas, area *rect, st *playback.State, from *nowViewSources, cover artTile, pal *palette,
+	cv *canvas.Canvas, area *rect, st *playback.State, from *nowViewSources, cover *artTile, pal *palette,
 ) {
 	inside := drawPanel(cv, area, &panelSpec{
 		title: nowViewTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
@@ -95,7 +95,7 @@ func drawNowPlayingView(
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover artTile, pal *palette) {
+func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover *artTile, pal *palette) {
 	col, row := inside.col+nowViewArtCol, inside.row+nowViewArtRow
 	width := min(nowViewArtWidth, inside.width-nowViewArtCol)
 	height := min(nowViewArtHeight, inside.height-nowViewArtRow)

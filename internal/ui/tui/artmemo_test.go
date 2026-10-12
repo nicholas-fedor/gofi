@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
 // memoKey returns the key of the player's tile of the numbered album.
@@ -24,7 +25,8 @@ import (
 func memoKey(n int) tileKey {
 	return tileKey{
 		source: "local", album: "album " + strconv.Itoa(n), size: playerTile(), profile: art.TrueColor,
-		bg: color.RGBA{R: 0x1A, G: 0x1B, B: 0x26, A: 0xFF},
+		bg: color.RGBA{R: 0x1A, G: 0x1B, B: 0x26, A: 0xFF}, protocol: graphics.Blocks,
+		cell: graphics.Size{Width: 0, Height: 0},
 	}
 }
 
@@ -34,9 +36,9 @@ func memoKey(n int) tileKey {
 //   - c: the color.
 //
 // Returns:
-//   - artTile: the tile.
-func oneCell(c color.RGBA) artTile {
-	return artTile{{{Top: c, Bottom: c}}}
+//   - *artTile: the tile.
+func oneCell(c color.RGBA) *artTile {
+	return cellTile([][]art.Cell{{{Top: c, Bottom: c}}})
 }
 
 // TestTileMemo covers keeping tiles: a tile comes back as it was put, a tile put again replaces
@@ -105,4 +107,27 @@ func TestTileMemoBound(t *testing.T) {
 	for n := range memoTiles {
 		assert.True(t, memo.touch(memoKey(1000+shown-memoTiles+n)), "the tiles used most recently stay")
 	}
+}
+
+// TestTileMemoDrain covers the images of the tiles the memo drops: one replaced under its key and
+// one dropped for room come out of drain once, and tiles of cells or without a cover none.
+func TestTileMemoDrain(t *testing.T) {
+	t.Parallel()
+
+	memo := newTileMemo()
+	image := func(id graphics.ID) *artTile {
+		return &artTile{ink: id, cells: nil, size: playerTile(), image: id}
+	}
+
+	memo.put(memoKey(1), image(7))
+	memo.put(memoKey(1), image(8))
+	memo.put(memoKey(2), oneCell(color.RGBA{R: 0xFF, A: 0xFF}))
+	memo.put(memoKey(3), nil)
+
+	assert.Equal(t, []graphics.ID{7}, memo.drain(), "the replaced image")
+	assert.Empty(t, memo.drain())
+
+	memo.limit = 0
+	memo.trim()
+	assert.Equal(t, []graphics.ID{8}, memo.drain(), "the image dropped for room")
 }

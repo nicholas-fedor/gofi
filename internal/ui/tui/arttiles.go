@@ -56,7 +56,7 @@ func (m *Model) loadArt() tea.Cmd {
 		cmds = append(cmds, covers.load(key, src.Art))
 	}
 
-	return tea.Batch(cmds...)
+	return tea.Batch(append(cmds, covers.release())...)
 }
 
 // wantedArt returns the art tiles the frame shows, as render draws them: in the full layout, the

@@ -16,8 +16,8 @@ const ProbeID = 0x676f6669
 
 // Parts of the probe.
 const (
-	// cellQuery asks for the cell size in pixels: CSI 16 t.
-	cellQuery = "\x1b[16t"
+	// CellQuery asks for the cell size in pixels: CSI 16 t.
+	CellQuery = "\x1b[16t"
 	// tmuxOpen starts a sequence tmux passes through to the terminal it runs in.
 	tmuxOpen = "\x1bPtmux;"
 	// tmuxClose ends a sequence tmux passes through.
@@ -43,10 +43,10 @@ func Probe(term Terminal) string {
 	outer := kitty + ansi.RequestNameVersion
 
 	if !term.Tmux {
-		return outer + cellQuery + ansi.RequestPrimaryDeviceAttributes
+		return outer + CellQuery + ansi.RequestPrimaryDeviceAttributes
 	}
 
-	return cellQuery + ansi.RequestPrimaryDeviceAttributes + Passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
+	return CellQuery + ansi.RequestPrimaryDeviceAttributes + Passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
 }
 
 // Passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each

@@ -260,7 +260,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepFocus()
 	m.keepZones()
 
-	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt())
+	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt(), m.askCellSize(msg))
 }
 
 // View draws the current frame. It changes nothing: the update loop keeps the frame's zones.

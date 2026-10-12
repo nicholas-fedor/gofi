@@ -1,0 +1,209 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package graphics
+
+import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	"image/color"
+	"image/png"
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/ansi/kitty"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// chunk is one kitty graphics command of an upload: its options and its base64 payload.
+type chunk struct {
+	// opts are the command's options.
+	opts string
+	// payload is the command's payload.
+	payload string
+}
+
+// chunks splits an upload into its kitty graphics commands, unwrapping each from tmux's
+// passthrough first when muxed.
+//
+// Parameters:
+//   - t: the test.
+//   - upload: the upload.
+//   - muxed: whether each command is wrapped for tmux.
+//
+// Returns:
+//   - []chunk: the commands, in order.
+func chunks(t *testing.T, upload string, muxed bool) []chunk {
+	t.Helper()
+
+	var out []chunk
+
+	for rest := upload; rest != ""; {
+		if muxed {
+			require.True(t, strings.HasPrefix(rest, tmuxOpen), "%q", rest)
+
+			end := strings.Index(rest, "\x1b\x1b\\"+tmuxClose)
+			require.GreaterOrEqual(t, end, 0)
+
+			inner := strings.ReplaceAll(rest[len(tmuxOpen):end+len("\x1b\x1b\\")], escape+escape, escape)
+			rest = rest[end+len("\x1b\x1b\\")+len(tmuxClose):]
+			out = append(out, parseCommand(t, inner))
+
+			continue
+		}
+
+		end := strings.Index(rest, "\x1b\\")
+		require.GreaterOrEqual(t, end, 0)
+
+		out = append(out, parseCommand(t, rest[:end+2]))
+		rest = rest[end+2:]
+	}
+
+	return out
+}
+
+// parseCommand splits one kitty graphics command into its options and payload.
+//
+// Parameters:
+//   - t: the test.
+//   - cmd: the command, from APC G to ST.
+//
+// Returns:
+//   - chunk: the command.
+func parseCommand(t *testing.T, cmd string) chunk {
+	t.Helper()
+
+	require.True(t, strings.HasPrefix(cmd, "\x1b_G"), "%q", cmd)
+
+	body := strings.TrimSuffix(strings.TrimPrefix(cmd, "\x1b_G"), "\x1b\\")
+	opts, payload, _ := strings.Cut(body, ";")
+
+	return chunk{opts: opts, payload: payload}
+}
+
+// picture returns an opaque picture of the given size whose pixels change too much to compress
+// well, so its PNG takes several chunks.
+//
+// Parameters:
+//   - width: its width in pixels.
+//   - height: its height in pixels.
+//
+// Returns:
+//   - *image.RGBA: the picture.
+func picture(width, height int) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			n := uint32(x*7919 ^ y*104729)
+			img.SetRGBA(x, y, color.RGBA{R: uint8(n), G: uint8(n >> 8), B: uint8(n >> 16), A: 0xFF})
+		}
+	}
+
+	return img
+}
+
+// assertUpload checks an upload's commands: the first names the image, its placement over cols
+// by rows cells and the PNG format, every command but the last says more follow, and the
+// payloads join into the picture.
+//
+// Parameters:
+//   - t: the test.
+//   - cmds: the upload's commands.
+//   - id: the image's ID.
+//   - want: the picture.
+func assertUpload(t *testing.T, cmds []chunk, id ID, want *image.RGBA) {
+	t.Helper()
+
+	require.Greater(t, len(cmds), 1, "a picture this size takes chunks")
+
+	var opts kitty.Options
+
+	require.NoError(t, opts.UnmarshalText([]byte(cmds[0].opts)))
+	assert.Equal(t, byte(kitty.TransmitAndPut), opts.Action)
+	assert.Equal(t, int(id), opts.ID)
+	assert.Equal(t, kitty.PNG, opts.Format)
+	assert.True(t, opts.VirtualPlacement)
+	assert.Equal(t, 16, opts.Columns)
+	assert.Equal(t, 8, opts.Rows)
+	assert.Equal(t, byte(1), opts.Quiet, "only failures are answered")
+
+	var data strings.Builder
+
+	for i, cmd := range cmds {
+		last := i == len(cmds)-1
+		assert.Equal(t, !last, strings.Contains(cmd.opts, "m=1"), "chunk %d", i)
+		data.WriteString(cmd.payload)
+	}
+
+	raw, err := base64.StdEncoding.DecodeString(data.String())
+	require.NoError(t, err)
+
+	got, err := png.Decode(bytes.NewReader(raw))
+	require.NoError(t, err)
+	assert.Equal(t, want.Bounds(), got.Bounds())
+	assert.Equal(t, want.At(7, 9), got.At(7, 9))
+}
+
+// TestUpload covers an upload outside tmux: the picture as PNG in chunks, placed virtually over
+// the tile's cells under the image's ID.
+func TestUpload(t *testing.T) {
+	t.Parallel()
+
+	img := picture(160, 160)
+
+	upload, err := Upload(0x123456, img, 16, 8, Terminal{Tmux: false, Hidden: false})
+	require.NoError(t, err)
+
+	assertUpload(t, chunks(t, upload, false), 0x123456, img)
+}
+
+// TestUploadInTmux covers an upload inside tmux: each chunk passes through on its own.
+func TestUploadInTmux(t *testing.T) {
+	t.Parallel()
+
+	img := picture(160, 160)
+
+	upload, err := Upload(42, img, 16, 8, Terminal{Tmux: true, Hidden: false})
+	require.NoError(t, err)
+
+	assertUpload(t, chunks(t, upload, true), 42, img)
+}
+
+// TestDelete covers deleting an image and its data, quietly, and passing through tmux.
+func TestDelete(t *testing.T) {
+	t.Parallel()
+
+	plain := Delete(0x123456, Terminal{Tmux: false, Hidden: false})
+	assert.Equal(t, "\x1b_Ga=d,d=I,i=1193046,q=2\x1b\\", plain)
+	assert.Equal(t, Passthrough(plain), Delete(0x123456, Terminal{Tmux: true, Hidden: false}))
+}
+
+// TestPlaceholder covers a placeholder cell: one cell wide, both as the canvas and as the
+// renderer measure it, naming its row and then its column.
+func TestPlaceholder(t *testing.T) {
+	t.Parallel()
+
+	cell := Placeholder(3, 11)
+
+	assert.Equal(t, string(kitty.Placeholder)+string(kitty.Diacritic(3))+string(kitty.Diacritic(11)), cell)
+	assert.Equal(t, 1, ansi.StringWidth(cell))
+	assert.Equal(t, 1, ansi.WcWidth.StringWidth(cell))
+
+	cluster, width := ansi.FirstGraphemeCluster(cell, ansi.GraphemeWidth)
+	assert.Equal(t, cell, cluster, "one grapheme")
+	assert.Equal(t, 1, width)
+}
+
+// TestIDColor covers an ID's color: its three low bytes as red, green and blue, opaque, which
+// an SGR sequence carries as they are.
+func TestIDColor(t *testing.T) {
+	t.Parallel()
+
+	r, g, b, a := ID(0x123456).RGBA()
+	assert.Equal(t, []uint32{0x1212, 0x3434, 0x5656, 0xFFFF}, []uint32{r, g, b, a})
+
+	assert.Equal(t, "\x1b[38;2;18;52;86m", ansi.NewStyle().ForegroundColor(ID(0x123456)).String())
+}

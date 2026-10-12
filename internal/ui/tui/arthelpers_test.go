@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -183,10 +184,13 @@ func artModel(t *testing.T, width, height int, loader CoverLoader, themeName str
 
 	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: []Source{src}, Themes: themes, Theme: themeName, Appearance: "dark", Log: zerolog.Nop(),
-		Covers: loader,
+		Covers: loader, CoverArt: "blocks",
 	})
 
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: width, Height: height})
+	_, cmd := m.Update(tea.EnvMsg{})
+	drain(t, m, cmd)
+
+	_, cmd = m.Update(tea.WindowSizeMsg{Width: width, Height: height})
 	drain(t, m, cmd)
 
 	return m
@@ -252,10 +256,22 @@ func textAt(t *testing.T, cv *canvas.Canvas, col, row int) string {
 	lines := strings.Split(cv.Plain(), "\n")
 	require.Less(t, row, len(lines))
 
-	cells := []rune(lines[row])
-	require.Less(t, col, len(cells))
+	line, at := lines[row], 0
 
-	return string(cells[col])
+	for line != "" {
+		cluster, width := ansi.FirstGraphemeCluster(line, ansi.GraphemeWidth)
+		line = line[len(cluster):]
+
+		if at == col {
+			return cluster
+		}
+
+		at += max(width, 1)
+	}
+
+	require.Fail(t, "no cell", "column %d of row %d", col, row)
+
+	return ""
 }
 
 // assertTile checks that a frame shows a tile with its top left cell at col and row: each cell
@@ -266,8 +282,8 @@ func textAt(t *testing.T, cv *canvas.Canvas, col, row int) string {
 //   - cv: the frame.
 //   - col: the tile's first column.
 //   - row: the tile's first row.
-//   - want: the tile.
-func assertTile(t *testing.T, cv *canvas.Canvas, col, row int, want artTile) {
+//   - want: the tile's cells.
+func assertTile(t *testing.T, cv *canvas.Canvas, col, row int, want [][]art.Cell) {
 	t.Helper()
 
 	require.NotEmpty(t, want)
@@ -281,6 +297,22 @@ func assertTile(t *testing.T, cv *canvas.Canvas, col, row int, want artTile) {
 			assert.Equal(t, art.HalfBlock, textAt(t, cv, col+x, row+y))
 		}
 	}
+}
+
+// cellTile returns a tile of half-block cells.
+//
+// Parameters:
+//   - cells: the cells row by row.
+//
+// Returns:
+//   - *artTile: the tile.
+func cellTile(cells [][]art.Cell) *artTile {
+	size := tileSize{cols: 0, rows: len(cells)}
+	if len(cells) > 0 {
+		size.cols = len(cells[0])
+	}
+
+	return &artTile{ink: nil, cells: cells, size: size, image: 0}
 }
 
 // assertPlaceholder checks that a frame shows the art placeholder of the palette's theme in a

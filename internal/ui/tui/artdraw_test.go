@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
 
 // Where the art tiles of the 120x36 boards start.
@@ -43,10 +44,10 @@ func TestDrawArtTile(t *testing.T) {
 	t.Parallel()
 
 	red, blue := color.RGBA{R: 0xFF, A: 0xFF}, color.RGBA{B: 0xFF, A: 0xFF}
-	tile := artTile{
+	tile := cellTile([][]art.Cell{
 		{{Top: red, Bottom: blue}, {Top: blue, Bottom: red}},
 		{{Top: red, Bottom: red}, {Top: blue, Bottom: blue}},
-	}
+	})
 	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
 
 	cv := canvas.New(4, 3, under)
@@ -116,7 +117,7 @@ func TestArtTilesDrawn(t *testing.T) {
 			require.True(t, ok)
 
 			cv := m.frame()
-			assertTile(t, cv, tt.col, tt.row, artTile(art.Render(quadrants(), tt.size.cols, tt.size.rows, art.TrueColor, bg)))
+			assertTile(t, cv, tt.col, tt.row, art.Render(quadrants(), tt.size.cols, tt.size.rows, art.TrueColor, bg))
 
 			if tt.name == "album grid" {
 				assertPlaceholder(t, cv, tt.col+nextCardCol, tt.row, cardTile(), &m.palette)
@@ -216,7 +217,7 @@ func TestArtTilesCompact(t *testing.T) {
 	background, ok := m.palette.theme.RGB(theme.Background)
 	require.True(t, ok)
 
-	cover := artTile(art.Render(quadrants(), albumCardWidth, albumCardArtRows, art.TrueColor, background))
+	cover := art.Render(quadrants(), albumCardWidth, albumCardArtRows, art.TrueColor, background)
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -247,4 +248,21 @@ func TestArtTiles256(t *testing.T) {
 
 	assertTile(t, cv, playerArtCol, playerArtRow, want)
 	assert.IsType(t, ansi.IndexedColor(0), cv.StyleAt(playerArtCol, playerArtRow).BG)
+}
+
+// TestDrawPlaceholders covers a kitty graphics tile: each cell its placeholder naming its row
+// and column, in the image's ink over the background the cell had, cut to the area.
+func TestDrawPlaceholders(t *testing.T) {
+	t.Parallel()
+
+	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
+	tile := &artTile{ink: graphics.ID(0x123456), cells: nil, size: tileSize{cols: 3, rows: 2}, image: 0x123456}
+
+	cv := canvas.New(5, 3, under)
+	drawArtTile(cv, &rect{col: 1, row: 1, width: 2, height: 5}, tile)
+
+	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, 1, 1))
+	assert.Equal(t, graphics.Placeholder(1, 1), textAt(t, cv, 2, 2))
+	assert.Equal(t, " ", textAt(t, cv, 3, 1), "cut to the area")
+	assert.Equal(t, canvas.Style{FG: graphics.ID(0x123456), BG: ansi.BrightBlack}, cv.StyleAt(1, 1))
 }

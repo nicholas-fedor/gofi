@@ -78,7 +78,7 @@ const (
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawAlbumDetail(
-	cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, cover artTile, pal *palette,
+	cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, cover *artTile, pal *palette,
 ) {
 	spec := panelSpec{
 		title: detail.album.Title, count: "", footer: detailFooter(detail), background: theme.Background,

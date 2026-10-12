@@ -209,3 +209,41 @@ func TestGraphicsMsgWithoutArtwork(t *testing.T) {
 	_, ok := m.graphicsMsg(tea.EnvMsg{})
 	assert.False(t, ok)
 }
+
+// TestAskCellSize covers asking the cell size again: only after a resize, and only while covers
+// draw as kitty graphics.
+func TestAskCellSize(t *testing.T) {
+	t.Parallel()
+
+	var logged strings.Builder
+
+	m := probeModel(t, "kitty", &logged)
+	resize := tea.WindowSizeMsg{Width: 120, Height: 36}
+
+	assert.Nil(t, m.askCellSize(resize), "no protocol yet")
+
+	m.view.artwork.gfx.protocol = graphics.Kitty
+	assert.Nil(t, m.askCellSize(tea.KeyPressMsg{}))
+
+	raw, ok := m.askCellSize(resize)().(tea.RawMsg)
+	require.True(t, ok)
+	assert.Equal(t, graphics.CellQuery, raw.Msg)
+
+	assert.Nil(t, (&Model{}).askCellSize(resize), "no covers")
+	assert.Empty(t, (&Model{}).Farewell())
+}
+
+// TestRefusedImage covers the terminal refusing an upload: the answer is logged for the image.
+func TestRefusedImage(t *testing.T) {
+	t.Parallel()
+
+	var logged strings.Builder
+
+	m := probeModel(t, "kitty", &logged)
+	m.log = m.log.Level(zerolog.DebugLevel)
+
+	m.Update(uv.KittyGraphicsEvent{Options: kitty.Options{ID: 7}, Payload: []byte("ENODATA:no data")})
+	assert.Contains(t, logged.String(), "kitty graphics refused an image")
+	assert.Contains(t, logged.String(), `"image":7`)
+	assert.False(t, m.view.artwork.gfx.answers.Kitty, "an upload's answer is not the probe's")
+}

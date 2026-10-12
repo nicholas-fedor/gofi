@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -196,9 +197,21 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { serveRemote(ctx, ln, srv, log) })
 	wg.Go(func() { keepLibrary(ctx, sess.Settings, admins.library, program.Send, log) })
 
-	_, err = program.Run()
+	final, err := program.Run()
+	farewell(final)
 
 	return runError(err)
+}
+
+// farewell deletes the kitty graphics images the TUI uploaded, which live in the terminal until
+// deleted. The screen is the shell's again by then, so the deletes are all gofi writes to it.
+//
+// Parameters:
+//   - final: the model the program ended with.
+func farewell(final tea.Model) {
+	if done, ok := final.(*Model); ok {
+		_, _ = os.Stdout.WriteString(done.Farewell()) //nolint:errcheck // Nothing is left to report to.
+	}
 }
 
 // registerVideos registers a YouTube source for every YouTube account, as registerYouTube does,
