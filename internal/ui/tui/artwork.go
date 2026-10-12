@@ -49,10 +49,10 @@ type artwork struct {
 	parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
 	// ctx bounds the loads of the current generation.
 	ctx context.Context //nolint:containedctx // A generation's loads stop together when the next one starts.
-	// cancel ends ctx.
-	cancel context.CancelFunc
 	// loader loads the covers, or nil to draw none.
 	loader CoverLoader
+	// cancel ends ctx.
+	cancel context.CancelFunc
 	// theme is the theme the current generation draws for.
 	theme *theme.Theme
 	// memo keeps the tiles drawn so far.
@@ -64,6 +64,8 @@ type artwork struct {
 	waits map[coverAlbum]time.Time
 	// now reads the clock the waits count from.
 	now func() time.Time
+	// gfx is how the terminal draws covers.
+	gfx coverGraphics
 	// gen counts the generations, starting at 1.
 	gen uint64
 	// profile is the color depth tiles are drawn in, or 0 until the terminal's is known or when
@@ -110,6 +112,7 @@ func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
 	return &artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, theme: nil, memo: newTileMemo(),
 		pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now, gen: 1, profile: 0,
+		gfx: newCoverGraphics(),
 	}
 }
 

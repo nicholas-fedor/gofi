@@ -22,6 +22,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or a single theme                                       | At once           |
 | [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                        | At once           |
 | [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                              | After a restart   |
+| `ui.cover_art`                                                        | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                   | At once           |
 | [`ui.first_run`](/getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                         | At the next start |
 | [`notifications.enabled`](/desktop/#notifications)                    | `true`    | Whether a desktop notification shows when the track changes                                             | At once           |
 | [`secrets.backend`](/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                               | After a restart   |
@@ -59,6 +60,7 @@ search.local               true     default
 ui.theme                   gofi     default
 ui.appearance              auto     default
 ui.mouse                   true     default
+ui.cover_art               auto     default
 ui.first_run               true     default
 notifications.enabled      true     default
 secrets.backend            keyring  default
@@ -145,7 +147,7 @@ An import checks every value first, then applies them all at once, or none when 
 | Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
 | Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |
 | Notifications | `notifications.enabled`                                                                                                               |
-| Advanced      | `ui.mouse`, and **Show the welcome again**, which turns `ui.first_run` back on                                                        |
+| Advanced      | `ui.mouse`, `ui.cover_art`, and **Show the welcome again**, which turns `ui.first_run` back on                                        |
 
 `secrets.backend` shows in Advanced, but only `gofi auth init` and the No keyring available dialog change it. `podcasts.refresh_hours` has no row, so set it from the shell.
 

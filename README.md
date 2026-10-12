@@ -233,6 +233,7 @@ gofi config import settings.toml
 | `ui.theme`                  | `gofi`    | Theme family, such as `gofi` or `catppuccin`, or a single theme                                            |
 | `ui.appearance`             | `auto`    | Dark or light variant, or auto to follow the terminal                                                      |
 | `ui.mouse`                  | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                 |
+| `ui.cover_art`              | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                      |
 | `ui.first_run`              | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                            |
 | `notifications.enabled`     | `true`    | Whether a desktop notification shows when the track changes                                                |
 | `secrets.backend`           | `keyring` | Where credentials live: `keyring` or `file`, set with `gofi auth init`                                     |

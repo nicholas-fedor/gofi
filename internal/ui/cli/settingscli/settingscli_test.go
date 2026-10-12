@@ -66,6 +66,7 @@ func TestListGetSet(t *testing.T) {
 		"ui.theme                   gofi     default\n"+
 		"ui.appearance              auto     default\n"+
 		"ui.mouse                   true     default\n"+
+		"ui.cover_art               auto     default\n"+
 		"ui.first_run               true     default\n"+
 		"notifications.enabled      true     default\n"+
 		"secrets.backend            keyring  default\n"+

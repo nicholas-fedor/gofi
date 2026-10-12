@@ -19,6 +19,18 @@ type settingReader interface {
 	Get(ctx context.Context, key string) (settings.Value, error)
 }
 
+// interfaceSettings are the ui settings the model starts with.
+type interfaceSettings struct {
+	// theme is the ui.theme value.
+	theme string
+	// appearance is the ui.appearance value.
+	appearance string
+	// coverArt is the ui.cover_art value.
+	coverArt string
+	// mouse is the ui.mouse value.
+	mouse bool
+}
+
 // settingsChangedMsg reports that the settings changed, such as through gofi config set, which
 // the running gofi writes itself.
 type settingsChangedMsg struct {
@@ -29,11 +41,11 @@ type settingsChangedMsg struct {
 // The settings are what the TUI follows.
 var _ settingReader = (*settings.Settings)(nil)
 
-// forwardSettings hands the program a settingsChangedMsg and a localSearchMsg after each change
-// of the settings, until changes closes as its context ends. Changes made while the program is
-// busy collapse into one, and each message carries the settings as they are when it is sent, so
-// the TUI only ever sees the latest. A failed read is logged and sends nothing, the other read
-// still sends its message, and the next change reads again. The TUI writes no settings in
+// forwardSettings hands the program a settingsChangedMsg, a localSearchMsg and a coverArtMsg
+// after each change of the settings, until changes closes as its context ends. Changes made
+// while the program is busy collapse into one, and each message carries the settings as they are
+// when it is sent, so the TUI only ever sees the latest. A failed read is logged and sends
+// nothing, the other reads still send their messages, and the next change reads again. The TUI writes no settings in
 // answer: it follows them, as it follows the playback state.
 //
 // Parameters:
@@ -59,6 +71,13 @@ func forwardSettings(
 			log.Warn().Err(err).Msg("could not read whether search asks the music folders")
 		} else {
 			send(localSearchMsg{on: on})
+		}
+
+		mode, err := cfg.Get(ctx, coverArtKey)
+		if err != nil {
+			log.Warn().Err(err).Msg("could not read how covers draw")
+		} else {
+			send(coverArtMsg{mode: mode.Text})
 		}
 	}
 }
@@ -187,4 +206,39 @@ func (s *settingsState) stored(pick themePick) {
 //   - pick: the pick the settings hold.
 func (w *welcomeState) stored(pick themePick) {
 	w.kept = pick
+}
+
+// readInterface reads the ui settings the model starts with.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - cfg: the settings.
+//
+// Returns:
+//   - interfaceSettings: the settings.
+//   - error: the first read that failed.
+func readInterface(ctx context.Context, cfg *settings.Settings) (interfaceSettings, error) {
+	none := interfaceSettings{theme: "", appearance: "", coverArt: "", mouse: false}
+
+	name, err := cfg.Get(ctx, themeSetting)
+	if err != nil {
+		return none, fmt.Errorf("read theme: %w", err)
+	}
+
+	appearance, err := cfg.Get(ctx, appearanceSetting)
+	if err != nil {
+		return none, fmt.Errorf("read appearance: %w", err)
+	}
+
+	mouse, err := cfg.Bool(ctx, mouseKey)
+	if err != nil {
+		return none, fmt.Errorf("read mouse: %w", err)
+	}
+
+	coverArt, err := cfg.Get(ctx, coverArtKey)
+	if err != nil {
+		return none, fmt.Errorf("read cover art: %w", err)
+	}
+
+	return interfaceSettings{theme: name.Text, appearance: appearance.Text, coverArt: coverArt.Text, mouse: mouse}, nil
 }

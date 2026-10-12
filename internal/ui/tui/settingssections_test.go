@@ -114,25 +114,28 @@ func TestCheckDesktop(t *testing.T) {
 	assert.Nil(t, state.checkDesktop(), "the check runs once")
 }
 
-// TestAdvancedLines covers the Advanced section: the mouse, the welcome's button, which asks the
-// model to show the first run again, where credentials are kept, the directories from the home
-// directory and the log level.
+// TestAdvancedLines covers the Advanced section: the mouse, how covers draw, the welcome's
+// button, which asks the model to show the first run again, where credentials are kept, the
+// directories from the home directory and the log level.
 func TestAdvancedLines(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-advanced-120x36")
 	lines := state.advancedLines()
 
-	assert.Equal(t, []string{mouseCopy, welcomeCrumb}, labels(lines))
-	assert.Equal(t, keyringCopy, lines[5].value.text)
-	assert.Equal(t, "~/.config/gofi", lines[14].value.text)
-	assert.Equal(t, "info", lines[18].value.text)
-	assert.Equal(t, settingsActionMsg{arg: "", act: actionWelcome}, lines[8].act.press(0)())
+	assert.Equal(t, []string{mouseCopy, coverArtCopy, welcomeCrumb}, labels(lines))
+	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
+	assert.Equal(t, coverArtKey, lines[5].act.key)
+	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)
+	assert.Equal(t, keyringCopy, lines[8].value.text)
+	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
+	assert.Equal(t, "info", lines[21].value.text)
+	assert.Equal(t, settingsActionMsg{arg: "", act: actionWelcome}, lines[11].act.press(0)())
 
 	file := state.values[secretsBackendKey]
 	file.Text = fileBackend
 	state.values[secretsBackendKey] = file
-	assert.Equal(t, encryptedFileCopy, state.advancedLines()[5].value.text)
+	assert.Equal(t, encryptedFileCopy, state.advancedLines()[8].value.text)
 }
 
 // TestSigned covers the ends of a range: below zero with the minus sign, above it with a plus,

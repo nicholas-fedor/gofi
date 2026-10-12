@@ -111,6 +111,7 @@ The Desktop check runs the first time the section shows, and reads `◐ checking
 | Row                        | Shows or sets                                                                                                                                 |
 |----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | Mouse                      | `ui.mouse`, **On** or **Off**. Off leaves the mouse to the terminal. Applies after a restart                                                  |
+| Cover art                  | `ui.cover_art`, **Auto**, **Kitty**, **Sixel** or **Blocks**. Auto uses kitty graphics or sixel where the terminal has them                   |
 | Secrets                    | Where credentials are kept, the OS keyring or the encrypted file, which `gofi auth init` and the No keyring available dialog set              |
 | Welcome                    | **Show the welcome again**, which turns `ui.first_run` back on and opens the [Welcome screen](/getting-started/first-run/) in Settings' place |
 | Data, Config, Cache, State | gofi's [directories](/files/), with your home shortened to `~`                                                                                |

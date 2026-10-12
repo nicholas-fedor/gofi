@@ -70,6 +70,10 @@ const (
 	desktopCopy = "Desktop"
 	// desktopHintCopy follows the desktop check.
 	desktopHintCopy = "As gofi doctor reports it."
+	// coverArtCopy labels how covers draw.
+	coverArtCopy = "Cover art"
+	// coverArtHintCopy follows how covers draw.
+	coverArtHintCopy = "Auto uses kitty graphics or sixel where the terminal has them."
 	// mouseCopy labels the mouse setting.
 	mouseCopy = "Mouse"
 	// mouseHintCopy follows the mouse setting.
@@ -94,8 +98,9 @@ const (
 	rangeEndCopy = "."
 )
 
-// advancedLines returns the lines of the Advanced section: the mouse, where credentials are
-// kept, the button that shows the first run again, gofi's directories and the log level.
+// advancedLines returns the lines of the Advanced section: the mouse, how covers draw, where
+// credentials are kept, the button that shows the first run again, gofi's directories and the
+// log level.
 //
 // Returns:
 //   - []paneLine: the lines.
@@ -103,6 +108,9 @@ func (s *settingsState) advancedLines() []paneLine {
 	pane := newPaneRows(settingsSections()[sectionAdvanced], "", nil)
 
 	pane.toggle(mouseCopy, mouseHintCopy, mouseKey, s.values)
+
+	covers := choiceAct(coverArtKey, s.values[coverArtKey].Def.Choices...)
+	pane.add(coverArtCopy, coverArtHintCopy, pillsValue(s.chosenOf(covers), "Auto", "Kitty", "Sixel", "Blocks"), covers)
 	pane.add(secretsCopy, secretsHintCopy,
 		textValue("", theme.Text, backendCopy(s.values.text(secretsBackendKey)), theme.TextMuted), nil)
 	pane.add(welcomeCrumb, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {

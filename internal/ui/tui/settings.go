@@ -160,7 +160,8 @@ const (
 	sectionScrobbling
 	// sectionNotifications is the desktop notifications.
 	sectionNotifications
-	// sectionAdvanced is the mouse, the secrets store, the first run and gofi's directories.
+	// sectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
+	// directories.
 	sectionAdvanced
 	// sectionCount is how many sections there are.
 	sectionCount

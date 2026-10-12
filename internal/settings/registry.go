@@ -54,6 +54,9 @@ type Registry struct {
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
+// textAuto is the value of a setting that leaves its choice to gofi.
+const textAuto = "auto"
+
 // pollMinutesMax is the longest wait between checks of a music folder gofi cannot watch: a day.
 const pollMinutesMax = 24 * 60
 
@@ -84,7 +87,9 @@ var (
 //   - *Registry: the registry of every setting.
 func Builtin() *Registry {
 	return NewRegistry(
-		slices.Concat(audioDefs(), libraryDefs(), interfaceDefs(), scrobbleDefs(), radioDefs(), podcastDefs()),
+		slices.Concat(
+			audioDefs(), libraryDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(), podcastDefs(),
+		),
 	)
 }
 
@@ -135,7 +140,7 @@ func libraryDefs() []Def {
 	}
 }
 
-// interfaceDefs returns the settings of the TUI, the desktop integrations and the secrets store.
+// interfaceDefs returns the settings of the TUI.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -154,8 +159,8 @@ func interfaceDefs() []Def {
 			Key:     "ui.appearance",
 			Doc:     "Dark or light variant, or auto to follow the terminal",
 			Kind:    KindString,
-			Default: "auto",
-			Choices: []string{"auto", "dark", "light"},
+			Default: textAuto,
+			Choices: []string{textAuto, "dark", "light"},
 			Bounds:  nil,
 			Restart: false,
 		},
@@ -169,6 +174,15 @@ func interfaceDefs() []Def {
 			Restart: true,
 		},
 		{
+			Key:     "ui.cover_art",
+			Doc:     "How covers draw: auto picks kitty graphics or sixel where the terminal has them, else blocks",
+			Kind:    KindString,
+			Default: textAuto,
+			Choices: []string{textAuto, "kitty", "sixel", "blocks"},
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
 			Key:     "ui.first_run",
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
 			Kind:    KindBool,
@@ -177,6 +191,15 @@ func interfaceDefs() []Def {
 			Bounds:  nil,
 			Restart: true,
 		},
+	}
+}
+
+// desktopDefs returns the settings of the desktop integrations and the secrets store.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func desktopDefs() []Def {
+	return []Def{
 		{
 			Key:     "notifications.enabled",
 			Doc:     "Whether a desktop notification shows when the track changes",

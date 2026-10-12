@@ -35,8 +35,9 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 }
 
 // TestForwardSettings covers each change signal reaching the program as the theme and
-// appearance the settings hold then, followed by whether search asks the music folders, a failed
-// read being logged and skipped, and the forwarding ending once the signal closes.
+// appearance the settings hold then, followed by whether search asks the music folders and how
+// covers draw, a failed read being logged and skipped, and the forwarding ending once the
+// signal closes.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 
@@ -65,6 +66,7 @@ func TestForwardSettings(t *testing.T) {
 
 	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceAuto}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: true}, <-sent, "the default")
+	assert.Equal(t, coverArtMsg{mode: "auto"}, <-sent, "the default")
 
 	_, err = cfg.Set(ctx, appearanceSetting, []string{appearanceLight})
 	require.NoError(t, err)
@@ -72,10 +74,14 @@ func TestForwardSettings(t *testing.T) {
 	_, err = cfg.Set(ctx, searchLocalKey, []string{"false"})
 	require.NoError(t, err)
 
+	_, err = cfg.Set(ctx, coverArtKey, []string{"sixel"})
+	require.NoError(t, err)
+
 	changes <- struct{}{}
 
 	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceLight}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: false}, <-sent)
+	assert.Equal(t, coverArtMsg{mode: "sixel"}, <-sent)
 
 	close(changes)
 	<-done
@@ -90,6 +96,7 @@ func TestForwardSettings(t *testing.T) {
 	forwardSettings(ctx, failingReader{}, refused, func(tea.Msg) { t.Error("a failed read sends nothing") }, &failing)
 	assert.Contains(t, logged.String(), "could not read the theme settings")
 	assert.Contains(t, logged.String(), "could not read whether search asks the music folders")
+	assert.Contains(t, logged.String(), "could not read how covers draw")
 	assert.Contains(t, logged.String(), errUnreadable.Error())
 }
 
@@ -152,4 +159,33 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 
 	_, ok := cmd().(sourceDetailsMsg)
 	assert.True(t, ok, "the view reads its details again")
+}
+
+// TestReadInterface covers the ui settings the model starts with, as their defaults and as the
+// settings hold them after a change.
+func TestReadInterface(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
+
+	cfg := settings.New(db, settings.Builtin())
+
+	ui, err := readInterface(ctx, cfg)
+	require.NoError(t, err)
+	assert.Equal(t, interfaceSettings{theme: "gofi", appearance: appearanceAuto, coverArt: "auto", mouse: true}, ui)
+
+	for key, value := range map[string]string{
+		themeSetting: "nord", appearanceSetting: appearanceLight, coverArtKey: "sixel", mouseKey: "false",
+	} {
+		_, err = cfg.Set(ctx, key, []string{value})
+		require.NoError(t, err)
+	}
+
+	ui, err = readInterface(ctx, cfg)
+	require.NoError(t, err)
+	assert.Equal(t, interfaceSettings{theme: "nord", appearance: appearanceLight, coverArt: "sixel", mouse: false}, ui)
 }

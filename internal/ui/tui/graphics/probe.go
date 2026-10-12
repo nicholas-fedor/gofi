@@ -1,0 +1,63 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package graphics
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+// ProbeID is the image ID of the kitty graphics query the probe sends. The query stores no
+// image, so the ID only tells its answer apart from the answers to gofi's uploads.
+const ProbeID = 0x676f6669
+
+// Parts of the probe.
+const (
+	// cellQuery asks for the cell size in pixels: CSI 16 t.
+	cellQuery = "\x1b[16t"
+	// tmuxOpen starts a sequence tmux passes through to the terminal it runs in.
+	tmuxOpen = "\x1bPtmux;"
+	// tmuxClose ends a sequence tmux passes through.
+	tmuxClose = "\x1b\\"
+	// escape is the byte tmux wants doubled inside a passthrough.
+	escape = "\x1b"
+)
+
+// Probe returns the sequences that ask the terminal how it draws pictures: whether it takes
+// kitty graphics, its name and version, its cell size in pixels, and its primary device
+// attributes, whose answer comes last and ends the probe. Inside tmux, tmux answers the cell
+// size and its own attributes, and the rest passes through to the terminal tmux runs in, so
+// the attributes it answers end the probe.
+//
+// Parameters:
+//   - term: where gofi runs.
+//
+// Returns:
+//   - string: the sequences, to write to the terminal as they are.
+func Probe(term Terminal) string {
+	kitty := ansi.KittyGraphics([]byte("AAAA"),
+		"i="+strconv.Itoa(ProbeID), "s=1", "v=1", "a=q", "t=d", "f=24")
+	outer := kitty + ansi.RequestNameVersion
+
+	if !term.Tmux {
+		return outer + cellQuery + ansi.RequestPrimaryDeviceAttributes
+	}
+
+	return cellQuery + ansi.RequestPrimaryDeviceAttributes + Passthrough(outer+ansi.RequestPrimaryDeviceAttributes)
+}
+
+// Passthrough wraps sequences so tmux passes them to the terminal it runs in, doubling each
+// escape inside them. tmux passes them only with its allow-passthrough option on, and drops
+// them otherwise.
+//
+// Parameters:
+//   - seq: the sequences.
+//
+// Returns:
+//   - string: the wrapped sequences.
+func Passthrough(seq string) string {
+	return tmuxOpen + strings.ReplaceAll(seq, escape, escape+escape) + tmuxClose
+}

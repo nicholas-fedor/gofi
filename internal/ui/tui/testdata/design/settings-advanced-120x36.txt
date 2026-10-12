@@ -5,13 +5,16 @@
 │  ♪ Tracks          3 ││  Library         │ Mouse                                                           On   Off  │
 │  ≡ Queue 18        4 ││  Appearance      │ Off leaves the mouse to the terminal. Applies after a restart.            │
 │  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││  Scrobbling      │ Secrets                                                        OS keyring │
-│  SOURCES           6 ││  Notifications   │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
+│                      ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
+│  SOURCES           6 ││  Notifications   │ Auto uses kitty graphics or sixel where the terminal has them.            │
 │▎ ● Local       1,046 ││▎ Advanced        │                                                                           │
-│  ● Jellyfin          ││                  │ Welcome                                           Show the welcome again  │
-│  ● Navidrome   2,104 ││                  │ Music folders, servers and the theme.                                     │
+│  ● Jellyfin          ││                  │ Secrets                                                        OS keyring │
+│  ● Navidrome   2,104 ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
 │  ▲ Plex      sign in ││                  │                                                                           │
-│  + Add source        ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  + Add source        ││                  │ Welcome                                           Show the welcome again  │
+│                      ││                  │ Music folders, servers and the theme.                                     │
+│                      ││                  │                                                                           │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
 │                      ││                  │ Data        ~/.local/share/gofi                                           │
 │                      ││                  │ Config      ~/.config/gofi                                                │
@@ -20,9 +23,6 @@
 │                      ││                  │                                                                           │
 │                      ││                  │ Log level   info                                                          │
 │                      ││                  │ Set at start with --log-level, --debug or GOFI_LOG_LEVEL.                 │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

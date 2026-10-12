@@ -77,10 +77,12 @@ func TestSettingsSectionStyles(t *testing.T) {
 		{"settings-scrobbling-120x36", "link", "Link…", button, 10},
 		{"settings-notifications-120x36", "desktop mark", glyphDone, bg(theme.Success), 8},
 		{"settings-notifications-120x36", "desktop text", "session bus", bg(theme.TextMuted), 8},
-		{"settings-advanced-120x36", "directory label", "Data", pal.muted, 14},
-		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.text, 14},
-		{"settings-advanced-120x36", "log level", "info", pal.text, 19},
-		{"settings-advanced-120x36", "secrets backend", "OS keyring", bg(theme.TextMuted), 6},
+		{"settings-advanced-120x36", "chosen cover art", "Auto", chosen, 6},
+		{"settings-advanced-120x36", "cover art pill", "Sixel", pill, 6},
+		{"settings-advanced-120x36", "directory label", "Data", pal.muted, 17},
+		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.text, 17},
+		{"settings-advanced-120x36", "log level", "info", pal.text, 22},
+		{"settings-advanced-120x36", "secrets backend", "OS keyring", bg(theme.TextMuted), 9},
 	}
 
 	for _, tt := range tests {

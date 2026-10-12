@@ -290,19 +290,9 @@ func modelFromSettings(
 		return nil, err
 	}
 
-	name, err := sess.Settings.Get(ctx, "ui.theme")
+	ui, err := readInterface(ctx, sess.Settings)
 	if err != nil {
-		return nil, fmt.Errorf("read theme: %w", err)
-	}
-
-	appearance, err := sess.Settings.Get(ctx, "ui.appearance")
-	if err != nil {
-		return nil, fmt.Errorf("read appearance: %w", err)
-	}
-
-	mouse, err := sess.Settings.Bool(ctx, "ui.mouse")
-	if err != nil {
-		return nil, fmt.Errorf("read mouse: %w", err)
+		return nil, err
 	}
 
 	welcome, err := welcomeDue(ctx, sess.Settings, lineup)
@@ -315,9 +305,10 @@ func modelFromSettings(
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Themes:     themes,
-		Theme:      name.Text,
-		Appearance: appearance.Text,
-		Mouse:      mouse,
+		Theme:      ui.theme,
+		Appearance: ui.appearance,
+		Mouse:      ui.mouse,
+		CoverArt:   ui.coverArt,
 		Log:        *log,
 		Store:      sess.Store,
 		Covers:     covers,
