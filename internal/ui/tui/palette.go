@@ -137,8 +137,15 @@ func (pal *palette) style(fg, bg theme.Token, bold bool) canvas.Style {
 	}
 }
 
-// repaint picks the theme for the setting and appearance.
+// repaint picks the theme for the setting and appearance. While the theme editor is open, the
+// screen paints in the theme it edits instead.
 func (m *Model) repaint() {
+	if editor, ok := m.view.dialog.(*themeEditor); ok {
+		m.palette = newPalette(editor.draft)
+
+		return
+	}
+
 	appearance := m.detected
 
 	switch m.opts.Appearance {

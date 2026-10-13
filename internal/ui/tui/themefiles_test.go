@@ -62,6 +62,33 @@ func TestThemeFiles(t *testing.T) {
 	assert.Equal(t, "/abs/path", path)
 }
 
+// TestThemeFilesSave covers the theme editor's saves: a new theme kept in a new file named by its
+// ID, a second new theme of that ID refused, and a change written over the file.
+func TestThemeFilesSave(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), "themes")
+	files := themeFiles{dir: dir}
+	th := userTheme(t)
+
+	path, err := files.CreateTheme(t.Context(), th)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(dir, "dusk.toml"), path)
+
+	_, err = files.CreateTheme(t.Context(), th)
+	require.ErrorIs(t, err, theme.ErrThemeTaken)
+
+	changed := newBoardEditor(t, "gofi-dark").draft
+	changed.ID, changed.Name = "dusk", "Dusk"
+
+	path, err = files.ReplaceTheme(t.Context(), changed)
+	require.NoError(t, err)
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, changed.Encode(), data)
+}
+
 // TestThemeFilesExport covers exporting a built-in theme as gofi TOML into the themes
 // directory's exported folder, which only the user can open and read, writing it again over
 // the first export, and the themes directory still loading without a failure afterwards, since

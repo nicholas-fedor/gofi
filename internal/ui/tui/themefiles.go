@@ -15,14 +15,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports,
-// writes the themes the Settings view exports, and reads the themes directory again for a
-// ui.theme the TUI does not know. Its calls run outside the update loop.
+// ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports
+// and the themes the theme editor saves, writes the themes the Settings view exports, and reads
+// the themes directory again for a ui.theme the TUI does not know. Its calls run outside the
+// update loop.
 type ThemeKeeper interface {
 	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
 	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
 	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
+	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
+	// path.
+	CreateTheme(ctx context.Context, th *theme.Theme) (string, error)
+	// ReplaceTheme keeps a theme the theme editor changed, over its own file, and returns the
+	// file's path.
+	ReplaceTheme(ctx context.Context, th *theme.Theme) (string, error)
 	// ExportTheme writes a theme as gofi TOML, as gofi theme export does, and returns the path
 	// of the file.
 	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
@@ -57,6 +64,19 @@ const (
 
 // The themes directory keeps the imported themes.
 var _ ThemeKeeper = themeFiles{dir: ""}
+
+// CreateTheme keeps th in the themes directory as gofi TOML, in a new file named by its ID.
+//
+// Parameters:
+//   - _: the context, which writing the file does not need.
+//   - th: the theme.
+//
+// Returns:
+//   - string: the file's path.
+//   - error: [theme.ErrThemeTaken] for a file that is there already, or the write failure.
+func (f themeFiles) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
+	return theme.SaveDir(f.dir, th) //nolint:wrapcheck // theme errors already say what failed.
+}
 
 // ExportTheme writes th as gofi TOML to the themes directory's exported folder, in a file named
 // by its ID, which only the user can read. The folder is made when it is not there, and a theme
@@ -137,6 +157,19 @@ func (f themeFiles) ReadTheme(_ context.Context, path string, taken []*theme.The
 	}
 
 	return theme.ReadImport(expanded, taken) //nolint:wrapcheck // theme errors already say what failed.
+}
+
+// ReplaceTheme keeps th in the themes directory as gofi TOML, over the file named by its ID.
+//
+// Parameters:
+//   - _: the context, which writing the file does not need.
+//   - th: the theme.
+//
+// Returns:
+//   - string: the file's path.
+//   - error: the write failure.
+func (f themeFiles) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
+	return theme.ReplaceDir(f.dir, th) //nolint:wrapcheck // theme errors already say what failed.
 }
 
 // expandHome puts the user's home directory in place of a path's leading ~/.

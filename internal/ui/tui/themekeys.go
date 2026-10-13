@@ -40,9 +40,10 @@ func (s *settingsState) appearanceKey(key string) (tea.Cmd, bool) {
 
 // appearancePaneKey handles a key press while the Appearance section's controls have focus.
 // Enter keeps the pick, and esc puts back the kept pick, or goes back to the section list when
-// there is nothing to put back. In the theme list the movement keys move the cursor and preview
-// the theme under it, and down past the last theme moves to the Auto, Dark and Light choice.
-// There, left and right preview another appearance and up goes back to the list.
+// there is nothing to put back. i, n and e ask for the dialogs themeAsk names, from either
+// control. In the theme list the movement keys move the cursor and preview the theme under it,
+// and down past the last theme moves to the Auto, Dark and Light choice. There, left and right
+// preview another appearance and up goes back to the list.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -62,9 +63,11 @@ func (s *settingsState) appearancePaneKey(key string) (tea.Cmd, bool) {
 		}
 
 		return nil, true
-	case themeImportKey:
-		return func() tea.Msg { return importThemeMsg{} }, true
 	default:
+		if ask, ok := themeAsk(key); ok {
+			return ask, true
+		}
+
 		if s.focus == focusAppearance {
 			return s.appearanceKey(key)
 		}
@@ -239,4 +242,27 @@ func (s *settingsState) themeKey(key string) bool {
 	s.apply(s.pick.name, s.pick.mode)
 
 	return true
+}
+
+// themeAsk returns the command that asks the model for a dialog of the Appearance section's
+// keys: i for the Import theme dialog, n for the theme editor with a copy of the theme under the
+// cursor, and e for the theme editor on it.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers the ask.
+//   - bool: whether the key asks for a dialog.
+func themeAsk(key string) (tea.Cmd, bool) {
+	switch key {
+	case themeImportKey:
+		return func() tea.Msg { return importThemeMsg{} }, true
+	case themeNewKey:
+		return func() tea.Msg { return newThemeMsg{} }, true
+	case themeEditKey:
+		return func() tea.Msg { return editThemeMsg{} }, true
+	default:
+		return nil, false
+	}
 }

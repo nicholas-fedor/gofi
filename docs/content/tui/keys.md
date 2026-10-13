@@ -167,16 +167,20 @@ In the section list:
 
 In a section:
 
-| Key              | Does                                                                       |
-|------------------|----------------------------------------------------------------------------|
-| `↑` `↓`, `j` `k` | Move between the rows, or in Appearance preview the previous or next theme |
-| `←` `→`, `h` `l` | Change a choice or a number, or move between a row's buttons               |
-| `enter`          | Take the next choice or press the button, or in Appearance keep the theme  |
-| `esc`            | Put back the theme you had in Appearance, or go back to the section list   |
-| `i`              | Import a theme, in Appearance                                              |
-| `,`              | Close Settings                                                             |
+| Key              | Does                                                                        |
+|------------------|-----------------------------------------------------------------------------|
+| `↑` `↓`, `j` `k` | Move between the rows, or in Appearance preview the previous or next theme  |
+| `←` `→`, `h` `l` | Change a choice or a number, or move between a row's buttons                |
+| `enter`          | Take the next choice or press the button, or in Appearance keep the theme   |
+| `esc`            | Put back the theme you had in Appearance, or go back to the section list    |
+| `i`              | Import a theme, in Appearance                                               |
+| `n`              | Make a new theme from the one under the cursor, in Appearance               |
+| `e`              | Edit the theme under the cursor, or a copy of a built-in one, in Appearance |
+| `,`              | Close Settings                                                              |
 
 [Settings view](/tui/settings/) lists the rows of each section.
+
+In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch columns or nudge the focused stepper, `enter` edits the token's colour, `tab` and `shift+tab` move between the controls, `ctrl+s` saves and `esc` cancels. It takes every key but `ctrl+c`. [Making a theme](/themes/#making-a-theme) has the details.
 
 ## Menus and dialogs
 

@@ -77,7 +77,7 @@ Below it, each music folder has a row, which shows how gofi keeps it current whi
 
 ## Appearance
 
-The theme list, the Auto, Dark and Light choice, and **Import…** and **Export…**. [Themes](/themes/#choosing-a-theme) covers them.
+The theme list, the Auto, Dark and Light choice, and **New theme…**, **Import…** and **Export…**. The list shows up to nine themes and scrolls through the rest. [Themes](/themes/#choosing-a-theme) covers them, and [Making a theme](/themes/#making-a-theme) covers the theme editor that **New theme…**, `n` and `e` open.
 
 ## Sources
 

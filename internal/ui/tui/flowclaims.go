@@ -23,6 +23,7 @@ var (
 	_ outcome = themeTickMsg{}
 	_ outcome = themeReadMsg{}
 	_ outcome = themeKeptMsg{}
+	_ outcome = themeSavedMsg{}
 	_ outcome = youtubeStartedMsg{}
 	_ outcome = youtubeTickMsg{}
 	_ outcome = youtubeAddedMsg{}

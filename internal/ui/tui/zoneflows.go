@@ -73,7 +73,7 @@ func (z welcomeZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - bool: whether a dialog of the flows holds the mouse.
 func (vw *view) flowHolds(width, height int) bool {
-	return browses(modeFor(width, height)) && (vw.dialog != nil || vw.welcome != nil)
+	return vw.dialogShows(width, height) || (browses(modeFor(width, height)) && vw.welcome != nil)
 }
 
 // flowTakes reports whether a click on a zone reaches the dialog of the flows on top: the open
@@ -89,7 +89,7 @@ func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
 	case dialogZone:
 		return true
-	case formZone:
+	case formZone, themeEditorZone:
 		return vw.dialog != nil
 	case welcomeZone:
 		return vw.dialog == nil

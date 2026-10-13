@@ -21,6 +21,22 @@ type gapLister interface {
 	gaps() []int
 }
 
+// fullDialog is a flow dialog too wide for the compact layout, such as the theme editor, which
+// shows only in the full layout. In a smaller window it is kept with what it holds, but draws
+// nothing and takes no key, and it shows again once the window grows back.
+type fullDialog interface {
+	// fullOnly marks the dialog.
+	fullOnly()
+}
+
+// overDrawer is a dialog that draws a dialog of its own over it, such as the theme editor's
+// Discard changes, in the middle of its box as the box shows once fitted to its area, so the
+// dialog over it keeps every row whatever rows of its box are left out.
+type overDrawer interface {
+	// drawOver draws over the dialog's box as it shows.
+	drawOver(cv *canvas.Canvas, box *rect, pal *palette)
+}
+
 // offscreenRows is how tall the area is that a dialog is drawn in off the screen, taller than
 // any dialog, so the dialog takes its full height there.
 const offscreenRows = 200
@@ -29,7 +45,7 @@ const offscreenRows = 200
 // the screen and copied in without some of its rows: first the blank rows its gaps name, in
 // their order, and then, while it is still too tall, its lowest rows above its bottom border.
 // Its box then keeps to area, so it never covers what lies around area, such as the borders of
-// the panel area lies in.
+// the panel area lies in. A dialog that draws over itself then draws over its box as it shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -44,6 +60,9 @@ func drawFitted(cv *canvas.Canvas, area *rect, dialog dialogDrawer, pal *palette
 	box, ok := dialogBox(off)
 	if !ok || box.height <= area.height {
 		dialog.draw(cv, area, pal)
+
+		box.row = area.row + (area.height-box.height)/halves
+		drawOver(cv, &box, dialog, pal)
 
 		return
 	}
@@ -60,6 +79,22 @@ func drawFitted(cv *canvas.Canvas, area *rect, dialog dialogDrawer, pal *palette
 	}
 
 	cv.PasteRows(off, rows, box.col, box.width, area.row)
+
+	box.row, box.height = area.row, len(rows)
+	drawOver(cv, &box, dialog, pal)
+}
+
+// drawOver draws what a dialog draws over itself, when it is an overDrawer, over its box.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box as it shows, borders included.
+//   - dialog: the dialog.
+//   - pal: the styles to draw with.
+func drawOver(cv *canvas.Canvas, box *rect, dialog dialogDrawer, pal *palette) {
+	if over, ok := dialog.(overDrawer); ok {
+		over.drawOver(cv, box, pal)
+	}
 }
 
 // dialogArea returns the part of the window the dialogs and the help overlay show over. In the
@@ -160,4 +195,25 @@ func keptRows(height, room int, gaps []int) []int {
 	default:
 		return kept[:max(room, 0)]
 	}
+}
+
+// dialogShows reports whether the open flow dialog shows in a window: in the compact and full
+// layouts, or only in the full layout for a fullDialog.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - bool: whether a flow dialog is open and shows.
+func (vw *view) dialogShows(width, height int) bool {
+	if vw.dialog == nil {
+		return false
+	}
+
+	if _, full := vw.dialog.(fullDialog); full {
+		return modeFor(width, height) == modeFull
+	}
+
+	return browses(modeFor(width, height))
 }

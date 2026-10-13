@@ -1,10 +1,10 @@
 ---
 title: Themes
-description: The built-in themes, the Terminal theme, importing and exporting, and the contrast policy
+description: The built-in themes, the Terminal theme, making, importing and exporting themes, and the contrast policy
 weight: 7
 ---
 
-Every colour gofi draws comes from its theme's 20 semantic tokens, so a theme recolours every view at once. gofi ships 25 themes, including a Terminal theme that uses your terminal's own colours, and imports Ghostty, base16, base24 and gofi themes.
+Every colour gofi draws comes from its theme's 20 semantic tokens, so a theme recolours every view at once. gofi ships 25 themes, including a Terminal theme that uses your terminal's own colours, imports Ghostty, base16, base24 and gofi themes, and has a theme editor for making your own.
 
 ## Choosing a theme
 
@@ -15,6 +15,7 @@ In the TUI, press `,` for Settings, which opens on the Appearance section with t
 - `enter` keeps what you picked and leaves Settings open.
 - `esc` puts back the theme you had when the preview differs from it, and goes back to the section list otherwise, where `esc` closes Settings. `,` closes it too.
 - `i` opens the Import theme dialog.
+- `n` opens the [theme editor](#making-a-theme) on a copy of the theme under the cursor, and `e` edits it. In Appearance these keys do not skip to the next track.
 - With the mouse, a click previews a theme or a mode, and a double-click on a theme keeps it.
 
 Picking the other variant of a family, such as gofi Light while the terminal is dark, also sets the appearance to match it. Choosing Dark or Light on a family theme moves the cursor to that family's variant.
@@ -162,6 +163,29 @@ A family name exports its dark variant. A second argument writes the theme to th
 gofi theme export catppuccin-mocha
 gofi theme export rose-pine-moon ~/rose.toml
 ```
+
+## Making a theme
+
+The theme editor makes a theme from a copy of another, or changes one you made. In Settings › Appearance, press `n` or click **New theme…** to copy the theme under the cursor, named after it with ` copy`, as in **gofi Dark copy**. Press `e` to edit the theme under the cursor: a theme you made or imported opens as **Edit theme**, and saving writes over its file. A built-in theme opens as a copy, since gofi never overwrites the built-in themes.
+
+The editor shows the theme's **Name**, **Dark** or **Light** (and **Auto** for a copy of an auto theme such as Terminal (ANSI)), and the 20 tokens in two columns, each with its swatch, its name and its colour. The token under the cursor shows below the list with a hex field and **R**, **G** and **B** steppers. The whole screen paints in the theme as you edit it.
+
+| Key                | Does                                                                                    |
+|--------------------|-----------------------------------------------------------------------------------------|
+| `↑` `↓`            | Move between the tokens. `↓` from the tenth goes on to the eleventh                     |
+| `←` `→`            | Switch columns in the list, or nudge the focused stepper by 1                           |
+| `enter`            | Edit the colour of the token under the cursor in the hex field                          |
+| `tab`, `shift+tab` | Move between Name, Dark/Light, the tokens, the hex field, the steppers, Cancel and Save |
+| `ctrl+s`           | Save                                                                                    |
+| `esc`              | Cancel                                                                                  |
+
+The hex field takes `#RRGGBB`, an ANSI colour name such as `cyan` or `bright-black`, or `default`, as [theme files](#gofi-theme-files) do. A copy of an ANSI theme lists those names in place of hex values. The colour applies as soon as the field holds one.
+
+The editor checks the [contrast policy](#contrast-policy) as you go: **✓ Readable**, or **× Hard to read** with the number of pairs below the policy and each pair, such as `accent on bg 1.8 < 4.5:1`. A token drawn in a failing pair shows `×` in the error colour. You can still save a theme that falls short.
+
+**Save** writes the theme as gofi TOML to `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, where imported themes are kept, with the ID made from the name as an import makes it. A name or ID another theme or a family already has reads `× That name is taken`, and an empty name reads `× Enter the name`. The saved theme is put in use, the list scrolls to it, and a toast names the file. **Cancel** puts back the theme you had. When anything changed, it asks first with **Discard changes**, which names the colours changed: `y` or **Discard** drops the changes, and `n` or `esc` goes back to the editor.
+
+The editor takes every key but `ctrl+c` while it is open, so `space`, the number keys and `ctrl+s` never reach the player or the views. It needs a window of at least 120×28. In a smaller one, `n`, `e` and **New theme…** show a toast that says so, and when you shrink the window while the editor is open, it hides with your changes and comes back when the window grows again.
 
 ## Importing a theme
 

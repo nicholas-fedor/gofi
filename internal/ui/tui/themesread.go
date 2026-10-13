@@ -111,3 +111,50 @@ func (s *settingsState) offer(added []*theme.Theme) {
 
 	s.resolver.themes = append(slices.Clone(s.resolver.themes), added...)
 }
+
+// put lists a theme the theme editor saved, in place of the theme of its ID when the list has
+// one, or else at the end, and paints with it and keeps it as the theme in use, with the cursor
+// on it, as enter keeps a theme.
+//
+// Parameters:
+//   - th: the theme.
+//
+// Returns:
+//   - tea.Cmd: the command that keeps the pick, or nil when it is kept already.
+func (s *settingsState) put(th *theme.Theme) tea.Cmd {
+	at := slices.IndexFunc(s.choices, func(each themeChoice) bool { return each.theme.ID == th.ID })
+	if at < 0 {
+		return s.add(th)
+	}
+
+	s.choices[at] = themeChoice{theme: th, mode: th.Appearance.String()}
+	s.resolver.themes = withTheme(s.resolver.themes, th)
+	s.pick = s.resolver.pickFor(th, s.chosen)
+
+	s.follow()
+	s.apply(s.pick.name, s.pick.mode)
+
+	return s.keep()
+}
+
+// withTheme returns a copy of themes with th in place of the theme of its ID, or at the end
+// when none has it.
+//
+// Parameters:
+//   - themes: the themes.
+//   - th: the theme.
+//
+// Returns:
+//   - []*theme.Theme: the copy.
+func withTheme(themes []*theme.Theme, th *theme.Theme) []*theme.Theme {
+	out := slices.Clone(themes)
+
+	at := slices.IndexFunc(out, func(have *theme.Theme) bool { return have.ID == th.ID })
+	if at < 0 {
+		return append(out, th)
+	}
+
+	out[at] = th
+
+	return out
+}

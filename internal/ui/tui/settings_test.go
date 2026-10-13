@@ -115,8 +115,8 @@ func TestNewSettingsState(t *testing.T) {
 	}
 }
 
-// TestSettingsResize covers the theme list fitting the panel, paging by the rows that fit and
-// scrolling to keep the cursor in view.
+// TestSettingsResize covers the theme list fitting the panel, at most nine rows of it, paging by
+// the rows that show and scrolling to keep the cursor in view.
 func TestSettingsResize(t *testing.T) {
 	t.Parallel()
 
@@ -126,12 +126,12 @@ func TestSettingsResize(t *testing.T) {
 	last := len(builtin) - 1
 	rig := newSettingsRig(t, builtin, themePick{name: "gofi", mode: appearanceDark})
 	rig.state.resize(29)
-	require.Equal(t, 15, rig.state.rows)
-	require.Less(t, last, 2*15, "two pages reach the last theme")
+	require.Equal(t, themeListRows, rig.state.rows, "the list shows at most nine rows, though more fit")
+	require.Less(t, last, 3*themeListRows, "three pages reach the last theme")
 
-	rig.pressAll("pgdown", "pgdown")
-	assert.Equal(t, last, rig.state.list.cursor, "two pages from the top end on the last theme")
-	assert.Equal(t, last-15+1, rig.state.list.offset)
+	rig.pressAll("pgdown", "pgdown", "pgdown")
+	assert.Equal(t, last, rig.state.list.cursor, "three pages from the top end on the last theme")
+	assert.Equal(t, last-themeListRows+1, rig.state.list.offset)
 
 	rig.state.resize(17)
 	assert.Equal(t, 3, rig.state.rows)

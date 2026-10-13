@@ -17,10 +17,12 @@ import (
 // boardThemeFile is the file the Import theme board names.
 const boardThemeFile = "~/.config/ghostty/themes/rose-pine-moon"
 
-// fakeThemeKeeper reads every file as imported and records the themes kept and exported.
+// fakeThemeKeeper reads every file as imported and records the themes kept, saved and exported.
 type fakeThemeKeeper struct {
 	// readErr is what every read returns.
 	readErr error
+	// saveErr is what every save of the theme editor returns.
+	saveErr error
 	// keepErr is what every keep returns.
 	keepErr error
 	// exportErr is what every export returns.
@@ -31,6 +33,12 @@ type fakeThemeKeeper struct {
 	imported *theme.Imported
 	// exportPath is the path every export gives.
 	exportPath string
+	// savePath is the path every save of the theme editor gives.
+	savePath string
+	// created are the themes the theme editor saved as new.
+	created []*theme.Theme
+	// replaced are the themes the theme editor saved over their own files.
+	replaced []*theme.Theme
 	// reads are the paths read.
 	reads []string
 	// kept are the themes kept.
@@ -41,6 +49,28 @@ type fakeThemeKeeper struct {
 	loaded []*theme.Theme
 	// loads is how many times the themes directory was loaded.
 	loads int
+}
+
+// CreateTheme records the theme and returns savePath, or saveErr.
+func (f *fakeThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.created = append(f.created, th)
+
+	if f.saveErr != nil {
+		return "", f.saveErr
+	}
+
+	return f.savePath, nil
+}
+
+// ReplaceTheme records the theme and returns savePath, or saveErr.
+func (f *fakeThemeKeeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.replaced = append(f.replaced, th)
+
+	if f.saveErr != nil {
+		return "", f.saveErr
+	}
+
+	return f.savePath, nil
 }
 
 // ExportTheme records the theme and returns exportPath, or exportErr.

@@ -2,7 +2,7 @@
 ╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
 │  ♫ Artists         1 ││                  │ Appearance                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
-│  ♪ Tracks          3 ││  Library         │ Theme                                    Import…    Export…   gofi Dark ▾ │
+│  ♪ Tracks          3 ││  Library         │ Theme                      New theme…    Import…    Export…   gofi Dark ▾ │
 │  ◇ Playlists       7 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
 │  ≡ Queue 18        4 ││                                                                      │                       │
 │  ◎ Radio           5 ││  File                                                                │────────────────────── │

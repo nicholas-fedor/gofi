@@ -46,7 +46,7 @@ const (
 func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
-	if !strings.HasPrefix(board, "settings-") || board == "settings-appearance-120x36" {
+	if !strings.HasPrefix(board, "settings-") || strings.HasPrefix(board, "settings-appearance-120x36") {
 		return false
 	}
 

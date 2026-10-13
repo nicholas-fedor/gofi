@@ -292,7 +292,7 @@ func TestSettingsScroll(t *testing.T) {
 
 	lines := strings.Split(cv.Plain(), "\n")
 
-	assert.Contains(t, lines[7], "Gruvbox Dark", "the first of the last 15 themes")
-	assert.Contains(t, lines[21], "One Light")
-	assert.Contains(t, lines[22], "───")
+	assert.Contains(t, lines[7], builtin[last-themeListRows+1].Name, "the first of the last nine themes")
+	assert.Contains(t, lines[7+themeListRows-1], "One Light")
+	assert.Contains(t, lines[7+themeListRows], "───")
 }

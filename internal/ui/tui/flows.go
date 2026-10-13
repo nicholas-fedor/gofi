@@ -77,17 +77,21 @@ var (
 	_ flowDialog = (*stationDialog)(nil)
 	_ flowDialog = (*jellyfinDialog)(nil)
 	_ flowDialog = (*plexDialog)(nil)
+	_ flowDialog = (*themeEditor)(nil)
+	_ fullDialog = (*themeEditor)(nil)
 )
 
-// closeDialog closes the open flow dialog, dropping what it holds.
+// closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
+// time it drops it, so the theme editor repaints the screen without its draft.
 func (m *Model) closeDialog() {
-	if m.view.dialog == nil {
+	dialog := m.view.dialog
+	if dialog == nil {
 		return
 	}
 
-	m.view.dialog.release()
-
 	m.view.dialog = nil
+
+	dialog.release()
 }
 
 // flowKey hands a key press to the open flow dialog, or to the Welcome dialog when no flow
@@ -104,7 +108,7 @@ func (m *Model) flowKey(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == quitKey:
 		return nil, false
-	case m.view.dialog != nil:
+	case m.view.dialogShows(m.width, m.height):
 		cmd, closed := m.view.dialog.key(key, text)
 		if closed {
 			m.closeDialog()
@@ -140,7 +144,7 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.PasteMsg:
 		switch {
-		case m.view.dialog != nil:
+		case m.view.dialogShows(m.width, m.height):
 			return m.view.dialog.paste(msg.Content), true
 		case m.view.welcome != nil:
 			return m.view.welcome.paste(msg.Content), true
@@ -331,7 +335,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
 		drawFitted(cv, &area, vw.welcome, pal)
 	}
 
-	if vw.dialog == nil {
+	if !vw.dialogShows(cv.Width(), cv.Height()) {
 		return
 	}
 

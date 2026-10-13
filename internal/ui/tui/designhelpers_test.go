@@ -66,7 +66,8 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // The add source menu, find and sidebar focus boards show what featureBoard sets up, the YouTube
 // boards what youtubeBoard sets up, the Navidrome Playlists board and the two-disc album board
 // what playlistsBoard sets up, the boards that mark favorites what favoritesBoard sets up, and
-// the boards of gofi's own lists what ownBoard sets up. Every board offers Favorites only in its
+// the boards of gofi's own lists what ownBoard sets up, and the theme editor boards what
+// themeEditorBoard sets up. Every board offers Favorites only in its
 // sort menu. The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
@@ -98,7 +99,7 @@ func designView(t *testing.T, file string) view {
 
 	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) ||
 		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) ||
-		favoritesBoard(t, &vw, board) || ownBoard(t, &vw, board) {
+		favoritesBoard(t, &vw, board) || ownBoard(t, &vw, board) || themeEditorBoard(t, &vw, board) {
 		return vw
 	}
 

@@ -147,18 +147,7 @@ func parseAny(data []byte) (*Theme, string, error) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func freeID(taken []*Theme, id, name string) (freeID, freeName string) {
-	ids := make([]string, 0, len(taken)+len(Families())+1)
-	names := make([]string, 0, len(taken)+len(Families()))
-
-	ids = append(ids, TerminalID)
-
-	for _, th := range taken {
-		ids, names = append(ids, th.ID), append(names, strings.ToLower(th.Name))
-	}
-
-	for _, family := range Families() {
-		ids, names = append(ids, family.ID), append(names, strings.ToLower(family.Name))
-	}
+	ids, names := takenSets(taken)
 
 	freeID, freeName = id, name
 

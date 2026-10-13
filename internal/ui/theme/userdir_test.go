@@ -99,3 +99,42 @@ func TestReadImport(t *testing.T) {
 	_, err = ReadImport(notes, nil)
 	require.ErrorIs(t, err, ErrUnknownFormat)
 }
+
+// TestReplaceDir covers keeping a theme in a new directory, writing it again over its own file
+// with new colors in a file only the user can read and no temporary file left behind, and a
+// directory that cannot be made failing.
+func TestReplaceDir(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), "themes")
+	th := changed(t, "gofi-dark", nil)
+	th.ID, th.Name = "dusk", "Dusk"
+
+	path, err := ReplaceDir(dir, th)
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(dir, "dusk.toml"), path)
+
+	again := changed(t, "gofi-dark", map[Token]string{Accent: "#7BD88F"})
+	again.ID, again.Name = "dusk", "Dusk"
+
+	_, err = ReplaceDir(dir, again)
+	require.NoError(t, err)
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, again.Encode(), data)
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm())
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1)
+
+	blocked := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocked, nil, fileMode))
+
+	_, err = ReplaceDir(filepath.Join(blocked, "themes"), th)
+	require.Error(t, err)
+}

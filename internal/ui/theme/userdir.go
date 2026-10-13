@@ -134,6 +134,50 @@ func SaveDir(dir string, th *Theme) (string, error) {
 	return path, errors.Join(wrapKeep(err), wrapKeep(out.Close()))
 }
 
+// ReplaceDir keeps a theme in dir as gofi TOML, in a file named by its ID, which only the user
+// can read, in place of a file there already. The theme goes to a new file first, which then
+// takes the old one's place, so a failed write leaves the old file as it was. The directory is
+// made when it is not there.
+//
+// Parameters:
+//   - dir: the themes directory.
+//   - th: the theme.
+//
+// Returns:
+//   - string: the file's path.
+//   - error: the write failure.
+func ReplaceDir(dir string, th *Theme) (string, error) {
+	err := os.MkdirAll(dir, dirMode)
+	if err != nil {
+		return "", fmt.Errorf("keep theme: %w", err)
+	}
+
+	out, err := os.CreateTemp(dir, "."+th.ID+"-*"+themeExt)
+	if err != nil {
+		return "", fmt.Errorf("keep theme: %w", err)
+	}
+
+	_, err = out.Write(th.Encode())
+
+	err = errors.Join(wrapKeep(err), wrapKeep(out.Chmod(fileMode)), wrapKeep(out.Close()))
+	if err != nil {
+		_ = os.Remove(out.Name())
+
+		return "", err
+	}
+
+	path := filepath.Join(dir, th.ID+themeExt)
+
+	err = os.Rename(out.Name(), path)
+	if err != nil {
+		_ = os.Remove(out.Name())
+
+		return "", fmt.Errorf("keep theme %s: %w", th.ID, err)
+	}
+
+	return path, nil
+}
+
 // loadKept reads one kept theme.
 //
 // Parameters:

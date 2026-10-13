@@ -29,6 +29,9 @@ const (
 	// appearanceRows is how many rows the section takes besides the theme list: six above it,
 	// five below it, and a blank row at the bottom of the panel.
 	appearanceRows = 12
+	// themeListRows is the most theme rows the list shows, as the Settings › Appearance boards
+	// show nine at 120x36 and scroll to a tenth.
+	themeListRows = 9
 )
 
 // Rows below the theme list, counted from the row after the last theme.
@@ -45,6 +48,8 @@ const (
 	appearanceTitle = "Appearance"
 	// themeTitle names the theme list.
 	themeTitle = "Theme"
+	// themeNewCopy is the button that opens the theme editor with a copy of a theme.
+	themeNewCopy = " New theme… "
 	// themeImportCopy is the button that imports a theme.
 	themeImportCopy = " Import… "
 	// themeExportCopy is the button that exports a theme.
@@ -102,7 +107,7 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 }
 
 // themeRows returns how many theme rows fit in a main panel: every theme, or as many as the
-// panel leaves room for, and at least one.
+// panel leaves room for, at most themeListRows, and at least one.
 //
 // Parameters:
 //   - height: the height of the main panel, border included.
@@ -111,7 +116,7 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 // Returns:
 //   - int: the number of visible theme rows.
 func themeRows(height, count int) int {
-	return max(min(count, height-borderCells-appearanceRows), 1)
+	return max(min(count, height-borderCells-appearanceRows, themeListRows), 1)
 }
 
 // settingsSections returns the names of the settings sections, in display order.
@@ -156,8 +161,9 @@ func drawSections(cv *canvas.Canvas, inside *rect, state *settingsState, pal *pa
 	}
 }
 
-// drawAppearance draws the Appearance section: its title, the Theme title with its buttons and
-// the kept theme, the theme list between two rules, the preview hint, and the appearance choice.
+// drawAppearance draws the Appearance section: its title, the Theme title with its New theme…,
+// Import… and Export… buttons and the kept theme, the theme list between two rules, the preview
+// hint, and the appearance choice.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -180,16 +186,18 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 	cv.Text(pane.col, titleRow, themeTitle, pal.text, pane.width)
 
 	cols := drawRightAligned(cv, end, titleRow, buttonGap, []segment{
+		{style: button, text: themeNewCopy},
 		{style: button, text: themeImportCopy},
 		{style: button, text: themeExportCopy},
 		{style: pal.accentBold, text: keptName},
 	})
-	cv.Mark(cols[0], titleRow, canvas.Width(themeImportCopy), 1, themeImportZone{})
-	cv.Mark(cols[1], titleRow, canvas.Width(themeExportCopy), 1, themeExportZone{})
+	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, themeNewZone{})
+	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, themeImportZone{})
+	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, themeExportZone{})
 	cv.Text(pane.col, titleRow+1, canvas.Fit(themeNote, pane.width), pal.dim, -1)
 
 	listTop := pane.row + themeListTop
-	visible := max(min(len(state.choices), pane.height-appearanceRows), 0)
+	visible := max(min(len(state.choices), pane.height-appearanceRows, themeListRows), 0)
 	below := listTop + visible
 
 	drawRule(cv, pane.col, listTop-1, pane.width, pal.border)

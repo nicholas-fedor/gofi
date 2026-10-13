@@ -50,6 +50,72 @@ func (_m *MockThemeKeeper) EXPECT() *MockThemeKeeper_Expecter {
 	return &MockThemeKeeper_Expecter{mock: &_m.Mock}
 }
 
+// CreateTheme provides a mock function for the type MockThemeKeeper
+func (_mock *MockThemeKeeper) CreateTheme(ctx context.Context, th *theme.Theme) (string, error) {
+	ret := _mock.Called(ctx, th)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateTheme")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) (string, error)); ok {
+		return returnFunc(ctx, th)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) string); ok {
+		r0 = returnFunc(ctx, th)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *theme.Theme) error); ok {
+		r1 = returnFunc(ctx, th)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockThemeKeeper_CreateTheme_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateTheme'
+type MockThemeKeeper_CreateTheme_Call struct {
+	*mock.Call
+}
+
+// CreateTheme is a helper method to define mock.On call
+//   - ctx context.Context
+//   - th *theme.Theme
+func (_e *MockThemeKeeper_Expecter) CreateTheme(ctx any, th any) *MockThemeKeeper_CreateTheme_Call {
+	return &MockThemeKeeper_CreateTheme_Call{Call: _e.mock.On("CreateTheme", ctx, th)}
+}
+
+func (_c *MockThemeKeeper_CreateTheme_Call) Run(run func(ctx context.Context, th *theme.Theme)) *MockThemeKeeper_CreateTheme_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *theme.Theme
+		if args[1] != nil {
+			arg1 = args[1].(*theme.Theme)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockThemeKeeper_CreateTheme_Call) Return(s string, err error) *MockThemeKeeper_CreateTheme_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockThemeKeeper_CreateTheme_Call) RunAndReturn(run func(ctx context.Context, th *theme.Theme) (string, error)) *MockThemeKeeper_CreateTheme_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ExportTheme provides a mock function for the type MockThemeKeeper
 func (_mock *MockThemeKeeper) ExportTheme(ctx context.Context, th *theme.Theme) (string, error) {
 	ret := _mock.Called(ctx, th)
@@ -305,6 +371,72 @@ func (_c *MockThemeKeeper_ReadTheme_Call) Return(imported *theme.Imported, err e
 }
 
 func (_c *MockThemeKeeper_ReadTheme_Call) RunAndReturn(run func(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)) *MockThemeKeeper_ReadTheme_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ReplaceTheme provides a mock function for the type MockThemeKeeper
+func (_mock *MockThemeKeeper) ReplaceTheme(ctx context.Context, th *theme.Theme) (string, error) {
+	ret := _mock.Called(ctx, th)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ReplaceTheme")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) (string, error)); ok {
+		return returnFunc(ctx, th)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *theme.Theme) string); ok {
+		r0 = returnFunc(ctx, th)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *theme.Theme) error); ok {
+		r1 = returnFunc(ctx, th)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockThemeKeeper_ReplaceTheme_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ReplaceTheme'
+type MockThemeKeeper_ReplaceTheme_Call struct {
+	*mock.Call
+}
+
+// ReplaceTheme is a helper method to define mock.On call
+//   - ctx context.Context
+//   - th *theme.Theme
+func (_e *MockThemeKeeper_Expecter) ReplaceTheme(ctx any, th any) *MockThemeKeeper_ReplaceTheme_Call {
+	return &MockThemeKeeper_ReplaceTheme_Call{Call: _e.mock.On("ReplaceTheme", ctx, th)}
+}
+
+func (_c *MockThemeKeeper_ReplaceTheme_Call) Run(run func(ctx context.Context, th *theme.Theme)) *MockThemeKeeper_ReplaceTheme_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *theme.Theme
+		if args[1] != nil {
+			arg1 = args[1].(*theme.Theme)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockThemeKeeper_ReplaceTheme_Call) Return(s string, err error) *MockThemeKeeper_ReplaceTheme_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockThemeKeeper_ReplaceTheme_Call) RunAndReturn(run func(ctx context.Context, th *theme.Theme) (string, error)) *MockThemeKeeper_ReplaceTheme_Call {
 	_c.Call.Return(run)
 	return _c
 }

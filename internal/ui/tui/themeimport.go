@@ -95,8 +95,9 @@ func (m *Model) openThemeImport() {
 	m.openDialog(newThemeImportDialog(m.opts.ThemeFiles, m.run, slices.Clone(m.opts.Themes)))
 }
 
-// themeOutcome takes in the messages of the Import theme flow and of the export that change the
-// model whatever shows: the dialog asked for, the theme kept, and the theme exported.
+// themeOutcome takes in the messages of the Import theme flow, of the export and of the theme
+// editor that change the model whatever shows: the dialog or the editor asked for, the theme
+// kept, the theme exported, and the theme the editor saved.
 //
 // Parameters:
 //   - msg: the message.
@@ -114,6 +115,12 @@ func (m *Model) themeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		return m.landThemeKept(&msg), true
 	case themeExportedMsg:
 		return m.landThemeExported(&msg), true
+	case newThemeMsg:
+		return m.openNewTheme(), true
+	case editThemeMsg:
+		return m.openEditTheme(), true
+	case themeSavedMsg:
+		return m.landThemeSaved(&msg), true
 	default:
 		return nil, false
 	}
