@@ -29,8 +29,9 @@ type menuEntry struct {
 	name string
 	// host is the host name of a server, such as music.home.lan, or "" for the local files.
 	host string
-	// count is how many albums the source lists, or how many playlists for a source the
-	// Playlists view lists or that keeps playlists alone, or 0 while it is not known.
+	// count is what the entry shows the source lists: in the sidebar, how many of the kind the
+	// open view counts, and in the source menu, how many albums, or playlists in the Playlists
+	// view's menu. It is 0 while it is not known.
 	count int
 	// status is what the menu says about the source.
 	status Status
@@ -53,9 +54,10 @@ func (m *Model) openMenu() {
 }
 
 // listSources lists the sources as the source set holds them now: in the sidebar always, with
-// the source the open view lists marked, and in the source menu while it is open.
+// the source the open view lists marked and the counts of the kind the open view counts, and in
+// the source menu while it is open.
 func (m *Model) listSources() {
-	m.view.lineup = menuEntries(m.lineup)
+	m.view.lineup = menuEntries(m.lineup, m.view.countKind())
 	m.view.active = slices.IndexFunc(m.view.lineup, func(entry menuEntry) bool { return entry.key == m.listedKey() })
 
 	if m.view.menu.open {
@@ -149,20 +151,21 @@ func (m *Model) chooseListed(key string) tea.Cmd {
 	return m.switchSource(func() bool { return m.lineup.choose(key) })
 }
 
-// menuEntries lists every source of a set as the sidebar shows them, each counting its albums,
-// or its playlists when it keeps playlists alone.
+// menuEntries lists every source of a set as the sidebar shows them, each with its count of the
+// kind the open view counts, as sidebarCount gives it.
 //
 // Parameters:
 //   - set: the sources.
+//   - kind: what the open view counts.
 //
 // Returns:
 //   - []menuEntry: one entry per source, in display order.
-func menuEntries(set *sourceSet) []menuEntry {
+func menuEntries(set *sourceSet, kind countKind) []menuEntry {
 	all := set.all()
 	entries := make([]menuEntry, 0, len(all))
 
 	for i := range all {
-		count, counted := set.ownTotal(&all[i])
+		count, counted := set.sidebarCount(&all[i], kind)
 
 		entries = append(entries, menuEntryOf(&all[i], func(string) (int, bool) { return count, counted }))
 	}

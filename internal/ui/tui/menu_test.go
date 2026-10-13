@@ -253,16 +253,16 @@ func TestMenuEntries(t *testing.T) {
 	list[2].Host = "music.home.lan"
 
 	set := newSourceSet(t.Context(), list)
-	set.counted("s0", 1046)
-	set.counted("s2", 0)
+	set.tallied("s0", kindAlbums, 1046)
+	set.tallied("s2", kindAlbums, 0)
 
 	assert.Equal(t, []menuEntry{
 		{key: "s0", name: "source 0", host: "", count: 1046, status: StatusUnchecked, counted: true},
 		{key: "s1", name: "source 1", host: "", count: 0, status: StatusOffline, counted: false},
 		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: StatusUnchecked, counted: true},
-	}, menuEntries(set))
+	}, menuEntries(set, kindAlbums))
 
-	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil)))
+	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil), kindAlbums))
 }
 
 // entryNames returns the names of menu entries, in order.

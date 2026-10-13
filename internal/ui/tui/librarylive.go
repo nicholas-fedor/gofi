@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"time"
 
@@ -15,16 +14,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
-// localCountMsg delivers how many albums the local files hold, after a scan changed the index.
+// localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
+// after a scan changed the index.
 type localCountMsg struct {
-	// err is why the albums could not be counted, or nil.
+	// err is why the local files could not be counted, or nil.
 	err error
-	// total is how many albums the local files hold.
-	total int
+	// counts holds how many of each kind the local files hold, for each kind their index lists.
+	counts map[countKind]int
 }
 
-// countLocal counts the albums of the local files, so the sidebar and the Local card show the
-// count a scan left, whether or not the local files are the active source.
+// countLocal counts the albums, artists and tracks of the local files from their index, so the
+// sidebar and the Local card show the counts a scan left, whether or not the local files are the
+// active source, in every view.
 //
 // Returns:
 //   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
@@ -37,12 +38,9 @@ func (m *Model) countLocal() tea.Cmd {
 	browser := src.Browser
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		page, err := browser.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded})
-		if err != nil {
-			return localCountMsg{err: fmt.Errorf("count local albums: %w", err), total: 0}
-		}
+		counts, err := localCounts(ctx, browser)
 
-		return localCountMsg{err: nil, total: page.Total}
+		return localCountMsg{err: err, counts: counts}
 	})
 }
 
@@ -83,12 +81,14 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 		m.view.sources.local.folders = slices.Clone(msg.status.Folders)
 	case localCountMsg:
 		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not count the local albums")
+			m.log.Warn().Err(msg.err).Msg("could not count the local files")
 
 			return true
 		}
 
-		m.lineup.counted(local.Name, msg.total)
+		for kind, total := range msg.counts {
+			m.lineup.tallied(local.Name, kind, total)
+		}
 	default:
 		return false
 	}

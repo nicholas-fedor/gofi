@@ -36,18 +36,18 @@ func TestLivePlayerSizes(t *testing.T) {
 		{
 			width: 80, height: 24, rows: []string{
 				"── Now playing ─────────────────────────────────────────────────────────────────",
-				"   Bonobo - Kerala                ╭─────╮                                       ",
-				"   SomaFM · Groove Salad  ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%                       ",
-				"                                  ╰─────╯             Ambient beats & grooves   ",
+				"   Bonobo - Kerala     ╭───╮      ╭─────╮      ╭───╮                            ",
+				"   SomaFM · Groove S…  │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │   ♪ 72%                    ",
+				"                       ╰───╯      ╰─────╯      ╰───╯  Ambient beats & grooves   ",
 				"    ● LIVE  1:12:04 listening                            MP3 · 128 kbps · ICY   ",
 			},
 		},
 		{
 			width: 120, height: 10, rows: []string{
 				"── Now playing ─────────────────────────────────────────────────────────────────────────────────────────────────────────",
-				"   Bonobo - Kerala                                       ╭─────╮                                                        ",
-				"   SomaFM · Groove Salad                         ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%                                        ",
-				"                                                         ╰─────╯                              Ambient beats & grooves   ",
+				"   Bonobo - Kerala                            ╭───╮      ╭─────╮      ╭───╮                                             ",
+				"   SomaFM · Groove Salad                      │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │   ♪ 72%                                     ",
+				"                                              ╰───╯      ╰─────╯      ╰───╯                   Ambient beats & grooves   ",
 				"    ● LIVE  1:12:04 listening                                                                    MP3 · 128 kbps · ICY   ",
 				"                                                                                                                        ",
 			},
@@ -67,9 +67,9 @@ func TestLivePlayerSizes(t *testing.T) {
 				"                                            ",
 				"   Bonobo - Kerala · SomaFM · Groove Salad  ",
 				"                                            ",
-				"                   ╭─────╮                  ",
-				"           ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%  ",
-				"                   ╰─────╯                  ",
+				"        ╭───╮      ╭─────╮      ╭───╮       ",
+				"        │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │  72%  ",
+				"        ╰───╯      ╰─────╯      ╰───╯       ",
 				"   ● LIVE  1:12:04 listening                ",
 			},
 		},
@@ -176,9 +176,9 @@ func TestLivePlayerNext(t *testing.T) {
 
 	compact := liveRows(t, 80, 24, &st)
 	assert.Equal(t, []string{
-		"   Bonobo - Kerala                ╭─────╮                       Man Next Door   ",
-		"   SomaFM · Groove Salad  ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%      Massive Attack   ",
-		"                                  ╰─────╯                    Mezzanine · 1998   ",
+		"   Bonobo - Kerala     ╭───╮      ╭─────╮      ╭───╮            Man Next Door   ",
+		"   SomaFM · Groove S…  │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │   ♪ 72%   Massive Attack   ",
+		"                       ╰───╯      ╰─────╯      ╰───╯         Mezzanine · 1998   ",
 		"    ● LIVE  1:12:04 listening                            MP3 · 128 kbps · ICY   ",
 	}, compact[len(compact)-4:])
 
@@ -309,7 +309,7 @@ func TestDrawLiveTimes(t *testing.T) {
 	st.Position = 4*time.Minute + 12*time.Second
 
 	// The controls span columns 21 to 39, with repeat last.
-	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false}
+	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false, modes: false}
 	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕   ↻"
 
 	// tests lists where the badge must end, with what the row holds after the controls.
@@ -338,7 +338,7 @@ func TestDrawLiveTimes(t *testing.T) {
 
 	long := radioScreenPlayback()
 	cv := canvas.New(40, 1, pal.base)
-	drawLiveTimes(cv, transport{center: 18, row: 0, gap: modeGap, boxed: false}, margin, 40, &long, pal)
+	drawLiveTimes(cv, transport{center: 18, row: 0, gap: modeGap, boxed: false, modes: false}, margin, 40, &long, pal)
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }
 
@@ -365,7 +365,7 @@ func TestLiveReconnecting(t *testing.T) {
 	assert.Equal(t, pal.accent, cv.StyleAt(9, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.base)
-	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false}
+	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false, modes: false}
 	drawLiveTimes(low, tr, margin, 49, &st, pal)
 	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
 }

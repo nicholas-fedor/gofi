@@ -153,12 +153,13 @@ func drawBlockPlayer(
 	drawInfoBlock(cv, area.col, area.row, infoEnds(tr), st, marks, pal)
 	drawProgress(cv, area.col, area.row+blockRows, area.width, st, pal)
 
-	return [blockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+	return [blockRows]int{tr.boxesEnd() + gutter, volumeEnd + gutter, tr.boxesEnd() + gutter}
 }
 
 // infoEnds returns where the rows of a block player's info block end, keeping a gutter from the
-// controls beside them: the title and album rows end at the play/pause button, and the artist row
-// at the shuffle control.
+// controls beside them: every row ends at the shuffle box where the controls have the mode boxes,
+// and otherwise the title and album rows end at the play/pause button, and the artist row at the
+// shuffle control.
 //
 // Parameters:
 //   - tr: the controls beside the block.
@@ -166,11 +167,18 @@ func drawBlockPlayer(
 // Returns:
 //   - [blockRows]int: the column just right of the space for each row.
 func infoEnds(tr transport) [blockRows]int {
+	if tr.modes {
+		end := tr.shuffleStart() - gutter
+
+		return [blockRows]int{end, end, end}
+	}
+
 	return [blockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
 }
 
 // insetBlock returns the info area and the boxed controls of a block player that keeps inset
-// cells free at each side of the window, as the compact and mini layouts do.
+// cells free at each side of the window, as the compact and mini layouts do. From modeBoxMinWidth
+// columns the controls box shuffle and repeat too.
 //
 // Parameters:
 //   - width: the window width.
@@ -184,7 +192,7 @@ func insetBlock(width, row, center int) (rect, transport) {
 	inset := playerInset(width)
 
 	return rect{col: inset, row: row, width: width - inset - inset, height: blockRows + 1},
-		transport{center: center, row: row + 1, gap: modeGap, boxed: true}
+		transport{center: center, row: row + 1, gap: modeGap, boxed: true, modes: width >= modeBoxMinWidth}
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end

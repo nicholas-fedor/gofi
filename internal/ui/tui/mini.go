@@ -89,8 +89,8 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	}
 }
 
-// drawLineMini draws the one-line player below the queue, with the bordered box from
-// boxMinWidth columns when the window is high enough for it.
+// drawLineMini draws the one-line player below the queue, with the bordered box and the shuffle
+// and repeat boxes from boxMinWidth columns when the window is high enough for them.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -101,12 +101,8 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette)
 	width, height := cv.Width(), cv.Height()
 
 	// The controls sit just above the progress row on the last row.
-	tr := transport{
-		center: width / halves,
-		row:    height - 1 - 1,
-		gap:    modeGap,
-		boxed:  width >= boxMinWidth && height >= boxMinHeight,
-	}
+	boxed := width >= boxMinWidth && height >= boxMinHeight
+	tr := transport{center: width / halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, modes: boxed}
 	divider := height - lineRows
 
 	// The box's borders take a row above the controls and the row between them and the
@@ -139,7 +135,7 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
-	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false}
+	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false, modes: false}
 	drawTransport(cv, tr, st, pal)
 
 	if height == minHeight {

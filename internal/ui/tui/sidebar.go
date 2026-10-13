@@ -58,15 +58,15 @@ const (
 )
 
 // drawSidebar draws the sidebar: the Library views with their icons and keys, the sources with
-// their status and count, and Settings on the last row. The open view and the source it lists are
-// selected: the Playlists view's own source while that view is open, which is none for gofi's own
-// playlists, and the active source otherwise. No view is selected while the Search or the Now
-// playing view shows in the open view's place, Settings is selected while the Settings view shows,
-// and the SOURCES header is selected while the Sources view is open. Sources that do not fit above
-// Settings are left out. While the sidebar has focus, its border takes the focus colors, and the
-// row under its cursor the selection colors without the marker, unless the row is selected. A click
-// on a view's row or the SOURCES header opens the view, one on a source lists it, as pickSource
-// does, and one on Settings opens the Settings view.
+// their status and their count of what the open view counts, and Settings on the last row. The
+// open view and the source it lists are selected: the Playlists view's own source while that view
+// is open, which is none for gofi's own playlists, and the active source otherwise. No view is
+// selected while the Search or the Now playing view shows in the open view's place, Settings is
+// selected while the Settings view shows, and the SOURCES header is selected while the Sources
+// view is open. Sources that do not fit above Settings are left out. While the sidebar has focus,
+// its border takes the focus colors, and the row under its cursor the selection colors without
+// the marker, unless the row is selected. A click on a view's row or the SOURCES header opens the
+// view, one on a source lists it, as pickSource does, and one on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

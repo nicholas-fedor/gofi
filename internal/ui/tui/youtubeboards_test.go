@@ -66,6 +66,11 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
+
+	if vw.searching {
+		// The search counts albums, which YouTube lists none of.
+		vw.lineup = withCounts(vw.lineup, map[string]int{local.Name: menuLocalCount, boardServerKey: menuServerCount})
+	}
 	vw.lists.key, vw.lists.shelf.source = boardYouTubeKey, youtubeDisplay
 
 	deliver(vw.lists.shelf.albums, 0, boardPlaylistPage())
@@ -78,11 +83,14 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 }
 
 // playlistsLineup returns the sources the Playlists boards' sidebar lists: the source menu boards'
-// sources with YouTube after them, connected and counting its 14 playlists.
+// sources with YouTube after them, connected, each counting its playlists once the Playlists view
+// listed them, as Navidrome's 11 and YouTube's 14 are. The local files keep no playlists.
 func playlistsLineup() []menuEntry {
-	return append(designMenu(), menuEntry{
-		key: boardYouTubeKey, name: youtubeDisplay, count: boardPlaylistCount, status: StatusConnected, counted: true,
+	lineup := append(designMenu(), menuEntry{
+		key: boardYouTubeKey, name: youtubeDisplay, count: 0, status: StatusConnected, counted: false,
 	})
+
+	return withCounts(lineup, map[string]int{boardServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
 }
 
 // boardPlaylistMenu returns the sources the Playlists view's source menu board lists: gofi's own

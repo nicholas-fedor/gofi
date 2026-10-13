@@ -36,7 +36,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 		Browser: nil, Searcher: &testedServer{err: nil, tests: 0}, Err: nil, Key: boardYouTubeKey, Name: youtubeDisplay,
 		Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true, PlaylistsOnly: true,
 	})
-	s.lineup.countedPlaylists(boardYouTubeKey, boardPlaylistCount)
+	s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
 	s.details.logins = map[string]youtube.Login{
 		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
@@ -97,7 +97,7 @@ func TestYouTubeCards(t *testing.T) {
 				Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Err: tt.err,
 				Status: StatusConnected, InSearch: true, PlaylistsOnly: true,
 			}})
-			s.lineup.countedPlaylists(boardYouTubeKey, boardPlaylistCount)
+			s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 			s.details.backend = keyringBackend
 
 			if tt.known {

@@ -23,6 +23,11 @@ const (
 	quitKey = "ctrl+c"
 	// spaceKey plays and pauses.
 	spaceKey = "space"
+	// shuffleKey turns shuffle on and off, from the players' shuffle control too.
+	shuffleKey = "s"
+	// repeatKey moves to the next repeat mode, from the players' and the Queue view's repeat
+	// controls too.
+	repeatKey = "r"
 	// upKey moves a list cursor up.
 	upKey = "up"
 	// downKey moves a list cursor down.

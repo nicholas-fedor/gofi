@@ -195,7 +195,7 @@ func (m *Model) landPlaylists(msg *albumPageMsg) tea.Cmd {
 	keepPlaylistRow(lists)
 
 	if total, more := lists.shelf.albums.length(); !more {
-		m.lineup.countedPlaylists(msg.key, total)
+		m.lineup.tallied(msg.key, kindPlaylists, total)
 	}
 
 	lists.shelf.follow(listRows(m.height))

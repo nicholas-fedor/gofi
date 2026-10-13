@@ -93,7 +93,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 	_, ok = set.playlistSource(local.Name)
 	assert.False(t, ok)
 
-	set.countedPlaylists("subsonic:1", 11)
+	set.tallied("subsonic:1", kindPlaylists, 11)
 
 	count, counted := set.playlistTotal("subsonic:1")
 	assert.True(t, counted)

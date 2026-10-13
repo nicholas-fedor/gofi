@@ -143,32 +143,8 @@ func (s *sourceSet) playlistSource(key string) (Source, bool) {
 	return listed[index], true
 }
 
-// countedPlaylists records how many playlists a source lists, once the Playlists view's listing
-// has told.
-//
-// Parameters:
-//   - key: the key of the source.
-//   - total: the number of playlists.
-func (s *sourceSet) countedPlaylists(key string, total int) {
-	s.playlistTotals[key] = total
-}
-
-// playlistTotal returns how many playlists a source lists.
-//
-// Parameters:
-//   - key: the key of the source.
-//
-// Returns:
-//   - int: the number of playlists, or 0 when it is not known.
-//   - bool: whether a listing of the source's playlists has told it.
-func (s *sourceSet) playlistTotal(key string) (int, bool) {
-	n, ok := s.playlistTotals[key]
-
-	return n, ok
-}
-
-// ownTotal returns the count a source's own listing gives it, which the sidebar and the Sources
-// view show: how many albums it lists, or how many playlists for a source that keeps playlists
+// ownTotal returns the count a source's own listing gives it, which its card in the Sources view
+// shows: how many albums it lists, or how many playlists for a source that keeps playlists
 // alone, such as YouTube.
 //
 // Parameters:

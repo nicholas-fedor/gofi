@@ -35,12 +35,12 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 	case "sources-120x36-add-menu":
 		vw.tab = tabSources
 		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup)
+		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 		vw.adding = addMenu{cursor: 0, open: true}
 	case "sources-120x36-youtube":
 		vw.tab = tabSources
 		vw.sources = youtubeSourcesBoard(t)
-		vw.lineup = menuEntries(vw.sources.lineup)
+		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 	case "albums-120x36-filter":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.shelf.albumList.cursor = 2

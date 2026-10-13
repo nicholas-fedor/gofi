@@ -26,7 +26,7 @@ These work in the Albums, Artists, Tracks and Playlists views. The album detail 
 
 Servers are browsed live: gofi asks the server for each page as you scroll, and keeps what it fetched for up to 10 minutes. `ctrl+r` drops that and asks again, which is also how you retry a listing that failed.
 
-In the full layout, the sidebar lists the sources under **SOURCES** too. A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
+In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
 
 ## Finding in a list
 

@@ -149,22 +149,17 @@ func (upNextRowZone) scroll(model *Model, key string) tea.Cmd {
 	return model.upNextKey(key)
 }
 
-// markTransport marks the controls tr places, each padded by controlPad, and the play/pause
-// button across its box when it has one.
+// markTransport marks the controls tr places, each padded by controlPad, shuffle and repeat
+// across their boxes where tr has them, and the play/pause button across its box when it has one.
 //
 // Parameters:
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
-//   - repeat: the repeat glyph, whose width the repeat control takes.
+//   - repeat: the repeat glyph, whose width the plain repeat control takes.
 func markTransport(cv *canvas.Canvas, tr transport, repeat string) {
-	padded := func(col, width int, key string) {
-		cv.Mark(col-controlPad, tr.row, width+controlPad+controlPad, 1, transportZone{key: key})
-	}
-
-	padded(tr.shuffleCol(), 1, "s")
-	padded(tr.prevCol(), skipWidth, "p")
-	padded(tr.nextCol(), skipWidth, "n")
-	padded(tr.repeatCol(), canvas.Width(repeat), "r")
+	markModes(cv, tr, repeat)
+	padded(cv, tr, tr.prevCol(), skipWidth, "p")
+	padded(cv, tr, tr.nextCol(), skipWidth, "n")
 
 	if tr.boxed {
 		cv.Mark(tr.buttonStart(), tr.row-1, tr.buttonEnd()-tr.buttonStart(), blockRows, transportZone{key: spaceKey})

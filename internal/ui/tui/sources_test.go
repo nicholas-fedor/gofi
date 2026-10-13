@@ -367,9 +367,9 @@ func TestSourceSetTotals(t *testing.T) {
 	_, ok := set.total("s0")
 	assert.False(t, ok)
 
-	set.counted("s0", 500)
-	set.counted("s0", 1046)
-	set.counted("s1", 0)
+	set.tallied("s0", kindAlbums, 500)
+	set.tallied("s0", kindAlbums, 1046)
+	set.tallied("s1", kindAlbums, 0)
 
 	n, ok := set.total("s0")
 	assert.True(t, ok)

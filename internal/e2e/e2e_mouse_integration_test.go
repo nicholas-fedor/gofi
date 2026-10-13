@@ -26,6 +26,10 @@ const (
 	volumeStep = 5
 	// angelLength is the length of Angel, the first track of Mezzanine, as the player shows it.
 	angelLength = "6:19"
+	// boxRight is how far a shuffle or repeat box's right side is from its left side.
+	boxRight = 4
+	// statusPoll is how long waitStatus waits between two runs of gofi status.
+	statusPoll = 100 * time.Millisecond
 )
 
 // TestMouse covers the mouse through the terminal on the full layout: a click on an album row
@@ -96,6 +100,56 @@ func TestMouseWheelAndSeek(t *testing.T) {
 
 		return len(elapsed) > 1 && (strings.HasPrefix(elapsed[1], "3:") || strings.HasPrefix(elapsed[1], "2:5"))
 	}, screenTimeout)
+}
+
+// TestMouseModeBoxes covers the player's shuffle and repeat boxes through the terminal: a click
+// on a box's corner, away from its glyph, turns shuffle on and steps repeat to all and then to
+// one, which the box shows as ↻1, and gofi status reports each mode.
+func TestMouseModeBoxes(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	playMezzanine(t, tui)
+
+	x, y := tui.Locate("│ ⇄ │")
+	tui.Click(x, y-1)
+	waitStatus(t, tui, "shuffle on")
+
+	time.Sleep(clickApart)
+
+	x, y = tui.Locate("│ ↻ │")
+	tui.Click(x+boxRight, y+1)
+	waitStatus(t, tui, "repeat all")
+
+	time.Sleep(clickApart)
+	tui.Click(x, y-1)
+	tui.WaitFor(t, "│ ↻1│", screenTimeout)
+	waitStatus(t, tui, "repeat one")
+}
+
+// waitStatus waits for gofi status to report text, failing the test when it does not in time.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+//   - text: what the status must hold, such as "shuffle on".
+func waitStatus(t *testing.T, tui *e2e.TUI, text string) {
+	t.Helper()
+
+	deadline := time.Now().Add(screenTimeout)
+
+	for {
+		status := statusOf(t, tui)
+		if strings.Contains(status, text) {
+			return
+		}
+
+		if time.Now().After(deadline) {
+			require.Failf(t, "status does not report the mode", "%q in %q", text, status)
+		}
+
+		time.Sleep(statusPoll)
+	}
 }
 
 // lastRow returns the lowest row of a screen that holds text, failing the test when none does.

@@ -60,11 +60,11 @@ func TestMiniLayouts(t *testing.T) {
 			wants: map[int]string{7: "             ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ♪ 72%  "},
 		},
 		{
-			name: "44x10 boxes the button and keeps one queue row", width: 44, height: 10,
+			name: "44x10 boxes the button and the modes and keeps one queue row", width: 44, height: 10,
 			wants: map[int]string{
 				1: "   1 Man Next Door                    5:55  ",
-				6: "                   ╭─────╮                  ",
-				7: "           ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%  ",
+				6: "        ╭───╮      ╭─────╮      ╭───╮       ",
+				7: "        │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │  72%  ",
 			},
 		},
 		{

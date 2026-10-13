@@ -147,17 +147,22 @@ func TestAlbumItems(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 }
 
-// TestNoLoadBeforeResize covers Init asking no source for anything, so gofi contacts no server
-// at startup and loads nothing until it knows its window size.
+// TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server
+// at startup and loads nothing until it knows its window size. It only counts the local files
+// from their index, one row of their albums, so the sidebar counts them in every view.
 func TestNoLoadBeforeResize(t *testing.T) {
 	t.Parallel()
 
 	files, server := listingBrowser(local.Name, 10, 10), listingBrowser("server:1", 10, 10)
 	m, _ := browsingModel(t, files, server)
 
-	assert.Nil(t, m.Init())
-	assert.Empty(t, files.queries)
+	drain(t, m, m.Init())
+	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
+
+	count, counted := m.lineup.total(local.Name)
+	assert.True(t, counted)
+	assert.Equal(t, 10, count, "the local files count their albums from the start")
 
 	length, more := m.view.shelf.albums.length()
 	assert.Zero(t, length)

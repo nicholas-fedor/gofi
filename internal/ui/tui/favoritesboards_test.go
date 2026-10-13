@@ -39,6 +39,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 	case "tracks-120x36-favorites":
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
+		vw.lineup = tracksLineup()
 		markTracks(vw, slices.Collect(vw.tracks.tracks.all()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
@@ -54,6 +55,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 	case "artists-120x36-favorites":
 		vw.tab = tabArtists
 		vw.artists, _, _ = artistsBoardState(t)
+		vw.lineup = browsedArtistsLineup()
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))

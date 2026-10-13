@@ -28,6 +28,8 @@ type sourceTracker interface {
 	generation() (context.Context, uint64)
 	// report sets the status of a source from the outcome of a call made in a generation.
 	report(gen uint64, key string, err error)
+	// tallied records how many of a kind a source lists, once a listing of them has told.
+	tallied(key string, kind countKind, total int)
 }
 
 // trackState is the state of the Tracks view: the tracks of the active source that have
@@ -152,10 +154,11 @@ func (s *trackState) follow() {
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.
-// The outcome of a page that counts sets the source's status. A source that turns out to list
-// no tracks, such as a plain Subsonic server answering [errors.ErrUnsupported], shows the note
-// that says so rather than a failure. Any other failure shows where it happened, and is logged
-// unless the request was canceled.
+// The outcome of a page that counts sets the source's status, and once the total of every track
+// the source lists is known, it is the source's track count, which the favorites alone never
+// are. A source that turns out to list no tracks, such as a plain Subsonic server answering
+// [errors.ErrUnsupported], shows the note that says so rather than a failure. Any other failure
+// shows where it happened, and is logged unless the request was canceled.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -187,6 +190,10 @@ func (s *trackState) land(msg *trackPageMsg) tea.Cmd {
 	default:
 		s.tracks.store(msg.index, msg.page)
 		s.follow()
+
+		if total, more := s.tracks.length(); !more && !s.favorites {
+			s.lineup.tallied(msg.key, kindTracks, total)
+		}
 
 		return s.load()
 	}

@@ -91,7 +91,7 @@ func (s *artistsState) landAlbums(msg *artistsAlbumsMsg) tea.Cmd {
 // landArtists takes in a page of artists, then asks for the pages still missing and picks the
 // artist under the cursor. A page for an older generation or another source is dropped. The
 // outcome sets the source's status, and a failure stops the column asking for more until the
-// listing is dropped. The artist count never becomes the source's count, which counts albums.
+// listing is dropped. Once the listing's total is known, it is the source's artist count.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -114,7 +114,10 @@ func (s *artistsState) landArtists(msg *artistsPageMsg) tea.Cmd {
 
 	s.artists.store(msg.index, msg.page)
 
-	length, _ := s.artists.length()
+	length, more := s.artists.length()
+	if !more {
+		s.lineup.tallied(msg.key, kindArtists, length)
+	}
 
 	s.artistList = artistsClamped(s.artistList, length, s.rows)
 

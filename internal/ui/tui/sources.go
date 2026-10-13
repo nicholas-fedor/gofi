@@ -72,11 +72,9 @@ type sourceSet struct {
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
 	// cancel ends ctx.
 	cancel context.CancelFunc
-	// totals holds how many albums each source lists, by key, once a listing has told.
-	totals map[string]int
-	// playlistTotals holds how many playlists each source lists, by key, once the Playlists
-	// view's listing has told.
-	playlistTotals map[string]int
+	// counts holds how many albums, artists, tracks and playlists each source lists, by key and
+	// kind, once a listing of that kind has told.
+	counts map[sourceCount]int
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
 	own *Source
@@ -114,7 +112,7 @@ func newSourceSet(ctx context.Context, list []Source) *sourceSet {
 	genCtx, cancel := context.WithCancel(ctx)
 
 	return &sourceSet{
-		parent: ctx, ctx: genCtx, cancel: cancel, totals: map[string]int{}, playlistTotals: map[string]int{},
+		parent: ctx, ctx: genCtx, cancel: cancel, counts: map[sourceCount]int{},
 		own: nil, list: slices.Clone(list), index: 0, gen: 1,
 	}
 }
@@ -206,15 +204,6 @@ func (s *sourceSet) choose(key string) bool {
 	s.bump()
 
 	return true
-}
-
-// counted records how many albums a source lists, once its listing has told.
-//
-// Parameters:
-//   - key: the key of the source.
-//   - total: the number of albums.
-func (s *sourceSet) counted(key string, total int) {
-	s.totals[key] = total
 }
 
 // generation returns the current generation, for the requests made for the active source.
@@ -331,18 +320,4 @@ func (s *sourceSet) step(by int) bool {
 	}
 
 	return false
-}
-
-// total returns how many albums a source lists.
-//
-// Parameters:
-//   - key: the key of the source.
-//
-// Returns:
-//   - int: the number of albums, or 0 when it is not known.
-//   - bool: whether a listing of the source has told it.
-func (s *sourceSet) total(key string) (int, bool) {
-	n, ok := s.totals[key]
-
-	return n, ok
 }

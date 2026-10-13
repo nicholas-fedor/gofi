@@ -6,7 +6,6 @@ package tui
 import (
 	"fmt"
 	"math"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -25,6 +24,9 @@ type transport struct {
 	// boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below row.
 	boxed bool
+	// modes draws shuffle and repeat in boxes of their own beside the boxed play/pause button, each
+	// skipGap cells from its skip control, on the rows the button's box takes. It goes with boxed.
+	modes bool
 }
 
 // Transport geometry, from the design's controls row.
@@ -67,7 +69,7 @@ func (tr transport) buttonStart() int {
 	return tr.center - tr.half()
 }
 
-// end returns the column just right of the repeat glyph a mode draws.
+// end returns the column just right of the repeat glyph a mode draws, or of the repeat box.
 //
 // Parameters:
 //   - mode: the repeat mode, whose glyph may be wider than one cell.
@@ -75,16 +77,25 @@ func (tr transport) buttonStart() int {
 // Returns:
 //   - int: the column after the controls.
 func (tr transport) end(mode playback.Repeat) int {
+	if tr.modes {
+		return tr.modesEnd()
+	}
+
 	return tr.repeatCol() + canvas.Width(repeatGlyph(mode))
 }
 
 // followCol returns the first column of what follows the controls on their row, such as the
-// volume: gap cells after the plain repeat glyph. The repeat one glyph takes the first cell of
-// that gap, so what follows keeps its column in every repeat mode.
+// volume: gap cells after the plain repeat glyph, or after the repeat box. The repeat one glyph
+// takes the first cell of that gap, or the cell after the box's middle column, so what follows
+// keeps its column in every repeat mode.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) followCol() int {
+	if tr.modes {
+		return tr.modesEnd() + tr.gap
+	}
+
 	return tr.repeatCol() + canvas.Width(glyphRepeat) + tr.gap
 }
 
@@ -116,34 +127,49 @@ func (tr transport) prevCol() int {
 	return tr.buttonStart() - skipGap - skipWidth
 }
 
-// repeatCol returns the first column of the repeat glyph, the rightmost control.
+// repeatCol returns the first column of the repeat glyph, the rightmost control, which sits in
+// the middle column of its box when it has one.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) repeatCol() int {
-	return tr.nextCol() + skipWidth + tr.gap
+	if tr.modes {
+		return tr.repeatStart() + modeGlyphInset
+	}
+
+	return tr.repeatStart()
 }
 
-// shuffleCol returns the column of the shuffle glyph, the leftmost control.
+// shuffleCol returns the column of the shuffle glyph, the leftmost control, which sits in the
+// middle column of its box when it has one.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) shuffleCol() int {
-	return tr.prevCol() - tr.gap - 1
+	if tr.modes {
+		return tr.shuffleStart() + modeGlyphInset
+	}
+
+	return tr.shuffleStart()
 }
 
-// slotEnd returns the column just right of the repeat glyph's slot, the same in every repeat
-// mode.
+// slotEnd returns the column just right of the repeat glyph's slot, or of the repeat box, the
+// same in every repeat mode.
 //
 // Returns:
 //   - int: the column after the slot.
 func (tr transport) slotEnd() int {
+	if tr.modes {
+		return tr.modesEnd()
+	}
+
 	return tr.repeatCol() + repeatSlot
 }
 
 // drawTransport draws the controls tr places, each of which a click works. Without a current
 // track the skip controls are dim and the button is muted. A radio station dims the previous
 // control, since a live stream cannot go back, and the next control while no entry follows it.
+// Shuffle and repeat take the accent while they are on, in their boxes too where tr has them.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -178,9 +204,10 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 
 	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), repeatStyle(st.Repeat, pal), -1)
 	markTransport(cv, tr, repeatGlyph(st.Repeat))
+	drawModeBoxes(cv, tr, st, pal)
 
 	if tr.boxed {
-		drawBox(cv, tr, frame)
+		drawFrame(cv, tr.buttonStart(), tr.buttonEnd()-1, tr.row, frame)
 	}
 
 	if st.Status == playback.StatusPlaying {
@@ -192,25 +219,8 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 	cv.Text(tr.center, tr.row, glyphPlay, button, 1)
 }
 
-// drawBox draws the rounded box around the play/pause button, on the rows above and below the
-// controls.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - tr: where the controls go.
-//   - style: the style of the box.
-func drawBox(cv *canvas.Canvas, tr transport, style canvas.Style) {
-	left, right := tr.buttonStart(), tr.buttonEnd()-1
-	rule := strings.Repeat(glyphRule, right-left-1)
-
-	cv.Text(left, tr.row-1, cornerTopLeft+rule+cornerTopRight, style, -1)
-	cv.Text(left, tr.row, edgeVertical, style, 1)
-	cv.Text(right, tr.row, edgeVertical, style, 1)
-	cv.Text(left, tr.row+1, cornerBottomLeft+rule+cornerBottomRight, style, -1)
-}
-
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the repeat glyph's slot, where the wheel turns it. It drops the note glyph first when
+// after the repeat glyph's slot or the repeat box, where the wheel turns it. It drops the note glyph first when
 // space runs out. The slot is as wide in every repeat mode, so the volume reads the same in all.
 //
 // Parameters:
@@ -309,14 +319,29 @@ func repeatGlyph(mode playback.Repeat) string {
 // Returns:
 //   - canvas.Style: the accent while repeat is on, or the dim style when it is off.
 func repeatStyle(mode playback.Repeat, pal *palette) canvas.Style {
+	if repeatOn(mode) {
+		return pal.accent
+	}
+
+	return pal.dim
+}
+
+// repeatOn reports whether a repeat mode repeats anything.
+//
+// Parameters:
+//   - mode: the repeat mode.
+//
+// Returns:
+//   - bool: true for repeat all and repeat one, and false for off and unknown modes.
+func repeatOn(mode playback.Repeat) bool {
 	switch mode {
 	case playback.RepeatAll, playback.RepeatOne:
-		return pal.accent
+		return true
 	case playback.RepeatOff:
-		return pal.dim
+		return false
 	default:
 		// Unknown modes draw like off.
-		return pal.dim
+		return false
 	}
 }
 

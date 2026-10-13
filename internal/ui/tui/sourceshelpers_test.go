@@ -210,9 +210,9 @@ func boardSources(t *testing.T) *sourcesState {
 
 	s := testSources(t, boardLineup(&testedServer{err: nil, tests: 0}))
 
-	s.lineup.counted(local.Name, designAlbumCount)
-	s.lineup.counted(boardJellyfinKey, boardJellyfinCount)
-	s.lineup.counted(boardServerKey, menuServerCount)
+	s.lineup.tallied(local.Name, kindAlbums, designAlbumCount)
+	s.lineup.tallied(boardJellyfinKey, kindAlbums, boardJellyfinCount)
+	s.lineup.tallied(boardServerKey, kindAlbums, menuServerCount)
 
 	s.details = sourceDetails{
 		servers: map[string]serverDetails{

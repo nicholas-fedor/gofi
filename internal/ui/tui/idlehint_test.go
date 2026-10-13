@@ -33,16 +33,16 @@ func TestIdleHintReadsWhole(t *testing.T) {
 	}{
 		{
 			name: "compact", width: 80, height: 24,
-			rows: [blockRows]string{"   Nothing playing   ", "   Pick something from    ⇄", "   your library    "},
+			rows: [blockRows]string{"   Nothing playing   ", "   Pick something      │ ⇄", "   from your library   ╰"},
 		},
 		{
 			name: "mini", width: 60, height: 12,
 			rows: [blockRows]string{"  Nothing playing   ", "  Pick something   ⇄", "  from your library   "},
 		},
 		{
-			name: "room to spare", width: 100, height: 27,
+			name: "room to spare", width: 119, height: 27,
 			rows: [blockRows]string{
-				"   Nothing playing   ", "                                    ⇄", "   Pick something from your library   ",
+				"   Nothing playing   ", "                                          │ ⇄", "   Pick something from your library       ╰",
 			},
 		},
 	}

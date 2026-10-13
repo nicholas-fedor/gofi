@@ -75,7 +75,7 @@ type view struct {
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
-	// album count. The model lists them again after every message.
+	// its count of the kind the open view counts. The model lists them again after every message.
 	lineup []menuEntry
 	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
 	// reported.

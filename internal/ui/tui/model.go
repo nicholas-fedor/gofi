@@ -137,13 +137,14 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 }
 
 // Init asks the terminal for its background color when the appearance follows it, warns of the
-// servers that need signing in to, and counts the audio files of the first run's folder. It
-// asks no source for anything: the first window size starts loading the active source's albums.
+// servers that need signing in to, counts the audio files of the first run's folder, and counts
+// the local files' albums, artists and tracks from their index for the sidebar. It asks no server
+// for anything: the first window size starts loading the active source's albums.
 //
 // Returns:
-//   - tea.Cmd: the background color request, the warnings' timers and the count, or nil.
+//   - tea.Cmd: the background color request, the warnings' timers and the counts, or nil.
 func (m *Model) Init() tea.Cmd {
-	warnings := tea.Batch(m.signInToasts(nil), m.countWelcome())
+	warnings := tea.Batch(m.signInToasts(nil), m.countWelcome(), m.countLocal())
 
 	if m.opts.Appearance == appearanceAuto {
 		return tea.Batch(tea.RequestBackgroundColor, warnings)

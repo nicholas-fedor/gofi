@@ -194,7 +194,7 @@ func markQueueToolbar(cv *canvas.Canvas, row, col int, toolbar []segment) {
 	}
 
 	tags := []any{
-		queueToolZone{key: queueShuffleKey}, nil, transportZone{key: "r"}, nil, queueToolZone{key: queueClearKey},
+		queueToolZone{key: queueShuffleKey}, nil, transportZone{key: repeatKey}, nil, queueToolZone{key: queueClearKey},
 	}
 
 	for i, seg := range toolbar {

@@ -38,7 +38,7 @@ func (s *sourceSet) add(src Source) {
 }
 
 // replace puts a server the user signed in to again in place of its old connection, keeping
-// its place. Its count and status start over.
+// its place. Its counts and status start over.
 //
 // Parameters:
 //   - src: the server. A key the set does not hold changes nothing.
@@ -52,7 +52,7 @@ func (s *sourceSet) replace(src Source) bool {
 	}
 
 	s.list[index] = src
-	delete(s.totals, src.Key)
+	s.forget(src.Key)
 
 	return index == s.index
 }
@@ -73,7 +73,7 @@ func (s *sourceSet) drop(key string) bool {
 	}
 
 	s.list = slices.Delete(s.list, index, index+1)
-	delete(s.totals, key)
+	s.forget(key)
 
 	switch {
 	case index == s.index:

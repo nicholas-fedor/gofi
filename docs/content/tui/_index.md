@@ -22,12 +22,18 @@ A terminal at least 120 columns wide but under 28 rows uses the compact layout, 
 
 The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`. Below it:
 
-- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `7`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and its album count, or its playlist count for YouTube, then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
+- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `7`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
 - **The main panel** shows the open view.
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
-- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
+- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with [shuffle and repeat in boxes](#shuffle-and-repeat) beside the boxed play or pause, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
 
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
+
+#### Sidebar counts
+
+Each source's count follows the open view: its artists in the Artists view, its albums in the Albums view and an album's detail, its tracks in the Tracks view, and its playlists in the Playlists view and a playlist's detail. The Queue, Radio and Sources views, Search, Now playing and Settings show the album counts.
+
+gofi asks no server for anything only to count it, so a server's count shows once you have browsed that view on it since gofi started, and stays blank until then. Local counts its artists, albums and tracks from its index from the start, and has no playlists to count. YouTube counts only its playlists, so its row is blank in every view but Playlists. A server that does not say how many it holds, such as a Subsonic server's tracks, shows its count once the view has listed them to the end.
 
 Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album and playlist details, and the albums and playlists grids. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place. [Cover art](#cover-art) says how sharp it draws.
 
@@ -51,6 +57,10 @@ The mini player is for a small terminal split, such as a corner of a tiling wind
 From 60 columns the player uses the same block as the compact layout, and from 80 the divider reads Now playing.
 
 The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek and volume keys, `m`, `ctrl+r` and `q`. `↑` `↓`, `j` `k`, `g` `G` move in the queue above the player, and `enter` plays the entry under the cursor. The views, Search, the help overlay, toasts and dialogs need the compact or full layout. Shrinking the terminal to the mini player closes the menus, the help overlay, Now playing, Settings and Search.
+
+## Shuffle and repeat
+
+Shuffle `⇄` and repeat `↻` sit in boxes of their own wherever play or pause has its box, but in the mini player from 60 to 79 columns: in the full and compact layouts, and in the mini player from 44 columns and 10 rows. A box and its glyph take the accent colour while the mode is on, and are dim while it is off. Repeat one shows `↻1` in the same box, so nothing after it moves. The other mini players, such as one 37 columns wide, one from 60 to 79 columns or one under 8 rows, show the plain glyphs, coloured the same way. A click anywhere on a box does what `s` or `r` does.
 
 ## Cover art
 

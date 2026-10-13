@@ -8,9 +8,9 @@
 │  ◎ Radio           5 ││  Focus                                   nick                                  64    4:47:13 │
 │                      ││  Road Trip 2026                          sarah                                 88    5:56:02 │
 │  SOURCES           6 ││  Bristol Sound                           nick                                  31    2:24:55 │
-│  ● Local       1,046 ││  Kitchen Disco                           sarah                                 50    3:12:44 │
+│  ● Local             ││  Kitchen Disco                           sarah                                 50    3:12:44 │
 │  ● Jellyfin          ││  Warp Classics                           nick                                  46    3:41:30 │
-│▎ ● Navidrome   2,104 ││  Rainy Day                               nick                                  23    1:38:16 │
+│▎ ● Navidrome      11 ││  Rainy Day                               nick                                  23    1:38:16 │
 │  ▲ Plex      sign in ││  Running                                 sarah                                 40    2:31:58 │
 │  ● YouTube        14 ││  Starred Jazz                            nick                                  19    2:09:47 │
 │  + Add source        ││                                                                                              │
@@ -29,8 +29,8 @@
 │  ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰───────────────────────────────────────────────────────────────────────────────── 1–11 of 11 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
-│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
-│           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │
-│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
+│           Dissolved Girl                   ╭───╮      ╭─────╮      ╭───╮                              Man Next Door  │
+│           Massive Attack                   │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%                  Massive Attack  │
+│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                                ● Navidrome  │
 │           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

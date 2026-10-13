@@ -45,7 +45,7 @@ func TestSourceSetDrop(t *testing.T) {
 			t.Parallel()
 
 			set := newSourceSet(t.Context(), lineup(t, 4))
-			set.counted(tt.dropped, 7)
+			set.tallied(tt.dropped, kindAlbums, 7)
 			require.True(t, set.activate(tt.active))
 
 			_, before := set.generation()
@@ -112,7 +112,7 @@ func TestSourceSetReplace(t *testing.T) {
 	t.Parallel()
 
 	set := newSourceSet(t.Context(), lineup(t, 3))
-	set.counted("s1", 7)
+	set.tallied("s1", kindAlbums, 7)
 	require.True(t, set.activate("s1"))
 
 	assert.True(t, set.replace(Source{Key: "s1", Name: "again", Status: StatusUnchecked}))

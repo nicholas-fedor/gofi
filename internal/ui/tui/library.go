@@ -131,7 +131,7 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 	counts := !m.view.artist.set() && !m.view.sort.samples(m.view.artist) && !m.view.sort.favoritesOnly(m.view.artist)
 
 	if !more && counts {
-		m.lineup.counted(msg.key, total)
+		m.lineup.tallied(msg.key, kindAlbums, total)
 	}
 
 	m.keepAlbum()

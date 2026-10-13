@@ -285,7 +285,7 @@ func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
 
 	src := serverSource(&msg.conn)
 	if msg.albums >= 0 {
-		m.lineup.counted(src.Key, msg.albums)
+		m.lineup.tallied(src.Key, kindAlbums, msg.albums)
 	}
 
 	return m.joinSource(src)

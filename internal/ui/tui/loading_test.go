@@ -100,7 +100,7 @@ func TestLoadingMarkStyle(t *testing.T) {
 	assert.Equal(t, pal.accent, row.StyleAt(0, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.base)
-	drawTimes(low, transport{center: 30, row: 0, gap: modeGap, boxed: false}, margin, 49, &st, pal)
+	drawTimes(low, transport{center: 30, row: 0, gap: modeGap, boxed: false, modes: false}, margin, 49, &st, pal)
 	require.True(t, strings.HasPrefix(low.Plain(), "  ◐ loading"), low.Plain())
 	assert.Equal(t, pal.accent, low.StyleAt(margin, 0))
 
