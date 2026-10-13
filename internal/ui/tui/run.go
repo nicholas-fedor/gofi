@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
@@ -128,7 +127,8 @@ func Run(ctx context.Context, opts RunOptions) error {
 }
 
 // runPlayer opens the audio device and runs the controller, the saver and the TUI together,
-// with the watch of the music folders, which rescans them once the TUI is up.
+// with the watch of the music folders, which rescans them once the TUI is up, and the recorder of
+// the plays, which tells the TUI of each.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -198,6 +198,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
 	wg.Go(func() { serveRemote(ctx, ln, srv, log) })
 	wg.Go(func() { keepLibrary(ctx, sess.Settings, admins.library, program.Send, log) })
+	wg.Go(func() { history.Follow(ctx, ctrl, admins.history, log) })
 
 	final, err := program.Run()
 	farewell(final)
@@ -205,15 +206,15 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	return runError(err)
 }
 
-// newServer returns the IPC server of the running gofi, with its podcasts and its playlists,
-// which it changes through the library the TUI lists them from.
+// newServer returns the IPC server of the running gofi, with its podcasts, its playlists, its
+// favorites and its history, which it changes through the libraries the TUI lists them from.
 //
 // Parameters:
 //   - ctrl: the controller the commands drive.
 //   - sess: the open session with the settings and the store.
 //   - videos: the YouTube sources, whose links gofi play takes.
-//   - admins: the source keeper the commands change sources through, and the keeper of gofi's
-//     own playlists.
+//   - admins: the source keeper the commands change sources through, and the keepers of gofi's
+//     own playlists, of the favorites and of the history.
 //   - pods: the podcasts.
 //   - log: the logger for the server's failures.
 //
@@ -226,7 +227,7 @@ func newServer(
 	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
 	srv.UsePodcasts(pods)
 	srv.UsePlaylists(admins.playlists)
-	srv.UseFavoritesAndHistory(favorites.NewLibrary(sess.Store), history.NewLog(sess.Store))
+	srv.UseFavoritesAndHistory(admins.favorites, admins.history)
 
 	return srv
 }
@@ -313,8 +314,8 @@ func runError(err error) error {
 //   - lineup: the sources the model browses, in display order.
 //   - admins: change the sources the Sources view lists, add the servers the add flows ask for,
 //     keep what the first run picks and the stations the Radio view changes, hold the
-//     radio-browser.info client the Radio view's Browse asks, and keep gofi's own playlists,
-//     which the Playlists view lists.
+//     radio-browser.info client the Radio view's Browse asks, and keep gofi's own playlists, the
+//     favorites and the history, which the Playlists view lists.
 //   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
 //   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
@@ -347,6 +348,8 @@ func modelFromSettings(
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Playlists:  admins.playlists.Library,
+		Favorites:  admins.favorites.Library,
+		History:    admins.history.Log,
 		Themes:     themes,
 		Theme:      ui.theme,
 		Appearance: ui.appearance,

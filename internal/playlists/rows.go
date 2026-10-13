@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"fmt"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -20,7 +21,8 @@ const entryColumns = `position, source, ref, title, artist, album, album_ref, ye
 	album_peak, added`
 
 // Entries returns one page of the entries of the playlist whose ID is id, in playlist order,
-// each with whether it can still play. A page shorter than its limit ends the listing, and an
+// each with whether it can still play, and with its item naming the playlist as where it is
+// queued from, as [Origin] names it. A page shorter than its limit ends the listing, and an
 // offset at or past the end returns an empty page.
 //
 // Parameters:
@@ -53,11 +55,29 @@ func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery
 		return sources.Page[Entry]{}, err
 	}
 
+	from := Origin(id)
+	for i := range entries {
+		entries[i].Item.From = from
+	}
+
 	return sources.Page[Entry]{Items: entries, Total: playlist.Count}, nil
 }
 
+// Origin names one of gofi's own playlists as the list its items are queued from: the gofi
+// source and the playlist's ID.
+//
+// Parameters:
+//   - id: the playlist's ID.
+//
+// Returns:
+//   - playback.Origin: the origin.
+func Origin(id int64) playback.Origin {
+	return playback.Origin{Source: SourceName, Ref: strconv.FormatInt(id, 10)}
+}
+
 // Items returns the items that play the playlist whose ID is id, in playlist order, each under
-// its own source and ref, as the queue plays it. Entries that cannot play, such as those of a
+// its own source and ref and naming the playlist as where it is queued from, as the queue plays
+// it. Entries that cannot play, such as those of a
 // removed server, are left out and counted.
 //
 // Parameters:

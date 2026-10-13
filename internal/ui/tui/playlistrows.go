@@ -84,10 +84,13 @@ func playlistColumns(area *rect, key string) []column {
 //   - tableRow: the row, marked when the current item plays from the playlist.
 func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
 	return tableRow{
-		cells:   []string{playlist.Title, playlist.Artist, videosText(playlist.Tracks), trackLength(playlist.Duration)},
-		note:    nil,
-		playing: playsFromPlaylist(playing, playlist),
-		pending: false,
+		cells: []string{
+			playlist.Title, playlist.Artist, videosText(playlist.Tracks), trackLength(playlist.Duration),
+		},
+		note:     nil,
+		playing:  playsFromPlaylist(playing, playlist),
+		pending:  false,
+		favorite: false,
 	}
 }
 
@@ -102,10 +105,11 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
 //   - tableRow: the row, marked when the current item plays from the playlist.
 func playlistCardRow(playlist *sources.Album, playing *playback.Item) tableRow {
 	return tableRow{
-		cells:   []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
-		note:    nil,
-		playing: playsFromPlaylist(playing, playlist),
-		pending: false,
+		cells:    []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
+		note:     nil,
+		playing:  playsFromPlaylist(playing, playlist),
+		pending:  false,
+		favorite: false,
 	}
 }
 
@@ -235,4 +239,37 @@ func playlistLength(length time.Duration) string {
 	default:
 		return strconv.Itoa(hours) + " h " + strconv.Itoa(minutes) + " min"
 	}
+}
+
+// endRows returns the rows of a listing that has ended: the row that creates a playlist after the
+// last of gofi's own, or the one row that says a listing holds nothing.
+//
+// Parameters:
+//   - rows: the rows so far.
+//   - sh: the shelf.
+//   - last: whether the row after the listing's last shows.
+//   - pal: the styles of the rows that hold no album.
+//
+// Returns:
+//   - []tableRow: the rows.
+func endRows(rows []tableRow, sh *shelf, last bool, pal *palette) []tableRow {
+	length, _ := sh.albums.length()
+
+	switch {
+	case sh.creates && last:
+		return append(rows, newPlaylistRow())
+	case length == 0:
+		return append(rows, emptyRow(noRowsCopy(sh), pal))
+	default:
+		return rows
+	}
+}
+
+// newPlaylistRow returns the row that ends the list of gofi's own playlists, which creates one,
+// in text-dim.
+//
+// Returns:
+//   - tableRow: the row.
+func newPlaylistRow() tableRow {
+	return tableRow{cells: []string{newPlaylistCopy}, note: nil, playing: false, pending: true, favorite: false}
 }

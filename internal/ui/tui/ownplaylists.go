@@ -29,21 +29,70 @@ const (
 )
 
 // ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
-// lists playlists alone, through [gofi.Source], is always there, and has no covers.
+// lists playlists alone, as ownLists lists them: Favorites and Recently played, while gofi keeps
+// them, and the user's playlists, through [gofi.Source]. It is always there, and has no covers.
 //
 // Parameters:
-//   - lib: gofi's own playlists, or nil.
+//   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
 //
 // Returns:
 //   - *Source: the source, or nil without playlists.
-func ownSource(lib *playlists.Library) *Source {
+func ownSource(opts *Options) *Source {
+	lib := opts.Playlists
 	if lib == nil {
 		return nil
 	}
 
+	lists := ownLists{own: lib, lists: gofi.NewSource(lib), favs: opts.Favorites, plays: opts.History}
+
 	return &Source{
-		Browser: nil, Lists: gofi.NewSource(lib), Searcher: nil, Art: nil, Err: nil, Key: gofi.Name, Name: ownName,
+		Browser: nil, Lists: lists, Searcher: nil, Art: nil, Err: nil, Key: gofi.Name, Name: ownName,
 		Kind: gofi.Name, Host: "", Sorts: nil, Status: StatusConnected, InSearch: false, PlaylistsOnly: true,
+	}
+}
+
+// loadBuiltin returns the command that loads Favorites or Recently played for its detail: every
+// favorite, newest first, or every play, newest first, each with whether it can still play.
+//
+// Parameters:
+//   - ctx: the generation's context, which bounds the request.
+//   - gen: the generation, which the answer carries.
+//   - lists: gofi's own lists.
+//   - playlist: the list's row.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers an albumTracksMsg with the favorites or the plays.
+func loadBuiltin(ctx context.Context, gen uint64, lists ownLists, playlist *sources.Album) tea.Cmd {
+	key, ref := playlist.Source, playlist.Ref
+
+	return func() tea.Msg {
+		msg := albumTracksMsg{
+			err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
+			plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+		}
+
+		var err error
+
+		if ref == favoritesRef {
+			msg.favorites, err = lists.favorites(ctx)
+			for i := range msg.favorites {
+				msg.tracks = append(msg.tracks, favoriteTrack(&msg.favorites[i]))
+			}
+		} else {
+			msg.plays, err = lists.recent(ctx)
+			for i := range msg.plays.plays {
+				msg.tracks = append(msg.tracks, playTrack(&msg.plays.plays[i]))
+			}
+		}
+
+		if err != nil {
+			return albumTracksMsg{
+				err: err, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
+				plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+			}
+		}
+
+		return msg
 	}
 }
 
@@ -62,7 +111,10 @@ func loadOwnEntries(ctx context.Context, gen uint64, lib *playlists.Library, pla
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
-		msg := albumTracksMsg{err: nil, key: key, ref: ref, tracks: nil, entries: nil, gen: gen, playlist: true}
+		msg := albumTracksMsg{
+			err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
+			plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+		}
 
 		id, err := gofi.ParseRef(ref)
 		if err == nil {
@@ -183,9 +235,10 @@ func nowViewSourceName(lineup []menuEntry, key string) string {
 	return sourceLabel(key)
 }
 
-// playlistsChanged lists gofi's own playlists again after a command changed them, while the
-// Playlists view lists them: the listing keeps its cursor, and an open playlist detail keeps its
-// cursor and loads its entries again, or closes once its playlist is gone.
+// playlistsChanged lists gofi's own playlists again after a command or the TUI changed them, or
+// the favorites or the plays changed, while the Playlists view lists them: the listing keeps its
+// cursor, and an open detail keeps its rows and its cursor while it loads them again, or closes
+// once its playlist is gone.
 //
 // Returns:
 //   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
@@ -203,16 +256,35 @@ func (m *Model) playlistsChanged() tea.Cmd {
 
 	lists.shelf.albumList, lists.shelf.detail = pos, detail
 
-	load := m.loadPlaylists()
-	if detail == nil {
-		return load
+	return tea.Batch(m.loadPlaylists(), m.refreshPlaylist())
+}
+
+// refreshPlaylist asks again for the rows of the open detail of one of gofi's own lists, under
+// the Playlists view's generation, keeping the rows it shows until the answer lands, which keeps
+// the cursor in range.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers an albumTracksMsg, or nil while no such detail shows.
+func (m *Model) refreshPlaylist() tea.Cmd {
+	lists := m.view.lists
+	detail := lists.shelf.detail
+
+	src, ok := m.lineup.playlistSource(lists.key)
+	if detail == nil || !ok {
+		return nil
 	}
 
-	// The detail keeps its cursor, which its entries keep in range once they land.
-	cursor := detail.pos
-	entries := m.reloadPlaylist()
+	ctx, gen := lists.generation()
 
-	detail.pos = cursor
+	detail.gen = gen
 
-	return tea.Batch(load, entries)
+	if mine, isOwn := src.Lists.(ownLists); isOwn && builtIn(detail.album.Ref) {
+		return loadBuiltin(ctx, gen, mine, &detail.album)
+	}
+
+	if own := m.ownPlaylists(&src); own != nil {
+		return loadOwnEntries(ctx, gen, own, &detail.album)
+	}
+
+	return nil
 }

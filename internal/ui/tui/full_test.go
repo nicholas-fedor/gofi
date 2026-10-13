@@ -133,12 +133,15 @@ func stateFor(file string) playback.State {
 		return firstRunState()
 	case strings.Contains(board, "200x50"):
 		return flacState()
-	case board == "artists-120x36":
+	case strings.HasPrefix(board, "artists-120x36"):
 		return artistsBoardPlayback()
-	case board == "tracks-120x36":
+	case strings.HasPrefix(board, "tracks-120x36"):
 		return tracksBoardPlayback()
-	case board == "album-detail-120x36":
+	case strings.HasPrefix(board, "album-detail-120x36") && board != "album-detail-120x36-discs":
 		return detailState()
+	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
+		board == "playlist-detail-120x36-delete":
+		return lateNightPlayback()
 	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
 	case board == "playlists-120x36-navidrome":

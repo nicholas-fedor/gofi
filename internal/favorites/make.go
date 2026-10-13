@@ -120,7 +120,8 @@ func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
 	return fav, nil
 }
 
-// FromAlbum returns the favorite of an album a source lists.
+// FromAlbum returns the favorite of an album a source lists, with its length when the source
+// gives it.
 //
 // Parameters:
 //   - album: the album.
@@ -130,7 +131,7 @@ func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
 func FromAlbum(album *sources.Album) Favorite {
 	return Favorite{
 		Added: time.Time{}, StationAdded: time.Time{}, Source: album.Source, Ref: album.Ref, Title: album.Title,
-		Artist: album.Artist, Album: album.Title, AlbumRef: album.Ref, Year: album.Year, Duration: 0,
+		Artist: album.Artist, Album: album.Title, AlbumRef: album.Ref, Year: album.Year, Duration: album.Duration,
 		Kind: KindAlbum, Availability: playlists.Available,
 	}
 }

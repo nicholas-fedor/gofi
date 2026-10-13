@@ -10,11 +10,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
+// helpBox is the help overlay's box, drawn as drawFitted fits a dialog to its area. It keeps the
+// layout it drew last, which names its blank rows.
+type helpBox struct {
+	// layout is where the parts of the overlay went when it was last drawn.
+	layout helpLayout
+}
+
+// The help overlay's box fits its area as the dialogs do.
+var (
+	_ dialogDrawer = (*helpBox)(nil)
+	_ gapLister    = (*helpBox)(nil)
+)
+
 // drawHelp dims everything on the canvas and draws the help overlay over it, centered in area.
 // The groups fill as many columns as fit the area's width: spaced as on the 120x36 board when
 // there is room, packed closer when there is not, and stacked in fewer columns when even that is
 // too wide. The footer wraps between the parts of its mouse line. An area too short for every row
-// cuts the lowest keys and keeps the footer.
+// leaves out the overlay's blank rows first, then its lowest keys, and keeps the footer.
 //
 // Parameters:
 //   - cv: the canvas to draw on, holding the screen under the overlay.
@@ -23,7 +36,20 @@ import (
 func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
 	cv.Restyle(dimmer(pal))
 
-	layout := layoutHelp(area, helpGroups())
+	drawFitted(cv, area, &helpBox{layout: helpLayout{}}, pal)
+}
+
+// draw draws the overlay's box, centered in area, as drawHelp describes it, and marks it as a
+// dialog's box.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where to center the overlay.
+//   - pal: the styles to draw with.
+func (h *helpBox) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+	h.layout = layoutHelp(area, helpGroups())
+
+	layout := &h.layout
 	box := &layout.box
 
 	if box.width <= helpInsetLeft+helpInsetRight || box.height <= borderCells {
@@ -32,6 +58,7 @@ func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, box, edge, fill)
+	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
 
 	// The title keeps the corner and one rule cell clear on either side.
 	titleWidth := box.width - margin - margin
@@ -53,7 +80,19 @@ func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
 		col += column.width + layout.gap
 	}
 
-	drawHelpFooter(cv, &layout, footerTop, pal)
+	drawHelpFooter(cv, layout, footerTop, pal)
+}
+
+// gaps returns the overlay's blank rows, counted from its top border, in the order a short area
+// leaves them out: the one above the footer, the one below the top border, and the one below the
+// group headings.
+//
+// Returns:
+//   - []int: the rows, of the layout last drawn.
+func (h *helpBox) gaps() []int {
+	footerTop := h.layout.box.height - 1 - len(h.layout.footer)
+
+	return []int{footerTop - 1, helpTopRows, helpTopRows + helpHeadRows}
 }
 
 // drawHelpColumn draws the groups of one column: each heading, then its keys and what they do,

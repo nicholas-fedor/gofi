@@ -18,6 +18,10 @@ An entry starts each time it becomes the one playing, when it plays again after 
 
 A station counts like a track, once each time it starts, however often its stream's title changes. Its play keeps the station's name and the title its stream named when the play counted. A station you played from Browse without adding it counts too, by the name it showed.
 
+## In the TUI
+
+[Recently played](/tui/library/#recently-played), the second of gofi's own lists in the Playlists view, lists the plays, newest first, with when each started, such as `2 min ago`, `yesterday` or `Sun`, a station's by what its stream said was on air. `enter` plays the tracks from the one under the cursor, or a station's play's station. A play that counts while the list shows joins it at once, and so does `gofi history clear`.
+
 ## Listing the history
 
 [`gofi history`](/cli-reference/history/) lists the newest 50 plays, newest first, with when each started. `--limit N` lists up to N, and `--limit 0` every play.

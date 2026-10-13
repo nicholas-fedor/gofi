@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -79,6 +80,17 @@ func ownEntries() []playback.Item {
 	}
 }
 
+// queuedEntries returns ownEntries as gofi's own playlist with an ID queues them: each names the
+// playlist as where it was queued from.
+func queuedEntries(id int64) []playback.Item {
+	items := ownEntries()
+	for i := range items {
+		items[i].From = playlists.Origin(id)
+	}
+
+	return items
+}
+
 // ownModel builds the playlists tests' model with gofi's own playlists, one named Late Night
 // holding ownEntries, and opens the Playlists view on them.
 //
@@ -132,7 +144,10 @@ func TestOwnPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "source removed")
 
 	pal := &m.palette
-	assert.Equal(t, rowStyles{primary: pal.dim, secondary: pal.dim, other: pal.dim, marker: pal.dim},
+	assert.Equal(t, rowStyles{
+		primary: pal.dim, secondary: pal.dim, other: pal.dim, marker: pal.dim,
+		favorite: pal.style(theme.Accent, theme.Background, false),
+	},
 		detailTrackStyles(new(detailRow(detail, 1, "2", &playback.Item{})), pal), "an entry that cannot play is dim")
 }
 
@@ -143,7 +158,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, _ := ownModel(t)
-	entries := ownEntries()
+	entries := queuedEntries(1)
 	playable := []playback.Item{entries[0], entries[3]}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
@@ -168,12 +183,13 @@ func TestOwnPlaylistPlay(t *testing.T) {
 }
 
 // TestOwnPlaylistAdd covers a and A on the Playlists view's list of gofi's own playlists, which
-// queue the entries that can still play, each with its own album rather than the playlist.
+// queue the entries that can still play, each with its own album and naming the playlist as where
+// it was queued from.
 func TestOwnPlaylistAdd(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, _ := ownModel(t)
-	entries := ownEntries()
+	entries := queuedEntries(1)
 
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{entries[0], entries[3]}).Return(nil).Once()
 	pressAndLoad(t, m, keyRune('a'))
@@ -219,9 +235,9 @@ func TestPlaylistsChanged(t *testing.T) {
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, ownSource(nil))
+	assert.Nil(t, ownSource(&Options{}))
 
-	src := ownSource(ownLibrary(t))
+	src := ownSource(&Options{Playlists: ownLibrary(t)})
 	require.NotNil(t, src)
 	assert.Equal(t, gofi.Name, src.Key)
 	assert.True(t, src.PlaylistsOnly)

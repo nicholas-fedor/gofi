@@ -46,7 +46,35 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 		return m.openSettings(), true
 	}
 
+	if cmd, ok := m.playingListKey(key); ok {
+		return cmd, true
+	}
+
 	return nil, m.view.nowPlaying.key(key)
+}
+
+// playingListKey handles the keys of the Now playing view that act on what plays: the favorite
+// key marks or unmarks it, and the add to playlist key opens the Add to playlist menu for it.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the view shows and the key was one of them.
+func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
+	if !m.view.nowPlaying.open {
+		return nil, false
+	}
+
+	switch key {
+	case favoriteKey:
+		return m.toggleFavorite(), true
+	case addToKey, addToShiftKey:
+		return m.openAddTo(), true
+	default:
+		return nil, false
+	}
 }
 
 // settingsKey handles a key press while the Settings view shows. The view takes its own keys. Esc

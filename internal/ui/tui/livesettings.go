@@ -108,7 +108,8 @@ func readPick(ctx context.Context, cfg settingReader) (themePick, error) {
 // liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings
 // after a change, the themes directory read again for a theme the TUI did not know, the radio
 // stations after a gofi radio command changed them, gofi's own playlists after a gofi playlist
-// command changed them, and the scans and the watch of the music folders.
+// command changed them, the favorites and the plays after a command or a play changed them, and
+// the scans and the watch of the music folders.
 //
 // Parameters:
 //   - msg: the message.
@@ -130,8 +131,10 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case stationsChangedMsg:
 		return m.view.radio.reload(), true
-	case playlistsChangedMsg:
+	case playlistsChangedMsg, historyChangedMsg:
 		return m.playlistsChanged(), true
+	case favoritesChangedMsg:
+		return m.favoritesChanged(), true
 	default:
 		return nil, m.landLibrary(msg)
 	}
@@ -243,4 +246,23 @@ func readInterface(ctx context.Context, cfg *settings.Settings) (interfaceSettin
 	}
 
 	return interfaceSettings{theme: name.Text, appearance: appearance.Text, coverArt: coverArt.Text, mouse: mouse}, nil
+}
+
+// reopenTab lists the active source again in the open Artists or Tracks view, after a source
+// switch or a refresh started a new generation. Their listings follow the generation, so the
+// view starts over from the top. The other views list no source of their own.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the open view, or nil.
+func (m *Model) reopenTab() tea.Cmd {
+	switch m.view.tab {
+	case tabArtists:
+		return m.view.artists.open()
+	case tabTracks:
+		return m.view.tracks.open()
+	case tabAlbums, tabPlaylists, tabQueue, tabRadio, tabSources:
+		return nil
+	default:
+		return nil
+	}
 }

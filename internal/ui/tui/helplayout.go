@@ -67,6 +67,8 @@ const (
 	helpKeyGap = 2
 	// helpPackedGap is the space between packed columns.
 	helpPackedGap = 2
+	// helpTightGap is the space between packed columns where the packed gap leaves them too wide.
+	helpTightGap = 1
 	// helpCloseGap is the least space between the mouse line and the close hint.
 	helpCloseGap = 3
 )
@@ -129,7 +131,9 @@ func fitHelpColumns(groups []helpGroup, width int) ([]helpColumn, int) {
 }
 
 // helpSpacings returns the ways to lay out the columns, from the roomiest: the board's spacing
-// with a column per group, then packed columns, from one per group down to one.
+// with a column per group, then packed columns, from one per group down to one, each count of
+// columns with the packed gap first and then with the tight gap, so the compact layout's 78 cells
+// keep a column per group.
 //
 // Parameters:
 //   - count: how many groups there are.
@@ -137,12 +141,16 @@ func fitHelpColumns(groups []helpGroup, width int) ([]helpColumn, int) {
 // Returns:
 //   - []helpSpacing: the spacings, in the order to try them.
 func helpSpacings(count int) []helpSpacing {
-	spacings := make([]helpSpacing, 0, count+1)
+	spacings := make([]helpSpacing, 0, 2*count+1)
 
 	spacings = append(spacings, helpSpacing{columns: count, keys: helpRoomyKeys, gap: helpRoomyGap, even: true})
 
 	for columns := count; columns > 0; columns-- {
 		spacings = append(spacings, helpSpacing{columns: columns, keys: 0, gap: helpPackedGap, even: false})
+
+		if columns > 1 {
+			spacings = append(spacings, helpSpacing{columns: columns, keys: 0, gap: helpTightGap, even: false})
+		}
 	}
 
 	return spacings

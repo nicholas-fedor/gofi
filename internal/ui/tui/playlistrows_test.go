@@ -79,7 +79,7 @@ func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
 	liked := boardPlaylistPage().Items[1]
-	playing := playback.Item{Source: boardYouTubeKey, Ref: "v1", AlbumRef: liked.Ref}
+	playing := playback.Item{Source: boardYouTubeKey, Ref: "v1", From: playlistOrigin(&liked)}
 
 	row := playlistRow(&liked, &playing)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.cells)

@@ -94,7 +94,7 @@ func TestTrackOpenNoSource(t *testing.T) {
 	state, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{})
 
 	assert.Nil(t, state.open())
-	assert.Empty(t, trackRows(state, 0, listRows(36), &playback.Item{}, gofiPalette(t)))
+	assert.Empty(t, trackRows(state, 0, listRows(36), &playback.Item{}, &favoriteMarks{}, gofiPalette(t)))
 }
 
 // TestTrackOpenFollows covers opening the view again: the same source and generation keep the

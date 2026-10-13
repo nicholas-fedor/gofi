@@ -89,7 +89,7 @@ const (
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	lineup := newSourceSet(ctx, opts.Sources)
 
-	lineup.own = ownSource(opts.Playlists)
+	lineup.own = ownSource(opts)
 
 	model := &Model{
 		ctx:      ctx,
@@ -112,13 +112,18 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.nextList = newQueueState(ctrl, model.call)
-	model.view.radio = newRadioState(radioStore{db: opts.Store, ff: opts.FFmpeg}, ctrl, model.run, time.Now)
+
+	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
+
+	model.view.radio = newRadioState(stationsOf, ctrl, model.run, time.Now)
 	model.view.radio.finder = radioFinder{
 		root: ctx, dir: opts.Radio.Directory, noter: opts.Radio.Picks, adder: opts.Radio.Stations,
 	}
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
 	model.view.tracks = newTrackState(lineup, ctrl, model.call, model.loadAlbum, &model.log)
+	model.view.tracks.favs = opts.Favorites
+	model.view.sort.liked = opts.Favorites != nil
 	model.view.shelf.grid = newAlbumGrid(model.fetchAlbums)
 	model.view.lists.shelf.grid = newAlbumGrid(model.fetchPlaylists)
 	model.view.artwork.gfx.mode = graphics.ParseMode(opts.CoverArt)
@@ -154,7 +159,8 @@ func (m *Model) Init() tea.Cmd {
 // lists the sources as they are after the message, in the sidebar and the open source menu, so
 // a status or count that changes shows at once, gives the focus back to the main panel when it
 // should have it, keeps the zones of the frame the message leaves,
-// warns of each server that now needs signing in to, and loads the covers the frame shows.
+// warns of each server that now needs signing in to, loads the covers the frame shows, and asks
+// which of the rows the views hold are favorites.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -200,7 +206,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepFocus()
 	m.keepZones()
 
-	return m, tea.Batch(cmd, m.signInToasts(before), m.loadArt(), m.askCellSize(msg), m.planSixels(msg))
+	return m, tea.Batch(
+		cmd, m.signInToasts(before), m.loadArt(), m.loadMarks(), m.askCellSize(msg), m.planSixels(msg),
+	)
 }
 
 // View draws the current frame. It changes nothing: the update loop keeps the frame's zones.
@@ -254,6 +262,35 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		m.view.toasts.tick(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
+	default:
+		return m.handleLists(msg)
+	}
+
+	return nil
+}
+
+// handleLists handles the favorites' answers for the marks, and the outcomes of the keys that
+// change the favorites and gofi's own playlists, which handle leaves.
+//
+// Parameters:
+//   - msg: the message to handle.
+//
+// Returns:
+//   - tea.Cmd: the command the message starts, or nil.
+func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case marksMsg:
+		m.view.marks.land(&msg)
+	case playingMarkMsg:
+		m.view.marks.landPlaying(&msg)
+	case favoriteToggledMsg:
+		return m.landFavorite(&msg)
+	case playlistNamesMsg:
+		return m.landNames(&msg)
+	case playlistAddedMsg:
+		return m.landAdded(&msg)
+	case playlistEditedMsg:
+		return m.landEdited(&msg)
 	default:
 		// Other messages change nothing.
 	}

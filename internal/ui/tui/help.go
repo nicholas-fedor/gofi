@@ -122,6 +122,8 @@ func helpGroups() []helpGroup {
 			{caps: viewToggleKey, text: "list / grid", keys: []string{viewToggleKey}},
 			{caps: escKey, text: "back", keys: []string{escKey}},
 			{caps: "[ ]", text: "change source", keys: []string{"[", "]"}},
+			{caps: favoriteKey, text: "favorite", keys: []string{favoriteKey}},
+			{caps: addToKey, text: "add to playlist", keys: []string{addToKey, addToShiftKey}},
 		}},
 	}
 }

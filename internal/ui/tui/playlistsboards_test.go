@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -28,10 +27,9 @@ const (
 	boardDiscsRef = "al-oknotok"
 )
 
-// playlistsBoard sets up the TUI state of the Playlists boards that do not list YouTube: the
-// Navidrome board, which lists the server's 11 playlists with Navidrome marked in the sidebar,
-// and the gofi board, which lists gofi's own playlists, none yet, with no source marked. The
-// two-disc album board shows OK Computer OKNOTOK's detail over the Albums board.
+// playlistsBoard sets up the TUI state of the Navidrome Playlists board, which lists the server's
+// 11 playlists with Navidrome marked in the sidebar. The two-disc album board shows OK Computer
+// OKNOTOK's detail over the Albums board.
 //
 // Parameters:
 //   - t: the test.
@@ -50,10 +48,6 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 		vw.lists.shelf.albumList.cursor = 2
 
 		deliver(vw.lists.shelf.albums, 0, serverPlaylistPage())
-	case "playlists-120x36-gofi":
-		vw.lists.key, vw.lists.shelf.source, vw.active = gofi.Name, ownName, -1
-
-		deliver(vw.lists.shelf.albums, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
 	case "album-detail-120x36-discs":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.shelf.detail = discsDetail(t)
@@ -109,13 +103,13 @@ func serverPlaylistPage() sources.Page[sources.Album] {
 }
 
 // serverPlaylistPlayback returns the history state played from Trip Hop Essentials on
-// Navidrome: every entry comes from the server and names the playlist as its album, as
-// playlistQueue queues it.
+// Navidrome: every entry comes from the server and names the playlist as where it was queued
+// from, as playlistQueue queues it.
 func serverPlaylistPlayback() playback.State {
 	st := serverState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.AlbumRef = boardTripHopRef
+		st.Queue[i].Item.From = playback.Origin{Source: boardServerKey, Ref: boardTripHopRef}
 	}
 
 	return st

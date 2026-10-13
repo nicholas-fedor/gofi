@@ -22,4 +22,4 @@ The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has cou
 
 While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`. While a [podcast](/sources/podcasts/#podcasts-in-the-tui) episode plays, the artist is the podcast's author, the album is the podcast, and Source reads `Podcast`.
 
-The playback keys keep working while the view is open. `1` to `6`, `/`, `,`, `ctrl+s` and `ctrl+o` close it and then do what they do.
+The playback keys keep working while the view is open. `*` marks what plays as a [favorite](/playback/favorites/), or unmarks it, a station as the station, and the player marks a favorite with a `*` after its title, or a station's after its name. `P` opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the track that plays. `1` to `7`, `/`, `,`, `ctrl+s` and `ctrl+o` close the view and then do what they do.

@@ -44,6 +44,8 @@ A         add album
 v         list / grid
 esc       back
 [ ]       change source
+*         favorite
+P         add to playlist
 ```
 
 Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
@@ -80,6 +82,13 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **Could not add station**, **Details in gofi.log**               | Browse could not add the station                                                                                               |
 | **Stations imported**, **9 stations added**                      | [Import M3U/PLS](/tui/radio/#importing-a-playlist) added stations                                                              |
 | **Could not remove station**, **Details in gofi.log**            | Removing a station failed                                                                                                      |
+| **Added to favorites** and the title and artist                  | `*` marked a [favorite](/playback/favorites/), as in **Reckoner · Radiohead**                                                  |
+| **Removed from favorites** and the title and artist              | `*`, or `x` in Favorites, unmarked one                                                                                         |
+| **Could not change favorites**, **Details in gofi.log**          | The favorite did not change                                                                                                    |
+| **Added to Late Night** and what joined it                       | The [Add to playlist](/tui/library/#add-to-playlist) menu added a track, or an album as in **Mezzanine · 11 tracks**           |
+| **Not added**, **Playlists keep no stations**                    | `P` on a station                                                                                                               |
+| **Could not add to playlist**, **Details in gofi.log**           | The add did not go through                                                                                                     |
+| **Could not change playlist**, **Details in gofi.log**           | Renaming, deleting or editing one of gofi's own playlists failed                                                               |
 
 The sign-in toasts name the server, and the scrobble toast names the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
 

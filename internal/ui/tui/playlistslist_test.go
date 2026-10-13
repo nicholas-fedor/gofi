@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -19,7 +20,7 @@ import (
 // TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube: the Playlists
 // view lists its playlists, titled and counted as Playlists, the sidebar marks YouTube and counts
 // its playlists while the Albums tab keeps the local files, and a adds the videos of the playlist
-// under the cursor, each naming the playlist as its album. ctrl+r lists the playlists again, and
+// under the cursor, each naming the playlist as where it was queued from. ctrl+r lists the playlists again, and
 // the Albums view still lists the local files, which [ and ] do not leave for YouTube.
 func TestPlaylistsView(t *testing.T) {
 	t.Parallel()
@@ -27,7 +28,7 @@ func TestPlaylistsView(t *testing.T) {
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 
-	ctrl.EXPECT().Add(mock.Anything, playlistQueue(lister.videos, lister.playlists[1].Ref)).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, playlistQueue(lister.videos, playback.Origin{Source: lister.playlists[1].Source, Ref: lister.playlists[1].Ref})).Return(nil).Once()
 
 	pressAndLoad(t, m, keyRune('7'))
 

@@ -123,7 +123,8 @@ func sourcePicker(name string, menu *sourceMenu, pal *palette) segment {
 }
 
 // sortPicker returns the sort picker of the Albums panel's top border: the name of the order in
-// use for the listing and the menu arrow, in the accent color while the sort menu is open.
+// use for the listing, or Favorites only, and the menu arrow, in the accent color while the sort
+// menu is open.
 //
 // Parameters:
 //   - vw: the TUI state, which holds the sort menu and the artist filter.
@@ -137,7 +138,12 @@ func sortPicker(vw *view, pal *palette) segment {
 		style = pal.style(theme.Accent, theme.Background, false)
 	}
 
-	return segment{style: style, text: sortName(vw.sort.inUse(vw.artist)) + menuArrow}
+	name := sortName(vw.sort.inUse(vw.artist))
+	if vw.sort.favoritesOnly(vw.artist) {
+		name = favoritesOnlyCopy
+	}
+
+	return segment{style: style, text: name + menuArrow}
 }
 
 // drawAlbumMenus draws the menu open over the Albums panel: the source menu under the source
@@ -154,7 +160,7 @@ func drawAlbumMenus(cv *canvas.Canvas, area *rect, spec *panelSpec, vw *view, pa
 	case vw.menu.open:
 		drawSourceMenu(cv, area, sourcePickerCol(area, spec), &vw.menu, pal)
 	case vw.sort.open:
-		drawSortMenu(cv, area, sortPickerCol(area, spec), &vw.sort, pal)
+		drawSortMenu(cv, area, sortPickerCol(area, spec), vw.sort.names(vw.artist), &vw.sort, pal)
 	default:
 		// No menu is open.
 	}

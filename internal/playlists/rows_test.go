@@ -6,6 +6,7 @@ package playlists
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -60,7 +61,7 @@ func (g gone) Check(_ context.Context, items []playback.Item) ([]Availability, e
 
 // TestItemsRoundTrip covers an item coming back from a playlist exactly as it went in, with
 // every metadata field, the gains known and unknown, and a local ref that is not valid UTF-8,
-// which the column keeps as bytes.
+// which the column keeps as bytes, naming the playlist as where it is queued from.
 func TestItemsRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -79,10 +80,15 @@ func TestItemsRoundTrip(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
+	for i := range want {
+		want[i].From = playback.Origin{Source: SourceName, Ref: strconv.FormatInt(playlist.ID, 10)}
+	}
+
 	items, skipped, err := lib.Items(ctx, playlist.ID)
 	require.NoError(t, err)
 	assert.Zero(t, skipped)
 	assert.Equal(t, want, items)
+	assert.Equal(t, want[0].From, Origin(playlist.ID))
 
 	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)

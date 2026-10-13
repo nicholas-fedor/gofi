@@ -107,6 +107,25 @@ func NewLibrary(db *store.Store) *Library {
 	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, most: maxEntries}
 }
 
+// Check tells which of a set of items can still play, as the library tells it of its entries, so
+// a list of items kept elsewhere, such as the plays of the history, shows the same.
+//
+// Parameters:
+//   - ctx: bounds the check.
+//   - items: the items.
+//
+// Returns:
+//   - []Availability: one per item.
+//   - error: the check failure.
+func (l *Library) Check(ctx context.Context, items []playback.Item) ([]Availability, error) {
+	found, err := l.checker.Check(ctx, items)
+	if err != nil {
+		return nil, fmt.Errorf("check items: %w", err)
+	}
+
+	return found, nil
+}
+
 // Find returns the playlist named name, in any case.
 //
 // Parameters:

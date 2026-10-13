@@ -6,6 +6,12 @@ weight: 6
 
 gofi keeps your favorites in its database: tracks and podcast episodes, albums and artists from your music folders, your servers and YouTube, and your radio stations. Each favorite keeps the title, artist, album and length it had when you marked it, so the favorites list without asking their sources first.
 
+## In the TUI
+
+`*` marks the row under the cursor as a favorite, or unmarks it when it is one: a track, an album or an artist in the [library views](/tui/library/), a station in the [Radio view](/tui/radio/), or what plays in the [Now playing view](/tui/now-playing/). A toast says what changed, such as `Added to favorites` over `Reckoner · Radiohead`. Every list marks its favorites with a `*` where the `▶` of what plays shows, the player follows a favorite's title with a `*`, the Radio view lists the favorite stations first, and the Albums and Tracks views' sort menus offer **Favorites only**.
+
+[Favorites](/tui/library/#favorites), the first of gofi's own lists in the Playlists view, lists every favorite, newest first, with its kind's icon and its source. `enter` plays a track or a station, or opens an album or an artist on its source, and `x` removes the favorite under the cursor. A change `gofi favorite` makes while gofi runs shows at once.
+
 ## Marking favorites
 
 [`gofi favorite`](/cli-reference/favorite/) marks and lists them from the shell:

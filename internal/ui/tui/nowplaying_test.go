@@ -6,6 +6,7 @@ package tui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -166,4 +167,19 @@ func TestNowPlayingFormat(t *testing.T) {
 	rows := strings.Split(render(200, 50, &flac, &vw, pal).Render(), "\n")
 
 	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[47], "FLAC"))
+}
+
+// TestSourceLabel covers sourceLabel naming known, empty and unknown sources, and clock
+// formatting hours and clamping negative durations to zero.
+func TestSourceLabel(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Local", sourceLabel("local"))
+	assert.Equal(t, "Navidrome", sourceLabel("navidrome:3"))
+	assert.Equal(t, "Internet radio", sourceLabel("radio"))
+	assert.Equal(t, "YouTube", sourceLabel("youtube:7"))
+	assert.Equal(t, "Unknown", sourceLabel(""))
+	assert.Equal(t, "Funkwhale", sourceLabel("funkwhale"))
+	assert.Equal(t, "1:02:03", clock(time.Hour+2*time.Minute+3*time.Second))
+	assert.Equal(t, "0:00", clock(-time.Second))
 }

@@ -81,24 +81,24 @@ func playlistAlbum(playlist *sources.Playlist) sources.Album {
 }
 
 // playlistQueue returns the queue items that play a playlist's tracks or videos, in playlist
-// order. Each item names the playlist as its album by its Ref, so the Playlists view marks the
-// playlist the current item plays from, and the player shows the playlist's cover. gofi's own
-// playlists queue their entries as they are, each with its own album, since an entry plays under
-// its own source.
+// order. Each item keeps its own album, and names the playlist as where it is queued from, so the
+// Playlists view and the playlist's detail mark the playlist and the entry the current item plays
+// from. gofi's own playlists queue their entries as [playlists.Library.Entries] gives them, each
+// under its own source and naming the playlist already.
 //
 // Parameters:
 //   - tracks: the playlist's tracks.
-//   - ref: the Ref of the playlist.
+//   - from: the playlist, as its source's key and its Ref.
 //
 // Returns:
-//   - []playback.Item: one item per video.
-func playlistQueue(tracks []sources.Track, ref string) []playback.Item {
+//   - []playback.Item: one item per track.
+func playlistQueue(tracks []sources.Track, from playback.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {
 		item := tracks[i].Item()
 
-		item.AlbumRef = ref
+		item.From = from
 
 		items = append(items, item)
 	}
@@ -106,10 +106,19 @@ func playlistQueue(tracks []sources.Track, ref string) []playback.Item {
 	return items
 }
 
-// playsFromPlaylist reports whether the current item plays from a playlist: it comes from the
-// playlist's source and names the playlist as its album, as playlistQueue queues it. No item
-// comes from gofi's own playlists, whose entries play under their own sources, so none of them
-// shows the playing marker.
+// playlistOrigin returns the origin of the items a playlist's row queues.
+//
+// Parameters:
+//   - playlist: the playlist's row.
+//
+// Returns:
+//   - playback.Origin: the key of the playlist's source and its Ref.
+func playlistOrigin(playlist *sources.Album) playback.Origin {
+	return playback.Origin{Source: playlist.Source, Ref: playlist.Ref}
+}
+
+// playsFromPlaylist reports whether the current item plays from a playlist: it names the
+// playlist as where it was queued from, as playlistQueue and gofi's own playlists queue it.
 //
 // Parameters:
 //   - item: the current item, or the zero item.
@@ -118,7 +127,7 @@ func playlistQueue(tracks []sources.Track, ref string) []playback.Item {
 // Returns:
 //   - bool: whether the item plays from the playlist.
 func playsFromPlaylist(item *playback.Item, playlist *sources.Album) bool {
-	return item.AlbumRef != "" && item.Source == playlist.Source && item.AlbumRef == playlist.Ref
+	return item.From.Ref != "" && item.From == playlistOrigin(playlist)
 }
 
 // loadPlaylist loads the tracks of a playlist from its source and hands them to fn, outside the
@@ -142,7 +151,7 @@ func (m *Model) loadPlaylist(src *Source, ref string, fn albumAction) tea.Cmd {
 	key, own, ctrl := src.Key, m.ownPlaylists(src), m.ctrl
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		items, err := playlistItems(ctx, lister, own, ref)
+		items, err := playlistItems(ctx, lister, own, playback.Origin{Source: key, Ref: ref})
 		if err != nil {
 			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: true}
 		}
@@ -159,16 +168,16 @@ func (m *Model) loadPlaylist(src *Source, ref string, fn albumAction) tea.Cmd {
 //   - ctx: bounds the requests.
 //   - lister: the playlist's source.
 //   - own: gofi's own playlists when the playlist is one of them, or nil.
-//   - ref: the Ref of the playlist.
+//   - from: the playlist, as its source's key and its Ref.
 //
 // Returns:
 //   - []playback.Item: the items, in playlist order.
 //   - error: the failure to load them.
 func playlistItems(
-	ctx context.Context, lister sources.PlaylistBrowser, own *playlists.Library, ref string,
+	ctx context.Context, lister sources.PlaylistBrowser, own *playlists.Library, from playback.Origin,
 ) ([]playback.Item, error) {
-	if own != nil {
-		id, err := gofi.ParseRef(ref)
+	if own != nil && !builtIn(from.Ref) {
+		id, err := gofi.ParseRef(from.Ref)
 		if err != nil {
 			return nil, fmt.Errorf("load playlist: %w", err)
 		}
@@ -181,12 +190,12 @@ func playlistItems(
 		return items, nil
 	}
 
-	tracks, err := lister.PlaylistTracks(ctx, ref)
+	tracks, err := lister.PlaylistTracks(ctx, from.Ref)
 	if err != nil {
 		return nil, fmt.Errorf("load playlist: %w", err)
 	}
 
-	return playlistQueue(tracks, ref), nil
+	return playlistQueue(tracks, from), nil
 }
 
 // ownPlaylists returns gofi's own playlists when a source is them.

@@ -202,6 +202,7 @@ func albumCardStyles(data *tableRow, pal *palette) rowStyles {
 		secondary: pal.style(theme.TextMuted, theme.Background, false),
 		other:     pal.style(theme.TextDim, theme.Background, false),
 		marker:    pal.style(theme.Playing, theme.Background, false),
+		favorite:  pal.style(theme.Accent, theme.Background, false),
 	}
 }
 

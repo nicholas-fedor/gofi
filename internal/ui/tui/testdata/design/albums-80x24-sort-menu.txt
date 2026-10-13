@@ -6,9 +6,9 @@
 │▶ Mezzanine                        Massive Attack         │ Name           │3 │
 │  Dummy                            Portishead             │ Artist         │6 │
 │  Moon Safari                      Air                    │ Year           │6 │
-│  Endtroducing.....                DJ Shadow              ╰────────────────╯3 │
-│  In Rainbows                      Radiohead                     2007   42:39 │
-│  Kid A                            Radiohead                     2000   49:56 │
+│  Endtroducing.....                DJ Shadow              │────────────────│3 │
+│  In Rainbows                      Radiohead              │ Favorites only │9 │
+│  Kid A                            Radiohead              ╰────────────────╯6 │
 │  Donuts                           J Dilla                       2006   43:16 │
 │  Since I Left You                 The Avalanches                2000   60:05 │
 │  Selected Ambient Works 85–92     Aphex Twin                    1992   74:26 │

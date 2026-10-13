@@ -80,7 +80,7 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 
 		drawDivider(cv, divider, pal)
 
-		free := drawBlockPlayer(cv, &area, tr, st, pal)
+		free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, pal)
 
 		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, divider+blockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)

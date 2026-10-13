@@ -114,6 +114,7 @@ func (t Track) Item() playback.Item {
 		Artist:     t.Artist,
 		Album:      t.Album,
 		AlbumRef:   t.AlbumRef,
+		From:       playback.Origin{Source: "", Ref: ""},
 		Format:     t.Format,
 		Gain:       t.Gain,
 		Year:       t.Year,

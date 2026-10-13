@@ -10,9 +10,11 @@ import (
 )
 
 // sortMenu is the order of the Albums tab's listing and the sort menu that changes it. The menu
-// hangs under the sort picker of the Albums panel and lists the orders the active source offers.
-// The orders chosen in it stay for the session: one for every album of a source, and one for an
-// artist's albums.
+// hangs under the sort picker of the Albums panel and lists the orders the active source offers,
+// and below a rule Favorites only, which lists the source's favorite albums alone, while gofi
+// keeps favorites. The orders chosen in it stay for the session: one for every album of a
+// source, and one for an artist's albums. The menu also hangs under the Tracks panel's sort
+// picker, where it lists the one order the Tracks view lists in, and Favorites only.
 type sortMenu struct {
 	// orders are the orders the active source lists albums in, in menu order.
 	orders []sources.AlbumSort
@@ -20,11 +22,20 @@ type sortMenu struct {
 	all sources.AlbumSort
 	// artist is the order chosen for one artist's albums.
 	artist sources.AlbumSort
-	// cursor is the position of the highlighted order.
+	// cursor is the position of the highlighted entry, len(orders) for Favorites only.
 	cursor int
 	// open reports whether the menu shows. While it does, it takes every key press.
 	open bool
+	// favorites reports whether the Albums tab lists the active source's favorite albums alone,
+	// rather than every album in the order chosen.
+	favorites bool
+	// liked reports whether the menu offers Favorites only, as it does while gofi keeps favorites.
+	liked bool
 }
+
+// favoritesOnlyCopy is the sort menu's entry, and the sort picker's name, of a listing of the
+// favorites alone, from the sort menu and favorites boards.
+const favoritesOnlyCopy = "Favorites only"
 
 // newSortMenu returns the sort menu closed, with no orders offered yet, and the session's orders
 // at their defaults: recently added for every album, and year for an artist's albums, as the
@@ -33,7 +44,10 @@ type sortMenu struct {
 // Returns:
 //   - sortMenu: the menu.
 func newSortMenu() sortMenu {
-	return sortMenu{orders: nil, all: sources.SortAdded, artist: sources.SortYear, cursor: 0, open: false}
+	return sortMenu{
+		orders: nil, all: sources.SortAdded, artist: sources.SortYear, cursor: 0, open: false, favorites: false,
+		liked: false,
+	}
 }
 
 // artistOrder returns the order one artist's albums list in on the active source, as the Albums
@@ -62,6 +76,18 @@ func (s *sortMenu) chosen(filter artistFilter) sources.AlbumSort {
 	return s.all
 }
 
+// favoritesOnly reports whether a listing holds the active source's favorite albums alone, as
+// Favorites only lists every album of a source.
+//
+// Parameters:
+//   - filter: the listing's artist filter. One artist's albums list in an order alone.
+//
+// Returns:
+//   - bool: whether the listing holds the favorites alone.
+func (s *sortMenu) favoritesOnly(filter artistFilter) bool {
+	return s.favorites && s.liked && !filter.set()
+}
+
 // inUse returns the order a listing uses: the order chosen for it when the active source offers
 // that order, and recently added otherwise. The choice is kept, so it comes back once a source
 // that offers it is active.
@@ -74,6 +100,27 @@ func (s *sortMenu) chosen(filter artistFilter) sources.AlbumSort {
 //   - sources.AlbumSort: the order.
 func (s *sortMenu) inUse(filter artistFilter) sources.AlbumSort {
 	return s.offered(s.chosen(filter))
+}
+
+// names returns the entries of the menu as it hangs under the Albums panel: the name of each
+// order, and Favorites only last while the menu offers it for the listing.
+//
+// Parameters:
+//   - filter: the listing's artist filter. One artist's albums offer no Favorites only.
+//
+// Returns:
+//   - []string: the entries, in order.
+func (s *sortMenu) names(filter artistFilter) []string {
+	names := make([]string, 0, len(s.orders)+1)
+	for _, order := range s.orders {
+		names = append(names, sortName(order))
+	}
+
+	if s.liked && !filter.set() {
+		names = append(names, favoritesOnlyCopy)
+	}
+
+	return names
 }
 
 // offer takes the orders the active source lists albums in, which the menu lists. A source that
@@ -113,6 +160,19 @@ func (s *sortMenu) offered(order sources.AlbumSort) sources.AlbumSort {
 //   - bool: whether the order in use is random.
 func (s *sortMenu) samples(filter artistFilter) bool {
 	return s.inUse(filter) == sources.SortRandom
+}
+
+// trackNames returns the entries of the menu as it hangs under the Tracks panel: the one order
+// the Tracks view lists in, and Favorites only while the menu offers it.
+//
+// Returns:
+//   - []string: the entries, in order.
+func (s *sortMenu) trackNames() []string {
+	if s.liked {
+		return []string{trackSortLabel, favoritesOnlyCopy}
+	}
+
+	return []string{trackSortLabel}
 }
 
 // sortName returns the name the sort picker and the sort menu give an order.

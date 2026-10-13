@@ -45,6 +45,9 @@ type artistsLine struct {
 	playing bool
 	// pending marks a row that is still loading.
 	pending bool
+	// favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
+	// it shows no playing marker.
+	favorite bool
 }
 
 // artistsColumn is what drawing one column of the Artists view needs.
@@ -219,9 +222,10 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 //   - st: the playback state, which marks the playing track.
 //   - artists: the Artists view.
 //   - menu: the source menu.
+//   - marks: which artists, albums and tracks are favorites.
 //   - pal: the styles to draw with.
 func drawArtists(cv *canvas.Canvas, area *rect, st *playback.State, artists *artistsState, menu *sourceMenu,
-	pal *palette,
+	marks *favoriteMarks, pal *palette,
 ) {
 	spec := artistsPanel(artists, menu, area.width, pal)
 	inside := drawPanel(cv, area, &spec, pal)
@@ -239,6 +243,7 @@ func drawArtists(cv *canvas.Canvas, area *rect, st *playback.State, artists *art
 	for i, pane := range panes {
 		which := artistsPaneArtists + artistsPane(i)
 		col := artists.column(which, &pane, &playing)
+		artists.markLines(which, &col, marks)
 
 		drawArtistsColumn(cv, &col, pal)
 		markArtistsColumn(cv, which, &col)

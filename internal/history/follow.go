@@ -10,7 +10,6 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Subscriber streams playback snapshots.
@@ -37,23 +36,6 @@ var (
 	_ Subscriber = (*playback.Controller)(nil)
 	_ Recorder   = (*Log)(nil)
 )
-
-// Start returns the function that follows the controller of a gofi session and records the plays
-// in its database until ctx is canceled, for the player's wait group.
-//
-// Parameters:
-//   - ctx: the lifetime of the follower.
-//   - sub: the playback controller.
-//   - db: the session's database.
-//   - log: receives the failures.
-//
-// Returns:
-//   - func(): runs the follower.
-func Start(ctx context.Context, sub Subscriber, db *store.Store, log *zerolog.Logger) func() {
-	plays := NewLog(db)
-
-	return func() { Follow(ctx, sub, plays, log) }
-}
 
 // Follow records the plays that count, as [counter] applies the play rule to the controller's
 // snapshots, until ctx is canceled. It only reads the snapshots, never changes playback, and

@@ -84,8 +84,8 @@ func (s *Server) playOutcome(ctx context.Context, items []playback.Item, start i
 //     with nothing open, [playback.ErrClosed] when the controller stopped, or ctx's error.
 func awaitOpen(ctx context.Context, states <-chan playback.State, after *playback.State) (playback.State, error) {
 	queued := make(map[uint64]bool, len(after.Queue))
-	for _, entry := range after.Queue {
-		queued[entry.ID] = true
+	for i := range after.Queue {
+		queued[after.Queue[i].ID] = true
 	}
 
 	st := *after

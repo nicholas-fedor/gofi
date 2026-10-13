@@ -90,10 +90,11 @@ func TestFromListings(t *testing.T) {
 
 	album := FromAlbum(&sources.Album{
 		Source: "navidrome:3", Ref: "al-1", Title: "Dummy", Artist: "Portishead",
-		Year: 1994,
+		Year: 1994, Duration: 49 * time.Minute,
 	})
 	assert.Equal(t, Key{Source: "navidrome:3", Ref: "al-1", Kind: KindAlbum}, album.Key())
-	assert.Equal(t, []any{"Dummy", "Portishead", 1994}, []any{album.Title, album.Artist, album.Year})
+	assert.Equal(t, []any{"Dummy", "Portishead", 1994, 49 * time.Minute},
+		[]any{album.Title, album.Artist, album.Year, album.Duration}, "an album keeps its length")
 
 	artist := FromArtist(&sources.Artist{Source: "navidrome:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
 	assert.Equal(t, Key{Source: "navidrome:3", Ref: "ar-9", Kind: KindArtist}, artist.Key())

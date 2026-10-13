@@ -70,7 +70,9 @@ var ErrUnknownRepeat = errors.New("unknown repeat mode")
 //   - Status: the wire form.
 func statusOf(st *playback.State) Status {
 	queue := make([]Entry, 0, len(st.Queue))
-	for _, entry := range st.Queue {
+	for i := range st.Queue {
+		entry := &st.Queue[i]
+
 		queue = append(queue, Entry{
 			Source:     entry.Item.Source,
 			Title:      entry.Item.Title,

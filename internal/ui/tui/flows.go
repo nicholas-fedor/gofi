@@ -317,7 +317,8 @@ func (m *Model) openDialog(dialog flowDialog) {
 }
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in
-// the area dialogArea gives them, each fitted to it as drawFitted fits it.
+// the area dialogArea gives them, each fitted to it as drawFitted fits it. A dialog of gofi's own
+// playlists shows over the main panel of the full layout instead.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -330,9 +331,15 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
 		drawFitted(cv, &area, vw.welcome, pal)
 	}
 
-	if vw.dialog != nil {
-		drawFitted(cv, &area, vw.dialog, pal)
+	if vw.dialog == nil {
+		return
 	}
+
+	if _, over := vw.dialog.(panelDialog); over && modeFor(cv.Width(), cv.Height()) == modeFull {
+		area = mainPanelRect(cv.Width(), cv.Height())
+	}
+
+	drawFitted(cv, &area, vw.dialog, pal)
 }
 
 // failedStatus returns the status line of a failed call: the failures the flows name in their

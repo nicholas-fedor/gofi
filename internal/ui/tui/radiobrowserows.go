@@ -115,11 +115,13 @@ func browseOffline(pal *palette) []segment {
 // Returns:
 //   - radioRowStyles: the row's styles.
 func browseRowStyles(found *browser.Station, playing *playback.Item, pal *palette) radioRowStyles {
-	plain := plainStyles(&tableRow{cells: nil, note: nil, playing: browsePlays(playing, found), pending: false}, pal)
+	plain := plainStyles(&tableRow{
+		cells: nil, note: nil, playing: browsePlays(playing, found), pending: false, favorite: false,
+	}, pal)
 
 	return radioRowStyles{
 		primary: plain.primary, other: plain.other, country: pal.style(theme.TextDim, theme.Background, false),
-		decoder: plain.other, marker: plain.marker,
+		decoder: plain.other, marker: plain.marker, favorite: plain.favorite,
 	}
 }
 

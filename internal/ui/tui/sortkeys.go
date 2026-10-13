@@ -15,14 +15,14 @@ import (
 // ctrl+s, which opens the source menu.
 const sortMenuKey = "ctrl+o"
 
-// menuOpen reports whether the source, sort or add source menu, or the menu of a picker of the
-// Radio view's Browse, is open. Each takes every key press while it shows, and no two show
+// menuOpen reports whether the source, sort, add source or Add to playlist menu, or the menu of
+// a picker of the Radio view's Browse, is open. Each takes every key press while it shows, and no two show
 // together.
 //
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open || vw.adding.open || vw.radio.picking()
+	return vw.menu.open || vw.sort.open || vw.adding.open || vw.addTo.open || vw.radio.picking()
 }
 
 // menuKey hands a key press to the open menu: the source, sort or add source menu, or the menu
@@ -42,6 +42,8 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.sortPress(key), true
 	case m.view.adding.open:
 		return m.addPress(key), true
+	case m.view.addTo.open:
+		return m.addToPress(key), true
 	case m.view.radio.picking():
 		return m.view.radio.browse.pickKey(key), true
 	default:
@@ -50,26 +52,47 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 }
 
 // sortAllowed reports whether the sort menu opens: on the Albums tab, in the list and the grid,
-// whose panel has the sort picker, but not in the album detail.
+// whose panel has the sort picker, but not in the album detail, and on the Tracks view while
+// gofi keeps favorites, since its one order is all its menu offers besides Favorites only.
 //
 // Returns:
-//   - bool: whether the open view has a sort picker.
+//   - bool: whether the open view has a sort picker with a menu.
 func (m *Model) sortAllowed() bool {
-	return m.view.tab == tabAlbums && m.view.shelf.detail == nil
+	switch m.view.tab {
+	case tabAlbums:
+		return m.view.shelf.detail == nil
+	case tabTracks:
+		return m.view.sort.liked
+	case tabArtists, tabPlaylists, tabQueue, tabRadio, tabSources:
+		return false
+	default:
+		return false
+	}
 }
 
-// openSort opens the sort menu with the cursor on the order in use, and closes the source menu,
+// openSort opens the sort menu with the cursor on the entry in use, and closes the source menu,
 // which never shows with it.
 func (m *Model) openSort() {
 	menu := &m.view.sort
 
 	m.view.menu.open = false
-	menu.cursor = max(slices.Index(menu.orders, menu.inUse(m.view.artist)), 0)
 	menu.open = true
+
+	switch {
+	case m.view.tab == tabTracks && m.view.tracks.favorites:
+		menu.cursor = 1
+	case m.view.tab == tabTracks:
+		menu.cursor = 0
+	case menu.favoritesOnly(m.view.artist):
+		menu.cursor = len(menu.orders)
+	default:
+		menu.cursor = max(slices.Index(menu.orders, menu.inUse(m.view.artist)), 0)
+	}
 }
 
 // sortPress handles a key press while the sort menu is open. The movement keys move the cursor,
-// enter lists the albums in the order under it, and esc or sortMenuKey closes the menu.
+// enter lists the albums or tracks as the entry under it says, and esc or sortMenuKey closes the
+// menu.
 // sourceMenuKey opens the source menu in its place. The quit keys still quit, and every other key
 // does nothing until the menu closes.
 //
@@ -86,13 +109,11 @@ func (m *Model) sortPress(key string) tea.Cmd {
 	case "q", quitKey:
 		return tea.Quit
 	case upKey, "k", downKey, "j":
-		menu.cursor = moved(menu.cursor, len(menu.orders), 0, key)
+		menu.cursor = moved(menu.cursor, len(m.sortNames()), 0, key)
 	case enterKey:
 		menu.open = false
 
-		if menu.cursor < len(menu.orders) {
-			return m.sortBy(menu.orders[menu.cursor])
-		}
+		return m.sortChosen(menu.cursor)
 	case escKey, sortMenuKey:
 		menu.open = false
 	case sourceMenuKey:
@@ -108,9 +129,10 @@ func (m *Model) sortPress(key string) tea.Cmd {
 
 // sortBy chooses the order of the listing the Albums tab shows: every album of the active
 // source, or the artist's albums while the artist filter is set. The choice stays for the
-// session. When the order in use changes, the active source is listed again from the top in a
-// new generation, as a source switch does, which cancels the requests made in the order before
-// it. The artist filter stays.
+// session, and every album of the source lists again in place of its favorites alone. When the
+// order in use changes, the active source is listed again from the top in a new generation, as a
+// source switch does, which cancels the requests made in the order before it. The artist filter
+// stays.
 //
 // Parameters:
 //   - order: the chosen order.
@@ -120,15 +142,15 @@ func (m *Model) sortPress(key string) tea.Cmd {
 //     stays the same.
 func (m *Model) sortBy(order sources.AlbumSort) tea.Cmd {
 	menu := &m.view.sort
-	before := menu.inUse(m.view.artist)
+	before, favored := menu.inUse(m.view.artist), menu.favoritesOnly(m.view.artist)
 
 	if m.view.artist.set() {
 		menu.artist = order
 	} else {
-		menu.all = order
+		menu.all, menu.favorites = order, false
 	}
 
-	if menu.inUse(m.view.artist) == before {
+	if menu.inUse(m.view.artist) == before && !favored {
 		return nil
 	}
 

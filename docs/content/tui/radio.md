@@ -4,7 +4,7 @@ description: The Radio view, its Add station, Edit station and Import dialogs, a
 weight: 4
 ---
 
-`5` opens the Radio view, a list of your [internet radio stations](/sources/radio/) by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
+`5` opens the Radio view, a list of your [internet radio stations](/sources/radio/): your [favorite](/playback/favorites/) stations first, each marked with a `*` where the `▶` of the station playing shows, and then the others, each group by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
 
 The columns are **Station**, **Genre**, **Codec**, **kbps**, **Ctry** and **Decoder**. The Decoder column tells you how the station plays:
 
@@ -28,9 +28,10 @@ While a station plays, the view shows **NOW STREAMING** below the list, with the
 | `e`      | Opens [Edit station](#editing-and-removing) on the station under the cursor |
 | `i`      | Opens [Import M3U/PLS](#importing-a-playlist)                               |
 | `b`      | Opens [Browse](#browse)                                                     |
+| `*`      | Marks the station as a favorite, or unmarks it, which moves it in the list  |
 | `ctrl+r` | Reloads the station list                                                    |
 
-The list keys move the cursor. In the Radio view, `n` opens Add station rather than skipping to the next track, and `ctrl+r` reloads the stations rather than the source.
+The list keys move the cursor, which stays on its station as `*` moves it. In the Radio view, `n` opens Add station rather than skipping to the next track, and `ctrl+r` reloads the stations rather than the source. A station goes in no playlist, so `P` there adds nothing, and says so.
 
 The panel's top border has the same actions as buttons: **+ Add station**, **Import M3U/PLS** and **Browse ›**. When the panel is too narrow for all three, the last ones drop out first.
 

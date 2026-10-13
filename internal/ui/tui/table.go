@@ -31,6 +31,9 @@ type tableRow struct {
 	playing bool
 	// pending marks a row that is still loading, whose cells are drawn dim.
 	pending bool
+	// favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
+	// it shows no playing marker.
+	favorite bool
 }
 
 // rowStyles are the styles of one table row.
@@ -43,6 +46,8 @@ type rowStyles struct {
 	other canvas.Style
 	// marker styles the playing marker.
 	marker canvas.Style
+	// favorite styles the favorite's mark.
+	favorite canvas.Style
 }
 
 // table is everything drawTable needs for one list.
@@ -72,7 +77,8 @@ const (
 )
 
 // drawTable draws the header, the rule and the visible rows of tbl inside area. A right-aligned
-// column's title ends where its values do.
+// column's title ends where its values do. The cursor row marks where its title shows, for a
+// menu that hangs under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,6 +115,7 @@ func drawTable(cv *canvas.Canvas, area *rect, tbl *table, pal *palette) {
 		if i == tbl.cursor {
 			styles = cursorStyles(pal)
 			cv.Fill(area.col, row, area.width-1, 1, styles.secondary)
+			markCursor(cv, tbl.columns[0].col, row)
 		}
 
 		drawTableRow(cv, row, tbl, data, &styles)
@@ -155,9 +162,7 @@ func drawNote(cv *canvas.Canvas, col, row int, note []segment) {
 //   - data: the row.
 //   - styles: the styles of the row.
 func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles *rowStyles) {
-	if data.playing {
-		cv.Text(tbl.markerCol, row, glyphPlaying, styles.marker, 1)
-	}
+	drawMarker(cv, tbl.markerCol, row, data, styles)
 
 	for i, col := range tbl.columns {
 		if i >= len(data.cells) {
@@ -172,6 +177,26 @@ func drawTableRow(cv *canvas.Canvas, row int, tbl *table, data *tableRow, styles
 		}
 
 		cv.Text(start, row, text, styles.cell(i, tbl.others), col.width)
+	}
+}
+
+// drawMarker draws a row's marker cell: the playing marker on the row that holds what is being
+// heard, or else the favorite's mark on a favorite.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the marker cell's column.
+//   - row: the canvas row to draw on.
+//   - data: the row.
+//   - styles: the styles of the row.
+func drawMarker(cv *canvas.Canvas, col, row int, data *tableRow, styles *rowStyles) {
+	switch {
+	case data.playing:
+		cv.Text(col, row, glyphPlaying, styles.marker, 1)
+	case data.favorite:
+		cv.Text(col, row, glyphFavorite, styles.favorite, 1)
+	default:
+		// The marker cell stays blank.
 	}
 }
 
@@ -201,6 +226,7 @@ func plainStyles(data *tableRow, pal *palette) rowStyles {
 		secondary: pal.style(theme.Text, theme.Background, false),
 		other:     pal.style(theme.TextMuted, theme.Background, false),
 		marker:    pal.style(theme.Playing, theme.Background, false),
+		favorite:  pal.style(theme.Accent, theme.Background, false),
 	}
 }
 
@@ -219,6 +245,7 @@ func cursorStyles(pal *palette) rowStyles {
 		secondary: selected,
 		other:     selected,
 		marker:    selected,
+		favorite:  selected,
 	}
 }
 

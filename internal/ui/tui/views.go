@@ -171,7 +171,8 @@ func (m *Model) press(key string) tea.Cmd {
 // takes every key but ctrl+c, and the Radio view takes n to add a station rather than skip the
 // track, ctrl+r to load its stations rather than refresh the active source, and the keys of
 // Browse. The Albums tab and the Playlists view take the view toggle key, but not while their
-// detail shows. The source or sort menu, when open, and the mini layout take the key instead.
+// detail shows, and the Playlists view takes the keys that edit gofi's own lists, n among them.
+// The source or sort menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -187,7 +188,9 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	switch m.view.tab {
 	case tabArtists:
 		return m.view.artists.key(key)
-	case tabAlbums, tabPlaylists:
+	case tabPlaylists:
+		return m.playlistsViewKey(key)
+	case tabAlbums:
 		return m.gridKey(key)
 	case tabRadio:
 		return m.radioKey(key)
@@ -339,25 +342,6 @@ func (m *Model) sourcesChanged(msg sourcesChangedMsg) tea.Cmd {
 	return tea.Batch(m.loadAlbums(), m.reopenTab())
 }
 
-// reopenTab lists the active source again in the open Artists or Tracks view, after a source
-// switch or a refresh started a new generation. Their listings follow the generation, so the
-// view starts over from the top. The other views list no source of their own.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages of the open view, or nil.
-func (m *Model) reopenTab() tea.Cmd {
-	switch m.view.tab {
-	case tabArtists:
-		return m.view.artists.open()
-	case tabTracks:
-		return m.view.tracks.open()
-	case tabAlbums, tabPlaylists, tabQueue, tabRadio, tabSources:
-		return nil
-	default:
-		return nil
-	}
-}
-
 // tabKey hands a key press to the open view of the compact and full layouts.
 //
 // Parameters:
@@ -382,9 +366,7 @@ func (m *Model) tabKey(key string) tea.Cmd {
 
 		return m.playlistKey(key)
 	case tabTracks:
-		cmd, _ := m.view.tracks.key(key)
-
-		return cmd
+		return m.trackKey(key)
 	case tabQueue:
 		cmd, _ := m.view.queue.key(key, &m.state)
 

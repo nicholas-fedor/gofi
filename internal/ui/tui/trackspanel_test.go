@@ -53,7 +53,8 @@ func tracksCanvas(t *testing.T, area rect, st *playback.State, state *trackState
 	pal := gofiPalette(t)
 	cv := canvas.New(area.width, area.height, pal.base)
 
-	drawTracks(cv, &rect{col: 0, row: 0, width: area.width, height: area.height}, st, state, &sourceMenu{}, pal)
+	vw := view{tracks: state, sort: newSortMenu()}
+	drawTracks(cv, &rect{col: 0, row: 0, width: area.width, height: area.height}, st, &vw, pal)
 
 	return cv
 }
@@ -199,7 +200,7 @@ func TestTrackColumns(t *testing.T) {
 func TestTracksPanelNarrow(t *testing.T) {
 	t.Parallel()
 
-	spec := tracksPanel(boardTrackView(t), &sourceMenu{}, compactMinWidth, 0, listRows(compactMinHeight), gofiPalette(t))
+	spec := tracksPanel(boardTrackView(t), &view{}, compactMinWidth, 0, listRows(compactMinHeight), gofiPalette(t))
 
 	texts := make([]string, 0, len(spec.menus))
 	for _, seg := range spec.menus {

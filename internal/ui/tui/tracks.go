@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -53,6 +54,8 @@ type trackState struct {
 	log *zerolog.Logger
 	// tracks holds the tracks that have loaded, in the source's order.
 	tracks *window[sources.Track]
+	// favs are the favorites, which Favorites only lists the source's tracks from, or nil.
+	favs *favorites.Library
 	// sourceKey is the key of the source the view lists, or "" before the view lists any.
 	sourceKey string
 	// source is the display name of the source the view lists, such as "Local".
@@ -64,6 +67,8 @@ type trackState struct {
 	// gen is the generation of the source set the listing belongs to, or 0 before the view
 	// lists any source.
 	gen uint64
+	// favorites reports whether the view lists the source's favorite tracks alone.
+	favorites bool
 }
 
 // trackPageMsg delivers one page of a source's tracks, or why it could not be loaded.
@@ -111,6 +116,8 @@ func newTrackState(
 		pos:       list{cursor: 0, offset: 0},
 		rows:      0,
 		gen:       0,
+		favs:      nil,
+		favorites: false,
 	}
 }
 
@@ -252,7 +259,8 @@ func (s *trackState) stale(msg *trackPageMsg) bool {
 // sync makes the view list the active source under the current generation. A new source or
 // generation empties the list and starts it from the first track. A source that could not be
 // connected shows the failure, and one whose browser is no [sources.TrackBrowser] shows the
-// note that it lists no tracks.
+// note that it lists no tracks. While Favorites only lists them, the favorites list the source's
+// favorite tracks in its place.
 //
 // Returns:
 //   - bool: whether the view lists a new source or generation. The one it lists already, and a
@@ -266,6 +274,9 @@ func (s *trackState) sync() bool {
 	}
 
 	lister, lists := src.Browser.(sources.TrackBrowser)
+	if s.favorites && s.favs != nil {
+		lister, lists = favoriteTracks{lib: s.favs, key: src.Key}, true
+	}
 
 	s.gen, s.sourceKey, s.source, s.down, s.lister = gen, src.Key, src.Name, src.Err, nil
 	if lists && src.Err == nil {

@@ -104,8 +104,8 @@ func current(st *playback.State) string {
 }
 
 // TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including non-UTF-8
-// refs, a track's format, the refs of the albums local and server tracks belong to, where a
-// track sits on its album, gain data with every value given and with some missing, and every
+// refs, a track's format, the refs of the albums local and server tracks belong to, the playlist a
+// server track was queued from, where a track sits on its album, gain data with every value given and with some missing, and every
 // player setting, and that a second Save replaces the first queue.
 func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
@@ -132,7 +132,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
 			{
 				Source: "navidrome:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
-				TrackCount: 9, Gain: playback.Gain{AlbumGain: 0, AlbumGainKnown: true},
+				From: playback.Origin{Source: "navidrome:3", Ref: "pl-7"}, TrackCount: 9, Gain: playback.Gain{AlbumGain: 0, AlbumGainKnown: true},
 			},
 			{Source: "radio", Ref: "station-7", Title: "c", Format: playback.Format{Codec: "MP3", Bitrate: 128}},
 		},

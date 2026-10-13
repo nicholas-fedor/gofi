@@ -46,8 +46,10 @@ func detailTable(area *rect, detail *albumDetailState, numbers []string) table {
 // length as the album detail lays them out, and the track's artist between the title and the
 // length, detailChannelWidth cells wide, or half the room between them in a narrower panel. The
 // artist's column reads Channel for a YouTube playlist, whose videos name their channels, and
-// Artist for any other. One of gofi's own playlists adds a Source column between the artist and
-// the length, which names each entry's source, taking its room from the artist.
+// Artist for any other. One of gofi's own playlists, Favorites and Recently played add a Source
+// column between the artist and the length, which names each row's source, taking its room from
+// the artist. Favorites and Recently played head the # column with nothing, since it shows each
+// row's icon, and Recently played says when each play started in place of the length.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -60,6 +62,18 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 	tbl := detailTrackTable(area, numbers)
 	number, title, length := tbl.columns[0], tbl.columns[1], tbl.columns[2]
 
+	switch detail.builtin() {
+	case recentRef:
+		number.title = ""
+		length = column{
+			title: playedTitle, col: area.col + area.width - 1 - playedWidth, width: playedWidth, alignRight: true,
+		}
+	case favoritesRef:
+		number.title = ""
+	default:
+		// The other playlists number their tracks and give their lengths.
+	}
+
 	artistTitle := trackSortLabel
 	if videoSource(detail.album.Source) {
 		artistTitle = "Channel"
@@ -70,7 +84,7 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 
 	var origin []column
 
-	if detail.entries != nil {
+	if detail.sourced() {
 		source := column{
 			title: nowViewSourceLabel, col: end - margin - sourceWidth, width: sourceWidth, alignRight: false,
 		}
@@ -90,7 +104,8 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 // detailRow returns the table row of a track of the album detail, or of a playlist's detail,
 // which shows its artist, or its channel, before its length. A gofi playlist's entry shows the
 // name of its source before its length, and one that cannot play is dimmed, its source naming
-// why.
+// why. A playlist's track shows the playing marker only while the current item was queued from
+// the playlist. Favorites and Recently played show their rows as builtinRow gives them.
 //
 // Parameters:
 //   - detail: the view's state, which says whether it shows a playlist.
@@ -101,8 +116,16 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 // Returns:
 //   - tableRow: the row, marked when the item plays the track.
 func detailRow(detail *albumDetailState, at int, number string, playing *playback.Item) tableRow {
+	if detail.builtin() != "" {
+		return builtinRow(detail, at, number, playing)
+	}
+
 	track := &detail.tracks[at]
 	row := detailTrackRow(number, track, playing)
+
+	if detail.playlist && !playsFromPlaylist(playing, &detail.album) {
+		row.playing = false
+	}
 
 	switch {
 	case detail.entries != nil:
@@ -180,6 +203,7 @@ func (m *Model) openPlaylist() tea.Cmd {
 
 	lists.shelf.detail = newAlbumDetail(&playlist, m.ctrl, m.call)
 	lists.shelf.detail.playlist = true
+	lists.shelf.detail.now = m.view.now
 	lists.shelf.detail.resize(panelHeight(m.height))
 
 	return m.reloadPlaylist()
@@ -201,6 +225,12 @@ func (m *Model) reloadPlaylist() tea.Cmd {
 	}
 
 	ctx, gen := lists.generation()
+
+	if mine, ok := src.Lists.(ownLists); ok && builtIn(detail.album.Ref) {
+		detail.start(gen)
+
+		return loadBuiltin(ctx, gen, mine, &detail.album)
+	}
 
 	if own := m.ownPlaylists(&src); own != nil {
 		detail.start(gen)
@@ -238,8 +268,17 @@ func (m *Model) landPlaylist(msg *albumTracksMsg) {
 		return
 	}
 
-	if lists.shelf.detail.entries != nil {
-		lists.shelf.detail.origins = entryOrigins(lists.shelf.detail.entries, m.view.lineup)
+	detail := lists.shelf.detail
+
+	switch {
+	case detail.entries != nil:
+		detail.origins = entryOrigins(detail.entries, m.view.lineup)
+	case detail.builtin() == favoritesRef:
+		detail.origins = favoriteOrigins(detail.favorites, m.view.lineup)
+	case detail.builtin() == recentRef:
+		detail.origins = playOrigins(&detail.plays, m.view.lineup)
+	default:
+		// The other playlists' tracks all play from the playlist's source.
 	}
 }
 

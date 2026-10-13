@@ -245,7 +245,7 @@ func landTrackPages(t *testing.T, state *trackState, cmd tea.Cmd) {
 func firstTrackRow(t *testing.T, state *trackState) string {
 	t.Helper()
 
-	rows := trackRows(state, 0, listRows(36), &playback.Item{}, gofiPalette(t))
+	rows := trackRows(state, 0, listRows(36), &playback.Item{}, &favoriteMarks{}, gofiPalette(t))
 	require.NotEmpty(t, rows)
 
 	return rowText(&rows[0])

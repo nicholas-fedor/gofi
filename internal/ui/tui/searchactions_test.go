@@ -153,7 +153,7 @@ func TestSearchPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "Chill Nation · 50 videos")
 	assert.NotContains(t, frame, "Trip Hop Essentials", "a search of every source shows five playlists")
 
-	items := playlistQueue(lister.videos, found.Playlists[2].Ref)
+	items := playlistQueue(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: found.Playlists[2].Ref})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

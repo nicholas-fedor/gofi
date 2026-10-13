@@ -85,6 +85,7 @@ func drawAddMenu(cv *canvas.Canvas, panel *rect, menu *addMenu, pal *palette) {
 	end := menusCol(panel, button) + menusWidth(button) - 1
 	layout := menuLayout{
 		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: end, labelCells: 0,
+		rule: 0,
 	}
 
 	drawMenu(cv, panel, end, &layout, pal)
@@ -152,6 +153,6 @@ func (m *Model) addPress(key string) tea.Cmd {
 
 // closeMenus closes the source, sort and add source menus, and the menu of Browse's open picker.
 func (vw *view) closeMenus() {
-	vw.menu.open, vw.sort.open, vw.adding.open = false, false, false
+	vw.menu.open, vw.sort.open, vw.adding.open, vw.addTo.open = false, false, false, false
 	vw.radio.closePicker()
 }

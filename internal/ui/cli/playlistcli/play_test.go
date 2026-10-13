@@ -60,7 +60,9 @@ func TestPlayRunning(t *testing.T) {
 		return make(chan playback.State, 1), nil
 	}).Twice()
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Twice()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{here}, 0).Return(nil).Twice()
+	queued := here
+	queued.From = playlists.Origin(1)
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{queued}, 0).Return(nil).Twice()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 
 	out.Reset()

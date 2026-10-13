@@ -27,7 +27,7 @@ func (s *artistsState) albumLines(first, visible int) (string, []artistsLine) {
 	return countText(s.albums), artistsWindowLines(s.albums, first, visible, func(album *sources.Album) artistsLine {
 		cells := []string{album.Title, yearText(album.Year)}
 
-		return artistsLine{cells: cells, gap: artistsNoGap, playing: false, pending: false}
+		return artistsLine{cells: cells, gap: artistsNoGap, playing: false, pending: false, favorite: false}
 	})
 }
 
@@ -50,7 +50,9 @@ func (s *artistsState) artistLines(first, visible int) []artistsLine {
 		return []artistsLine{artistsGapLine(artistsGapEmpty)}
 	default:
 		return artistsWindowLines(s.artists, first, visible, func(artist *sources.Artist) artistsLine {
-			return artistsLine{cells: []string{artist.Name}, gap: artistsNoGap, playing: false, pending: false}
+			return artistsLine{
+				cells: []string{artist.Name}, gap: artistsNoGap, playing: false, pending: false, favorite: false,
+			}
 		})
 	}
 }

@@ -25,6 +25,9 @@ type radioLister interface {
 // radioStation is one row of the Radio view. Only the name and the URL are always known. The
 // rest is blank until something reports it.
 type radioStation struct {
+	// added is when the station was added, which tells it from a later station that takes its
+	// ID, or the zero time for a station the user did not add.
+	added time.Time
 	// name is what the user calls the station.
 	name string
 	// url is the stream address, which plays the station.
@@ -39,8 +42,12 @@ type radioStation struct {
 	kbps int
 	// decoder is what decodes the stream, or [audio.DecoderUnknown] while the codec is unknown.
 	decoder audio.Decoder
+	// id identifies the station the user added, or is 0 for one played from Browse.
+	id int64
 	// variable marks a bitrate that varies, such as lossless audio's, which shows as approximate.
 	variable bool
+	// favorite reports whether the station is a favorite, which the list marks and lists first.
+	favorite bool
 }
 
 // radioStationsMsg delivers the stations, or why they could not be loaded.
@@ -179,8 +186,8 @@ func (s *radioState) key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the stations, or why they could not be loaded, and keeps the cursor on a
-// station.
+// land takes in the stations, or why they could not be loaded, and keeps the cursor on the
+// station it was on, or on a station when that one is gone.
 //
 // Parameters:
 //   - msg: the stations or the failure.
@@ -189,6 +196,16 @@ func (s *radioState) land(msg *radioStationsMsg) {
 
 	if msg.err != nil {
 		return
+	}
+
+	// The cursor stays on its station, which a change to the favorites may move.
+	if s.pos.cursor < len(s.stations) {
+		url := s.stations[s.pos.cursor].url
+
+		at := slices.IndexFunc(msg.stations, func(station radioStation) bool { return station.url == url })
+		if at >= 0 {
+			s.pos.cursor = at
+		}
 	}
 
 	s.stations = slices.Clone(msg.stations)
@@ -349,6 +366,7 @@ func radioItem(station *radioStation) playback.Item {
 func stationItem(name, url, codec string, kbps int) playback.Item {
 	return playback.Item{
 		Source: radio.Name, Ref: url, Title: name, Artist: "", Album: "", AlbumRef: "",
+		From:   playback.Origin{Source: "", Ref: ""},
 		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: playback.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}

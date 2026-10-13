@@ -211,13 +211,14 @@ func likedVideos() []sources.Track {
 }
 
 // youtubeBoardPlayback returns the history state played from Liked Music on YouTube: every entry
-// comes from the boards' YouTube source and names Liked Music as its album, as playlistQueue
-// queues it, and the current entry, Dissolved Girl, is Liked Music's sixth video.
+// comes from the boards' YouTube source and names Liked Music as where it was queued from, as
+// playlistQueue queues it, and the current entry, Dissolved Girl, is Liked Music's sixth video.
 func youtubeBoardPlayback() playback.State {
 	st := historyState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.Source, st.Queue[i].Item.AlbumRef = boardYouTubeKey, boardLikedRef
+		st.Queue[i].Item.Source = boardYouTubeKey
+		st.Queue[i].Item.From = playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef}
 
 		if st.Queue[i].ID == st.Current {
 			st.Queue[i].Item.Ref = likedVideos()[boardPlayingVideo].Ref

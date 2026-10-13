@@ -21,9 +21,6 @@ type stationDialog struct {
 	editor StationEditor
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
-	// station is the station the Edit station dialog edits, as it was when the dialog opened, or
-	// the zero station in the Add station dialog.
-	station radioStation
 	// status is the status line.
 	status flowStatus
 	// name is the station's name.
@@ -34,6 +31,9 @@ type stationDialog struct {
 	genre textField
 	// country is the station's country code.
 	country textField
+	// station is the station the Edit station dialog edits, as it was when the dialog opened, or
+	// the zero station in the Add station dialog.
+	station radioStation
 	// focus is the control in focus.
 	focus focusRing
 	// gen numbers the calls, so the outcome of a call older than the last one is dropped.
@@ -104,9 +104,9 @@ const (
 	addStationCopy = "Add station"
 	// editStationCopy is the Edit station dialog's title.
 	editStationCopy = "Edit station"
-	// saveCopy is the button that saves the station.
+	// saveCopy is the button that saves the station, or a playlist's new name.
 	saveCopy = "Save"
-	// stationNameCopy labels the station's name.
+	// stationNameCopy labels the station's name, and the name of one of gofi's own playlists.
 	stationNameCopy = "Name"
 	// streamURLCopy labels the stream address.
 	streamURLCopy = "Stream URL"
@@ -116,7 +116,7 @@ const (
 	countryCopy = "Country (optional)"
 	// addingCopy is the status line while the station is added.
 	addingCopy = "Adding…"
-	// savingCopy is the status line while the station is saved.
+	// savingCopy is the status line while the station, or a playlist's new name, is saved.
 	savingCopy = "Saving…"
 )
 

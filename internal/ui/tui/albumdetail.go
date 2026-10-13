@@ -7,9 +7,11 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -35,9 +37,18 @@ type albumDetailState struct {
 	// entries are the entries of one of gofi's own playlists, one per track, each with whether it
 	// can still play, or nil for any other album or playlist.
 	entries []playlists.Entry
-	// origins name the source of each entry of one of gofi's own playlists, or why it cannot
-	// play, as entryOrigins gives them, or are nil for any other album or playlist.
+	// origins name the source of each entry of one of gofi's own playlists, or of each row of
+	// Favorites or Recently played, or why it cannot play, as entryOrigins gives them, or are nil
+	// for any other album or playlist.
 	origins []string
+	// favorites are the favorites the Favorites detail lists, one per track, or nil for any other
+	// detail.
+	favorites []favorites.Favorite
+	// plays are the plays the Recently played detail lists, one per track, with whether each can
+	// still play, or none for any other detail.
+	plays heardPlays
+	// now reads the clock, which the Recently played detail's Played column counts from.
+	now func() time.Time
 	// album is the album the view shows.
 	album sources.Album
 	// pos is the cursor and the first visible track.
@@ -66,6 +77,10 @@ type albumTracksMsg struct {
 	tracks []sources.Track
 	// entries are the entries of one of gofi's own playlists, one per track, or nil.
 	entries []playlists.Entry
+	// favorites are the favorites of the Favorites detail, one per track, or nil.
+	favorites []favorites.Favorite
+	// plays are the plays of the Recently played detail, one per track, or none.
+	plays heardPlays
 	// gen is the generation the tracks were asked for in.
 	gen uint64
 	// playlist reports whether the tracks are a playlist's, for the Playlists view's detail.
@@ -87,31 +102,37 @@ type albumBackMsg struct{}
 //   - *albumDetailState: the view's state.
 func newAlbumDetail(album *sources.Album, ctrl Controls, call callFunc) *albumDetailState {
 	return &albumDetailState{
-		err:      nil,
-		ctrl:     ctrl,
-		call:     call,
-		album:    *album,
-		tracks:   nil,
-		entries:  nil,
-		origins:  nil,
-		pos:      list{cursor: 0, offset: 0},
-		rows:     0,
-		gen:      0,
-		loaded:   false,
-		playlist: false,
+		err:       nil,
+		ctrl:      ctrl,
+		call:      call,
+		album:     *album,
+		tracks:    nil,
+		entries:   nil,
+		origins:   nil,
+		favorites: nil,
+		plays:     heardPlays{plays: nil, found: nil},
+		now:       time.Now,
+		pos:       list{cursor: 0, offset: 0},
+		rows:      0,
+		gen:       0,
+		loaded:    false,
+		playlist:  false,
 	}
 }
 
 // addAlbum appends every track of the album to the queue.
 //
 // Returns:
-//   - tea.Cmd: the add command, or nil while no track has loaded.
+//   - tea.Cmd: the add command, or nil while no track has loaded or none can play.
 func (s *albumDetailState) addAlbum() tea.Cmd {
 	if len(s.tracks) == 0 {
 		return nil
 	}
 
 	items, ctrl := s.queue(), s.ctrl
+	if len(items) == 0 {
+		return nil
+	}
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -129,6 +150,15 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 	items, ctrl := s.trackQueue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
 	if s.pos.cursor < len(s.entries) && s.entries[s.pos.cursor].Availability != playlists.Available {
 		return nil
+	}
+
+	if s.builtin() != "" {
+		item, ok := s.builtinItem(s.pos.cursor)
+		if !ok {
+			return nil
+		}
+
+		items = []playback.Item{item}
 	}
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
@@ -184,6 +214,8 @@ func (s *albumDetailState) land(msg *albumTracksMsg) bool {
 	s.err = msg.err
 	s.tracks = slices.Clone(msg.tracks)
 	s.entries = slices.Clone(msg.entries)
+	s.favorites = slices.Clone(msg.favorites)
+	s.plays = heardPlays{plays: slices.Clone(msg.plays.plays), found: slices.Clone(msg.plays.found)}
 	s.loaded = msg.err == nil
 	s.pos.cursor = max(min(s.pos.cursor, len(s.tracks)-1), 0)
 
@@ -219,8 +251,14 @@ func (s *albumDetailState) play() tea.Cmd {
 	}
 
 	items, start, ctrl := s.queue(), s.pos.cursor, s.ctrl
-	if s.entries != nil {
+
+	switch {
+	case s.entries != nil:
 		items, start = ownQueue(s.entries, s.pos.cursor)
+	case s.builtin() != "":
+		items, start = s.builtinStart(s.pos.cursor)
+	default:
+		// An album or another playlist plays from the track under the cursor.
 	}
 
 	if start >= len(items) {
@@ -238,12 +276,18 @@ func (s *albumDetailState) play() tea.Cmd {
 }
 
 // queue returns the queue items that play the view's tracks: an album's, as albumQueue makes
-// them, a playlist's, as playlistQueue makes them, or the entries of one of gofi's own playlists
-// that can still play, as they are.
+// them, a playlist's, as playlistQueue makes them, the entries of one of gofi's own playlists
+// that can still play, as they are, or the tracks of Favorites or Recently played that can.
 //
 // Returns:
 //   - []playback.Item: the items, in order.
 func (s *albumDetailState) queue() []playback.Item {
+	if s.builtin() != "" {
+		items, _ := s.builtinStart(0)
+
+		return items
+	}
+
 	if s.entries != nil {
 		items, _ := ownQueue(s.entries, 0)
 
@@ -271,6 +315,7 @@ func (s *albumDetailState) resize(height int) {
 func (s *albumDetailState) start(gen uint64) {
 	s.gen = gen
 	s.err, s.tracks, s.entries, s.loaded = nil, nil, nil, false
+	s.favorites, s.plays = nil, heardPlays{plays: nil, found: nil}
 	s.pos = list{cursor: 0, offset: 0}
 }
 
@@ -290,7 +335,7 @@ func (s *albumDetailState) trackQueue() []playback.Item {
 
 		return items
 	case s.playlist:
-		return playlistQueue(s.tracks, s.album.Ref)
+		return playlistQueue(s.tracks, playlistOrigin(&s.album))
 	default:
 		return albumQueue(s.tracks)
 	}
@@ -314,7 +359,10 @@ func loadAlbumTracks(
 	key, ref := album.Source, album.Ref
 
 	return func() tea.Msg {
-		msg := albumTracksMsg{err: nil, key: key, ref: ref, tracks: nil, entries: nil, gen: gen, playlist: playlist}
+		msg := albumTracksMsg{
+			err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
+			plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: playlist,
+		}
 
 		tracks, err := loader(ctx, ref)
 		if err != nil {

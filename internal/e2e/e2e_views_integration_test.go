@@ -73,7 +73,7 @@ func TestFullViewKeys(t *testing.T) {
 	}{
 		{key: "1", crumb: "gofi › Artists", panel: "╭─ Artists "},
 		{key: "3", crumb: "gofi › Tracks", panel: "╭─ Tracks "},
-		{key: "7", crumb: "gofi › Playlists", panel: "╭─ Playlists 0 "},
+		{key: "7", crumb: "gofi › Playlists", panel: "╭─ Playlists 2 "},
 		{key: "4", crumb: "gofi › Queue", panel: "╭─ Queue "},
 		{key: "5", crumb: "gofi › Radio", panel: "╭─ Radio "},
 		{key: "6", crumb: "gofi › Sources", panel: "╭─ Sources 1 configured"},

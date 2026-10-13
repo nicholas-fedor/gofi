@@ -44,7 +44,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 
 	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)
-	drawCompactPlayer(cv, height-compactPlayerRows, st, pal)
+	drawCompactPlayer(cv, height-compactPlayerRows, st, &vw.marks, pal)
 }
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track
@@ -56,8 +56,9 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 //   - cv: the canvas to draw on.
 //   - row: the divider row.
 //   - st: the playback state to show.
+//   - marks: whether the current item is a favorite.
 //   - pal: the styles to draw with.
-func drawCompactPlayer(cv *canvas.Canvas, row int, st *playback.State, pal *palette) {
+func drawCompactPlayer(cv *canvas.Canvas, row int, st *playback.State, marks *favoriteMarks, pal *palette) {
 	width := cv.Width()
 	surface := paletteOn(pal.theme, theme.Surface)
 
@@ -65,7 +66,7 @@ func drawCompactPlayer(cv *canvas.Canvas, row int, st *playback.State, pal *pale
 	drawDivider(cv, row, &surface)
 
 	area, tr := insetBlock(width, row+1, width/halves-compactShift)
-	free := drawBlockPlayer(cv, &area, tr, st, &surface)
+	free := drawBlockPlayer(cv, &area, tr, st, marks, &surface)
 
 	markInfoBlock(cv, area.col, area.row, tr)
 

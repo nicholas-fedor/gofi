@@ -20,7 +20,7 @@ import (
 
 // helpBoardBox returns where the help overlay board draws the overlay, border included.
 func helpBoardBox() rect {
-	return rect{col: 14, row: 7, width: 92, height: 15}
+	return rect{col: 14, row: 7, width: 92, height: 16}
 }
 
 // helpBoardArea returns the area the overlay centers in on the board: the window above the
@@ -145,8 +145,8 @@ func TestDrawHelpStyles(t *testing.T) {
 		{name: "key", want: pal.style(theme.Accent, theme.Surface, true), col: 77, row: 17},
 		{name: "description", want: pal.style(theme.TextMuted, theme.Surface, false), col: 57, row: 12},
 		{name: "blank", want: pal.style(theme.Text, theme.Surface, false), col: 60, row: 18},
-		{name: "mouse line", want: pal.style(theme.TextDim, theme.Surface, false), col: 17, row: 20},
-		{name: "close hint", want: pal.style(theme.TextDim, theme.Surface, false), col: 95, row: 20},
+		{name: "mouse line", want: pal.style(theme.TextDim, theme.Surface, false), col: 17, row: 21},
+		{name: "close hint", want: pal.style(theme.TextDim, theme.Surface, false), col: 95, row: 21},
 		{name: "dimmed text", want: pal.style(theme.TextDim, theme.Background, false), col: 3, row: 3},
 		{name: "dimmed cursor row", want: pal.style(theme.TextDim, theme.SurfaceAlt, false), col: 110, row: cursorRow},
 		{name: "cover art", want: canvas.Style{FG: art, BG: art}, col: 1, row: 32},
@@ -162,32 +162,34 @@ func TestDrawHelpStyles(t *testing.T) {
 	}
 }
 
-// TestDrawHelpCompact covers the overlay at 80x24, centered above the compact player: the board's
-// three columns are too wide, so they pack closer and the mouse line wraps onto a second line,
-// under the blank row the board keeps above it.
+// TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel: the
+// board's three columns are too wide, so they pack closer, with a single cell between them, the
+// close hint takes a line of its own under the mouse line, and the panel, too short for the
+// whole box, leaves out the blank rows above the footer and below the top border, so every key
+// shows.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
 	cv := canvas.New(80, 24, pal.base)
-	box := rect{col: 1, row: 1, width: 77, height: 16}
+	area := dialogArea(80, 24)
+	box := rect{col: 1, row: 3, width: 77, height: 15}
 
-	drawHelp(cv, &rect{col: 0, row: 0, width: 80, height: 19}, pal)
+	drawHelp(cv, &area, pal)
 
 	assert.Equal(t, []string{
 		"╭─ Keyboard shortcuts ──────────────────────────────────────────────────────╮",
+		"│  GLOBAL                 PLAYBACK                  LISTS                   │",
 		"│                                                                           │",
-		"│  GLOBAL                  PLAYBACK                   LISTS                 │",
-		"│                                                                           │",
-		"│  ?       this help       space   play / pause       ↑↓ j k  move          │",
-		"│  /       search          n  p    next / prev track  enter   open / play   │",
-		"│  1–7     library views   ← →     seek ±5 s          a       add to queue  │",
-		"│  tab     next panel      + −     volume             A       add album     │",
-		"│  q       quit            s  r    shuffle / repeat   v       list / grid   │",
-		"│  ctrl+r  refresh source  m       mute               esc     back          │",
-		"│  ctrl+s  source menu                                [ ]     change source │",
-		"│  ctrl+o  sort menu                                                        │",
-		"│                                                                           │",
+		"│  ?       this help      space   play / pause      ↑↓ j k  move            │",
+		"│  /       search         n  p    next / prev track enter   open / play     │",
+		"│  1–7     library views  ← →     seek ±5 s         a       add to queue    │",
+		"│  tab     next panel     + −     volume            A       add album       │",
+		"│  q       quit           s  r    shuffle / repeat  v       list / grid     │",
+		"│  ctrl+r  refresh source m       mute              esc     back            │",
+		"│  ctrl+s  source menu                              [ ]     change source   │",
+		"│  ctrl+o  sort menu                                *       favorite        │",
+		"│                                                   P       add to playlist │",
 		"│  Mouse: click selects · double-click plays · scroll                       │",
 		"│  click the bar to seek                                          esc close │",
 		"╰───────────────────────────────────────────────────────────────────────────╯",

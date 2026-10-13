@@ -117,8 +117,8 @@ func TestYouTubePlaylists(t *testing.T) {
 	tui.WaitForFunc(t, "the local files kept", containsAll("source Local ▾", "Mezzanine"), screenTimeout)
 
 	tui.Press("7")
-	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾", "No playlists yet"),
-		screenTimeout)
+	tui.WaitForFunc(t, "gofi's own playlists",
+		containsAll("gofi › Playlists", "source gofi ▾", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
 
 	tui.Press("]")
 	tui.WaitForFunc(t, "YouTube's playlists", containsAll("source YouTube ▾", "Playlists 0", "No playlists yet"),

@@ -1,14 +1,14 @@
   gofi › Playlists                     / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Playlists 0 ──  ≡ List  ▦ Grid  ──────────────────── source gofi ▾ · sort Recently added ▾ ─╮
+╭─ Library ────────────╮╭─ Playlists 6 ──  ≡ List  ▦ Grid  ──────────────────── source gofi ▾ · sort Recently added ▾ ─╮
 │  ♫ Artists         1 ││  Playlist                                Owner                             Tracks     Length │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ♪ Tracks          3 ││  No playlists yet                                                                            │
-│▎ ◇ Playlists       7 ││                                                                                              │
-│  ≡ Queue 18        4 ││                                                                                              │
-│  ◎ Radio           5 ││                                                                                              │
-│                      ││                                                                                              │
-│  SOURCES           6 ││                                                                                              │
-│  ● Local       1,046 ││                                                                                              │
+│  ♪ Tracks          3 ││  Favorites                               gofi                                 128    8:41:12 │
+│▎ ◇ Playlists       7 ││  Recently played                         gofi                               1,204            │
+│  ≡ Queue 18        4 ││  Late Night                              gofi                                  27    1:52:40 │
+│  ◎ Radio           5 ││  Road Trip 2026                          gofi                                  88    5:56:02 │
+│                      ││  Sunday Morning                          gofi                                  35    2:21:09 │
+│  SOURCES           6 ││  Bristol Sound                           gofi                                  31    2:24:55 │
+│  ● Local       1,046 ││  + New playlist                                                                              │
 │  ● Jellyfin          ││                                                                                              │
 │  ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││                                                                                              │
@@ -27,7 +27,7 @@
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │  ⚙ Settings          ││                                                                                              │
-╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╰──────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────── 1–6 of 6 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
 │           Massive Attack                   ⇄      ▏◀  │ ▐ ▌ │  ▶▕      ↻      ♪ 72%                  Massive Attack  │

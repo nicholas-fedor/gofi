@@ -7,6 +7,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -69,6 +71,12 @@ type Options struct {
 	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
 	// list none.
 	Playlists *playlists.Library
+	// Favorites keeps the favorites, which the views mark and the Playlists view lists, or is nil
+	// to keep none.
+	Favorites *favorites.Library
+	// History keeps the plays, which the Playlists view lists as Recently played, or is nil to
+	// list none.
+	History *history.Log
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell

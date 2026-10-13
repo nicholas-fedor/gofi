@@ -226,9 +226,7 @@ func drawRadioStations(cv *canvas.Canvas, rows *rect, rs *radioState, playing *p
 			cv.Fill(rows.col, row, rows.width-1, 1, styles.other)
 		}
 
-		if radioPlays(playing, station) {
-			cv.Text(rows.col, row, glyphPlaying, styles.marker, 1)
-		}
+		drawRadioMarker(cv, rows.col, row, radioPlays(playing, station), station.favorite, &styles)
 
 		drawRadioStation(cv, row, &cols, station, &styles)
 		cv.Mark(rows.col, row, rows.width-1, 1, radioRowZone{index: i})

@@ -25,6 +25,8 @@ type radioRowStyles struct {
 	decoder canvas.Style
 	// marker styles the playing marker.
 	marker canvas.Style
+	// favorite styles the favorite's mark.
+	favorite canvas.Style
 }
 
 // radioKbpsText returns a station's bitrate as the list shows it, in a column too narrow for a
@@ -112,6 +114,27 @@ func stationStream(station *radioStation) playback.Stream {
 	}
 }
 
+// drawRadioMarker draws a station row's marker cell: the playing marker on the station that plays,
+// or else the favorite's mark on a favorite.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the marker cell's column.
+//   - row: the canvas row to draw on.
+//   - playing: whether the station plays.
+//   - favorite: whether the station is a favorite.
+//   - styles: the row's styles.
+func drawRadioMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, styles *radioRowStyles) {
+	switch {
+	case playing:
+		cv.Text(col, row, glyphPlaying, styles.marker, 1)
+	case favorite:
+		cv.Text(col, row, glyphFavorite, styles.favorite, 1)
+	default:
+		// The marker cell stays blank.
+	}
+}
+
 // radioStyles returns the styles of a station row away from the cursor. The playing station's
 // name takes the playing color, as a playing album's does, and the decoder label is colored by
 // whether the stream plays.
@@ -124,14 +147,17 @@ func stationStream(station *radioStation) playback.Stream {
 // Returns:
 //   - radioRowStyles: the row's styles.
 func radioStyles(station *radioStation, playing *playback.Item, pal *palette) radioRowStyles {
-	plain := plainStyles(&tableRow{cells: nil, note: nil, playing: radioPlays(playing, station), pending: false}, pal)
+	plain := plainStyles(&tableRow{
+		cells: nil, note: nil, playing: radioPlays(playing, station), pending: false, favorite: station.favorite,
+	}, pal)
 
 	return radioRowStyles{
-		primary: plain.primary,
-		other:   plain.other,
-		country: pal.style(theme.TextDim, theme.Background, false),
-		decoder: pal.style(radioDecoderToken(station.decoder), theme.Background, false),
-		marker:  plain.marker,
+		primary:  plain.primary,
+		other:    plain.other,
+		country:  pal.style(theme.TextDim, theme.Background, false),
+		decoder:  pal.style(radioDecoderToken(station.decoder), theme.Background, false),
+		marker:   plain.marker,
+		favorite: plain.favorite,
 	}
 }
 
@@ -147,11 +173,12 @@ func radioCursorStyles(pal *palette) radioRowStyles {
 	selected := cursorStyles(pal)
 
 	return radioRowStyles{
-		primary: selected.primary,
-		other:   selected.other,
-		country: selected.other,
-		decoder: selected.other,
-		marker:  selected.marker,
+		primary:  selected.primary,
+		other:    selected.other,
+		country:  selected.other,
+		decoder:  selected.other,
+		marker:   selected.marker,
+		favorite: selected.favorite,
 	}
 }
 

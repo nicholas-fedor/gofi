@@ -16,7 +16,8 @@ import (
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
 // browse handles the keys of the compact and full layouts: the view keys, the search and find
-// keys, the keys that change the source and the keys of the open view.
+// keys, the keys that change the source, the favorite and add to playlist keys, which act on the
+// row under the cursor, and the keys of the open view.
 //
 // Parameters:
 //   - key: the key press.
@@ -44,7 +45,14 @@ func (m *Model) browse(key string) tea.Cmd {
 		return cmd
 	}
 
-	return m.tabKey(key)
+	switch key {
+	case favoriteKey:
+		return m.toggleFavorite()
+	case addToKey, addToShiftKey:
+		return m.openAddTo()
+	default:
+		return m.tabKey(key)
+	}
 }
 
 // sourceKey handles the keys that change the source the open view lists: the active source on

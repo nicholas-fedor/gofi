@@ -32,6 +32,8 @@ func detailMeta(detail *albumDetailState) string {
 	var parts []string
 
 	switch {
+	case detail.builtin() != "":
+		return builtinMeta(detail)
 	case detail.playlist:
 		parts = []string{playlistCount(detail.album.Source, count), playlistLength(length)}
 	default:

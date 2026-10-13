@@ -79,13 +79,14 @@ func TestPlaylistTrackTable(t *testing.T) {
 
 // TestPlaylistDetailText covers a playlist's detail: each video's row shows its channel before
 // its length, the meta row counts the videos and the length in hours, leaving out what is not
-// known, the loading row names videos, the footer gives the range of the videos that show, and
-// the queue items name the playlist as their album.
+// known, the loading row names videos, the footer gives the range of the videos that show, the
+// queue items name the playlist as where they were queued from and keep their own albums, and the
+// playing marker shows only for an item queued from the playlist.
 func TestPlaylistDetailText(t *testing.T) {
 	t.Parallel()
 
 	detail := likedMusicDetail(t)
-	playing := playlistQueue(detail.tracks, boardLikedRef)[boardPlayingVideo]
+	playing := playlistQueue(detail.tracks, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})[boardPlayingVideo]
 
 	row := detailRow(detail, boardPlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.cells)
@@ -104,7 +105,12 @@ func TestPlaylistDetailText(t *testing.T) {
 
 	items := detail.queue()
 	require.Len(t, items, boardLikedVideos)
-	assert.Equal(t, boardLikedRef, items[0].AlbumRef)
+	assert.Equal(t, playlistOrigin(&detail.album), items[0].From)
+	assert.Equal(t, detail.tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
+
+	searched := detail.tracks[boardPlayingVideo].Item()
+	assert.False(t, detailRow(detail, boardPlayingVideo, "6", &searched).playing,
+		"a video played from a search marks no playlist")
 
 	waiting := newAlbumDetail(&sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix"}, nil, nil)
 	waiting.playlist = true
@@ -117,13 +123,13 @@ func TestPlaylistDetailText(t *testing.T) {
 }
 
 // TestPlaylistDetailButtons covers the Play and Add to queue buttons of a playlist's detail,
-// which play and add its videos as items that name the playlist as their album.
+// which play and add its videos as items that name the playlist as where they were queued from.
 func TestPlaylistDetailButtons(t *testing.T) {
 	t.Parallel()
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistQueue(lister.videos, boardLikedRef)
+	items := playlistQueue(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

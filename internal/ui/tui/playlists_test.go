@@ -24,7 +24,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistQueue(lister.videos, boardLikedRef)
+	items := playlistQueue(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
@@ -99,14 +99,15 @@ func TestPlaylistHelpers(t *testing.T) {
 	}, row)
 
 	videos := likedVideos()[:2]
-	items := playlistQueue(videos, "PL1")
+	items := playlistQueue(videos, playlistOrigin(&row))
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
-	assert.Equal(t, "PL1", items[1].AlbumRef)
+	assert.Equal(t, playback.Origin{Source: boardYouTubeKey, Ref: "PL1"}, items[1].From)
+	assert.Equal(t, videos[1].AlbumRef, items[1].AlbumRef)
 	assert.True(t, playsFromPlaylist(&items[0], &row))
 
 	other := items[0]
-	other.Source = "youtube:6"
+	other.From.Source = "youtube:6"
 	assert.False(t, playsFromPlaylist(&other, &row), "another account's playlist is not the one playing")
 	assert.False(t, playsFromPlaylist(&playback.Item{}, &sources.Album{}), "nothing plays from no playlist")
 

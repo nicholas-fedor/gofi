@@ -204,8 +204,8 @@ func (m *Model) landPlaylists(msg *albumPageMsg) tea.Cmd {
 }
 
 // playlistKey handles the keys of the Playlists view's list and grid. Enter opens the detail of
-// the playlist under the cursor, a and A add its tracks to the queue, and the list keys move the
-// cursor.
+// the playlist under the cursor, or the New playlist dialog on the row that creates one, a and A
+// add its tracks to the queue, and the list keys move the cursor.
 //
 // Parameters:
 //   - key: the key press.
@@ -217,11 +217,17 @@ func (m *Model) playlistKey(key string) tea.Cmd {
 
 	switch key {
 	case enterKey:
+		if lists.shelf.creating() {
+			m.openNewPlaylist(nil)
+
+			return nil
+		}
+
 		return m.openPlaylist()
 	case addKey, addAlbumKey, addAlbumShiftKey:
 		return m.withPlaylist(addAll)
 	default:
-		length, _ := lists.shelf.albums.length()
+		length := lists.shelf.rows()
 
 		lists.shelf.albumList.cursor = moved(lists.shelf.albumList.cursor, length, listRows(m.height), key)
 		lists.shelf.follow(listRows(m.height))
@@ -298,14 +304,52 @@ func (m *Model) openShelfDetail() tea.Cmd {
 	return m.openDetail()
 }
 
-// follow keeps a shelf's cursor within the rows known so far and scrolls its list to show it.
+// follow keeps a shelf's cursor within the rows known so far, the row that creates a playlist
+// among them, and scrolls its list to show it.
 //
 // Parameters:
 //   - rows: how many rows of the list show.
 func (s *shelf) follow(rows int) {
-	length, _ := s.albums.length()
+	length := s.rows()
 	pos := &s.albumList
 
 	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows, s.albums.bound())
+	pos.offset = scrolled(pos.offset, pos.cursor, rows, s.bound())
+}
+
+// rows returns how many rows the shelf's list holds as far as it knows: its albums or playlists,
+// and the row that creates a playlist once the list of gofi's own has loaded.
+//
+// Returns:
+//   - int: the rows.
+func (s *shelf) rows() int {
+	length, more := s.albums.length()
+	if s.creates && !more {
+		return length + 1
+	}
+
+	return length
+}
+
+// bound returns how many rows the shelf's list scrolls through, as [window.bound] gives it, with
+// the row that creates a playlist.
+//
+// Returns:
+//   - int: the rows, or [math.MaxInt] for no bound.
+func (s *shelf) bound() int {
+	if _, more := s.albums.length(); s.creates && !more {
+		return s.rows()
+	}
+
+	return s.albums.bound()
+}
+
+// creating reports whether the cursor is on the row that creates a playlist.
+//
+// Returns:
+//   - bool: whether it is.
+func (s *shelf) creating() bool {
+	length, more := s.albums.length()
+
+	return s.creates && !more && s.albumList.cursor == length
 }

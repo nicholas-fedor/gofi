@@ -237,7 +237,7 @@ func TestDrawSortMenu(t *testing.T) {
 	menu.cursor, menu.open = 1, true
 
 	cv := canvas.New(24, 8, pal.base)
-	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 8}, 4, &menu, pal)
+	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 8}, 4, menu.names(artistFilter{}), &menu, pal)
 
 	assert.Equal(t, []string{
 		"                        ",

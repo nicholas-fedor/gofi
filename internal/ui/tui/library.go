@@ -65,7 +65,8 @@ func (m *Model) loadAlbums() tea.Cmd {
 }
 
 // fetchAlbums asks the active source for pages of albums under the current generation, filtered
-// to the artist while the artist filter is set, in the order in use for the listing.
+// to the artist while the artist filter is set, in the order in use for the listing, or for its
+// favorite albums alone while Favorites only lists them.
 //
 // Parameters:
 //   - pages: the indexes of the pages, which [window.missing] has marked in flight.
@@ -80,6 +81,10 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 
 	ctx, gen := m.lineup.generation()
 	win, order := m.view.shelf.albums, m.view.sort.inUse(m.view.artist)
+
+	if m.view.sort.favoritesOnly(m.view.artist) && m.opts.Favorites != nil {
+		src.Browser = favoriteAlbums{lib: m.opts.Favorites, browser: src.Browser, key: src.Key}
+	}
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -96,7 +101,8 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 // counts sets the source's status, and once the total of the full
 // listing is known, the source's count. After a scan listed the local files again, the cursor
 // goes back to its album once the album's row lands. The total of one artist's albums does not
-// count the source, and neither does the total of a random listing, which counts one sample.
+// count the source, and neither does the total of a random listing, which counts one sample, or
+// of the favorites alone.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -122,7 +128,9 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 	m.view.shelf.albums.store(msg.index, msg.page)
 
 	total, more := m.view.shelf.albums.length()
-	if !more && !m.view.artist.set() && !m.view.sort.samples(m.view.artist) {
+	counts := !m.view.artist.set() && !m.view.sort.samples(m.view.artist) && !m.view.sort.favoritesOnly(m.view.artist)
+
+	if !more && counts {
 		m.lineup.counted(msg.key, total)
 	}
 

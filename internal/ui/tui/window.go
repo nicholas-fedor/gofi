@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"iter"
 	"maps"
 	"math"
 	"slices"
@@ -206,6 +207,22 @@ func (w *window[T]) row(i int) (T, bool) {
 	}
 
 	return rows[i%w.size], true
+}
+
+// all returns the rows that have loaded, page by page, in no particular order of the pages.
+//
+// Returns:
+//   - [iter.Seq]: the rows.
+func (w *window[T]) all() iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for _, rows := range w.pages {
+			for _, row := range rows {
+				if !yield(row) {
+					return
+				}
+			}
+		}
+	}
 }
 
 // length returns how many rows the list holds, as far as the window knows.

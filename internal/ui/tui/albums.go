@@ -103,7 +103,7 @@ func albumTable(area *rect, vw *view, sh *shelf, st *playback.State, pos *list, 
 
 // albumLayout returns the columns of a shelf's table and how it builds a loaded row: the
 // playlists' on a shelf of playlists, and otherwise the albums', whose clock is read once, and
-// only when the added time shows.
+// only when the added time shows, each marked when it is a favorite.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -129,13 +129,20 @@ func albumLayout(area *rect, vw *view, sh *shelf, playing *playback.Item) ([]col
 		now = vw.now()
 	}
 
-	return columns, func(album *sources.Album) tableRow { return albumRow(album, playing, now) }
+	return columns, func(album *sources.Album) tableRow {
+		row := albumRow(album, playing, now)
+
+		row.favorite = vw.marks.is(albumMark(album))
+
+		return row
+	}
 }
 
 // albumRows returns the visible rows of a shelf's listing of albums or playlists.
 //
 // A loaded album shows its row. An album still loading shows a dim ellipsis. While nothing has
-// loaded, one row says the source is loading. After a failure, the first row that did not load
+// loaded, one row says the source is loading. A list of gofi's own playlists that has loaded ends
+// with the row that creates one. After a failure, the first row that did not load
 // says so, and the rows after it stay blank. Rows past the end of the listing stay blank.
 //
 // Parameters:
@@ -158,16 +165,16 @@ func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *palette) []
 		switch {
 		case ok:
 			rows = append(rows, build(&album))
-		case length == 0 && !more:
-			return append(rows, emptyRow(noRowsCopy(sh), pal))
 		case i >= length && !more:
-			return rows
+			return endRows(rows, sh, i == length, pal)
 		case win.err != nil:
 			return append(rows, failedRow(pal))
 		case length == 0:
 			return append(rows, loadingRow(loadingLead(sh), sh.source, pal))
 		default:
-			rows = append(rows, tableRow{cells: []string{glyphPending}, note: nil, playing: false, pending: true})
+			rows = append(rows, tableRow{
+				cells: []string{glyphPending}, note: nil, playing: false, pending: true, favorite: false,
+			})
 		}
 	}
 
@@ -190,9 +197,10 @@ func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table
 			album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
 			album.Genre, addedText(album.Added, now),
 		},
-		note:    nil,
-		playing: isPlaying(playing, album),
-		pending: false,
+		note:     nil,
+		playing:  isPlaying(playing, album),
+		pending:  false,
+		favorite: false,
 	}
 }
 
@@ -209,7 +217,7 @@ func loadingRow(lead, source string, pal *palette) tableRow {
 	return tableRow{cells: nil, note: []segment{
 		{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
 		{style: pal.style(theme.TextMuted, theme.Background, false), text: lead + source + glyphPending},
-	}, playing: false, pending: false}
+	}, playing: false, pending: false, favorite: false}
 }
 
 // emptyRow returns the one row of a list that holds nothing: its note in text-dim.
@@ -223,7 +231,7 @@ func loadingRow(lead, source string, pal *palette) tableRow {
 func emptyRow(note string, pal *palette) tableRow {
 	return tableRow{
 		cells: nil, note: []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: note}},
-		playing: false, pending: false,
+		playing: false, pending: false, favorite: false,
 	}
 }
 
@@ -239,7 +247,7 @@ func failedRow(pal *palette) tableRow {
 		{style: pal.style(theme.Error, theme.Background, false), text: glyphFailed + failedCopy},
 		{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
 		{style: pal.style(theme.TextMuted, theme.Background, false), text: refreshKey},
-	}, playing: false, pending: false}
+	}, playing: false, pending: false, favorite: false}
 }
 
 // isPlaying reports whether the current item comes from album. An album held by two sources

@@ -64,6 +64,25 @@ func TestFind(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
+// TestCheck covers the library telling which of a set of items can still play, as its checker
+// tells it of its entries, and passing on the checker's failure.
+func TestCheck(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+	lib.UseChecker(gone{titles: map[string]bool{"B": true}, err: nil, short: false})
+
+	found, err := lib.Check(ctx, songs("A", "B"))
+	require.NoError(t, err)
+	assert.Equal(t, []Availability{Available, SourceGone}, found)
+
+	lib.UseChecker(gone{titles: nil, err: errCheck, short: false})
+
+	_, err = lib.Check(ctx, songs("A"))
+	require.ErrorIs(t, err, errCheck)
+}
+
 // TestReadsFail covers the reads of a closed database, which fail.
 func TestReadsFail(t *testing.T) {
 	t.Parallel()

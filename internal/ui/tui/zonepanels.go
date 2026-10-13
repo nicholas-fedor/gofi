@@ -198,7 +198,7 @@ func (z radioButtonZone) click(model *Model) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the play command, or nil while no track has loaded.
+//   - tea.Cmd: the play command, or nil while no track has loaded or none can play.
 func (z detailPlayZone) click(model *Model) tea.Cmd {
 	detail := model.view.openShelf().detail
 	if detail == nil || len(detail.tracks) == 0 {
@@ -206,6 +206,9 @@ func (z detailPlayZone) click(model *Model) tea.Cmd {
 	}
 
 	items, ctrl, shuffle := detail.queue(), model.ctrl, z.shuffle
+	if len(items) == 0 {
+		return nil
+	}
 
 	return model.call(func(ctx context.Context) error {
 		if shuffle {

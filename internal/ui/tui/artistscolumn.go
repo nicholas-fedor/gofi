@@ -67,8 +67,17 @@ func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette)
 		cv.Fill(area.col, row, area.width, 1, artistsStyle(artistsCellPrimary, line, mark, pal))
 	}
 
-	if line.playing {
+	if mark == artistsSelected {
+		markCursor(cv, primaryCol(col), row)
+	}
+
+	switch {
+	case line.playing:
 		cv.Text(area.col, row, glyphPlaying, artistsStyle(artistsCellNumber, line, mark, pal), 1)
+	case line.favorite:
+		cv.Text(area.col, row, glyphFavorite, artistsMarkStyle(mark, pal), 1)
+	default:
+		// The marker cell stays blank.
 	}
 
 	for j, cell := range col.cells[:min(len(col.cells), len(line.cells))] {
@@ -80,6 +89,44 @@ func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette)
 		}
 
 		cv.Text(start, row, text, artistsStyle(cell.kind, line, mark, pal), cell.width)
+	}
+}
+
+// primaryCol returns the first column of a column's name or title, where a menu that acts on its
+// cursor row hangs from.
+//
+// Parameters:
+//   - col: the column.
+//
+// Returns:
+//   - int: the column of its primary cell, or of the column's inside when it has none.
+func primaryCol(col *artistsColumn) int {
+	for _, cell := range col.cells {
+		if cell.kind == artistsCellPrimary {
+			return cell.col
+		}
+	}
+
+	return col.area.col + artistsInset
+}
+
+// artistsMarkStyle returns the style of a favorite's mark: the accent on the line's background,
+// or the selection's text on the cursor row of the column in focus.
+//
+// Parameters:
+//   - mark: how the line stands out.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - canvas.Style: the style.
+func artistsMarkStyle(mark artistsHighlight, pal *palette) canvas.Style {
+	switch mark {
+	case artistsSelected:
+		return pal.style(theme.SelectionFg, theme.SelectionBg, false)
+	case artistsTrail:
+		return pal.style(theme.Accent, theme.SurfaceAlt, false)
+	default:
+		return pal.style(theme.Accent, theme.Background, false)
 	}
 }
 
@@ -111,7 +158,7 @@ func drawArtistsNote(cv *canvas.Canvas, col, row, width int, note []segment) {
 // Returns:
 //   - artistsLine: the line.
 func artistsGapLine(gap artistsGap) artistsLine {
-	return artistsLine{cells: nil, gap: gap, playing: false, pending: false}
+	return artistsLine{cells: nil, gap: gap, playing: false, pending: false, favorite: false}
 }
 
 // artistsNote returns the note a line shows in place of a row. The loading note is the
@@ -209,10 +256,11 @@ func artistsTrackLine(number string, track *sources.Track, playing *playback.Ite
 	}
 
 	return artistsLine{
-		cells:   []string{number, track.Title, length},
-		gap:     artistsNoGap,
-		playing: playing.Ref != "" && playing.Source == track.Source && playing.Ref == track.Ref,
-		pending: false,
+		cells:    []string{number, track.Title, length},
+		gap:      artistsNoGap,
+		playing:  playing.Ref != "" && playing.Source == track.Source && playing.Ref == track.Ref,
+		pending:  false,
+		favorite: false,
 	}
 }
 
@@ -247,7 +295,9 @@ func artistsWindowLines[T any](win *window[T], first, visible int, line func(row
 		case length == 0:
 			return append(lines, artistsGapLine(artistsGapLoading))
 		default:
-			pending := artistsLine{cells: []string{glyphPending}, gap: artistsNoGap, playing: false, pending: true}
+			pending := artistsLine{
+				cells: []string{glyphPending}, gap: artistsNoGap, playing: false, pending: true, favorite: false,
+			}
 
 			lines = append(lines, pending)
 		}

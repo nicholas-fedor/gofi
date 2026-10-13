@@ -61,15 +61,33 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `f`      | Albums, detail, Artists, Tracks, Playlists | Find albums, artists, tracks or playlists in the source you browse          |
 | `ctrl+s` | Albums, Artists, Tracks, Playlists         | Source menu                                                                 |
 | `[`, `]` | Albums, Artists, Tracks, Playlists, detail | Previous or next source                                                     |
-| `ctrl+o` | Albums                                     | Sort menu                                                                   |
+| `ctrl+o` | Albums, Tracks                             | Sort menu, with Favorites only while gofi keeps favorites                   |
 | `v`      | Albums, Playlists                          | List or grid                                                                |
 | `a`      | Albums, Artists, Tracks, Playlists, detail | Add what the cursor is on to the queue                                      |
 | `A`      | Albums, Artists, Tracks, Playlists, detail | Add the album or playlist, or all the artist's albums                       |
+| `*`      | Albums, Artists, Tracks, detail, Radio     | Mark the row under the cursor as a favorite, or unmark it                   |
+| `P`      | Albums, Artists, Tracks, detail            | Add the track, or the album with all its tracks, to one of gofi's playlists |
 | `h`, `l` | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
 | `←`, `→` | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
 | `esc`    | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
 
-The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
+In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
+
+## Playlists view
+
+On gofi's own lists:
+
+| Key      | View                      | Does                                                                        |
+|----------|---------------------------|-----------------------------------------------------------------------------|
+| `n`      | The list                  | Open New playlist                                                           |
+| `e`      | The list, a gofi playlist | Open Rename playlist on the playlist                                        |
+| `x`      | The list                  | Delete the playlist under the cursor, after you confirm with `y` or `enter` |
+| `X`      | A gofi playlist           | Delete the playlist, after you confirm                                      |
+| `x`      | A gofi playlist           | Remove the entry under the cursor at once                                   |
+| `J`, `K` | A gofi playlist           | Move the entry under the cursor down or up                                  |
+| `x`      | Favorites                 | Remove the favorite under the cursor at once                                |
+
+On the list, `n` opens New playlist rather than skipping to the next track. Favorites and Recently played are neither renamed nor deleted.
 
 ## Queue view
 
@@ -162,4 +180,4 @@ In a section:
 
 ## Menus and dialogs
 
-In the source, sort and add source menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
+In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.

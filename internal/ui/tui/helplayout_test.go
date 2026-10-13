@@ -10,7 +10,7 @@ import (
 )
 
 // TestLayoutHelp covers how the overlay fits its area: the board's spacing where it fits, packed
-// columns, fewer columns, a box cut to a short or narrow area, and centering in an area that does
+// columns, packed columns a single cell apart, fewer columns, a box cut to a short or narrow area, and centering in an area that does
 // not start at the corner.
 func TestLayoutHelp(t *testing.T) {
 	t.Parallel()
@@ -34,12 +34,16 @@ func TestLayoutHelp(t *testing.T) {
 			footer: 1,
 		},
 		{
-			name: "packed", area: rect{col: 0, row: 0, width: 80, height: 19}, want: rect{col: 1, row: 1, width: 77, height: 16},
+			name: "packed", area: rect{col: 0, row: 0, width: 80, height: 19}, want: rect{col: 0, row: 1, width: 79, height: 17},
 			columns: 3, footer: 2,
 		},
 		{
+			name: "tight", area: rect{col: 1, row: 3, width: 78, height: 30},
+			want: rect{col: 1, row: 9, width: 77, height: 17}, columns: 3, footer: 2,
+		},
+		{
 			name: "two columns", area: rect{col: 0, row: 0, width: 60, height: 30},
-			want: rect{col: 3, row: 2, width: 53, height: 25}, columns: 2, footer: 2,
+			want: rect{col: 2, row: 2, width: 55, height: 25}, columns: 2, footer: 2,
 		},
 		{
 			name: "one column", area: rect{col: 0, row: 0, width: 37, height: 20},

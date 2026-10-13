@@ -279,7 +279,9 @@ func (a *accountAdmin) forget(ctx context.Context, key string) error {
 	ids := make([]uint64, 0, len(st.Queue))
 	current := false
 
-	for _, entry := range st.Queue {
+	for i := range st.Queue {
+		entry := &st.Queue[i]
+
 		switch {
 		case entry.Item.Source != key:
 			continue

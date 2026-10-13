@@ -4,6 +4,9 @@
 package tui
 
 import (
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -55,7 +58,7 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 	end := width - nowPlayingEndInset
 	area := rect{col: nowPlayingInfoCol, row: row + 1, width: end - nowPlayingInfoCol, height: artRows}
 	tr := transport{center: width/halves - 1, row: area.row + 1, gap: wideModeGap, boxed: true}
-	free := drawBlockPlayer(cv, &area, tr, st, &surface)
+	free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, nowViewZone{})
 	markInfoBlock(cv, area.col, area.row, tr)
@@ -184,4 +187,37 @@ func trackFormat(st *playback.State) string {
 	format.Bitrate = 0
 
 	return formatText(format)
+}
+
+// sourceLabel is the display name of a source.
+//
+// Parameters:
+//   - source: the source name.
+//
+// Returns:
+//   - string: the display name, or the name capitalized when the source is not known.
+func sourceLabel(source string) string {
+	// Remote sources are keyed as the server software and the source ID, such as navidrome:3.
+	source, _, _ = strings.Cut(source, ":")
+
+	switch source {
+	case "local":
+		return "Local"
+	case "navidrome":
+		return "Navidrome"
+	case "subsonic":
+		return "Subsonic"
+	case "jellyfin":
+		return "Jellyfin"
+	case "plex":
+		return "Plex"
+	case accounts.KindYouTube:
+		return "YouTube"
+	case "radio":
+		return "Internet radio"
+	case "":
+		return "Unknown"
+	default:
+		return strings.ToUpper(source[:1]) + source[1:]
+	}
 }

@@ -10,7 +10,9 @@ These are gofi's playlists. The playlists a server or YouTube keeps for you are 
 
 ## In the TUI
 
-`7` opens the [Playlists view](/tui/library/#playlists) on gofi's own playlists, the first source of its source menu. Each playlist shows its name, `gofi` as its owner, how many tracks it holds and its length. `enter` opens its detail, which lists every entry with its source and marks the ones that cannot play, `enter` there plays the playlist from the entry under the cursor, and `a` and `A` add an entry or the whole playlist to the queue. The view makes no changes: those go through `gofi playlist`, and while gofi runs, the view and an open detail list the playlists again as soon as a command changes them.
+`7` opens the [Playlists view](/tui/library/#playlists) on gofi's own lists, the first source of its source menu: [Favorites](/playback/favorites/) and [Recently played](/playback/history/), then your playlists, then `+ New playlist`. Each playlist shows its name, `gofi` as its owner, how many tracks it holds and its length. `enter` opens its detail, which lists every entry with its source and marks the ones that cannot play, `enter` there plays the playlist from the entry under the cursor, and `a` and `A` add an entry or the whole playlist to the queue. A track played from a playlist names it as where it was queued from, so the list and the detail mark it as playing.
+
+The view edits them too. `n`, or `enter` on `+ New playlist`, creates one, `e` renames the playlist under the cursor, and `x` deletes it once you confirm. In a playlist's detail, `e` renames it, `x` removes the entry under the cursor, `J` and `K` move it down and up, and `X` deletes the playlist once you confirm. `P` on a track or an album anywhere in the library opens the [Add to playlist](/tui/library/#add-to-playlist) menu, which adds it to one of your playlists, or to a new one. While gofi runs, the view and an open detail list the playlists again as soon as a `gofi playlist` command changes them.
 
 ## Managing playlists
 

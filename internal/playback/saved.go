@@ -43,13 +43,13 @@ func (s *State) Saved() Saved {
 		Shuffle:  s.Shuffle,
 	}
 
-	for i, e := range added {
-		index[e.ID] = i
-		saved.Items = append(saved.Items, e.Item)
+	for i := range added {
+		index[added[i].ID] = i
+		saved.Items = append(saved.Items, added[i].Item)
 	}
 
-	for _, e := range s.Queue {
-		saved.Order = append(saved.Order, index[e.ID])
+	for i := range s.Queue {
+		saved.Order = append(saved.Order, index[s.Queue[i].ID])
 	}
 
 	if i, ok := index[s.Current]; ok {

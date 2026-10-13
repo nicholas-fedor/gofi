@@ -1,0 +1,92 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+)
+
+// TestBuiltinRows covers the rows of Favorites and Recently played: a favorite's icon, title,
+// artist, source and length, an album's in total minutes, the playing marker on the favorite
+// track and the favorite station that play, dim rows for favorites and plays that cannot play,
+// and when a play started, the playing marker on the newest play alone while it is of what plays.
+func TestBuiltinRows(t *testing.T) {
+	t.Parallel()
+
+	favs := boardFavoritesDetail(t)
+	numbers := favs.numbers()
+	playing := playback.Item{Source: boardYouTubeKey, Ref: likedVideos()[boardPlayingVideo].Ref, Title: "Dissolved Girl"}
+
+	assert.Equal(t, []string{"◉", "In Rainbows", "Radiohead", localName, "42:39"},
+		builtinRow(favs, 1, numbers[1], &playing).cells)
+	assert.True(t, builtinRow(favs, 2, numbers[2], &playing).playing)
+	assert.True(t, builtinRow(favs, 5, numbers[5], &playing).pending, "a favorite whose source is gone is dim")
+
+	station := playback.Item{Source: radio.Name, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
+	assert.True(t, builtinRow(favs, 3, numbers[3], &station).playing, "the station that plays is marked")
+	assert.Equal(t, "Internet radio", builtinRow(favs, 3, numbers[3], &station).cells[3])
+
+	recent := boardRecentDetail(t)
+	plays := recent.numbers()
+
+	assert.Equal(t, []string{"♪", "Dissolved Girl", "Massive Attack", "YouTube", "2 min ago"},
+		builtinRow(recent, 0, plays[0], &playing).cells)
+	assert.True(t, builtinRow(recent, 0, plays[0], &playing).playing)
+	assert.False(t, builtinRow(recent, 1, plays[1], &playing).playing, "an older play is not the one that plays")
+	assert.True(t, builtinRow(recent, 12, plays[12], &playing).pending)
+	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).cells[3])
+
+	short := &albumDetailState{album: recent.album, playlist: true, tracks: recent.tracks[:1], now: recentNow}
+	assert.Empty(t, builtinRow(short, 0, "♪", &playing).cells[4], "a row whose play has not loaded says nothing")
+}
+
+// TestFavoriteCells covers what a favorite shows and when it plays: a track's length and an
+// album's, nothing for an artist or a station, and which kinds the current item plays.
+func TestFavoriteCells(t *testing.T) {
+	t.Parallel()
+
+	track := favorites.Favorite{Source: local.Name, Ref: "/a.flac", Kind: favorites.KindTrack, Duration: mmss(4, 50)}
+	album := favorites.Favorite{Source: local.Name, Ref: "al", Kind: favorites.KindAlbum, Duration: mmss(74, 26)}
+	artist := favorites.Favorite{Source: local.Name, Ref: "Air", Kind: favorites.KindArtist}
+
+	assert.Equal(t, "4:50", favoriteLength(&track))
+	assert.Equal(t, "74:26", favoriteLength(&album))
+	assert.Empty(t, favoriteLength(&artist))
+
+	assert.True(t, favoritePlays(&track, &playback.Item{Source: local.Name, Ref: "/a.flac"}))
+	assert.False(t, favoritePlays(&album, &playback.Item{Source: local.Name, Ref: "al"}))
+	assert.False(t, favoritePlays(&favorites.Favorite{Kind: favorites.Kind(9)}, &playback.Item{}))
+
+	assert.Equal(t, []string{"◉", "♫", "◎", "♪", "♪"}, []string{
+		kindIcon(favorites.KindAlbum), kindIcon(favorites.KindArtist), kindIcon(favorites.KindStation),
+		kindIcon(favorites.KindTrack), kindIcon(favorites.Kind(9)),
+	})
+	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(radio.Name), playIcon(local.Name)})
+	assert.Empty(t, originName(playlists.Availability(9), local.Name, nil))
+}
+
+// TestBuiltinMeta covers the meta row of Favorites, which counts each kind it holds, of Recently
+// played, which counts the plays, and of either before it loads, which is blank.
+func TestBuiltinMeta(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "128 tracks  ·  12 albums  ·  5 artists  ·  3 stations", detailMeta(boardFavoritesDetail(t)))
+	assert.Equal(t, "1,204 plays", detailMeta(boardRecentDetail(t)))
+
+	waiting := boardRecentDetail(t)
+	waiting.loaded = false
+	assert.Empty(t, builtinMeta(waiting))
+
+	one := boardFavoritesDetail(t)
+	one.favorites = one.favorites[:1]
+	assert.Equal(t, "1 track", builtinMeta(one), "a kind it holds none of is left out")
+}

@@ -12,6 +12,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
@@ -40,6 +42,12 @@ type instanceAdmins struct {
 	// playlists keeps gofi's own playlists for the commands, telling the TUI of each change, through
 	// the library the Playlists view lists them from.
 	playlists playlistWrites
+	// favorites keeps the favorites for the commands, telling the TUI of each change, through the
+	// library the views mark their rows from.
+	favorites favoriteWrites
+	// history keeps the plays for the commands and the follower of the plays, telling the TUI of
+	// each change, through the log the Playlists view lists them from.
+	history historyWrites
 }
 
 // programSender hands messages to the program, which is made after the admins that send them.
@@ -51,9 +59,9 @@ type programSender struct {
 
 // newAdmins returns the admins of the running gofi: the account admin of its sources, the
 // library admin of its music folders and stations, the keeper of the changes the commands and
-// the Settings view ask for, which tells the TUI of each, and the keeper of gofi's own
-// playlists, which tells the TUI of each change too. gofi's own playlists join the registry as
-// the gofi source.
+// the Settings view ask for, which tells the TUI of each, and the keepers of gofi's own
+// playlists, of the favorites and of the history, which tell the TUI of each change too. gofi's
+// own playlists join the registry as the gofi source.
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
@@ -83,6 +91,8 @@ func newAdmins(
 		keeper:    nil,
 		radio:     radio,
 		playlists: playlistWrites{Library: playlists.NewLibrary(sess.Store), send: send},
+		favorites: favoriteWrites{Library: favorites.NewLibrary(sess.Store), send: send},
+		history:   historyWrites{Log: history.NewLog(sess.Store), send: send},
 	}
 
 	registry.Register(gofi.Name, gofi.NewSource(admins.playlists.Library))

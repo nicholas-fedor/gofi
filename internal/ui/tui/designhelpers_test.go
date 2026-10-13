@@ -64,8 +64,10 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // Attack's albums with Mezzanine in focus, and the Tracks board the local files' tracks with
 // the cursor on Reckoner. The Radio board lists its stations with NTS Radio 1 under the cursor.
 // The add source menu, find and sidebar focus boards show what featureBoard sets up, the YouTube
-// boards what youtubeBoard sets up, and the other Playlists boards and the two-disc album board
-// what playlistsBoard sets up. The other boards show no albums.
+// boards what youtubeBoard sets up, the Navidrome Playlists board and the two-disc album board
+// what playlistsBoard sets up, the boards that mark favorites what favoritesBoard sets up, and
+// the boards of gofi's own lists what ownBoard sets up. Every board offers Favorites only in its
+// sort menu. The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
@@ -87,6 +89,7 @@ func designView(t *testing.T, file string) view {
 	}
 
 	vw.sort.offer(library.AlbumSorts())
+	vw.sort.liked = true
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	if strings.HasPrefix(board, "albums-80x24-") {
@@ -94,7 +97,8 @@ func designView(t *testing.T, file string) view {
 	}
 
 	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) ||
-		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) {
+		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) ||
+		favoritesBoard(t, &vw, board) || ownBoard(t, &vw, board) {
 		return vw
 	}
 

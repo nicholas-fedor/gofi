@@ -5,6 +5,7 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
 // TestSortMenuOrders covers the order a listing uses: the chosen order where the source offers
@@ -111,4 +113,36 @@ func TestRandomSampleTotal(t *testing.T) {
 			assert.False(t, more)
 		})
 	}
+}
+
+// TestDrawSortMenuFavorites covers the sort menu while gofi keeps favorites: Favorites only
+// below a rule across the box, which grows a row for each, and one artist's albums, which offer
+// no Favorites only and draw no rule.
+func TestDrawSortMenuFavorites(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	menu := newSortMenu()
+	menu.offer(library.AlbumSorts())
+	menu.liked, menu.cursor, menu.open = true, 4, true
+
+	cv := canvas.New(24, 10, pal.base)
+	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 10}, 4, menu.names(artistFilter{}), &menu, pal)
+
+	assert.Equal(t, []string{
+		"                        ",
+		"  ╭────────────────╮    ",
+		"  │ Recently added │    ",
+		"  │ Name           │    ",
+		"  │ Artist         │    ",
+		"  │ Year           │    ",
+		"  │────────────────│    ",
+		"  │ Favorites only │    ",
+		"  ╰────────────────╯    ",
+		"                        ",
+	}, strings.Split(cv.Plain(), "\n"))
+
+	artist := artistFilter{ref: "ar-1", name: "Air"}
+	assert.NotContains(t, menu.names(artist), favoritesOnlyCopy, "one artist's albums list in an order alone")
+	assert.Equal(t, []string{trackSortLabel, favoritesOnlyCopy}, menu.trackNames())
 }

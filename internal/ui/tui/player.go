@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -132,12 +131,15 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //     progress row spans its width on the row below the block.
 //   - tr: where the controls go, on the block's middle row.
 //   - st: the playback state to show.
+//   - marks: whether the current item is a favorite, which marks its title.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - [blockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
-func drawBlockPlayer(cv *canvas.Canvas, area *rect, tr transport, st *playback.State, pal *palette) [blockRows]int {
+func drawBlockPlayer(
+	cv *canvas.Canvas, area *rect, tr transport, st *playback.State, marks *favoriteMarks, pal *palette,
+) [blockRows]int {
 	drawTransport(cv, tr, st, pal)
 
 	volumeEnd := tr.end(st.Repeat)
@@ -148,7 +150,7 @@ func drawBlockPlayer(cv *canvas.Canvas, area *rect, tr transport, st *playback.S
 		cv.Mark(col, tr.row, volumeEnd-col, 1, volumeZone{})
 	}
 
-	drawInfoBlock(cv, area.col, area.row, infoEnds(tr), st, pal)
+	drawInfoBlock(cv, area.col, area.row, infoEnds(tr), st, marks, pal)
 	drawProgress(cv, area.col, area.row+blockRows, area.width, st, pal)
 
 	return [blockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
@@ -186,8 +188,9 @@ func insetBlock(width, row, center int) (rect, transport) {
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
-// before its column in ends. While nothing is current, the idle title takes the title's row and
-// the idle hint the album's, as drawIdleHint lays it out.
+// before its column in ends. A favorite's title, or a favorite station's name, is followed by the
+// favorite's mark a space after it, in the accent. While nothing is current, the idle title takes
+// the title's row and the idle hint the album's, as drawIdleHint lays it out.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -195,8 +198,11 @@ func insetBlock(width, row, center int) (rect, transport) {
 //   - row: the title row.
 //   - ends: the column just right of the space for each row.
 //   - st: the playback state to show.
+//   - marks: whether the current item is a favorite.
 //   - pal: the styles to draw with.
-func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *playback.State, pal *palette) {
+func drawInfoBlock(
+	cv *canvas.Canvas, col, row int, ends [blockRows]int, st *playback.State, marks *favoriteMarks, pal *palette,
+) {
 	item, ok := current(st)
 	if !ok {
 		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.mutedBold, -1)
@@ -205,8 +211,26 @@ func drawInfoBlock(cv *canvas.Canvas, col, row int, ends [blockRows]int, st *pla
 		return
 	}
 
+	raw := queued(st)
+	marked := -1
+
+	if marks.playingIs(&raw) {
+		marked = 0
+		if raw.Title != item.Title {
+			// A station's name moves to the artist's row while its stream names what is on air.
+			marked = 1
+		}
+	}
+
 	for i, line := range trackLines(&item, pal) {
-		cv.Text(col, row+i, canvas.Fit(line.text, ends[i]-col), line.style, -1)
+		if i != marked {
+			cv.Text(col, row+i, canvas.Fit(line.text, ends[i]-col), line.style, -1)
+
+			continue
+		}
+
+		written := cv.Text(col, row+i, canvas.Fit(line.text, ends[i]-col-margin), line.style, -1)
+		cv.Text(col+written+1, row+i, glyphFavorite, pal.accent, 1)
 	}
 }
 
@@ -344,37 +368,4 @@ func clock(d time.Duration) string {
 	}
 
 	return fmt.Sprintf("%d:%02d", minutes, seconds)
-}
-
-// sourceLabel is the display name of a source.
-//
-// Parameters:
-//   - source: the source name.
-//
-// Returns:
-//   - string: the display name, or the name capitalized when the source is not known.
-func sourceLabel(source string) string {
-	// Remote sources are keyed as the server software and the source ID, such as navidrome:3.
-	source, _, _ = strings.Cut(source, ":")
-
-	switch source {
-	case "local":
-		return "Local"
-	case "navidrome":
-		return "Navidrome"
-	case "subsonic":
-		return "Subsonic"
-	case "jellyfin":
-		return "Jellyfin"
-	case "plex":
-		return "Plex"
-	case accounts.KindYouTube:
-		return "YouTube"
-	case "radio":
-		return "Internet radio"
-	case "":
-		return "Unknown"
-	default:
-		return strings.ToUpper(source[:1]) + source[1:]
-	}
 }

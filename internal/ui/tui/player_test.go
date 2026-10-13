@@ -6,7 +6,6 @@ package tui
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -125,21 +124,6 @@ func TestCentered(t *testing.T) {
 	assert.Equal(t, 1, centered(33, 31))
 	assert.Equal(t, 5, centered(40, 31))
 	assert.Equal(t, 0, centered(10, 20), "text wider than the span starts at its left edge")
-}
-
-// TestSourceLabel covers sourceLabel naming known, empty and unknown sources, and clock
-// formatting hours and clamping negative durations to zero.
-func TestSourceLabel(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "Local", sourceLabel("local"))
-	assert.Equal(t, "Navidrome", sourceLabel("navidrome:3"))
-	assert.Equal(t, "Internet radio", sourceLabel("radio"))
-	assert.Equal(t, "YouTube", sourceLabel("youtube:7"))
-	assert.Equal(t, "Unknown", sourceLabel(""))
-	assert.Equal(t, "Funkwhale", sourceLabel("funkwhale"))
-	assert.Equal(t, "1:02:03", clock(time.Hour+2*time.Minute+3*time.Second))
-	assert.Equal(t, "0:00", clock(-time.Second))
 }
 
 // TestCurrentStreamTitle covers a radio station showing what is on air as the title and the

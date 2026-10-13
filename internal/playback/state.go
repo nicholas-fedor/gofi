@@ -31,6 +31,9 @@ type Item struct {
 	// names it, so its cover art can be fetched, or "" when unknown. It is opaque and never
 	// carries credentials.
 	AlbumRef string
+	// From names the list the item was queued from, such as a playlist, so that list's views can
+	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
+	From Origin
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
 	Format Format
 	// Gain is the track's ReplayGain data, with unknown values flagged as such.

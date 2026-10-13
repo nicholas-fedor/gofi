@@ -59,11 +59,19 @@ func artistsBoardPlayback() playback.State {
 func artistsCanvas(t *testing.T, s *artistsState, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
+	return artistsCanvasWith(t, s, st, &favoriteMarks{})
+}
+
+// artistsCanvasWith draws the Artists panel alone, as artistsCanvas does, with the favorites
+// marks marks.
+func artistsCanvasWith(t *testing.T, s *artistsState, st *playback.State, marks *favoriteMarks) *canvas.Canvas {
+	t.Helper()
+
 	pal := gofiPalette(t)
 	area := rect{col: 0, row: 0, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
 	cv := canvas.New(area.width, area.height, pal.base)
 
-	drawArtists(cv, &area, st, s, &sourceMenu{}, pal)
+	drawArtists(cv, &area, st, s, &sourceMenu{}, marks, pal)
 
 	return cv
 }

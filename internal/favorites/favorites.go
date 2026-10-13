@@ -39,7 +39,7 @@ type Favorite struct {
 	AlbumRef string
 	// Year is the release year, or 0 when unknown.
 	Year int
-	// Duration is a track's length, or 0 when unknown.
+	// Duration is a track's or an album's length, or 0 when unknown.
 	Duration time.Duration
 	// Kind is what it is.
 	Kind Kind

@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"time"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -146,6 +148,7 @@ func drawLabeledField(cv *canvas.Canvas, place *rect, field *formField, pal *pal
 //   - radioStation: the zero station.
 func noStation() radioStation {
 	return radioStation{
-		name: "", url: "", genre: "", codec: "", country: "", kbps: 0, decoder: audio.DecoderUnknown, variable: false,
+		added: time.Time{}, name: "", url: "", genre: "", codec: "", country: "", kbps: 0,
+		decoder: audio.DecoderUnknown, id: 0, variable: false, favorite: false,
 	}
 }

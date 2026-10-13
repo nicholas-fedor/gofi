@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
 // playlistsState is the state of the Playlists view: the source it lists, which it chooses apart
@@ -47,7 +48,7 @@ func newPlaylistsState(ctx context.Context) *playlistsState {
 		shelf: shelf{
 			albums: newWindow[sources.Album](defaultPageSize), detail: nil, source: "", held: "",
 			grid:      albumGrid{fetch: nil, size: gridSize{cols: 1, rows: 1}, top: 0, on: false},
-			albumList: list{cursor: 0, offset: 0}, playlists: true,
+			albumList: list{cursor: 0, offset: 0}, playlists: true, creates: false,
 		},
 	}
 }
@@ -71,12 +72,13 @@ func (s *playlistsState) generation() (context.Context, uint64) {
 }
 
 // show lists another source from its first playlist: it names it, empties the listing, the
-// cursor and the scroll position, closes the detail and starts a new generation.
+// cursor and the scroll position, closes the detail and starts a new generation. gofi's own
+// playlists end with the row that creates one.
 //
 // Parameters:
 //   - src: the source.
 func (s *playlistsState) show(src *Source) {
-	s.key, s.shelf.source = src.Key, src.Name
+	s.key, s.shelf.source, s.shelf.creates = src.Key, src.Name, src.Key == gofi.Name
 	s.shelf.albums.reset()
 
 	s.shelf.albumList = list{cursor: 0, offset: 0}

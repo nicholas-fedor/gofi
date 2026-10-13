@@ -56,9 +56,9 @@ func TestServerPlaylists(t *testing.T) {
 }
 
 // TestOwnPlaylistsWhileRunning covers gofi's own playlists made while gofi runs: with Mezzanine
-// playing and the Playlists view open on gofi's own playlists, gofi playlist create and gofi
-// playlist add --queue reach the running gofi over its socket, the view lists the new playlist
-// at once with the queue's three tracks, its detail lists them with their source, and enter on
+// playing and the Playlists view open on gofi's own lists, Favorites and Recently played alone,
+// gofi playlist create and gofi playlist add --queue reach the running gofi over its socket, the
+// view lists the new playlist after them at once with the queue's three tracks, its detail lists them with their source, and enter on
 // the second entry plays the playlist from it, with the third up next.
 func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	t.Parallel()
@@ -69,14 +69,14 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 	playMezzanine(t, tui)
 
 	tui.Press("7")
-	tui.WaitForFunc(t, "no playlists yet", containsAll("source gofi ▾", "Playlists 0", "No playlists yet"),
-		screenTimeout)
+	tui.WaitForFunc(t, "gofi's built-in lists alone",
+		containsAll("source gofi ▾", "Playlists 2", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
 
 	out, err := sb.Run(t.Context(), "", "playlist", "create", "Road Trip")
 	require.NoError(t, err)
 	assert.Equal(t, "Created Road Trip.\n", out)
 
-	tui.WaitForFunc(t, "the new playlist", containsAll("Playlists 1", "Road Trip"), screenTimeout)
+	tui.WaitForFunc(t, "the new playlist", containsAll("Playlists 3", "Road Trip"), screenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "playlist", "add", "Road Trip", "--queue")
 	require.NoError(t, err)
@@ -84,7 +84,7 @@ func TestOwnPlaylistsWhileRunning(t *testing.T) {
 
 	tui.WaitForFunc(t, "the playlist's tracks counted", containsAll("Road Trip", "gofi", "16:46"), screenTimeout)
 
-	tui.Press("enter")
+	tui.Press("j", "j", "enter")
 	tui.WaitForFunc(t, "the playlist's entries",
 		containsAll("gofi › Playlists › Road Trip", "3 tracks", "Source", "Risingson", "Local"), screenTimeout)
 

@@ -31,6 +31,9 @@ type shelf struct {
 	albumList list
 	// playlists reports whether the rows are playlists, as the Playlists view's are.
 	playlists bool
+	// creates reports whether the list ends with a row that creates a playlist, as the list of
+	// gofi's own playlists does once it has loaded.
+	creates bool
 }
 
 // view is the TUI state that is not playback state.
@@ -80,6 +83,10 @@ type view struct {
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
 	nowPlaying nowPlayingView
+	// addTo is the Add to playlist menu, which hangs under the row under the cursor.
+	addTo addToMenu
+	// marks is which of the rows the views show are favorites, and whether the current item is.
+	marks favoriteMarks
 	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
 	menu sourceMenu
 	// sort is the order of the Albums tab's listing, and the sort menu that opens over its panel.
@@ -130,7 +137,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		shelf: shelf{
 			albums: newWindow[sources.Album](defaultPageSize), detail: nil, source: "", held: "",
 			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
-			albumList: list{cursor: 0, offset: 0}, playlists: false,
+			albumList: list{cursor: 0, offset: 0}, playlists: false, creates: false,
 		},
 		lists:      newPlaylistsState(ctx),
 		now:        time.Now,
@@ -142,6 +149,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		welcome:    nil,
 		dialog:     nil,
 		toasts:     toastState{shown: nil},
+		marks:      favoriteMarks{known: nil, asked: nil, playing: playingMark{}, gen: 0},
 		scrobble:   newScrobbleState(),
 		artwork:    newArtwork(ctx, opts.Covers),
 		nowPlaying: nowPlayingView{output: opts.Output, open: false},
@@ -153,14 +161,17 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),
 		adding:     addMenu{cursor: 0, open: false},
-		tab:        tabAlbums,
-		active:     0,
-		cursor:     0,
-		upNext:     upNextScroll{anchor: 0, shift: 0},
-		nextList:   nil,
-		focus:      focusMain,
-		sidebar:    0,
-		searching:  false,
-		typing:     false,
+		addTo: addToMenu{
+			request: addRequest{load: nil, title: "", artist: "", album: false}, names: nil, cursor: 0, open: false,
+		},
+		tab:       tabAlbums,
+		active:    0,
+		cursor:    0,
+		upNext:    upNextScroll{anchor: 0, shift: 0},
+		nextList:  nil,
+		focus:     focusMain,
+		sidebar:   0,
+		searching: false,
+		typing:    false,
 	}
 }

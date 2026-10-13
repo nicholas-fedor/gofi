@@ -38,6 +38,7 @@ func Item(path string) playback.Item {
 		Artist:     "",
 		Album:      "",
 		AlbumRef:   "",
+		From:       playback.Origin{Source: "", Ref: ""},
 		Format:     playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Gain:       playback.Gain{},
 		Year:       0,

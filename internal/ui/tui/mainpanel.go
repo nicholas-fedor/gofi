@@ -11,7 +11,8 @@ import (
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
 // playing view or the Settings view while it shows in place of the open tab, or else the open
-// view's panel, with the add source menu over the Sources panel while it is open.
+// view's panel, with the add source menu over the Sources panel while it is open, and the Add to
+// playlist menu over the view while it is open.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -20,21 +21,38 @@ import (
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+	if vw.addTo.open {
+		defer drawAddToMenu(cv, area, &vw.addTo, pal)
+	}
+
 	if covers(vw) {
 		drawCover(cv, area, st, vw, pal)
 
 		return
 	}
 
+	drawTabPanel(cv, area, st, vw, pal)
+}
+
+// drawTabPanel draws the panel of the open tab, with the add source menu over the Sources panel
+// while it is open.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes.
+//   - st: the playback state, which marks what plays.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func drawTabPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
 	switch vw.tab {
 	case tabAlbums:
 		drawAlbumsTab(cv, area, st, vw, &vw.shelf, pal)
 	case tabPlaylists:
 		drawAlbumsTab(cv, area, st, vw, &vw.lists.shelf, pal)
 	case tabArtists:
-		drawArtists(cv, area, st, vw.artists, &vw.menu, pal)
+		drawArtists(cv, area, st, vw.artists, &vw.menu, &vw.marks, pal)
 	case tabTracks:
-		drawTracks(cv, area, st, vw.tracks, &vw.menu, pal)
+		drawTracks(cv, area, st, vw, pal)
 	case tabQueue:
 		drawQueue(cv, area, st, vw.queue, pal)
 	case tabRadio:
@@ -91,7 +109,7 @@ func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		album := &sh.detail.album
 		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.theme.Color(theme.Background))
 
-		drawAlbumDetail(cv, area, sh.detail, st, cover, pal)
+		drawAlbumDetail(cv, area, sh.detail, st, cover, &vw.marks, pal)
 	case sh.grid.on:
 		drawAlbumGrid(cv, area, st, vw, sh, pal)
 	default:

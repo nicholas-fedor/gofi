@@ -46,8 +46,8 @@ func (c *Controller) SetStream(ctx context.Context, source, ref string, stream S
 		c.streams[streamKey(source, ref)] = stream
 
 		queued := make(map[string]bool, len(c.queue.entries))
-		for _, entry := range c.queue.entries {
-			queued[streamKey(entry.Item.Source, entry.Item.Ref)] = true
+		for i := range c.queue.entries {
+			queued[streamKey(c.queue.entries[i].Item.Source, c.queue.entries[i].Item.Ref)] = true
 		}
 
 		maps.DeleteFunc(c.streams, func(key string, _ Stream) bool { return !queued[key] })

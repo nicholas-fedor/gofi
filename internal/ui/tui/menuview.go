@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"strings"
+
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -51,6 +53,9 @@ type menuLayout struct {
 	end int
 	// labelCells is the least room a row's label takes, or 0 for a label as wide as its text.
 	labelCells int
+	// rule is the row a rule shows above, such as the sort menu's Favorites only, or 0 for a menu
+	// with no rule.
+	rule int
 }
 
 // Menu layout, from the source menu and sort menu boards.
@@ -106,42 +111,51 @@ func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu
 
 	layout := menuLayout{
 		rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome, end: 0, labelCells: menuCountCells,
+		rule: 0,
 	}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
 
 // drawSortMenu draws the open sort menu over the top of a panel, under its sort picker, as
-// drawMenu places it. It names each order the active source offers, with no mark and no label.
+// drawMenu places it. It names each order the listing offers, with no mark and no label, and
+// Favorites only below a rule while gofi keeps favorites.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - panel: the panel the menu hangs in, including its border.
 //   - picker: the column of the sort picker in the panel's top border.
-//   - menu: the menu, with its orders and cursor.
+//   - names: the menu's entries, in order, Favorites only last when the menu offers it.
+//   - menu: the menu, with its cursor.
 //   - pal: the styles to draw with.
-func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pal *palette) {
+func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, names []string, menu *sortMenu, pal *palette) {
 	plain := pal.style(theme.Text, theme.Surface, false)
-	rows := make([]menuRow, 0, len(menu.orders))
+	rows := make([]menuRow, 0, len(names))
 
-	for _, order := range menu.orders {
+	for _, name := range names {
 		rows = append(rows, menuRow{
-			mark: "", name: sortName(order), label: "", markStyle: plain, nameStyle: plain, labelStyle: plain,
+			mark: "", name: name, label: "", markStyle: plain, nameStyle: plain, labelStyle: plain,
 		})
 	}
 
+	rule := 0
+	if len(names) > 1 && names[len(names)-1] == favoritesOnlyCopy {
+		rule = len(names) - 1
+	}
+
 	layout := menuLayout{
-		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0,
+		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0, rule: rule,
 	}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
 
-// drawMenu draws an open menu over the top of a panel, on the row under its top border. The menu
-// hides the cells under it. Its names start at the picker's column, or its right border sits on
-// the layout's end column, and it moves left when the panel is too narrow for that. A panel too
-// short for every entry shows the ones around the cursor, and the cursor's entry shows in the
-// selection colors. A click on an entry chooses it, and the wheel moves the cursor.
+// drawMenu draws an open menu over the top of a panel, on the row under its top border, with a
+// rule above the layout's rule row when it has one. The menu hides the cells under it. Its names
+// start at the picker's column, or its right border sits on the layout's end column, and it moves
+// left when the panel is too narrow for that. A panel too short for every entry shows the ones
+// around the cursor, and the cursor's entry shows in the selection colors. A click on an entry
+// chooses it, and the wheel moves the cursor.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -150,7 +164,12 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pa
 //   - layout: the menu's rows, its cursor and where its names go.
 //   - pal: the styles to draw with.
 func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pal *palette) {
-	rows := min(len(layout.rows), panel.height-2*borderCells)
+	ruled := 0
+	if layout.rule > 0 {
+		ruled = 1
+	}
+
+	rows := min(len(layout.rows), panel.height-2*borderCells-ruled)
 	if rows <= 0 {
 		return
 	}
@@ -163,7 +182,7 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 		col = max(min(layout.end+1, panel.col+panel.width-1)-width, panel.col+1)
 	}
 
-	box := rect{col: col, row: panel.row + 1, width: width, height: rows + borderCells}
+	box := rect{col: col, row: panel.row + 1, width: width, height: rows + ruled + borderCells}
 
 	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
 	drawRoundBox(cv, &box, edge, fill)
@@ -171,17 +190,41 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 
 	first := scrolled(0, layout.cursor, rows, len(layout.rows))
 	for i := range rows {
-		index, line := first+i, box.row+1+i
-		shown := layout.rows[index]
-
-		if index == layout.cursor {
-			shown.highlight(pal)
-			cv.Fill(box.col+1, line, box.width-borderCells, 1, pal.style(theme.SelectionFg, theme.SelectionBg, false))
-		}
-
-		drawMenuRow(cv, &box, line, &shown, layout.inset)
-		cv.Mark(box.col+1, line, box.width-borderCells, 1, menuItemZone{index: index})
+		drawMenuEntry(cv, &box, layout, first, first+i, pal)
 	}
+}
+
+// drawMenuEntry draws one entry of an open menu on its row, below the rule when the menu has one
+// that shows above it, in the selection colors under the cursor, and marks it for clicks.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the menu, including its border.
+//   - layout: the menu's rows, its cursor and its rule.
+//   - first: the first entry that shows.
+//   - index: the entry.
+//   - pal: the styles to draw with.
+func drawMenuEntry(cv *canvas.Canvas, box *rect, layout *menuLayout, first, index int, pal *palette) {
+	line := box.row + 1 + index - first
+	shown := layout.rows[index]
+	ruled := layout.rule > 0 && layout.rule >= first
+
+	if ruled && index >= layout.rule {
+		line++
+	}
+
+	if ruled && index == layout.rule {
+		cv.Text(box.col+1, line-1, strings.Repeat(glyphRule, box.width-borderCells),
+			pal.style(theme.Border, theme.Surface, false), -1)
+	}
+
+	if index == layout.cursor {
+		shown.highlight(pal)
+		cv.Fill(box.col+1, line, box.width-borderCells, 1, pal.style(theme.SelectionFg, theme.SelectionBg, false))
+	}
+
+	drawMenuRow(cv, box, line, &shown, layout.inset)
+	cv.Mark(box.col+1, line, box.width-borderCells, 1, menuItemZone{index: index})
 }
 
 // highlight turns the row into the one the cursor shows: every text in the selection colors,

@@ -64,9 +64,9 @@ func TestFollowRecordFails(t *testing.T) {
 	})
 }
 
-// TestStart covers the follower a session starts, which records a play in the database through
-// a log, outside any bubble, so the database's own goroutines run as they do in gofi.
-func TestStart(t *testing.T) {
+// TestFollowLog covers the follower recording a play in the database through a log, outside any
+// bubble, so the database's own goroutines run as they do in gofi.
+func TestFollowLog(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
@@ -75,7 +75,7 @@ func TestStart(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() {
-		Start(t.Context(), ctrl, db, &log)()
+		Follow(t.Context(), ctrl, NewLog(db), &log)
 		close(done)
 	}()
 
