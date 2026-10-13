@@ -169,46 +169,6 @@ func TestNamesIgnoreCase(t *testing.T) {
 	}
 }
 
-// TestCheckName covers the names a source may take, and the ones refused: names outside the
-// allowed form, and the name of the local music folders in any case. Names that only start
-// with it are allowed.
-func TestCheckName(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each name and the error CheckName wraps, or nil.
-	tests := []struct {
-		// want is the error, or nil.
-		want error
-		// name is the source name.
-		name string
-	}{
-		{name: "home", want: nil},
-		{name: "attic.lan", want: nil},
-		{name: "locale", want: nil},
-		{name: "local2", want: nil},
-		{name: "local", want: ErrReservedName},
-		{name: "Local", want: ErrReservedName},
-		{name: "LOCAL", want: ErrReservedName},
-		{name: "my server", want: ErrBadName},
-		{name: "", want: ErrBadName},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			err := CheckName(tt.name)
-			if tt.want == nil {
-				require.NoError(t, err)
-
-				return
-			}
-
-			require.ErrorIs(t, err, tt.want)
-		})
-	}
-}
-
 // TestSetInSearch covers a source added in search or out of it reading back that way, taking
 // it out of search and back in, which Find and List both see, and an ID no source has.
 func TestSetInSearch(t *testing.T) {

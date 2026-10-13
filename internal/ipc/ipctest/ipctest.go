@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -54,8 +55,28 @@ func ServePodcasts(
 ) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(sess *session.Session) ipc.PodcastKeeper {
-		return podcasts.NewLibrary(sess.Store, client)
+	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
+		srv.UsePodcasts(podcasts.NewLibrary(sess.Store, client))
+	})
+}
+
+// ServePlaylists plays the running gofi of a data directory as [Serve] does, with the playlist
+// methods too: they keep the playlists of the session's own database, and an add and a play
+// drive ctrl.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - keeper: makes the changes the source, radio and library methods ask for.
+//   - ctrl: the controller an add reads the queue of and a play drives.
+//
+// Returns:
+//   - *session.Session: the instance's session, whose database the test reads.
+func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
+	t.Helper()
+
+	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
+		srv.UsePlaylists(playlists.NewLibrary(sess.Store))
 	})
 }
 
@@ -67,13 +88,13 @@ func ServePodcasts(
 //   - dataDir: the data directory.
 //   - keeper: makes the changes the source, radio and library methods ask for.
 //   - ctrl: the controller the playback methods drive.
-//   - pods: returns the podcasts the podcast methods keep, or is nil to leave them out.
+//   - use: adds more methods to the server, given the session, or is nil to add none.
 //
 // Returns:
 //   - *session.Session: the instance's session.
 func serveSession(
 	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller,
-	pods func(sess *session.Session) ipc.PodcastKeeper,
+	use func(srv *ipc.Server, sess *session.Session),
 ) *session.Session {
 	t.Helper()
 
@@ -87,8 +108,8 @@ func serveSession(
 	log := zerolog.Nop()
 	srv := ipc.NewServer(ctrl, mocks.NewMockResolver(t), sess.Settings, keeper, &log)
 
-	if pods != nil {
-		srv.UsePodcasts(pods(sess))
+	if use != nil {
+		use(srv, sess)
 	}
 
 	var wg sync.WaitGroup

@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -189,8 +191,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 
 	sender.program = program
 
-	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
-	srv.UsePodcasts(pods)
+	srv := newServer(ctrl, sess, videos, admins, pods, log)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
@@ -201,6 +202,29 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	farewell(final)
 
 	return runError(err)
+}
+
+// newServer returns the IPC server of the running gofi, with its podcasts and playlists.
+//
+// Parameters:
+//   - ctrl: the controller the commands drive.
+//   - sess: the open session with the settings and the store.
+//   - videos: the YouTube sources, whose links gofi play takes.
+//   - admins: the source keeper the commands change sources through.
+//   - pods: the podcasts.
+//   - log: the logger for the server's failures.
+//
+// Returns:
+//   - *ipc.Server: the server, not yet serving.
+func newServer(
+	ctrl *playback.Controller, sess *session.Session, videos youtubeSet, admins *instanceAdmins,
+	pods *podcasts.Library, log *zerolog.Logger,
+) *ipc.Server {
+	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
+	srv.UsePodcasts(pods)
+	srv.UsePlaylists(playlists.NewLibrary(sess.Store))
+
+	return srv
 }
 
 // farewell deletes the kitty graphics images the TUI uploaded, which live in the terminal until

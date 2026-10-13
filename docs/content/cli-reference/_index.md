@@ -42,6 +42,16 @@ gofi [command]
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |
 | [gofi play](/cli-reference/play/) | Play files and folders, or YouTube links, replacing the queue, or resume with neither |
+| [gofi playlist](/cli-reference/playlist/) | Create, edit and play your own playlists |
+| [gofi playlist add](/cli-reference/playlist/add/) | Add the playing track, or the whole queue, to a playlist |
+| [gofi playlist create](/cli-reference/playlist/create/) | Create an empty playlist |
+| [gofi playlist delete](/cli-reference/playlist/delete/) | Delete a playlist |
+| [gofi playlist list](/cli-reference/playlist/list/) | List the playlists |
+| [gofi playlist move](/cli-reference/playlist/move/) | Move an entry of a playlist to another position |
+| [gofi playlist play](/cli-reference/playlist/play/) | Play a playlist in the running gofi |
+| [gofi playlist remove](/cli-reference/playlist/remove/) | Remove entries from a playlist by their positions |
+| [gofi playlist rename](/cli-reference/playlist/rename/) | Rename a playlist |
+| [gofi playlist show](/cli-reference/playlist/show/) | List a playlist's entries, with their positions |
 | [gofi podcast](/cli-reference/podcast/) | Add, list, refresh, play and remove podcasts |
 | [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
 | [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |

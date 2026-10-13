@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -46,10 +45,6 @@ type Account struct {
 	InSearch bool
 }
 
-// LocalName is the name the source commands give the local music folders, so no source may
-// take it, in any case.
-const LocalName = "local"
-
 // KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
 // yt-dlp. It is no library server, and it registers through the youtube source package rather
 // than as a server. Its details record how it reaches the user's account, and only a Google
@@ -66,12 +61,7 @@ var (
 	ErrNoAccount = errors.New("no source with that name")
 	// ErrBadName is returned for a source name outside the allowed form.
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
-	// ErrReservedName is returned for [LocalName], which means the local music folders.
-	ErrReservedName = errors.New("the name local is kept for the music folders")
 )
-
-// sourceName is the form of a source name.
-var sourceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
 // Add records a source under a name no source has in any case, and stores its credentials. When
 // they cannot be stored, the source is removed again, so a source never exists without them.
@@ -130,27 +120,6 @@ func Add(
 	}
 
 	return added, nil
-}
-
-// CheckName refuses a name no source may take, so a command can refuse it before it asks for
-// anything.
-//
-// Parameters:
-//   - name: the source name.
-//
-// Returns:
-//   - error: [ErrBadName] for a name outside the allowed form, [ErrReservedName] for
-//     [LocalName] in any case, or nil.
-func CheckName(name string) error {
-	if !sourceName.MatchString(name) {
-		return fmt.Errorf("%w: %q", ErrBadName, name)
-	}
-
-	if strings.EqualFold(name, LocalName) {
-		return fmt.Errorf("%w: %q", ErrReservedName, name)
-	}
-
-	return nil
 }
 
 // Credentials reads a source's credential fields from the secrets store.

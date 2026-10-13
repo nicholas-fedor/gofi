@@ -45,12 +45,12 @@ func TestMoveRejectsBadParams(t *testing.T) {
 	conn := serveMocks(t)
 
 	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":8}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"queue.move","params":{"id":3,"offset":"up"}}`,
 	)
 
 	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":7},"id":1}`,
+		`{"jsonrpc":"2.0","result":{"proto":8},"id":1}`,
 		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":2}`,
 	}, got)
 }

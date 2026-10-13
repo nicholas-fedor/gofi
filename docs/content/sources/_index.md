@@ -45,7 +45,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each source gets a name. In the TUI it is the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders. Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
+Each source gets a name. In the TUI it is the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## The Sources view
 

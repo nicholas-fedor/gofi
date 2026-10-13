@@ -211,7 +211,7 @@ func TestPodcastsInvalidParams(t *testing.T) {
 	conn, _, _ := servePodcastsOnPipe(t)
 
 	replies := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":8}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":1}}`,
 		`{"jsonrpc":"2.0","id":3,"method":"podcast.import","params":{"feeds":"x"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"podcast.refresh","params":[]}`,
@@ -226,7 +226,7 @@ func TestPodcastsInvalidParams(t *testing.T) {
 	}
 
 	replies = exchange(t, serveMocks(t),
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":8}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":"https://feeds.example/a"}}`,
 	)
 
@@ -247,7 +247,7 @@ func TestServerRefusesPrivate(t *testing.T) {
 	conn, _, _ := servePodcastsOnPipe(t)
 
 	replies := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":8}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"podcast.add","params":{"url":"https://p.example/rss?auth=`+
 			privateToken+`"}}`,
 		`{"jsonrpc":"2.0","id":3,"method":"podcast.add","params":{"url":"https://u:`+privateToken+

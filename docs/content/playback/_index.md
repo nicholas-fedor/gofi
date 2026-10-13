@@ -1,6 +1,6 @@
 ---
 title: Playback
-description: The queue, shuffle and repeat, seeking, ReplayGain, gapless playback and audio output
+description: The queue, shuffle and repeat, seeking, ReplayGain, gapless playback, audio output and playlists
 weight: 4
 ---
 
@@ -11,4 +11,5 @@ gofi keeps one queue and one player. The TUI, the [remote control commands](/rem
   {{< card link="/playback/seeking/" title="Seeking" icon="fast-forward" subtitle="Local files, server songs, podcast episodes and what each format allows." >}}
   {{< card link="/playback/replaygain/" title="ReplayGain" icon="adjustments" subtitle="Track, album and auto gain, the preamp, clipping and the fallback." >}}
   {{< card link="/playback/output/" title="Audio output" icon="volume-up" subtitle="Gapless playback, the sample rate, volume, backends and ffmpeg." >}}
+  {{< card link="/playback/playlists/" title="Playlists" icon="collection" subtitle="Your own playlists, mixing any source, and entries whose source is gone." >}}
 {{< /cards >}}
