@@ -45,13 +45,16 @@ type plexServer struct {
 	// ratingKeys maps the part keys of the tracks reported to their rating keys, so each track is
 	// looked up once.
 	ratingKeys map[string]string
+	// playlistArt maps the rating key of each listed playlist with an image to the image's
+	// server path, so [plexServer.Art] fetches a playlist's image by its Ref.
+	playlistArt map[string]string
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
 	// acct is the source.
 	acct accounts.Account
-	// mu guards ratingKeys.
+	// mu guards ratingKeys and playlistArt.
 	mu sync.Mutex
 	// noTransient records that the server will not issue transient tokens, so none is asked for
 	// again and the stored token serves every request.
@@ -85,11 +88,12 @@ const (
 var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", ErrSignIn)
 
 var (
-	_ Server                = (*plexServer)(nil)
-	_ plex.Connector        = (*plexServer)(nil)
-	_ search.Searcher       = (*plexServer)(nil)
-	_ sources.ArtistBrowser = (*plexServer)(nil)
-	_ sources.TrackBrowser  = (*plexServer)(nil)
+	_ Server                  = (*plexServer)(nil)
+	_ plex.Connector          = (*plexServer)(nil)
+	_ search.Searcher         = (*plexServer)(nil)
+	_ sources.ArtistBrowser   = (*plexServer)(nil)
+	_ sources.TrackBrowser    = (*plexServer)(nil)
+	_ sources.PlaylistBrowser = (*plexServer)(nil)
 )
 
 // newPlexServer builds a Plex server from an account's tokens, key and details.
@@ -129,7 +133,8 @@ func newPlexServer(
 	return &plexServer{
 		tv: tv, account: fields[FieldPlexAccount], creds: creds, http: client, stored: pms, server: nil,
 		acct: *acct, key: Key(acct), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
-		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string), mu: sync.Mutex{},
+		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
+		playlistArt: make(map[string]string), mu: sync.Mutex{},
 	}, nil
 }
 

@@ -46,35 +46,37 @@ func (s signInServer) Art(ctx context.Context, album string) (io.ReadCloser, str
 	return body, mediaType, nil
 }
 
-// Art returns an album's cover image through getCoverArt, scaled to [sources.ArtSize] pixels a
-// side. The signature goes in the request's query only, and failures carry the redacted URL.
+// Art returns an album's or a playlist's cover image through getCoverArt, scaled to
+// [sources.ArtSize] pixels a side: an album's by its ID, and a playlist's by the cover art ID
+// the playlist listing gave it, or by its ID before a listing. The signature goes in the
+// request's query only, and failures carry the redacted URL.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - album: the album ID, which getCoverArt takes as the cover art ID.
+//   - album: the album ID or the playlist ID.
 //
 // Returns:
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an album without a cover, or the call failure.
+//   - error: [sources.ErrNoArt] for an album or a playlist without a cover, or the call failure.
 func (s *subsonicServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return picture(s.client.CoverArt(ctx, album, sources.ArtSize))
+	return picture(s.client.CoverArt(ctx, s.coverID(album), sources.ArtSize))
 }
 
-// Art returns an album's primary image, scaled to at most [sources.ArtSize] pixels a side. The
-// token goes in the Authorization header only.
+// Art returns an album's or a playlist's primary image, scaled to at most [sources.ArtSize]
+// pixels a side. The token goes in the Authorization header only.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - album: the album's item ID.
+//   - album: the album's or the playlist's item ID.
 //
 // Returns:
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an album without a primary image, or the call failure.
+//   - error: [sources.ErrNoArt] for an item without a primary image, or the call failure.
 func (s *jellyfinServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -82,22 +84,30 @@ func (s *jellyfinServer) Art(ctx context.Context, album string) (io.ReadCloser, 
 	return picture(s.client.PrimaryImage(ctx, album, sources.ArtSize))
 }
 
-// Art returns an album's thumbnail as the server stores it, renewing the token once if the
-// server refuses it. The token goes in the X-Plex-Token header only.
+// Art returns an album's thumbnail, or a playlist's poster or composite, as the server stores
+// it, renewing the token once if the server refuses it. A playlist's image is the one the last
+// playlist listing named, and a playlist not listed yet is asked for its own thumbnail. The
+// token goes in the X-Plex-Token header only.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - album: the album's rating key.
+//   - album: the album's or the playlist's rating key.
 //
 // Returns:
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an album without a thumbnail, or the call failure.
+//   - error: [sources.ErrNoArt] for an item without an image, or the call failure.
 func (s *plexServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
+	path, isPlaylist := s.playlistImage(album)
+
 	return picture(plex.WithRefresh(ctx, s, func(server *plex.Server) (httpx.Image, error) {
+		if isPlaylist {
+			return server.Image(ctx, path)
+		}
+
 		return server.Thumb(ctx, album)
 	}))
 }

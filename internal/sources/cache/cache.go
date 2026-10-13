@@ -22,7 +22,7 @@ import (
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
 //
 // A Browser caches the [sources.Browser] methods only. [Wrap] also caches the optional
-// listings of the browser behind it.
+// listings of the browser behind it: its artists, its tracks and its playlists.
 type Browser struct {
 	// next answers the requests the cache holds no fresh answer to.
 	next sources.Browser
@@ -45,12 +45,14 @@ type Browser struct {
 // An Albums call fills in every field of its query, so two queries that differ in any of them,
 // such as their order, never share an answer.
 type request struct {
-	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, or "" for
-	// the artist and track listings.
+	// ref is the artist Ref of an Albums call, the album Ref of an AlbumTracks call, the
+	// playlist Ref of a PlaylistTracks call, or "" for the artist, track and playlist listings.
 	ref string
-	// offset is how many entries come before the page of a listing, or 0 for AlbumTracks.
+	// offset is how many entries come before the page of a listing, or 0 for AlbumTracks and
+	// PlaylistTracks.
 	offset int
-	// limit is the most entries the page of a listing holds, or 0 for AlbumTracks.
+	// limit is the most entries the page of a listing holds, or 0 for AlbumTracks and
+	// PlaylistTracks.
 	limit int
 	// sort is the order of an Albums call, or [sources.SortAdded] for the other methods.
 	sort sources.AlbumSort
@@ -74,8 +76,10 @@ type entry struct {
 // answer is what next returned for one request. The slices of a kept answer are never written
 // to, so readers copy them without holding the lock.
 type answer struct {
-	// tracks are the tracks an AlbumTracks call returned.
+	// tracks are the tracks an AlbumTracks or a PlaylistTracks call returned.
 	tracks []sources.Track
+	// playlists is the page a Playlists call returned.
+	playlists sources.Page[sources.Playlist]
 	// albums is the page an Albums call returned.
 	albums sources.Page[sources.Album]
 	// artists is the page an Artists call returned.
@@ -94,6 +98,10 @@ const (
 	kindArtists
 	// kindTracks calls [sources.TrackBrowser.Tracks].
 	kindTracks
+	// kindPlaylists calls [sources.PlaylistBrowser.Playlists].
+	kindPlaylists
+	// kindPlaylistTracks calls [sources.PlaylistBrowser.PlaylistTracks].
+	kindPlaylistTracks
 )
 
 // The ttl and size callers pass to [New] for a live source.
@@ -150,7 +158,7 @@ func (b *Browser) AlbumTracks(ctx context.Context, album string) ([]sources.Trac
 
 	b.keep(ctx, req, gen, answer{
 		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{},
-		trackPage: sources.Page[sources.Track]{}, tracks: tracks,
+		trackPage: sources.Page[sources.Track]{}, playlists: sources.Page[sources.Playlist]{}, tracks: tracks,
 	})
 
 	return tracks, nil
@@ -181,7 +189,8 @@ func (b *Browser) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: page, artists: sources.Page[sources.Artist]{}, trackPage: sources.Page[sources.Track]{}, tracks: nil,
+		albums: page, artists: sources.Page[sources.Artist]{}, trackPage: sources.Page[sources.Track]{},
+		playlists: sources.Page[sources.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil
@@ -284,6 +293,7 @@ func (a answer) clone() answer {
 		albums:    clonePage(a.albums),
 		artists:   clonePage(a.artists),
 		trackPage: clonePage(a.trackPage),
+		playlists: clonePage(a.playlists),
 		tracks:    slices.Clone(a.tracks),
 	}
 }

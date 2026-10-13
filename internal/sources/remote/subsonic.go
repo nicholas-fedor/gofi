@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sync"
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -25,8 +26,13 @@ type subsonicServer struct {
 	// openSubsonic records whether the last successful ping reported the OpenSubsonic
 	// extensions, or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
-	// key is the source key the server's artists, albums and tracks carry.
+	// covers maps the ID of each listed playlist to the cover art ID the listing gave it, when
+	// the two differ, so [subsonicServer.Art] fetches a playlist's cover by its Ref.
+	covers map[string]string
+	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
+	// mu guards covers.
+	mu sync.Mutex
 }
 
 // subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one
@@ -35,10 +41,11 @@ type subsonicServer struct {
 const subsonicPage = 500
 
 var (
-	_ Server                = (*subsonicServer)(nil)
-	_ search.KindSearcher   = (*subsonicServer)(nil)
-	_ sources.ArtistBrowser = (*subsonicServer)(nil)
-	_ sources.TrackBrowser  = (*subsonicServer)(nil)
+	_ Server                  = (*subsonicServer)(nil)
+	_ search.KindSearcher     = (*subsonicServer)(nil)
+	_ sources.ArtistBrowser   = (*subsonicServer)(nil)
+	_ sources.TrackBrowser    = (*subsonicServer)(nil)
+	_ sources.PlaylistBrowser = (*subsonicServer)(nil)
 )
 
 // newSubsonicServer builds a Subsonic server from an account's credential fields.
@@ -64,7 +71,10 @@ func newSubsonicServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &subsonicServer{client: sub, openSubsonic: atomic.Pointer[bool]{}, key: Key(acct)}, nil
+	return &subsonicServer{
+		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: Key(acct),
+		mu: sync.Mutex{},
+	}, nil
 }
 
 // AlbumTracks returns an album's songs, in the server's order, which is by disc and then by

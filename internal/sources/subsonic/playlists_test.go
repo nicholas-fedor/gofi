@@ -1,0 +1,108 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package subsonic
+
+import (
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestPlaylists covers getPlaylists being read whole, with the fields gofi lists, an empty
+// list, and an answer without the list.
+func TestPlaylists(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what the server answers and what Playlists makes of it.
+	tests := []struct {
+		// wantErr is the failure Playlists returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// body is the server's answer.
+		body string
+		// want is the list Playlists returns.
+		want []Playlist
+	}{
+		{
+			name: "two playlists",
+			body: `{"subsonic-response":{"status":"ok","playlists":{"playlist":[
+				{"id":"pl1","name":"Night","owner":"nick","public":true,"songCount":12,"duration":2700,
+				 "coverArt":"pl-pl1_65f0","created":"2024-05-01T10:00:00Z"},
+				{"id":"pl2","name":"Shared","owner":"ann"}]}}}`,
+			want: []Playlist{
+				{ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "pl-pl1_65f0", SongCount: 12, Duration: 2700},
+				{ID: "pl2", Name: "Shared", Owner: "ann", CoverArt: "", SongCount: 0, Duration: 0},
+			},
+		},
+		{name: "no playlists", body: `{"subsonic-response":{"status":"ok","playlists":{}}}`, want: nil},
+		{name: "no list at all", body: `{"subsonic-response":{"status":"ok"}}`, wantErr: ErrBadResponse},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/rest/getPlaylists" {
+					http.NotFound(w, r)
+
+					return
+				}
+
+				writeJSON(w, tt.body)
+			})
+
+			got, err := newClient(t, server, testPassword).Playlists(t.Context())
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestPlaylist covers getPlaylist asking for the playlist by ID and returning its songs in
+// playlist order, a playlist the server does not have, and an answer without the playlist.
+func TestPlaylist(t *testing.T) {
+	t.Parallel()
+
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("id") {
+		case "pl1":
+			writeJSON(w, `{"subsonic-response":{"status":"ok","playlist":{"id":"pl1","name":"Night",
+				"owner":"nick","songCount":2,"duration":400,"entry":[
+				{"id":"s2","title":"Roads","album":"Dummy","albumId":"al2","track":11,"discNumber":1,"duration":300},
+				{"id":"s1","title":"Angel","album":"Mezzanine","albumId":"al1","track":1,"duration":100}]}}}`)
+		case "empty":
+			writeJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+		default:
+			writeJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":70,"message":"not found"}}}`)
+		}
+	})
+	client := newClient(t, server, testPassword)
+
+	playlist, songs, err := client.Playlist(t.Context(), "pl1")
+	require.NoError(t, err)
+	assert.Equal(t, Playlist{ID: "pl1", Name: "Night", Owner: "nick", CoverArt: "", SongCount: 2, Duration: 400},
+		playlist)
+	assert.Equal(t, 400*time.Second, playlist.Length())
+	require.Len(t, songs, 2)
+	assert.Equal(t, "s2", songs[0].ID)
+	assert.Equal(t, 11, songs[0].Track)
+	assert.Equal(t, "s1", songs[1].ID)
+
+	_, _, err = client.Playlist(t.Context(), "gone")
+	require.ErrorIs(t, err, ErrNotFound)
+
+	_, _, err = client.Playlist(t.Context(), "empty")
+	require.ErrorIs(t, err, ErrBadResponse)
+}

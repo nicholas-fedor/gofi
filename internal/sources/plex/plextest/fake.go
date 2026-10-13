@@ -82,7 +82,8 @@ const (
 // and tracks list in the order they were made, which is title order while a library has at most
 // ten artists, so Artist 3-10 lists after Artist 3-9. Albums sorted by title or artist compare
 // the bytes of their names, so Album 3-10 lists before Album 3-2. Every album shares one year,
-// and an album's play count is its number modulo 3.
+// and an album's play count is its number modulo 3. Each music library also has an audio
+// playlist, which [Playlist] describes.
 //
 // Parameters:
 //   - t: the test.

@@ -1,0 +1,121 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package jellyfin
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestPlaylists covers the playlist listing asking for the user's playlists by name with their
+// entry counts and lengths, one page at a time, and an empty listing.
+func TestPlaylists(t *testing.T) {
+	t.Parallel()
+
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+
+		if r.URL.Path != "/Items" || query.Get("IncludeItemTypes") != "Playlist" || query.Get("Recursive") != "true" ||
+			query.Get("userId") != testUserID || query.Get("SortBy") != "SortName" ||
+			query.Get("Fields") != "ChildCount,CumulativeRunTimeTicks" ||
+			query.Get("EnableTotalRecordCount") != "true" {
+			http.Error(w, "unexpected listing", http.StatusBadRequest)
+
+			return
+		}
+
+		if query.Get("StartIndex") != "0" {
+			writeJSON(w, `{"Items":[],"TotalRecordCount":2}`)
+
+			return
+		}
+
+		writeJSON(w, `{"Items":[{"Id":"p1","Name":"Night","Type":"Playlist","ChildCount":3,
+			"CumulativeRunTimeTicks":18000000000}],"TotalRecordCount":2}`)
+	})
+	client := newClient(t, server, testToken)
+
+	items, total, err := client.Playlists(t.Context(), testUserID, 0, 1)
+	require.NoError(t, err)
+	assert.Equal(t, 2, total)
+	require.Len(t, items, 1)
+	assert.Equal(t, "p1", items[0].ID)
+	assert.Equal(t, 3, items[0].ChildCount)
+	assert.Equal(t, 30*time.Minute, items[0].PlaylistLength())
+
+	items, total, err = client.Playlists(t.Context(), testUserID, 5, 1)
+	require.NoError(t, err)
+	assert.Equal(t, 2, total)
+	assert.Empty(t, items)
+}
+
+// TestPlaylistTracks covers a playlist's entries being read in pages of entryPage until the
+// listing ends, in playlist order, with only the audio entries kept, and the refusals: an empty
+// ID sends no request, and a playlist the server does not have is not found.
+func TestPlaylistTracks(t *testing.T) {
+	t.Parallel()
+
+	// entries is the playlist: one more entry than a page holds, the second a music video.
+	entries := make([]Item, 0, entryPage+1)
+
+	for i := range entryPage + 1 {
+		kind := typeAudio
+		if i == 1 {
+			kind = "MusicVideo"
+		}
+
+		entries = append(entries, Item{ID: "e" + strconv.Itoa(i), Type: kind})
+	}
+
+	var requests atomic.Int32
+
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
+		query := r.URL.Query()
+
+		if r.URL.Path != "/Playlists/p1/Items" || query.Get("userId") != testUserID ||
+			query.Get("Fields") != trackFields || query.Get("Limit") != strconv.Itoa(entryPage) {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		start, err := strconv.Atoi(query.Get("StartIndex"))
+		if err != nil || start < 0 {
+			http.Error(w, "bad start", http.StatusBadRequest)
+
+			return
+		}
+
+		page := entries[min(start, len(entries)):min(start+entryPage, len(entries))]
+
+		// Items of strings always encode.
+		raw, _ := json.Marshal(map[string]any{"Items": page, "TotalRecordCount": len(entries)})
+
+		writeJSON(w, string(raw))
+	})
+	client := newClient(t, server, testToken)
+
+	tracks, err := client.PlaylistTracks(t.Context(), testUserID, "p1")
+	require.NoError(t, err)
+	assert.Equal(t, int32(2), requests.Load())
+	require.Len(t, tracks, entryPage)
+	assert.Equal(t, []string{"e0", "e2", "e3"}, ids(tracks[:3]))
+	assert.Equal(t, "e"+strconv.Itoa(entryPage), tracks[len(tracks)-1].ID)
+
+	_, err = client.PlaylistTracks(t.Context(), testUserID, "")
+	require.ErrorIs(t, err, ErrNotFound)
+	assert.Equal(t, int32(2), requests.Load())
+
+	_, err = client.PlaylistTracks(t.Context(), testUserID, "gone")
+	require.ErrorIs(t, err, ErrNotFound)
+}

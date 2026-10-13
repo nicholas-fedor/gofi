@@ -49,9 +49,10 @@ var (
 )
 
 // Wrap returns a cache in front of next, as [New] does, that also caches the optional listings
-// next implements: [sources.ArtistBrowser] and [sources.TrackBrowser]. The cache implements
-// each of them only when next does, so a type assertion on it answers as one on next would.
-// Like a [Browser], it has a Refresh method that drops every kept answer, listings included.
+// next implements: [sources.ArtistBrowser], [sources.TrackBrowser] and
+// [sources.PlaylistBrowser]. The cache implements each of them only when next does, so a type
+// assertion on it answers as one on next would. Like a [Browser], it has a Refresh method that
+// drops every kept answer, listings included.
 //
 // Parameters:
 //   - next: the browser that answers what the cache does not hold.
@@ -66,6 +67,10 @@ func Wrap(next sources.Browser, ttl time.Duration, size int) sources.Browser {
 	cached := New(next, ttl, size)
 	artists, listsArtists := next.(sources.ArtistBrowser)
 	tracks, listsTracks := next.(sources.TrackBrowser)
+
+	if playlists, ok := next.(sources.PlaylistBrowser); ok {
+		return withPlaylists(cached, playlists, artists, tracks)
+	}
 
 	switch {
 	case listsArtists && listsTracks:
@@ -162,7 +167,8 @@ func (b *Browser) listArtists(
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: page, trackPage: sources.Page[sources.Track]{}, tracks: nil,
+		albums: sources.Page[sources.Album]{}, artists: page, trackPage: sources.Page[sources.Track]{},
+		playlists: sources.Page[sources.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil
@@ -195,7 +201,8 @@ func (b *Browser) listTracks(
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{}, trackPage: page, tracks: nil,
+		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{}, trackPage: page,
+		playlists: sources.Page[sources.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil

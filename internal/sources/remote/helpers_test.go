@@ -283,6 +283,48 @@ func listTracks(ctx context.Context, server Server, query sources.ListQuery) (so
 	return tracks.Tracks(ctx, query)
 }
 
+// listPlaylists asks a server for a page of its playlists, through [sources.PlaylistBrowser].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - server: the server.
+//   - query: the page.
+//
+// Returns:
+//   - sources.Page[sources.Playlist]: the playlists.
+//   - error: [errNotListed] when the server does not list its playlists, or the listing's
+//     failure.
+func listPlaylists(
+	ctx context.Context, server Server, query sources.ListQuery,
+) (sources.Page[sources.Playlist], error) {
+	lists, ok := server.(sources.PlaylistBrowser)
+	if !ok {
+		return sources.Page[sources.Playlist]{}, errNotListed
+	}
+
+	return lists.Playlists(ctx, query)
+}
+
+// playlistTracks asks a server for a playlist's tracks, through [sources.PlaylistBrowser].
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - server: the server.
+//   - playlist: the playlist's Ref.
+//
+// Returns:
+//   - []sources.Track: the tracks.
+//   - error: [errNotListed] when the server does not list its playlists, or the listing's
+//     failure.
+func playlistTracks(ctx context.Context, server Server, playlist string) ([]sources.Track, error) {
+	lists, ok := server.(sources.PlaylistBrowser)
+	if !ok {
+		return nil, errNotListed
+	}
+
+	return lists.PlaylistTracks(ctx, playlist)
+}
+
 // trackRefs returns the refs of tracks, in order.
 //
 // Parameters:

@@ -25,10 +25,11 @@ type Playlist struct {
 	Duration time.Duration
 }
 
-// PlaylistBrowser lists a source's playlists and their tracks live. A source organized around
-// playlists rather than albums, such as YouTube, implements it beside its [Browser]. Callers
-// reach it on the source itself, never through a wrapper such as a listing cache, so no wrapper
-// has to mirror it.
+// PlaylistBrowser lists a source's playlists and their tracks live, read-only. A source that
+// keeps playlists implements it beside its [Browser]: YouTube, organized around playlists rather
+// than albums, and the library servers, whose playlists list beside their albums. A wrapper
+// around a source's browser, such as a listing cache, implements it exactly when the browser
+// behind it does, so callers find it by type assertion on either.
 //
 //nolint:iface // PlaylistBrowser is a plug-in contract. Its implementers and consumers live in other packages.
 type PlaylistBrowser interface {

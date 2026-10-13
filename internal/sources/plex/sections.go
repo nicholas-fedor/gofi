@@ -6,9 +6,7 @@ package plex
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"net/url"
-	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -157,28 +155,7 @@ func (s *Server) sectionPage(
 		return nil, 0, err
 	}
 
-	if start < 0 || size < 1 {
-		return nil, 0, fmt.Errorf("%d items from %d: %w", size, start, ErrBadPage)
-	}
-
 	target := s.base.JoinPath("library", "sections", sectionKey, "all")
 
-	target.RawQuery = url.Values{
-		"type":                   {itemType},
-		"sort":                   {sort},
-		"X-Plex-Container-Start": {strconv.Itoa(start)},
-		"X-Plex-Container-Size":  {strconv.Itoa(size)},
-	}.Encode()
-
-	var result listing
-
-	err = getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	items := result.MediaContainer.items()
-
-	// A server that ignores the paging sends more than asked for, so the page is cut to size.
-	return items[:min(len(items), size)], result.MediaContainer.TotalSize, nil
+	return s.pageAt(ctx, target, url.Values{"type": {itemType}, "sort": {sort}}, start, size)
 }

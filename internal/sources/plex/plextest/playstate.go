@@ -5,6 +5,7 @@ package plextest
 
 import (
 	"net/http"
+	"strings"
 )
 
 // Reports returns the play reports the server received, in order: each one's path, a question
@@ -44,18 +45,19 @@ func (f *Fake) report(resp http.ResponseWriter, req *http.Request) {
 	reply(resp, "")
 }
 
-// serveRest answers the play reports, and hands every other request to the library. The
-// caller holds mu.
+// serveRest answers the play reports, hands the playlist requests to the library's playlists,
+// and every other request to the library. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
 func (f *Fake) serveRest(resp http.ResponseWriter, req *http.Request) {
-	if req.URL.Path == "/:/timeline" || req.URL.Path == "/:/scrobble" {
+	switch {
+	case req.URL.Path == "/:/timeline" || req.URL.Path == "/:/scrobble":
 		f.report(resp, req)
-
-		return
+	case req.URL.Path == "/playlists" || strings.HasPrefix(req.URL.Path, "/playlists/"):
+		f.library.servePlaylists(resp, req)
+	default:
+		f.library.serve(resp, req)
 	}
-
-	f.library.serve(resp, req)
 }

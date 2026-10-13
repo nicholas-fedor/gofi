@@ -23,10 +23,10 @@ type Registrar interface {
 }
 
 // Server is a library server gofi browses, searches and plays from live, whatever its kind.
-// Every artist, album and track it lists carries the server's [Key] as its Source. Every kind
-// of server keeps cover art and hears of the plays of its own tracks, so fetching art and
-// reporting plays are part of the contract rather than optional interfaces the sign-in wrapper
-// would have to mirror.
+// Every artist, album, playlist and track it lists carries the server's [Key] as its Source.
+// Every kind of server keeps cover art and hears of the plays of its own tracks, so fetching
+// art and reporting plays are part of the contract rather than optional interfaces the sign-in
+// wrapper would have to mirror.
 type Server interface {
 	sources.Browser
 	sources.ArtFetcher
@@ -124,7 +124,8 @@ func Key(acct *accounts.Account) string {
 //
 // Returns:
 //   - Server: the server, whose items carry the account's [Key]. It is also a
-//     [sources.ArtistBrowser] or a [sources.TrackBrowser] exactly when the server of its kind is.
+//     [sources.ArtistBrowser], a [sources.TrackBrowser] or a [sources.PlaylistBrowser] exactly
+//     when the server of its kind is.
 //   - error: [ErrUnknownKind], or the credentials failure, which matches [ErrSignIn] for
 //     credentials missing from the store.
 //

@@ -33,8 +33,8 @@ type Server struct {
 	Version string
 }
 
-// Item is one item on the server: a track, an album or an artist. Fields an item's kind does
-// not have stay empty.
+// Item is one item on the server: a track, an album, an artist, a playlist or an entry of a
+// playlist, which may be a video. Fields an item's kind does not have stay empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type Item struct {
@@ -61,6 +61,9 @@ type Item struct {
 	// DateCreated is when the server added the item, in ISO 8601, when the request asks for it.
 	// It stays text so that an odd date cannot fail the whole response.
 	DateCreated string `json:"DateCreated"`
+	// Type is the item's kind, such as Audio for a track or MusicVideo for a video, which every
+	// listing sends.
+	Type string `json:"Type"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
 	// Genres names the item's genres, when the request asks for them.
@@ -74,6 +77,11 @@ type Item struct {
 	AlbumArtists []NameID `json:"AlbumArtists"`
 	// RunTimeTicks is the length in 100 ns ticks. An album's covers all its tracks.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
+	// CumulativeRunTimeTicks is a playlist's length in 100 ns ticks, when the request asks for
+	// it, or 0.
+	CumulativeRunTimeTicks int64 `json:"CumulativeRunTimeTicks"`
+	// ChildCount is how many entries a playlist holds, when the request asks for it, or 0.
+	ChildCount int `json:"ChildCount"`
 	// IndexNumber is a track's number on its disc, or 0.
 	IndexNumber int `json:"IndexNumber"`
 	// ParentIndexNumber is a track's disc number, or 0.

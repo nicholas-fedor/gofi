@@ -99,6 +99,16 @@ func plexCalls(ctx context.Context, server Server) map[string]func() error {
 
 			return err
 		},
+		"playlists": func() error {
+			_, err := listPlaylists(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"playlist tracks": func() error {
+			_, err := playlistTracks(ctx, server, "93")
+
+			return err
+		},
 	}
 }
 

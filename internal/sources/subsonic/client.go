@@ -55,6 +55,10 @@ type response struct {
 	Artist *artistWithAlbums `json:"artist"`
 	// Artists holds the getArtists index.
 	Artists *artistIndex `json:"artists"`
+	// Playlists holds the getPlaylists list.
+	Playlists *playlistList `json:"playlists"`
+	// Playlist holds a getPlaylist result.
+	Playlist *playlistWithSongs `json:"playlist"`
 	// header holds the HTTP response headers, which [Client.call] adds because they are not part
 	// of the JSON body. Navidrome sends a list's total in one.
 	header http.Header

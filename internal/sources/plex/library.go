@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// Metadata is one item of a music library: an artist, an album or a track. Each type fills in
-// the fields that apply to it. An album's ParentTitle is its artist. A track's ParentTitle is
+// Metadata is one item of a music library: an artist, an album, a track or a playlist. Each
+// type fills in the fields that apply to it. An album's ParentTitle is its artist. A track's ParentTitle is
 // its album, its ParentRatingKey the album's rating key, and its GrandparentTitle the album's
 // artist.
 type Metadata struct {
@@ -33,6 +33,12 @@ type Metadata struct {
 	GrandparentTitle string `json:"grandparentTitle"`
 	// OriginalTitle is a track's artist when it differs from the album artist.
 	OriginalTitle string `json:"originalTitle"`
+	// Thumb is the server path of the item's poster, such as an album's cover. A playlist has
+	// one only when the user gave it a poster.
+	Thumb string `json:"thumb"`
+	// Composite is the server path of the image a playlist's server builds from its entries'
+	// covers.
+	Composite string `json:"composite"`
 	// Media lists a track's files.
 	Media []Media `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Genres lists the item's genres. Listings usually carry them for albums only.

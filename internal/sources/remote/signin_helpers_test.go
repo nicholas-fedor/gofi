@@ -57,6 +57,17 @@ func serverCalls(ctx context.Context, server Server) map[string]func() error {
 
 			return err
 		},
+		"playlists": func() error {
+			_, err := listPlaylists(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"playlist tracks": func() error {
+			// Plex refuses a key that is not all digits before any request, so the ref is one.
+			_, err := playlistTracks(ctx, server, "320")
+
+			return err
+		},
 		"open": func() error {
 			_, err := server.Source().Open(ctx, "330")
 

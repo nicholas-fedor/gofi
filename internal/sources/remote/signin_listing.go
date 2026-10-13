@@ -87,8 +87,8 @@ func (s signInTracks) Tracks(ctx context.Context, query sources.ListQuery) (sour
 
 // withSignIn wraps a server so that its failures, and its playback source's, that signing in
 // again fixes also match [ErrSignIn]. The wrapper offers exactly the optional listings the
-// server offers, so asserting [sources.ArtistBrowser] or [sources.TrackBrowser] on it succeeds
-// when, and only when, it succeeds on the server.
+// server offers, so asserting [sources.ArtistBrowser], [sources.TrackBrowser] or
+// [sources.PlaylistBrowser] on it succeeds when, and only when, it succeeds on the server.
 //
 // Parameters:
 //   - server: the server of the account's kind.
@@ -101,6 +101,10 @@ func withSignIn(server Server) Server {
 	base := signInServer{server: server}
 	artists, listsArtists := server.(sources.ArtistBrowser)
 	tracks, listsTracks := server.(sources.TrackBrowser)
+
+	if playlists, ok := server.(sources.PlaylistBrowser); ok {
+		return withSignInPlaylists(base, playlists, artists, tracks)
+	}
 
 	switch {
 	case listsArtists && listsTracks:
