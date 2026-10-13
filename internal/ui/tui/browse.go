@@ -47,10 +47,11 @@ func (m *Model) browse(key string) tea.Cmd {
 	return m.tabKey(key)
 }
 
-// sourceKey handles the keys that change the active source, on the Albums, Artists and Tracks
-// views, which list it: [ and ] switch to the source before or after it, and the source menu
-// key opens the source menu over the panel's source picker. The album detail, which has no
-// source picker, takes [ and ] but leaves the source menu key.
+// sourceKey handles the keys that change the source the open view lists: the active source on
+// the Albums, Artists and Tracks views, and the Playlists view's own source there. [ and ] switch
+// to the source before or after it, and the source menu key opens the source menu over the
+// panel's source picker. The album detail, which has no source picker, takes [ and ] but leaves
+// the source menu key, and so does the playlist detail.
 //
 // Parameters:
 //   - key: the key press.
@@ -62,6 +63,8 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	switch m.view.tab {
 	case tabAlbums, tabArtists, tabTracks:
 		// These views list the active source.
+	case tabPlaylists:
+		return m.playlistSourceKey(key)
 	case tabQueue, tabRadio, tabSources:
 		return nil, false
 	default:
@@ -74,7 +77,36 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	case "]":
 		return m.switchSource(m.lineup.next), true
 	case sourceMenuKey:
-		if m.view.detail != nil {
+		if m.view.shelf.detail != nil {
+			return nil, false
+		}
+
+		m.openMenu()
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
+// playlistSourceKey handles the keys that change the Playlists view's source: [ and ] switch to
+// the source before or after it in its source menu's order, and the source menu key opens the
+// menu, but not while a playlist's detail shows.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the commands for the new source's first pages, or nil.
+//   - bool: whether the key changes the source.
+func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
+	switch key {
+	case "[":
+		return m.stepPlaylists(-1), true
+	case "]":
+		return m.stepPlaylists(1), true
+	case sourceMenuKey:
+		if m.view.lists.shelf.detail != nil {
 			return nil, false
 		}
 
@@ -112,11 +144,11 @@ func (m *Model) albumKey(key string) tea.Cmd {
 
 		return m.leaveArtist()
 	default:
-		length, _ := m.view.albums.length()
+		length, _ := m.view.shelf.albums.length()
 
 		// A key that moves the cursor puts it where the user wants it.
-		m.view.held = ""
-		m.view.albumList.cursor = moved(m.view.albumList.cursor, length, listRows(m.height), key)
+		m.view.shelf.held = ""
+		m.view.shelf.albumList.cursor = moved(m.view.shelf.albumList.cursor, length, listRows(m.height), key)
 		m.follow()
 
 		return m.loadAlbums()
@@ -132,7 +164,7 @@ func (m *Model) addAlbum() tea.Cmd {
 }
 
 // withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
-// update loop, or the videos of the playlist under it while the Albums tab lists playlists.
+// update loop.
 //
 // Parameters:
 //   - fn: what to do with the album's tracks.
@@ -145,13 +177,9 @@ func (m *Model) withAlbum(fn albumAction) tea.Cmd {
 		return nil
 	}
 
-	album, ok := m.view.albums.row(m.view.albumList.cursor)
+	album, ok := m.view.shelf.albums.row(m.view.shelf.albumList.cursor)
 	if !ok {
 		return nil
-	}
-
-	if m.view.playlists {
-		return m.loadPlaylist(&src, album.Ref, fn)
 	}
 
 	return m.loadAlbum(&src, album.Ref, fn)
@@ -200,14 +228,15 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 	}
 
 	m.view.artist = artistFilter{ref: "", name: ""}
-	m.view.detail = nil
+	m.view.shelf.detail = nil
 	m.showSource()
 
 	return tea.Batch(m.loadAlbums(), m.reopenTab())
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from
-// its first album, with the artist filter kept. The refresh starts a new generation, which
+// its first album, with the artist filter kept, or refreshes the Playlists view's source while
+// that view shows. The refresh starts a new generation, which
 // cancels the requests made before it, so their pages never land. It is how a listing that
 // failed to load is asked for again. An open album detail loads its tracks again too, and the
 // Artists or Tracks view, while it shows, lists the source again from the top.
@@ -216,6 +245,10 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
 //     source.
 func (m *Model) refreshSource() tea.Cmd {
+	if m.view.tab == tabPlaylists && !covers(&m.view) {
+		return m.refreshPlaylists()
+	}
+
 	m.lineup.refresh()
 	m.showSource()
 
@@ -223,28 +256,21 @@ func (m *Model) refreshSource() tea.Cmd {
 }
 
 // showSource lists the active source: it names it, offers its album orders in the sort menu,
-// and empties the albums, the cursor and the scroll position. The Albums tab lists albums again
-// until the first page tells whether the source lists playlists in their place.
+// and empties the albums, the cursor and the scroll position.
 func (m *Model) showSource() {
 	src, _ := m.lineup.active()
 
-	m.view.source = src.Name
+	m.view.shelf.source = src.Name
 	m.view.sort.offer(src.Sorts)
-	m.view.albums.reset()
+	m.view.shelf.albums.reset()
 
-	m.view.playlists = false
-
-	m.view.albumList = list{cursor: 0, offset: 0}
-	m.view.held = ""
+	m.view.shelf.albumList = list{cursor: 0, offset: 0}
+	m.view.shelf.held = ""
 }
 
 // follow keeps the album cursor within the albums known so far and scrolls the list to show it.
 func (m *Model) follow() {
-	length, _ := m.view.albums.length()
-	pos := &m.view.albumList
-
-	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, listRows(m.height), m.view.albums.bound())
+	m.view.shelf.follow(listRows(m.height))
 }
 
 // playAll replaces the queue with items and plays the first.

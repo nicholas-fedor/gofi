@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Scrobbling                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ ListenBrainz                        ✓ linked as nick · 0 queued   Unlink  │
-│  ≡ Queue 18        4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││▎ S╭─ Link Last.fm ───────────────────────────────────────────────╮                 On   Off  │
-│  SOURCES           6 ││  N│                                                              │                           │
-│▎ ● Local       1,046 ││  A│  Create an API account at last.fm/api/account/create         │────────────────────────── │
-│  ● Jellyfin          ││   │                                                              │                           │
-│  ● Navidrome   2,104 ││   │  API key                                                     │       not linked   Link…  │
-│  ▲ Plex      sign in ││   │   ••••••••••••••••••••••••••••••••                           │                           │
-│  + Add source        ││   │                                                              │                           │
-│                      ││   │  Shared secret                                               │                 On   Off  │
+│  ◇ Playlists       7 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││▎ S╭─ Link Last.fm ───────────────────────────────────────────────╮                 On   Off  │
+│                      ││  N│                                                              │                           │
+│  SOURCES           6 ││  A│  Create an API account at last.fm/api/account/create         │────────────────────────── │
+│▎ ● Local       1,046 ││   │                                                              │                           │
+│  ● Jellyfin          ││   │  API key                                                     │       not linked   Link…  │
+│  ● Navidrome   2,104 ││   │   ••••••••••••••••••••••••••••••••                           │                           │
+│  ▲ Plex      sign in ││   │                                                              │                           │
+│  + Add source        ││   │  Shared secret                                               │                 On   Off  │
 │                      ││   │   ••••••••••••••••••••••••••••••••▏                          │                           │
 │                      ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │────────────────────────── │
 │                      ││   │                                                              │                           │

@@ -31,7 +31,7 @@ var gridBoardPanel = rect{
 //   - t: the test.
 //   - width: the width of the panel.
 //   - height: the height of the panel.
-//   - vw: the TUI state.
+//   - vw: the TUI state, whose Albums grid becomes grid.
 //   - grid: the grid.
 //
 // Returns:
@@ -43,7 +43,8 @@ func gridCanvas(t *testing.T, width, height int, vw *view, grid *albumGrid) *can
 	st := designState()
 	cv := canvas.New(width, height, pal.base)
 
-	drawAlbumGrid(cv, &rect{col: 0, row: 0, width: width, height: height}, &st, vw, grid, pal)
+	vw.shelf.grid = *grid
+	drawAlbumGrid(cv, &rect{col: 0, row: 0, width: width, height: height}, &st, vw, &vw.shelf, pal)
 
 	return cv
 }
@@ -58,9 +59,10 @@ func gridCanvas(t *testing.T, width, height int, vw *view, grid *albumGrid) *can
 //   - view: the state.
 func smallView(albums *window[sources.Album], cursor int) view {
 	return view{
-		albums: albums, search: nil, artist: artistFilter{ref: "", name: ""}, source: localName, lineup: nil,
-		menu: sourceMenu{entries: nil, cursor: 0, open: false}, albumList: list{cursor: cursor, offset: 0},
-		tab: tabAlbums, active: 0, cursor: 0, searching: false, typing: false,
+		shelf:  shelf{albums: albums, source: localName, albumList: list{cursor: cursor, offset: 0}},
+		search: nil, artist: artistFilter{ref: "", name: ""}, lineup: nil,
+		menu: sourceMenu{entries: nil, cursor: 0, open: false},
+		tab:  tabAlbums, active: 0, cursor: 0, searching: false, typing: false,
 	}
 }
 
@@ -193,7 +195,7 @@ func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 
 	pal := gofiPalette(t)
 	vw := designView(t, "albums-120x36-playing.txt")
-	vw.albumList.cursor = 0
+	vw.shelf.albumList.cursor = 0
 	grid := newAlbumGrid(nil)
 	rows := strings.Split(gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Render(), "\n")
 
@@ -230,7 +232,7 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "albums-120x36-playing.txt")
-			vw.albumList.cursor = tt.cursor
+			vw.shelf.albumList.cursor = tt.cursor
 			grid := newAlbumGrid(nil)
 			grid.top = tt.top
 			rows := strings.Split(gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Plain(), "\n")

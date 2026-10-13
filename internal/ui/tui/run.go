@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -204,13 +203,15 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	return runError(err)
 }
 
-// newServer returns the IPC server of the running gofi, with its podcasts and playlists.
+// newServer returns the IPC server of the running gofi, with its podcasts and its playlists,
+// which it changes through the library the TUI lists them from.
 //
 // Parameters:
 //   - ctrl: the controller the commands drive.
 //   - sess: the open session with the settings and the store.
 //   - videos: the YouTube sources, whose links gofi play takes.
-//   - admins: the source keeper the commands change sources through.
+//   - admins: the source keeper the commands change sources through, and the keeper of gofi's
+//     own playlists.
 //   - pods: the podcasts.
 //   - log: the logger for the server's failures.
 //
@@ -222,7 +223,7 @@ func newServer(
 ) *ipc.Server {
 	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
 	srv.UsePodcasts(pods)
-	srv.UsePlaylists(playlists.NewLibrary(sess.Store))
+	srv.UsePlaylists(admins.playlists)
 
 	return srv
 }
@@ -308,8 +309,9 @@ func runError(err error) error {
 //   - sess: the session with the settings.
 //   - lineup: the sources the model browses, in display order.
 //   - admins: change the sources the Sources view lists, add the servers the add flows ask for,
-//     keep what the first run picks and the stations the Radio view changes, and hold the
-//     radio-browser.info client the Radio view's Browse asks.
+//     keep what the first run picks and the stations the Radio view changes, hold the
+//     radio-browser.info client the Radio view's Browse asks, and keep gofi's own playlists,
+//     which the Playlists view lists.
 //   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
 //   - covers: loads the album covers the model draws.
 //   - log: the logger the model writes to.
@@ -341,6 +343,7 @@ func modelFromSettings(
 
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
+		Playlists:  admins.playlists.Library,
 		Themes:     themes,
 		Theme:      ui.theme,
 		Appearance: ui.appearance,

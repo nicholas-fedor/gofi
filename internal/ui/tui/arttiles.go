@@ -61,7 +61,8 @@ func (m *Model) loadArt() tea.Cmd {
 
 // wantedArt returns the art tiles the frame shows, as render draws them: in the full layout, the
 // current entry's cover in the Now playing panel, and in the main panel the cover of the Now
-// playing view, of the album detail, or of every album card the Albums grid shows. The compact
+// playing view, of the album or playlist detail, or of every card the Albums or Playlists grid
+// shows. The compact
 // and mini layouts draw no cover.
 //
 // Returns:
@@ -99,35 +100,38 @@ func (m *Model) panelArt() []artWant {
 		}
 
 		return []artWant{{source: item.Source, album: item.AlbumRef, bg: theme.Background, size: nowViewTile()}}
-	case vw.settings != nil, vw.tab != tabAlbums:
+	case vw.settings != nil, vw.tab != tabAlbums && vw.tab != tabPlaylists:
 		return nil
-	case vw.detail != nil:
-		album := &vw.detail.album
+	case vw.openShelf().detail != nil:
+		album := &vw.openShelf().detail.album
 
 		return []artWant{{source: album.Source, album: album.Ref, bg: theme.Background, size: detailTile()}}
-	case vw.grid.on:
-		return m.gridArt()
+	case vw.openShelf().grid.on:
+		return m.gridArt(vw.openShelf())
 	default:
 		return nil
 	}
 }
 
-// gridArt returns the art tiles of the album cards the Albums grid shows, as drawAlbumGrid lays
-// them out. A card whose album is still loading shows no cover yet.
+// gridArt returns the art tiles of the cards a grid shows, as drawAlbumGrid lays them out. A
+// card whose album or playlist is still loading shows no cover yet.
+//
+// Parameters:
+//   - sh: the shelf the grid shows.
 //
 // Returns:
 //   - []artWant: the tiles of the loaded albums in view.
-func (m *Model) gridArt() []artWant {
+func (m *Model) gridArt(sh *shelf) []artWant {
 	area := mainPanelRect(m.width, m.height)
 	size := gridSizeOf(area.width, area.height)
-	rows := cardRows(m.view.albums.bound(), size.cols)
-	first := scrolled(m.view.grid.top, m.view.albumList.cursor/size.cols, size.rows, rows) * size.cols
+	rows := cardRows(sh.albums.bound(), size.cols)
+	first := scrolled(sh.grid.top, sh.albumList.cursor/size.cols, size.rows, rows) * size.cols
 	cards := size.cols * size.rows
 
 	wanted := make([]artWant, 0, cards)
 
 	for i := first; i < first+cards; i++ {
-		if album, ok := m.view.albums.row(i); ok {
+		if album, ok := sh.albums.row(i); ok {
 			wanted = append(wanted, artWant{
 				source: album.Source, album: album.Ref, bg: theme.Background, size: cardTile(),
 			})

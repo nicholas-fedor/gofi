@@ -19,8 +19,8 @@ import (
 )
 
 // Subsonic is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
-// album lists in every order gofi asks for, search and streams. It accepts only token logins as [Subsonic.User] with
-// [Subsonic.Password].
+// album lists in every order gofi asks for, search, streams, and one playlist of every song. It
+// accepts only token logins as [Subsonic.User] with [Subsonic.Password].
 type Subsonic struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -231,7 +231,7 @@ func (s *Subsonic) serve(resp http.ResponseWriter, req *http.Request) {
 	case "stream":
 		s.stream(resp, req, query.Get("id"))
 	default:
-		writeSubsonic(resp, failed(codeNotFound, "Unknown method "+method))
+		s.servePlaylists(resp, method, query)
 	}
 }
 

@@ -69,10 +69,12 @@ var (
 // Returns:
 //   - tea.Cmd: the commands for the albums the list may now show, or nil.
 func (z albumRowZone) click(model *Model) tea.Cmd {
-	model.view.albumList.point(z.index, listRows(model.height), model.view.albums.bound())
-	model.follow()
+	sh := model.view.openShelf()
 
-	return model.loadAlbums()
+	sh.albumList.point(z.index, listRows(model.height), sh.albums.bound())
+	sh.follow(listRows(model.height))
+
+	return model.loadShelf()
 }
 
 // open opens the album's detail, as enter does.
@@ -83,7 +85,7 @@ func (z albumRowZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that loads the album's tracks, or nil.
 func (z albumRowZone) open(model *Model) tea.Cmd {
-	return tea.Batch(z.click(model), model.openDetail())
+	return tea.Batch(z.click(model), model.openShelfDetail())
 }
 
 // scroll moves the cursor, as the arrow keys do.
@@ -95,6 +97,10 @@ func (z albumRowZone) open(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the albums the list may now show, or nil.
 func (albumRowZone) scroll(model *Model, key string) tea.Cmd {
+	if model.view.tab == tabPlaylists {
+		return model.playlistKey(key)
+	}
+
 	return model.albumKey(key)
 }
 
@@ -106,7 +112,9 @@ func (albumRowZone) scroll(model *Model, key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
 func (z gridCardZone) click(model *Model) tea.Cmd {
-	return model.view.grid.point(model.view.albums, &model.view.albumList, z.index)
+	sh := model.view.openShelf()
+
+	return sh.grid.point(sh.albums, &sh.albumList, z.index)
 }
 
 // open opens the album's detail, as enter does.
@@ -117,7 +125,7 @@ func (z gridCardZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command that loads the album's tracks, or nil.
 func (z gridCardZone) open(model *Model) tea.Cmd {
-	return tea.Batch(z.click(model), model.openDetail())
+	return tea.Batch(z.click(model), model.openShelfDetail())
 }
 
 // scroll moves the cursor a card row up or down, as the arrow keys do.
@@ -142,7 +150,7 @@ func (gridCardZone) scroll(model *Model, key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (z detailRowZone) click(model *Model) tea.Cmd {
-	if detail := model.view.detail; detail != nil {
+	if detail := model.view.openShelf().detail; detail != nil {
 		detail.pos.point(z.index, detail.rows, len(detail.tracks))
 	}
 
@@ -157,13 +165,14 @@ func (z detailRowZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the play command, or nil.
 func (z detailRowZone) open(model *Model) tea.Cmd {
-	if model.view.detail == nil {
+	detail := model.view.openShelf().detail
+	if detail == nil {
 		return nil
 	}
 
 	z.click(model)
 
-	return model.view.detail.play()
+	return detail.play()
 }
 
 // scroll moves the cursor, as the arrow keys do.
@@ -175,11 +184,12 @@ func (z detailRowZone) open(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (detailRowZone) scroll(model *Model, key string) tea.Cmd {
-	if model.view.detail == nil {
+	detail := model.view.openShelf().detail
+	if detail == nil {
 		return nil
 	}
 
-	cmd, _ := model.view.detail.key(key)
+	cmd, _ := detail.key(key)
 
 	return cmd
 }

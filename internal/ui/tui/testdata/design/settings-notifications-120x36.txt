@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Notifications                                                             │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ Track changes                                                   On   Off  │
-│  ≡ Queue 18        4 ││  Appearance      │ A desktop notification shows when the track changes.                      │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│  SOURCES           6 ││▎ Notifications   │                                                                           │
-│▎ ● Local       1,046 ││  Advanced        │ Desktop                      ✓ session bus, notifications by dunst 1.12.2 │
-│  ● Jellyfin          ││                  │ As gofi doctor reports it.                                                │
+│  ◇ Playlists       7 ││  Appearance      │ A desktop notification shows when the track changes.                      │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││▎ Notifications   │                                                                           │
+│  SOURCES           6 ││  Advanced        │ Desktop                      ✓ session bus, notifications by dunst 1.12.2 │
+│▎ ● Local       1,046 ││                  │ As gofi doctor reports it.                                                │
+│  ● Jellyfin          ││                  │                                                                           │
 │  ● Navidrome   2,104 ││                  │                                                                           │
 │  ▲ Plex      sign in ││                  │                                                                           │
 │  + Add source        ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

@@ -24,8 +24,8 @@ const (
 	playingMarkCells = 2
 )
 
-// drawAlbumGrid draws the Albums panel with its albums as a grid of cards, and the source or sort
-// menu above them while it is open. It changes nothing: the grid's key handling keeps its scroll
+// drawAlbumGrid draws the Albums or the Playlists panel with its rows as a grid of cards, and the
+// source or sort menu above them while it is open. It changes nothing: the grid's key handling keeps its scroll
 // position, and drawing only makes sure the cursor's row shows.
 //
 // The cards hold the same albums as the list's rows: a loaded album shows its cover once loaded,
@@ -38,19 +38,18 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
-//   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
-//     menus.
-//   - grid: the grid, which holds the first visible card row.
+//   - vw: the TUI state, which holds the menus and the covers.
+//   - sh: the shelf, which holds the rows, the name of their source, the cursor and the grid.
 //   - pal: the styles to draw with.
-func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, grid *albumGrid, pal *palette) {
+func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
 	size := gridSizeOf(area.width, area.height)
-	cursor := vw.albumList.cursor
-	first := scrolled(grid.top, cursor/size.cols, size.rows, cardRows(vw.albums.bound(), size.cols)) * size.cols
+	cursor := sh.albumList.cursor
+	first := scrolled(sh.grid.top, cursor/size.cols, size.rows, cardRows(sh.albums.bound(), size.cols)) * size.cols
 	cards := size.cols * size.rows
-	spec := gridPanel(vw, area.width, first, cards, pal)
+	spec := gridPanel(vw, sh, area.width, first, cards, pal)
 	inside := drawPanel(cv, area, &spec, pal)
 	playing, _ := current(st)
-	rows := albumRows(vw, first, cards, cardBuilder(vw, &playing), pal)
+	rows := albumRows(sh, first, cards, cardBuilder(sh, &playing), pal)
 
 	for i := range rows {
 		box := rect{
@@ -71,7 +70,7 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 			focusAlbumCard(cv, &box, &styles, pal)
 		}
 
-		album, _ := vw.albums.row(first + i)
+		album, _ := sh.albums.row(first + i)
 		cover := vw.artwork.tile(album.Source, album.Ref, cardTile(), pal.theme.Color(theme.Background))
 
 		drawAlbumCard(cv, &box, &rows[i], &styles, cover, pal)
@@ -82,11 +81,12 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 	drawAlbumMenus(cv, area, &spec, vw, pal)
 }
 
-// gridPanel describes the Albums panel borders while the grid shows: the list's borders, with
-// the grid toggle active and the range counted in cards.
+// gridPanel describes the panel borders while the grid shows: the list's borders, with the grid
+// toggle active and the range counted in cards.
 //
 // Parameters:
-//   - vw: the TUI state, which holds the albums and the name of their source.
+//   - vw: the TUI state, which holds the menus.
+//   - sh: the shelf, which holds the rows and the name of their source.
 //   - width: the width of the panel, including its border.
 //   - first: the first visible card, from zero.
 //   - visible: how many cards fit.
@@ -94,8 +94,8 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 //
 // Returns:
 //   - panelSpec: the panel's title, count, toolbar, menus and footer.
-func gridPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
-	spec := albumsPanel(vw, width, first, visible, pal)
+func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) panelSpec {
+	spec := albumsPanel(vw, sh, width, first, visible, pal)
 
 	spec.toolbar = []segment{
 		{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + listIcon + " List "},

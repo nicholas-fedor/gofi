@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
-│  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
-│                      ││                                                                                              │
-│▎ SOURCES           6 ││╭─ Jell╭─ Add YouTube ────────────────────────────────────────╮─────────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ https│                                                      │                             │ │
-│  ● Jellyfin      498 │││ Crede│  Go to www.google.com/device and enter:              │                       Test  │ │
-│  ● Navidrome   2,104 ││╰──────│                                                      │─────────────────────────────╯ │
-│  ▲ Plex      sign in ││       │                ╭───────────────────╮                 │                               │
-│  + Add source        ││╭─ Navi│                │     GQVQ-JKEC     │                 │─────────────── ● connected ─╮ │
-│                      │││ https│                ╰───────────────────╯                 │                             │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│  ◎ Radio           5 ││                                                                                              │
+│                      ││╭─ Jell╭─ Add YouTube ────────────────────────────────────────╮─────────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ https│                                                      │                             │ │
+│▎ ● Local       1,046 │││ Crede│  Go to www.google.com/device and enter:              │                       Test  │ │
+│  ● Jellyfin      498 ││╰──────│                                                      │─────────────────────────────╯ │
+│  ● Navidrome   2,104 ││       │                ╭───────────────────╮                 │                               │
+│  ▲ Plex      sign in ││╭─ Navi│                │     GQVQ-JKEC     │                 │─────────────── ● connected ─╮ │
+│  + Add source        │││ https│                ╰───────────────────╯                 │                             │ │
 │                      │││ Crede│                                                      │                       Test  │ │
 │                      ││╰──────│  ◐ Waiting for approval · expires in 29:41           │─────────────────────────────╯ │
 │                      ││       │                                                      │                               │

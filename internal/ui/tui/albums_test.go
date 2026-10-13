@@ -121,7 +121,7 @@ func TestAlbumTableColumns(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "compact-albums-80x24.txt")
-			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
 
 			cols, widths, last := map[string]int{}, map[string]int{}, 0
 			for _, col := range tbl.columns {
@@ -168,7 +168,7 @@ func TestAlbumRows(t *testing.T) {
 			want: []string{"◐ loading albums from Local…"},
 		},
 		{
-			name: "pending rows", win: designView(t, "compact-albums-80x24.txt").albums, first: 97,
+			name: "pending rows", win: designView(t, "compact-albums-80x24.txt").shelf.albums, first: 97,
 			want: []string{"Album", "Album", "Album", "…", "…"},
 		},
 		{
@@ -186,8 +186,8 @@ func TestAlbumRows(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := view{albums: tt.win, source: localName, albumList: list{cursor: 0, offset: 0}, tab: tabAlbums, cursor: 0}
-			rows := albumRows(&vw, tt.first, 5, cardBuilder(&vw, &playback.Item{}), pal)
+			sh := shelf{albums: tt.win, source: localName, albumList: list{cursor: 0, offset: 0}}
+			rows := albumRows(&sh, tt.first, 5, cardBuilder(&sh, &playback.Item{}), pal)
 
 			got := make([]string, 0, len(rows))
 			for i := range rows {
@@ -281,7 +281,7 @@ func TestAlbumTableClock(t *testing.T) {
 				return designNow()
 			}
 
-			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
 
 			assert.Equal(t, tt.reads, reads)
 

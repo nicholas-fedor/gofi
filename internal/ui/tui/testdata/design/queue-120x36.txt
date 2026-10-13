@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││   #  Title                           Artist                  Album                    Length │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││   1  Angel                           Massive Attack          Mezzanine                  6:18 │
-│▎ ≡ Queue 18        4 ││   2  Risingson                       Massive Attack          Mezzanine                  4:58 │
-│  ◎ Radio           5 ││   3  Teardrop                        Massive Attack          Mezzanine                  5:29 │
-│                      ││   4  Inertia Creeps                  Massive Attack          Mezzanine                  5:56 │
-│  SOURCES           6 ││   5  Exchange                        Massive Attack          Mezzanine                  4:11 │
-│▎ ● Local       1,046 ││▶  6  Dissolved Girl                  Massive Attack          Mezzanine                  6:05 │
-│  ● Jellyfin          ││   7  Man Next Door                   Massive Attack          Mezzanine                  5:55 │
-│  ● Navidrome   2,104 ││   8  Black Milk                      Massive Attack          Mezzanine                  6:20 │
-│  ▲ Plex      sign in ││   9  Mezzanine                       Massive Attack          Mezzanine                  5:54 │
-│  + Add source        ││  10  Group Four                      Massive Attack          Mezzanine                  8:13 │
-│                      ││  11  (Exchange)                      Massive Attack          Mezzanine                  4:12 │
+│  ◇ Playlists       7 ││   2  Risingson                       Massive Attack          Mezzanine                  4:58 │
+│▎ ≡ Queue 18        4 ││   3  Teardrop                        Massive Attack          Mezzanine                  5:29 │
+│  ◎ Radio           5 ││   4  Inertia Creeps                  Massive Attack          Mezzanine                  5:56 │
+│                      ││   5  Exchange                        Massive Attack          Mezzanine                  4:11 │
+│  SOURCES           6 ││▶  6  Dissolved Girl                  Massive Attack          Mezzanine                  6:05 │
+│▎ ● Local       1,046 ││   7  Man Next Door                   Massive Attack          Mezzanine                  5:55 │
+│  ● Jellyfin          ││   8  Black Milk                      Massive Attack          Mezzanine                  6:20 │
+│  ● Navidrome   2,104 ││   9  Mezzanine                       Massive Attack          Mezzanine                  5:54 │
+│  ▲ Plex      sign in ││  10  Group Four                      Massive Attack          Mezzanine                  8:13 │
+│  + Add source        ││  11  (Exchange)                      Massive Attack          Mezzanine                  4:12 │
 │                      ││  12  Glory Box                       Portishead              Dummy                      5:06 │
 │                      ││  13  Roads                           Portishead              Dummy                      5:05 │
 │                      ││  14  Sour Times                      Portishead              Dummy                      4:11 │

@@ -226,7 +226,7 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 		}
 
 		row := first + i
-		data := detailRow(detail, numbers[at], &detail.tracks[at], &playing)
+		data := detailRow(detail, at, numbers[at], &playing)
 
 		styles := detailTrackStyles(&data, pal)
 		if at == detail.pos.cursor {
@@ -241,8 +241,9 @@ func drawDetailTracks(cv *canvas.Canvas, area *rect, detail *albumDetailState, s
 
 // detailTrackTable lays out the track columns: the playing marker at the left edge, the track
 // number right-aligned after it, the title, and the length ending one cell before the border. The
-// number column widens for numbers longer than detailNumberWidth, such as a disc's tracks past
-// the ninth, and the title moves right with it.
+// number column widens for numbers longer than detailNumberWidth, such as 1-01 on an album of
+// several discs, and then starts a cell further right, so a cell always parts the marker from the
+// number, as the two-disc album board shows. The title moves right with the number's end.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -256,12 +257,17 @@ func detailTrackTable(area *rect, numbers []string) table {
 		width = max(width, canvas.Width(number))
 	}
 
+	numberCol := area.col + detailNumberCol
+	if width > detailNumberWidth {
+		numberCol++
+	}
+
 	lengthCol := area.col + area.width - 1 - lengthWidth
-	titleCol := area.col + detailTitleCol + width - detailNumberWidth
+	titleCol := numberCol + width + margin
 
 	return table{
 		columns: []column{
-			{title: "#", col: area.col + detailNumberCol, width: width, alignRight: true},
+			{title: "#", col: numberCol, width: width, alignRight: true},
 			{title: "Title", col: titleCol, width: lengthCol - margin - titleCol, alignRight: false},
 			{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 		},
@@ -304,10 +310,11 @@ func detailPlays(item *playback.Item, track *sources.Track) bool {
 }
 
 // detailTrackStyles returns the styles of a track row away from the cursor: a dim number, the
-// title in the body text or the playing color, and a muted length.
+// title in the body text or the playing color, and a muted length. A row that cannot play, such
+// as a gofi playlist's entry whose source is gone, is dim throughout.
 //
 // Parameters:
-//   - data: the row, whose playing flag brightens the title.
+//   - data: the row, whose playing flag brightens the title and whose pending flag dims it.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -316,6 +323,10 @@ func detailTrackStyles(data *tableRow, pal *palette) rowStyles {
 	title := pal.text
 	if data.playing {
 		title = pal.style(theme.Playing, theme.Background, true)
+	}
+
+	if data.pending {
+		return rowStyles{primary: pal.dim, secondary: pal.dim, other: pal.dim, marker: pal.dim}
 	}
 
 	return rowStyles{

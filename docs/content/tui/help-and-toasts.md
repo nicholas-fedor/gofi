@@ -15,7 +15,7 @@ GLOBAL
 
 ?         this help
 /         search
-1–6       library views
+1–7       library views
 tab       next panel
 q         quit
 ctrl+r    refresh source

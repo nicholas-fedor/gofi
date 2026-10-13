@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// viewToggleZone is a button of the Albums panel's list and grid toggle.
+// viewToggleZone is a button of the list and grid toggle of the Albums or Playlists panel.
 type viewToggleZone struct {
 	// grid reports whether the button shows the grid rather than the list.
 	grid bool
@@ -47,7 +47,7 @@ var (
 // Returns:
 //   - tea.Cmd: the command that loads the albums the grid shows, or nil.
 func (z viewToggleZone) click(model *Model) tea.Cmd {
-	if model.view.grid.on == z.grid {
+	if model.view.openShelf().grid.on == z.grid {
 		return nil
 	}
 
@@ -70,7 +70,8 @@ func (sourcePickerZone) click(model *Model) tea.Cmd {
 	return nil
 }
 
-// click opens the sort menu over the panel's picker, as ctrl+o does.
+// click opens the sort menu over the panel's picker, as ctrl+o does, where the open view has a
+// sort menu. The Playlists view lists in one order and has none.
 //
 // Parameters:
 //   - model: the model.
@@ -78,7 +79,9 @@ func (sourcePickerZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (sortPickerZone) click(model *Model) tea.Cmd {
-	model.openSort()
+	if model.sortAllowed() {
+		model.openSort()
+	}
 
 	return nil
 }

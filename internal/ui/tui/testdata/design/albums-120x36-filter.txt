@@ -3,7 +3,8 @@
 │  ♫ Artists         1 ││ Local 2 ────────────────────────────────────────────────────────────────────────────── 18 ms │
 │  ◉ Albums          2 ││ ALBUMS 2                                                                                     │
 │  ♪ Tracks          3 ││ Blue Lines                                Massive Attack · 1991                              │
-│  ≡ Queue 18        4 ││ Kind of Blue                              Miles Davis · 1959                                 │
+│  ◇ Playlists       7 ││ Kind of Blue                              Miles Davis · 1959                                 │
+│  ≡ Queue 18        4 ││                                                                                              │
 │  ◎ Radio           5 ││                                                                                              │
 │                      ││                                                                                              │
 │  SOURCES           6 ││                                                                                              │
@@ -12,7 +13,6 @@
 │  ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

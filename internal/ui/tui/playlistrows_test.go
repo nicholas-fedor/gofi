@@ -51,8 +51,9 @@ func TestPlaylistColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := view{albums: newWindow[sources.Album](defaultPageSize), now: designNow, playlists: true}
-			tbl := albumTable(&tt.area, &vw, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			vw := view{now: designNow, lists: newPlaylistsState(t.Context())}
+			vw.lists.key = boardYouTubeKey
+			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.columns {
@@ -92,11 +93,14 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.cells)
 	assert.False(t, card.playing)
 
-	vw := view{playlists: true}
-	assert.Equal(t, card, cardBuilder(&vw, &playback.Item{})(&liked))
+	sh := shelf{playlists: true}
+	assert.Equal(t, card, cardBuilder(&sh, &playback.Item{})(&liked))
 
-	vw.playlists = false
-	assert.Equal(t, "1998", cardBuilder(&vw, &playback.Item{})(&designAlbums()[0]).cells[cellYear])
+	sh.playlists = false
+	assert.Equal(t, "1998", cardBuilder(&sh, &playback.Item{})(&designAlbums()[0]).cells[cellYear])
+
+	server := sources.Album{Source: boardServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
+	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).cells[cellYear], "a server's playlist counts tracks")
 }
 
 // TestPlaylistsCopy covers the rows of an empty or loading listing, which name playlists while
@@ -106,24 +110,28 @@ func TestPlaylistsCopy(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	vw := view{albums: newWindow[sources.Album](defaultPageSize), source: youtubeDisplay, playlists: true}
+	sh := shelf{albums: newWindow[sources.Album](defaultPageSize), source: youtubeDisplay, playlists: true}
 
-	rows := albumRows(&vw, 0, 5, cardBuilder(&vw, &playback.Item{}), pal)
+	rows := albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
-	deliver(vw.albums, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
+	deliver(sh.albums, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
 
-	rows = albumRows(&vw, 0, 5, cardBuilder(&vw, &playback.Item{}), pal)
+	rows = albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, noPlaylistsCopy, rowText(&rows[0]))
-	assert.Equal(t, noAlbumsCopy, noRowsCopy(&view{}))
-	assert.Equal(t, loadingCopy, loadingLead(&view{}))
+	assert.Equal(t, noAlbumsCopy, noRowsCopy(&shelf{}))
+	assert.Equal(t, loadingCopy, loadingLead(&shelf{}))
 
-	assert.Equal(t, "1 video", videoCount(1))
-	assert.Equal(t, "1,287 videos", videoCount(1287))
-	assert.Empty(t, videoCount(0))
+	assert.Equal(t, "1 video", playlistCount(boardYouTubeKey, 1))
+	assert.Equal(t, "1,287 videos", playlistCount(boardYouTubeKey, 1287))
+	assert.Equal(t, "1 track", playlistCount(boardServerKey, 1))
+	assert.Equal(t, "42 tracks", playlistCount("gofi", 42))
+	assert.Empty(t, playlistCount(boardYouTubeKey, 0))
 	assert.Empty(t, videosText(0))
+	assert.Equal(t, videosTitle, countTitle(boardYouTubeKey))
+	assert.Equal(t, tracksTitle, countTitle(boardServerKey))
 
 	for length, want := range map[time.Duration]string{
 		hms(27, 48, 10): "27 h 48 min", mmss(48, 20): "48 min", hms(3, 0, 10): "3 h", 20 * time.Second: "1 min",
@@ -140,9 +148,9 @@ func TestPlaylistsPanel(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	vw := designView(t, "albums-120x36-youtube-playlists.txt")
+	vw := designView(t, "playlists-120x36.txt")
 
-	spec := albumsPanel(&vw, 96, 0, listRows(36), pal)
+	spec := albumsPanel(&vw, &vw.lists.shelf, 96, 0, listRows(36), pal)
 	assert.Equal(t, playlistsTitle, spec.title)
 	assert.Equal(t, "14", spec.count)
 
@@ -153,8 +161,8 @@ func TestPlaylistsPanel(t *testing.T) {
 	cellOf := func(row string) int { return len([]rune(row[:strings.Index(row, listIcon)])) }
 	assert.Equal(t, cellOf(albumTop), cellOf(top), "the toolbar keeps its place")
 
-	vw.grid = newAlbumGrid(nil)
-	vw.grid.on = true
+	vw.lists.shelf.grid = newAlbumGrid(nil)
+	vw.lists.shelf.grid.on = true
 
 	frame := render(120, 36, &st, &vw, pal).Plain()
 	assert.Contains(t, frame, "412 videos")

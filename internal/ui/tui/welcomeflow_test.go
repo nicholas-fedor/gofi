@@ -134,9 +134,9 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: false}), "a scan that changed nothing")
 
-	rig.model.lineup.choose(0)
+	rig.model.lineup.choose(local.Name)
 	rig.model.lineup.add(Source{Key: "zed:9", Name: "Zed"})
-	rig.model.lineup.choose(1)
+	rig.model.lineup.choose("zed:9")
 
 	before := len(browser.queries)
 

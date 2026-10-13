@@ -122,7 +122,7 @@ func TestWantedArtGridScroll(t *testing.T) {
 	m := artModel(t, 120, 36, nil, "gofi", coverSource(t, coverAlbums(30)))
 	landing(t, m, keyRune('v'))
 
-	size := m.view.grid.size
+	size := m.view.shelf.grid.size
 	require.Positive(t, size.cols*size.rows)
 	assert.Len(t, m.wantedArt(), size.cols*size.rows, "a full grid shows a cover per card")
 	assert.Equal(t, coverRef, m.wantedArt()[0].album)

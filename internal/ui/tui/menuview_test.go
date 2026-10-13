@@ -213,7 +213,7 @@ func TestPickerAccent(t *testing.T) {
 			vw := designView(t, "compact-albums-80x24.txt")
 			vw.menu.open, vw.sort.open = tt.source, tt.sort
 
-			spec := albumsPanel(&vw, compactMinWidth, 0, listRows(24), pal)
+			spec := albumsPanel(&vw, &vw.shelf, compactMinWidth, 0, listRows(24), pal)
 			require.Len(t, spec.menus, 3)
 
 			assert.Equal(t, localName+menuArrow, spec.menus[0].text)

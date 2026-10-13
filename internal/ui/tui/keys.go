@@ -114,8 +114,8 @@ func (m *Model) jumpTo(id uint64) tea.Cmd {
 }
 
 // key handles a key press and returns the command it starts, if any. The open source or sort menu
-// takes every key press. Otherwise ctrl+r refreshes the active source from any tab, as the
-// keymap's global keys do.
+// takes every key press. Otherwise ctrl+r refreshes the active source from any tab, or the
+// Playlists view's source while that view shows, as the keymap's global keys do.
 //
 // Parameters:
 //   - key: the key press.

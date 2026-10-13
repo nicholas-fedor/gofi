@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
-│  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
-│                      ││                                                                                              │
-│▎ SOURCES           6 ││╭─ Jell╭─ Link Plex ──────────────────────────────────────────╮─────────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ https│                                                      │                             │ │
-│  ● Jellyfin      498 │││ Crede│  Open plex.tv/link and enter:                        │                       Test  │ │
-│  ● Navidrome   2,104 ││╰──────│                                                      │─────────────────────────────╯ │
-│  ▲ Plex      sign in ││       │                    ╭───────────╮                     │                               │
-│  + Add source        ││╭─ Navi│                    │  K 7 Q 4  │                     │─────────────── ● connected ─╮ │
-│                      │││ https│                    ╰───────────╯                     │                             │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│  ◎ Radio           5 ││                                                                                              │
+│                      ││╭─ Jell╭─ Link Plex ──────────────────────────────────────────╮─────────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ https│                                                      │                             │ │
+│▎ ● Local       1,046 │││ Crede│  Open plex.tv/link and enter:                        │                       Test  │ │
+│  ● Jellyfin      498 ││╰──────│                                                      │─────────────────────────────╯ │
+│  ● Navidrome   2,104 ││       │                    ╭───────────╮                     │                               │
+│  ▲ Plex      sign in ││╭─ Navi│                    │  K 7 Q 4  │                     │─────────────── ● connected ─╮ │
+│  + Add source        │││ https│                    ╰───────────╯                     │                             │ │
 │                      │││ Crede│                                                      │                       Test  │ │
 │                      ││╰──────│  ◐ Waiting for approval · expires in 14:32           │─────────────────────────────╯ │
 │                      ││       │                                                      │                               │

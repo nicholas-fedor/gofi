@@ -5,7 +5,9 @@ package tui
 
 import (
 	"slices"
+	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -20,16 +22,21 @@ const (
 	narrowDashes = 2
 	// wideDashes is the shortest rule between the count and the toolbar of a wide panel.
 	wideDashes = 1
+	// menuArrowLead is how many cells before the source picker's arrow the source menu's names
+	// start: a five-letter name, such as Local, and the space before the arrow.
+	menuArrowLead = 6
 )
 
-// albumsPanel describes the Albums panel borders. The source picker takes the accent color while
-// the source menu is open, and the separator after it the pickers' muted color. The sort picker
-// names the order in use for the listing, and takes the accent color while the sort menu is open.
-// A wide panel names both pickers and brings the toolbar a cell closer to the count. While the
-// panel lists playlists, its title reads Playlists and counts them.
+// albumsPanel describes the borders of the Albums or the Playlists panel. The source picker takes
+// the accent color while the source menu is open, and the separator after it the pickers' muted
+// color. The sort picker names the order in use for the listing, and takes the accent color while
+// the sort menu is open. A wide panel names both pickers and brings the toolbar a cell closer to
+// the count. A panel of playlists reads Playlists in its title and counts them, and its sort
+// picker names the one order playlists list in, the order their source keeps them in.
 //
 // Parameters:
-//   - vw: the TUI state, which holds the albums and the name of their source.
+//   - vw: the TUI state, which holds the menus and the artist filter.
+//   - sh: the shelf, which holds the rows and the name of their source.
 //   - width: the width of the panel, including its border.
 //   - first: the first visible row, from zero.
 //   - visible: how many rows fit.
@@ -37,18 +44,23 @@ const (
 //
 // Returns:
 //   - panelSpec: the panel's title, count, toolbar, menus and footer.
-func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
+func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) panelSpec {
 	picker := pal.style(theme.TextMuted, theme.Background, false)
 	label := pal.style(theme.TextDim, theme.Background, false)
 
-	length, _ := vw.albums.length()
-	count := countText(vw.albums)
+	length, _ := sh.albums.length()
+	count := countText(sh.albums)
+
+	order := sortPicker(vw, pal)
+	if sh.playlists {
+		order = segment{style: picker, text: sortName(sources.SortAdded) + menuArrow}
+	}
 
 	// The sort picker comes last, which sortPickerCol counts on.
 	menus := []segment{
-		sourcePicker(vw.source, &vw.menu, pal),
+		sourcePicker(sh.source, &vw.menu, pal),
 		{style: picker, text: separator},
-		sortPicker(vw, pal),
+		order,
 	}
 	dashes := narrowDashes
 
@@ -59,7 +71,7 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	}
 
 	title, countCells := tabAlbums.title(), albumCountCells
-	if vw.playlists {
+	if sh.playlists {
 		title, countCells = playlistsTitle, playlistCountCells
 	}
 
@@ -79,8 +91,8 @@ func albumsPanel(vw *view, width, first, visible int, pal *palette) panelSpec {
 	}
 }
 
-// markAlbumsBorder marks the Albums panel's top border: the List and Grid buttons, and the source
-// and sort pickers.
+// markAlbumsBorder marks the top border of the Albums or Playlists panel: the List and Grid
+// buttons, and the source and sort pickers.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -148,20 +160,29 @@ func drawAlbumMenus(cv *canvas.Canvas, area *rect, spec *panelSpec, vw *view, pa
 	}
 }
 
-// sourcePickerCol returns the column of the source picker's text in the top border of the
-// Albums, Artists or Tracks panel, past its name in a wide panel, which the source menu's names
-// line up under.
+// sourcePickerCol returns the column the source menu's names start at under the source picker
+// of the Albums, Artists, Tracks or Playlists panel: menuArrowLead cells before the picker's
+// arrow, which is the picker's text for a five-letter source such as Local. The menu hangs from
+// the arrow, so it opens at one place whichever source the picker names, as the source menu
+// boards of the Albums and Playlists views show.
 //
 // Parameters:
 //   - area: the panel area.
-//   - spec: the panel's borders, whose menus start with the source picker.
+//   - spec: the panel's borders, whose menus start with the source picker, past its name in a
+//     wide panel.
 //
 // Returns:
 //   - int: the column.
 func sourcePickerCol(area *rect, spec *panelSpec) int {
 	col := menusCol(area, spec.menus)
-	if wide(area.width) {
-		col += canvas.Width(sourcePrefix)
+
+	for _, seg := range spec.menus {
+		width := canvas.Width(seg.text)
+		if strings.HasSuffix(seg.text, menuArrow) {
+			return col + width - 1 - menuArrowLead
+		}
+
+		col += width
 	}
 
 	return col

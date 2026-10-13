@@ -28,7 +28,7 @@ func TestNewView(t *testing.T) {
 	assert.Nil(t, vw.queue)
 	assert.Nil(t, vw.artists)
 	assert.Nil(t, vw.tracks)
-	assert.Nil(t, vw.detail)
+	assert.Nil(t, vw.shelf.detail)
 	assert.NotNil(t, vw.search)
-	assert.NotNil(t, vw.albums)
+	assert.NotNil(t, vw.shelf.albums)
 }

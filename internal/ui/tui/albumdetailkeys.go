@@ -9,7 +9,6 @@ import (
 
 // openDetail opens the album detail of the album under the cursor and asks its source for the
 // album's tracks, under the source's current generation, so a source switch cancels the request.
-// While the Albums tab lists playlists, it opens the playlist's detail, which lists its videos.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when there is no source or the cursor is
@@ -20,20 +19,18 @@ func (m *Model) openDetail() tea.Cmd {
 		return nil
 	}
 
-	album, ok := m.view.albums.row(m.view.albumList.cursor)
+	album, ok := m.view.shelf.albums.row(m.view.shelf.albumList.cursor)
 	if !ok {
 		return nil
 	}
 
-	m.view.detail = newAlbumDetail(&album, m.ctrl, m.call)
-	m.view.detail.playlist = m.view.playlists
-	m.view.detail.resize(panelHeight(m.height))
+	m.view.shelf.detail = newAlbumDetail(&album, m.ctrl, m.call)
+	m.view.shelf.detail.resize(panelHeight(m.height))
 
 	return m.loadDetail(&src)
 }
 
-// loadDetail asks src for the tracks of the open album detail, under the current generation, or
-// for the videos of the open playlist.
+// loadDetail asks src for the tracks of the open album detail, under the current generation.
 //
 // Parameters:
 //   - src: the source the album comes from.
@@ -42,13 +39,8 @@ func (m *Model) openDetail() tea.Cmd {
 //   - tea.Cmd: the command, which delivers an albumTracksMsg.
 func (m *Model) loadDetail(src *Source) tea.Cmd {
 	ctx, gen := m.lineup.generation()
-	loader := src.Browser.AlbumTracks
 
-	if lister, ok := playlistsOf(src); ok && m.view.detail.playlist {
-		loader = lister.PlaylistTracks
-	}
-
-	return m.view.detail.load(ctx, gen, loader)
+	return m.view.shelf.detail.load(ctx, gen, src.Browser.AlbumTracks)
 }
 
 // detailKey handles a key press while the album detail shows. The detail takes its own keys, and
@@ -61,19 +53,26 @@ func (m *Model) loadDetail(src *Source) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) detailKey(key string) tea.Cmd {
-	cmd, _ := m.view.detail.key(key)
+	cmd, _ := m.view.shelf.detail.key(key)
 
 	return cmd
 }
 
-// landDetail takes in the tracks the album detail asked for. An answer for the open album and
-// its generation sets the source's status, as a page of albums does, and its failure is logged.
-// Other answers are stale and dropped.
+// landDetail takes in the tracks the album detail asked for, or hands the tracks of a playlist
+// to the Playlists view's detail. An answer for the open album and its generation sets the
+// source's status, as a page of albums does, and its failure is logged. Other answers are stale
+// and dropped.
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
 func (m *Model) landDetail(msg *albumTracksMsg) {
-	if m.view.detail == nil || !m.view.detail.land(msg) {
+	if msg.playlist {
+		m.landPlaylist(msg)
+
+		return
+	}
+
+	if m.view.shelf.detail == nil || !m.view.shelf.detail.land(msg) {
 		return
 	}
 
@@ -91,7 +90,7 @@ func (m *Model) landDetail(msg *albumTracksMsg) {
 //   - tea.Cmd: the command that loads the tracks, or nil.
 func (m *Model) reloadDetail() tea.Cmd {
 	src, ok := m.lineup.active()
-	if m.view.detail == nil || !ok {
+	if m.view.shelf.detail == nil || !ok {
 		return nil
 	}
 

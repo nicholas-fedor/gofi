@@ -41,10 +41,11 @@ const localName = "Local"
 // passphrase cannot be asked for on the terminal the TUI holds.
 var errSecretsLocked = errors.New("the secrets file is locked")
 
-// A server that could not be connected still browses and searches, by failing.
+// A server that could not be connected still browses, lists playlists and searches, by failing.
 var (
-	_ sources.Browser = unavailable{err: nil}
-	_ search.Searcher = unavailable{err: nil}
+	_ sources.Browser         = unavailable{err: nil}
+	_ sources.PlaylistBrowser = unavailable{err: nil}
+	_ search.Searcher         = unavailable{err: nil}
 )
 
 // AlbumTracks fails with the reason the server could not be connected.
@@ -63,6 +64,24 @@ func (u unavailable) AlbumTracks(context.Context, string) ([]sources.Track, erro
 //   - error: the reason.
 func (u unavailable) Albums(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	return sources.Page[sources.Album]{Items: nil, Total: 0}, u.err
+}
+
+// PlaylistTracks fails with the reason the server could not be connected.
+//
+// Returns:
+//   - []sources.Track: nil.
+//   - error: the reason.
+func (u unavailable) PlaylistTracks(context.Context, string) ([]sources.Track, error) {
+	return nil, u.err
+}
+
+// Playlists fails with the reason the server could not be connected.
+//
+// Returns:
+//   - sources.Page[sources.Playlist]: an empty page.
+//   - error: the reason.
+func (u unavailable) Playlists(context.Context, sources.ListQuery) (sources.Page[sources.Playlist], error) {
+	return sources.Page[sources.Playlist]{Items: nil, Total: 0}, u.err
 }
 
 // Search fails with the reason the server could not be connected.
@@ -148,13 +167,15 @@ func localSource(db *store.Store, inSearch bool) Source {
 	catalog := library.NewCatalog(db, local.Name)
 
 	return Source{
-		Browser: catalog, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(), Key: local.Name,
-		Name: localName, Kind: local.Name, Host: "", Status: StatusConnected, InSearch: inSearch,
+		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(),
+		Key: local.Name, Name: localName, Kind: local.Name, Host: "", Status: StatusConnected, InSearch: inSearch,
+		PlaylistsOnly: false,
 	}
 }
 
-// serverSource returns the source of one server. A connected server browses through a cache,
-// and searches and fetches its covers live, and its status waits for its first call. A server
+// serverSource returns the source of one server. A connected server browses and lists its
+// playlists through a cache, and searches and fetches its covers live, and its status waits for
+// its first call. A server
 // that could not be connected fails every call with its error, has no covers, and its status
 // says why. Either way it is in search as its account says, offers the album orders every
 // server supports, and names the host of its address.
@@ -166,20 +187,25 @@ func localSource(db *store.Store, inSearch bool) Source {
 //   - Source: the source, registered under the account's [remote.Key].
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
-		Browser: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(), Key: remote.Key(&conn.Acct),
-		Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL), Status: StatusUnchecked,
-		InSearch: conn.Acct.InSearch,
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(),
+		Key: remote.Key(&conn.Acct), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
+		Status: StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}
 
 	if conn.Err != nil {
 		down := unavailable{err: conn.Err}
 
-		src.Browser, src.Searcher, src.Status = down, down, statusOf(conn.Err)
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, statusOf(conn.Err)
 
 		return src
 	}
 
 	src.Browser = cache.Wrap(conn.Server, cache.DefaultTTL, cache.DefaultSize)
+
+	if lists, ok := src.Browser.(sources.PlaylistBrowser); ok {
+		src.Lists = lists
+	}
+
 	src.Searcher = conn.Server
 	src.Art = conn.Server
 

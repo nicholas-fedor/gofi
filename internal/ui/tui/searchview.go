@@ -272,7 +272,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 	case kindPlaylist:
 		playlist := &results.Playlists[line.index]
 
-		title, detail = playlist.Title, joinDetails(playlist.Owner, videoCount(playlist.Count))
+		title, detail = playlist.Title, joinDetails(playlist.Owner, playlistCount(playlist.Source, playlist.Count))
 	default:
 		return
 	}

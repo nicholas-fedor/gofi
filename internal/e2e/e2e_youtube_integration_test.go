@@ -85,9 +85,10 @@ func TestYouTube(t *testing.T) {
 	assert.Regexp(t, `^YouTube +youtube +https://www\.youtube\.com`, out)
 }
 
-// TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp: the Albums view of a
-// YouTube source with no account lists its playlists, none, in place of albums, f there finds
-// playlists alone, and enter on the playlist found queues its videos and plays the first.
+// TestYouTubePlaylists covers YouTube's playlists through the fake yt-dlp: 7 opens the Playlists
+// view on gofi's own playlists, ] moves it to the YouTube source with no account, which lists
+// none, f there finds playlists alone, and enter on the playlist found queues its videos and
+// plays the first. The Albums view's ] never lists YouTube, which keeps no albums.
 func TestYouTubePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -113,7 +114,15 @@ func TestYouTubePlaylists(t *testing.T) {
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
 	tui.Press("]")
-	tui.WaitForFunc(t, "the playlists in place of albums", containsAll("Playlists 0", "No playlists yet"), screenTimeout)
+	tui.WaitForFunc(t, "the local files kept", containsAll("source Local ▾", "Mezzanine"), screenTimeout)
+
+	tui.Press("7")
+	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾", "No playlists yet"),
+		screenTimeout)
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "YouTube's playlists", containsAll("source YouTube ▾", "Playlists 0", "No playlists yet"),
+		screenTimeout)
 
 	tui.Press("f")
 	tui.WaitFor(t, "YouTube · playlists", screenTimeout)

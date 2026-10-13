@@ -11,11 +11,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
-// playlistsOf returns what lists a source's playlists, for a source that has them, such as
-// YouTube. It is the source's browser itself, as [sources.PlaylistBrowser] asks.
+// playlistsOf returns what lists a source's playlists, for a source that keeps them, such as a
+// server or YouTube.
 //
 // Parameters:
 //   - src: the source.
@@ -26,79 +28,11 @@ import (
 //
 //nolint:ireturn // A source lists its playlists through the contract it implements.
 func playlistsOf(src *Source) (sources.PlaylistBrowser, bool) {
-	lister, ok := src.Browser.(sources.PlaylistBrowser)
-
-	return lister, ok
+	return src.Lists, src.Lists != nil
 }
 
-// listsPlaylists reports whether a page of albums shows that the Albums tab lists the source's
-// playlists in place of its albums: the first page of every album of a source that lists
-// playlists came back empty, so the source lists no albums.
-//
-// Parameters:
-//   - src: the active source, whose page it is.
-//   - vw: the TUI state, which holds the artist filter and whether playlists show already.
-//   - msg: the page, which landed in the current generation.
-//
-// Returns:
-//   - bool: whether the Albums tab lists the playlists from now on.
-func listsPlaylists(src *Source, vw *view, msg *albumPageMsg) bool {
-	if vw.playlists || msg.err != nil || msg.index != 0 || len(msg.page.Items) > 0 || vw.artist.set() {
-		return false
-	}
-
-	_, ok := playlistsOf(src)
-
-	return ok
-}
-
-// showPlaylists makes the Albums tab list the active source's playlists in place of its albums,
-// from the first one, and asks for the pages around the cursor. The playlists land as rows of
-// the albums window, so the paging, the cursor and the grid work as they do for albums.
-//
-// Returns:
-//   - tea.Cmd: one command per missing page.
-func (m *Model) showPlaylists() tea.Cmd {
-	m.view.playlists = true
-	m.view.albums.reset()
-
-	m.view.albumList = list{cursor: 0, offset: 0}
-	m.view.held = ""
-
-	return m.loadAlbums()
-}
-
-// fetchPlaylists asks a source for pages of its playlists under the current generation, which
-// land as pages of albums.
-//
-// Parameters:
-//   - src: the active source.
-//   - pages: the indexes of the pages, which [window.missing] has marked in flight.
-//
-// Returns:
-//   - tea.Cmd: one command per page, or nil when the source lists no playlists or there is no
-//     page.
-func (m *Model) fetchPlaylists(src *Source, pages []int) tea.Cmd {
-	lister, ok := playlistsOf(src)
-	if !ok {
-		return nil
-	}
-
-	ctx, gen := m.lineup.generation()
-	size := m.view.albums.size
-
-	cmds := make([]tea.Cmd, 0, len(pages))
-	for _, index := range pages {
-		query := sources.ListQuery{Offset: index * size, Limit: size}
-
-		cmds = append(cmds, askPlaylists(ctx, gen, lister, src.Key, index, query))
-	}
-
-	return tea.Batch(cmds...)
-}
-
-// askPlaylists returns the command that asks a source for one page of its playlists, which it
-// delivers as a page of albums, one row per playlist.
+// askPlaylists returns the command that asks a source for one page of its playlists for the
+// Playlists view, which it delivers as a page of albums, one row per playlist.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
@@ -131,8 +65,8 @@ func askPlaylists(
 	}
 }
 
-// playlistAlbum returns the row the Albums tab and the album detail show a playlist as: its
-// title, its owner in the artist's place, and its video count and length in the album's.
+// playlistAlbum returns the row the Playlists view and the playlist detail show a playlist as: its
+// title, its owner in the artist's place, and its track or video count and length in the album's.
 //
 // Parameters:
 //   - playlist: the playlist.
@@ -146,12 +80,14 @@ func playlistAlbum(playlist *sources.Playlist) sources.Album {
 	}
 }
 
-// playlistQueue returns the queue items that play a playlist's videos, in playlist order. Each
-// item names the playlist as its album by its Ref, so the playlists list marks the playlist the
-// current item plays from, and the player shows the playlist's thumbnail.
+// playlistQueue returns the queue items that play a playlist's tracks or videos, in playlist
+// order. Each item names the playlist as its album by its Ref, so the Playlists view marks the
+// playlist the current item plays from, and the player shows the playlist's cover. gofi's own
+// playlists queue their entries as they are, each with its own album, since an entry plays under
+// its own source.
 //
 // Parameters:
-//   - tracks: the playlist's videos.
+//   - tracks: the playlist's tracks.
 //   - ref: the Ref of the playlist.
 //
 // Returns:
@@ -171,7 +107,9 @@ func playlistQueue(tracks []sources.Track, ref string) []playback.Item {
 }
 
 // playsFromPlaylist reports whether the current item plays from a playlist: it comes from the
-// playlist's source and names the playlist as its album, as playlistQueue queues it.
+// playlist's source and names the playlist as its album, as playlistQueue queues it. No item
+// comes from gofi's own playlists, whose entries play under their own sources, so none of them
+// shows the playing marker.
 //
 // Parameters:
 //   - item: the current item, or the zero item.
@@ -183,14 +121,14 @@ func playsFromPlaylist(item *playback.Item, playlist *sources.Album) bool {
 	return item.AlbumRef != "" && item.Source == playlist.Source && item.AlbumRef == playlist.Ref
 }
 
-// loadPlaylist loads the videos of a playlist from its source and hands them to fn, outside the
-// update loop, as loadAlbum does for an album's tracks. The outcome comes back as a tracksMsg,
-// which names the playlist when its videos do not load.
+// loadPlaylist loads the tracks of a playlist from its source and hands them to fn, outside the
+// update loop, as loadAlbum does for an album's tracks, with the items playlistItems gives. The
+// outcome comes back as a tracksMsg, which names the playlist when its tracks do not load.
 //
 // Parameters:
 //   - src: the playlist's source.
 //   - ref: the Ref of the playlist.
-//   - fn: what to do with the playlist's videos.
+//   - fn: what to do with the playlist's tracks.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the source lists no playlists.
@@ -201,29 +139,78 @@ func (m *Model) loadPlaylist(src *Source, ref string, fn albumAction) tea.Cmd {
 	}
 
 	_, gen := m.lineup.generation()
-	key, ctrl := src.Key, m.ctrl
+	key, own, ctrl := src.Key, m.ownPlaylists(src), m.ctrl
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		tracks, err := lister.PlaylistTracks(ctx, ref)
+		items, err := playlistItems(ctx, lister, own, ref)
 		if err != nil {
-			err = fmt.Errorf("load playlist: %w", err)
-
 			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: true}
 		}
-
-		items := playlistQueue(tracks, ref)
 
 		return tracksMsg{loadErr: nil, playErr: fn(ctx, ctrl, items), key: key, gen: gen, playlist: true}
 	})
 }
 
-// foundPlaylist loads the videos of a playlist a search found from the playlist's own source,
+// playlistItems loads the queue items that play a playlist: the entries of one of gofi's own
+// playlists that can play, as [playlists.Library.Items] gives them, or another source's tracks as
+// playlistQueue queues them.
+//
+// Parameters:
+//   - ctx: bounds the requests.
+//   - lister: the playlist's source.
+//   - own: gofi's own playlists when the playlist is one of them, or nil.
+//   - ref: the Ref of the playlist.
+//
+// Returns:
+//   - []playback.Item: the items, in playlist order.
+//   - error: the failure to load them.
+func playlistItems(
+	ctx context.Context, lister sources.PlaylistBrowser, own *playlists.Library, ref string,
+) ([]playback.Item, error) {
+	if own != nil {
+		id, err := gofi.ParseRef(ref)
+		if err != nil {
+			return nil, fmt.Errorf("load playlist: %w", err)
+		}
+
+		items, _, err := own.Items(ctx, id)
+		if err != nil {
+			return nil, fmt.Errorf("load playlist: %w", err)
+		}
+
+		return items, nil
+	}
+
+	tracks, err := lister.PlaylistTracks(ctx, ref)
+	if err != nil {
+		return nil, fmt.Errorf("load playlist: %w", err)
+	}
+
+	return playlistQueue(tracks, ref), nil
+}
+
+// ownPlaylists returns gofi's own playlists when a source is them.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - *playlists.Library: the playlists, or nil for another source or while gofi keeps none.
+func (m *Model) ownPlaylists(src *Source) *playlists.Library {
+	if src.Key != gofi.Name {
+		return nil
+	}
+
+	return m.opts.Playlists
+}
+
+// foundPlaylist loads the tracks of a playlist a search found from the playlist's own source,
 // which need not be the active one, and hands them to fn.
 //
 // Parameters:
 //   - key: the key of the playlist's source.
 //   - ref: the Ref of the playlist.
-//   - fn: what to do with the playlist's videos.
+//   - fn: what to do with the playlist's tracks.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg, or nil when no source has key or it

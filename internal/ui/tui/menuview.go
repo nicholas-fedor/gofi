@@ -40,8 +40,8 @@ type menuLayout struct {
 	rows []menuRow
 	// cursor is the position of the highlighted entry.
 	cursor int
-	// inset is how far the names start from the menu's left border, so they line up under the
-	// picker the menu hangs from.
+	// inset is how far the names start from the menu's left border, so they start at the column
+	// the menu hangs from, such as under the sort picker's text.
 	inset int
 	// chrome is how many cells of a row hold neither the name nor its label.
 	chrome int
@@ -49,16 +49,22 @@ type menuLayout struct {
 	// the button it hangs from, such as the add source menu, or 0 for a menu whose names line up
 	// under its picker.
 	end int
+	// labelCells is the least room a row's label takes, or 0 for a label as wide as its text.
+	labelCells int
 }
 
 // Menu layout, from the source menu and sort menu boards.
 const (
 	// menuNameInset is how far the source names start from the menu's left border: the border, a
-	// space, the status mark and a space. The names line up under the source picker.
+	// space, the status mark and a space. The names start where sourcePickerCol says, from the
+	// source picker's arrow.
 	menuNameInset = 4
 	// menuChrome is how many cells of a source menu row hold neither the name nor its label: the
 	// two borders, the status mark, the spaces on either side of it and the space after the label.
 	menuChrome = 6
+	// menuCountCells is the least room a source menu's label takes: a count of five characters,
+	// such as 1,046, so a menu of short counts keeps the width the source menu boards give it.
+	menuCountCells = 5
 	// sortNameInset is how far the order names start from the sort menu's left border: the border
 	// and a space. The names line up under the sort picker.
 	sortNameInset = 2
@@ -98,7 +104,9 @@ func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu
 		rows = append(rows, menuRowOf(&menu.entries[i], pal))
 	}
 
-	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome, end: 0}
+	layout := menuLayout{
+		rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome, end: 0, labelCells: menuCountCells,
+	}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
@@ -122,13 +130,15 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sortMenu, pa
 		})
 	}
 
-	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0}
+	layout := menuLayout{
+		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0,
+	}
 
 	drawMenu(cv, panel, picker, &layout, pal)
 }
 
 // drawMenu draws an open menu over the top of a panel, on the row under its top border. The menu
-// hides the cells under it. Its names line up under the picker text, or its right border sits on
+// hides the cells under it. Its names start at the picker's column, or its right border sits on
 // the layout's end column, and it moves left when the panel is too narrow for that. A panel too
 // short for every entry shows the ones around the cursor, and the cursor's entry shows in the
 // selection colors. A click on an entry chooses it, and the wheel moves the cursor.
@@ -145,7 +155,7 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 		return
 	}
 
-	content := min(menuContent(layout.rows), panel.width-borderCells-layout.chrome)
+	content := min(menuContent(layout.rows, layout.labelCells), panel.width-borderCells-layout.chrome)
 	width := content + layout.chrome
 	col := max(min(picker-layout.inset, panel.col+panel.width-1-width), panel.col+1)
 
@@ -217,16 +227,17 @@ func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow, inset i
 //
 // Parameters:
 //   - rows: the rows of the menu.
+//   - labelCells: the least room a label takes, or 0 for a label as wide as its text.
 //
 // Returns:
 //   - int: the width of the widest name, plus the gap and the label when it has one.
-func menuContent(rows []menuRow) int {
+func menuContent(rows []menuRow, labelCells int) int {
 	widest := 0
 
 	for i := range rows {
 		width := canvas.Width(rows[i].name)
 		if rows[i].label != "" {
-			width += menuLabelGap + canvas.Width(rows[i].label)
+			width += menuLabelGap + max(canvas.Width(rows[i].label), labelCells)
 		}
 
 		widest = max(widest, width)

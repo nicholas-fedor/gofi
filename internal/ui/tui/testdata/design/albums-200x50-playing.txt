@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││  Album                                       Artist                              Genre                  Year  Trk  Length      Added ││   Angel                         6:18 │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ││   Risingson                     4:58 │
 │  ♪ Tracks          3 ││▶ Mezzanine                                   Massive Attack                      Trip hop               1998   11   63:23    2 h ago ││   Teardrop                      5:29 │
-│  ≡ Queue 18        4 ││  Dummy                                       Portishead                          Trip hop               1994   11   49:16  yesterday ││   Inertia Creeps                5:56 │
-│  ◎ Radio           5 ││  Moon Safari                                 Air                                 Downtempo              1998   10   43:46  yesterday ││   Exchange                      4:11 │
-│                      ││  Endtroducing.....                           DJ Shadow                           Instrumental hip hop   1996   13   63:03    3 d ago ││ ▶ Dissolved Girl                6:05 │
-│  SOURCES           6 ││  In Rainbows                                 Radiohead                           Art rock               2007   10   42:39   1 wk ago ││   Man Next Door                 5:55 │
-│▎ ● Local       1,046 ││  Kid A                                       Radiohead                           Electronic             2000   10   49:56   1 wk ago ││   Black Milk                    6:20 │
-│  ● Jellyfin          ││  Donuts                                      J Dilla                             Instrumental hip hop   2006   31   43:16   2 wk ago ││   Mezzanine                     5:54 │
-│  ● Navidrome   2,104 ││  Since I Left You                            The Avalanches                      Plunderphonics         2000   18   60:05   2 wk ago ││   Group Four                    8:13 │
-│  ▲ Plex      sign in ││  Selected Ambient Works 85–92                Aphex Twin                          Ambient techno         1992   13   74:26   3 wk ago ││   (Exchange)                    4:12 │
-│  + Add source        ││  Music Has the Right to Children             Boards of Canada                    IDM                    1998   18   70:44   1 mo ago ││   Glory Box                     5:06 │
-│                      ││  Blue Lines                                  Massive Attack                      Trip hop               1991    9   45:01   1 mo ago ││   Roads                         5:05 │
+│  ◇ Playlists       7 ││  Dummy                                       Portishead                          Trip hop               1994   11   49:16  yesterday ││   Inertia Creeps                5:56 │
+│  ≡ Queue 18        4 ││  Moon Safari                                 Air                                 Downtempo              1998   10   43:46  yesterday ││   Exchange                      4:11 │
+│  ◎ Radio           5 ││  Endtroducing.....                           DJ Shadow                           Instrumental hip hop   1996   13   63:03    3 d ago ││ ▶ Dissolved Girl                6:05 │
+│                      ││  In Rainbows                                 Radiohead                           Art rock               2007   10   42:39   1 wk ago ││   Man Next Door                 5:55 │
+│  SOURCES           6 ││  Kid A                                       Radiohead                           Electronic             2000   10   49:56   1 wk ago ││   Black Milk                    6:20 │
+│▎ ● Local       1,046 ││  Donuts                                      J Dilla                             Instrumental hip hop   2006   31   43:16   2 wk ago ││   Mezzanine                     5:54 │
+│  ● Jellyfin          ││  Since I Left You                            The Avalanches                      Plunderphonics         2000   18   60:05   2 wk ago ││   Group Four                    8:13 │
+│  ● Navidrome   2,104 ││  Selected Ambient Works 85–92                Aphex Twin                          Ambient techno         1992   13   74:26   3 wk ago ││   (Exchange)                    4:12 │
+│  ▲ Plex      sign in ││  Music Has the Right to Children             Boards of Canada                    IDM                    1998   18   70:44   1 mo ago ││   Glory Box                     5:06 │
+│  + Add source        ││  Blue Lines                                  Massive Attack                      Trip hop               1991    9   45:01   1 mo ago ││   Roads                         5:05 │
 │                      ││  Homogenic                                   Björk                               Art pop                1997   10   43:35   1 mo ago ││   Sour Times                    4:11 │
 │                      ││  Ágætis byrjun                               Sigur Rós                           Post-rock              1999   10   71:50   2 mo ago ││   La femme d’argent             7:11 │
 │                      ││  Mm..Food                                    MF DOOM                             Hip hop                2004   15   48:51   2 mo ago ││   Sexy Boy                      4:58 │

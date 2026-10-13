@@ -12,7 +12,7 @@ These work in every view of the compact and full layouts. The playback keys also
 
 | Key                  | Does                                                       |
 |----------------------|------------------------------------------------------------|
-| `1` to `6`           | Artists, Albums, Tracks, Queue, Radio, Sources             |
+| `1` to `7`           | Artists, Albums, Tracks, Queue, Radio, Sources, Playlists  |
 | `/`                  | Search                                                     |
 | `o`                  | Now playing view                                           |
 | `,`                  | Settings                                                   |
@@ -56,20 +56,20 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 
 ## Library views
 
-| Key      | View                            | Does                                                           |
-|----------|---------------------------------|----------------------------------------------------------------|
-| `f`      | Albums, detail, Artists, Tracks | Find albums, artists or tracks in the source you browse        |
-| `ctrl+s` | Albums, Artists, Tracks         | Source menu                                                    |
-| `[`, `]` | Albums, detail, Artists, Tracks | Previous or next source                                        |
-| `ctrl+o` | Albums                          | Sort menu                                                      |
-| `v`      | Albums                          | List or grid                                                   |
-| `a`      | Albums, detail, Artists, Tracks | Add what the cursor is on to the queue                         |
-| `A`      | Albums, detail, Artists, Tracks | Add the album, or all the artist's albums                      |
-| `h`, `l` | Albums grid                     | Previous or next album, as `←` and `→` do in the grid          |
-| `←`, `→` | Artists                         | Move between the Artists, Albums and Tracks columns            |
-| `esc`    | Albums, detail, Artists         | Back to the albums, the previous column, or the search results |
+| Key      | View                                       | Does                                                                        |
+|----------|--------------------------------------------|-----------------------------------------------------------------------------|
+| `f`      | Albums, detail, Artists, Tracks, Playlists | Find albums, artists, tracks or playlists in the source you browse          |
+| `ctrl+s` | Albums, Artists, Tracks, Playlists         | Source menu                                                                 |
+| `[`, `]` | Albums, Artists, Tracks, Playlists, detail | Previous or next source                                                     |
+| `ctrl+o` | Albums                                     | Sort menu                                                                   |
+| `v`      | Albums, Playlists                          | List or grid                                                                |
+| `a`      | Albums, Artists, Tracks, Playlists, detail | Add what the cursor is on to the queue                                      |
+| `A`      | Albums, Artists, Tracks, Playlists, detail | Add the album or playlist, or all the artist's albums                       |
+| `h`, `l` | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
+| `←`, `→` | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
+| `esc`    | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
 
-[Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
+The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 
 ## Queue view
 

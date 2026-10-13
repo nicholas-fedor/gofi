@@ -99,13 +99,14 @@ func detailState() playback.State {
 // other boards of the full layout, played from Navidrome where the Now playing panel names it,
 // from Liked Music on YouTube on the YouTube boards, from FLAC files on the 200x50 boards, and
 // with the Refs the Artists and Tracks boards mark the playing track by, and the design state
-// for the rest. The loading boards show the YouTube playlists board's video and the 37x5 mini
-// player's track opening from their start.
+// for the rest. The Playlists boards and the playlist detail board play from Liked Music, but the
+// Navidrome board plays from Trip Hop Essentials on Navidrome. The loading boards show the
+// Playlists board's video and the 37x5 mini player's track opening from their start.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 
 	switch {
-	case board == "albums-120x36-loading":
+	case board == "playlists-120x36-loading":
 		// The video opens from its start.
 		st := youtubeBoardPlayback()
 		st.Loading, st.Position = true, 0
@@ -140,7 +141,9 @@ func stateFor(file string) playback.State {
 		return detailState()
 	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
-	case strings.Contains(board, "youtube"):
+	case board == "playlists-120x36-navidrome":
+		return serverPlaylistPlayback()
+	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
 		return youtubeBoardPlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return historyState()
@@ -232,8 +235,9 @@ func fullModel(t *testing.T) *Model {
 	return m
 }
 
-// TestFullViews covers the keys 1 to 6 opening each view in the full layout: the main panel and
-// the breadcrumb name it, and the sidebar selects it. Key 6 selects the SOURCES header.
+// TestFullViews covers the keys 1 to 7 opening each view in the full layout: the main panel and
+// the breadcrumb name it, and the sidebar selects it. Key 6 selects the SOURCES header, and key 7
+// the Playlists row after Tracks.
 func TestFullViews(t *testing.T) {
 	t.Parallel()
 
@@ -247,9 +251,10 @@ func TestFullViews(t *testing.T) {
 	}{
 		{key: '1', title: "Artists", selected: 2},
 		{key: '3', title: "Tracks", selected: 4},
-		{key: '4', title: "Queue", selected: 5},
-		{key: '5', title: "Radio", selected: 6},
-		{key: '6', title: "Sources", selected: 8},
+		{key: '7', title: "Playlists", selected: 5},
+		{key: '4', title: "Queue", selected: 6},
+		{key: '5', title: "Radio", selected: 7},
+		{key: '6', title: "Sources", selected: 9},
 		{key: '2', title: "Albums", selected: 3},
 	}
 
@@ -261,7 +266,7 @@ func TestFullViews(t *testing.T) {
 		assert.Contains(t, rows[0], "gofi › "+tt.title, "key %c", tt.key)
 		assert.Contains(t, rows[fullTop], "╮╭─ "+tt.title+" ", "key %c", tt.key)
 
-		for row := fullTop + 1; row <= 8; row++ {
+		for row := fullTop + 1; row <= 9; row++ {
 			assert.Equal(t, row == tt.selected, strings.HasPrefix(rows[row], "│▎"), "key %c, row %d", tt.key, row)
 		}
 	}
@@ -277,7 +282,7 @@ func TestFullListRows(t *testing.T) {
 	m := fullModel(t)
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 
-	assert.Equal(t, listRows(36), m.view.albumList.cursor)
+	assert.Equal(t, listRows(36), m.view.shelf.albumList.cursor)
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 
@@ -297,8 +302,8 @@ func TestFullMenu(t *testing.T) {
 
 	assert.Equal(t, "source Local ▾ · sort Recently added ▾", string(top[79:117]))
 	assert.Equal(t, '╭', []rune(rows[2])[82], "the menu's names line up under Local")
-	assert.Equal(t, "│ ● Local  40 │", string([]rune(rows[3])[82:97]))
-	assert.True(t, strings.HasPrefix(rows[9], "│▎ ● Local"), "the sidebar selects the active source")
+	assert.Equal(t, "│ ● Local     40 │", string([]rune(rows[3])[82:100]), "a count takes the cells of 1,046")
+	assert.True(t, strings.HasPrefix(rows[10], "│▎ ● Local"), "the sidebar selects the active source")
 
 	send(m, keyRune('j'))
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -307,8 +312,8 @@ func TestFullMenu(t *testing.T) {
 
 	assert.False(t, m.view.menu.open)
 	assert.Contains(t, rows[fullTop], "source server 1 ▾")
-	assert.True(t, strings.HasPrefix(rows[9], "│  ● Local"))
-	assert.True(t, strings.HasPrefix(rows[10], "│▎ ● server 1"), "the sidebar selects the new source")
+	assert.True(t, strings.HasPrefix(rows[10], "│  ● Local"))
+	assert.True(t, strings.HasPrefix(rows[11], "│▎ ● server 1"), "the sidebar selects the new source")
 
 	send(m, ctrlKey('s'))
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 100, Height: 30}))

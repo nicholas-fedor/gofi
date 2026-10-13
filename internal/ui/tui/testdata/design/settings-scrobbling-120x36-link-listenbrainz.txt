@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Scrobbling                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ ListenBrainz                                          not linked   Link…  │
-│  ≡ Queue 18        4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│  SOURCES           6 ││  N╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
-│▎ ● Local       1,046 ││  A│                                                              │────────────────────────── │
-│  ● Jellyfin          ││   │  Copy your user token from listenbrainz.org/settings         │                           │
-│  ● Navidrome   2,104 ││   │                                                              │       not linked   Link…  │
-│  ▲ Plex      sign in ││   │  User token                                                  │                           │
-│  + Add source        ││   │   ••••••••••••••••••••••••••••••••••••▏                      │                           │
-│                      ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                 On   Off  │
+│  ◇ Playlists       7 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
+│                      ││  N╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
+│  SOURCES           6 ││  A│                                                              │────────────────────────── │
+│▎ ● Local       1,046 ││   │  Copy your user token from listenbrainz.org/settings         │                           │
+│  ● Jellyfin          ││   │                                                              │       not linked   Link…  │
+│  ● Navidrome   2,104 ││   │  User token                                                  │                           │
+│  ▲ Plex      sign in ││   │   ••••••••••••••••••••••••••••••••••••▏                      │                           │
+│  + Add source        ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                 On   Off  │
 │                      ││   │                                                              │                           │
 │                      ││   │                                                              │────────────────────────── │
 │                      ││   │                                                              │                           │

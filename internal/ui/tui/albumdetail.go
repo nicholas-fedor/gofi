@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -28,8 +29,15 @@ type albumDetailState struct {
 	ctrl Controls
 	// call runs the controller calls outside the update loop.
 	call callFunc
-	// tracks are the album's playable tracks in disc and track order, once they have loaded.
+	// tracks are the album's playable tracks in disc and track order, once they have loaded, or
+	// a playlist's tracks in playlist order.
 	tracks []sources.Track
+	// entries are the entries of one of gofi's own playlists, one per track, each with whether it
+	// can still play, or nil for any other album or playlist.
+	entries []playlists.Entry
+	// origins name the source of each entry of one of gofi's own playlists, or why it cannot
+	// play, as entryOrigins gives them, or are nil for any other album or playlist.
+	origins []string
 	// album is the album the view shows.
 	album sources.Album
 	// pos is the cursor and the first visible track.
@@ -56,8 +64,12 @@ type albumTracksMsg struct {
 	ref string
 	// tracks are the album's tracks.
 	tracks []sources.Track
+	// entries are the entries of one of gofi's own playlists, one per track, or nil.
+	entries []playlists.Entry
 	// gen is the generation the tracks were asked for in.
 	gen uint64
+	// playlist reports whether the tracks are a playlist's, for the Playlists view's detail.
+	playlist bool
 }
 
 // albumBackMsg asks the parent to close the album detail view and show the album list again.
@@ -80,6 +92,8 @@ func newAlbumDetail(album *sources.Album, ctrl Controls, call callFunc) *albumDe
 		call:     call,
 		album:    *album,
 		tracks:   nil,
+		entries:  nil,
+		origins:  nil,
 		pos:      list{cursor: 0, offset: 0},
 		rows:     0,
 		gen:      0,
@@ -102,7 +116,8 @@ func (s *albumDetailState) addAlbum() tea.Cmd {
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
 
-// addTrack appends the track under the cursor to the queue.
+// addTrack appends the track under the cursor to the queue, unless it is an entry of one of
+// gofi's own playlists that can no longer play.
 //
 // Returns:
 //   - tea.Cmd: the add command, or nil while no track has loaded.
@@ -111,7 +126,10 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := s.queue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
+	items, ctrl := s.trackQueue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
+	if s.pos.cursor < len(s.entries) && s.entries[s.pos.cursor].Availability != playlists.Available {
+		return nil
+	}
 
 	return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -149,8 +167,8 @@ func (s *albumDetailState) key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// land stores the tracks of the open album. An answer for another album, or from an older
-// generation, is dropped.
+// land stores the tracks of the open album or playlist. An answer for another album or
+// playlist, or from an older generation, is dropped.
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
@@ -159,13 +177,15 @@ func (s *albumDetailState) key(key string) (tea.Cmd, bool) {
 //   - bool: whether the answer belonged to the open album and its generation, so the parent
 //     reports it as the source's status.
 func (s *albumDetailState) land(msg *albumTracksMsg) bool {
-	if msg.gen != s.gen || msg.key != s.album.Source || msg.ref != s.album.Ref {
+	if msg.gen != s.gen || msg.key != s.album.Source || msg.ref != s.album.Ref || msg.playlist != s.playlist {
 		return false
 	}
 
 	s.err = msg.err
 	s.tracks = slices.Clone(msg.tracks)
+	s.entries = slices.Clone(msg.entries)
 	s.loaded = msg.err == nil
+	s.pos.cursor = max(min(s.pos.cursor, len(s.tracks)-1), 0)
 
 	return true
 }
@@ -181,23 +201,31 @@ func (s *albumDetailState) land(msg *albumTracksMsg) bool {
 // Returns:
 //   - tea.Cmd: the command, which delivers an albumTracksMsg.
 func (s *albumDetailState) load(ctx context.Context, gen uint64, loader albumTracksLoader) tea.Cmd {
-	s.gen = gen
-	s.err, s.tracks, s.loaded = nil, nil, false
-	s.pos = list{cursor: 0, offset: 0}
+	s.start(gen)
 
-	return loadAlbumTracks(ctx, gen, loader, &s.album)
+	return loadAlbumTracks(ctx, gen, loader, &s.album, s.playlist)
 }
 
-// play replaces the queue with the album and plays it from the track under the cursor.
+// play replaces the queue with the album and plays it from the track under the cursor. A gofi
+// playlist's detail queues the entries that can still play, from the one under the cursor or the
+// first after it that can.
 //
 // Returns:
-//   - tea.Cmd: the play command, or nil while no track has loaded.
+//   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
+//     cursor on can play.
 func (s *albumDetailState) play() tea.Cmd {
 	if len(s.tracks) == 0 {
 		return nil
 	}
 
 	items, start, ctrl := s.queue(), s.pos.cursor, s.ctrl
+	if s.entries != nil {
+		items, start = ownQueue(s.entries, s.pos.cursor)
+	}
+
+	if start >= len(items) {
+		return nil
+	}
 
 	return s.call(func(ctx context.Context) error {
 		err := ctrl.Play(ctx, items, start)
@@ -210,16 +238,19 @@ func (s *albumDetailState) play() tea.Cmd {
 }
 
 // queue returns the queue items that play the view's tracks: an album's, as albumQueue makes
-// them, or a playlist's, as playlistQueue makes them.
+// them, a playlist's, as playlistQueue makes them, or the entries of one of gofi's own playlists
+// that can still play, as they are.
 //
 // Returns:
-//   - []playback.Item: one item per track, in order.
+//   - []playback.Item: the items, in order.
 func (s *albumDetailState) queue() []playback.Item {
-	if s.playlist {
-		return playlistQueue(s.tracks, s.album.Ref)
+	if s.entries != nil {
+		items, _ := ownQueue(s.entries, 0)
+
+		return items
 	}
 
-	return albumQueue(s.tracks)
+	return s.trackQueue()
 }
 
 // resize fits the track list to the height of the panel the view draws in.
@@ -231,6 +262,40 @@ func (s *albumDetailState) resize(height int) {
 	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, len(s.tracks))
 }
 
+// start readies the view for tracks asked for in a generation: it drops the tracks loaded so far,
+// so the view shows its loading row until the answer lands, and puts the cursor on the first
+// track.
+//
+// Parameters:
+//   - gen: the generation, which the answer must carry to land.
+func (s *albumDetailState) start(gen uint64) {
+	s.gen = gen
+	s.err, s.tracks, s.entries, s.loaded = nil, nil, nil, false
+	s.pos = list{cursor: 0, offset: 0}
+}
+
+// trackQueue returns one queue item per track of the view, in order: an album's, as albumQueue
+// makes them, a playlist's, as playlistQueue makes them, or an entry's of one of gofi's own
+// playlists, as it is, whether it can play or not.
+//
+// Returns:
+//   - []playback.Item: one item per track.
+func (s *albumDetailState) trackQueue() []playback.Item {
+	switch {
+	case s.entries != nil:
+		items := make([]playback.Item, 0, len(s.entries))
+		for i := range s.entries {
+			items = append(items, s.entries[i].Item)
+		}
+
+		return items
+	case s.playlist:
+		return playlistQueue(s.tracks, s.album.Ref)
+	default:
+		return albumQueue(s.tracks)
+	}
+}
+
 // loadAlbumTracks returns the command that loads the tracks of album. The command holds copies
 // of everything it needs, so it can run on any goroutine.
 //
@@ -239,18 +304,27 @@ func (s *albumDetailState) resize(height int) {
 //   - gen: the generation, which the answer carries.
 //   - loader: lists the tracks of an album of the album's source.
 //   - album: the album.
+//   - playlist: whether the album is a playlist's row, for the Playlists view's detail.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers an albumTracksMsg.
-func loadAlbumTracks(ctx context.Context, gen uint64, loader albumTracksLoader, album *sources.Album) tea.Cmd {
+func loadAlbumTracks(
+	ctx context.Context, gen uint64, loader albumTracksLoader, album *sources.Album, playlist bool,
+) tea.Cmd {
 	key, ref := album.Source, album.Ref
 
 	return func() tea.Msg {
+		msg := albumTracksMsg{err: nil, key: key, ref: ref, tracks: nil, entries: nil, gen: gen, playlist: playlist}
+
 		tracks, err := loader(ctx, ref)
 		if err != nil {
-			return albumTracksMsg{err: fmt.Errorf("load album: %w", err), key: key, ref: ref, tracks: nil, gen: gen}
+			msg.err = fmt.Errorf("load album: %w", err)
+
+			return msg
 		}
 
-		return albumTracksMsg{err: nil, key: key, ref: ref, tracks: tracks, gen: gen}
+		msg.tracks = tracks
+
+		return msg
 	}
 }

@@ -85,7 +85,8 @@ func TestPanelFocus(t *testing.T) {
 	tui.WaitForFunc(t, "the sidebar in focus", sidebarFocused, screenTimeout)
 	tui.Snapshot("sidebar-focus")
 
-	tui.Press("j", "j", "j", "k", "enter")
+	// Past Tracks and Playlists to Radio, then back to Queue.
+	tui.Press("j", "j", "j", "j", "k", "enter")
 	tui.WaitForFunc(t, "the Queue view", containsAll("gofi › Queue", "╭─ Queue "), screenTimeout)
 	assert.True(t, sidebarFocused(nil), "the sidebar keeps the focus")
 

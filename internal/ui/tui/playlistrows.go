@@ -11,16 +11,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// Playlists table, from the 120x36 YouTube playlists board.
+// Playlists table, from the 120x36 Playlists boards.
 const (
-	// playlistsTitle is the Albums panel's title while it lists playlists.
+	// playlistsTitle is the Playlists view's name and its panel's title.
 	playlistsTitle = "Playlists"
 	// playlistCountCells is how many cells the playlist count keeps free in the title: the cells
 	// the album count keeps, less the three Playlists is longer than Albums, so the toolbar keeps
-	// its place, as the board shows.
+	// its place, as the boards show.
 	playlistCountCells = 3
-	// videosWidth is the width of the video count column, which holds 1,287 under its title.
+	// videosWidth is the width of the track or video count column, which holds 1,287 under its
+	// title.
 	videosWidth = 6
+	// videosTitle heads the count column of a YouTube source's playlists.
+	videosTitle = "Videos"
+	// tracksTitle heads the count column of any other source's playlists.
+	tracksTitle = "Tracks"
+
 	// playlistLengthWidth is the width of a playlist's length in hours, minutes and seconds, such
 	// as 98:41:12, with a cell to spare for a hundred hours.
 	playlistLengthWidth = 9
@@ -29,25 +35,27 @@ const (
 	// loadingPlaylistsCopy follows glyphLoading while the first playlists load, before the name
 	// of the source. No board shows it.
 	loadingPlaylistsCopy = " loading playlists from "
-	// noPlaylistsCopy is the one row of a listing that holds no playlists, such as YouTube's with
-	// no account. No board shows it.
+	// noPlaylistsCopy is the one row of a listing that holds no playlists, such as gofi's before
+	// the first playlist or YouTube's with no account.
 	noPlaylistsCopy = "No playlists yet"
 	// minutesPerHour is the minutes in an hour, which a playlist's length counts in.
 	minutesPerHour = 60
 )
 
 // playlistColumns lays out the columns of the playlists table across the inside of a panel: the
-// playlist and its owner as the Albums table lays out the album and the artist, and the video
-// count and the length at the right edge, two cells apart, the length ending one cell before the
-// border. The playlist takes half the width left of the length, up to albumMaxWidth, and the
-// owner follows it, up to artistMaxWidth.
+// playlist and its owner as the Albums table lays out the album and the artist, and the track or
+// video count and the length at the right edge, two cells apart, the length ending one cell
+// before the border. The playlist takes half the width left of the length, up to albumMaxWidth,
+// and the owner follows it, up to artistMaxWidth.
 //
 // Parameters:
 //   - area: the inside of the panel.
+//   - key: the key of the source whose playlists the table lists, whose kind names the count
+//     column: Videos for YouTube, and Tracks for any other.
 //
 // Returns:
 //   - []column: the columns, in the order of a row's cells.
-func playlistColumns(area *rect) []column {
+func playlistColumns(area *rect, key string) []column {
 	right := area.col + area.width - 1
 	lengthCol := right - playlistLengthWidth
 	videosCol := lengthCol - lengthGap - videosWidth
@@ -60,13 +68,13 @@ func playlistColumns(area *rect) []column {
 	return []column{
 		{title: "Playlist", col: nameCol, width: nameWidth, alignRight: false},
 		{title: "Owner", col: ownerCol, width: ownerWidth, alignRight: false},
-		{title: "Videos", col: videosCol, width: videosWidth, alignRight: true},
+		{title: countTitle(key), col: videosCol, width: videosWidth, alignRight: true},
 		{title: lengthTitle, col: lengthCol, width: playlistLengthWidth, alignRight: true},
 	}
 }
 
 // playlistRow returns the table row of a loaded playlist, with its cells in the order
-// playlistColumns lays the columns out. An unknown video count or length shows nothing.
+// playlistColumns lays the columns out. An unknown count or length shows nothing.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -84,7 +92,7 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
 }
 
 // playlistCardRow returns the row of a playlist's card in the grid: its title, its owner, and
-// its video count with its noun, as in 412 videos, on the line an album's year takes.
+// its count with its noun, as in 412 videos or 42 tracks, on the line an album's year takes.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -94,67 +102,82 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
 //   - tableRow: the row, marked when the current item plays from the playlist.
 func playlistCardRow(playlist *sources.Album, playing *playback.Item) tableRow {
 	return tableRow{
-		cells:   []string{playlist.Title, playlist.Artist, videoCount(playlist.Tracks)},
+		cells:   []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
 		note:    nil,
 		playing: playsFromPlaylist(playing, playlist),
 		pending: false,
 	}
 }
 
-// cardBuilder returns how the grid builds a loaded card's row: a playlist's card while the tab
-// lists playlists, and an album's row otherwise, without the added time, which no card shows,
-// so the grid reads no clock.
+// cardBuilder returns how the grid builds a loaded card's row: a playlist's card on a shelf of
+// playlists, and an album's row otherwise, without the added time, which no card shows, so the
+// grid reads no clock.
 //
 // Parameters:
-//   - vw: the TUI state, which says whether playlists show.
+//   - sh: the shelf, which says whether it holds playlists.
 //   - playing: the current item, or the zero item, which marks the playing card.
 //
 // Returns:
 //   - rowBuilder: the row of a loaded card.
-func cardBuilder(vw *view, playing *playback.Item) rowBuilder {
-	if vw.playlists {
+func cardBuilder(sh *shelf, playing *playback.Item) rowBuilder {
+	if sh.playlists {
 		return func(playlist *sources.Album) tableRow { return playlistCardRow(playlist, playing) }
 	}
 
 	return func(album *sources.Album) tableRow { return albumRow(album, playing, time.Time{}) }
 }
 
-// noRowsCopy returns the one row of an empty listing of the Albums tab.
+// noRowsCopy returns the one row of an empty listing of a shelf.
 //
 // Parameters:
-//   - vw: the TUI state, which says whether playlists show.
+//   - sh: the shelf, which says whether it holds playlists.
 //
 // Returns:
-//   - string: noPlaylistsCopy while playlists show, or noAlbumsCopy.
-func noRowsCopy(vw *view) string {
-	if vw.playlists {
+//   - string: noPlaylistsCopy for playlists, or noAlbumsCopy.
+func noRowsCopy(sh *shelf) string {
+	if sh.playlists {
 		return noPlaylistsCopy
 	}
 
 	return noAlbumsCopy
 }
 
-// loadingLead returns the copy of the row shown while the first page of the Albums tab loads,
-// before the name of the source.
+// loadingLead returns the copy of the row shown while the first page of a shelf loads, before
+// the name of the source.
 //
 // Parameters:
-//   - vw: the TUI state, which says whether playlists show.
+//   - sh: the shelf, which says whether it holds playlists.
 //
 // Returns:
-//   - string: loadingPlaylistsCopy while playlists show, or loadingCopy.
-func loadingLead(vw *view) string {
-	if vw.playlists {
+//   - string: loadingPlaylistsCopy for playlists, or loadingCopy.
+func loadingLead(sh *shelf) string {
+	if sh.playlists {
 		return loadingPlaylistsCopy
 	}
 
 	return loadingCopy
 }
 
-// videosText formats how many videos a playlist holds, such as 1,287, as the Videos column shows
-// it.
+// countTitle returns the title of the count column of a source's playlists.
 //
 // Parameters:
-//   - count: the number of videos, or 0 or less when unknown.
+//   - key: the key of the source.
+//
+// Returns:
+//   - string: videosTitle for YouTube, or tracksTitle.
+func countTitle(key string) string {
+	if videoSource(key) {
+		return videosTitle
+	}
+
+	return tracksTitle
+}
+
+// videosText formats how many tracks or videos a playlist holds, such as 1,287, as the count
+// column shows it.
+//
+// Parameters:
+//   - count: the number of tracks or videos, or 0 or less when unknown.
 //
 // Returns:
 //   - string: the count, or "" when it is unknown.
@@ -166,19 +189,25 @@ func videosText(count int) string {
 	return thousands(count)
 }
 
-// videoCount describes how many videos a playlist holds, such as 1 video or 412 videos.
+// playlistCount describes how many tracks or videos a playlist holds, such as 1 video or 412
+// videos for a YouTube playlist, or 42 tracks for any other.
 //
 // Parameters:
-//   - count: the number of videos, or 0 or less when unknown.
+//   - key: the key of the playlist's source.
+//   - count: the number of tracks or videos, or 0 or less when unknown.
 //
 // Returns:
 //   - string: the count with its noun, or "" when the count is unknown.
-func videoCount(count int) string {
+func playlistCount(key string, count int) string {
 	if count <= 0 {
 		return ""
 	}
 
-	return plural(count, videoNoun)
+	if videoSource(key) {
+		return plural(count, videoNoun)
+	}
+
+	return plural(count, trackNoun)
 }
 
 // playlistLength formats a playlist's length in hours and minutes, as the playlist detail shows

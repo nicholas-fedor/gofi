@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││  / Search stations…                                enter play · a add to stations · esc back │
 │  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
 │  ♪ Tracks          3 ││                                                                                              │
-│  ≡ Queue 18        4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
-│▎ ◎ Radio           5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│                      ││  × radio-browser.info offline · ctrl+r                                                       │
+│  ◇ Playlists       7 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
+│  ≡ Queue 18        4 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│▎ ◎ Radio           5 ││  × radio-browser.info offline · ctrl+r                                                       │
+│                      ││                                                                                              │
 │  SOURCES           6 ││                                                                                              │
 │▎ ● Local       1,046 ││                                                                                              │
 │  ● Jellyfin          ││                                                                                              │
 │  ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

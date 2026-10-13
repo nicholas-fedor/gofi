@@ -11,10 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
@@ -26,69 +23,6 @@ type stateMsg playback.State
 type errMsg struct {
 	// err is the error the call returned.
 	err error
-}
-
-// Options configures [NewModel].
-type Options struct {
-	// Log receives errors.
-	Log zerolog.Logger
-	// Radio holds what the Radio view's dialogs and Browse work with.
-	Radio RadioOptions
-	// Admin changes the sources the Sources view lists and reads the details its cards show.
-	Admin SourceAdmin
-	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
-	// flow.
-	Adder ServerAdder
-	// Jellyfin adds the Jellyfin servers the flows ask for, or is nil.
-	Jellyfin JellyfinAdder
-	// Plex links the Plex servers the flows ask for, or is nil.
-	Plex PlexLinker
-	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
-	YouTube youtubeAdder
-	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
-	// open the flows at once.
-	Secrets SecretsKeeper
-	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
-	// imports, or is nil to offer no import.
-	ThemeFiles ThemeKeeper
-	// Setup keeps the music folders and stations the first run picks. A model without one
-	// shows no first run.
-	Setup LibrarySetup
-	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
-	Covers CoverLoader
-	// Store is the open database, which lists the radio stations. A model without one lists no
-	// stations.
-	Store *store.Store
-	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
-	// shows for the stations only ffmpeg decodes.
-	FFmpeg *audio.FFmpeg
-	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
-	// session only.
-	Settings *settings.Settings
-	// Hooks are what the Settings view reaches beyond the settings themselves.
-	Hooks SettingsHooks
-	// Theme is the ui.theme setting.
-	Theme string
-	// Appearance is the ui.appearance setting: auto, dark or light.
-	Appearance string
-	// Folder is the folder the first run offers, such as ~/Music, or "".
-	Folder string
-	// CoverArt is the ui.cover_art setting: auto, kitty, sixel or blocks.
-	CoverArt string
-	// Output is what the audio output plays through, which the Now playing view and the
-	// Settings view name. The zero device leaves their rows out.
-	Output audio.Device
-	// Sources are the sources the TUI browses, in display order: the local files first, then
-	// the servers by name. The first one is active at startup.
-	Sources []Source
-	// Themes are the themes to choose from.
-	Themes []*theme.Theme
-	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
-	// motion mode. Off, the terminal keeps the mouse for its own selection.
-	Mouse bool
-	// Welcome shows the first run's Welcome dialog at startup, for a gofi with no music
-	// folders and no servers whose first run was not dismissed.
-	Welcome bool
 }
 
 // Model is the root Bubble Tea model.
@@ -113,10 +47,10 @@ type Model struct {
 	sixel sixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
-	// state is the latest playback snapshot.
-	state playback.State
 	// view is the state of the TUI itself.
 	view view
+	// state is the latest playback snapshot.
+	state playback.State
 	// detected is the terminal appearance, used when ui.appearance is auto.
 	detected theme.Appearance
 	// unmuted is the volume to restore when mute ends, or zero when not muted.
@@ -155,6 +89,8 @@ const (
 func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	lineup := newSourceSet(ctx, opts.Sources)
 
+	lineup.own = ownSource(opts.Playlists)
+
 	model := &Model{
 		ctx:      ctx,
 		ctrl:     ctrl,
@@ -183,7 +119,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
 	model.view.tracks = newTrackState(lineup, ctrl, model.call, model.loadAlbum, &model.log)
-	model.view.grid = newAlbumGrid(model.fetchAlbums)
+	model.view.shelf.grid = newAlbumGrid(model.fetchAlbums)
+	model.view.lists.shelf.grid = newAlbumGrid(model.fetchPlaylists)
 	model.view.artwork.gfx.mode = graphics.ParseMode(opts.CoverArt)
 
 	model.showSource()
@@ -306,7 +243,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 
 		return m.setState(&st)
 	case albumPageMsg:
-		return m.landAlbums(&msg)
+		return m.landPage(&msg)
 	case tracksMsg:
 		return m.landTracks(&msg)
 	case errMsg:
@@ -357,18 +294,20 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	browsed := m.view.radio.resize(panelHeight(height) - borderCells)
 
-	if m.view.detail != nil {
-		m.view.detail.resize(panelHeight(height))
+	if m.view.shelf.detail != nil {
+		m.view.shelf.detail.resize(panelHeight(height))
 	}
 
 	if m.view.settings != nil {
 		m.view.settings.resize(panelHeight(height))
 	}
 
-	m.view.grid.fit(mainPanelWidth(width, height), panelHeight(height))
+	m.view.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))
+	m.view.lists.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))
 
 	return tea.Batch(
 		m.loadAlbums(), m.view.artists.resize(artistsRows(height)), m.view.tracks.resize(listRows(height)), browsed,
+		m.resizePlaylists(),
 	)
 }
 

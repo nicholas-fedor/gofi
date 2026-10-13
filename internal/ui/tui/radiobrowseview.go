@@ -290,7 +290,9 @@ func drawBrowseMenu(cv *canvas.Canvas, hang *rect, picker int, bs *browseState, 
 		rows = append(rows, shown)
 	}
 
-	layout := menuLayout{rows: rows, cursor: bs.picker.cursor, inset: sortNameInset, chrome: sortChrome, end: 0}
+	layout := menuLayout{
+		rows: rows, cursor: bs.picker.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0,
+	}
 
 	drawMenu(cv, hang, picker, &layout, pal)
 }

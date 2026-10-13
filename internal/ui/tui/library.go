@@ -25,8 +25,7 @@ type albumPageMsg struct {
 	index int
 	// gen is the generation of the source set the page was asked for in.
 	gen uint64
-	// playlists reports whether the page lists playlists as albums, which lands only while the
-	// Albums tab lists playlists.
+	// playlists reports whether the page lists playlists as albums, for the Playlists view.
 	playlists bool
 }
 
@@ -58,16 +57,15 @@ func (m *Model) loadAlbums() tea.Cmd {
 	}
 
 	visible := listRows(m.height)
-	if m.view.grid.on {
-		visible = m.view.grid.visible()
+	if m.view.shelf.grid.on {
+		visible = m.view.shelf.grid.visible()
 	}
 
-	return m.fetchAlbums(m.view.albums.missing(m.view.albumList.cursor, visible))
+	return m.fetchAlbums(m.view.shelf.albums.missing(m.view.shelf.albumList.cursor, visible))
 }
 
 // fetchAlbums asks the active source for pages of albums under the current generation, filtered
-// to the artist while the artist filter is set, in the order in use for the listing, or for
-// pages of its playlists while the Albums tab lists them.
+// to the artist while the artist filter is set, in the order in use for the listing.
 //
 // Parameters:
 //   - pages: the indexes of the pages, which [window.missing] has marked in flight.
@@ -80,12 +78,8 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 		return nil
 	}
 
-	if m.view.playlists {
-		return m.fetchPlaylists(&src, pages)
-	}
-
 	ctx, gen := m.lineup.generation()
-	win, order := m.view.albums, m.view.sort.inUse(m.view.artist)
+	win, order := m.view.shelf.albums, m.view.sort.inUse(m.view.artist)
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -98,10 +92,8 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 }
 
 // landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
-// in an older generation or of another source is stale and dropped, and so is a page of albums
-// while the Albums tab lists playlists, or the other way round. A first page with no albums from
-// a source that lists playlists makes the Albums tab list its playlists in their place. The
-// outcome of a page that counts sets the source's status, and once the total of the full
+// in an older generation or of another source is stale and dropped. The outcome of a page that
+// counts sets the source's status, and once the total of the full
 // listing is known, the source's count. After a scan listed the local files again, the cursor
 // goes back to its album once the album's row lands. The total of one artist's albums does not
 // count the source, and neither does the total of a random listing, which counts one sample.
@@ -112,29 +104,25 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
-	src, ok := m.pageSource(msg)
-	if !ok {
+	if !m.pageLands(msg) {
 		return nil
 	}
 
 	m.lineup.report(msg.gen, msg.key, msg.err)
 
-	if listsPlaylists(&src, &m.view, msg) {
-		return m.showPlaylists()
-	}
-
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		m.view.albums.fail(msg.index, msg.err)
+		m.view.shelf.albums.fail(msg.index, msg.err)
 
-		m.view.held = ""
+		m.view.shelf.held = ""
 
 		return nil
 	}
 
-	m.view.albums.store(msg.index, msg.page)
+	m.view.shelf.albums.store(msg.index, msg.page)
 
-	if total, more := m.view.albums.length(); !more && !m.view.artist.set() && !m.view.sort.samples(m.view.artist) {
+	total, more := m.view.shelf.albums.length()
+	if !more && !m.view.artist.set() && !m.view.sort.samples(m.view.artist) {
 		m.lineup.counted(msg.key, total)
 	}
 
@@ -145,28 +133,26 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 
 	// Once every page around the cursor has landed without the album, it is not near enough
 	// to find, and the cursor stays where it is.
-	if m.view.albums.idle() {
-		m.view.held = ""
+	if m.view.shelf.albums.idle() {
+		m.view.shelf.held = ""
 	}
 
 	return cmd
 }
 
-// pageSource returns the active source when a page of albums belongs to its listing: asked for
-// in the current generation, of the active source, and of what the Albums tab lists, albums or
-// playlists.
+// pageLands reports whether a page of albums belongs to the active source's listing: asked for
+// in the current generation and of the active source.
 //
 // Parameters:
 //   - msg: the page.
 //
 // Returns:
-//   - Source: the active source.
 //   - bool: whether the page lands, false for a stale page.
-func (m *Model) pageSource(msg *albumPageMsg) (Source, bool) {
+func (m *Model) pageLands(msg *albumPageMsg) bool {
 	src, ok := m.lineup.active()
 	_, gen := m.lineup.generation()
 
-	return src, ok && msg.gen == gen && msg.key == src.Key && msg.playlists == m.view.playlists
+	return ok && msg.gen == gen && msg.key == src.Key
 }
 
 // landTracks takes in the outcome of loading an album's tracks for play or add. The load sets

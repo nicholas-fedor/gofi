@@ -50,18 +50,18 @@ func (m *Model) countLocal() tea.Cmd {
 // again, once the album's row has loaded. Albums added or removed before it move it by a few
 // rows, so it is looked for among the rows around the cursor.
 func (m *Model) keepAlbum() {
-	ref := m.view.held
+	ref := m.view.shelf.held
 	if ref == "" {
 		return
 	}
 
-	index, ok := m.view.albums.find(func(album *sources.Album) bool { return album.Ref == ref })
+	index, ok := m.view.shelf.albums.find(func(album *sources.Album) bool { return album.Ref == ref })
 	if !ok {
 		return
 	}
 
-	m.view.albumList.cursor = index
-	m.view.held = ""
+	m.view.shelf.albumList.cursor = index
+	m.view.shelf.held = ""
 }
 
 // landLibrary takes in what changes in the music folders while the TUI runs: how far a whole
@@ -111,14 +111,14 @@ func (m *Model) relistLocal() tea.Cmd {
 	}
 
 	held := ""
-	if album, loaded := m.view.albums.row(m.view.albumList.cursor); loaded {
+	if album, loaded := m.view.shelf.albums.row(m.view.shelf.albumList.cursor); loaded {
 		held = album.Ref
 	}
 
 	m.lineup.refresh()
-	m.view.albums.reset()
+	m.view.shelf.albums.reset()
 
-	m.view.held = held
+	m.view.shelf.held = held
 
 	return tea.Batch(m.loadAlbums(), m.reloadDetail(), m.reopenTab())
 }

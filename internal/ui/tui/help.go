@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"slices"
 	"strconv"
 	"time"
 )
@@ -43,7 +44,7 @@ const (
 	helpTitle = "Keyboard shortcuts"
 	// helpClose is the close hint at the right of the footer.
 	helpClose = helpCloseKey + " close"
-	// viewsDash joins the first and last tab keys, as in 1–6.
+	// viewsDash joins the lowest and highest tab keys, as in 1–7.
 	viewsDash = "–"
 )
 
@@ -90,13 +91,15 @@ func helpGroups() []helpGroup {
 		viewKeys = append(viewKeys, each.key())
 	}
 
+	lowest, highest := slices.Min(views), slices.Max(views)
+
 	seek := "seek ±" + strconv.Itoa(int(seekStep/time.Second)) + " s"
 
 	return []helpGroup{
 		{title: "GLOBAL", entries: []helpEntry{
 			{caps: helpKey, text: "this help", keys: []string{helpKey}},
 			{caps: searchOpenKey, text: "search", keys: []string{searchOpenKey}},
-			{caps: views[0].key() + viewsDash + views[len(views)-1].key(), text: "library views", keys: viewKeys},
+			{caps: lowest.key() + viewsDash + highest.key(), text: "library views", keys: viewKeys},
 			{caps: nextPanelKey, text: "next panel", keys: []string{nextPanelKey}},
 			{caps: "q", text: "quit", keys: []string{"q"}},
 			{caps: refreshKey, text: "refresh source", keys: []string{refreshKey}},

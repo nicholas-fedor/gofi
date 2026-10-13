@@ -34,9 +34,9 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 	s := boardSources(t)
 	s.lineup.add(Source{
 		Browser: nil, Searcher: &testedServer{err: nil, tests: 0}, Err: nil, Key: boardYouTubeKey, Name: youtubeDisplay,
-		Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true,
+		Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true, PlaylistsOnly: true,
 	})
-	s.lineup.counted(boardYouTubeKey, boardPlaylistCount)
+	s.lineup.countedPlaylists(boardYouTubeKey, boardPlaylistCount)
 
 	s.details.logins = map[string]youtube.Login{
 		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
@@ -95,9 +95,9 @@ func TestYouTubeCards(t *testing.T) {
 
 			s := testSources(t, []Source{{
 				Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Err: tt.err,
-				Status: StatusConnected, InSearch: true,
+				Status: StatusConnected, InSearch: true, PlaylistsOnly: true,
 			}})
-			s.lineup.counted(boardYouTubeKey, boardPlaylistCount)
+			s.lineup.countedPlaylists(boardYouTubeKey, boardPlaylistCount)
 			s.details.backend = keyringBackend
 
 			if tt.known {
@@ -170,4 +170,22 @@ func TestYouTubeCardButtons(t *testing.T) {
 		assert.IsType(t, sourceTestedMsg{}, cmd())
 		delete(sources.testing, boardYouTubeKey)
 	}
+}
+
+// TestYouTubeCardCountsListedPlaylists covers the YouTube card counting the playlists the
+// Playlists view listed, as the sidebar does, since YouTube lists no albums to count.
+func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
+	t.Parallel()
+
+	m, _ := playlistsModel(t, newFakePlaylists())
+	pressAndLoad(t, m, keyRune('7'))
+
+	sources := m.view.sources
+	sources.details.logins = map[string]youtube.Login{
+		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
+	}
+
+	src, ok := m.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok)
+	assert.Contains(t, sources.youtubeCard(&src).details, "3 playlists")
 }

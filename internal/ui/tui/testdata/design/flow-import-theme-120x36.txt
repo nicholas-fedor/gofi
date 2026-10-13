@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Appearance                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ Theme                                    Import…    Export…   gofi Dark ▾ │
-│  ≡ Queue 18        4 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
-│  ◎ Radio           5 ││                                                                      │                       │
-│                      ││  File                                                                │────────────────────── │
-│  SOURCES           6 ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
-│▎ ● Local       1,046 ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
-│  ● Jellyfin          ││                                                                      │                       │
-│  ● Navidrome   2,104 ││  Format    Ghostty                                                   │                       │
-│  ▲ Plex      sign in ││  Name      Rosé Pine Moon                                            │                       │
-│  + Add source        ││  Variant   dark                                                      │                       │
-│                      ││                                                                      │                       │
+│  ◇ Playlists       7 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
+│  ≡ Queue 18        4 ││                                                                      │                       │
+│  ◎ Radio           5 ││  File                                                                │────────────────────── │
+│                      ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
+│  SOURCES           6 ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
+│▎ ● Local       1,046 ││                                                                      │                       │
+│  ● Jellyfin          ││  Format    Ghostty                                                   │                       │
+│  ● Navidrome   2,104 ││  Name      Rosé Pine Moon                                            │                       │
+│  ▲ Plex      sign in ││  Variant   dark                                                      │                       │
+│  + Add source        ││                                                                      │                       │
 │                      ││                                                                      │                       │
 │                      ││                                                                      │                       │
 │                      ││  ✓ Readable · 2 colours adjusted for contrast                        │────────────────────── │

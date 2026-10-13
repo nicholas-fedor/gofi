@@ -41,11 +41,9 @@ func runUnder(ctx context.Context) runFunc {
 	}
 }
 
-// openTab opens a view of the compact and full layouts, and closes the album detail, so the
-// Albums key goes back to the album list. A view that changes readies its state: the Artists and
-// Tracks views list the active source, from the top when it changed since they last showed, the
-// Queue view puts its cursor on the playing entry, the Radio view loads its stations the first
-// time it opens, and the Sources view reads the details its cards show.
+// openTab opens a view of the compact and full layouts, and closes the album and playlist
+// details, so the Albums and Playlists keys go back to their lists. A view that changes readies
+// its state, as readyTab does.
 //
 // Parameters:
 //   - next: the view to open.
@@ -53,15 +51,28 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	if next == m.view.tab {
-		m.view.detail = nil
+	m.view.shelf.detail, m.view.lists.shelf.detail = nil, nil
 
+	if next == m.view.tab {
 		return nil
 	}
 
 	m.view.tab = next
-	m.view.detail = nil
 
+	return m.readyTab(next)
+}
+
+// readyTab readies the state of a view that opens: the Artists and Tracks views list the active
+// source, from the top when it changed since they last showed, the Playlists view lists its
+// source, the Queue view puts its cursor on the playing entry, the Radio view loads its stations
+// the first time it opens, and the Sources view reads the details its cards show.
+//
+// Parameters:
+//   - next: the view that opens.
+//
+// Returns:
+//   - tea.Cmd: the command the view starts as it opens, or nil.
+func (m *Model) readyTab(next tab) tea.Cmd {
 	switch next {
 	case tabArtists:
 		return m.view.artists.open()
@@ -75,6 +86,8 @@ func (m *Model) openTab(next tab) tea.Cmd {
 		}
 	case tabSources:
 		return m.view.sources.open()
+	case tabPlaylists:
+		return m.openPlaylists()
 	case tabAlbums:
 		// The Albums view keeps its state while it is closed.
 	default:
@@ -157,8 +170,8 @@ func (m *Model) press(key string) tea.Cmd {
 // of the Albums grid rather than seek, n adds a source on the Sources view, whose remove dialog
 // takes every key but ctrl+c, and the Radio view takes n to add a station rather than skip the
 // track, ctrl+r to load its stations rather than refresh the active source, and the keys of
-// Browse. The Albums tab takes the view toggle key, but not while the album detail shows. The
-// source or sort menu, when open, and the mini layout take the key instead.
+// Browse. The Albums tab and the Playlists view take the view toggle key, but not while their
+// detail shows. The source or sort menu, when open, and the mini layout take the key instead.
 //
 // Parameters:
 //   - key: the key press.
@@ -174,7 +187,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	switch m.view.tab {
 	case tabArtists:
 		return m.view.artists.key(key)
-	case tabAlbums:
+	case tabAlbums, tabPlaylists:
 		return m.gridKey(key)
 	case tabRadio:
 		return m.radioKey(key)
@@ -187,24 +200,25 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// gridKey hands a key press of the Albums tab to its grid: the view toggle key, and while the
-// grid shows, the keys that move between its cards. The album detail, while it shows, takes the
-// keys instead.
+// gridKey hands a key press of the Albums tab or the Playlists view to its grid: the view toggle
+// key, and while the grid shows, the keys that move between its cards. The detail, while it
+// shows, takes the keys instead.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the albums the grid shows, or nil.
+//   - tea.Cmd: the command that loads the rows the grid shows, or nil.
 //   - bool: whether the grid took the key.
 func (m *Model) gridKey(key string) (tea.Cmd, bool) {
-	if m.view.detail != nil {
+	sh := m.view.openShelf()
+	if sh.detail != nil {
 		return nil, false
 	}
 
-	cmd, ok := m.view.grid.key(key, m.view.albums, &m.view.albumList)
+	cmd, ok := sh.grid.key(key, sh.albums, &sh.albumList)
 	if ok {
-		m.follow()
+		sh.follow(listRows(m.height))
 	}
 
 	return cmd, ok
@@ -241,7 +255,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case albumBackMsg:
-		m.view.detail = nil
+		m.view.openShelf().detail = nil
 
 		return nil, true
 	case sourcesChangedMsg:
@@ -319,7 +333,7 @@ func (m *Model) sourcesChanged(msg sourcesChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	m.view.detail = nil
+	m.view.shelf.detail = nil
 	m.showSource()
 
 	return tea.Batch(m.loadAlbums(), m.reopenTab())
@@ -337,7 +351,7 @@ func (m *Model) reopenTab() tea.Cmd {
 		return m.view.artists.open()
 	case tabTracks:
 		return m.view.tracks.open()
-	case tabAlbums, tabQueue, tabRadio, tabSources:
+	case tabAlbums, tabPlaylists, tabQueue, tabRadio, tabSources:
 		return nil
 	default:
 		return nil
@@ -354,11 +368,19 @@ func (m *Model) reopenTab() tea.Cmd {
 func (m *Model) tabKey(key string) tea.Cmd {
 	switch m.view.tab {
 	case tabAlbums:
-		if m.view.detail != nil {
+		if m.view.shelf.detail != nil {
 			return m.detailKey(key)
 		}
 
 		return m.albumKey(key)
+	case tabPlaylists:
+		if m.view.lists.shelf.detail != nil {
+			cmd, _ := m.view.lists.shelf.detail.key(key)
+
+			return cmd
+		}
+
+		return m.playlistKey(key)
 	case tabTracks:
 		cmd, _ := m.view.tracks.key(key)
 

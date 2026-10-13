@@ -43,7 +43,7 @@ func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
 
 	m.view.searching, m.view.typing = false, false
 	m.view.tab = tabAlbums
-	m.view.detail = nil
+	m.view.shelf.detail = nil
 	m.view.artist = artistFilter{ref: artist.Ref, name: artist.Name}
 	m.showSource()
 
@@ -73,8 +73,8 @@ func (m *Model) leaveArtist() tea.Cmd {
 }
 
 // crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
-// Albums tab lists one artist's albums, then the album while its detail shows, or Browse while it
-// shows in the Radio view. The Artists view ends it with the artist under its cursor. The Search,
+// Albums tab lists one artist's albums, then the album or the playlist while its detail shows, or
+// Browse while it shows in the Radio view. The Artists view ends it with the artist under its cursor. The Search,
 // Now playing and Settings views name themselves while they show in the open view's place,
 // Settings with the section under its list's cursor, and so does the first run.
 //
@@ -84,19 +84,17 @@ func (m *Model) leaveArtist() tea.Cmd {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func crumbsOf(vw *view) []string {
+	if crumbs, ok := coverCrumbs(vw); ok {
+		return crumbs
+	}
+
 	crumbs := []string{vw.tab.title()}
 
 	switch {
-	case vw.welcome != nil:
-		return []string{welcomeCrumb}
-	case vw.searching:
-		return []string{searchTitle}
-	case vw.nowPlaying.open:
-		return []string{nowViewTitle}
-	case vw.settings != nil:
-		return []string{settingsCopy, vw.settings.crumb()}
 	case vw.tab == tabArtists:
 		return vw.artists.crumbs()
+	case vw.tab == tabPlaylists:
+		// The playlist's name follows the view's while its detail shows.
 	case vw.tab != tabAlbums:
 		return append(crumbs, radioCrumbs(vw)...)
 	case vw.artist.set():
@@ -105,9 +103,33 @@ func crumbsOf(vw *view) []string {
 		// Every album of the active source shows.
 	}
 
-	if vw.detail != nil {
-		crumbs = append(crumbs, vw.detail.album.Title)
+	if detail := vw.openShelf().detail; detail != nil {
+		crumbs = append(crumbs, detail.album.Title)
 	}
 
 	return crumbs
+}
+
+// coverCrumbs returns the breadcrumb of a view that shows in place of the open view: the first
+// run, the Search view, the Now playing view, or the Settings view with its section.
+//
+// Parameters:
+//   - vw: the TUI state.
+//
+// Returns:
+//   - []string: the parts of the breadcrumb.
+//   - bool: whether such a view shows.
+func coverCrumbs(vw *view) ([]string, bool) {
+	switch {
+	case vw.welcome != nil:
+		return []string{welcomeCrumb}, true
+	case vw.searching:
+		return []string{searchTitle}, true
+	case vw.nowPlaying.open:
+		return []string{nowViewTitle}, true
+	case vw.settings != nil:
+		return []string{settingsCopy, vw.settings.crumb()}, true
+	default:
+		return nil, false
+	}
 }

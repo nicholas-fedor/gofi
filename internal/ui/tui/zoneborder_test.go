@@ -154,14 +154,14 @@ func TestViewToggleZones(t *testing.T) {
 	r := newMouseRig(t, 120, 36)
 
 	r.clickText(t, "≡ List", 0)
-	assert.False(t, r.m.view.grid.on)
+	assert.False(t, r.m.view.shelf.grid.on)
 
 	r.clickText(t, "▦ Grid", 0)
 	r.clickText(t, "▦ Grid", 0)
-	assert.True(t, r.m.view.grid.on)
+	assert.True(t, r.m.view.shelf.grid.on)
 
 	r.clickText(t, "≡ List", 0)
-	assert.False(t, r.m.view.grid.on)
+	assert.False(t, r.m.view.shelf.grid.on)
 }
 
 // TestOtherPickers covers the source pickers of the Artists and Tracks views, which open the

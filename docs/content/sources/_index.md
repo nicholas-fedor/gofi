@@ -47,6 +47,20 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 
 Each source gets a name. In the TUI it is the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
+## Playlists
+
+The [Playlists view](/tui/library/#playlists), on `7`, lists the playlists of one source at a time:
+
+| Source              | Playlists                                                                                         |
+|---------------------|---------------------------------------------------------------------------------------------------|
+| gofi                | Your own [playlists](/playback/playlists/), which mix tracks and episodes from every source       |
+| Navidrome, Subsonic | Your playlists and the public ones of other users, in the server's order                          |
+| Jellyfin            | The playlists you may play, by name                                                               |
+| Plex                | Your account's audio playlists                                                                    |
+| YouTube             | Liked Music, Liked Videos and your playlists, with [an account](/sources/youtube/#your-playlists) |
+
+A server's and YouTube's playlists are read live and read-only, as their albums are: change them on the server or on YouTube. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube keeps playlists and no albums, so the Albums, Artists and Tracks views leave it out.
+
 ## The Sources view
 
 `6` opens the Sources view, a card for your music folders and one for each server and YouTube source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.

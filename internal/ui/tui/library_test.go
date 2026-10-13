@@ -159,10 +159,10 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	assert.Empty(t, files.queries)
 	assert.Empty(t, server.queries)
 
-	length, more := m.view.albums.length()
+	length, more := m.view.shelf.albums.length()
 	assert.Zero(t, length)
 	assert.True(t, more)
-	assert.Equal(t, localName, m.view.source)
+	assert.Equal(t, localName, m.view.shelf.source)
 }
 
 // TestResizeLoadsFirstPage covers the first window size asking the local files for the first
@@ -181,7 +181,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	assert.Equal(t, []error{nil}, files.albumCtxErrs)
 	assert.Empty(t, server.queries, "no server is asked until it is chosen")
 
-	length, more := m.view.albums.length()
+	length, more := m.view.shelf.albums.length()
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 
@@ -208,7 +208,7 @@ func TestScrollPrefetches(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 	}
 
-	assert.Equal(t, 39, m.view.albumList.cursor)
+	assert.Equal(t, 39, m.view.shelf.albumList.cursor)
 	assert.Equal(t, []int{0, 100}, files.offsets(), "row 39 plus the prefetch reaches the second page")
 
 	pressAndLoad(t, m, keyRune('j'))
@@ -229,7 +229,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 
 	_, fresh := m.Update(keyRune(']'))
 	require.NotNil(t, fresh)
-	assert.Equal(t, "server 1", m.view.source)
+	assert.Equal(t, "server 1", m.view.shelf.source)
 
 	stale := old()
 	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the switch canceled the old request")
@@ -243,19 +243,19 @@ func TestSwitchDropsStalePages(t *testing.T) {
 	})
 	assert.Nil(t, cmd)
 
-	length, more := m.view.albums.length()
+	length, more := m.view.shelf.albums.length()
 	assert.Zero(t, length, "neither stale page landed")
 	assert.True(t, more)
 
 	drain(t, m, fresh)
 
-	album, ok := m.view.albums.row(0)
+	album, ok := m.view.shelf.albums.row(0)
 	require.True(t, ok)
 	assert.Equal(t, "server:1", album.Source)
 	assert.Equal(t, []error{nil}, server.albumCtxErrs)
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, localName, m.view.source)
+	assert.Equal(t, localName, m.view.shelf.source)
 	assert.Equal(t, []error{context.Canceled, nil}, files.albumCtxErrs, "switching back asks again")
 }
 
@@ -273,7 +273,7 @@ func TestLoadFailure(t *testing.T) {
 	drain(t, m, cmd)
 	pressAndLoad(t, m, keyRune(']'))
 
-	require.ErrorIs(t, m.view.albums.err, errRefused)
+	require.ErrorIs(t, m.view.shelf.albums.err, errRefused)
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
@@ -343,7 +343,7 @@ func TestPageReports(t *testing.T) {
 
 			require.True(t, m.lineup.next())
 
-			m.view.albums.missing(0, listRows(24))
+			m.view.shelf.albums.missing(0, listRows(24))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {

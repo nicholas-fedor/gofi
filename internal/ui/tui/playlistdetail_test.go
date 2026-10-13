@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -46,7 +47,8 @@ func TestPlaylistTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tbl := detailTable(&tt.area, &albumDetailState{playlist: true}, []string{"1", "412"})
+			detail := &albumDetailState{playlist: true, album: sources.Album{Source: boardYouTubeKey}}
+			tbl := detailTable(&tt.area, detail, []string{"1", "412"})
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.columns {
@@ -62,6 +64,17 @@ func TestPlaylistTrackTable(t *testing.T) {
 
 	album := detailTable(&tests[0].area, &albumDetailState{}, []string{"1"})
 	assert.Len(t, album.columns, 3, "an album's detail shows no channel")
+
+	server := detailTable(&tests[0].area, &albumDetailState{playlist: true}, []string{"1"})
+	assert.Equal(t, "Artist", server.columns[2].title, "a server's playlist names its artists")
+
+	own := &albumDetailState{playlist: true, entries: []playlists.Entry{{}}}
+	cols := detailTable(&tests[0].area, own, []string{"1"}).columns
+	require.Len(t, cols, 5, "a gofi playlist adds the source")
+	assert.Equal(t, []string{"#", "Title", "Artist", nowViewSourceLabel, lengthTitle},
+		[]string{cols[0].title, cols[1].title, cols[2].title, cols[3].title, cols[4].title})
+	assert.Equal(t, cols[4].col-margin, cols[3].col+cols[3].width, "the source ends two cells before the length")
+	assert.Less(t, cols[2].col+cols[2].width, cols[3].col, "the artist ends before the source")
 }
 
 // TestPlaylistDetailText covers a playlist's detail: each video's row shows its channel before
@@ -72,13 +85,14 @@ func TestPlaylistDetailText(t *testing.T) {
 	t.Parallel()
 
 	detail := likedMusicDetail(t)
-	video := &detail.tracks[boardPlayingVideo]
 	playing := playlistQueue(detail.tracks, boardLikedRef)[boardPlayingVideo]
 
-	row := detailRow(detail, "6", video, &playing)
+	row := detailRow(detail, boardPlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.cells)
 	assert.True(t, row.playing)
-	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, detailRow(&albumDetailState{}, "6", video, &playing).cells)
+
+	album := &albumDetailState{tracks: detail.tracks}
+	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, detailRow(album, boardPlayingVideo, "6", &playing).cells)
 
 	assert.Equal(t, "412 videos  ·  27 h 48 min", detailMeta(detail))
 	assert.Equal(t, "1–15 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))))
@@ -116,15 +130,15 @@ func TestPlaylistDetailButtons(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	pressAndLoad(t, m, keyRune(']'))
+	pressAndLoad(t, m, keyRune('7'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.detail)
+	require.NotNil(t, m.view.lists.shelf.detail)
 
 	cmd := detailPlayZone{shuffle: false}.click(m)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, ok := m.view.detail.key(addAlbumKey)
+	cmd, ok := m.view.lists.shelf.detail.key(addAlbumKey)
 	require.True(t, ok)
 	assert.Nil(t, cmd())
 }

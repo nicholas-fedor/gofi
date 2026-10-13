@@ -67,53 +67,58 @@ const (
 	loadingCopy = " loading albums from "
 	// failedCopy follows glyphFailed.
 	failedCopy = " load failed"
-	// refreshKey refreshes the active source from any tab, which also loads a failed listing again.
+	// refreshKey refreshes the active source from any tab, or the Playlists view's source while
+	// that view shows, which also loads a failed listing again.
 	refreshKey = "ctrl+r"
 	// noAlbumsCopy is the one row of a listing that holds no albums. No board shows it.
 	noAlbumsCopy = "No albums yet"
 )
 
-// albumTable lays out the visible albums as a table for a panel whose inside is area, with the
-// columns albumColumns gives it, or the visible playlists with the columns playlistColumns gives
-// it while the tab lists playlists.
+// albumTable lays out the visible albums of a shelf as a table for a panel whose inside is area,
+// with the columns albumColumns gives it, or the visible playlists with the columns
+// playlistColumns gives it on a shelf of playlists.
 //
 // Parameters:
 //   - area: the inside of the panel.
-//   - vw: the TUI state, which holds the albums, the name of their source and the clock.
+//   - vw: the TUI state, which holds the clock and the Playlists view's source.
+//   - sh: the shelf, which holds the rows and the name of their source.
 //   - st: the playback state, which marks the playing album.
 //   - pos: the cursor and the first visible row.
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
 //   - table: the table to draw.
-func albumTable(area *rect, vw *view, st *playback.State, pos *list, pal *palette) table {
+func albumTable(area *rect, vw *view, sh *shelf, st *playback.State, pos *list, pal *palette) table {
 	playing, _ := current(st)
-	columns, build := albumLayout(area, vw, &playing)
+	columns, build := albumLayout(area, vw, sh, &playing)
 
 	return table{
 		columns:   columns,
-		rows:      albumRows(vw, pos.offset, area.height-headerRows, build, pal),
+		rows:      albumRows(sh, pos.offset, area.height-headerRows, build, pal),
 		markerCol: area.col,
 		cursor:    pos.cursor - pos.offset,
 		others:    mutedFrom,
 	}
 }
 
-// albumLayout returns the columns of the Albums table and how it builds a loaded row: the
-// playlists' while the tab lists playlists, and otherwise the albums', whose clock is read once,
-// and only when the added time shows.
+// albumLayout returns the columns of a shelf's table and how it builds a loaded row: the
+// playlists' on a shelf of playlists, and otherwise the albums', whose clock is read once, and
+// only when the added time shows.
 //
 // Parameters:
 //   - area: the inside of the panel.
-//   - vw: the TUI state, which holds the clock and whether playlists show.
+//   - vw: the TUI state, which holds the clock and the Playlists view's source.
+//   - sh: the shelf, which says whether it holds playlists.
 //   - playing: the current item, or the zero item, which marks the playing row.
 //
 // Returns:
 //   - []column: the columns.
 //   - rowBuilder: the row of a loaded album or playlist.
-func albumLayout(area *rect, vw *view, playing *playback.Item) ([]column, rowBuilder) {
-	if vw.playlists {
-		return playlistColumns(area), func(album *sources.Album) tableRow { return playlistRow(album, playing) }
+func albumLayout(area *rect, vw *view, sh *shelf, playing *playback.Item) ([]column, rowBuilder) {
+	if sh.playlists {
+		build := func(album *sources.Album) tableRow { return playlistRow(album, playing) }
+
+		return playlistColumns(area, vw.lists.key), build
 	}
 
 	columns := albumColumns(area)
@@ -127,15 +132,14 @@ func albumLayout(area *rect, vw *view, playing *playback.Item) ([]column, rowBui
 	return columns, func(album *sources.Album) tableRow { return albumRow(album, playing, now) }
 }
 
-// albumRows returns the visible rows of the album listing, or of the playlist listing while the
-// tab lists playlists.
+// albumRows returns the visible rows of a shelf's listing of albums or playlists.
 //
 // A loaded album shows its row. An album still loading shows a dim ellipsis. While nothing has
 // loaded, one row says the source is loading. After a failure, the first row that did not load
 // says so, and the rows after it stay blank. Rows past the end of the listing stay blank.
 //
 // Parameters:
-//   - vw: the TUI state, which holds the albums and the name of their source.
+//   - sh: the shelf, which holds the rows and the name of their source.
 //   - first: the first visible row.
 //   - visible: how many rows fit.
 //   - build: the row of a loaded album, which marks the playing one.
@@ -143,8 +147,8 @@ func albumLayout(area *rect, vw *view, playing *playback.Item) ([]column, rowBui
 //
 // Returns:
 //   - []tableRow: the rows, from the first visible one down.
-func albumRows(vw *view, first, visible int, build rowBuilder, pal *palette) []tableRow {
-	win := vw.albums
+func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *palette) []tableRow {
+	win := sh.albums
 	length, more := win.length()
 	rows := make([]tableRow, 0, max(visible, 0))
 
@@ -155,13 +159,13 @@ func albumRows(vw *view, first, visible int, build rowBuilder, pal *palette) []t
 		case ok:
 			rows = append(rows, build(&album))
 		case length == 0 && !more:
-			return append(rows, emptyRow(noRowsCopy(vw), pal))
+			return append(rows, emptyRow(noRowsCopy(sh), pal))
 		case i >= length && !more:
 			return rows
 		case win.err != nil:
 			return append(rows, failedRow(pal))
 		case length == 0:
-			return append(rows, loadingRow(loadingLead(vw), vw.source, pal))
+			return append(rows, loadingRow(loadingLead(sh), sh.source, pal))
 		default:
 			rows = append(rows, tableRow{cells: []string{glyphPending}, note: nil, playing: false, pending: true})
 		}

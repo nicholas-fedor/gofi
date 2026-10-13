@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
-│  ◎ Radio           5 ││╰─╭─ No keyring available ─────────────────────────────────────────╮────────────────────────╯ │
-│                      ││  │                                                                │                          │
-│▎ SOURCES           6 ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ │    Choose where to keep credentials:                           │                        │ │
-│  ● Jellyfin      498 │││ │                                                                │                  Test  │ │
-│  ● Navidrome   2,104 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
-│  ▲ Plex      sign in ││  │     Passphrase-protected (age) · asked once per session        │                          │
-│  + Add source        ││╭─│                                                                │────────── ● connected ─╮ │
-│                      │││ │   ○ Unlock a keyring, then retry                               │                        │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ≡ Queue 18        4 ││╰─╭─ No keyring available ─────────────────────────────────────────╮────────────────────────╯ │
+│  ◎ Radio           5 ││  │                                                                │                          │
+│                      ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ │    Choose where to keep credentials:                           │                        │ │
+│▎ ● Local       1,046 │││ │                                                                │                  Test  │ │
+│  ● Jellyfin      498 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
+│  ● Navidrome   2,104 ││  │     Passphrase-protected (age) · asked once per session        │                          │
+│  ▲ Plex      sign in ││╭─│                                                                │────────── ● connected ─╮ │
+│  + Add source        │││ │   ○ Unlock a keyring, then retry                               │                        │ │
 │                      │││ │     gnome-keyring, KWallet or KeePassXC                        │                  Test  │ │
 │                      ││╰─│                                                                │────────────────────────╯ │
 │                      ││  │   ○ Skip for now                                               │                          │

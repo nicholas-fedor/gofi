@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Scrobbling                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ ListenBrainz                        ✓ linked as nick · 0 queued   Unlink  │
-│  ≡ Queue 18        4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│  SOURCES           6 ││  Notifications   │                                                                           │
-│▎ ● Local       1,046 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
-│  ● Jellyfin          ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮                           │
-│  ● Navidrome   2,104 ││   │                                                              │       not linked   Link…  │
-│  ▲ Plex      sign in ││   │  Open last.fm/api/auth and allow gofi to scrobble.           │                           │
-│  + Add source        ││   │                                                              │                           │
-│                      ││   │  ◐ Waiting for approval                                      │                 On   Off  │
+│  ◇ Playlists       7 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
+│                      ││  Notifications   │                                                                           │
+│  SOURCES           6 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
+│▎ ● Local       1,046 ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮                           │
+│  ● Jellyfin          ││   │                                                              │       not linked   Link…  │
+│  ● Navidrome   2,104 ││   │  Open last.fm/api/auth and allow gofi to scrobble.           │                           │
+│  ▲ Plex      sign in ││   │                                                              │                           │
+│  + Add source        ││   │  ◐ Waiting for approval                                      │                 On   Off  │
 │                      ││   │                                                              │                           │
 │                      ││   │   Copy link                                         Cancel   │────────────────────────── │
 │                      ││   │                                                              │                           │

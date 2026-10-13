@@ -34,7 +34,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 		parts = append(parts, login.Summary())
 	}
 
-	if total, counted := s.lineup.total(src.Key); counted && login.Mode != youtube.ModeNone {
+	if total, counted := s.lineup.ownTotal(src); counted && login.Mode != youtube.ModeNone {
 		parts = append(parts, plural(total, playlistWord))
 	}
 

@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                    ╭──────────────────────╮  │
 │  ◉ Albums          2 ││╭─ Local ─ files ───────────────────────────────────────────────────│ Jellyfin             │╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · i│ Navidrome / Subsonic ││ │
-│  ≡ Queue 18        4 │││ Credentials none                                                  │ Plex                 ││ │
-│  ◎ Radio           5 ││╰───────────────────────────────────────────────────────────────────│ YouTube              │╯ │
-│                      ││                                                                    ╰──────────────────────╯  │
-│▎ SOURCES           6 ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
-│  ● Jellyfin      498 │││ Credentials OS keyring                                                              Test  │ │
-│  ● Navidrome   2,104 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
-│  ▲ Plex      sign in ││                                                                                              │
-│  + Add source        ││╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
-│                      │││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
+│  ◇ Playlists       7 │││ Credentials none                                                  │ Plex                 ││ │
+│  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────│ YouTube              │╯ │
+│  ◎ Radio           5 ││                                                                    ╰──────────────────────╯  │
+│                      ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
+│▎ ● Local       1,046 │││ Credentials OS keyring                                                              Test  │ │
+│  ● Jellyfin      498 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│  ● Navidrome   2,104 ││                                                                                              │
+│  ▲ Plex      sign in ││╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
+│  + Add source        │││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
 │                      │││ Credentials OS keyring                                                              Test  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │

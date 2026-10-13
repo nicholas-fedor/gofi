@@ -145,7 +145,7 @@ func TestSortMenuKeys(t *testing.T) {
 
 	assert.True(t, m.view.sort.open)
 	assert.False(t, m.view.help.open, "the open menu takes ?")
-	assert.False(t, m.view.grid.on)
+	assert.False(t, m.view.shelf.grid.on)
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.Len(t, files.queries, 1, "nothing was asked again")
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
@@ -170,14 +170,14 @@ func TestSortChoose(t *testing.T) {
 	m, files, _ := sortModel(t)
 	_, gen := m.lineup.generation()
 
-	m.view.albumList.cursor = 7
+	m.view.shelf.albumList.cursor = 7
 
 	press(t, m, ctrlKey('o'))
 	press(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	assert.False(t, m.view.sort.open)
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
 	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: defaultPageSize, Sort: sources.SortName},
 		lastQuery(t, files))
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
@@ -298,7 +298,7 @@ func TestSortMenuViews(t *testing.T) {
 	m, _, _ := sortModel(t)
 
 	pressAndLoad(t, m, keyRune('v'))
-	require.True(t, m.view.grid.on)
+	require.True(t, m.view.shelf.grid.on)
 
 	press(t, m, ctrlKey('o'))
 	assert.True(t, m.view.sort.open)
@@ -307,7 +307,7 @@ func TestSortMenuViews(t *testing.T) {
 	press(t, m, keyCode(tea.KeyEscape))
 	pressAndLoad(t, m, keyRune('v'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.detail)
+	require.NotNil(t, m.view.shelf.detail)
 
 	press(t, m, ctrlKey('o'))
 	assert.False(t, m.view.sort.open, "the album detail has no sort picker")
@@ -344,7 +344,7 @@ func TestRandomSample(t *testing.T) {
 	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: defaultPageSize, Sort: sources.SortRandom},
 		lastQuery(t, server.fakeBrowser))
 
-	length, more := m.view.albums.length()
+	length, more := m.view.shelf.albums.length()
 	assert.Equal(t, defaultPageSize, length)
 	assert.False(t, more)
 

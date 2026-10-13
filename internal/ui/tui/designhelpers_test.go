@@ -63,22 +63,22 @@ func frameRegion(t *testing.T, file string, area *rect) []string {
 // the Albums board's albums as cards, with Jellyfin offline. The Artists board shows Massive
 // Attack's albums with Mezzanine in focus, and the Tracks board the local files' tracks with
 // the cursor on Reckoner. The Radio board lists its stations with NTS Radio 1 under the cursor.
-// The add source menu, find and sidebar focus boards show what featureBoard sets up, and the
-// YouTube boards what youtubeBoard sets up. The other boards show no albums.
+// The add source menu, find and sidebar focus boards show what featureBoard sets up, the YouTube
+// boards what youtubeBoard sets up, and the other Playlists boards and the two-disc album board
+// what playlistsBoard sets up. The other boards show no albums.
 func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
-		albums:    newWindow[sources.Album](defaultPageSize),
+		shelf:     shelf{albums: newWindow[sources.Album](defaultPageSize), source: localName},
+		lists:     newPlaylistsState(t.Context()),
 		now:       designNow,
 		search:    nil,
 		queue:     newQueueState(nil, nil),
 		artist:    artistFilter{ref: "", name: ""},
-		source:    localName,
 		lineup:    designMenu(),
 		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:      newSortMenu(),
-		albumList: list{cursor: 0, offset: 0},
 		tab:       tabAlbums,
 		active:    0,
 		cursor:    0,
@@ -90,46 +90,46 @@ func designView(t *testing.T, file string) view {
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	if strings.HasPrefix(board, "albums-80x24-") {
-		vw.source = boardServerName
+		vw.shelf.source = boardServerName
 	}
 
 	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) ||
-		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) {
+		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) {
 		return vw
 	}
 
 	switch board {
 	case "albums-80x24-source-menu":
-		vw.source = localName
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.shelf.source = localName
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album, and opens the menu on Local.
-		vw.albumList.cursor = 2
+		vw.shelf.albumList.cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The boards highlight Moon Safari, the third album.
-		vw.albumList.cursor = 2
+		vw.shelf.albumList.cursor = 2
 		vw.help.open = board == "help-overlay-120x36"
 	case "albums-120x36-source-menu", "albums-200x50-source-menu":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.albumList.cursor = 2
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.shelf.albumList.cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "compact-albums-80x24":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
-		vw.albumList.cursor = 2
+		vw.shelf.albumList.cursor = 2
 	case "albums-80x24-first-page-loading":
-		vw.albums.missing(0, listRows(compactMinHeight))
+		vw.shelf.albums.missing(0, listRows(compactMinHeight))
 	case "albums-80x24-rows-loading":
-		deliver(vw.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
+		deliver(vw.shelf.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
 		// The board highlights Tomorrow’s Harvest, the third row shown.
-		vw.albumList = list{cursor: 96, offset: 94}
+		vw.shelf.albumList = list{cursor: 96, offset: 94}
 	case "albums-80x24-artist":
-		vw.source = localName
+		vw.shelf.source = localName
 		vw.artist = artistFilter{ref: boardArtist, name: boardArtist}
-		deliver(vw.albums, 0, sources.Page[sources.Album]{Items: artistAlbums(), Total: len(artistAlbums())})
+		deliver(vw.shelf.albums, 0, sources.Page[sources.Album]{Items: artistAlbums(), Total: len(artistAlbums())})
 		// The board highlights Geogaddi, the third album.
-		vw.albumList.cursor = 2
+		vw.shelf.albumList.cursor = 2
 	case "search-80x24":
 		vw.search = boardState(t, searchRows(compactMinHeight))
 		// The board highlights the first album, one row below the artist, with the results in
@@ -141,19 +141,19 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabQueue
 		vw.queue = boardQueueState(&st, panelHeight(36))
 	case "album-detail-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.detail = detailBoardState(t)
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.shelf.detail = detailBoardState(t)
 	case "albums-grid-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
-		vw.albumList.cursor = 2
-		vw.grid = newAlbumGrid(nil)
-		vw.grid.on = true
+		vw.shelf.albumList.cursor = 2
+		vw.shelf.grid = newAlbumGrid(nil)
+		vw.shelf.grid.on = true
 		vw.lineup[1].status = StatusOffline
 	case "notifications-errors-120x36":
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
-		vw.albumList.cursor = 2
+		vw.shelf.albumList.cursor = 2
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36", "flow-import-theme-120x36":
 		vw.settings = boardCursorRig(t).state
@@ -187,15 +187,15 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabRadio
 		vw.radio = radioBoardView(t, &st)
 	case "albums-80x24-load-failed":
-		failPage(vw.albums, 0)
+		failPage(vw.shelf.albums, 0)
 	case "albums-80x24-page-failed":
 		for index := range pageFailedLoaded / defaultPageSize {
-			deliver(vw.albums, index, listingPage(pageFailedAlbums(), index, sources.TotalUnknown))
+			deliver(vw.shelf.albums, index, listingPage(pageFailedAlbums(), index, sources.TotalUnknown))
 		}
 
-		failPage(vw.albums, pageFailedLoaded/defaultPageSize)
+		failPage(vw.shelf.albums, pageFailedLoaded/defaultPageSize)
 		// The board highlights Disintegration, the third row shown.
-		vw.albumList = list{cursor: 490, offset: 488}
+		vw.shelf.albumList = list{cursor: 490, offset: 488}
 	default:
 		// The mini player and too small boards show no albums.
 	}
@@ -220,22 +220,22 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "albums-80x24-sort-menu":
-		vw.source = localName
-		deliver(vw.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
+		vw.shelf.source = localName
+		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 	case "albums-120x36-sort-menu":
 		albums := designAlbums()
 		for i := range albums {
 			albums[i].Source = boardServerKey
 		}
 
-		vw.source, vw.active = boardServerName, 2
+		vw.shelf.source, vw.active = boardServerName, 2
 		vw.sort.offer(remote.AlbumSorts())
-		deliver(vw.albums, 0, listingPage(albums, 0, menuServerCount))
+		deliver(vw.shelf.albums, 0, listingPage(albums, 0, menuServerCount))
 	default:
 		return false
 	}
 
-	vw.albumList.cursor = 2
+	vw.shelf.albumList.cursor = 2
 	vw.sort.open = true
 
 	return true

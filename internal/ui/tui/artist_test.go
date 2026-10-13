@@ -74,11 +74,11 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "1–13 of 1,090")
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.albumList.cursor)
+	assert.Equal(t, 1089, m.view.shelf.albumList.cursor)
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "one request, at the last offset")
 
 	pressAndLoad(t, m, keyRune('g'))
-	assert.Equal(t, 0, m.view.albumList.cursor)
+	assert.Equal(t, 0, m.view.shelf.albumList.cursor)
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
 	total, ok := m.lineup.total(local.Name)

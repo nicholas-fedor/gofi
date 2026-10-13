@@ -181,7 +181,7 @@ func TestDrawHelpCompact(t *testing.T) {
 		"│                                                                           │",
 		"│  ?       this help       space   play / pause       ↑↓ j k  move          │",
 		"│  /       search          n  p    next / prev track  enter   open / play   │",
-		"│  1–6     library views   ← →     seek ±5 s          a       add to queue  │",
+		"│  1–7     library views   ← →     seek ±5 s          a       add to queue  │",
 		"│  tab     next panel      + −     volume             A       add album     │",
 		"│  q       quit            s  r    shuffle / repeat   v       list / grid   │",
 		"│  ctrl+r  refresh source  m       mute               esc     back          │",

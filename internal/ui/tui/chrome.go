@@ -13,7 +13,7 @@ import (
 // tab is one of the library sections in the tab strip.
 type tab int
 
-// Tabs, in tab strip order. Their number is the key that opens them.
+// Tabs. Their number is the key that opens them, and [tabs] gives their order in the tab strip.
 const (
 	// tabArtists browses artists.
 	tabArtists tab = iota + 1
@@ -27,6 +27,9 @@ const (
 	tabRadio
 	// tabSources lists music sources.
 	tabSources
+	// tabPlaylists lists the playlists of one source. It comes after Tracks in the tab strip and
+	// the sidebar, and keeps the next key after Sources.
+	tabPlaylists
 )
 
 // Header layout, from the compact and full design boards.
@@ -43,8 +46,8 @@ const (
 	searchPadding = 4
 	// helpTextGap is the space from the question mark to the help label.
 	helpTextGap = 2
-	// tabGap is the space between tabs.
-	tabGap = 1
+	// tabGap is the space between tabs, none, so the seven tabs fit in 80 columns.
+	tabGap = 0
 	// crumbSeparator separates the parts of the header breadcrumb.
 	crumbSeparator = " › "
 	// searchPlaceholder is the hint in the empty search box.
@@ -69,6 +72,8 @@ func (t tab) icon() string {
 		return "≡"
 	case tabRadio:
 		return "◎"
+	case tabPlaylists:
+		return "◇"
 	case tabSources:
 		return ""
 	default:
@@ -102,6 +107,8 @@ func (t tab) title() string {
 		return "Radio"
 	case tabSources:
 		return "Sources"
+	case tabPlaylists:
+		return playlistsTitle
 	default:
 		return ""
 	}
@@ -112,7 +119,7 @@ func (t tab) title() string {
 // Returns:
 //   - []tab: the tabs.
 func tabs() []tab {
-	return []tab{tabArtists, tabAlbums, tabTracks, tabQueue, tabRadio, tabSources}
+	return []tab{tabArtists, tabAlbums, tabTracks, tabPlaylists, tabQueue, tabRadio, tabSources}
 }
 
 // drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes
@@ -197,7 +204,7 @@ func drawTabs(cv *canvas.Canvas, row int, active tab, pal *palette) {
 			nameStyle = pal.style(theme.SelectionFg, theme.SelectionBg, true)
 		}
 
-		// Each tab is " N Name " with one cell between tabs.
+		// Each tab is " N Name ", with tabGap cells between tabs.
 		start := col
 
 		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)

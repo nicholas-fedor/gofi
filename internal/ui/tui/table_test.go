@@ -92,7 +92,7 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 	}
 
 	pressAndLoad(t, m, keyRune('v'))
-	require.True(t, m.view.grid.on)
+	require.True(t, m.view.shelf.grid.on)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)

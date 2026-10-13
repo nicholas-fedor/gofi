@@ -58,7 +58,7 @@ func TestAlbumDetailInModel(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	require.NotNil(t, m.view.detail)
+	require.NotNil(t, m.view.shelf.detail)
 	assert.Equal(t, []string{"1"}, files.refs, "the detail loads Dummy, the album under the cursor")
 
 	rows := splitFrame(m)
@@ -71,8 +71,8 @@ func TestAlbumDetailInModel(t *testing.T) {
 	}
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
-	assert.Nil(t, m.view.detail)
-	assert.Equal(t, 1, m.view.albumList.cursor, "the list keeps its cursor")
+	assert.Nil(t, m.view.shelf.detail)
+	assert.Equal(t, 1, m.view.shelf.albumList.cursor, "the list keeps its cursor")
 	assert.Contains(t, splitFrame(m)[0], "gofi › Albums ")
 }
 
@@ -88,18 +88,18 @@ func TestAlbumDetailCloses(t *testing.T) {
 		t.Helper()
 
 		_, cmd := m.Update(keyCode(tea.KeyEnter))
-		require.NotNil(t, m.view.detail)
+		require.NotNil(t, m.view.shelf.detail)
 		drain(t, m, cmd)
 	}
 
 	open()
 	pressAndLoad(t, m, keyRune('4'))
-	assert.Nil(t, m.view.detail, "another view closes the detail")
+	assert.Nil(t, m.view.shelf.detail, "another view closes the detail")
 
 	pressAndLoad(t, m, keyRune('2'))
 	open()
 	pressAndLoad(t, m, keyRune('2'))
-	assert.Nil(t, m.view.detail, "the Albums key goes back to the list")
+	assert.Nil(t, m.view.shelf.detail, "the Albums key goes back to the list")
 
 	open()
 	pressAndLoad(t, m, ctrlKey('s'))
@@ -111,14 +111,14 @@ func TestAlbumDetailCloses(t *testing.T) {
 
 	_, late = m.Update(keyCode(tea.KeyEnter))
 	pressAndLoad(t, m, keyRune(']'))
-	assert.Nil(t, m.view.detail, "a source switch closes the detail")
-	assert.Equal(t, "server 1", m.view.source)
+	assert.Nil(t, m.view.shelf.detail, "a source switch closes the detail")
+	assert.Equal(t, "server 1", m.view.shelf.source)
 
 	msg, ok := late().(albumTracksMsg)
 	require.True(t, ok)
 
 	m.Update(msg)
-	assert.Nil(t, m.view.detail, "the late tracks open nothing")
+	assert.Nil(t, m.view.shelf.detail, "the late tracks open nothing")
 }
 
 // TestAlbumDetailRefresh covers ctrl+r while the detail shows: the source's listing and the
@@ -138,7 +138,7 @@ func TestAlbumDetailRefresh(t *testing.T) {
 	_, after := m.lineup.generation()
 	assert.Greater(t, after, gen)
 	assert.Equal(t, []string{"0"}, files.refs, "the refresh loads the album again")
-	assert.True(t, m.view.detail.loaded)
+	assert.True(t, m.view.shelf.detail.loaded)
 
 	msg, ok := stale().(albumTracksMsg)
 	require.True(t, ok)
@@ -146,8 +146,8 @@ func TestAlbumDetailRefresh(t *testing.T) {
 
 	msg.err, msg.tracks = errRefused, nil
 	m.Update(msg)
-	assert.True(t, m.view.detail.loaded, "the old generation's answer is dropped")
-	assert.NoError(t, m.view.detail.err)
+	assert.True(t, m.view.shelf.detail.loaded, "the old generation's answer is dropped")
+	assert.NoError(t, m.view.shelf.detail.err)
 }
 
 // TestAlbumDetailReports covers the tracks the detail loads setting the status of their source,
@@ -163,10 +163,10 @@ func TestAlbumDetailReports(t *testing.T) {
 	src, ok := m.lineup.active()
 	require.True(t, ok)
 	assert.Equal(t, StatusOffline, src.Status)
-	require.ErrorIs(t, m.view.detail.err, errRefused)
+	require.ErrorIs(t, m.view.shelf.detail.err, errRefused)
 	assert.Contains(t, plainFrame(m), glyphFailed+failedCopy)
 
-	m.view.detail = nil
+	m.view.shelf.detail = nil
 	assert.Nil(t, m.reloadDetail(), "no detail, nothing to reload")
 }
 

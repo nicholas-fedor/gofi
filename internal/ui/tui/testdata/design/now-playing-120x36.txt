@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││                                                                                              │
 │  ♪ Tracks          3 ││                                      Dissolved Girl                                          │
-│  ≡ Queue 18        4 ││                                      Massive Attack                                          │
-│  ◎ Radio           5 ││                                      Mezzanine · 1998 · track 6 of 11                        │
-│                      ││                                                                                              │
-│  SOURCES           6 ││                                      Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps       │
-│▎ ● Local       1,046 ││                                      ReplayGain  album  −7.1 dB  (peak 0.98)                 │
-│  ● Jellyfin          ││                                      Source      Navidrome · music.home.lan                  │
-│  ● Navidrome   2,104 ││                                      Output      ALSA default · 44.1 kHz · float32           │
-│  ▲ Plex      sign in ││                                      Scrobble    ✓ Last.fm  ✓ ListenBrainz                   │
+│  ◇ Playlists       7 ││                                      Massive Attack                                          │
+│  ≡ Queue 18        4 ││                                      Mezzanine · 1998 · track 6 of 11                        │
+│  ◎ Radio           5 ││                                                                                              │
+│                      ││                                      Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps       │
+│  SOURCES           6 ││                                      ReplayGain  album  −7.1 dB  (peak 0.98)                 │
+│▎ ● Local       1,046 ││                                      Source      Navidrome · music.home.lan                  │
+│  ● Jellyfin          ││                                      Output      ALSA default · 44.1 kHz · float32           │
+│  ● Navidrome   2,104 ││                                      Scrobble    ✓ Last.fm  ✓ ListenBrainz                   │
+│  ▲ Plex      sign in ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                      UP NEXT                                                 │
 │                      ││                                      1  Man Next Door                                   5:55 │
 │                      ││                                      2  Black Milk                                      6:20 │

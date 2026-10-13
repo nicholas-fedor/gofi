@@ -5,15 +5,17 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
-// findKey opens the Search view as a find in the open list: scoped to the active source and the
-// kind of match the list shows.
+// findKey opens the Search view as a find in the open list: scoped to the source the list shows
+// and the kind of match the list shows.
 const findKey = "f"
 
 // openFind opens the Search view as a find in the open list, with the input in focus: albums on
-// the Albums view, or playlists while it lists them, artists on the Artists view and tracks on
-// the Tracks view, of the active source alone. Every other view has no find.
+// the Albums view, artists on the Artists view and tracks on the Tracks view, of the active
+// source alone, and playlists on the Playlists view, of the source it lists. gofi's own
+// playlists have no find, since no search reaches them, and every other view has none either.
 //
 // Returns:
 //   - bool: whether the open view has a find, which opened.
@@ -23,16 +25,12 @@ func (m *Model) openFind() bool {
 		return false
 	}
 
-	if kind == search.KindAlbums && m.view.playlists {
-		kind = search.KindPlaylists
-	}
-
-	src, ok := m.lineup.active()
-	if !ok {
+	key := m.listedKey()
+	if key == "" || key == gofi.Name {
 		return false
 	}
 
-	m.view.search.find(src.Key, kind)
+	m.view.search.find(key, kind)
 	m.openSearch()
 
 	return true
@@ -81,6 +79,8 @@ func findKind(open tab) (search.Kind, bool) {
 		return search.KindArtists, true
 	case tabTracks:
 		return search.KindTracks, true
+	case tabPlaylists:
+		return search.KindPlaylists, true
 	case tabQueue, tabRadio, tabSources:
 		return search.KindAll, false
 	default:

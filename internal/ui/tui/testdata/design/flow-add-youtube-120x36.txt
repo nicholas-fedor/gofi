@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ C╭─ Add YouTube ────────────────────────────────────────────────╮                         │ │
-│  ◎ Radio           5 ││╰──│                                                              │─────────────────────────╯ │
-│                      ││   │  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │                           │
-│▎ SOURCES           6 ││╭─ │                                                              │─────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ h│   ○ No account                                               │                         │ │
-│  ● Jellyfin      498 │││ C│     Search and links only                                    │                   Test  │ │
-│  ● Navidrome   2,104 ││╰──│                                                              │─────────────────────────╯ │
-│  ▲ Plex      sign in ││   │   ○ Browser cookies                                          │                           │
-│  + Add source        ││╭─ │     yt-dlp reads your browser’s YouTube session.             │─────────── ● connected ─╮ │
-│                      │││ h│     Browser                      Profile (optional)          │                         │ │
+│  ◇ Playlists       7 │││ C╭─ Add YouTube ────────────────────────────────────────────────╮                         │ │
+│  ≡ Queue 18        4 ││╰──│                                                              │─────────────────────────╯ │
+│  ◎ Radio           5 ││   │  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │                           │
+│                      ││╭─ │                                                              │─────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ h│   ○ No account                                               │                         │ │
+│▎ ● Local       1,046 │││ C│     Search and links only                                    │                   Test  │ │
+│  ● Jellyfin      498 ││╰──│                                                              │─────────────────────────╯ │
+│  ● Navidrome   2,104 ││   │   ○ Browser cookies                                          │                           │
+│  ▲ Plex      sign in ││╭─ │     yt-dlp reads your browser’s YouTube session.             │─────────── ● connected ─╮ │
+│  + Add source        │││ h│     Browser                      Profile (optional)          │                         │ │
 │                      │││ C│      Firefox                 ▾                               │                   Test  │ │
 │                      ││╰──│                                                              │─────────────────────────╯ │
 │                      ││   │   ● Google account                                           │                           │

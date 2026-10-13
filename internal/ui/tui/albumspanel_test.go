@@ -21,7 +21,7 @@ func TestAlbumsPanel(t *testing.T) {
 
 	pal := gofiPalette(t)
 	vw := designView(t, "albums-80x24-rows-loading.txt")
-	spec := albumsPanel(&vw, compactMinWidth, 94, 13, pal)
+	spec := albumsPanel(&vw, &vw.shelf, compactMinWidth, 94, 13, pal)
 
 	require.Len(t, spec.menus, 3)
 	assert.Equal(t, "Navidrome ▾", spec.menus[0].text)
@@ -41,7 +41,7 @@ func TestWideAlbumsPanel(t *testing.T) {
 
 	vw := designView(t, "albums-120x36-playing.txt")
 	area := rect{col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
-	spec := albumsPanel(&vw, area.width, 0, listRows(36), gofiPalette(t))
+	spec := albumsPanel(&vw, &vw.shelf, area.width, 0, listRows(36), gofiPalette(t))
 
 	texts := make([]string, 0, len(spec.menus))
 	for _, seg := range spec.menus {
@@ -53,7 +53,7 @@ func TestWideAlbumsPanel(t *testing.T) {
 	assert.Equal(t, 79, menusCol(&area, spec.menus))
 	assert.Equal(t, 86, sourcePickerCol(&area, &spec))
 
-	narrow := albumsPanel(&vw, area.width-1, 0, listRows(36), gofiPalette(t))
+	narrow := albumsPanel(&vw, &vw.shelf, area.width-1, 0, listRows(36), gofiPalette(t))
 	require.Len(t, narrow.menus, 3, "a panel narrower than the full layout's names no picker")
 	assert.Equal(t, narrowDashes, narrow.dashes)
 }
@@ -68,21 +68,21 @@ func TestSortPicker(t *testing.T) {
 	pal := gofiPalette(t)
 	wide := designView(t, "albums-120x36-sort-menu.txt")
 	area := rect{col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
-	spec := albumsPanel(&wide, area.width, 0, listRows(36), pal)
+	spec := albumsPanel(&wide, &wide.shelf, area.width, 0, listRows(36), pal)
 
 	assert.Equal(t, "sort ", spec.menus[3].text)
 	assert.Equal(t, 101, sortPickerCol(&area, &spec))
 
 	compact := designView(t, "albums-80x24-sort-menu.txt")
 	narrow := rect{col: 0, row: compactTop, width: compactMinWidth, height: panelHeight(24)}
-	spec = albumsPanel(&compact, narrow.width, 0, listRows(24), pal)
+	spec = albumsPanel(&compact, &compact.shelf, narrow.width, 0, listRows(24), pal)
 
 	assert.Equal(t, 61, sortPickerCol(&narrow, &spec))
 
 	compact.artist = artistFilter{ref: boardArtist, name: boardArtist}
-	assert.Equal(t, "Year ▾", albumsPanel(&compact, narrow.width, 0, listRows(24), pal).menus[2].text)
+	assert.Equal(t, "Year ▾", albumsPanel(&compact, &compact.shelf, narrow.width, 0, listRows(24), pal).menus[2].text)
 
 	compact.artist, compact.sort.all = artistFilter{ref: "", name: ""}, sources.SortRandom
-	assert.Equal(t, "Recently added ▾", albumsPanel(&compact, narrow.width, 0, listRows(24), pal).menus[2].text,
+	assert.Equal(t, "Recently added ▾", albumsPanel(&compact, &compact.shelf, narrow.width, 0, listRows(24), pal).menus[2].text,
 		"the local files offer no random order")
 }

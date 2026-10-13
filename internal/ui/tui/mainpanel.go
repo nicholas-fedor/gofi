@@ -28,7 +28,9 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 
 	switch vw.tab {
 	case tabAlbums:
-		drawAlbumsTab(cv, area, st, vw, pal)
+		drawAlbumsTab(cv, area, st, vw, &vw.shelf, pal)
+	case tabPlaylists:
+		drawAlbumsTab(cv, area, st, vw, &vw.lists.shelf, pal)
 	case tabArtists:
 		drawArtists(cv, area, st, vw.artists, &vw.menu, pal)
 	case tabTracks:
@@ -73,26 +75,27 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 	}
 }
 
-// drawAlbumsTab draws the panel of the Albums tab: the album detail while it is open, and
-// otherwise the album grid while it is on, or the album list.
+// drawAlbumsTab draws the panel of the Albums tab or the Playlists view: the detail while it is
+// open, and otherwise the grid while it is on, or the list.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album or track.
 //   - vw: the TUI state.
+//   - sh: the shelf of the open view.
 //   - pal: the styles to draw with.
-func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
 	switch {
-	case vw.detail != nil:
-		album := &vw.detail.album
+	case sh.detail != nil:
+		album := &sh.detail.album
 		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.theme.Color(theme.Background))
 
-		drawAlbumDetail(cv, area, vw.detail, st, cover, pal)
-	case vw.grid.on:
-		drawAlbumGrid(cv, area, st, vw, &vw.grid, pal)
+		drawAlbumDetail(cv, area, sh.detail, st, cover, pal)
+	case sh.grid.on:
+		drawAlbumGrid(cv, area, st, vw, sh, pal)
 	default:
-		drawAlbums(cv, area, st, vw, pal)
+		drawAlbums(cv, area, st, vw, sh, pal)
 	}
 }
 
@@ -132,34 +135,34 @@ func searchRows(height int) int {
 	return panelHeight(height) - borderCells
 }
 
-// drawAlbums draws the Albums panel and its visible rows, and the source or sort menu above them
-// while it is open. It changes nothing in vw: the update loop keeps the scroll position, and drawing only
-// makes sure the cursor row shows. A click on a row selects it, a double-click opens it, and a
-// click on the title of a column that names an order lists the albums in that order. The
-// playlists' columns name no order.
+// drawAlbums draws the Albums or the Playlists panel and its visible rows, and the source or sort
+// menu above them while it is open. It changes nothing in vw: the update loop keeps the scroll
+// position, and drawing only makes sure the cursor row shows. A click on a row selects it, a
+// double-click opens it, and a click on the title of a column that names an order lists the
+// albums in that order. The playlists' columns name no order.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes.
 //   - st: the playback state, which marks the playing album.
-//   - vw: the TUI state, which holds the albums, the name of their source, the cursor and the
-//     menus.
+//   - vw: the TUI state, which holds the menus.
+//   - sh: the shelf, which holds the rows, the name of their source and the cursor.
 //   - pal: the styles to draw with.
-func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
 	visible := area.height - borderCells - headerRows
 	pos := list{
-		cursor: vw.albumList.cursor,
-		offset: scrolled(vw.albumList.offset, vw.albumList.cursor, visible, vw.albums.bound()),
+		cursor: sh.albumList.cursor,
+		offset: scrolled(sh.albumList.offset, sh.albumList.cursor, visible, sh.albums.bound()),
 	}
 
-	spec := albumsPanel(vw, area.width, pos.offset, visible, pal)
+	spec := albumsPanel(vw, sh, area.width, pos.offset, visible, pal)
 	inside := drawPanel(cv, area, &spec, pal)
-	tbl := albumTable(&inside, vw, st, &pos, pal)
+	tbl := albumTable(&inside, vw, sh, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
 	markAlbumsBorder(cv, area, &spec)
 
-	if !vw.playlists {
+	if !sh.playlists {
 		markColumns(cv, inside.row, tbl.columns, vw.sort.orders)
 	}
 

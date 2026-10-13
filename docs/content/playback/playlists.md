@@ -6,7 +6,11 @@ weight: 5
 
 gofi keeps playlists of your own in its database. A playlist can mix tracks from your music folders, your servers and YouTube with podcast episodes, and it lists and plays without asking those sources first, because each entry keeps the title, artist, album, length, format and ReplayGain data it had when you added it.
 
-These are gofi's playlists. The playlists a server or YouTube keeps for you are listed live from that source and are not copied here.
+These are gofi's playlists. The playlists a server or YouTube keeps for you are listed live from that source in the [Playlists view](/tui/library/#playlists) and are not copied here.
+
+## In the TUI
+
+`7` opens the [Playlists view](/tui/library/#playlists) on gofi's own playlists, the first source of its source menu. Each playlist shows its name, `gofi` as its owner, how many tracks it holds and its length. `enter` opens its detail, which lists every entry with its source and marks the ones that cannot play, `enter` there plays the playlist from the entry under the cursor, and `a` and `A` add an entry or the whole playlist to the queue. The view makes no changes: those go through `gofi playlist`, and while gofi runs, the view and an open detail list the playlists again as soon as a command changes them.
 
 ## Managing playlists
 
@@ -62,11 +66,11 @@ Road Trip: 3 tracks, 15:32, 1 unavailable
 
 `gofi playlist play NAME` replaces the running gofi's queue with the playlist and plays it from its first track, in the shuffle mode the player is in. `--shuffle` turns shuffle on and starts at a random track. Each entry plays through its own source, so a server song streams from its server and an episode resumes where you stopped it, as it does from the [podcasts](/sources/podcasts/). Like the other [playback commands](/remote-control/#playback-commands), `play` needs gofi to be running.
 
-The entries that cannot play are left out of the queue, and `play` counts them: `Playing Road Trip, 11 tracks, leaving out 1 unavailable.` A playlist with nothing that can play is refused, and the queue stays as it was.
+The entries that cannot play are left out of the queue, and `play` counts them: `Playing Road Trip, 11 tracks, leaving out 1 unavailable.` A playlist with nothing that can play is refused, and the queue stays as it was. The TUI leaves them out the same way, and draws them dimmed in the playlist's detail.
 
 ## Entries whose source is gone
 
-An entry stays in its playlist when its source goes, and `show` marks why it cannot play:
+An entry stays in its playlist when its source goes, and `show` and the playlist's detail in the TUI mark why it cannot play:
 
 | Mark             | Means                                                                                                 |
 |------------------|-------------------------------------------------------------------------------------------------------|

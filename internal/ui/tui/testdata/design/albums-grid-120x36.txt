@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                      ╭────────────────╮                                      │
 │▎ ◉ Albums          2 ││                                      │                │                                      │
 │  ♪ Tracks          3 ││                                      │                │                                      │
+│  ◇ Playlists       7 ││                                      │                │                                      │
 │  ≡ Queue 18        4 ││                                      │                │                                      │
 │  ◎ Radio           5 ││                                      │                │                                      │
 │                      ││                                      │                │                                      │
 │  SOURCES           6 ││                                      │                │                                      │
 │▎ ● Local       1,046 ││                                      │                │                                      │
-│  × Jellyfin  offline ││                                      │                │                                      │
-│  ● Navidrome   2,104 ││ ▶ Mezzanine        Dummy             │Moon Safari     │  Endtroducing...…   In Rainbows      │
-│  ▲ Plex      sign in ││ Massive Attack     Portishead        │Air             │  DJ Shadow          Radiohead        │
-│  + Add source        ││ 1998               1994              │1998            │  1996               2007             │
-│                      ││                                      ╰────────────────╯                                      │
+│  × Jellyfin  offline ││ ▶ Mezzanine        Dummy             │Moon Safari     │  Endtroducing...…   In Rainbows      │
+│  ● Navidrome   2,104 ││ Massive Attack     Portishead        │Air             │  DJ Shadow          Radiohead        │
+│  ▲ Plex      sign in ││ 1998               1994              │1998            │  1996               2007             │
+│  + Add source        ││                                      ╰────────────────╯                                      │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

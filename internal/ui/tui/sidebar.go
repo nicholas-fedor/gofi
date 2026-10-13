@@ -58,14 +58,15 @@ const (
 )
 
 // drawSidebar draws the sidebar: the Library views with their icons and keys, the sources with
-// their status and album count, and Settings on the last row. The open view and the active
-// source are selected. No view is selected while the Search or the Now playing view shows in the
-// open view's place, Settings is selected while the Settings view shows, and the SOURCES header
-// is selected while the Sources view is open. Sources that do not fit above Settings are left
-// out. While the sidebar has focus, its border takes the focus colors, and the row under its
-// cursor the selection colors without the marker, unless the row is selected. A click on a view's
-// row or the SOURCES header opens the view, one on a source makes it active, and one on Settings
-// opens the Settings view.
+// their status and count, and Settings on the last row. The open view and the source it lists are
+// selected: the Playlists view's own source while that view is open, which is none for gofi's own
+// playlists, and the active source otherwise. No view is selected while the Search or the Now
+// playing view shows in the open view's place, Settings is selected while the Settings view shows,
+// and the SOURCES header is selected while the Sources view is open. Sources that do not fit above
+// Settings are left out. While the sidebar has focus, its border takes the focus colors, and the
+// row under its cursor the selection colors without the marker, unless the row is selected. A click
+// on a view's row or the SOURCES header opens the view, one on a source lists it, as pickSource
+// does, and one on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -132,10 +133,10 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	cv.Mark(inside.col, settings, inside.width, 1, settingsZone{})
 }
 
-// drawSources draws the sources from the top of rows down, the active one selected, then the
-// row that adds a source, as far as rows reaches, with the row under the sidebar's cursor in the
-// selection colors. A click on a source makes it active, and one on the last row asks to add a
-// source. While the first run shows and no server was added, the music folders it is picking
+// drawSources draws the sources from the top of rows down, the one the open view lists selected,
+// then the row that adds a source, as far as rows reaches, with the row under the sidebar's cursor
+// in the selection colors. A click on a source lists it, as pickSource does, and one on the last
+// row asks to add a source. While the first run shows and no server was added, the music folders it is picking
 // are no source yet, and none yet stands in their row.
 //
 // Parameters:

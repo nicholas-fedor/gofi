@@ -93,7 +93,7 @@ func TestDetailButtons(t *testing.T) {
 	col, row := r.cellOf(t, "Mezzanine", 0)
 
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.detail)
+	require.NotNil(t, r.m.view.shelf.detail)
 	r.clickText(t, "Teardrop", 0)
 
 	album := mock.MatchedBy(func(items []playback.Item) bool { return len(items) == len(detailTracks()) })
@@ -110,7 +110,7 @@ func TestDetailButtons(t *testing.T) {
 	r.clickText(t, "+ Add to queue", 0)
 
 	r.clickText(t, detailBackHint, 0)
-	assert.Nil(t, r.m.view.detail)
+	assert.Nil(t, r.m.view.shelf.detail)
 }
 
 // TestDetailButtonsBeforeTracks covers the buttons while the tracks have not loaded, which do
@@ -123,7 +123,7 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 
 	col, row := r.cellOf(t, "Mezzanine", 0)
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.detail)
+	require.NotNil(t, r.m.view.shelf.detail)
 
 	for _, button := range []string{glyphPlay + " Play", glyphShuffle + " Shuffle", "+ Add to queue"} {
 		col, row = r.cellOf(t, button, 0)

@@ -83,7 +83,9 @@ func drawAddMenu(cv *canvas.Canvas, panel *rect, menu *addMenu, pal *palette) {
 
 	button := addButton(pal)
 	end := menusCol(panel, button) + menusWidth(button) - 1
-	layout := menuLayout{rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: end}
+	layout := menuLayout{
+		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: end, labelCells: 0,
+	}
 
 	drawMenu(cv, panel, end, &layout, pal)
 }

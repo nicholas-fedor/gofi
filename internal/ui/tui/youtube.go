@@ -135,15 +135,15 @@ func registerYouTube(
 //   - Source: the source, keyed by the account's [remote.Key].
 func youtubeSource(ctx context.Context, acct *accounts.Account, kit *youtubeKit) Source {
 	src := Source{
-		Browser: nil, Searcher: nil, Art: nil, Err: kit.missing, Sorts: []sources.AlbumSort{sources.SortAdded},
-		Key: remote.Key(acct), Name: youtubeName(acct.Name), Kind: acct.Kind, Host: youtubeHost,
-		Status: StatusUnchecked, InSearch: acct.InSearch,
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: kit.missing,
+		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: remote.Key(acct), Name: youtubeName(acct.Name),
+		Kind: acct.Kind, Host: youtubeHost, Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 
 	if kit.missing != nil {
 		down := unavailable{err: kit.missing}
 
-		src.Browser, src.Searcher, src.Status = down, down, StatusOffline
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, StatusOffline
 
 		return src
 	}
@@ -152,12 +152,12 @@ func youtubeSource(ctx context.Context, acct *accounts.Account, kit *youtubeKit)
 	if err != nil {
 		down := unavailable{err: err}
 
-		src.Err, src.Browser, src.Searcher, src.Status = err, down, down, statusOf(err)
+		src.Err, src.Browser, src.Lists, src.Searcher, src.Status = err, down, down, down, statusOf(err)
 
 		return src
 	}
 
-	src.Browser, src.Searcher, src.Art = yt, yt, yt
+	src.Browser, src.Lists, src.Searcher, src.Art = yt, yt, yt, yt
 
 	return src
 }

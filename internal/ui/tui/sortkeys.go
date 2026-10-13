@@ -55,7 +55,7 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the open view has a sort picker.
 func (m *Model) sortAllowed() bool {
-	return m.view.tab == tabAlbums && m.view.detail == nil
+	return m.view.tab == tabAlbums && m.view.shelf.detail == nil
 }
 
 // openSort opens the sort menu with the cursor on the order in use, and closes the source menu,

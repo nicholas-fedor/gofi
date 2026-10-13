@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
-│  ≡ Queue 18        4 ││  Dummy                                   Portishead                        1994   11   49:16 │
-│  ◎ Radio           5 ││  Moon Safari                             Air                               1998   10   43:46 │
-│                      ││  Endtroducing.....                       DJ Shadow                         1996   13   63:03 │
-│  SOURCES           6 ││  In Rainbows                             Radiohead                         2007   10   42:39 │
-│▎ ● Local       1,046 ││  Kid A                                   Radiohead                         2000   10   49:56 │
-│  ● Jellyfin          ││  Donuts                                  J Dilla                           2006   31   43:16 │
-│  ● Navidrome   2,104 ││  Since I Left You                        The Avalanches                    2000   18   60:05 │
-│  ▲ Plex      sign in ││  Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
-│  + Add source        ││  Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
-│                      ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
+│  ◇ Playlists       7 ││  Dummy                                   Portishead                        1994   11   49:16 │
+│  ≡ Queue 18        4 ││  Moon Safari                             Air                               1998   10   43:46 │
+│  ◎ Radio           5 ││  Endtroducing.....                       DJ Shadow                         1996   13   63:03 │
+│                      ││  In Rainbows                             Radiohead                         2007   10   42:39 │
+│  SOURCES           6 ││  Kid A                                   Radiohead                         2000   10   49:56 │
+│▎ ● Local       1,046 ││  Donuts                                  J Dilla                           2006   31   43:16 │
+│  ● Jellyfin          ││  Since I Left You                        The Avalanches                    2000   18   60:05 │
+│  ● Navidrome   2,104 ││  Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
+│  ▲ Plex      sign in ││  Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
+│  + Add source        ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
 │                      ││  Homogenic                               Björk                             1997   10   43:35 │
 │                      ││  Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
 │                      ││  Mm..Food                                MF DOOM                           2004   15   48:51 │

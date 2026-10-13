@@ -59,10 +59,10 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	col, row := r.cellOf(t, "Dummy", 0)
 
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.detail)
+	require.NotNil(t, r.m.view.shelf.detail)
 
 	r.clickText(t, "◉ Albums", 0)
-	assert.Nil(t, r.m.view.detail)
+	assert.Nil(t, r.m.view.shelf.detail)
 }
 
 // TestSettingsZone covers the sidebar's Settings row: it opens the Settings view in place of the
@@ -123,7 +123,7 @@ func TestSourceZones(t *testing.T) {
 
 	r.clickText(t, "server 1", 0)
 	assert.Equal(t, 1, r.m.lineup.position())
-	assert.Equal(t, "server 1", r.m.view.source)
+	assert.Equal(t, "server 1", r.m.view.shelf.source)
 	assert.NotEmpty(t, r.server.queries, "the source is listed")
 
 	col, row := r.cellOf(t, "Add source", 0)
@@ -144,4 +144,27 @@ func TestHelpZoneCompact(t *testing.T) {
 	r.click(t, 40, 21)
 	assert.False(t, r.m.view.help.open)
 	assert.Equal(t, tea.MouseModeCellMotion, r.m.View().MouseMode)
+}
+
+// TestPlaylistsSidebarClicks covers a click on a source row: YouTube, which lists playlists
+// alone, opens the Playlists view on it from the Albums tab, a server lists its playlists while
+// the Playlists view shows, and the local files, which keep none, open the Albums tab.
+func TestPlaylistsSidebarClicks(t *testing.T) {
+	t.Parallel()
+
+	m, _ := playlistsModelWith(t, nil,
+		playlistServer("subsonic:1", "Navidrome", newFakePlaylists()), youtubeLister(newFakePlaylists()),
+	)
+
+	drain(t, m, m.pickSource(2))
+	assert.Equal(t, tabPlaylists, m.view.tab)
+	assert.Equal(t, boardYouTubeKey, m.view.lists.key)
+
+	drain(t, m, m.pickSource(1))
+	assert.Equal(t, tabPlaylists, m.view.tab)
+	assert.Equal(t, "subsonic:1", m.view.lists.key)
+
+	drain(t, m, m.pickSource(0))
+	assert.Equal(t, tabAlbums, m.view.tab)
+	assert.Nil(t, m.pickSource(9), "no source sits there")
 }

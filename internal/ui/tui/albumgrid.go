@@ -9,18 +9,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// albumGrid is the cover grid of the Albums tab, which shows in place of the album list while
-// it is on. It browses the list's albums with the list's cursor, so the same album stays under
-// the cursor when the view toggles, and enter and a act on it through the list's keys.
+// albumGrid is the cover grid of the Albums tab or the Playlists view, which shows in place of
+// its list while it is on. It browses the list's rows with the list's cursor, so the same row
+// stays under the cursor when the view toggles, and enter and a act on it through the list's keys.
 type albumGrid struct {
-	// fetch asks the active source for pages of albums, which missing has marked in flight.
+	// fetch asks the listed source for pages of albums or playlists, which missing has marked in
+	// flight.
 	fetch func(pages []int) tea.Cmd
 	// size is how many cards fit across and down the main panel, as fit last measured it.
 	size gridSize
 	// top is the first visible card row. The grid scrolls it only as far as keeps the cursor's
 	// row in view.
 	top int
-	// on reports whether the grid shows in place of the album list.
+	// on reports whether the grid shows in place of the list.
 	on bool
 }
 
@@ -49,7 +50,8 @@ const (
 	albumCardGap = 1
 )
 
-// viewToggleKey switches the Albums tab between the list and the grid, as the keymap binds it.
+// viewToggleKey switches the Albums tab or the Playlists view between the list and the grid, as
+// the keymap binds it.
 const viewToggleKey = "v"
 
 // newAlbumGrid returns the grid, off, with one card in view until fit measures the panel.
@@ -92,9 +94,9 @@ func (g *albumGrid) fit(width, height int) {
 	g.size = gridSizeOf(width, height)
 }
 
-// key handles a key press of the Albums tab. The view toggle key works in the list and in the
-// grid. While the grid shows, the movement keys move the cursor across and down the cards, and
-// the page keys move it by the card rows in view. Every other key, such as enter, a, esc and
+// key handles a key press of the Albums tab or the Playlists view. The view toggle key works in
+// the list and in the grid. While the grid shows, the movement keys move the cursor across and
+// down the cards, and the page keys move it by the card rows in view. Every other key, such as enter, a, esc and
 // the source keys, is left to the list's keys, which act on the same cursor. Left and right
 // move the cursor here rather than seek, so the grid's keys go before the seek keys.
 //

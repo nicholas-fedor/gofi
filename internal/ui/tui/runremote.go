@@ -14,10 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
@@ -35,6 +37,9 @@ type instanceAdmins struct {
 	keeper *instanceKeeper
 	// radio is the radio-browser.info client and the stations played from Browse.
 	radio radioLinks
+	// playlists keeps gofi's own playlists for the commands, telling the TUI of each change, through
+	// the library the Playlists view lists them from.
+	playlists playlistWrites
 }
 
 // programSender hands messages to the program, which is made after the admins that send them.
@@ -45,13 +50,16 @@ type programSender struct {
 }
 
 // newAdmins returns the admins of the running gofi: the account admin of its sources, the
-// library admin of its music folders and stations, and the keeper of the changes the commands
-// and the Settings view ask for, which tells the TUI of each.
+// library admin of its music folders and stations, the keeper of the changes the commands and
+// the Settings view ask for, which tells the TUI of each, and the keeper of gofi's own
+// playlists, which tells the TUI of each change too. gofi's own playlists join the registry as
+// the gofi source.
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
 //   - creds: the secrets store opened at startup, or nil when it was not opened.
-//   - registry: receives the playback source of each source the add flows add.
+//   - registry: receives the playback source of each source the add flows add, and the gofi
+//     source of gofi's own playlists.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
@@ -71,10 +79,13 @@ func newAdmins(
 			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
 			videos: videoTools{find: youtube.FindRunner, probe: youtube.Probe, paste: paste, poll: 0},
 		}),
-		library: newLibraryAdmin(sess.Store, sess.Settings, ff),
-		keeper:  nil,
-		radio:   radio,
+		library:   newLibraryAdmin(sess.Store, sess.Settings, ff),
+		keeper:    nil,
+		radio:     radio,
+		playlists: playlistWrites{Library: playlists.NewLibrary(sess.Store), send: send},
 	}
+
+	registry.Register(gofi.Name, gofi.NewSource(admins.playlists.Library))
 
 	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}
 

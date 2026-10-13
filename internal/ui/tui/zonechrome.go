@@ -13,7 +13,7 @@ type tabZone struct {
 	tab tab
 }
 
-// sourceZone makes a source of the sidebar active.
+// sourceZone lists a source of the sidebar, as pickSource does.
 type sourceZone struct {
 	// index is the source's position in display order.
 	index int
@@ -61,15 +61,15 @@ func (z tabZone) click(model *Model) tea.Cmd {
 	return model.goTo(z.tab)
 }
 
-// click makes the source active, as the source menu does.
+// click lists the source, as pickSource does.
 //
 // Parameters:
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands for the source's first pages, or nil when it is active already.
+//   - tea.Cmd: the commands for the source's first pages, or nil when it is listed already.
 func (z sourceZone) click(model *Model) tea.Cmd {
-	return model.switchSource(func() bool { return model.lineup.choose(z.index) })
+	return model.pickSource(z.index)
 }
 
 // click asks to add a source, as the Sources view's add key does.
@@ -156,6 +156,35 @@ func (helpCloseZone) click(model *Model) tea.Cmd {
 	model.view.help.open = false
 
 	return nil
+}
+
+// pickSource lists a source of the sidebar, as a click on its row does. A source that keeps
+// playlists alone, such as YouTube, opens the Playlists view on it, and so does any source that
+// keeps playlists while that view shows. Any other source becomes the active source, and the
+// Albums tab opens on it in place of the Playlists view.
+//
+// Parameters:
+//   - index: the source's place in the sidebar.
+//
+// Returns:
+//   - tea.Cmd: the commands for the source's first pages, or nil.
+func (m *Model) pickSource(index int) tea.Cmd {
+	all := m.lineup.all()
+	if index < 0 || index >= len(all) {
+		return nil
+	}
+
+	src := &all[index]
+	shown := m.view.tab == tabPlaylists && !covers(&m.view)
+
+	switch {
+	case src.Lists != nil && (src.PlaylistsOnly || shown):
+		return tea.Batch(m.goTo(tabPlaylists), m.choosePlaylists(src.Key))
+	case shown:
+		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.choose(src.Key) }))
+	default:
+		return m.switchSource(func() bool { return m.lineup.choose(src.Key) })
+	}
 }
 
 // goTo opens a view of the compact and full layouts from wherever the main panel shows, as the

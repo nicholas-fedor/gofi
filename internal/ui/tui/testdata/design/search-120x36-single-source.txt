@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││ Navidrome 60 ───────────────────────────────────────────────────────────────────────── 41 ms │
 │  ◉ Albums          2 ││ ARTISTS 1                                                                                    │
 │  ♪ Tracks          3 ││ Boards of Canada                          9 albums                                           │
-│  ≡ Queue 18        4 ││                                                                                              │
-│  ◎ Radio           5 ││ ALBUMS 9                                                                                     │
-│                      ││ Music Has the Right to Children           Boards of Canada · 1998                            │
-│  SOURCES           6 ││ Geogaddi                                  Boards of Canada · 2002                            │
-│▎ ● Local       1,046 ││ Tomorrow’s Harvest                        Boards of Canada · 2013                            │
-│  ● Jellyfin          ││ The Campfire Headphase                    Boards of Canada · 2005                            │
-│  ● Navidrome   2,104 ││ Trans Canada Highway                      Boards of Canada · 2006                            │
-│  ▲ Plex      sign in ││ In a Beautiful Place Out in the Country   Boards of Canada · 2000                            │
-│  + Add source        ││ Twoism                                    Boards of Canada · 1995                            │
-│                      ││ Hi Scores                                 Boards of Canada · 1996                            │
+│  ◇ Playlists       7 ││                                                                                              │
+│  ≡ Queue 18        4 ││ ALBUMS 9                                                                                     │
+│  ◎ Radio           5 ││ Music Has the Right to Children           Boards of Canada · 1998                            │
+│                      ││ Geogaddi                                  Boards of Canada · 2002                            │
+│  SOURCES           6 ││ Tomorrow’s Harvest                        Boards of Canada · 2013                            │
+│▎ ● Local       1,046 ││ The Campfire Headphase                    Boards of Canada · 2005                            │
+│  ● Jellyfin          ││ Trans Canada Highway                      Boards of Canada · 2006                            │
+│  ● Navidrome   2,104 ││ In a Beautiful Place Out in the Country   Boards of Canada · 2000                            │
+│  ▲ Plex      sign in ││ Twoism                                    Boards of Canada · 1995                            │
+│  + Add source        ││ Hi Scores                                 Boards of Canada · 1996                            │
 │                      ││ Peel Session                              Boards of Canada · 1999                            │
 │                      ││                                                                                              │
 │                      ││ TRACKS 50                                                                                    │

@@ -200,7 +200,7 @@ func (z radioButtonZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the play command, or nil while no track has loaded.
 func (z detailPlayZone) click(model *Model) tea.Cmd {
-	detail := model.view.detail
+	detail := model.view.openShelf().detail
 	if detail == nil || len(detail.tracks) == 0 {
 		return nil
 	}
@@ -232,11 +232,12 @@ func (z detailPlayZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the add command, or nil while no track has loaded.
 func (detailAddZone) click(model *Model) tea.Cmd {
-	if model.view.detail == nil {
+	detail := model.view.openShelf().detail
+	if detail == nil {
 		return nil
 	}
 
-	return model.view.detail.addAlbum()
+	return detail.addAlbum()
 }
 
 // click goes back to the album list, as esc does.
@@ -247,7 +248,7 @@ func (detailAddZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (detailBackZone) click(model *Model) tea.Cmd {
-	model.view.detail = nil
+	model.view.openShelf().detail = nil
 
 	return nil
 }

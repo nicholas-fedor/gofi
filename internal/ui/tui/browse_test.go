@@ -71,17 +71,17 @@ func TestBrowseKeys(t *testing.T) {
 
 	for _, step := range steps {
 		pressAndLoad(t, m, step.key)
-		assert.Equal(t, step.cursor, m.view.albumList.cursor, step.key.String())
+		assert.Equal(t, step.cursor, m.view.shelf.albumList.cursor, step.key.String())
 	}
 
 	press(t, m, keyRune('4'))
 	assert.Equal(t, tabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))
-	assert.Equal(t, 0, m.view.albumList.cursor, "other tabs leave the album cursor alone")
+	assert.Equal(t, 0, m.view.shelf.albumList.cursor, "other tabs leave the album cursor alone")
 
 	assert.Nil(t, press(t, m, keyRune(']')), "the Queue tab keeps the source")
-	assert.Equal(t, localName, m.view.source)
+	assert.Equal(t, localName, m.view.shelf.source)
 
 	press(t, m, keyRune('2'))
 	assert.Equal(t, tabAlbums, m.view.tab)
@@ -98,15 +98,15 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)
 
-	last, ok := m.view.albums.lastPage()
+	last, ok := m.view.shelf.albums.lastPage()
 	require.True(t, ok)
 	assert.Equal(t, 10, last)
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.albumList.cursor)
+	assert.Equal(t, 1089, m.view.shelf.albumList.cursor)
 	assert.Equal(t, []int{0, 1000}, files.offsets(), "one request, at the last offset")
 
-	_, ok = m.view.albums.row(1089)
+	_, ok = m.view.shelf.albums.row(1089)
 	assert.True(t, ok)
 }
 
@@ -120,14 +120,14 @@ func TestSwitchSource(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune(']'))
 
-	assert.Equal(t, "server 1", m.view.source)
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+	assert.Equal(t, "server 1", m.view.shelf.source)
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
 
-	length, _ := m.view.albums.length()
+	length, _ := m.view.shelf.albums.length()
 	assert.Equal(t, 30, length)
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, localName, m.view.source)
+	assert.Equal(t, localName, m.view.shelf.source)
 
 	alone, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
 	_, gen := alone.lineup.generation()
@@ -151,7 +151,7 @@ func TestAlbumActions(t *testing.T) {
 	}}
 	items := albumQueue(files.tracks)
 
-	m.view.albumList.cursor = 2
+	m.view.shelf.albumList.cursor = 2
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
@@ -172,7 +172,7 @@ func TestAlbumActions(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('['))
 
-	m.view.albumList.cursor = 2
+	m.view.shelf.albumList.cursor = 2
 	files.err = errRefused
 
 	msg, ok := press(t, m, keyRune('a')).(tracksMsg)
@@ -196,7 +196,7 @@ func TestRefreshSource(t *testing.T) {
 	require.NotNil(t, old)
 
 	_, gen := m.lineup.generation()
-	m.view.albumList.cursor = 5
+	m.view.shelf.albumList.cursor = 5
 
 	_, fresh := m.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 	require.NotNil(t, fresh)
@@ -204,7 +204,7 @@ func TestRefreshSource(t *testing.T) {
 	_, next := m.lineup.generation()
 	assert.Equal(t, gen+1, next, "ctrl+r starts a new generation")
 	assert.Equal(t, 1, cached.refreshes, "ctrl+r empties the source's cache")
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.albumList)
+	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
 
 	stale := old()
 	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the refresh canceled the old request")
@@ -217,13 +217,13 @@ func TestRefreshSource(t *testing.T) {
 		assert.Nil(t, cmd)
 	}
 
-	length, more := m.view.albums.length()
+	length, more := m.view.shelf.albums.length()
 	assert.Zero(t, length, "no page from before the refresh landed")
 	assert.True(t, more)
 
 	drain(t, m, fresh)
 
-	length, more = m.view.albums.length()
+	length, more = m.view.shelf.albums.length()
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 	assert.Equal(t, []int{0, 0}, files.offsets())
@@ -253,7 +253,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 
-	require.NoError(t, m.view.albums.err)
+	require.NoError(t, m.view.shelf.albums.err)
 	assert.NotContains(t, m.View().Content, "load failed")
 	assert.Len(t, server.queries, 2, "the refresh asks again")
 

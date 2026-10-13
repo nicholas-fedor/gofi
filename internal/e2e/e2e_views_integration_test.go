@@ -58,7 +58,7 @@ func playMezzanine(t *testing.T, tui *e2e.TUI) {
 	tui.WaitForFunc(t, "Angel playing", containsAll("Now playing", "Angel", "0:01"), screenTimeout)
 }
 
-// TestFullViewKeys covers the keys that open each view of the full layout, 1 to 6, and ? with
+// TestFullViewKeys covers the keys that open each view of the full layout, 1 to 7, and ? with
 // esc, which open and close the help overlay over the open view.
 func TestFullViewKeys(t *testing.T) {
 	t.Parallel()
@@ -73,6 +73,7 @@ func TestFullViewKeys(t *testing.T) {
 	}{
 		{key: "1", crumb: "gofi › Artists", panel: "╭─ Artists "},
 		{key: "3", crumb: "gofi › Tracks", panel: "╭─ Tracks "},
+		{key: "7", crumb: "gofi › Playlists", panel: "╭─ Playlists 0 "},
 		{key: "4", crumb: "gofi › Queue", panel: "╭─ Queue "},
 		{key: "5", crumb: "gofi › Radio", panel: "╭─ Radio "},
 		{key: "6", crumb: "gofi › Sources", panel: "╭─ Sources 1 configured"},

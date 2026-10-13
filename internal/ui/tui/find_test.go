@@ -186,9 +186,10 @@ func TestFindOverFind(t *testing.T) {
 	assert.Equal(t, navidromeKey, s.scope, "a search that is no find stays")
 }
 
-// TestFindPlaylists covers f on the Albums view while it lists playlists: the find asks the
-// source for playlists alone, which the search box names after the source, and its answer keeps
-// the playlists, every one of them, as a search of one source shows.
+// TestFindPlaylists covers f on the Playlists view: the find asks the view's source for
+// playlists alone, which the search box names after the source, and its answer keeps the
+// playlists, every one of them, as a search of one source shows. gofi's own playlists, which no
+// search reaches, have no find.
 func TestFindPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -199,7 +200,7 @@ func TestFindPlaylists(t *testing.T) {
 
 	youtube.reply = answerWith(0, youtubeResults(), nil)
 
-	pressAndLoad(t, m, keyRune(']'))
+	pressAndLoad(t, m, keyRune('7'))
 	pressAndLoad(t, m, keyRune('f'))
 
 	assert.Equal(t, search.KindPlaylists, m.view.search.kind)
@@ -213,4 +214,8 @@ func TestFindPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "PLAYLISTS 10")
 	assert.NotContains(t, frame, "VIDEOS")
 	assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
+
+	own, _ := playlistsModelWith(t, ownLibrary(t))
+	pressAndLoad(t, own, keyRune('7'))
+	assert.False(t, own.openFind(), "gofi's own playlists have no find")
 }

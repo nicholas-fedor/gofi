@@ -306,9 +306,9 @@ func TestSourceSetCopies(t *testing.T) {
 	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.all()[0].Name, set.all()[1].Name})
 }
 
-// TestSourceSetChoose covers choosing a source by its position: another source becomes active
-// in a new generation, while the active source or a position outside the set changes nothing
-// and keeps the generation.
+// TestSourceSetChoose covers choosing a source by its key: another source becomes active in a new
+// generation, while the active source, a source that keeps playlists alone or a key the set does
+// not hold changes nothing and keeps the generation.
 func TestSourceSetChoose(t *testing.T) {
 	t.Parallel()
 
@@ -316,29 +316,29 @@ func TestSourceSetChoose(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// index is the position chosen.
-		index int
+		// key is the key chosen.
+		key string
 		// want is the position of the active source after the choice.
 		want int
 		// changed is whether the choice should change the active source.
 		changed bool
 	}{
-		{name: "another source", index: 2, want: 2, changed: true},
-		{name: "the active source", index: 1, want: 1, changed: false},
-		{name: "before the first", index: -1, want: 1, changed: false},
-		{name: "past the last", index: 3, want: 1, changed: false},
+		{name: "another source", key: "s2", want: 2, changed: true},
+		{name: "the active source", key: "s1", want: 1, changed: false},
+		{name: "playlists alone", key: "s3", want: 1, changed: false},
+		{name: "no such source", key: "s9", want: 1, changed: false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newSourceSet(t.Context(), lineup(t, 3))
-			set.index = 1
+			set := newSourceSet(t.Context(), lineup(t, 4))
+			set.index, set.list[3].PlaylistsOnly = 1, true
 
 			before, gen := set.generation()
 
-			assert.Equal(t, tt.changed, set.choose(tt.index))
+			assert.Equal(t, tt.changed, set.choose(tt.key))
 			assert.Equal(t, tt.want, set.position())
 
 			_, next := set.generation()
@@ -354,7 +354,7 @@ func TestSourceSetChoose(t *testing.T) {
 		})
 	}
 
-	assert.False(t, newSourceSet(t.Context(), nil).choose(0), "an empty set has nothing to choose")
+	assert.False(t, newSourceSet(t.Context(), nil).choose("s0"), "an empty set has nothing to choose")
 }
 
 // TestSourceSetTotals covers the set remembering each source's album count once told, the last

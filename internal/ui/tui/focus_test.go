@@ -130,7 +130,8 @@ func TestSidebarFocusKeys(t *testing.T) {
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyDown))
-	assert.Equal(t, 3, vw.sidebar)
+	pressAndLoad(t, rig.m, keyRune('j'))
+	assert.Equal(t, 4, vw.sidebar, "past Playlists, which follows Tracks")
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
 	assert.Equal(t, tabQueue, vw.tab, "enter opens the Queue view")

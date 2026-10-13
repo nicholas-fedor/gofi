@@ -42,19 +42,19 @@ func TestGridCardZones(t *testing.T) {
 
 		col, row := r.cellOf(t, "Moon Safari", 0)
 		r.click(t, col, row-albumCardTitleRow+1)
-		assert.Equal(t, 2, r.m.view.albumList.cursor, "a click on the art selects, %dx%d", size[0], size[1])
+		assert.Equal(t, 2, r.m.view.shelf.albumList.cursor, "a click on the art selects, %dx%d", size[0], size[1])
 
 		r.wheel(t, col, row, tea.MouseWheelDown)
-		assert.Equal(t, 2+r.m.view.grid.size.cols, r.m.view.albumList.cursor, "the wheel moves a card row")
+		assert.Equal(t, 2+r.m.view.shelf.grid.size.cols, r.m.view.shelf.albumList.cursor, "the wheel moves a card row")
 
-		col, row = r.cellOfTag(t, gridCardZone{index: r.m.view.albumList.cursor})
+		col, row = r.cellOfTag(t, gridCardZone{index: r.m.view.shelf.albumList.cursor})
 		r.wheel(t, col, row, tea.MouseWheelUp)
-		assert.Equal(t, 2, r.m.view.albumList.cursor)
+		assert.Equal(t, 2, r.m.view.shelf.albumList.cursor)
 
 		col, row = r.cellOf(t, "Dummy", 0)
 		r.doubleClick(t, col, row)
-		require.NotNil(t, r.m.view.detail)
-		assert.Equal(t, "Dummy", r.m.view.detail.album.Title)
+		require.NotNil(t, r.m.view.shelf.detail)
+		assert.Equal(t, "Dummy", r.m.view.shelf.detail.album.Title)
 	}
 }
 
@@ -67,20 +67,20 @@ func TestDetailRowZones(t *testing.T) {
 	col, row := r.cellOf(t, "Mezzanine", 0)
 
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.detail)
+	require.NotNil(t, r.m.view.shelf.detail)
 
 	r.clickText(t, "Teardrop", 0)
-	assert.Equal(t, 2, r.m.view.detail.pos.cursor)
+	assert.Equal(t, 2, r.m.view.shelf.detail.pos.cursor)
 
 	col, row = r.cellOf(t, "Teardrop", 0)
 	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, 3, r.m.view.detail.pos.cursor)
+	assert.Equal(t, 3, r.m.view.shelf.detail.pos.cursor)
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
 
 	col, row = r.cellOf(t, "Risingson", 0)
 	r.doubleClick(t, col, row)
-	assert.Equal(t, 1, r.m.view.detail.pos.cursor)
+	assert.Equal(t, 1, r.m.view.shelf.detail.pos.cursor)
 }
 
 // TestTrackRowZones covers the rows of the Tracks view: a click selects a track, the wheel moves

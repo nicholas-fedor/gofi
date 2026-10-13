@@ -10,13 +10,35 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
+// shelf is the state of one listing of album rows and the detail that opens from it: the Albums
+// tab's albums, or the Playlists view's playlists, which its rows hold as albums.
+type shelf struct {
+	// albums holds the rows that have loaded: the albums of the active source, most recently added
+	// first, or the albums of one artist while the artist filter is set, or the playlists of the
+	// Playlists view's source.
+	albums *window[sources.Album]
+	// detail is the album or playlist detail shown in place of the list, or nil while the list
+	// shows.
+	detail *albumDetailState
+	// source is the display name of the source the rows come from, such as "Local".
+	source string
+	// held is the Ref of the album the cursor goes back to once its row loads, after a scan
+	// listed the local files again, or "" when the cursor stays where it is.
+	held string
+	// grid is the cover grid, which shows in place of the list while it is on.
+	grid albumGrid
+	// albumList is the cursor and scroll position of the list.
+	albumList list
+	// playlists reports whether the rows are playlists, as the Playlists view's are.
+	playlists bool
+}
+
 // view is the TUI state that is not playback state.
 type view struct {
 	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
 	dialog flowDialog
-	// albums holds the albums of the active source that have loaded, most recently added first,
-	// or the albums of one artist while the artist filter is set.
-	albums *window[sources.Album]
+	// lists is the state of the Playlists view: its source, its listing and its playlist detail.
+	lists *playlistsState
 	// now reads the clock, which the Albums table's added times count from.
 	now func() time.Time
 	// search is the state of the Search view. It keeps its query and results while an artist
@@ -28,9 +50,6 @@ type view struct {
 	radio *radioState
 	// sources is the state of the Sources view: its cards, cursor, details and remove dialog.
 	sources *sourcesState
-	// detail is the album detail the Albums tab shows in place of the album list, or nil while the
-	// list shows.
-	detail *albumDetailState
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
 	settings *settingsState
@@ -50,11 +69,6 @@ type view struct {
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter
-	// source is the display name of the active source, such as "Local".
-	source string
-	// held is the Ref of the album the cursor goes back to once its row loads, after a scan
-	// listed the local files again, or "" when the cursor stays where it is.
-	held string
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
@@ -66,23 +80,22 @@ type view struct {
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
 	nowPlaying nowPlayingView
-	// grid is the cover grid of the Albums tab, which shows in place of the album list while it
-	// is on.
-	grid albumGrid
-	// menu is the source menu, which opens over the Albums, Artists and Tracks panels.
+	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
 	menu sourceMenu
 	// sort is the order of the Albums tab's listing, and the sort menu that opens over its panel.
 	sort sortMenu
+	// shelf is the Albums tab's listing and its album detail.
+	shelf shelf
 	// adding is the add source menu, which opens over the Sources panel.
 	adding addMenu
-	// albumList is the cursor and scroll position of the Albums tab.
-	albumList list
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
 	upNext upNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
 	tab tab
-	// active is the position of the active source in lineup.
+	// active is the position in lineup of the source the sidebar marks: the active source, or the
+	// Playlists view's source while that view shows, or -1 for gofi's own playlists, which the
+	// sidebar does not list.
 	active int
 	// cursor is the highlighted row of the up next list in the mini layout.
 	cursor int
@@ -97,10 +110,6 @@ type view struct {
 	searching bool
 	// typing reports whether the search input has focus, rather than the results.
 	typing bool
-	// playlists reports whether the Albums tab lists the active source's playlists in place of
-	// its albums, which albums holds as rows, as a source that lists playlists and no albums,
-	// such as YouTube, does.
-	playlists bool
 }
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
@@ -118,13 +127,17 @@ type view struct {
 //   - view: the state.
 func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 	return view{
-		albums:     newWindow[sources.Album](defaultPageSize),
+		shelf: shelf{
+			albums: newWindow[sources.Album](defaultPageSize), detail: nil, source: "", held: "",
+			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
+			albumList: list{cursor: 0, offset: 0}, playlists: false,
+		},
+		lists:      newPlaylistsState(ctx),
 		now:        time.Now,
 		search:     newSearchState(ctx, lineup.participants()),
 		queue:      nil,
 		radio:      nil,
 		sources:    nil,
-		detail:     nil,
 		settings:   nil,
 		welcome:    nil,
 		dialog:     nil,
@@ -134,16 +147,12 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		nowPlaying: nowPlayingView{output: opts.Output, open: false},
 		artists:    nil,
 		tracks:     nil,
-		grid:       albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
 		help:       helpState{open: false},
 		artist:     artistFilter{ref: "", name: ""},
-		source:     "",
-		held:       "",
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),
 		adding:     addMenu{cursor: 0, open: false},
-		albumList:  list{cursor: 0, offset: 0},
 		tab:        tabAlbums,
 		active:     0,
 		cursor:     0,
@@ -153,6 +162,5 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		sidebar:    0,
 		searching:  false,
 		typing:     false,
-		playlists:  false,
 	}
 }

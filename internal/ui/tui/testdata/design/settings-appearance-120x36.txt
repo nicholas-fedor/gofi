@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Appearance                                                                │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ Theme                                    Import…    Export…   gofi Dark ▾ │
-│  ≡ Queue 18        4 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│  SOURCES           6 ││  Notifications   │  ● gofi Dark            dark                                              │
-│▎ ● Local       1,046 ││  Advanced        │    gofi Light           light                                             │
-│  ● Jellyfin          ││                  │    Terminal (ANSI)      auto                                              │
-│  ● Navidrome   2,104 ││                  │    Catppuccin Mocha     dark                                              │
-│  ▲ Plex      sign in ││                  │    Catppuccin Latte     light                                             │
-│  + Add source        ││                  │    Tokyo Night          dark                                              │
-│                      ││                  │    Gruvbox Dark         dark                                              │
+│  ◇ Playlists       7 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││  Notifications   │  ● gofi Dark            dark                                              │
+│  SOURCES           6 ││  Advanced        │    gofi Light           light                                             │
+│▎ ● Local       1,046 ││                  │    Terminal (ANSI)      auto                                              │
+│  ● Jellyfin          ││                  │    Catppuccin Mocha     dark                                              │
+│  ● Navidrome   2,104 ││                  │    Catppuccin Latte     light                                             │
+│  ▲ Plex      sign in ││                  │    Tokyo Night          dark                                              │
+│  + Add source        ││                  │    Gruvbox Dark         dark                                              │
 │                      ││                  │    Nord                 dark                                              │
 │                      ││                  │    Dracula              dark                                              │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │

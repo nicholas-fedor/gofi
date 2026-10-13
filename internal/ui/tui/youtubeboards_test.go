@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -32,9 +33,11 @@ const (
 )
 
 // youtubeBoard sets up the TUI state of the YouTube boards, which list the source menu boards'
-// sources with YouTube after them, active and counting its 14 playlists: the Albums tab listing
-// the playlists, Liked Music's detail over them, and the search for "teardrop" of every source,
-// which YouTube answered with ten videos and ten playlists.
+// sources with YouTube after them, connected and counting its 14 playlists, and show the
+// Playlists view on YouTube: listing the playlists, with the source menu open over them, with
+// Liked Music's detail over them, or under the search for "teardrop" of every source, which
+// YouTube answered with ten videos and ten playlists. The 80x24 board lists the playlists in the
+// compact layout.
 //
 // Parameters:
 //   - t: the test.
@@ -47,10 +50,13 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
 	switch board {
-	case "albums-120x36-youtube-playlists", "albums-120x36-loading":
+	case "playlists-120x36", "playlists-120x36-loading":
 		// The boards list the playlists alone, the second while the current video opens.
-	case "album-detail-120x36-youtube-playlist":
-		vw.detail = likedMusicDetail(t)
+	case "playlists-120x36-source-menu", "playlists-80x24":
+		// The boards highlight Late Night Trip Hop, the third playlist.
+		vw.lists.shelf.albumList.cursor = 2
+	case "playlist-detail-120x36":
+		vw.lists.shelf.detail = likedMusicDetail(t)
 	case "search-120x36-youtube":
 		vw.search = youtubeSearchState(t, searchRows(36))
 		vw.searching = true
@@ -58,18 +64,55 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.lineup = append(designMenu(), menuEntry{
-		key: boardYouTubeKey, name: youtubeDisplay, count: boardPlaylistCount, status: StatusConnected, counted: true,
-	})
-	vw.active, vw.source, vw.playlists = len(vw.lineup)-1, youtubeDisplay, true
+	vw.lineup = playlistsLineup()
+	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
+	vw.lists.key, vw.lists.shelf.source = boardYouTubeKey, youtubeDisplay
 
-	deliver(vw.albums, 0, boardPlaylistPage())
+	deliver(vw.lists.shelf.albums, 0, boardPlaylistPage())
+
+	if board == "playlists-120x36-source-menu" {
+		vw.menu = sourceMenu{entries: boardPlaylistMenu(), cursor: len(boardPlaylistMenu()) - 1, open: true}
+	}
 
 	return true
 }
 
-// boardPlaylistPage returns the page of the 14 playlists the Albums board lists, as the Albums
-// tab holds them: Liked Music first, then the account's other playlists and the ones it saved.
+// playlistsLineup returns the sources the Playlists boards' sidebar lists: the source menu boards'
+// sources with YouTube after them, connected and counting its 14 playlists.
+func playlistsLineup() []menuEntry {
+	return append(designMenu(), menuEntry{
+		key: boardYouTubeKey, name: youtubeDisplay, count: boardPlaylistCount, status: StatusConnected, counted: true,
+	})
+}
+
+// boardPlaylistMenu returns the sources the Playlists view's source menu board lists: gofi's own
+// playlists, connected and not counted yet, the servers, which count their playlists once listed,
+// as Navidrome's 11 are, and YouTube's 14.
+func boardPlaylistMenu() []menuEntry {
+	lineup := playlistsLineup()
+	menu := make([]menuEntry, 0, len(lineup))
+	menu = append(menu, menuEntry{key: gofi.Name, name: ownName, count: 0, status: StatusConnected, counted: false})
+
+	for _, entry := range lineup[1:] {
+		entry.count, entry.counted = 0, false
+
+		switch entry.key {
+		case boardServerKey:
+			entry.count, entry.counted = boardServerPlaylists, true
+		case boardYouTubeKey:
+			entry.count, entry.counted = boardPlaylistCount, true
+		default:
+			// The other servers have not been listed.
+		}
+
+		menu = append(menu, entry)
+	}
+
+	return menu
+}
+
+// boardPlaylistPage returns the page of the 14 playlists the Playlists board lists, as the view
+// holds them: Liked Music first, then the account's other playlists and the ones it saved.
 func boardPlaylistPage() sources.Page[sources.Album] {
 	// playlists lists the board's rows with their video counts and lengths.
 	playlists := []struct {
@@ -121,7 +164,7 @@ func likedMusicDetail(t *testing.T) *albumDetailState {
 	detail.playlist = true
 	detail.resize(panelHeight(36))
 
-	detail.land(&albumTracksMsg{err: nil, key: boardYouTubeKey, ref: boardLikedRef, tracks: likedVideos(), gen: 0})
+	detail.land(&albumTracksMsg{key: boardYouTubeKey, ref: boardLikedRef, tracks: likedVideos(), playlist: true})
 	require.True(t, detail.loaded)
 
 	return detail

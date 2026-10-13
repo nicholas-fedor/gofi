@@ -1,5 +1,5 @@
   gofi › Albums › Boards of Canada   / Search…                          ? help  
-   1 Artists   2 Albums   3 Tracks   4 Queue   5 Radio   6 Sources              
+   1 Artists  2 Albums  3 Tracks  7 Playlists  4 Queue  5 Radio  6 Sources      
 ╭─ Albums 6 ──────  ≡ List  ▦ Grid  ──────────────────────── Local ▾ · Year ▾ ─╮
 │  Album                            Artist                        Year  Length │
 │───────────────────────────────────────────────────────────────────────────── │

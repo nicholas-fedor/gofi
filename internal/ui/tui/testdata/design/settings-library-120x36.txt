@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Library                                                                   │
 │  ◉ Albums          2 ││  Playback        │                                                                           │
 │  ♪ Tracks          3 ││▎ Library         │ Music folders                                  Add folder…    Rescan now  │
-│  ≡ Queue 18        4 ││  Appearance      │ Folders gofi scans for music.                                             │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│  SOURCES           6 ││  Notifications   │    ~/Music                         watching for changes                   │
-│▎ ● Local       1,046 ││  Advanced        │    /mnt/nas/music                  checking every 15 min          Remove  │
-│  ● Jellyfin          ││                  │ ───────────────────────────────────────────────────────────────────────── │
-│  ● Navidrome   2,104 ││                  │                                                                           │
-│  ▲ Plex      sign in ││                  │ Watch for changes                                               On   Off  │
-│  + Add source        ││                  │ New and changed files show up without a rescan.                           │
-│                      ││                  │                                                                           │
+│  ◇ Playlists       7 ││  Appearance      │ Folders gofi scans for music.                                             │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││  Notifications   │    ~/Music                         watching for changes                   │
+│  SOURCES           6 ││  Advanced        │    /mnt/nas/music                  checking every 15 min          Remove  │
+│▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  ● Jellyfin          ││                  │                                                                           │
+│  ● Navidrome   2,104 ││                  │ Watch for changes                                               On   Off  │
+│  ▲ Plex      sign in ││                  │ New and changed files show up without a rescan.                           │
+│  + Add source        ││                  │                                                                           │
 │                      ││                  │ Check every                                                   ‹ 15 min ›  │
 │                      ││                  │ Folders gofi cannot watch, such as shares, from 1 to 1440 min.            │
 │                      ││                  │                                                                           │

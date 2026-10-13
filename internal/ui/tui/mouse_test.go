@@ -70,10 +70,10 @@ func TestMouseSetting(t *testing.T) {
 
 	cmd := send(off.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
 	assert.Nil(t, cmd)
-	assert.Zero(t, off.m.view.albumList.cursor, "a click with the mouse off changes nothing")
+	assert.Zero(t, off.m.view.shelf.albumList.cursor, "a click with the mouse off changes nothing")
 
 	on.click(t, col, row)
-	assert.Equal(t, 1, on.m.view.albumList.cursor, "a click with the mouse on selects the row")
+	assert.Equal(t, 1, on.m.view.shelf.albumList.cursor, "a click with the mouse on selects the row")
 }
 
 // TestDoubleClick covers the double-click: a second click on the same row within 400 ms opens
@@ -88,19 +88,19 @@ func TestDoubleClick(t *testing.T) {
 	r.click(t, col, row)
 	r.clock.now = r.clock.now.Add(doubleClick + 1)
 	r.press(t, col, row)
-	assert.Nil(t, r.m.view.detail, "a second click after 400 ms only selects")
+	assert.Nil(t, r.m.view.shelf.detail, "a second click after 400 ms only selects")
 
 	r.click(t, col, row)
 	r.clock.now = r.clock.now.Add(clickQuick)
 	r.press(t, col, row+1)
 	r.clock.now = r.clock.now.Add(clickQuick)
 	r.press(t, col, row)
-	assert.Nil(t, r.m.view.detail, "a click on another row in between keeps the clicks apart")
+	assert.Nil(t, r.m.view.shelf.detail, "a click on another row in between keeps the clicks apart")
 
 	r.clock.now = r.clock.now.Add(doubleClick)
 	r.press(t, col, row)
-	require.NotNil(t, r.m.view.detail, "a second click within 400 ms opens the album")
-	assert.Equal(t, "Moon Safari", r.m.view.detail.album.Title)
+	require.NotNil(t, r.m.view.shelf.detail, "a second click within 400 ms opens the album")
+	assert.Equal(t, "Moon Safari", r.m.view.shelf.detail.album.Title)
 }
 
 // TestOtherButtons covers the buttons that do not click: the right button and the middle button
@@ -118,7 +118,7 @@ func TestOtherButtons(t *testing.T) {
 	assert.Nil(t, send(r.m, tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, send(r.m, tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
-	assert.Zero(t, r.m.view.albumList.cursor)
+	assert.Zero(t, r.m.view.shelf.albumList.cursor)
 }
 
 // TestMenuTakesClicks covers an open menu taking the mouse: a click outside it closes it without
@@ -135,12 +135,12 @@ func TestMenuTakesClicks(t *testing.T) {
 	col, row := r.cellOf(t, "Kind of Blue", 0)
 	r.click(t, col, row)
 	assert.False(t, r.m.view.menu.open, "a click outside the menu closes it")
-	assert.Zero(t, r.m.view.albumList.cursor, "and does not reach the row under it")
+	assert.Zero(t, r.m.view.shelf.albumList.cursor, "and does not reach the row under it")
 
 	r.clickText(t, "Local ▾", 1)
 	r.wheel(t, col, row, tea.MouseWheelDown)
 	assert.Zero(t, r.m.view.menu.cursor, "the wheel outside the menu does nothing")
-	assert.Zero(t, r.m.view.albumList.cursor)
+	assert.Zero(t, r.m.view.shelf.albumList.cursor)
 
 	boxCol, boxRow := r.cellOf(t, "╭────────────────╮", 2)
 	r.click(t, boxCol, boxRow)
@@ -266,15 +266,15 @@ func commonZones(player int) []boardZone {
 	return []boardZone{
 		{name: "search", text: "Search artists", check: func(r *mouseRig) bool { return r.m.view.searching && r.m.view.typing }},
 		{name: "help", text: "help", check: func(r *mouseRig) bool { return r.m.view.help.open }},
-		{name: "grid", text: "▦ Grid", check: func(r *mouseRig) bool { return r.m.view.grid.on }},
-		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.grid.on }},
+		{name: "grid", text: "▦ Grid", check: func(r *mouseRig) bool { return r.m.view.shelf.grid.on }},
+		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.shelf.grid.on }},
 		{name: "source picker", text: "Local ▾", check: func(r *mouseRig) bool { return r.m.view.menu.open }},
 		{name: "sort menu", text: "Recently added", check: func(r *mouseRig) bool { return r.m.view.sort.open }},
-		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.albumList.cursor == 1 }},
+		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.cursor == 1 }},
 		{name: "row double-click", text: "Dummy", how: double, check: func(r *mouseRig) bool {
-			return r.m.view.detail != nil && r.m.view.detail.album.Title == "Dummy"
+			return r.m.view.shelf.detail != nil && r.m.view.shelf.detail.album.Title == "Dummy"
 		}},
-		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.albumList.cursor == 1 }},
+		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.cursor == 1 }},
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {
 			return r.m.view.nowPlaying.open
 		}},

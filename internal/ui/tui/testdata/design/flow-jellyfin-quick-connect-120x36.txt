@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
-│  ◎ Radio           5 ││╰────╭─ Add Jellyfin ───────────────────────────────────────────╮───────────────────────────╯ │
-│                      ││     │                                                          │                             │
-│▎ SOURCES           6 ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ htt│   https://jellyfin.home.lan                              │                           │ │
-│  ● Jellyfin      498 │││ Cre│                                                          │                     Test  │ │
-│  ● Navidrome   2,104 ││╰────│                                                          │───────────────────────────╯ │
-│  ▲ Plex      sign in ││     │  Quick Connect code                                      │                             │
-│  + Add source        ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
-│                      │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ≡ Queue 18        4 ││╰────╭─ Add Jellyfin ───────────────────────────────────────────╮───────────────────────────╯ │
+│  ◎ Radio           5 ││     │                                                          │                             │
+│                      ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ htt│   https://jellyfin.home.lan                              │                           │ │
+│▎ ● Local       1,046 │││ Cre│                                                          │                     Test  │ │
+│  ● Jellyfin      498 ││╰────│                                                          │───────────────────────────╯ │
+│  ● Navidrome   2,104 ││     │  Quick Connect code                                      │                             │
+│  ▲ Plex      sign in ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
+│  + Add source        │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
 │                      │││ Cre│                    ╰───────────────╯                     │                     Test  │ │
 │                      ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     │  ◐ Waiting for approval in Jellyfin                      │                             │

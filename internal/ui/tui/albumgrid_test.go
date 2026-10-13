@@ -328,33 +328,33 @@ func TestAlbumGridInModel(t *testing.T) {
 		_, cmd := m.Update(tea.WindowSizeMsg{Width: tt.width, Height: tt.height})
 		drain(t, m, cmd)
 
-		assert.Equal(t, tt.size, m.view.grid.size, "%dx%d", tt.width, tt.height)
+		assert.Equal(t, tt.size, m.view.shelf.grid.size, "%dx%d", tt.width, tt.height)
 	}
 
 	pressAndLoad(t, m, keyRune('v'))
-	require.True(t, m.view.grid.on)
+	require.True(t, m.view.shelf.grid.on)
 	assert.Contains(t, plainFrame(m), gridIcon+" Grid")
 
 	// The mock expects no seek, so an arrow that seeks fails the test.
 	pressAndLoad(t, m, keyCode(tea.KeyRight))
-	assert.Equal(t, 1, m.view.albumList.cursor)
+	assert.Equal(t, 1, m.view.shelf.albumList.cursor)
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.detail)
-	assert.Equal(t, "Dummy", m.view.detail.album.Title)
+	require.NotNil(t, m.view.shelf.detail)
+	assert.Equal(t, "Dummy", m.view.shelf.detail.album.Title)
 
 	pressAndLoad(t, m, keyRune('v'))
-	assert.True(t, m.view.grid.on, "the album detail keeps v from the grid")
+	assert.True(t, m.view.shelf.grid.on, "the album detail keeps v from the grid")
 
 	pressAndLoad(t, m, keyRune('2'))
-	assert.Nil(t, m.view.detail)
-	assert.True(t, m.view.grid.on, "the Albums tab goes back to the grid")
+	assert.Nil(t, m.view.shelf.detail)
+	assert.True(t, m.view.shelf.grid.on, "the Albums tab goes back to the grid")
 
 	ctrl.EXPECT().Seek(mock.Anything, mock.Anything).Return(nil).Once()
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift})
 
 	pressAndLoad(t, m, keyRune('v'))
-	assert.False(t, m.view.grid.on)
-	assert.Equal(t, 1, m.view.albumList.cursor, "the list keeps the grid's album")
+	assert.False(t, m.view.shelf.grid.on)
+	assert.Equal(t, 1, m.view.shelf.albumList.cursor, "the list keeps the grid's album")
 }

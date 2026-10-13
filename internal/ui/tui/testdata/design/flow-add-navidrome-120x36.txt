@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ≡ Queue 18        4 │││ Credentials none                                                                          │ │
-│  ◎ Radio           5 ││╰──╭─ Add Navidrome / Subsonic ───────────────────────────────────╮─────────────────────────╯ │
-│                      ││   │                                                              │                           │
-│▎ SOURCES           6 ││╭─ │  Server URL                                                  │─────────── ● connected ─╮ │
-│▎ ● Local       1,046 │││ h│   https://music.home.lan                                     │                         │ │
-│  ● Jellyfin      498 │││ C│                                                              │                   Test  │ │
-│  ● Navidrome   2,104 ││╰──│  Username                                                    │─────────────────────────╯ │
-│  ▲ Plex      sign in ││   │   nick                                                       │                           │
-│  + Add source        ││╭─ │                                                              │─────────── ● connected ─╮ │
-│                      │││ h│  Password                                                    │                         │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ≡ Queue 18        4 ││╰──╭─ Add Navidrome / Subsonic ───────────────────────────────────╮─────────────────────────╯ │
+│  ◎ Radio           5 ││   │                                                              │                           │
+│                      ││╭─ │  Server URL                                                  │─────────── ● connected ─╮ │
+│▎ SOURCES           6 │││ h│   https://music.home.lan                                     │                         │ │
+│▎ ● Local       1,046 │││ C│                                                              │                   Test  │ │
+│  ● Jellyfin      498 ││╰──│  Username                                                    │─────────────────────────╯ │
+│  ● Navidrome   2,104 ││   │   nick                                                       │                           │
+│  ▲ Plex      sign in ││╭─ │                                                              │─────────── ● connected ─╮ │
+│  + Add source        │││ h│  Password                                                    │                         │ │
 │                      │││ C│   ••••••••••••▏                                              │                   Test  │ │
 │                      ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │  ✓ Connected · Navidrome 0.58 · 2,104 albums                 │                           │

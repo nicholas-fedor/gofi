@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                  │ Playback                                                                  │
 │  ◉ Albums          2 ││▎ Playback        │                                                                           │
 │  ♪ Tracks          3 ││  Library         │ Sample rate                                   44.1 kHz   48 kHz   96 kHz  │
-│  ≡ Queue 18        4 ││  Appearance      │ Applies after a restart.                                                  │
-│  ◎ Radio           5 ││  Sources         │                                                                           │
-│                      ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │
-│  SOURCES           6 ││  Notifications   │ In use now.                                                               │
-│▎ ● Local       1,046 ││  Advanced        │                                                                           │
-│  ● Jellyfin          ││                  │ ───────────────────────────────────────────────────────────────────────── │
-│  ● Navidrome   2,104 ││                  │                                                                           │
-│  ▲ Plex      sign in ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
-│  + Add source        ││                  │ Auto uses album gain next to a track from the same album.                 │
-│                      ││                  │                                                                           │
+│  ◇ Playlists       7 ││  Appearance      │ Applies after a restart.                                                  │
+│  ≡ Queue 18        4 ││  Sources         │                                                                           │
+│  ◎ Radio           5 ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │
+│                      ││  Notifications   │ In use now.                                                               │
+│  SOURCES           6 ││  Advanced        │                                                                           │
+│▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  ● Jellyfin          ││                  │                                                                           │
+│  ● Navidrome   2,104 ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
+│  ▲ Plex      sign in ││                  │ Auto uses album gain next to a track from the same album.                 │
+│  + Add source        ││                  │                                                                           │
 │                      ││                  │ Preamp                                                        ‹ 0.0 dB ›  │
 │                      ││                  │ Added to each track’s gain, from −15 to +15 dB.                           │
 │                      ││                  │                                                                           │

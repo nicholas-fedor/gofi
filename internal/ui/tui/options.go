@@ -1,0 +1,80 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+)
+
+// Options configures [NewModel].
+type Options struct {
+	// Log receives errors.
+	Log zerolog.Logger
+	// Radio holds what the Radio view's dialogs and Browse work with.
+	Radio RadioOptions
+	// Admin changes the sources the Sources view lists and reads the details its cards show.
+	Admin SourceAdmin
+	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
+	// flow.
+	Adder ServerAdder
+	// Jellyfin adds the Jellyfin servers the flows ask for, or is nil.
+	Jellyfin JellyfinAdder
+	// Plex links the Plex servers the flows ask for, or is nil.
+	Plex PlexLinker
+	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
+	YouTube youtubeAdder
+	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
+	// open the flows at once.
+	Secrets SecretsKeeper
+	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
+	// imports, or is nil to offer no import.
+	ThemeFiles ThemeKeeper
+	// Setup keeps the music folders and stations the first run picks. A model without one
+	// shows no first run.
+	Setup LibrarySetup
+	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
+	Covers CoverLoader
+	// Store is the open database, which lists the radio stations. A model without one lists no
+	// stations.
+	Store *store.Store
+	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
+	// shows for the stations only ffmpeg decodes.
+	FFmpeg *audio.FFmpeg
+	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
+	// session only.
+	Settings *settings.Settings
+	// Hooks are what the Settings view reaches beyond the settings themselves.
+	Hooks SettingsHooks
+	// Theme is the ui.theme setting.
+	Theme string
+	// Appearance is the ui.appearance setting: auto, dark or light.
+	Appearance string
+	// Folder is the folder the first run offers, such as ~/Music, or "".
+	Folder string
+	// CoverArt is the ui.cover_art setting: auto, kitty, sixel or blocks.
+	CoverArt string
+	// Output is what the audio output plays through, which the Now playing view and the
+	// Settings view name. The zero device leaves their rows out.
+	Output audio.Device
+	// Sources are the sources the TUI browses, in display order: the local files first, then
+	// the servers by name. The first one is active at startup.
+	Sources []Source
+	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
+	// list none.
+	Playlists *playlists.Library
+	// Themes are the themes to choose from.
+	Themes []*theme.Theme
+	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
+	// motion mode. Off, the terminal keeps the mouse for its own selection.
+	Mouse bool
+	// Welcome shows the first run's Welcome dialog at startup, for a gofi with no music
+	// folders and no servers whose first run was not dismissed.
+	Welcome bool
+}

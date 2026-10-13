@@ -31,7 +31,8 @@ func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canv
 
 // TestSidebarSelection covers the sidebar selecting the open view and the active source: the
 // Albums view and Local as the boards show, another view, the SOURCES header for the Sources
-// view, no view while the Search view shows, and another active source.
+// view, the Playlists view with no source for gofi's own playlists, no view while the Search
+// view shows, and another active source.
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 
@@ -49,12 +50,13 @@ func TestSidebarSelection(t *testing.T) {
 				1:  "╭─ Library ────────────╮",
 				2:  "│  ♫ Artists         1 │",
 				3:  "│▎ ◉ Albums          2 │",
-				5:  "│  ≡ Queue 18        4 │",
-				8:  "│  SOURCES           6 │",
-				9:  "│▎ ● Local       1,046 │",
-				10: "│  ● Jellyfin          │",
-				12: "│  ▲ Plex      sign in │",
-				13: "│  + Add source        │",
+				5:  "│  ◇ Playlists       7 │",
+				6:  "│  ≡ Queue 18        4 │",
+				9:  "│  SOURCES           6 │",
+				10: "│▎ ● Local       1,046 │",
+				11: "│  ● Jellyfin          │",
+				13: "│  ▲ Plex      sign in │",
+				14: "│  + Add source        │",
 				28: "│  ⚙ Settings          │",
 				29: "╰──────────────────────╯",
 			},
@@ -67,17 +69,22 @@ func TestSidebarSelection(t *testing.T) {
 		{
 			name:   "the Sources view selects the SOURCES header",
 			change: func(vw *view) { vw.tab = tabSources },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 8: "│▎ SOURCES           6 │"},
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           6 │"},
+		},
+		{
+			name:   "the Playlists view",
+			change: func(vw *view) { vw.tab, vw.active = tabPlaylists, -1 },
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       7 │", 10: "│  ● Local       1,046 │"},
 		},
 		{
 			name:   "the Search view selects no view",
 			change: func(vw *view) { vw.searching = true },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ ● Local       1,046 │"},
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
 		},
 		{
 			name:   "another active source",
 			change: func(vw *view) { vw.active = 2 },
-			wants:  map[int]string{9: "│  ● Local       1,046 │", 11: "│▎ ● Navidrome   2,104 │"},
+			wants:  map[int]string{10: "│  ● Local       1,046 │", 12: "│▎ ● Navidrome   2,104 │"},
 		},
 	}
 
@@ -117,10 +124,10 @@ func TestSidebarFit(t *testing.T) {
 	// The lowest full layout's sidebar is 21 rows tall.
 	rows := strings.Split(sidebarCanvas(t, fullMinHeight-nowPlayingRows, &playback.State{}, &vw).Plain(), "\n")
 
-	assert.Equal(t, "│  ≡ Queue           4 │", rows[5], "an empty queue has no length")
-	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[9], "the name keeps two cells before the count")
-	assert.Equal(t, "│  ● another very lon… │", rows[10])
-	assert.Equal(t, "│  ● server 6          │", rows[19], "the last source that fits")
+	assert.Equal(t, "│  ≡ Queue           4 │", rows[6], "an empty queue has no length")
+	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[10], "the name keeps two cells before the count")
+	assert.Equal(t, "│  ● another very lon… │", rows[11])
+	assert.Equal(t, "│  ● server 5          │", rows[19], "the last source that fits")
 	assert.Equal(t, "│  ⚙ Settings          │", rows[20])
 	assert.NotContains(t, strings.Join(rows, "\n"), addSourceCopy)
 }
@@ -149,14 +156,15 @@ func TestSidebarColors(t *testing.T) {
 		{text: "▎", row: 3, style: pal.style(theme.Accent, theme.SelectionBg, false)},
 		{text: "◉", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
 		{text: "Albums", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "18", row: 5, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "SOURCES", row: 8, style: pal.style(theme.TextDim, theme.Surface, true)},
-		{text: "Local", row: 9, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "●", row: 10, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "●", row: 11, style: pal.style(theme.Success, theme.Surface, false)},
-		{text: "2,104", row: 11, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "sign in", row: 12, style: pal.style(theme.Warning, theme.Surface, false)},
-		{text: "Add source", row: 13, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "◇", row: 5, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{text: "18", row: 6, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "SOURCES", row: 9, style: pal.style(theme.TextDim, theme.Surface, true)},
+		{text: "Local", row: 10, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "●", row: 11, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "●", row: 12, style: pal.style(theme.Success, theme.Surface, false)},
+		{text: "2,104", row: 12, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{text: "sign in", row: 13, style: pal.style(theme.Warning, theme.Surface, false)},
+		{text: "Add source", row: 14, style: pal.style(theme.TextDim, theme.Surface, false)},
 		{text: "⚙", row: 28, style: pal.style(theme.TextMuted, theme.Surface, false)},
 	}
 

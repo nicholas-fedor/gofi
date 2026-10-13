@@ -3,16 +3,16 @@
 │  ♫ Artists         1 ││                                                                                              │
 │▎ ◉ Albums          2 ││                    Mezzanine                                                        esc back │
 │  ♪ Tracks          3 ││                    Massive Attack                                                            │
-│  ≡ Queue 18        4 ││                                                                                              │
-│  ◎ Radio           5 ││                    1998  ·  Trip hop  ·  11 tracks  ·  63 min                                │
-│                      ││                    FLAC · 16-bit · 44.1 kHz                                                  │
-│  SOURCES           6 ││                                                                                              │
-│▎ ● Local       1,046 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
+│  ◇ Playlists       7 ││                                                                                              │
+│  ≡ Queue 18        4 ││                    1998  ·  Trip hop  ·  11 tracks  ·  63 min                                │
+│  ◎ Radio           5 ││                    FLAC · 16-bit · 44.1 kHz                                                  │
+│                      ││                                                                                              │
+│  SOURCES           6 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
+│▎ ● Local       1,046 ││                                                                                              │
 │  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome   2,104 ││                                                                                              │
-│  ▲ Plex      sign in ││   #  Title                                                                            Length │
-│  + Add source        ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│                      ││   1  Angel                                                                              6:18 │
+│  ● Navidrome   2,104 ││   #  Title                                                                            Length │
+│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  + Add source        ││   1  Angel                                                                              6:18 │
 │                      ││   2  Risingson                                                                          4:58 │
 │                      ││   3  Teardrop                                                                           5:29 │
 │                      ││   4  Inertia Creeps                                                                     5:56 │
