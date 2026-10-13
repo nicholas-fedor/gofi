@@ -77,7 +77,7 @@ func (l *loop) event(ctx context.Context, event fsnotify.Event) {
 	case event.Has(fsnotify.Create):
 		l.created(ctx, root, event.Name)
 	case event.Has(fsnotify.Remove), event.Has(fsnotify.Rename):
-		l.removed(root, event.Name)
+		l.removed(ctx, root, event.Name)
 	case event.Has(fsnotify.Write):
 		l.changedFile(root, event.Name)
 	default:
@@ -104,10 +104,15 @@ func (l *loop) lost() {
 // itself went away is missing, checked on a timer until it holds files again, and its tracks are
 // kept meanwhile.
 //
+// A watched folder still there is watched again. A folder renamed shares its inode with its new
+// name, so when the new name's watch is added before the notifier reads the old folder's move,
+// the notifier reports that move under the new name, whose folder never went away.
+//
 // Parameters:
+//   - ctx: stops the walk of a folder watched again.
 //   - root: the music folder.
 //   - path: the path that went away.
-func (l *loop) removed(root, path string) {
+func (l *loop) removed(ctx context.Context, root, path string) {
 	_, folder := l.watched[path]
 
 	switch {
@@ -116,6 +121,11 @@ func (l *loop) removed(root, path string) {
 	case folder:
 		l.unwatchTree(path)
 		l.mark(root, path)
+
+		info, err := os.Lstat(path)
+		if err == nil && info.IsDir() {
+			l.created(ctx, root, path)
+		}
 	default:
 		l.changedFile(root, path)
 	}

@@ -4,6 +4,7 @@
 package watch
 
 import (
+	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
@@ -202,8 +203,9 @@ func TestRunWatchLimit(t *testing.T) {
 }
 
 // TestRunFolderChanges covers new and removed folders in a watched folder: a new folder is
-// watched at once and rescanned whole, a removed one loses its watches and is rescanned, and
-// a music folder that went away is missing and checked on a timer.
+// watched at once and rescanned whole, a removed one loses its watches and is rescanned, one
+// reported moved that is still there stays watched, and a music folder that went away is
+// missing and checked on a timer.
 func TestRunFolderChanges(t *testing.T) {
 	t.Parallel()
 
@@ -226,12 +228,22 @@ func TestRunFolderChanges(t *testing.T) {
 		assert.Contains(t, r.fs.folders(), added, "the folder under the new one is watched")
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "New")}, roots: nil}}, r.index.take())
 
+		require.NoError(t, os.Rename(filepath.Join(root, "Artist"), filepath.Join(root, "Moved")))
 		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "Artist"), Op: fsnotify.Rename}
 
 		time.Sleep(Debounce)
 		synctest.Wait()
 		assert.NotContains(t, r.fs.folders(), filepath.Join(root, "Artist", "Album"))
 		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "Artist")}, roots: nil}}, r.index.take())
+
+		// The notifier can report a renamed folder's move under its new name, once that name's
+		// watch shares the folder's inode: the folder is still there, so it stays watched.
+		r.fs.events <- fsnotify.Event{Name: filepath.Join(root, "New"), Op: fsnotify.Rename}
+
+		time.Sleep(Debounce)
+		synctest.Wait()
+		assert.Contains(t, r.fs.folders(), added, "the folder still there is watched again")
+		assert.Equal(t, []call{{root: root, paths: []string{filepath.Join(root, "New")}, roots: nil}}, r.index.take())
 
 		r.fs.errors <- fsnotify.ErrEventOverflow
 
