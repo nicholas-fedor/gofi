@@ -42,6 +42,8 @@ const (
 	searchPage = Home + "/results?search_query="
 	// feedPage is the page of the playlists the signed-in user made or saved.
 	feedPage = Home + "/feed/playlists"
+	// historyPage is the page of the videos the signed-in user watched, newest first.
+	historyPage = Home + "/feed/history"
 	// socketTimeout is how many seconds yt-dlp waits on a connection before it gives up.
 	socketTimeout = "20"
 )

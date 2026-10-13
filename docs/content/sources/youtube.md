@@ -113,9 +113,23 @@ A playlist plays its first 1,000 videos. gofi leaves out premieres yet to start 
 
 gofi fetches a video's audio itself, in ranges of at most 10 MB, from the address yt-dlp resolves, and ffmpeg decodes it. Seeking finds the new position in the file's index, a WebM file's Cues or an MP4 file's sidx, and asks for the range from there. Live streams, and audio YouTube refuses to gofi, play through yt-dlp's own download instead, where a seek decodes from the start. Thumbnails are the cover art: a YouTube Music song's square cover when it has one, and the video's or the playlist's thumbnail otherwise.
 
+## What each way lists
+
+A YouTube source lists your account's playlists in the [Playlists view](/tui/library/#playlists), and what each way lists depends on what reaches it:
+
+| Way             | The Playlists view lists                                                             | Albums, Artists and Tracks |
+|-----------------|--------------------------------------------------------------------------------------|----------------------------|
+| No account      | Nothing of yours, though `f` there finds playlists on YouTube                        | Nothing                    |
+| Browser cookies | Liked Music, Liked Videos, Watch later and History, then your playlists              | Nothing                    |
+| Google account  | Liked Music, when the Data API has it, and Liked Videos, then the playlists you made | Nothing                    |
+
+Watch later and History come through browser cookies alone. The Data API gives every Watch later empty and has no watch history, so a Google account leaves both out. History lists the videos you watched, newest first, up to 1,000.
+
+No way lists your YouTube Music library's albums, artists, songs, podcasts or profiles. yt-dlp reads a `music.youtube.com` page other than a song, a playlist or an album as a `www.youtube.com` page, so `https://music.youtube.com/library/albums` becomes `https://www.youtube.com/library/albums`, which does not exist, with cookies or without them, and the Data API has no YouTube Music library. A YouTube source therefore shows in the Playlists view alone, and the Albums, Artists and Tracks views leave it out. The songs you liked play from Liked Music, and an album plays from its link.
+
 ## Browser cookies
 
-yt-dlp can read your YouTube session from a browser you are signed in to, which brings your playlists, Liked Music and Liked Videos, and the videos that need an account, such as your own private videos, age-restricted ones, and members-only ones of the channels you belong to:
+yt-dlp can read your YouTube session from a browser you are signed in to, which brings your playlists, Liked Music, Liked Videos, Watch later and History, and the videos that need an account, such as your own private videos, age-restricted ones, and members-only ones of the channels you belong to:
 
 ```bash
 gofi source add youtube --cookies-from-browser firefox
@@ -126,7 +140,7 @@ The browser is one yt-dlp supports: `brave`, `chrome`, `chromium`, `edge`, `fire
 
 gofi keeps only the browser and profile names, in the database, and never opens the secrets store for them. Every run of yt-dlp that reaches YouTube, for a search, a link, a playlist or a video, passes `--cookies-from-browser` with them, and yt-dlp reads the cookies itself. The cookies never pass through gofi, and gofi never uses `--cookies` with a cookie file, which would keep them in plain text.
 
-Your playlists list Liked Music and Liked Videos first, then the playlists from your [Playlists](https://www.youtube.com/feed/playlists) page, in YouTube's order. `gofi source test YouTube` lists them and prints `YouTube works (yt-dlp 2026.08.19, cookies from Firefox, 14 playlists).`
+Your playlists list Liked Music, Liked Videos, Watch later and History first, then the playlists from your [Playlists](https://www.youtube.com/feed/playlists) page, in YouTube's order. `gofi source test YouTube` lists them and prints `YouTube works (yt-dlp 2026.08.19, cookies from Firefox, 14 playlists).`
 
 ## Google account
 
@@ -195,7 +209,7 @@ The client ID, the client secret and the refresh token go to the [secrets store]
 
 ### Your playlists
 
-Your playlists list Liked Music, Liked Videos, then the playlists you made, up to 1,000. The videos of your own and liked playlists come from the Data API too, without private and deleted ones, while any other playlist, such as one a search or a link found, comes through yt-dlp.
+Your playlists list Liked Music, Liked Videos, then the playlists you made, up to 1,000. Watch later and History are left out, since the Data API cannot fill them, and so is your YouTube Music library, as [What each way lists](#what-each-way-lists) explains. The videos of your own and liked playlists come from the Data API too, without private and deleted ones, while any other playlist, such as one a search or a link found, comes through yt-dlp.
 
 Liked Music, `LM`, is not in the Data API's documentation, though the API has served it with an OAuth token. gofi asks for it by ID each time, and lists it only when the API returns it, so it disappears rather than failing if Google stops serving it. Browser cookies list it through YouTube Music itself.
 

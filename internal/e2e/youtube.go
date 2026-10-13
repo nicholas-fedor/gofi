@@ -53,6 +53,9 @@ const (
 	YouTubePlaylist = "PLe2eFakeRoadTrip0001"
 	// YouTubePlaylistTitle is its title.
 	YouTubePlaylistTitle = "Fake Road Trip"
+	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which the listing of their
+	// playlists names, as YouTube's Playlists page does, and which holds both videos.
+	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/sources/youtube/testdata/dash.webm"
 	// youtubeLength is the fixture's length in seconds.
@@ -76,14 +79,17 @@ const (
 	infoURL = "url"
 	// infoPlaylist is the type of a listing, such as a search's.
 	infoPlaylist = "playlist"
+	// infoTitle is the key of an entry's title.
+	infoTitle = "title"
 	// playlistVideos is how many videos the fake playlist holds.
 	playlistVideos = 2
 )
 
 // fakeYtdlp is the fake yt-dlp, a POSIX shell script that answers by the arguments it gets. Its
 // verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
-// playlist search and the listing of the signed-in user's playlists, and for the playlist's
-// listing, and an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by
+// playlist search, for the listing of the signed-in user's playlists, and for the listings of
+// the playlist and of Watch later, and an empty listing for the lookup of a playlist's
+// thumbnail. It finds a resolve by
 // gofi's media template, since every run of a source with browser cookies names cookies. Each
 // run first appends its arguments to ytdlpArgvFile in HOME, one line a run with each argument
 // ended by argSeparator, in a single write, so runs at the same time do not mix their lines.
@@ -106,9 +112,14 @@ case "$args" in
 %[1]s
 JSON
 	;;
-*search_query*|*feed/playlists*)
+*search_query*)
 	cat <<'JSON'
 %[4]s
+JSON
+	;;
+*feed/playlists*)
+	cat <<'JSON'
+%[6]s
 JSON
 	;;
 *"(cookies&true"*)
@@ -121,7 +132,7 @@ JSON
 %[3]s
 JSON
 	;;
-*list=` + YouTubePlaylist + `*)
+*list=` + YouTubePlaylist + `*|*list=` + YouTubeWatchLater + `*)
 	cat <<'JSON'
 %[5]s
 JSON
@@ -266,8 +277,9 @@ func (y *YouTube) record(header string) {
 }
 
 // script returns the fake yt-dlp, whose answers are what the real one prints: a flat search, a
-// resolve through gofi's media template, a video's metadata, a flat playlist search and a flat
-// playlist listing.
+// resolve through gofi's media template, a video's metadata, a flat playlist search, a flat
+// playlist listing, and the flat listing of the signed-in user's playlists, which names the
+// playlist and Watch later, as YouTube's Playlists page does.
 //
 // Returns:
 //   - string: the script.
@@ -276,7 +288,7 @@ func (y *YouTube) script() (string, error) {
 	video := func(id, title, channel string) map[string]any {
 		return map[string]any{
 			infoType: infoURL, "ie_key": "Youtube", "id": id, infoURL: "https://www.youtube.com/watch?v=" + id,
-			"title": title, "duration": youtubeLength, "channel": channel, "uploader": channel,
+			infoTitle: title, "duration": youtubeLength, "channel": channel, "uploader": channel,
 		}
 	}
 
@@ -299,27 +311,20 @@ func (y *YouTube) script() (string, error) {
 	}
 
 	second := map[string]any{
-		"id": YouTubeSecond, "title": YouTubeSecondTitle, "channel": "E2E Band", "duration": youtubeLength,
+		"id": YouTubeSecond, infoTitle: YouTubeSecondTitle, "channel": "E2E Band", "duration": youtubeLength,
 	}
 
-	playlists := map[string]any{
-		infoType: infoPlaylist, "id": "fake drive",
-		"entries": []any{map[string]any{
-			infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubePlaylist,
-			infoURL: "https://www.youtube.com/playlist?list=" + YouTubePlaylist, "title": YouTubePlaylistTitle,
-			"channel": "E2E Band", "playlist_count": playlistVideos,
-		}},
-	}
+	playlists, feed := playlistAnswers()
 
 	listing := map[string]any{
-		infoType: infoPlaylist, "id": YouTubePlaylist, "title": YouTubePlaylistTitle, "channel": "E2E Band",
+		infoType: infoPlaylist, "id": YouTubePlaylist, infoTitle: YouTubePlaylistTitle, "channel": "E2E Band",
 		"entries": []any{
 			video(YouTubeFirst, YouTubeFirstTitle, "E2E Band - Topic"),
 			video(YouTubeSecond, YouTubeSecondTitle, "E2E Band"),
 		},
 	}
 
-	replies := []any{search, resolve, second, playlists, listing}
+	replies := []any{search, resolve, second, playlists, listing, feed}
 	answers := make([]any, 0, len(replies))
 
 	for _, answer := range replies {
@@ -345,4 +350,34 @@ func (y *YouTube) serve(resp http.ResponseWriter, req *http.Request) {
 	y.record(req.Header.Get("Range"))
 
 	http.ServeContent(resp, req, "", time.Time{}, bytes.NewReader(y.data))
+}
+
+// playlistAnswers returns the fake's flat listings of playlists: the playlist search, which
+// finds the playlist, and the signed-in user's playlists, which name the playlist and Watch
+// later, as YouTube's Playlists page does.
+//
+// Returns:
+//   - search: the playlist search.
+//   - feed: the user's playlists.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func playlistAnswers() (search, feed map[string]any) {
+	roadTrip := map[string]any{
+		infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubePlaylist,
+		infoURL: "https://www.youtube.com/playlist?list=" + YouTubePlaylist, infoTitle: YouTubePlaylistTitle,
+		"channel": "E2E Band", "playlist_count": playlistVideos,
+	}
+
+	watchLater := map[string]any{
+		infoType: infoURL, "ie_key": "YoutubeTab", "id": YouTubeWatchLater,
+		infoURL: "https://www.youtube.com/playlist?list=" + YouTubeWatchLater, infoTitle: "Watch later",
+		"playlist_count": playlistVideos,
+	}
+
+	search = map[string]any{infoType: infoPlaylist, "id": "fake drive", "entries": []any{roadTrip}}
+	feed = map[string]any{
+		infoType: infoPlaylist, "id": "playlists", infoTitle: "Playlists", "entries": []any{roadTrip, watchLater},
+	}
+
+	return search, feed
 }

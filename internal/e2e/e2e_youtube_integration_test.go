@@ -140,9 +140,11 @@ func TestYouTubePlaylists(t *testing.T) {
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
 // gofi source add youtube --cookies-from-browser firefox, inside the running gofi: the search of
 // the running TUI and the resolve of the video it plays both run yt-dlp with
-// --cookies-from-browser firefox, as do the TUI's other runs, and no run's arguments hold a
-// secret: no media URL or signature, and none of the options that pass a password, a cookie
-// file or a header.
+// --cookies-from-browser firefox, and the Playlists view lists the account's Liked Music, Liked
+// Videos, Watch later and History, then its own playlist. The TUI's other runs, such as the
+// listing of the playlists and the lookups of their thumbnails, read the cookies too, and no
+// run's arguments hold a secret: no media URL or signature, and none of the options that pass a
+// password, a cookie file or a header.
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -173,6 +175,15 @@ func TestYouTubeCookies(t *testing.T) {
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+
+	tui.Press("esc", "esc", "7")
+	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "the account's playlists", containsAll(
+		"source YouTube ▾", "Playlists 5", "Liked Music", "Liked Videos", "Watch later", "History",
+		e2e.YouTubePlaylistTitle,
+	), screenTimeout)
 
 	runs, err := e2e.YtdlpRuns(tui.Sandbox())
 	require.NoError(t, err)

@@ -84,8 +84,8 @@ func TestParseLink(t *testing.T) {
 	}
 }
 
-// TestPages covers the pages of refs: a video's watch page and a playlist's page, and the refs
-// that are neither.
+// TestPages covers the pages of refs: a video's watch page, a playlist's page, History's page,
+// and the refs that are neither.
 func TestPages(t *testing.T) {
 	t.Parallel()
 
@@ -99,6 +99,14 @@ func TestPages(t *testing.T) {
 	page, err = playlistPage("PLfakeNightDriveMix0000000000000001")
 	require.NoError(t, err)
 	assert.Equal(t, "https://www.youtube.com/playlist?list=PLfakeNightDriveMix0000000000000001", page)
+
+	page, err = playlistPage(History)
+	require.NoError(t, err)
+	assert.Equal(t, "https://www.youtube.com/feed/history", page, "History is a page of its own, not a playlist")
+
+	page, err = playlistPage(WatchLater)
+	require.NoError(t, err)
+	assert.Equal(t, "https://www.youtube.com/playlist?list=WL", page)
 
 	_, err = playlistPage("dQw4w9WgXcQ")
 	require.ErrorIs(t, err, ErrBadRef, "a video ID is no playlist")

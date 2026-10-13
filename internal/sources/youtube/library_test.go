@@ -51,57 +51,6 @@ func newCookieSource(t *testing.T, yt *fake, server *mediaServer) *Source {
 	return src
 }
 
-// TestCookiePlaylists covers the playlists of a cookie account: Liked Music and Liked Videos
-// first, with the sizes the listing gives them, then the rest in YouTube's order, each once,
-// named in its link alone or with the VL prefix of its browse page, without videos or entries
-// that name no playlist. The first page lists afresh and the later pages read the same listing.
-func TestCookiePlaylists(t *testing.T) {
-	t.Parallel()
-
-	yt := newFake(t, fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")})
-	src := newCookieSource(t, yt, nil)
-	ctx := t.Context()
-
-	first, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 3})
-	require.NoError(t, err)
-	assert.Equal(t, 6, first.Total)
-	assert.Equal(t, []sources.Playlist{
-		{Source: testKey, Ref: LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0},
-		{Source: testKey, Ref: LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0},
-		{
-			Source: testKey, Ref: "PLfakeLateNight00000000000000000001", Title: "Late Night Trip Hop", Owner: "nick",
-			Count: 48, Duration: 0,
-		},
-	}, first.Items)
-
-	second, err := src.Playlists(ctx, sources.ListQuery{Offset: 3, Limit: 3})
-	require.NoError(t, err)
-	assert.Equal(t, []string{"PLfakeKexp000000000000000000000002", "PLfakeWarp0000000000000000000000003", "WL"},
-		refsOf(second.Items))
-	assert.Equal(t, "Warp Records", second.Items[1].Owner)
-
-	past, err := src.Playlists(ctx, sources.ListQuery{Offset: 9, Limit: 3})
-	require.NoError(t, err)
-	assert.Empty(t, past.Items)
-	assert.Equal(t, 6, past.Total)
-
-	require.Len(t, yt.runs(t), 1, "the later pages read the first page's listing")
-
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 3})
-	require.NoError(t, err)
-
-	runs := yt.runs(t)
-	require.Len(t, runs, 2, "the first page lists afresh")
-	assertCookies(t, runs[0], testCookies)
-	assert.Equal(t, Home+"/feed/playlists", runs[0][len(runs[0])-1])
-
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: -1, Limit: 3})
-	require.ErrorIs(t, err, ErrBadListQuery)
-
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, ErrBadListQuery)
-}
-
 // TestCookieTracks covers the videos of a cookie account's playlists: Liked Music from YouTube
 // Music's page, as yt-dlp reads it with the account's cookies, and Liked Videos from YouTube's.
 func TestCookieTracks(t *testing.T) {
@@ -180,8 +129,8 @@ func trackRefs(tracks []sources.Track) []string {
 
 // TestCookiesEveryRun covers a cookie account end to end: every run that reaches YouTube, for
 // a search, a link to a video and to a playlist, playing and seeking a video, a playlist's
-// videos and its art, the playlists and the source test, carries the cookie option once, before "--", while
-// asking yt-dlp for its version reads no cookies.
+// videos and its art, Watch later and History, the playlists and the source test, carries the
+// cookie option once, before "--", while asking yt-dlp for its version reads no cookies.
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
@@ -192,6 +141,8 @@ func TestCookiesEveryRun(t *testing.T) {
 		fakeRule{Match: `{"format"`, Stdout: resolveOutput(t, "webm", len(data), true)},
 		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
 		fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
+		fakeRule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
+		fakeRule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
 		fakeRule{Match: "search_query", Cat: fixturePath(t, "playlist-search.json")},
 		fakeRule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
 		fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
@@ -225,14 +176,24 @@ func TestCookiesEveryRun(t *testing.T) {
 	_, err = src.PlaylistTracks(ctx, "PLfakeNightDriveMix0000000000000001")
 	require.NoError(t, err)
 
+	for _, ref := range []string{WatchLater, History} {
+		_, err = src.PlaylistTracks(ctx, ref)
+		require.NoError(t, err, ref)
+	}
+
 	described, err := src.Describe(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 6 playlists", described)
+	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", described)
 
 	runs := yt.runs(t)
-	require.GreaterOrEqual(t, len(runs), 11)
+	require.GreaterOrEqual(t, len(runs), 13)
 	assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return slices.Contains(run, "--playlist-end") }),
 		"the art's lookup ran")
+
+	for _, page := range []string{Home + "/playlist?list=WL", Home + "/feed/history"} {
+		assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return run[len(run)-1] == page }),
+			"%s was listed", page)
+	}
 
 	for _, run := range runs {
 		if slices.Contains(run, "--version") {

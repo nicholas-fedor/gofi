@@ -184,11 +184,11 @@ func videoPage(ref string) (string, error) {
 	return target{video: ref, playlist: "", music: false}.page(), nil
 }
 
-// playlistPage returns the page of a playlist ref: YouTube Music's for [LikedMusic], whose
-// songs YouTube Music keeps, and www.youtube.com's for the rest.
+// playlistPage returns the page of a playlist ref: the history page for [History], YouTube
+// Music's for [LikedMusic], whose songs YouTube Music keeps, and www.youtube.com's for the rest.
 //
 // Parameters:
-//   - ref: the playlist, mix or album ID.
+//   - ref: the playlist, mix or album ID, or [History].
 //
 // Returns:
 //   - string: the page URL.
@@ -196,6 +196,10 @@ func videoPage(ref string) (string, error) {
 func playlistPage(ref string) (string, error) {
 	if !playlistID.MatchString(ref) || videoID.MatchString(ref) {
 		return "", fmt.Errorf("%w: %q", ErrBadRef, ref)
+	}
+
+	if ref == History {
+		return historyPage, nil
 	}
 
 	return target{video: "", playlist: ref, music: ref == LikedMusic}.page(), nil

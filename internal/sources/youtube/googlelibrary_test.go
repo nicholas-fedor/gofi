@@ -78,8 +78,9 @@ func newGoogleSource(t *testing.T, yt *fake, api *googletest.Fake) *Source {
 }
 
 // TestGooglePlaylists covers a Google account's playlists through the Data API: Liked Music and
-// Liked Videos first, then the playlists the user made, 50 to a call, with the full count. The
-// later pages read the first page's listing, and no run of yt-dlp lists them.
+// Liked Videos first, then the playlists the user made, 50 to a call, with the full count, and
+// neither Watch later nor History, which the Data API cannot fill. The later pages read the
+// first page's listing, and no run of yt-dlp lists them.
 func TestGooglePlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -104,6 +105,8 @@ func TestGooglePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, rest.Items, 72)
 	assert.Equal(t, googletest.PlaylistID(119), rest.Items[71].Ref)
+	assert.NotContains(t, refsOf(first.Items), WatchLater, "the Data API leaves Watch later empty")
+	assert.NotContains(t, refsOf(first.Items), History, "the Data API has no history")
 	assert.Len(t, api.Calls(), calls, "the later pages read the first page's listing")
 	assert.Equal(t, []string{
 		"POST /token", "GET /youtube/v3/channels", "GET /youtube/v3/playlists", "GET /youtube/v3/playlists",

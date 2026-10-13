@@ -7,9 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -31,22 +29,8 @@ type library struct {
 	read bool
 }
 
-// The playlists every signed-in account has, which a listing of its playlists starts with.
-const (
-	// LikedMusic is the ID of the songs the user liked in YouTube Music.
-	LikedMusic = "LM"
-	// LikedVideos is the ID of the videos the user liked on YouTube.
-	LikedVideos = "LL"
-	// likedMusicTitle is what the listing calls LikedMusic.
-	likedMusicTitle = "Liked Music"
-	// likedVideosTitle is what the listing calls LikedVideos.
-	likedVideosTitle = "Liked Videos"
-	// browsePrefix starts the IDs YouTube's listing of the user's playlists may give, VLPL… for
-	// PL….
-	browsePrefix = "VL"
-	// libraryLimit is the most playlists, and the most videos of a playlist, a listing reads.
-	libraryLimit = 1000
-)
+// libraryLimit is the most playlists, and the most videos of a playlist, a listing reads.
+const libraryLimit = 1000
 
 var (
 	// ErrBadListQuery is returned for a page of playlists that starts before the first or holds
@@ -57,9 +41,10 @@ var (
 )
 
 // Playlists returns one page of the playlists of the account: Liked Music and Liked Videos
-// first, as YouTube Music and cliamp list them, then the playlists the user made or saved, in
-// the order YouTube lists them. The first page reads the listing afresh, and the later pages
-// read the same listing. A source with no account lists none.
+// first, as YouTube Music and cliamp list them, then, with browser cookies, Watch later and
+// History, then the playlists the user made or saved, in the order YouTube lists them. The
+// first page reads the listing afresh, and the later pages read the same listing. A source with
+// no account lists none.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -95,13 +80,13 @@ func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (source
 	return sources.Page[sources.Playlist]{Items: slices.Clone(all[from:to]), Total: len(all)}, nil
 }
 
-// PlaylistTracks lists the videos of a playlist, a mix or a YouTube Music album, up to its first
-// thousand: through the Data API for a Google account's own and liked playlists, and through
-// yt-dlp for the rest, with the user's browser cookies in cookies mode.
+// PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album or the watch
+// history, up to its first thousand: through the Data API for a Google account's own and liked
+// playlists, and through yt-dlp for the rest, with the user's browser cookies in cookies mode.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
-//   - playlist: the playlist ID.
+//   - playlist: the playlist ID, or [History].
 //
 // Returns:
 //   - []sources.Track: the playable videos, in playlist order.
@@ -186,69 +171,6 @@ func (s *Source) listing(ctx context.Context) ([]sources.Playlist, error) {
 	return all, nil
 }
 
-// feedPlaylists reads the playlists of the user's YouTube session through yt-dlp: Liked Music
-// and Liked Videos, with the sizes the listing gives them, then the rest.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//
-// Returns:
-//   - []sources.Playlist: the playlists.
-//   - error: the run's failure.
-func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) {
-	listing, err := s.list(ctx, s.args.feed())
-	if err != nil {
-		return nil, fmt.Errorf("list your playlists: %w", err)
-	}
-
-	liked := []sources.Playlist{s.liked(LikedMusic, ""), s.liked(LikedVideos, "")}
-	found := make([]sources.Playlist, 0, len(listing.Entries))
-	seen := map[string]bool{}
-
-	for i := range listing.Entries {
-		item := &listing.Entries[i]
-
-		id, ok := item.feedID()
-		if !ok || seen[id] {
-			continue
-		}
-
-		seen[id] = true
-		s.thumbs.keep(id, item.Thumbnails)
-
-		playlist := item.playlist(s.key)
-
-		playlist.Ref, playlist.Title = id, firstOf(playlist.Title, id)
-
-		if at := slices.IndexFunc(liked, func(one sources.Playlist) bool { return one.Ref == id }); at >= 0 {
-			liked[at].Count, liked[at].Owner = playlist.Count, playlist.Owner
-
-			continue
-		}
-
-		found = append(found, playlist)
-	}
-
-	return slices.Concat(liked, found), nil
-}
-
-// liked returns one of the playlists every signed-in account has.
-//
-// Parameters:
-//   - id: [LikedMusic] or [LikedVideos].
-//   - owner: the account's name, or "".
-//
-// Returns:
-//   - sources.Playlist: the playlist, of unknown size.
-func (s *Source) liked(id, owner string) sources.Playlist {
-	title := likedVideosTitle
-	if id == LikedMusic {
-		title = likedMusicTitle
-	}
-
-	return sources.Playlist{Source: s.key, Ref: id, Title: title, Owner: owner, Count: 0, Duration: 0}
-}
-
 // byAPI reports whether a Google account's last listing named a playlist, whose videos the Data
 // API then reads.
 //
@@ -318,29 +240,4 @@ func (l *library) setChannel(name string) {
 //   - *library: the library.
 func newLibrary() *library {
 	return &library{listed: nil, api: map[string]bool{}, channel: "", mu: sync.Mutex{}, read: false}
-}
-
-// feedID returns the ID of a playlist in the listing of the user's playlists, which may name it
-// in its link alone, or with the VL prefix of its browse page.
-//
-// Returns:
-//   - string: the playlist ID, such as PL… or LM.
-//   - bool: whether the entry is a playlist.
-func (e *entry) feedID() (string, bool) {
-	if e.IEKey != "" && e.IEKey != extractorTab {
-		return "", false
-	}
-
-	id := e.ID
-
-	parsed, err := url.Parse(e.URL)
-	if err == nil && parsed.Query().Get("list") != "" {
-		id = parsed.Query().Get("list")
-	}
-
-	if len(id) > len(browsePrefix) {
-		id = strings.TrimPrefix(id, browsePrefix)
-	}
-
-	return id, playlistID.MatchString(id) && !videoID.MatchString(id)
 }

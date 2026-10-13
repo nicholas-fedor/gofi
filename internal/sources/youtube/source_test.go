@@ -122,7 +122,8 @@ func TestOpenFails(t *testing.T) {
 }
 
 // TestBrowse covers browsing without an account: no albums in the one order a YouTube source
-// lists, no playlists, and a playlist's videos as an album's tracks.
+// lists, no playlists, and a playlist's videos as an album's tracks. A YouTube source lists no
+// artists or tracks of its own in any mode, since yt-dlp cannot read YouTube Music's library.
 func TestBrowse(t *testing.T) {
 	t.Parallel()
 
@@ -136,6 +137,14 @@ func TestBrowse(t *testing.T) {
 
 	_, err = src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortName})
 	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+
+	var browser sources.Browser = src
+
+	_, listsArtists := browser.(sources.ArtistBrowser)
+	_, listsTracks := browser.(sources.TrackBrowser)
+
+	assert.False(t, listsArtists, "no source lists artists")
+	assert.False(t, listsTracks, "no source lists tracks")
 
 	lists, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)

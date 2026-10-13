@@ -52,7 +52,7 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error
 			continue
 		}
 
-		playlist := s.liked(id, channel.Title)
+		playlist := s.accountPlaylist(id, channel.Title)
 
 		playlist.Count = liked[at].Count
 		found = append(found, playlist)
