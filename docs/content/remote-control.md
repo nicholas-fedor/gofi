@@ -101,18 +101,20 @@ gofi status --follow --json |
 
 ## Commands that work while gofi runs
 
-Commands that change settings, stations or the library go through the running gofi, so it takes the change at once. With no gofi running, they change the database themselves:
+Commands that change settings, stations, playlists, favorites, the history or the library go through the running gofi, so it takes the change at once. With no gofi running, they change the database themselves:
 
 - [`gofi config`](/cli-reference/config/) `set`, `reset`, `import`, and also `get`, `list` and `export`
 - [`gofi radio add`](/cli-reference/radio/add/), [`import`](/cli-reference/radio/import/) and [`remove`](/cli-reference/radio/remove/)
 - [`gofi podcast add`](/cli-reference/podcast/add/), [`import`](/cli-reference/podcast/import/), [`refresh`](/cli-reference/podcast/refresh/) and [`remove`](/cli-reference/podcast/remove/), for which the running gofi fetches the feeds
 - [`gofi playlist create`](/cli-reference/playlist/create/), [`rename`](/cli-reference/playlist/rename/), [`delete`](/cli-reference/playlist/delete/), [`add`](/cli-reference/playlist/add/), [`remove`](/cli-reference/playlist/remove/) and [`move`](/cli-reference/playlist/move/), for which `add` takes the running gofi's queue
+- [`gofi favorite add`](/cli-reference/favorite/add/) and [`remove`](/cli-reference/favorite/remove/), for which `--current` takes the running gofi's current track
+- [`gofi history clear`](/cli-reference/history/clear/)
 - [`gofi source search`](/cli-reference/source/search/)
 - [`gofi library scan`](/cli-reference/library/scan/), which shows the running gofi's scan progress
 
 These commands only read the database, so they work alongside a running gofi, or without one:
 
-- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
+- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi favorite list`](/cli-reference/favorite/list/), [`gofi history`](/cli-reference/history/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
 - [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads
 
 After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would.

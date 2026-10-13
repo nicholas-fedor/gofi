@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
@@ -77,6 +79,26 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Co
 
 	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
 		srv.UsePlaylists(playlists.NewLibrary(sess.Store))
+	})
+}
+
+// ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite
+// and history methods too: they keep the favorites and the plays of the session's own database,
+// and a favorite of the current item reads ctrl's queue.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - keeper: makes the changes the source, radio and library methods ask for.
+//   - ctrl: the controller a favorite of the current item reads the queue of.
+//
+// Returns:
+//   - *session.Session: the instance's session, whose database the test reads.
+func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
+	t.Helper()
+
+	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
+		srv.UseFavoritesAndHistory(favorites.NewLibrary(sess.Store), history.NewLog(sess.Store))
 	})
 }
 

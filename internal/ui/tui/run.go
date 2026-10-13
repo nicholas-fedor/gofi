@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/notify"
@@ -224,6 +226,7 @@ func newServer(
 	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
 	srv.UsePodcasts(pods)
 	srv.UsePlaylists(admins.playlists)
+	srv.UseFavoritesAndHistory(favorites.NewLibrary(sess.Store), history.NewLog(sess.Store))
 
 	return srv
 }

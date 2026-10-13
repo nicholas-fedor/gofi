@@ -36,6 +36,12 @@ gofi [command]
 | [gofi config reset](/cli-reference/config/reset/) | Restore a setting, or every setting, to its default |
 | [gofi config set](/cli-reference/config/set/) | Change a setting. Lists take one value per argument |
 | [gofi doctor](/cli-reference/doctor/) | Check that gofi can run on this system |
+| [gofi favorite](/cli-reference/favorite/) | Mark tracks, albums, artists and stations as favorites |
+| [gofi favorite add](/cli-reference/favorite/add/) | Mark the track playing, its album or artist, or a station as a favorite |
+| [gofi favorite list](/cli-reference/favorite/list/) | List the favorites, newest first |
+| [gofi favorite remove](/cli-reference/favorite/remove/) | Unmark the track playing, its album or artist, or a station |
+| [gofi history](/cli-reference/history/) | List what you played recently, newest first |
+| [gofi history clear](/cli-reference/history/clear/) | Delete every play from the history |
 | [gofi library](/cli-reference/library/) | Scan and search local music |
 | [gofi library scan](/cli-reference/library/scan/) | Index the folders in library.paths, or the OS music folder |
 | [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/app/metadata"
 	"github.com/nicholas-fedor/gofi/internal/art"
+	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/mpris"
 	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -53,7 +54,7 @@ type playerFollowers struct {
 
 // follow starts the goroutines that follow the player on wg until ctx is canceled: the queue's
 // saver, the stations' titles, the media controls and notifications, the scrobbler, the
-// ReplayGain watch and the podcasts' refresher and progress.
+// ReplayGain watch, the history's recorder of plays, and the podcasts' refresher and progress.
 //
 // Parameters:
 //   - ctx: cancellation for every goroutine.
@@ -65,6 +66,7 @@ func (f *playerFollowers) follow(ctx context.Context, wg *sync.WaitGroup) {
 	wg.Go(func() { desktopStopped(f.log, "notifications", notify.Run(ctx, f.ctrl, f.sess.Settings, f.log)) })
 	wg.Go(scrobble.Start(ctx, f.ctrl, f.sess, f.creds, f.feed, f.log))
 	wg.Go(func() { replaygain.Watch(ctx, f.sess.Settings, f.ctrl, f.log) })
+	wg.Go(history.Start(ctx, f.ctrl, f.sess.Store, f.log))
 	followPodcasts(ctx, wg, f.pods, f.ctrl, f.sess, f.log)
 }
 

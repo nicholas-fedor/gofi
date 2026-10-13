@@ -1,0 +1,62 @@
+---
+title: Favorites
+description: Mark tracks, albums, artists and radio stations as favorites, from any source, and what happens when a source goes
+weight: 6
+---
+
+gofi keeps your favorites in its database: tracks and podcast episodes, albums and artists from your music folders, your servers and YouTube, and your radio stations. Each favorite keeps the title, artist, album and length it had when you marked it, so the favorites list without asking their sources first.
+
+## Marking favorites
+
+[`gofi favorite`](/cli-reference/favorite/) marks and lists them from the shell:
+
+| Command                                                                         | Does                                                               |
+|---------------------------------------------------------------------------------|--------------------------------------------------------------------|
+| [`gofi favorite add --current`](/cli-reference/favorite/add/)                   | Marks the track playing                                            |
+| [`gofi favorite add --current --album`](/cli-reference/favorite/add/)           | Marks the album of the track playing                               |
+| [`gofi favorite add --current --artist`](/cli-reference/favorite/add/)          | Marks the artist of the track playing                              |
+| [`gofi favorite add --station NAME`](/cli-reference/favorite/add/)              | Marks one of your [radio stations](/sources/radio/) by its name    |
+| [`gofi favorite remove ...`](/cli-reference/favorite/remove/)                   | Unmarks what the same flags name                                   |
+| [`gofi favorite list`](/cli-reference/favorite/list/)                           | Lists the favorites, newest first, with their kind                 |
+| [`gofi favorite list --kind KIND`](/cli-reference/favorite/list/)               | Lists only the tracks, albums, artists or stations                 |
+
+```bash
+gofi favorite add --current
+gofi favorite add --current --album
+gofi favorite add --station "Groove Salad"
+gofi favorite list --kind album
+```
+
+`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it with [`gofi radio add`](/cli-reference/radio/add/).
+
+Marking a favorite twice keeps the first, and says so: `The track Angel by Massive Attack is already a favorite.` Unmarking one that is not a favorite says that too. Neither is an error.
+
+```text
+station  Groove Salad                               -
+artist   Massive Attack                             -
+album    Mezzanine       Massive Attack             -
+track    Angel           Massive Attack  Mezzanine  6:19
+```
+
+### Artists
+
+A playing track does not tell gofi its artist's reference on the server, so `--current --artist` keeps the artist by the name the track gives. For your music folders, that name is the artist's reference. A podcast episode is a favorite as a track only, and a station as a station.
+
+## Favorites whose source is gone
+
+A favorite stays when its source goes, and `list` marks why it cannot play, as it does for [playlists](/playback/playlists/#entries-whose-source-is-gone):
+
+| Mark             | Means                                                                                          |
+|------------------|------------------------------------------------------------------------------------------------|
+| `source removed` | gofi no longer has the favorite's source, such as a server or YouTube account you removed      |
+| `missing`        | The source is there but no longer holds it, such as a file that moved or a station you removed |
+
+gofi tells from its own database and your files, without asking any server, so a server that is down for a moment still counts as there.
+
+## What a favorite keeps
+
+Each favorite keeps its kind, the source it plays from, the reference that source knows it by, and the details gofi shows. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, a podcast episode its number in gofi's database, and a station its number among your stations, never its stream's address. Renaming a station keeps it a favorite. Removing it and adding another that happens to get its number does not make the new one a favorite.
+
+## While gofi runs
+
+While gofi runs, `add` and `remove` go through it, so it makes the change as the one writer of its database, and `--current` takes the track it is playing. `list` reads the database alongside it. With gofi closed, `add` and `remove` write the database themselves. See [Remote control](/remote-control/#commands-that-work-while-gofi-runs).

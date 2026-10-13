@@ -1,0 +1,44 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestHistoryRecordsPlays covers the running gofi recording a play once a track has been heard
+// for 30 seconds, which gofi history then lists, and gofi favorite add --current marking it.
+func TestHistoryRecordsPlays(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	playMezzanine(t, tui)
+	tui.WaitForFunc(t, "Angel heard for 30 seconds", elapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
+
+	ctx, cancel := context.WithTimeout(t.Context(), screenTimeout)
+	defer cancel()
+
+	sb := tui.Sandbox()
+
+	require.Eventually(t, func() bool {
+		out, err := sb.Run(ctx, "", "history")
+
+		return err == nil && strings.Contains(out, "Angel")
+	}, screenTimeout, 200*time.Millisecond, "gofi history lists the play")
+
+	_, err := sb.Run(ctx, "", "favorite", "add", "--current")
+	require.NoError(t, err)
+
+	out, err := sb.Run(ctx, "", "favorite", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Angel")
+}
