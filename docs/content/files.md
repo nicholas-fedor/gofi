@@ -51,6 +51,8 @@ GOFI_LOG_LEVEL=debug gofi
 
 `--log-level` takes `debug`, `info`, `warn` or `error`. `--debug` is short for `--log-level debug`, and a `--log-level` given alongside it wins. Both win over `GOFI_LOG_LEVEL`. URLs in logged network errors lose their query string, fragment and user info, so the log never holds a token.
 
+Some libraries gofi uses print warnings of their own, such as the FLAC decoder's for each frame of a track at 176.4 kHz or 24 kHz. The TUI writes each one to the log once. Commands such as `gofi library scan` drop them, and print them to stderr at the debug level.
+
 ## Another data directory
 
 `--data-dir`, or the `GOFI_DATA_DIR` variable, points gofi at another data directory, with its own database, lock and secrets file:

@@ -5,6 +5,7 @@ package logging
 
 import (
 	"context"
+	"io"
 	"log"
 	"strings"
 	"sync"
@@ -22,6 +23,25 @@ type stdWriter struct {
 // that prints a new line each time, such as one with a counter in it, then stops reaching the
 // log.
 const maxStdLines = 64
+
+// QuietStd keeps what libraries print with the standard library's log package off the
+// terminal for a command, unless level is debug, which prints it to stderr. The FLAC decoder
+// prints a warning for each frame of a track at 176.4 kHz or 24 kHz, which a scan or a probe
+// would otherwise show once per file. [CaptureStd] takes the standard logger over while the TUI
+// runs, and gives it back as QuietStd left it.
+//
+// Parameters:
+//   - level: the log level, such as info or debug.
+//   - stderr: where the lines go at the debug level.
+func QuietStd(level string, stderr io.Writer) {
+	if level == zerolog.LevelDebugValue {
+		log.SetOutput(stderr)
+
+		return
+	}
+
+	log.SetOutput(io.Discard)
+}
 
 // CaptureStd sends what the standard library's log package prints to logger, in place of
 // stderr, which the TUI draws on, until the returned stop runs. Some libraries print with it,

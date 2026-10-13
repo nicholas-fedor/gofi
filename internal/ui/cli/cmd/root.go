@@ -6,6 +6,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
@@ -26,6 +27,10 @@ func NewRootCmd() *cobra.Command {
 
 	flags := &root.Flags{}
 	flags.Bind(rootCmd.PersistentFlags())
+
+	rootCmd.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
+		logging.QuietStd(flags.Level(), cmd.ErrOrStderr())
+	}
 
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		return tui.Run(

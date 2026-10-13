@@ -76,6 +76,35 @@ func TestCaptureStd(t *testing.T) {
 	assert.Contains(t, buf.String(), `"line":"frame.Frame.parseHeader: sample rate 176400"`)
 }
 
+// TestQuietStd covers the standard logger in a command: silent below the debug level, and on
+// stderr at it. It changes the standard logger, which is global, so it does not run in
+// parallel.
+func TestQuietStd(t *testing.T) {
+	out := log.Writer()
+	t.Cleanup(func() { log.SetOutput(out) })
+
+	tests := []struct {
+		level string
+		want  string
+	}{
+		{level: "info", want: ""},
+		{level: "debug", want: "sample rate 176400\n"},
+	}
+
+	for _, tt := range tests {
+		var stderr bytes.Buffer
+
+		QuietStd(tt.level, &stderr)
+		log.Printf("sample rate %d", 176400)
+
+		assert.Contains(t, stderr.String(), tt.want, tt.level)
+
+		if tt.want == "" {
+			assert.Empty(t, stderr.String(), tt.level)
+		}
+	}
+}
+
 // TestStdWriterNeverBlocks covers that a line printed while the previous one waits is dropped
 // at once, so the audio thread never waits on the log.
 func TestStdWriterNeverBlocks(t *testing.T) {
