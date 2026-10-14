@@ -51,4 +51,33 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 
 ## When the password changes
 
-When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
+When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
+
+## Editing the server
+
+`e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Navidrome**, with the server's details filled in:
+
+```text
+╭─ Edit Navidrome ─────────────────────────────────────────────╮
+│                                                              │
+│  Name                                                        │
+│   Navidrome▏                                                 │
+│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
+│  Server URL                                                  │
+│   https://music.home.lan                                     │
+│                                                              │
+│  Username                                                    │
+│   nick                                                       │
+│                                                              │
+│  Password                                                    │
+│   unchanged                                                  │
+│                                                              │
+│                                                              │
+│                                                              │
+│                                                              │
+│   Test                                      Cancel    Save   │
+│                                                              │
+╰──────────────────────────────────────────────────────────────╯
+```
+
+The **Password** field reads `unchanged` while it is empty, and an empty password keeps the stored credentials. **Test** checks the sign-in the edit would save, with the stored credentials when the password is empty, and saves nothing. **Save** checks the sign-in at the new address before it stores anything. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says. With gofi closed, `gofi source edit` does the same from the shell, as [Editing a source](/sources/#editing-a-source) explains.

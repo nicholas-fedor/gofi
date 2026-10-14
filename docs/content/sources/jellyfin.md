@@ -55,4 +55,13 @@ The token goes in a request header, so use an `https://` address for a server yo
 
 ## Signing in again
 
-When the token stops working, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again with Quick Connect, or switch to the password. With gofi closed, `gofi source edit NAME --quick-connect` or `--password` does the same, and keeps the device gofi already has on the server. See [Signing in again](/sources/#signing-in-again).
+When the token stops working, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again with Quick Connect, or switch to the password. Its [Edit dialog](#editing-the-server) signs in again the same ways. With gofi closed, `gofi source edit NAME --quick-connect` or `--password` does the same, and keeps the device gofi already has on the server. See [Signing in again](/sources/#signing-in-again).
+
+## Editing the server
+
+`e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Jellyfin**. It shows the **Name** and **Server URL** fields in the Quick Connect layout, with the server's details filled in, then **Cancel** and **Save**.
+
+- **Quick Connect.** `enter` in the **Server URL** starts Quick Connect, and once you approve the code in Jellyfin, the edit is saved with the new token. gofi signs in as the same device it already has on the server.
+- **Password.** **Use password** switches to **Name**, **Server URL**, **Username** and **Password**, and **Quick Connect** switches back. **Save** with no password keeps the stored token and checks it at the new address. A changed **Username** needs a password or Quick Connect, since the token belongs to the old user, and **Save** without one reads `Sign in again to change the user`.
+
+[Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says. With gofi closed, `gofi source edit` does the same from the shell, as [Editing a source](/sources/#editing-a-source) explains.

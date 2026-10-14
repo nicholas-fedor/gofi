@@ -20,7 +20,7 @@ import (
 
 // TestServerCard covers what a server's card shows in each status: the address, user, albums
 // and search on the first row, the status word and its color, where its credentials are kept,
-// and its button. A Plex server that needs linking says so in place of its address, a server
+// and its buttons: Test or Sign in, then Edit and Remove. A Plex server that needs linking says so in place of its address, a server
 // whose credentials are missing keeps none, and a server being tested shows checking.
 func TestServerCard(t *testing.T) {
 	t.Parallel()
@@ -37,7 +37,7 @@ func TestServerCard(t *testing.T) {
 		details string
 		// stored is where the card says the credentials are kept.
 		stored string
-		// button is the card's button.
+		// button is the card's first button, which Edit and Remove follow.
 		button string
 		// status is the card's status.
 		status cardStatus
@@ -109,7 +109,7 @@ func TestServerCard(t *testing.T) {
 
 			assert.Equal(t, sourceCard{
 				status: tt.status, name: boardServerName, kind: kindCopy(tt.kind), details: tt.details,
-				stored: tt.stored, button: tt.button, focused: false,
+				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, removeCopy}, focused: false,
 			}, s.serverCard(&src))
 		})
 	}
@@ -143,7 +143,7 @@ func TestLocalCard(t *testing.T) {
 	assert.Equal(t, sourceCard{
 		status: cardStatus{mark: glyphStatus, word: "scanning 62%", tone: theme.Accent}, name: localName,
 		kind: filesCopy, details: "~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search",
-		stored: noCredentialsCopy, button: "", focused: false,
+		stored: noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}, s.localCard(&src))
 
 	s.local = localActivity{percent: 0, poll: 0, scanning: false, watching: false}
@@ -152,7 +152,7 @@ func TestLocalCard(t *testing.T) {
 
 	assert.Equal(t, sourceCard{
 		status: cardStatus{mark: glyphStatus, word: readyCopy, tone: theme.Success}, name: localName,
-		kind: filesCopy, details: "1,046 albums · not in search", stored: noCredentialsCopy, button: "",
+		kind: filesCopy, details: "1,046 albums · not in search", stored: noCredentialsCopy, buttons: []string{editButtonCopy},
 		focused: false,
 	}, s.localCard(&src))
 }

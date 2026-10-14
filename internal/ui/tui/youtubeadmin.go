@@ -12,8 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// youtubeAdder checks yt-dlp for the add YouTube flow, adds the YouTube sources it asks for, and
-// signs in to a source's Google account again. Its calls run outside the update loop. A Google
+// youtubeAdder checks yt-dlp for the add YouTube flow, finds the browsers its picker offers, adds
+// the YouTube sources it asks for, signs in to a source's Google account again, and edits a
+// source. Its calls run outside the update loop. A Google
 // account's client and sign-in go only to the secrets store, and the other modes never open it.
 // It hands back the source the TUI lists, so it stays inside the package, and the tests fake it
 // by hand.
@@ -35,6 +36,15 @@ type youtubeAdder interface {
 	// RelinkYouTube waits for the user to approve the sign-in, then keeps it for the source with
 	// key.
 	RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error)
+	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
+	// computer, the ones found first.
+	FoundBrowsers(ctx context.Context) ([]youtube.FoundBrowser, error)
+	// EditYouTube gives the source with key a new name and switches it to no account or to a
+	// browser's cookies, or renames its Google account.
+	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error)
+	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
+	// a new name and the Google account.
+	EditYouTubeGoogle(ctx context.Context, key, name string, link *youtube.GoogleLink) (Source, error)
 }
 
 // videoTools is what the account admin adds YouTube sources with.

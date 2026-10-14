@@ -8,7 +8,7 @@ weight: 8
 
 `?` opens the help overlay over the screen, or a click on `? help` in the header. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
 
-It lists the main keys in three groups, side by side when the terminal is wide enough:
+It lists the main keys in three groups, side by side when the terminal is wide enough, and a fourth on the Sources view:
 
 ```text
 GLOBAL
@@ -48,9 +48,21 @@ esc       back
 P         add to playlist
 ```
 
+```text
+SOURCES
+
+n         add
+e         edit
+t         test
+i         in search
+x         remove
+```
+
+The **SOURCES** group shows only while the [Sources view](/sources/#the-sources-view) is open. Other views show the first three.
+
 Its footer covers the mouse: `Mouse: click selects · double-click plays · scroll · click the bar to seek`.
 
-The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `f` to find, `shift+←` `shift+→` to seek 30 seconds, and the keys of each view. [Keys](/tui/keys/) has them all. Its `tab  next panel` moves the [focus](/tui/keys/#panel-focus) between the sidebar, the main panel and the Up next panel of the full layout. The compact layout has no other panel, so there `tab` only moves between the groups of search results and between the controls of a dialog, as it does in every layout.
+The overlay leaves out some keys, such as `o` for Now playing, `,` for Settings, `f` to find, `shift+←` `shift+→` to seek 30 seconds, and the keys of the other views. [Keys](/tui/keys/) has them all. Its `tab  next panel` moves the [focus](/tui/keys/#panel-focus) between the sidebar, the main panel and the Up next panel of the full layout. The compact layout has no other panel, so there `tab` only moves between the groups of search results and between the controls of a dialog, as it does in every layout.
 
 The help overlay opens only in the compact and full layouts, and not while a menu or dialog is open or while you type a search.
 

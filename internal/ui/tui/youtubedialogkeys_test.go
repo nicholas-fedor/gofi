@@ -84,31 +84,32 @@ func TestYouTubeChoiceKeys(t *testing.T) {
 	assert.Equal(t, youtubeAddControl, d.focus)
 }
 
-// TestYouTubePickerKeys covers the browser picker in focus: right and space move to the next
-// browser and left to the one before, round at either end, enter moves on to the profile, and
+// TestYouTubePickerKeys covers the browser picker in focus, before the browsers on the computer
+// are known, which lists every browser by name: right and space move to the next browser and
+// left to the one before, round at either end, enter opens the menu on the chosen browser, and
 // other keys change nothing.
 func TestYouTubePickerKeys(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeCookies)
 	d.focus = youtubeBrowserControl
-	browsers := youtube.Browsers()
 
 	youtubeKeys(t, d, rightKey)
-	assert.Equal(t, "opera", browsers[d.browser])
+	assert.Equal(t, "floorp", d.browserName())
 
 	youtubeKeys(t, d, spaceKey, leftKey, leftKey, leftKey, "x")
-	assert.Equal(t, "edge", browsers[d.browser])
+	assert.Equal(t, "edge", d.browserName())
 
-	d.browser = len(browsers) - 1
+	d.browser = len(d.browsers) - 1
 	youtubeKeys(t, d, rightKey)
-	assert.Equal(t, "brave", browsers[d.browser], "right goes round to the first")
+	assert.Equal(t, "brave", d.browserName(), "right goes round to the first")
 
 	youtubeKeys(t, d, leftKey)
-	assert.Equal(t, "whale", browsers[d.browser], "left goes round to the last")
+	assert.Equal(t, "zen", d.browserName(), "left goes round to the last")
+	assert.True(t, d.picked)
 
 	youtubeKeys(t, d, enterKey)
-	assert.Equal(t, youtubeProfileControl, d.focus)
+	assert.Equal(t, pickerMenu{control: youtubeBrowserControl, cursor: d.browser, open: true}, d.menu)
 }
 
 // TestYouTubeFieldKeys covers typing into the fields: the keys edit the field in focus and clear

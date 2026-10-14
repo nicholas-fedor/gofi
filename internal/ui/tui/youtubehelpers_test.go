@@ -248,8 +248,7 @@ func youtubeFormBoard(t *testing.T) *youtubeDialog {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
 
-	_, _, ok := d.land(d.open()())
-	require.True(t, ok)
+	landOpen(t, d)
 
 	d.clientID, d.clientSecret = newTextField(boardClientID), newMaskedField()
 	d.clientSecret.insert(boardClientSecret)

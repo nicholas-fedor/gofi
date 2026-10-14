@@ -23,6 +23,8 @@ type jellyfinDialog struct {
 	parent context.Context //nolint:containedctx // The wait stops on its own when the dialog closes.
 	// adder signs in to the server and adds it.
 	adder JellyfinAdder
+	// editor saves the edit of a server already added, or is nil for the Add and sign-in dialogs.
+	editor SourceEditor
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
 	// cancel stops the wait for approval, or is nil while none runs.
@@ -31,12 +33,18 @@ type jellyfinDialog struct {
 	qc *remote.JellyfinQuickConnect
 	// relink is the key of the server the dialog signs in to again, or "" for a new server.
 	relink string
+	// editing is the key of the server the dialog edits, or "" outside an edit.
+	editing string
+	// signedIn is the user an edit's stored token belongs to, or "" outside an edit.
+	signedIn string
 	// title is the dialog's title.
 	title string
 	// action names the button of the password mode that adds the server or signs in to it.
 	action string
 	// status is the status line.
 	status flowStatus
+	// name is the server's name, which only an edit asks for.
+	name textField
 	// url is the server address.
 	url textField
 	// user is the account name of the password mode.
@@ -103,6 +111,10 @@ const (
 	jellyfinAddControl = 5
 	// jellyfinPasswordControls is how many controls the password mode has.
 	jellyfinPasswordControls = 6
+	// jellyfinNameControl is the Name field of an edit, before the address.
+	jellyfinNameControl = -1
+	// jellyfinQuickSaveControl is the Save button of an edit's Quick Connect mode, after Cancel.
+	jellyfinQuickSaveControl = 3
 )
 
 // Copy of the Add Jellyfin dialog, from its board and in its voice.
@@ -129,10 +141,11 @@ const (
 //   - *jellyfinDialog: the dialog.
 func newJellyfinDialog(deps *jellyfinDeps) *jellyfinDialog {
 	dialog := &jellyfinDialog{
-		parent: deps.parent, adder: deps.adder, run: deps.run, cancel: nil, qc: nil,
-		status: flowStatus{text: "", tone: toneNone}, url: newTextField(""), user: newTextField(""),
-		password: newMaskedField(), relink: "", title: jellyfinTitle, action: addSourceCopy,
-		focus: focusRing{at: jellyfinURLControl, count: jellyfinQuickControls}, gen: 0, withPassword: false,
+		parent: deps.parent, adder: deps.adder, editor: nil, run: deps.run, cancel: nil, qc: nil,
+		status: flowStatus{text: "", tone: toneNone}, name: newTextField(""), url: newTextField(""),
+		user: newTextField(""), password: newMaskedField(), relink: "", editing: "", signedIn: "", title: jellyfinTitle,
+		action: addSourceCopy,
+		focus:  focusRing{at: jellyfinURLControl, count: jellyfinQuickControls}, gen: 0, withPassword: false,
 		busy: false,
 	}
 
@@ -165,11 +178,13 @@ func (d *jellyfinDialog) edited(field *textField) {
 //   - *textField: the field, or nil while a button has focus.
 func (d *jellyfinDialog) field() *textField {
 	switch {
-	case d.focus.at == jellyfinURLControl:
+	case d.at() == jellyfinNameControl:
+		return &d.name
+	case d.at() == jellyfinURLControl:
 		return &d.url
-	case d.withPassword && d.focus.at == jellyfinUserControl:
+	case d.withPassword && d.at() == jellyfinUserControl:
 		return &d.user
-	case d.withPassword && d.focus.at == jellyfinPasswordControl:
+	case d.withPassword && d.at() == jellyfinPasswordControl:
 		return &d.password
 	default:
 		return nil
@@ -207,7 +222,7 @@ func (d *jellyfinDialog) key(key, text string) (tea.Cmd, bool) {
 }
 
 // land takes in the outcome of the dialog's calls: a started sign-in, whose code then waits
-// for approval, and the server added or signed in to. An outcome the dialog no longer waits
+// for approval, and the server added, signed in to or edited. An outcome the dialog no longer waits
 // for is dropped, and so is a wait it stopped itself.
 //
 // Parameters:
@@ -240,6 +255,10 @@ func (d *jellyfinDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		d.busy = false
 
 		return nil, d.added(msg.err), true
+	case sourceEditedMsg:
+		d.busy = false
+
+		return nil, d.added(msg.err), true
 	default:
 		// No other outcome names the dialog.
 		return nil, false, false
@@ -263,7 +282,9 @@ func (d *jellyfinDialog) paste(text string) tea.Cmd {
 	return nil
 }
 
-// press presses the control in focus.
+// press presses the control in focus: enter in the name moves on, enter in the address starts
+// Quick Connect, Use password switches to the password mode, Cancel closes the dialog, and an
+// edit's Save saves it.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
@@ -273,13 +294,17 @@ func (d *jellyfinDialog) press() (tea.Cmd, bool) {
 		return d.pressPassword()
 	}
 
-	switch d.focus.at {
+	switch d.at() {
+	case jellyfinNameControl:
+		d.focus.next()
 	case jellyfinURLControl:
 		return d.start(), false
 	case jellyfinUsePasswordControl:
 		d.switchMode()
 	case jellyfinQuickCancelControl:
 		return nil, true
+	case jellyfinQuickSaveControl:
+		return d.save(), false
 	default:
 		// Every control is listed above.
 	}
@@ -295,8 +320,8 @@ func (d *jellyfinDialog) press() (tea.Cmd, bool) {
 //   - tea.Cmd: the login, or nil.
 //   - bool: whether the dialog closed.
 func (d *jellyfinDialog) pressPassword() (tea.Cmd, bool) {
-	switch d.focus.at {
-	case jellyfinURLControl, jellyfinUserControl:
+	switch d.at() {
+	case jellyfinNameControl, jellyfinURLControl, jellyfinUserControl:
 		d.focus.next()
 	case jellyfinPasswordControl, jellyfinAddControl:
 		return d.login(), false
@@ -328,12 +353,12 @@ func (d *jellyfinDialog) switchMode() {
 	d.status = flowStatus{text: "", tone: toneNone}
 
 	if d.withPassword {
-		d.focus = focusRing{at: jellyfinUserControl, count: jellyfinPasswordControls}
+		d.focus = d.ring(jellyfinUserControl)
 
 		return
 	}
 
 	d.password.wipe()
 
-	d.focus = focusRing{at: jellyfinURLControl, count: jellyfinQuickControls}
+	d.focus = d.ring(jellyfinURLControl)
 }

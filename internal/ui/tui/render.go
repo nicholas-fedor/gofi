@@ -54,7 +54,7 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 	if vw.help.open && browses(mode) {
 		area := dialogArea(width, height)
 
-		drawHelp(cv, &area, pal)
+		drawHelp(cv, &area, append(helpGroups(), viewHelp(vw)...), pal)
 		cv.Mark(0, 0, width, height, helpCloseZone{})
 	}
 

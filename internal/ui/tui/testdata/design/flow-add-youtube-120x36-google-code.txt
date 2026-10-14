@@ -1,24 +1,24 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│  ♫ Artists         1 ││                                                                                              │
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           5 ││                                                                                              │
 │                      ││╭─ Jell╭─ Add YouTube ────────────────────────────────────────╮─────────────── ● connected ─╮ │
 │▎ SOURCES           6 │││ https│                                                      │                             │ │
-│▎ ● Local       1,046 │││ Crede│  Go to www.google.com/device and enter:              │                       Test  │ │
+│▎ ● Local       1,046 │││ Crede│  Go to www.google.com/device and enter:              │     Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰──────│                                                      │─────────────────────────────╯ │
 │  ● Navidrome   2,104 ││       │                ╭───────────────────╮                 │                               │
 │  ▲ Plex      sign in ││╭─ Navi│                │     GQVQ-JKEC     │                 │─────────────── ● connected ─╮ │
 │  + Add source        │││ https│                ╰───────────────────╯                 │                             │ │
-│                      │││ Crede│                                                      │                       Test  │ │
+│                      │││ Crede│                                                      │     Test    Edit    Remove  │ │
 │                      ││╰──────│  ◐ Waiting for approval · expires in 29:41           │─────────────────────────────╯ │
 │                      ││       │                                                      │                               │
 │                      ││╭─ Plex│                                                      │────────────── ▲ not linked ─╮ │
 │                      │││ Not l│   Copy link                                 Cancel   │                             │ │
-│                      │││ Crede│                                                      │                    Sign in  │ │
+│                      │││ Crede│                                                      │  Sign in    Edit    Remove  │ │
 │                      ││╰──────╰──────────────────────────────────────────────────────╯─────────────────────────────╯ │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

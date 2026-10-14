@@ -61,19 +61,20 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 }
 
 // TestYouTubeAddCookies covers Add source with the browser cookies: the browser and the profile
-// go to the add, a profile yt-dlp cannot read is refused in the status line without a call, and
-// a failed add shows why on the form.
+// the pickers chose go to the add, a profile yt-dlp cannot read is refused in the status line
+// without a call, and a failed add shows why on the form.
 func TestYouTubeAddCookies(t *testing.T) {
 	t.Parallel()
 
 	adder := newFakeYouTube(t)
 	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeCookies)
 
-	d.profile = newTextField("-work")
+	d.browsers[d.browser].profiles = []string{"-work", "work"}
+	d.profile = 1
 	assert.Nil(t, d.add())
 	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
 
-	d.profile = newTextField(" work ")
+	d.profile = 2
 	adder.err = youtube.ErrNoYtdlp
 
 	_, closed := ytLanded(t, d, d.add())

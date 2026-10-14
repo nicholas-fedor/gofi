@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestHelpKey covers the help overlay's keys: the help key opens it and leaves every other key
@@ -85,4 +86,32 @@ func TestHelpGroups(t *testing.T) {
 	assert.Equal(t, "1–7", described["1"], "the tab keys")
 	assert.Equal(t, described["1"], described["6"], "the tab keys")
 	assert.Equal(t, "seek ±5 s", groups[1].entries[2].text, "the seek step")
+}
+
+// TestViewHelp covers the group named after the open view: SOURCES on the Sources view with its
+// keys, which ? lists in a fourth column, and none on a view without keys the help names or while
+// the Settings, Now playing or Search view covers the Sources view.
+func TestViewHelp(t *testing.T) {
+	t.Parallel()
+
+	vw := view{tab: tabSources}
+	groups := viewHelp(&vw)
+	require.Len(t, groups, 1)
+	assert.Equal(t, "SOURCES", groups[0].title)
+
+	keys := make([]string, 0, len(groups[0].entries))
+	for _, entry := range groups[0].entries {
+		keys = append(keys, entry.caps+" "+entry.text)
+	}
+
+	assert.Equal(t, sourcesKeys(), keys, "the help names the keys the key line names")
+
+	vw.searching = true
+	assert.Empty(t, viewHelp(&vw))
+
+	vw.searching, vw.tab = false, tabAlbums
+	assert.Empty(t, viewHelp(&vw))
+
+	layout := layoutHelp(&rect{col: 0, row: 0, width: 120, height: 30}, append(helpGroups(), groups...))
+	assert.Len(t, layout.columns, 4, "four groups take four columns")
 }

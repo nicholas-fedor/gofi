@@ -45,7 +45,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each source gets a name. In the TUI it is the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third. From the shell you choose it: letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
+Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## Playlists
 
@@ -80,25 +80,66 @@ gofi contacts no server when it starts, so every card reads `not checked` until 
 
 The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi keeps them current, and whether they are in search. [Local folders](/sources/local/#keeping-the-library-current) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
 
+```text
+╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮
+│ https://music.home.lan · nick · 2,104 albums · in search                                  │
+│ Credentials OS keyring                                            Test    Edit    Remove  │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+Each card ends with its buttons, **Remove** always rightmost:
+
+| Card                                                | Buttons                                     |
+|-----------------------------------------------------|---------------------------------------------|
+| A connected server                                  | **Test**, **Edit**, **Remove**              |
+| A server that needs signing in, or Plex not linked  | **Sign in**, **Edit**, **Remove**           |
+| YouTube with a Google account                       | **Test**, **Sign in**, **Edit**, **Remove** |
+| Any other YouTube source                            | **Test**, **Edit**, **Remove**              |
+| Local                                               | **Edit**, which opens Settings › Library    |
+
+A click on a button presses it, and **Remove** asks first, as `x` does. The panel's first row shows the keys at the right, `n add · e edit · t test · i in search · x remove`:
+
 | Key     | Does                                                                                                                          |
 |---------|-------------------------------------------------------------------------------------------------------------------------------|
 | `n`     | Opens the [add source menu](#adding-sources)                                                                                  |
+| `e`     | Opens the card's [Edit dialog](#editing-sources), or on the Local card Settings › Library, where your music folders live      |
 | `enter` | Presses the card's button: **Sign in** when the server needs it, or on a YouTube card of a Google account, **Test** otherwise |
 | `t`     | Tests the server with one request, or a YouTube source with yt-dlp                                                            |
 | `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                      |
 | `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                               |
 
-The Local card has no button, and cannot be removed.
+A double-click on a card presses **Test** or **Sign in**, as `enter` does. The Local card cannot be removed.
 
 ### Removing a server
 
-Removing a server deletes its credentials from the secrets store, then the server, then its songs from the queue. From the shell, with gofi closed:
+`x` or **Remove** on the card asks first. Removing a server deletes its credentials from the secrets store, then the server, then its songs from the queue. From the shell, with gofi closed:
 
 ```bash
 gofi source remove home
 ```
 
 It prints `Removed home.` If the secrets store cannot be opened, nothing is removed.
+
+### Editing sources
+
+`e` or **Edit** on a card opens its Edit dialog, titled `Edit` and the source's name, such as **Edit Navidrome**. It is the add dialog of the source's kind, with a **Name** field first, then **Cancel** and **Save**. Each kind's page covers its dialog: [Navidrome and Subsonic](/sources/subsonic/#editing-the-server), [Jellyfin](/sources/jellyfin/#editing-the-server), [Plex](/sources/plex/#editing-the-server) and [YouTube](/sources/youtube/#editing-the-source). `e` or **Edit** on the Local card opens Settings › Library, where your [music folders](/tui/settings/#library) live.
+
+Saving keeps the source's place in the queue and in playlists, and gofi uses the new details at once: the card tests the source and shows its new status. A renamed source moves to its place by name in the sidebar and the Sources view.
+
+The dialog's status line reads `◐ Saving…` while it saves, or says why it did not:
+
+| Line                                                  | Means                                                                         |
+|-------------------------------------------------------|-------------------------------------------------------------------------------|
+| `× Enter the name`                                    | The name is empty                                                             |
+| `× That name is taken`                                | Another source has that name, in any case                                     |
+| `× Use letters, digits, dots, dashes and underscores` | The name is outside the [allowed form](#adding-sources)                       |
+| `× The names local and gofi are taken`                | gofi keeps `local` for your music folders and `gofi` for your playlists       |
+| `× The server URL starts with http:// or https://`    | The address has no `http://` or `https://`                                    |
+| `× A source with an API key takes no username`        | The Subsonic source signs in with an API key, so its **Username** stays empty |
+
+The add dialogs' failures show too, such as `× Wrong username or password`.
+
+From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) changes a source too.
 
 ### Editing a source
 
@@ -130,7 +171,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Plex** links again on plex.tv.
 - **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** at all times, beside **Test**.
 
-The server keeps its place, its name and its songs in the queue. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--google` for YouTube. Plex links again from the Sources view alone.
+The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--google` for YouTube. Plex links again from the Sources view alone.
 
 ## Listing and testing from the shell
 

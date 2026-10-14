@@ -60,7 +60,7 @@ type subsonicTestedMsg struct {
 	// err is the failure, or nil.
 	err error
 	// owner is the dialog that asked, which alone takes the outcome.
-	owner *subsonicDialog
+	owner any
 	// login is what the server reported.
 	login remote.SubsonicLogin
 	// gen is the call's number.

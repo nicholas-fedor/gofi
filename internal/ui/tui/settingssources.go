@@ -19,7 +19,7 @@ const (
 	// inSearchHintCopy follows the sources' search.
 	inSearchHintCopy = "Which sources a search of every source asks."
 	// sourcesNoteCopy follows the list of sources.
-	sourcesNoteCopy = "Add, test, sign in and remove sources on the Sources view."
+	sourcesNoteCopy = "Add, edit, test, sign in and remove sources on the Sources view."
 	// sourceKindInset is where a source's kind starts in the pane.
 	sourceKindInset = 15
 	// sourceStatusInset is where a source's status starts in the pane.

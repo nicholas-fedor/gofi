@@ -127,7 +127,8 @@ func stateFor(file string) playback.State {
 
 		return st
 	case strings.HasPrefix(board, "sources-120x36"), strings.HasPrefix(board, "settings-"),
-		board == "search-120x36-single-source", strings.HasPrefix(board, "flow-"):
+		board == "search-120x36-single-source", strings.HasPrefix(board, "flow-"),
+		board == "help-overlay-120x36-sources":
 		return serverState()
 	case board == "first-run-120x36":
 		return firstRunState()

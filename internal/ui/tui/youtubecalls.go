@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -72,7 +73,7 @@ const (
 // add starts adding the source the chosen way, unless a call is in flight: at once with no
 // account, or with a browser's cookies once yt-dlp can read the profile, and with a Google
 // account once Google gives a code for the client. A field left empty, or a profile yt-dlp
-// cannot read, puts its refusal in the status line.
+// cannot read, puts its refusal in the status line. An edit saves instead, as save does.
 //
 // Returns:
 //   - tea.Cmd: the add, which delivers a youtubeAddedMsg, the start, which delivers a
@@ -82,11 +83,15 @@ func (d *youtubeDialog) add() tea.Cmd {
 		return nil
 	}
 
+	if d.editing != "" {
+		return d.save()
+	}
+
 	adder := d.adder
 
 	switch d.mode {
 	case youtube.ModeCookies:
-		cookies, err := youtube.NewCookies(d.browsers[d.browser], d.profile.text())
+		cookies, err := youtube.NewCookies(d.browserName(), d.profileName())
 		if err != nil {
 			d.status = youtubeFailedStatus(err)
 
@@ -101,18 +106,7 @@ func (d *youtubeDialog) add() tea.Cmd {
 			return youtubeAddedMsg{err: addErr, owner: d, src: src, gen: gen, relinked: false}
 		})
 	case youtube.ModeGoogle:
-		id, secret, ok := d.client()
-		if !ok {
-			return nil
-		}
-
-		gen := d.busy(connectingCopy)
-
-		return d.run(func(ctx context.Context) tea.Msg {
-			link, err := adder.StartYouTube(ctx, id, secret)
-
-			return startedMsg(d, gen, link, err)
-		})
+		return d.startGoogle()
 	default:
 		gen := d.busy(addingCopy)
 
@@ -182,8 +176,14 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 
 	if errors.Is(err, secrets.ErrUnavailable) || errors.Is(err, errSecretsLocked) || errors.Is(err, secrets.ErrNoFile) {
 		flow := serverFlow{key: d.relink, kind: flowYouTubeGoogle}
-		if d.relink != "" {
+
+		switch {
+		case d.relink != "":
 			flow.kind = flowSignIn
+		case d.editing != "":
+			flow = serverFlow{key: d.editing, kind: flowEdit}
+		default:
+			// A new source opens the Add YouTube dialog on the Google account again.
 		}
 
 		d.phase, d.status = youtubeChoosing, flowStatus{text: "", tone: toneNone}
@@ -204,8 +204,9 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 	return nil
 }
 
-// land takes in the outcome of the dialog's calls: what the check of yt-dlp found, the code
-// Google gave, the countdown's ticks, and the source added or signed in to. An outcome the
+// land takes in the outcome of the dialog's calls: what the check of yt-dlp found, the browsers
+// found on this computer, the code Google gave, the countdown's ticks, and the source added,
+// signed in to or edited. An outcome the
 // dialog no longer waits for is dropped, and so is a wait it stopped itself.
 //
 // Parameters:
@@ -218,13 +219,7 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *youtubeDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	if probed, isProbe := msg.(youtubeProbedMsg); isProbe {
-		if probed.owner != d {
-			return nil, false, false
-		}
-
-		d.probe = probeStatus(&probed.tools)
-
+	if d.landLookup(msg) {
 		return nil, false, true
 	}
 
@@ -250,6 +245,33 @@ func (d *youtubeDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
+// landLookup takes in what the dialog looked up as it opened: what the check of yt-dlp found,
+// and the browsers found on this computer.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - bool: whether the message was such a lookup of the dialog's.
+func (d *youtubeDialog) landLookup(msg tea.Msg) bool {
+	switch msg := msg.(type) {
+	case youtubeProbedMsg:
+		if msg.owner == d {
+			d.probe = probeStatus(&msg.tools)
+		}
+
+		return msg.owner == d
+	case youtubeBrowsersMsg:
+		if msg.owner == d {
+			d.landBrowsers(&msg)
+		}
+
+		return msg.owner == d
+	default:
+		return false
+	}
+}
+
 // nextTick waits a second before the countdown moves on.
 //
 // Returns:
@@ -260,12 +282,13 @@ func (d *youtubeDialog) nextTick() tea.Cmd {
 	return tea.Tick(youtubeTick, func(time.Time) tea.Msg { return youtubeTickMsg{owner: d, gen: gen} })
 }
 
-// open returns what the dialog starts as it opens: the check of yt-dlp for a new source, and the
-// new sign-in for a source signed in to again.
+// open returns what the dialog starts as it opens: the check of yt-dlp and the search for the
+// browsers on this computer for a new source or an edit, and the new sign-in for a source signed
+// in to again.
 //
 // Returns:
-//   - tea.Cmd: the check, which delivers a youtubeProbedMsg, or the start, which delivers a
-//     youtubeStartedMsg.
+//   - tea.Cmd: the check and the search, which deliver a youtubeProbedMsg and a
+//     youtubeBrowsersMsg, or the start, which delivers a youtubeStartedMsg.
 func (d *youtubeDialog) open() tea.Cmd {
 	adder, gen, key := d.adder, d.gen, d.relink
 
@@ -277,9 +300,13 @@ func (d *youtubeDialog) open() tea.Cmd {
 		})
 	}
 
-	return d.run(func(ctx context.Context) tea.Msg {
+	return tea.Batch(d.run(func(ctx context.Context) tea.Msg {
 		return youtubeProbedMsg{owner: d, tools: adder.ProbeYouTube(ctx)}
-	})
+	}), d.run(func(ctx context.Context) tea.Msg {
+		found, err := adder.FoundBrowsers(ctx)
+
+		return youtubeBrowsersMsg{err: err, owner: d, found: found}
+	}))
 }
 
 // started takes in the code Google gave: it shows, its countdown starts, and the wait for its
@@ -302,9 +329,16 @@ func (d *youtubeDialog) started(msg *youtubeStartedMsg) tea.Cmd {
 	d.expires = d.now().Add(msg.left)
 	d.status = flowStatus{text: "", tone: toneNone}
 
-	adder, link, gen, key := d.adder, msg.link, d.gen, d.relink
+	adder, link, gen, key, editing := d.adder, msg.link, d.gen, d.relink, d.editing
+	name := strings.TrimSpace(d.name.text())
 
 	return tea.Batch(func() tea.Msg {
+		if editing != "" {
+			src, err := adder.EditYouTubeGoogle(ctx, editing, name, link)
+
+			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: true}
+		}
+
 		if key != "" {
 			src, err := adder.RelinkYouTube(ctx, key, link)
 

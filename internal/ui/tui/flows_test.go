@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -15,8 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
@@ -209,31 +206,4 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 
 	rig.model.closeDialog()
 	assert.Nil(t, rig.model.view.dialog)
-}
-
-// TestFailedStatus covers the failures the flows name in their own words, and the others
-// shown as their error says with its first letter in capitals.
-func TestFailedStatus(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each failure with its status line.
-	tests := []struct {
-		err  error
-		want string
-	}{
-		{err: fmt.Errorf("log in: %w", subsonic.ErrBadCredentials), want: wrongLoginCopy},
-		{err: subsonic.ErrBadURL, want: badURLCopy},
-		{err: fmt.Errorf("remove x: %w", errNoSecrets), want: noSecretsCopy},
-		{err: secrets.ErrUnavailable, want: noSecretsCopy},
-		{err: fmt.Errorf("open secrets: %w", errSecretsLocked), want: "The secrets file is locked"},
-		{err: fmt.Errorf("use secrets file: %w", session.ErrPassphraseMismatch), want: "The passphrases do not match"},
-		{err: fmt.Errorf("use secrets file: %w", secrets.ErrWrongPassphrase), want: "Wrong passphrase"},
-		{err: errors.New("élan vital"), want: "Élan vital"},
-	}
-
-	for _, tt := range tests {
-		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, failedStatus(tt.err), "%v", tt.err)
-	}
-
-	assert.Empty(t, capitalized(""))
 }

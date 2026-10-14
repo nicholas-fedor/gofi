@@ -30,6 +30,9 @@ type Options struct {
 	Jellyfin JellyfinAdder
 	// Plex links the Plex servers the flows ask for, or is nil.
 	Plex PlexLinker
+	// Editor edits the servers the Sources view's edit dialogs ask for, or is nil to offer no
+	// edit of a server.
+	Editor SourceEditor
 	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
 	YouTube youtubeAdder
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to

@@ -49,8 +49,8 @@ YouTube reaches your account one of three ways: with no account, through your br
 │                                                              │
 │   ○ Browser cookies                                          │
 │     yt-dlp reads your browser’s YouTube session.             │
-│     Browser                      Profile (optional)          │
-│      Firefox                 ▾                               │
+│     Browser                      Profile                     │
+│      Brave                   ▾    Last used              ▾   │
 │                                                              │
 │   ● Google account                                           │
 │     Your own OAuth client, TVs and Limited Input type.       │
@@ -72,15 +72,44 @@ The line at the top checks yt-dlp as the dialog opens, as [gofi doctor](#what-go
 | `× yt-dlp not found · see gofi doctor`                      | yt-dlp is not on your `PATH`, so **Add source** adds nothing    |
 | `× yt-dlp does not run · see gofi doctor`                   | yt-dlp is there but fails                                       |
 
-`tab` and `↓` move through the three ways and the fields of the one you chose, `space` chooses the way in focus, and `enter` chooses it and moves on to its first field. A click chooses a way, and a click on a field of another way chooses that way. **Add source**, or `enter` in the last field, adds the source:
+`tab` and `↓` move through the three ways and the fields of the one you chose, `space` chooses the way in focus, and `enter` chooses it and moves on to its first field. A click chooses a way, and a click on a field of another way chooses that way. **Add source**, or `enter` in the last text field, adds the source:
 
 - **No account** adds it at once.
-- **Browser cookies** reads the browser in the picker, which `←` `→` or `space` change, and the profile, which you may leave empty. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
+- **Browser cookies** reads the browser and the profile in its two pickers, as [Choosing the browser and profile](#choosing-the-browser-and-profile) explains. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
 - **Google account** takes your client ID and secret, the secret masked, and shows Google's code, as the [next section](#signing-in) explains.
 
 The dialog names the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
 
 A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again on the Google account, with its fields empty. No account and browser cookies never open the secrets store.
+
+#### Choosing the browser and profile
+
+In Add YouTube and [Edit YouTube](#editing-the-source), while the **Browser** or **Profile** picker has focus, the dialog's button row reads `← → change · enter list`. `←` and `→`, or `space`, step through the choices, and `enter` opens a menu of them all. A click on a picker opens its menu too.
+
+The **Browser** menu lists every browser gofi reads cookies from. The browsers found on this computer come first, then the rest dimmed, which you can still choose, each group sorted by name. Safari shows on macOS only. On a computer with Brave and Zen, it reads:
+
+```text
+╭───────────╮
+│ Brave     │
+│ Zen       │
+│ Chrome    │
+│ Chromium  │
+│ Edge      │
+│ Firefox   │
+│ Floorp    │
+│ LibreWolf │
+│ Opera     │
+│ Vivaldi   │
+│ Waterfox  │
+│ Whale     │
+╰───────────╯
+```
+
+The picker starts on the first browser found, or Firefox when none is found.
+
+The **Profile** menu lists `Last used` first, which passes no profile, so yt-dlp uses the profile the browser used last. The browser's profiles found on this computer follow, by name. Choosing another browser sets the profile back to `Last used`.
+
+In either menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes the menu without choosing. A click on an entry chooses it.
 
 ### From the shell
 
@@ -253,7 +282,37 @@ To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audien
 
 ## Editing the source
 
-`gofi source edit` switches a YouTube source in place, with gofi closed, so its videos in the queue and in playlists stay its own:
+`e` or **Edit** on the source's card in the [Sources view](#in-the-sources-view) opens **Edit** and the source's name, such as **Edit YouTube**. It is the Add YouTube dialog with a **Name** field first, the source's way chosen, and its browser and profile picked:
+
+```text
+╭─ Edit YouTube ───────────────────────────────────────────────╮
+│                                                              │
+│  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │
+│                                                              │
+│  Name                                                        │
+│   YouTube                                                    │
+│                                                              │
+│   ○ No account                                               │
+│     Search and links only                                    │
+│                                                              │
+│   ● Browser cookies                                          │
+│     yt-dlp reads your browser’s YouTube session.             │
+│     Browser                      Profile                     │
+│      Brave                   ▾    Last used              ▾   │
+│     ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                              │
+│   ○ Google account                                           │
+│     Your own OAuth client, TVs and Limited Input type.       │
+│     Client ID                    Client secret               │
+│                                                              │
+│                                                              │
+│  ← → change · enter list                    Cancel    Save   │
+│                                                              │
+╰──────────────────────────────────────────────────────────────╯
+```
+
+**Save** switches the source in place, so it keeps its playlists and its videos in the queue. A source already on a Google account, with no new client typed, is just renamed. Switching to a Google account, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
+
+From the shell, `gofi source edit` switches a YouTube source in place, with gofi closed, so its videos in the queue and in playlists stay its own:
 
 ```bash
 gofi source edit YouTube --cookies-from-browser brave
@@ -272,17 +331,17 @@ A YouTube source's card shows its host, how it reaches your account, the playlis
 ```text
 ╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮
 │ youtube.com · Google account · nick · 14 playlists · in search                            │
-│ Credentials OS keyring                                                   Test    Sign in  │
+│ Credentials OS keyring                                 Test    Sign in    Edit    Remove  │
 ╰───────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-| Way             | Details                                                                                                          | Credentials                                              | Buttons                  |
-|-----------------|------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|--------------------------|
-| No account      | `youtube.com · no account · in search`                                                                           | `none`                                                   | **Test**                 |
-| Browser cookies | `youtube.com · cookies from Firefox · 14 playlists · in search`, with the profile in brackets when you named one | `none`, since the cookies stay in your browser           | **Test**                 |
-| Google account  | `youtube.com · Google account · nick · 14 playlists · in search`, with your channel's name                       | Where the secrets store keeps them, such as `OS keyring` | **Test** and **Sign in** |
+| Way             | Details                                                                                                          | Credentials                                              | Buttons                                     |
+|-----------------|------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|---------------------------------------------|
+| No account      | `youtube.com · no account · in search`                                                                           | `none`                                                   | **Test**, **Edit**, **Remove**              |
+| Browser cookies | `youtube.com · cookies from Firefox · 14 playlists · in search`, with the profile in brackets when you named one | `none`, since the cookies stay in your browser           | **Test**, **Edit**, **Remove**              |
+| Google account  | `youtube.com · Google account · nick · 14 playlists · in search`, with your channel's name                       | Where the secrets store keeps them, such as `OS keyring` | **Test**, **Sign in**, **Edit**, **Remove** |
 
-`t` or **Test** runs yt-dlp for its version and, with an account, lists your playlists, as `gofi source test` does. On a Google account's card, `enter` or **Sign in** [signs in again](#the-seven-day-sign-in). On the others, `enter` tests. A browser's session is renewed by signing in to YouTube in that browser.
+`t` or **Test** runs yt-dlp for its version and, with an account, lists your playlists, as `gofi source test` does. On a Google account's card, `enter` or **Sign in** [signs in again](#the-seven-day-sign-in). On the others, `enter` tests. `e` or **Edit** opens [Edit YouTube](#editing-the-source), and `x` or **Remove** removes the source after you confirm. A browser's session is renewed by signing in to YouTube in that browser.
 
 ## Risks
 

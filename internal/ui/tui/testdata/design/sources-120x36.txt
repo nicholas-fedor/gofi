@@ -1,24 +1,24 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│  ♫ Artists         1 ││                                                                                              │
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           5 ││                                                                                              │
 │                      ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
 │▎ SOURCES           6 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
-│▎ ● Local       1,046 │││ Credentials OS keyring                                                              Test  │ │
+│▎ ● Local       1,046 │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
 │  + Add source        │││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
-│                      │││ Credentials OS keyring                                                              Test  │ │
+│                      │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │                      ││╭─ Plex ─ Plex ────────────────────────────────────────────────────────────── ▲ not linked ─╮ │
 │                      │││ Not linked · not in search                                                                │ │
-│                      │││ Credentials none                                                                 Sign in  │ │
+│                      │││ Credentials none                                               Sign in    Edit    Remove  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

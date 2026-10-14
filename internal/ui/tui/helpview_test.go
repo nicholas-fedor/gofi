@@ -99,7 +99,7 @@ func TestDrawHelpBoard(t *testing.T) {
 	require.Len(t, frame, 36)
 	require.NotEqual(t, cutRows(frame, box), cutRows(strings.Split(cv.Plain(), "\n"), box))
 
-	drawHelp(cv, &area, pal)
+	drawHelp(cv, &area, helpGroups(), pal)
 
 	got := strings.Split(cv.Plain(), "\n")
 
@@ -125,7 +125,7 @@ func TestDrawHelpStyles(t *testing.T) {
 	cv.Text(1, 32, "▀", canvas.Style{FG: art, BG: art}, 1)
 	cv.Fill(2, 32, 1, 1, pal.art)
 
-	drawHelp(cv, &area, pal)
+	drawHelp(cv, &area, helpGroups(), pal)
 
 	// tests lists cells with the style the board gives them.
 	tests := []struct {
@@ -175,7 +175,7 @@ func TestDrawHelpCompact(t *testing.T) {
 	area := dialogArea(80, 24)
 	box := rect{col: 1, row: 3, width: 77, height: 15}
 
-	drawHelp(cv, &area, pal)
+	drawHelp(cv, &area, helpGroups(), pal)
 
 	assert.Equal(t, []string{
 		"╭─ Keyboard shortcuts ──────────────────────────────────────────────────────╮",
@@ -212,7 +212,7 @@ func TestDrawHelpStaysInArea(t *testing.T) {
 				cv.Text(0, row, strings.Repeat("x", width+4), pal.text, -1)
 			}
 
-			drawHelp(cv, &area, pal)
+			drawHelp(cv, &area, helpGroups(), pal)
 
 			outside := outsideArea(cv.Plain(), &area)
 			assert.Equal(t, strings.Repeat("x", len([]rune(outside))), outside, "area %dx%d", width, height)
@@ -221,7 +221,7 @@ func TestDrawHelpStaysInArea(t *testing.T) {
 
 	cv := canvas.New(4, 2, pal.base)
 
-	drawHelp(cv, &rect{col: 0, row: 0, width: 4, height: 2}, pal)
+	drawHelp(cv, &rect{col: 0, row: 0, width: 4, height: 2}, helpGroups(), pal)
 	assert.Equal(t, "    \n    ", cv.Plain(), "no room for the box")
 }
 

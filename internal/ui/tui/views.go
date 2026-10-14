@@ -263,11 +263,11 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case sourcesChangedMsg:
 		return m.sourcesChanged(msg), true
-	case addSourceMsg:
-		return m.openAddMenu(), true
-	case signInMsg:
-		return m.withSecrets(serverFlow{key: msg.key, kind: flowSignIn}), true
 	default:
+		if cmd, ok := m.sourcesMsg(msg); ok {
+			return cmd, true
+		}
+
 		return m.otherViewMsg(msg)
 	}
 }

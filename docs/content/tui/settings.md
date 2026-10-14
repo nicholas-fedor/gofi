@@ -54,7 +54,7 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 
 ## Library
 
-The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi library scan`](/cli-reference/library/scan/) does, with the Local card showing how far it has come.
+`e` or **Edit** on the Local card in the [Sources view](/sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi library scan`](/cli-reference/library/scan/) does, with the Local card showing how far it has come.
 
 Below it, each music folder has a row, which shows how gofi keeps it current while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](/sources/local/#keeping-the-library-current). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
 
@@ -81,7 +81,7 @@ The theme list, the Auto, Dark and Light choice, and **New theme…**, **Import�
 
 ## Sources
 
-The section's title has an **Open Sources view** button, which closes Settings and opens the [Sources view](/sources/#the-sources-view). Below it, **In search** lists your sources with their kind and status, as their cards show them, and `in search` or `not in search` at the right. `←`, `→` and `enter` put the source in searches of every source or leave it out, as `i` on its card does. Sources are added, tested, signed in and removed on the Sources view.
+The section's title has an **Open Sources view** button, which closes Settings and opens the [Sources view](/sources/#the-sources-view). Below it, **In search** lists your sources with their kind and status, as their cards show them, and `in search` or `not in search` at the right. `←`, `→` and `enter` put the source in searches of every source or leave it out, as `i` on its card does. A note below the list reads `Add, edit, test, sign in and remove sources on the Sources view.`
 
 ## Scrobbling
 

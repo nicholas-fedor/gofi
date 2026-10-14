@@ -20,25 +20,25 @@ const (
 	// sourcesPanel is rows 1 to 29 and columns 24 to 119 of the Sources board at 120x36, the
 	// Sources panel, as testdata/design/sources-120x36.txt holds them.
 	sourcesPanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│                                                                                              │
+│                                             n add · e edit · t test · i in search · x remove │
 │╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 ││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-││ Credentials none                                                                          │ │
+││ Credentials none                                                                    Edit  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
 ││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
-││ Credentials OS keyring                                                              Test  │ │
+││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
 ││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
-││ Credentials OS keyring                                                              Test  │ │
+││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │╭─ Plex ─ Plex ────────────────────────────────────────────────────────────── ▲ not linked ─╮ │
 ││ Not linked · not in search                                                                │ │
-││ Credentials none                                                                 Sign in  │ │
+││ Credentials none                                               Sign in    Edit    Remove  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │                                                                                              │
@@ -51,25 +51,25 @@ const (
 
 	// removePanel is the Sources panel at 96x29 with the remove dialog open on Navidrome.
 	removePanel = `╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│                                                                                              │
+│                                             n add · e edit · t test · i in search · x remove │
 │╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 ││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-││ Credentials none                                                                          │ │
+││ Credentials none                                                                    Edit  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
 ││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
-││ Credentials OS keyring                                                              Test  │ │
+││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │╰───────────────╭─ Remove Navidrome ─────────────────────────────────────────╮──────────────╯ │
 │                │                                                            │                │
 │╭─ Navidrome ─ S│  https://music.home.lan · nick · 2,104 albums · in search  │ ● connected ─╮ │
 ││ https://music.│  Credentials OS keyring                                    │              │ │
-││ Credentials OS│                                                            │        Test  │ │
+││ Credentials OS│                                                            │it    Remove  │ │
 │╰───────────────│                                         Cancel    Remove   │──────────────╯ │
 │                │                                                            │                │
 │╭─ Plex ─ Plex ─╰────────────────────────────────────────────────────────────╯▲ not linked ─╮ │
 ││ Not linked · not in search                                                                │ │
-││ Credentials none                                                                 Sign in  │ │
+││ Credentials none                                               Sign in    Edit    Remove  │ │
 │╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                                                                                              │
 │                                                                                              │
@@ -234,7 +234,7 @@ func TestDrawCardCutsLongText(t *testing.T) {
 		status: cardStatus{mark: glyphStatus, word: connectedCopy, tone: theme.Success},
 		name:   "a-very-long-server-name", kind: "Subsonic",
 		details: "https://music.example.com · someone · 2,104 albums · in search",
-		stored:  keyringCopy, button: testCopy, focused: false,
+		stored:  keyringCopy, buttons: []string{testCopy}, focused: false,
 	}, pal)
 
 	require.Equal(t, strings.Join([]string{
@@ -243,4 +243,23 @@ func TestDrawCardCutsLongText(t *testing.T) {
 		"│ Credentials OS keyring         Test  │",
 		"╰──────────────────────────────────────╯",
 	}, "\n"), cv.Plain())
+}
+
+// TestDrawSourcesKeys covers the key line on the panel's first row: the view keys in text-dim,
+// ending a cell before the right border, and left out of a panel too narrow for them.
+func TestDrawSourcesKeys(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(120, 3, pal.base)
+	drawSourcesKeys(cv, &rect{col: 24, row: 1, width: 95, height: 1}, pal)
+
+	row := strings.Split(cv.Plain(), "\n")[1]
+	assert.Equal(t, strings.Repeat(" ", 70)+"n add · e edit · t test · i in search · x remove"+"  ", row)
+	assert.Equal(t, sgrOf(pal.style(theme.TextDim, theme.Background, false)),
+		styleOf(t, strings.Split(cv.Render(), "\n")[1], "x remove"))
+
+	narrow := canvas.New(40, 1, pal.base)
+	drawSourcesKeys(narrow, &rect{col: 0, row: 0, width: 40, height: 1}, pal)
+	assert.Equal(t, strings.Repeat(" ", 40), narrow.Plain())
 }

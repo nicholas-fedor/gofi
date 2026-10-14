@@ -30,7 +30,7 @@ const (
 	// browserCopy labels the browser picker.
 	browserCopy = "Browser"
 	// profileCopy labels the browser profile.
-	profileCopy = "Profile (optional)"
+	profileCopy = "Profile"
 	// googleCopy names the way through a Google account.
 	googleCopy = "Google account"
 	// googleNote says what the Google account needs.
@@ -110,7 +110,7 @@ func (m *Model) openYouTubeSignIn(src *Source) tea.Cmd {
 // landYouTube takes in the outcome of adding a YouTube source, or of signing in to its Google
 // account again, as the servers' outcomes are taken in: an added source joins the sources and a
 // source signed in to takes the old one's place, and either is tested at once. A failed add is
-// logged, unless its dialog stopped it, and the dialog says why.
+// add or edit is logged, unless its dialog stopped it, and the dialog says why.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -123,7 +123,7 @@ func (m *Model) landYouTube(msg *youtubeAddedMsg) tea.Cmd {
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case msg.err != nil:
-		m.log.Warn().Err(msg.err).Msg("could not add YouTube")
+		m.log.Warn().Err(msg.err).Msg("could not save the YouTube source")
 
 		return nil
 	case msg.relinked:

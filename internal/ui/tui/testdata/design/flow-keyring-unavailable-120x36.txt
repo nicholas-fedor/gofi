@@ -1,24 +1,24 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│  ♫ Artists         1 ││                                                                                              │
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        4 ││╰─╭─ No keyring available ─────────────────────────────────────────╮────────────────────────╯ │
 │  ◎ Radio           5 ││  │                                                                │                          │
 │                      ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
 │▎ SOURCES           6 │││ │    Choose where to keep credentials:                           │                        │ │
-│▎ ● Local       1,046 │││ │                                                                │                  Test  │ │
+│▎ ● Local       1,046 │││ │                                                                │Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
 │  ● Navidrome   2,104 ││  │     Passphrase-protected (age) · asked once per session        │                          │
 │  ▲ Plex      sign in ││╭─│                                                                │────────── ● connected ─╮ │
 │  + Add source        │││ │   ○ Unlock a keyring, then retry                               │                        │ │
-│                      │││ │     gnome-keyring, KWallet or KeePassXC                        │                  Test  │ │
+│                      │││ │     gnome-keyring, KWallet or KeePassXC                        │Test    Edit    Remove  │ │
 │                      ││╰─│                                                                │────────────────────────╯ │
 │                      ││  │   ○ Skip for now                                               │                          │
 │                      ││╭─│     Source stays disconnected                                  │───────── ▲ not linked ─╮ │
 │                      │││ │                                                                │                        │ │
-│                      │││ │                                                                │               Sign in  │ │
+│                      │││ │                                                                │n in    Edit    Remove  │ │
 │                      ││╰─│   gofi doctor                                       Continue   │────────────────────────╯ │
 │                      ││  │                                                                │                          │
 │                      ││  ╰────────────────────────────────────────────────────────────────╯                          │

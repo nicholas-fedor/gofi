@@ -284,3 +284,44 @@ func TestSourcesRemove(t *testing.T) {
 	assert.True(t, ok, "a failed removal keeps the source")
 	assert.Contains(t, out.String(), "could not remove the source")
 }
+
+// TestSourcesButtons covers the buttons of the cards: Edit asks the model for the source's edit,
+// the local files' too, as e does, Remove opens the remove dialog, Sign in asks for the sign-in,
+// Test tests the server, and the local files take no other button.
+func TestSourcesButtons(t *testing.T) {
+	t.Parallel()
+
+	server := &testedServer{err: nil, tests: 0}
+	s := testSources(t, boardLineup(server))
+
+	cmd, ok := pressKey(s, editSourceKey)
+	assert.True(t, ok)
+	require.NotNil(t, cmd)
+	assert.Equal(t, editSourceMsg{key: local.Name}, cmd(), "the local files' Edit")
+	assert.Nil(t, s.pressButton(removeCopy), "the local files cannot be removed")
+
+	s.cursor = 2
+	cmd = s.pressButton(editButtonCopy)
+	require.NotNil(t, cmd)
+	assert.Equal(t, editSourceMsg{key: boardServerKey}, cmd())
+
+	assert.Nil(t, s.pressButton(removeCopy))
+	assert.Equal(t, boardServerKey, s.removing)
+
+	s.removing = ""
+	cmd = s.pressButton(signInButtonCopy)
+	require.NotNil(t, cmd)
+	assert.Equal(t, signInMsg{key: boardServerKey}, cmd())
+
+	landed(t, s, s.pressButton(testCopy))
+	assert.Equal(t, 1, server.tests)
+
+	empty := testSources(t, nil)
+	assert.Nil(t, empty.pressButton(editButtonCopy))
+
+	s.follow(boardPlexKey)
+	assert.Equal(t, 3, s.cursor)
+
+	s.follow("nowhere:1")
+	assert.Equal(t, 3, s.cursor, "a key the sources do not hold leaves the cursor")
+}

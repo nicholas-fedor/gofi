@@ -128,6 +128,29 @@ func helpGroups() []helpGroup {
 	}
 }
 
+// viewHelp returns the group of keys named after the open view, for a view with keys of its own
+// that the help names: SOURCES on the Sources view. The Settings, Now playing and Search views
+// cover the view under them, so they show none.
+//
+// Parameters:
+//   - vw: the TUI state.
+//
+// Returns:
+//   - []helpGroup: the group, or none.
+func viewHelp(vw *view) []helpGroup {
+	if vw.tab != tabSources || vw.settings != nil || vw.nowPlaying.open || vw.searching {
+		return nil
+	}
+
+	return []helpGroup{{title: "SOURCES", entries: []helpEntry{
+		{caps: addSourceKey, text: "add", keys: []string{addSourceKey}},
+		{caps: editSourceKey, text: "edit", keys: []string{editSourceKey}},
+		{caps: testSourceKey, text: "test", keys: []string{testSourceKey}},
+		{caps: inSearchKey, text: "in search", keys: []string{inSearchKey}},
+		{caps: removeSourceKey, text: "remove", keys: []string{removeSourceKey}},
+	}}}
+}
+
 // helpMouse returns the parts of the mouse line in the help overlay's footer, which the footer
 // joins with separator and wraps between parts in a narrow box.
 //

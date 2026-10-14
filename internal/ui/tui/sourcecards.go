@@ -31,10 +31,9 @@ type sourceCard struct {
 	details string
 	// stored names where the source's credentials are kept, or "" while it is not known.
 	stored string
-	// button is the button at the right of the second row, or "" for none.
-	button string
-	// side is a button left of button, such as Test beside Sign in, or "" for none.
-	side string
+	// buttons are the buttons at the right of the second row, from the left, such as Test, Edit
+	// and Remove.
+	buttons []string
 	// focused draws the card in the focus colors.
 	focused bool
 }
@@ -86,6 +85,8 @@ const (
 	testCopy = "Test"
 	// signInButtonCopy is the button that signs in to a server again.
 	signInButtonCopy = "Sign in"
+	// editButtonCopy is the button that edits a source.
+	editButtonCopy = "Edit"
 	// scanningCopy says the music folders are being scanned, before the percentage.
 	scanningCopy = "scanning"
 	// readyCopy says the local files are indexed and no scan is running.
@@ -158,7 +159,8 @@ func (s *sourcesState) cards() []sourceCard {
 // the status while it runs. The folders read watching for changes while gofi watches every one,
 // and checking every 15 min, or the minutes the settings hold, while it checks any on a timer.
 // A missing folder, such as a share that is not mounted, reads folder missing and tracks kept in
-// place of either. With library.watch off, they read none of it.
+// place of either. With library.watch off, they read none of it. Its one button, Edit, opens the
+// Settings view's Library section.
 //
 // Parameters:
 //   - src: the local files.
@@ -194,14 +196,14 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 	return sourceCard{
 		status: status, name: src.Name, kind: filesCopy,
 		details: joinDetails(strings.Join(parts, separator), s.albums(src.Key), watching, searchWord(src)),
-		stored:  noCredentialsCopy, button: "", side: "", focused: false,
+		stored:  noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}
 }
 
 // serverCard returns the card of a server: its address and user, its albums once a listing
 // has counted them, and whether it is in search. A Plex server that needs linking again says
-// so in place of its address. The button signs in again to a server that needs it, and tests
-// any other.
+// so in place of its address. Its first button signs in again to a server that needs it, and
+// tests any other, and Edit and Remove follow it.
 //
 // Parameters:
 //   - src: the server.
@@ -228,7 +230,7 @@ func (s *sourcesState) serverCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind), details: details, stored: stored,
-		button: button, side: "", focused: false,
+		buttons: []string{button, editButtonCopy, removeCopy}, focused: false,
 	}
 }
 

@@ -47,8 +47,8 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 
 // TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account: the
 // host, the way as LoginOf reads it, the playlists once counted for a source with an account,
-// and whether it is in search, with credentials in the keyring and Sign in beside Test for a
-// Google account alone.
+// and whether it is in search, with credentials in the keyring and Sign in after Test for a
+// Google account alone, and Edit and Remove ending every card.
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
 
@@ -58,34 +58,34 @@ func TestYouTubeCards(t *testing.T) {
 		name    string
 		details string
 		stored  string
-		button  string
-		side    string
+		buttons []string
 		known   bool
 	}{
 		{
 			name: "google", known: true, login: youtube.Login{Channel: "nick", Mode: youtube.ModeGoogle},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
-			button: signInButtonCopy, side: testCopy,
+			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "google without its credentials", known: true, login: youtube.Login{Mode: youtube.ModeGoogle},
 			err:     fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
-			button: signInButtonCopy, side: testCopy,
+			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "cookies", known: true,
 			login:   youtube.Login{Cookies: youtube.Cookies{Browser: "chrome", Profile: "Profile 1"}, Mode: youtube.ModeCookies},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
-			button: testCopy, side: "",
+			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "no account", known: true, login: youtube.Login{Mode: youtube.ModeNone},
-			details: "youtube.com · no account · in search", stored: noCredentialsCopy, button: testCopy, side: "",
+			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
+			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentialsCopy,
-			button: testCopy, side: "",
+			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
 	}
 
@@ -108,8 +108,7 @@ func TestYouTubeCards(t *testing.T) {
 			assert.Equal(t, "YouTube", card.kind)
 			assert.Equal(t, tt.details, card.details)
 			assert.Equal(t, tt.stored, card.stored)
-			assert.Equal(t, tt.button, card.button)
-			assert.Equal(t, tt.side, card.side)
+			assert.Equal(t, tt.buttons, card.buttons)
 		})
 	}
 }

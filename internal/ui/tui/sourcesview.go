@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -153,6 +154,13 @@ type sourcesChangedMsg struct {
 // addSourceMsg asks the model for the add source menu.
 type addSourceMsg struct{}
 
+// editSourceMsg asks the model for the edit dialog of a source, or for the Settings view's
+// Library section for the local files.
+type editSourceMsg struct {
+	// key is the key of the source.
+	key string
+}
+
 // signInMsg asks the model for the sign-in flow of a server.
 type signInMsg struct {
 	// key is the key of the server.
@@ -163,6 +171,8 @@ type signInMsg struct {
 const (
 	// addSourceKey opens the add source menu.
 	addSourceKey = "n"
+	// editSourceKey opens the edit dialog of the focused source.
+	editSourceKey = "e"
 	// testSourceKey tests the focused source.
 	testSourceKey = "t"
 	// inSearchKey puts the focused source in search, or leaves it out.
@@ -256,6 +266,17 @@ func (s *sourcesState) focused() (Source, bool) {
 	return s.lineup.list[s.cursor], true
 }
 
+// follow puts the cursor on the card of the source with key, as after a rename moved it.
+//
+// Parameters:
+//   - key: the source's key. A key the sources do not hold leaves the cursor where it is.
+func (s *sourcesState) follow(key string) {
+	index := slices.IndexFunc(s.lineup.list, func(src Source) bool { return src.Key == key })
+	if index >= 0 {
+		s.cursor = index
+	}
+}
+
 // key handles a key press: moving between the cards, the keys of the focused card, and the
 // keys of the remove dialog while it is open. The dialog takes every key but ctrl+c.
 //
@@ -280,6 +301,8 @@ func (s *sourcesState) key(key string) (tea.Cmd, bool) {
 	switch key {
 	case addSourceKey:
 		return func() tea.Msg { return addSourceMsg{} }, true
+	case editSourceKey:
+		return s.pressButton(editButtonCopy), true
 	case testSourceKey:
 		return s.test(), true
 	case inSearchKey:

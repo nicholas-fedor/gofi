@@ -1,0 +1,54 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+)
+
+// TestSubsonicEditClick covers clicks: a click on a field focuses it, a click on Cancel closes
+// the dialog, and a click outside the controls changes nothing.
+func TestSubsonicEditClick(t *testing.T) {
+	t.Parallel()
+
+	d := subsonicEdit(t, nil)
+
+	cmd, closed := d.click(subsonicEditUserControl)
+	assert.Nil(t, cmd)
+	assert.False(t, closed)
+	assert.Same(t, &d.user, d.field())
+
+	_, closed = d.click(subsonicEditControls)
+	assert.False(t, closed)
+	assert.Same(t, &d.user, d.field())
+
+	_, closed = d.click(subsonicEditCancelControl)
+	assert.True(t, closed)
+}
+
+// TestSubsonicEditDraw covers what the dialog draws besides its board: a password typed in shows
+// masked in place of unchanged, and a plain http address outside a private network gets its
+// warning under the Server URL once the field loses focus.
+func TestSubsonicEditDraw(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	d := subsonicEdit(t, nil)
+	d.url = newTextField("http://music.example.com")
+	d.password.insert("abc")
+
+	cv := canvas.New(80, 30, pal.base)
+	d.draw(cv, &rect{col: 0, row: 0, width: 80, height: 30}, pal)
+
+	plain := cv.Plain()
+	assert.Contains(t, plain, "Edit Navidrome")
+	assert.Contains(t, plain, "•••")
+	assert.NotContains(t, plain, unchangedCopy)
+	assert.Contains(t, plain, strings.TrimSpace(plainWarningCopy))
+}

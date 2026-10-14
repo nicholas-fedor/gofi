@@ -367,6 +367,7 @@ func modelFromSettings(
 		ThemeFiles: themeFiles{dir: sess.Dirs.Themes()},
 		Jellyfin:   admin,
 		Plex:       admin,
+		Editor:     admin,
 		YouTube:    admin,
 		Setup:      admins.library,
 		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},

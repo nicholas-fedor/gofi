@@ -233,10 +233,10 @@ func TestLandYouTube(t *testing.T) {
 	rig, _ := youtubeRig(t)
 
 	assert.Nil(t, rig.model.landYouTube(&youtubeAddedMsg{err: context.Canceled}))
-	assert.NotContains(t, rig.log.String(), "could not add YouTube")
+	assert.NotContains(t, rig.log.String(), "could not save the YouTube source")
 
 	assert.Nil(t, rig.model.landYouTube(&youtubeAddedMsg{err: errors.New("disk full")}))
-	assert.Contains(t, rig.log.String(), "could not add YouTube")
+	assert.Contains(t, rig.log.String(), "could not save the YouTube source")
 
 	none := &Model{opts: Options{YouTube: nil}}
 	assert.Nil(t, none.openYouTube(youtube.ModeNone), "a model with nothing to add YouTube with opens nothing")

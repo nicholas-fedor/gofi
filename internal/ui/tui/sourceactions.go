@@ -109,27 +109,37 @@ func (s *sourcesState) press() tea.Cmd {
 	return s.test()
 }
 
-// pressButton presses a button of the focused card: Test tests the source, and Sign in asks the
-// model for the source's sign-in flow.
+// pressButton presses a button of the focused card: Test tests the source, Sign in asks the model
+// for the source's sign-in flow, Edit asks it for the source's edit dialog, and Remove opens the
+// remove dialog. The local files' one button is Edit.
 //
 // Parameters:
 //   - label: the button's label.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+//   - tea.Cmd: the test, the command delivering a signInMsg or an editSourceMsg, or nil.
 func (s *sourcesState) pressButton(label string) tea.Cmd {
 	src, ok := s.focused()
-	if !ok || src.Key == local.Name {
+	if !ok {
 		return nil
 	}
 
-	if label == signInButtonCopy {
-		key := src.Key
+	key := src.Key
 
+	switch {
+	case label == editButtonCopy:
+		return func() tea.Msg { return editSourceMsg{key: key} }
+	case src.Key == local.Name:
+		return nil
+	case label == signInButtonCopy:
 		return func() tea.Msg { return signInMsg{key: key} }
-	}
+	case label == removeCopy:
+		s.ask()
 
-	return s.test()
+		return nil
+	default:
+		return s.test()
+	}
 }
 
 // remove removes the source the remove dialog asks about, and closes the dialog.

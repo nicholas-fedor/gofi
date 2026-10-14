@@ -13,6 +13,8 @@ import (
 // helpBox is the help overlay's box, drawn as drawFitted fits a dialog to its area. It keeps the
 // layout it drew last, which names its blank rows.
 type helpBox struct {
+	// groups are the groups of keys the overlay lists.
+	groups []helpGroup
 	// layout is where the parts of the overlay went when it was last drawn.
 	layout helpLayout
 }
@@ -32,11 +34,12 @@ var (
 // Parameters:
 //   - cv: the canvas to draw on, holding the screen under the overlay.
 //   - area: where to center the overlay, such as the window above the player.
+//   - groups: the groups of keys, from the left.
 //   - pal: the styles to draw with.
-func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
+func drawHelp(cv *canvas.Canvas, area *rect, groups []helpGroup, pal *palette) {
 	cv.Restyle(dimmer(pal))
 
-	drawFitted(cv, area, &helpBox{layout: helpLayout{}}, pal)
+	drawFitted(cv, area, &helpBox{groups: groups, layout: helpLayout{}}, pal)
 }
 
 // draw draws the overlay's box, centered in area, as drawHelp describes it, and marks it as a
@@ -47,7 +50,7 @@ func drawHelp(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - area: where to center the overlay.
 //   - pal: the styles to draw with.
 func (h *helpBox) draw(cv *canvas.Canvas, area *rect, pal *palette) {
-	h.layout = layoutHelp(area, helpGroups())
+	h.layout = layoutHelp(area, h.groups)
 
 	layout := &h.layout
 	box := &layout.box

@@ -4,14 +4,9 @@
 package tui
 
 import (
-	"errors"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -50,26 +45,6 @@ type serverAddedMsg struct {
 	// relinked reports whether the user signed in to a server already added.
 	relinked bool
 }
-
-// Status lines the flows write in their own words.
-const (
-	// missingCopy starts the status line that names a field left empty.
-	missingCopy = "Enter the "
-	// wrongLoginCopy is the status line of a refused login.
-	wrongLoginCopy = "Wrong username or password"
-	// badURLCopy is the status line of an address that is not http or https.
-	badURLCopy = "The server URL starts with http:// or https://"
-	// noSecretsCopy is the status line when no secrets store can keep the credentials.
-	noSecretsCopy = "No secrets store to keep the credentials in"
-	// secretsLockedCopy is the status line when the secrets file needs its passphrase.
-	secretsLockedCopy = "The secrets file is locked"
-	// quickConnectOffCopy is the status line of a Jellyfin server with Quick Connect off.
-	quickConnectOffCopy = "Quick Connect is off on this server"
-	// signInToCopy starts the title of a dialog that signs in to a server again.
-	signInToCopy = "Sign in to "
-	// noCount stands for an album count the server did not give.
-	noCount = -1
-)
 
 // The dialogs of the flows.
 var (
@@ -169,15 +144,11 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the outcome starts, or nil.
 //   - bool: whether the message was such an outcome.
 func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case serverAddedMsg:
-		if msg.relinked {
-			return m.landRelink(&msg), true
-		}
+	if cmd, ok := m.sourceOutcome(msg); ok {
+		return cmd, true
+	}
 
-		return m.landServer(&msg), true
-	case youtubeAddedMsg:
-		return m.landYouTube(&msg), true
+	switch msg := msg.(type) {
 	case stationAddedMsg:
 		return m.landStation(&msg), true
 	case libraryScannedMsg:
@@ -194,6 +165,33 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		}
 
 		return m.secretsOutcome(msg)
+	}
+}
+
+// sourceOutcome takes in the outcomes of the flows that change the sources whether their dialog
+// still shows or not: a server added or signed in to again, a YouTube source added or signed in
+// to again, and a source edited.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the outcome starts, or nil.
+//   - bool: whether the message was such an outcome.
+func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case serverAddedMsg:
+		if msg.relinked {
+			return m.landRelink(&msg), true
+		}
+
+		return m.landServer(&msg), true
+	case youtubeAddedMsg:
+		return m.landYouTube(&msg), true
+	case sourceEditedMsg:
+		return m.landEdit(&msg), true
+	default:
+		return nil, false
 	}
 }
 
@@ -249,9 +247,10 @@ func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
 	return m.replaceSource(serverSource(&msg.conn))
 }
 
-// replaceSource puts a source signed in to again in the old one's place in the sources and tests
-// it at once, so its card shows whether it works, and lists it again while it is the active
-// source.
+// replaceSource puts a source signed in to again or edited in the old one's place in the sources
+// and tests it at once, so its card shows whether it works, and lists it again while it is the
+// active source. The Sources view's cursor stays on the card it was on, which moves when a
+// renamed source sorts elsewhere.
 //
 // Parameters:
 //   - src: the source.
@@ -261,9 +260,13 @@ func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
 func (m *Model) replaceSource(src Source) tea.Cmd {
 	var refresh tea.Cmd
 
+	focused, _ := m.view.sources.focused()
+
 	if m.lineup.replace(src) {
 		refresh = m.refreshSource()
 	}
+
+	m.view.sources.follow(focused.Key)
 
 	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(), refresh,
 		m.view.sources.testKey(src.Key))
@@ -344,51 +347,4 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
 	}
 
 	drawFitted(cv, &area, vw.dialog, pal)
-}
-
-// failedStatus returns the status line of a failed call: the failures the flows name in their
-// own words, or the error's text with its first letter in capitals. Errors never carry a
-// password or a token, because the clients redact the addresses they report.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - flowStatus: the status line.
-func failedStatus(err error) flowStatus {
-	text := capitalized(err.Error())
-
-	switch {
-	case errors.Is(err, subsonic.ErrBadCredentials):
-		text = wrongLoginCopy
-	case errors.Is(err, subsonic.ErrBadURL):
-		text = badURLCopy
-	case errors.Is(err, errNoSecrets), errors.Is(err, secrets.ErrUnavailable):
-		text = noSecretsCopy
-	case errors.Is(err, errSecretsLocked):
-		text = secretsLockedCopy
-	case errors.Is(err, remote.ErrLinkExpired):
-		text = codeExpiredCopy
-	case errors.Is(err, jellyfin.ErrQuickConnectOff):
-		text = quickConnectOffCopy
-	case errors.Is(err, jellyfin.ErrBadCredentials):
-		text = wrongLoginCopy
-	case passphraseFailure(err) != nil:
-		text = capitalized(passphraseFailure(err).Error())
-	default:
-		// The error says what failed.
-	}
-
-	return flowStatus{text: text, tone: toneFailed}
-}
-
-// signInDialogTitle returns the title of a dialog that signs in to a server again.
-//
-// Parameters:
-//   - name: the server's name.
-//
-// Returns:
-//   - string: the title, such as "Sign in to Navidrome".
-func signInDialogTitle(name string) string {
-	return signInToCopy + name
 }

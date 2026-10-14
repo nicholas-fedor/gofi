@@ -52,4 +52,8 @@ Your plex.tv account token and the server's access token, in the [secrets store]
 
 ## Linking again
 
-When plex.tv signs gofi out, the card reads `▲ not linked` and a **Plex not linked** toast appears. Press `enter` on the card in the Sources view to link again. See [Signing in again](/sources/#signing-in-again).
+When plex.tv signs gofi out, the card reads `▲ not linked` and a **Plex not linked** toast appears. Press `enter` on the card in the Sources view to link again, or **Link again** in its [Edit dialog](#editing-the-server). See [Signing in again](/sources/#signing-in-again).
+
+## Editing the server
+
+`e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Plex**. It has the **Name** field, then **Link again** at the left, and **Cancel** and **Save**. **Save** renames the server, as [Editing sources](/sources/#editing-sources) explains. **Link again** closes the Edit dialog and opens **Link Plex**, which signs in to the server again, so a name you typed and did not save is dropped.

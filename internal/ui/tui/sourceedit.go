@@ -20,15 +20,7 @@ func (s *sourceSet) add(src Source) {
 		return
 	}
 
-	index := len(s.list)
-
-	for i := range s.list {
-		if s.list[i].Key != local.Name && compareServers(src, s.list[i]) < 0 {
-			index = i
-
-			break
-		}
-	}
+	index := s.place(&src)
 
 	s.list = slices.Insert(s.list, index, src)
 
@@ -37,8 +29,9 @@ func (s *sourceSet) add(src Source) {
 	}
 }
 
-// replace puts a server the user signed in to again in place of its old connection, keeping
-// its place. Its counts and status start over.
+// replace puts a server the user signed in to again or edited in place of its old connection.
+// It keeps its place, or moves among the other servers by name when its name changed, and the
+// active source stays active. Its counts and status start over.
 //
 // Parameters:
 //   - src: the server. A key the set does not hold changes nothing.
@@ -51,10 +44,37 @@ func (s *sourceSet) replace(src Source) bool {
 		return false
 	}
 
+	active, renamed := index == s.index, s.list[index].Name != src.Name
+	activeKey := s.list[s.index].Key
+
 	s.list[index] = src
 	s.forget(src.Key)
 
-	return index == s.index
+	if renamed {
+		s.list = slices.Delete(s.list, index, index+1)
+		s.list = slices.Insert(s.list, s.place(&src), src)
+		s.index = max(slices.IndexFunc(s.list, func(each Source) bool { return each.Key == activeKey }), 0)
+	}
+
+	return active
+}
+
+// place returns where a server goes in the set: after the local files, before the first server
+// it sorts ahead of by name, as [connectSources] orders them at startup.
+//
+// Parameters:
+//   - src: the server, which the set does not hold.
+//
+// Returns:
+//   - int: the position.
+func (s *sourceSet) place(src *Source) int {
+	for i := range s.list {
+		if s.list[i].Key != local.Name && compareServers(*src, s.list[i]) < 0 {
+			return i
+		}
+	}
+
+	return len(s.list)
 }
 
 // drop removes the source with key from the set, as when the user removes a server. When the

@@ -167,3 +167,36 @@ func TestSearchStateSetMembers(t *testing.T) {
 
 	assert.Equal(t, []string{"local", "jellyfin:2", "plex:4"}, keys)
 }
+
+// TestSourceSetReplaceRenamed covers a server renamed in an edit moving among the other servers
+// by its new name, after the local files, while the active source stays active.
+func TestSourceSetReplaceRenamed(t *testing.T) {
+	t.Parallel()
+
+	set := newSourceSet(t.Context(), []Source{
+		{Key: local.Name, Name: localName},
+		{Key: "a:1", Name: "Alpha"},
+		{Key: "m:2", Name: "Mid"},
+		{Key: "z:3", Name: "Zulu"},
+	})
+	require.True(t, set.activate("m:2"))
+
+	assert.False(t, set.replace(Source{Key: "a:1", Name: "Yankee"}))
+
+	keys := make([]string, 0, 4)
+	for _, src := range set.all() {
+		keys = append(keys, src.Key)
+	}
+
+	assert.Equal(t, []string{local.Name, "m:2", "a:1", "z:3"}, keys)
+
+	active, ok := set.active()
+	require.True(t, ok)
+	assert.Equal(t, "m:2", active.Key, "the active source stays active")
+
+	assert.True(t, set.replace(Source{Key: "m:2", Name: "Aardvark"}))
+
+	active, _ = set.active()
+	assert.Equal(t, "m:2", active.Key)
+	assert.Equal(t, 1, set.position())
+}

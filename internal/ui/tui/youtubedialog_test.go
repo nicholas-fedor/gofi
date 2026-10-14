@@ -22,7 +22,7 @@ func TestNewYouTubeDialog(t *testing.T) {
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 	assert.Equal(t, youtube.ModeNone, d.mode)
 	assert.Equal(t, youtubeNoneControl, d.focus)
-	assert.Equal(t, "firefox", d.browsers[d.browser])
+	assert.Equal(t, "firefox", d.browserName(), "Firefox until the browsers on the computer are known")
 	assert.Equal(t, flowStatus{text: checkingYtdlpCopy, tone: toneBusy}, d.probe)
 	assert.Equal(t, youtubeTitle, d.title)
 	assert.False(t, d.showsCode())
@@ -90,8 +90,8 @@ func TestYouTubeControls(t *testing.T) {
 	}
 
 	for control, want := range map[int]*textField{
-		youtubeProfileControl: &d.profile, youtubeClientIDControl: &d.clientID, youtubeSecretControl: &d.clientSecret,
-		youtubeBrowserControl: nil, youtubeAddControl: nil,
+		youtubeClientIDControl: &d.clientID, youtubeSecretControl: &d.clientSecret,
+		youtubeBrowserControl: nil, youtubeProfileControl: nil, youtubeAddControl: nil,
 	} {
 		d.focus = control
 		assert.Same(t, want, d.field(), "control %d", control)

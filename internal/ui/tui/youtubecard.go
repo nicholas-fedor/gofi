@@ -17,9 +17,10 @@ const playlistWord = "playlist"
 
 // youtubeCard returns the card of a YouTube source: its host, how it reaches the account, its
 // playlists once a listing has counted them, and whether it is in search. Only a Google account
-// keeps credentials, where the settings say, and its card offers Sign in beside Test, so a sign-in
-// Google no longer accepts can be renewed. The other ways offer Test alone, since a browser's
-// session is signed in to in the browser, and no account has nothing to sign in to.
+// keeps credentials, where the settings say, and its card offers Sign in after Test, so a sign-in
+// Google no longer accepts can be renewed. The other ways offer Test without Sign in, since a
+// browser's session is signed in to in the browser, and no account has nothing to sign in to.
+// Edit and Remove end every card.
 //
 // Parameters:
 //   - src: the source.
@@ -40,12 +41,12 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 
 	card := sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind),
-		details: joinDetails(append(parts, searchWord(src))...), stored: noCredentialsCopy, button: testCopy,
-		side: "", focused: false,
+		details: joinDetails(append(parts, searchWord(src))...), stored: noCredentialsCopy,
+		buttons: []string{testCopy, editButtonCopy, removeCopy}, focused: false,
 	}
 
 	if login.Mode == youtube.ModeGoogle {
-		card.button, card.side = signInButtonCopy, testCopy
+		card.buttons = []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy}
 
 		if !errors.Is(src.Err, secrets.ErrNotFound) {
 			card.stored = backendCopy(s.details.backend)

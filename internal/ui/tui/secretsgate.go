@@ -77,6 +77,8 @@ const (
 	// flowYouTubeGoogle is the Add YouTube dialog with the Google account chosen, which opens
 	// once the secrets store its client and sign-in go to is open.
 	flowYouTubeGoogle
+	// flowEdit is the Edit dialog of the source the flow's key names.
+	flowEdit
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -190,19 +192,34 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 		return m.openPlex()
 	case flowSignIn:
 		return m.openSignIn(flow.key)
-	case flowScrobbleLink:
-		m.openScrobbleLink(flow.key)
-	case flowScrobbleUnlink:
-		m.openScrobbleUnlink(flow.key)
+	case flowScrobbleLink, flowScrobbleUnlink:
+		m.openScrobbleFlow(flow)
 	case flowYouTube:
 		return m.openYouTube(youtube.ModeNone)
 	case flowYouTubeGoogle:
 		return m.openYouTube(youtube.ModeGoogle)
+	case flowEdit:
+		return m.openEditFlow(flow.key)
 	default:
 		// Every flow is listed above.
 	}
 
 	return nil
+}
+
+// openScrobbleFlow opens the dialog that links the scrobbling service a flow names, or the one
+// that asks before it is unlinked.
+//
+// Parameters:
+//   - flow: the flow, flowScrobbleLink or flowScrobbleUnlink.
+func (m *Model) openScrobbleFlow(flow serverFlow) {
+	if flow.kind == flowScrobbleUnlink {
+		m.openScrobbleUnlink(flow.key)
+
+		return
+	}
+
+	m.openScrobbleLink(flow.key)
 }
 
 // secretsOutcome takes in the messages of the secrets store's checks and of the No keyring

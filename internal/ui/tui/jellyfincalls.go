@@ -36,11 +36,17 @@ func (d *jellyfinDialog) added(err error) bool {
 }
 
 // login starts logging in with the password, unless a field is empty or a login is in flight.
-// The password leaves its field for the call, and the field is wiped.
+// The password leaves its field for the call, and the field is wiped. An edit with no password
+// saves the name and the address, keeping the token.
 //
 // Returns:
-//   - tea.Cmd: the login and add, which delivers a serverAddedMsg, or nil.
+//   - tea.Cmd: the login and add, which delivers a serverAddedMsg, the edit, which delivers a
+//     sourceEditedMsg, or nil.
 func (d *jellyfinDialog) login() tea.Cmd {
+	if d.editing != "" && d.password.empty() {
+		return d.save()
+	}
+
 	for _, each := range []struct {
 		field *textField
 		what  string
@@ -52,7 +58,8 @@ func (d *jellyfinDialog) login() tea.Cmd {
 		}
 	}
 
-	if d.busy {
+	name, named := d.editName()
+	if d.busy || !named {
 		return nil
 	}
 
@@ -63,7 +70,7 @@ func (d *jellyfinDialog) login() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
 
-	adder, gen, relink := d.adder, d.gen, d.relink
+	adder, editor, gen, relink, editing := d.adder, d.editor, d.gen, d.relink, d.editing
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		var (
@@ -71,9 +78,14 @@ func (d *jellyfinDialog) login() tea.Cmd {
 			err  error
 		)
 
-		if relink != "" {
+		switch {
+		case editing != "":
+			conn, err = editor.EditJellyfinPassword(ctx, editing, name, rawURL, user, password)
+
+			return sourceEditedMsg{err: err, owner: d, conn: conn, gen: gen}
+		case relink != "":
 			conn, err = adder.RelinkJellyfinPassword(ctx, relink, rawURL, user, password)
-		} else {
+		default:
 			conn, err = adder.AddJellyfinPassword(ctx, rawURL, user, password)
 		}
 
@@ -81,7 +93,8 @@ func (d *jellyfinDialog) login() tea.Cmd {
 	})
 }
 
-// start starts a Quick Connect sign-in, unless the address is empty or one is starting.
+// start starts a Quick Connect sign-in, unless the address or an edit's name is empty or one is
+// starting. An edit signs in as the device the server's tokens are tied to.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a jellyfinStartedMsg, or nil.
@@ -92,7 +105,7 @@ func (d *jellyfinDialog) start() tea.Cmd {
 		return nil
 	}
 
-	if d.busy {
+	if _, named := d.editName(); d.busy || !named {
 		return nil
 	}
 
@@ -101,10 +114,19 @@ func (d *jellyfinDialog) start() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
 
-	adder, gen, rawURL := d.adder, d.gen, d.url.text()
+	adder, editor, gen, rawURL, editing := d.adder, d.editor, d.gen, d.url.text(), d.editing
 
 	return d.run(func(ctx context.Context) tea.Msg {
-		qc, err := adder.StartJellyfin(ctx, rawURL)
+		var (
+			qc  *remote.JellyfinQuickConnect
+			err error
+		)
+
+		if editing != "" {
+			qc, err = editor.StartJellyfinEdit(ctx, editing, rawURL)
+		} else {
+			qc, err = adder.StartJellyfin(ctx, rawURL)
+		}
 
 		return jellyfinStartedMsg{err: err, qc: qc, owner: d, gen: gen}
 	})
@@ -128,14 +150,16 @@ func (d *jellyfinDialog) stopWait() {
 //   - qc: the sign-in.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in, which delivers a serverAddedMsg.
+//   - tea.Cmd: the wait, then the add or the sign-in, which delivers a serverAddedMsg, or the
+//     edit, which delivers a sourceEditedMsg.
 func (d *jellyfinDialog) wait(qc *remote.JellyfinQuickConnect) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.parent)
 
 	d.qc, d.cancel = qc, cancel
 	d.status = flowStatus{text: jellyfinWaitingCopy, tone: toneBusy}
 
-	adder, gen, relink := d.adder, d.gen, d.relink
+	adder, editor, gen, relink, editing := d.adder, d.editor, d.gen, d.relink, d.editing
+	name, _ := d.editName()
 
 	return func() tea.Msg {
 		var (
@@ -143,9 +167,14 @@ func (d *jellyfinDialog) wait(qc *remote.JellyfinQuickConnect) tea.Cmd {
 			err  error
 		)
 
-		if relink != "" {
+		switch {
+		case editing != "":
+			conn, err = editor.EditJellyfinQuick(ctx, editing, name, qc)
+
+			return sourceEditedMsg{err: err, owner: d, conn: conn, gen: gen}
+		case relink != "":
 			conn, err = adder.RelinkJellyfin(ctx, relink, qc)
-		} else {
+		default:
 			conn, err = adder.AddJellyfin(ctx, qc)
 		}
 

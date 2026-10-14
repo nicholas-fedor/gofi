@@ -1,24 +1,24 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│  ♫ Artists         1 ││                                                                                              │
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        4 ││╰────╭─ Add Jellyfin ───────────────────────────────────────────╮───────────────────────────╯ │
 │  ◎ Radio           5 ││     │                                                          │                             │
 │                      ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
 │▎ SOURCES           6 │││ htt│   https://jellyfin.home.lan                              │                           │ │
-│▎ ● Local       1,046 │││ Cre│                                                          │                     Test  │ │
+│▎ ● Local       1,046 │││ Cre│                                                          │   Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰────│                                                          │───────────────────────────╯ │
 │  ● Navidrome   2,104 ││     │  Quick Connect code                                      │                             │
 │  ▲ Plex      sign in ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
 │  + Add source        │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
-│                      │││ Cre│                    ╰───────────────╯                     │                     Test  │ │
+│                      │││ Cre│                    ╰───────────────╯                     │   Test    Edit    Remove  │ │
 │                      ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     │  ◐ Waiting for approval in Jellyfin                      │                             │
 │                      ││╭─ Pl│                                                          │──────────── ▲ not linked ─╮ │
 │                      │││ Not│                                                          │                           │ │
-│                      │││ Cre│   Use password                                  Cancel   │                  Sign in  │ │
+│                      │││ Cre│   Use password                                  Cancel   │Sign in    Edit    Remove  │ │
 │                      ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     ╰──────────────────────────────────────────────────────────╯                             │
 │                      ││                                                                                              │

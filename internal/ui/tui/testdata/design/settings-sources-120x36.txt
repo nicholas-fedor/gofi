@@ -11,7 +11,7 @@
 │▎ ● Local       1,046 ││                  │    Navidrome   Subsonic    ● connected                          in search │
 │  ● Jellyfin          ││                  │    Plex        Plex        ▲ not linked                     not in search │
 │  ● Navidrome   2,104 ││                  │ ───────────────────────────────────────────────────────────────────────── │
-│  ▲ Plex      sign in ││                  │ Add, test, sign in and remove sources on the Sources view.                │
+│  ▲ Plex      sign in ││                  │ Add, edit, test, sign in and remove sources on the Sources view.          │
 │  + Add source        ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

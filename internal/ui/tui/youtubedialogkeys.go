@@ -13,8 +13,8 @@ import (
 
 // key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the control in focus, space chooses the way in focus, left, right and space change the
-// browser on the picker, and esc closes the dialog, as Cancel does. Every other key edits the
-// field in focus.
+// browser or the profile on its picker, and esc closes the dialog, as Cancel does. Every other key
+// edits the field in focus. While a picker's menu is open, it takes every key, as menuKey says.
 //
 // Parameters:
 //   - key: the key press.
@@ -25,6 +25,10 @@ import (
 //   - bool: whether the dialog closed.
 func (d *youtubeDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
+	case d.menu.open && !d.showsCode():
+		d.menuKey(key)
+
+		return nil, false
 	case key == escKey:
 		return nil, true
 	case key == enterKey:
@@ -38,9 +42,9 @@ func (d *youtubeDialog) key(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// typeKey handles a key press that neither presses nor moves the focus: on the browser picker it
-// changes the browser, on a choice space chooses it, and in a field it edits the field, which
-// clears a refusal.
+// typeKey handles a key press that neither presses nor moves the focus: on a picker it changes
+// the browser or the profile, on a choice space chooses it, and in a field it edits the field,
+// which clears a refusal.
 //
 // Parameters:
 //   - key: the key press.
@@ -49,8 +53,8 @@ func (d *youtubeDialog) typeKey(key, text string) {
 	field := d.field()
 
 	switch {
-	case !d.showsCode() && d.focus == youtubeBrowserControl:
-		d.pickBrowser(key)
+	case !d.showsCode() && (d.focus == youtubeBrowserControl || d.focus == youtubeProfileControl):
+		d.pickStep(key)
 	case field == nil:
 		if key == spaceKey {
 			d.chooseFocused()
@@ -80,26 +84,6 @@ func (d *youtubeDialog) moveFocus(key string) bool {
 	d.focus = order[ring.at]
 
 	return true
-}
-
-// pickBrowser changes the browser for a key press on the picker: left to the one before, and
-// right or space to the next, round at either end.
-//
-// Parameters:
-//   - key: the key press.
-func (d *youtubeDialog) pickBrowser(key string) {
-	count := len(d.browsers)
-
-	switch key {
-	case leftKey:
-		d.browser = (d.browser - 1 + count) % count
-	case rightKey, spaceKey:
-		d.browser = (d.browser + 1) % count
-	default:
-		return
-	}
-
-	d.status = flowStatus{text: "", tone: toneNone}
 }
 
 // chooseFocused chooses the way whose choice has focus.
@@ -144,24 +128,16 @@ func (d *youtubeDialog) paste(text string) tea.Cmd {
 }
 
 // press presses the control in focus. On the form, a choice chooses its way and moves to its
-// first field, or to Add source for no account, the picker and the Client ID move on, the
-// Profile and Client secret fields add the source, as Add source does, and Cancel closes the
-// dialog. While the code shows, Copy link copies Google's device page to the clipboard and Cancel
-// closes the dialog.
+// first field, or to Add source for no account, a picker opens its menu, an edit's Name and the
+// Client ID move on, the Client secret field adds the source, as Add source does, and Cancel
+// closes the dialog. While the code shows, it presses as pressCode does.
 //
 // Returns:
 //   - tea.Cmd: the add, the start or the copy, or nil.
 //   - bool: whether the dialog closed.
 func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	if d.showsCode() {
-		switch {
-		case d.focus == youtubeCodeCancelControl:
-			return nil, true
-		case d.link != nil:
-			return tea.SetClipboard(httpsScheme + d.link.Page()), false
-		default:
-			return nil, false
-		}
+		return d.pressCode()
 	}
 
 	if d.chooseFocused() {
@@ -174,9 +150,11 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	}
 
 	switch d.focus {
-	case youtubeBrowserControl, youtubeClientIDControl:
+	case youtubeBrowserControl, youtubeProfileControl:
+		d.openMenu()
+	case youtubeNameControl, youtubeClientIDControl:
 		d.moveFocus(nextPanelKey)
-	case youtubeProfileControl, youtubeSecretControl, youtubeAddControl:
+	case youtubeSecretControl, youtubeAddControl:
 		return d.add(), false
 	case youtubeCancelControl:
 		return nil, true
@@ -185,4 +163,21 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	}
 
 	return nil, false
+}
+
+// pressCode presses the control in focus while the code shows: Copy link copies Google's device
+// page to the clipboard, and Cancel closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the copy, or nil.
+//   - bool: whether the dialog closed.
+func (d *youtubeDialog) pressCode() (tea.Cmd, bool) {
+	switch {
+	case d.focus == youtubeCodeCancelControl:
+		return nil, true
+	case d.link != nil:
+		return tea.SetClipboard(httpsScheme + d.link.Page()), false
+	default:
+		return nil, false
+	}
 }

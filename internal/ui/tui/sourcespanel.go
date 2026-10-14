@@ -5,6 +5,7 @@ package tui
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -44,13 +45,13 @@ const (
 	cardTitleChrome = 12
 )
 
-// drawSourcesPanel draws the Sources panel: the number of sources and the add source button in its
-// top border, then one card per source, the focused one in the focus colors, which it keeps while
-// the panel has no focus. Cards that do not fit page with the cursor, and the bottom border then
-// shows the cards in view. While the remove dialog is open, it shows over the cards and the panel
-// loses its focus colors. A click on
-// a card focuses it, a double-click or a click on its button presses the button, and a click on
-// Add source asks to add one.
+// drawSourcesPanel draws the Sources panel: the number of sources and the add source button in
+// its top border, the view keys on its first row, then one card per source, the focused one in
+// the focus colors, which it keeps while the panel has no focus. Cards that do not fit page with
+// the cursor, and the bottom border then shows the cards in view. While the remove dialog is
+// open, it shows over the cards and the panel loses its focus colors. A click on a card focuses
+// it, a double-click presses the button enter presses, a click on a button presses it, and
+// a click on Add source asks to add one.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -77,6 +78,7 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 	}, pal)
 
 	cv.Mark(menusCol(area, menus), area.row, menusWidth(menus), 1, addSourceZone{})
+	drawSourcesKeys(cv, &inside, pal)
 
 	// The focused card is the panel's cursor, which keeps its look while the panel has no focus.
 	sharp := *pal
@@ -112,9 +114,37 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 	}, pal)
 }
 
+// drawSourcesKeys draws the view keys on the panel's first row in text-dim, ending a cell before
+// the panel's right border, as Browse places its keys. A panel too narrow for them leaves them out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - pal: the styles to draw with.
+func drawSourcesKeys(cv *canvas.Canvas, inside *rect, pal *palette) {
+	keys := strings.Join(sourcesKeys(), separator)
+	start := inside.col + inside.width - 1 - canvas.Width(keys)
+
+	if start > inside.col {
+		cv.Text(start, inside.row, keys, pal.style(theme.TextDim, theme.Background, false), -1)
+	}
+}
+
+// sourcesKeys returns the view keys the Sources panel's key line names, in its order.
+//
+// Returns:
+//   - []string: each key and what it does, such as n add.
+func sourcesKeys() []string {
+	return []string{
+		addSourceKey + " add", editSourceKey + " edit", testSourceKey + " test", inSearchKey + " in search",
+		removeSourceKey + " remove",
+	}
+}
+
 // drawCard draws one source's card: its name, kind and status in the top border, its details
-// on the first row, and where its credentials are kept on the second, with its button at the
-// right and its side button left of it. A name too long for the border is cut short.
+// on the first row, and where its credentials are kept on the second, with its buttons at the
+// right, each on the input fill with dialogButtonGap cells between them. A name too long for the
+// border is cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -154,14 +184,10 @@ func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) []ca
 	textCol, end := box.col+cardInset, box.col+box.width-cardInset
 	cv.Text(textCol, box.row+cardDetailsRow, canvas.Fit(card.details, end-textCol), pal.muted, end-textCol)
 
-	shown := make([]cardButton, 0, borderCells)
+	shown := make([]cardButton, 0, len(card.buttons))
 
-	for i, label := range []string{card.button, card.side} {
-		if label == "" {
-			break
-		}
-
-		if i > 0 {
+	for i, label := range slices.Backward(card.buttons) {
+		if i < len(card.buttons)-1 {
 			end -= dialogButtonGap - 1
 		}
 

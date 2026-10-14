@@ -1,0 +1,113 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+)
+
+// editRig returns the flow rig with an editor, and Jellyfin, Plex and YouTube sources after Zed.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *flowRig: the rig.
+func editRig(t *testing.T) *flowRig {
+	t.Helper()
+
+	rig := newFlowRig(t, false)
+	rig.model.opts.Editor = mocks.NewMockSourceEditor(t)
+	rig.model.opts.YouTube = newFakeYouTube(t)
+
+	for _, src := range []Source{
+		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: remote.KindJellyfin, Status: StatusConnected},
+		{Key: boardPlexKey, Name: "Plex", Kind: remote.KindPlex, Status: StatusConnected},
+		{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected},
+	} {
+		rig.model.lineup.add(src)
+	}
+
+	return rig
+}
+
+// TestOpenEdit covers what Edit opens for each source: the Settings view's Library section for
+// the local files, and the Edit dialog of each kind, through the message the cards send. A key
+// the sources do not hold opens nothing, and so does a server without an editor.
+func TestOpenEdit(t *testing.T) {
+	t.Parallel()
+
+	rig := editRig(t)
+
+	rig.send(t, editSourceMsg{key: local.Name})
+	require.NotNil(t, rig.model.view.settings)
+	assert.Equal(t, sectionLibrary, rig.model.view.settings.section)
+	assert.False(t, rig.model.view.settings.listFocus)
+
+	rig.model.closeSettings()
+
+	tests := []struct {
+		want any
+		key  string
+	}{
+		{key: "zed:9", want: &subsonicEditDialog{}},
+		{key: boardJellyfinKey, want: &jellyfinDialog{}},
+		{key: boardPlexKey, want: &plexEditDialog{}},
+		{key: boardYouTubeKey, want: &youtubeDialog{}},
+	}
+
+	for _, tt := range tests {
+		rig.send(t, editSourceMsg{key: tt.key})
+		assert.IsType(t, tt.want, rig.model.view.dialog, tt.key)
+		rig.model.closeDialog()
+	}
+
+	rig.send(t, editSourceMsg{key: "nowhere:1"})
+	assert.Nil(t, rig.model.view.dialog)
+	assert.Nil(t, rig.model.openEditFlow("nowhere:1"))
+
+	rig.model.opts.Editor = nil
+	rig.send(t, editSourceMsg{key: "zed:9"})
+	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
+
+	assert.NotNil(t, rig.model.openEditFlow(boardYouTubeKey), "the dialog checks yt-dlp as it opens")
+	assert.IsType(t, &youtubeDialog{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
+	rig.model.closeDialog()
+}
+
+// TestLandEdit covers a saved edit taking the old source's place among the sources by its new
+// name, which the sidebar then names, with the Sources view's cursor on its card, and a failed
+// edit, which is logged and changes nothing.
+func TestLandEdit(t *testing.T) {
+	t.Parallel()
+
+	rig := editRig(t)
+	rig.send(t, keyRune('6'))
+	rig.model.view.sources.cursor = 1
+
+	rig.send(t, sourceEditedMsg{err: errors.New("refused"), owner: nil, conn: remote.Connection{}, gen: 0})
+	assert.Contains(t, rig.log.String(), "could not edit the source")
+
+	conn := remote.Connection{Server: nil, Err: nil, Acct: accounts.Account{
+		ID: 5, Kind: accounts.KindYouTube, Name: "Aardvark", Server: "youtube", InSearch: true,
+	}}
+
+	rig.model.view.sources.cursor = 3
+	rig.send(t, sourceEditedMsg{err: nil, owner: nil, conn: conn, gen: 0})
+
+	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
+	require.True(t, ok)
+	assert.Equal(t, "Aardvark", src.Name)
+	assert.Equal(t, 1, rig.model.view.sources.cursor, "the cursor follows the renamed card")
+	assert.Contains(t, rig.model.View().Content, "Aardvark")
+}

@@ -1,24 +1,24 @@
   gofi › Sources                       / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Sources 4 configured ──────────────────────────────────────────────────────  + Add source  ─╮
-│  ♫ Artists         1 ││                                                                                              │
+│  ♫ Artists         1 ││                                             n add · e edit · t test · i in search · x remove │
 │  ◉ Albums          2 ││╭─ Local ─ files ────────────────────────────────────────────────────────── ● scanning 62% ─╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search                │ │
-│  ◇ Playlists       7 │││ Credentials none                                                                          │ │
+│  ◇ Playlists       7 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        4 ││╰──╭─ Add Navidrome / Subsonic ───────────────────────────────────╮─────────────────────────╯ │
 │  ◎ Radio           5 ││   │                                                              │                           │
 │                      ││╭─ │  Server URL                                                  │─────────── ● connected ─╮ │
 │▎ SOURCES           6 │││ h│   https://music.home.lan                                     │                         │ │
-│▎ ● Local       1,046 │││ C│                                                              │                   Test  │ │
+│▎ ● Local       1,046 │││ C│                                                              │ Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰──│  Username                                                    │─────────────────────────╯ │
 │  ● Navidrome   2,104 ││   │   nick                                                       │                           │
 │  ▲ Plex      sign in ││╭─ │                                                              │─────────── ● connected ─╮ │
 │  + Add source        │││ h│  Password                                                    │                         │ │
-│                      │││ C│   ••••••••••••▏                                              │                   Test  │ │
+│                      │││ C│   ••••••••••••▏                                              │ Test    Edit    Remove  │ │
 │                      ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │  ✓ Connected · Navidrome 0.58 · 2,104 albums                 │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                                              │                         │ │
-│                      │││ C│   Test                                Cancel    Add source   │                Sign in  │ │
+│                      │││ C│   Test                                Cancel    Add source   │gn in    Edit    Remove  │ │
 │                      ││╰──│                                                              │─────────────────────────╯ │
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                           │
 │                      ││                                                                                              │
