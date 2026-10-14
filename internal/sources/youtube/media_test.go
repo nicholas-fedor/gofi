@@ -20,7 +20,7 @@ import (
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234, false)})
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
 	src := newTestSource(t, yt, nil)
 
 	found, err := src.resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
@@ -41,17 +41,23 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", runs[0][len(runs[0])-1])
 }
 
-// TestResolveCookies covers a format whose URL needs cookies, which gofi leaves to yt-dlp, and
-// one whose size and extension yt-dlp does not give.
-func TestResolveCookies(t *testing.T) {
+// TestResolveUnsized covers a format whose size and extension yt-dlp does not give, and one that
+// came with cookies and a Cookie header, which gofi still fetches itself, without the cookie.
+func TestResolveUnsized(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "", 0, true)})
+	format := resolvedFormat("", 0)
+	format["cookies"] = "SID=fake-session-cookie"
+	format["http_headers"] = map[string]string{"User-Agent": "Mozilla/5.0 (fake)", "Cookie": "SID=fake"}
+
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveLine(t, format)})
 
 	found, err := newTestSource(t, yt, nil).resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
 	require.NoError(t, err)
 
-	assert.False(t, found.fetchable())
+	assert.True(t, found.fetchable())
+	assert.Empty(t, found.header.Get("Cookie"))
+	assert.NotContains(t, string(found.info), "SID=")
 	assert.Equal(t, int64(-1), found.size)
 	assert.Equal(t, "youtube.webm", found.name())
 }
@@ -76,8 +82,7 @@ func TestResolveFails(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnavailable)
 }
 
-// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files without
-// cookies.
+// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files.
 func TestFetchable(t *testing.T) {
 	t.Parallel()
 
@@ -87,7 +92,6 @@ func TestFetchable(t *testing.T) {
 	for _, other := range []media{
 		{url: "https://x", protocol: "m3u8_native"},
 		{url: "", protocol: "https"},
-		{url: "https://x", protocol: "https", cookies: true},
 	} {
 		assert.False(t, other.fetchable(), "%+v", other)
 	}

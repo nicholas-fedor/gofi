@@ -83,3 +83,27 @@ func Relink(
 
 	return relinked, errors.Join(errs...)
 }
+
+// Redetail records a new user and new details for an account, keeping its ID, its address and
+// its credentials, so a source whose credentials stay as they are changes what it records about
+// them without opening the secrets store.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - db: the database.
+//   - acct: the account with its ID, and the user and details to keep.
+//
+// Returns:
+//   - Account: the account as stored.
+//   - error: [ErrNoAccount], or the database failure.
+func Redetail(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
+	err := db.Write(ctx, func(tx *sql.Tx) error {
+		return updateRow(ctx, tx, `UPDATE sources SET username = ?, extra = ? WHERE id = ?`, acct.User,
+			extraJSON(acct.Extra), acct.ID)
+	})
+	if err != nil {
+		return Account{}, fmt.Errorf("update source: %w", err)
+	}
+
+	return *acct, nil
+}

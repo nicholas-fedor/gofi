@@ -25,9 +25,9 @@ const (
 	secondsPerMinute = 60
 )
 
-// addGoogle signs in to a Google account through the device flow and adds it. The code shows as
-// Google gives it, with how long it lasts, and the wait ends when the user approves or refuses,
-// or the code expires.
+// addGoogle signs in to a Google account through the device flow and adds it, with the browser
+// cookies it also reads, if any. The code shows as Google gives it, with how long it lasts, and
+// the wait ends when the user approves or refuses, or the code expires.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -36,13 +36,14 @@ const (
 //   - name: the source's name.
 //   - version: yt-dlp's version.
 //   - login: the timing.
+//   - cookies: the browser and profile the source also reads cookies from, or nil for none.
 //   - opts: the secrets store, the prompt and the HTTP client.
 //
 // Returns:
 //   - error: [ErrNotApproved], a sign-in failure, or the database or secrets failure.
 func addGoogle(
 	ctx context.Context, out io.Writer, sess *session.Session, name, version string, login *YouTubeLogin,
-	opts *Options,
+	cookies *youtube.Cookies, opts *Options,
 ) error {
 	store, err := opts.Secrets(ctx)
 	if err != nil {
@@ -59,7 +60,7 @@ func addGoogle(
 		return err
 	}
 
-	added, err := link.Add(ctx, sess.Store, store, name)
+	added, err := link.Add(ctx, sess.Store, store, name, cookies)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
@@ -118,7 +119,7 @@ func startGoogleAgain(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, opts *Options,
 ) (*youtube.GoogleLink, error) {
 	login, err := youtube.LoginOf(acct)
-	if err != nil || login.Mode != youtube.ModeGoogle {
+	if err != nil || !login.Google {
 		return startGoogle(ctx, opts)
 	}
 

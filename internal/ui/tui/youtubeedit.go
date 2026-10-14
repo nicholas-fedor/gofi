@@ -30,20 +30,26 @@ const (
 //   - run: turns work into a command that runs outside the update loop.
 //   - now: reads the clock the countdown counts with.
 //   - src: the source, by key and name.
-//   - login: how the source reaches the account.
+//   - login: how the source reaches the account. A source with both cookies and a Google
+//     account shows the Google account chosen, whose save keeps both.
 //
 // Returns:
 //   - *youtubeDialog: the dialog, titled Edit and the source's name.
 func newYouTubeEdit(
 	parent context.Context, adder youtubeAdder, run runFunc, now func() time.Time, src *Source, login youtube.Login,
 ) *youtubeDialog {
-	dialog := newYouTubeDialog(parent, adder, run, now, login.Mode)
+	mode := login.Mode()
+	if mode == youtube.ModeBoth {
+		mode = youtube.ModeGoogle
+	}
 
-	dialog.editing, dialog.title, dialog.was = src.Key, editTitleCopy+src.Name, login.Mode
+	dialog := newYouTubeDialog(parent, adder, run, now, mode)
+
+	dialog.editing, dialog.title, dialog.was = src.Key, editTitleCopy+src.Name, mode
 	dialog.name, dialog.focus = newTextField(src.Name), youtubeNameControl
 
-	if login.Mode == youtube.ModeCookies {
-		dialog.keepCookies(login.Cookies)
+	if mode == youtube.ModeCookies && login.Cookies != nil {
+		dialog.keepCookies(*login.Cookies)
 	}
 
 	return dialog
@@ -84,7 +90,7 @@ func (d *youtubeDialog) save() tea.Cmd {
 		return nil
 	}
 
-	login := youtube.Login{Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "", Mode: d.mode}
+	login := youtube.Login{Cookies: nil, Channel: "", Google: d.mode == youtube.ModeGoogle}
 
 	switch {
 	case d.mode == youtube.ModeCookies:
@@ -95,7 +101,7 @@ func (d *youtubeDialog) save() tea.Cmd {
 			return nil
 		}
 
-		login.Cookies = cookies
+		login.Cookies = &cookies
 	case d.mode == youtube.ModeGoogle && (d.was != youtube.ModeGoogle || !d.clientID.empty() ||
 		!d.clientSecret.empty()):
 		return d.startGoogle()

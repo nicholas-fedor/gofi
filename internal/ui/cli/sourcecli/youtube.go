@@ -31,7 +31,7 @@ type YouTube interface {
 }
 
 // YouTubeLogin is how source add youtube reaches the user's account: with no account, through a
-// browser's cookies, or through a Google account.
+// browser's cookies, through a Google account, or through both.
 type YouTubeLogin struct {
 	// Cookies is the browser, and the profile, whose YouTube session yt-dlp reads, written as
 	// BROWSER[:PROFILE], or "".
@@ -51,14 +51,9 @@ const (
 	YouTubeName = "YouTube"
 )
 
-var (
-	// ErrAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources
-	// view adds YouTube.
-	ErrAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
-	// ErrYouTubeModes is returned when source add youtube is asked for two ways to reach the
-	// account.
-	ErrYouTubeModes = errors.New("choose --cookies-from-browser or --google, not both")
-)
+// ErrAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources view
+// adds YouTube.
+var ErrAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
 
 // FindYtdlp looks for yt-dlp on the PATH, as [youtube.FindRunner] does.
 //
@@ -99,10 +94,11 @@ func ConnectYouTube(
 }
 
 // AddYouTube turns YouTube on: it checks that yt-dlp runs, then records a YouTube source, which
-// gofi registers from its next start. A source with no account or with browser cookies keeps no
-// credentials, so the secrets store is never opened. With a Google account, the client ID and
-// the client secret are asked for on the terminal, never taken from a flag or the environment,
-// and the user approves gofi at Google's device page before anything is stored.
+// gofi registers from its next start. A source with no account or with browser cookies alone
+// keeps no credentials, so the secrets store is never opened. With a Google account, the client
+// ID and the client secret are asked for on the terminal, never taken from a flag or the
+// environment, and the user approves gofi at Google's device page before anything is stored.
+// Browser cookies and a Google account go together, each where it serves.
 //
 // Parameters:
 //   - ctx: bounds the check, the sign-in and the writes.
@@ -113,8 +109,8 @@ func ConnectYouTube(
 //   - opts: finds yt-dlp, and opens the secrets store, asks and signs in for a Google account.
 //
 // Returns:
-//   - error: [accounts.ErrBadName], [accounts.ErrReservedName] or [accounts.ErrExists] before
-//     anything is asked, [ErrYouTubeModes], [youtube.ErrBadBrowser], [youtube.ErrBadProfile],
+//   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists],
+//     [youtube.ErrBadBrowser] or [youtube.ErrBadProfile] before anything is asked,
 //     [youtube.ErrNoYtdlp], [ErrNotApproved], a sign-in failure such as
 //     [google.ErrInvalidClient], or the database or secrets failure.
 func AddYouTube(
@@ -136,9 +132,9 @@ func AddYouTube(
 
 	switch {
 	case login.Google:
-		return addGoogle(ctx, out, sess, name, version, login, opts)
-	case login.Cookies != "":
-		_, err = youtube.AddCookies(ctx, sess.Store, name, cookies)
+		return addGoogle(ctx, out, sess, name, version, login, cookies, opts)
+	case cookies != nil:
+		_, err = youtube.AddCookies(ctx, sess.Store, name, *cookies)
 		if err != nil {
 			return err //nolint:wrapcheck // accounts errors already say what failed.
 		}
@@ -165,39 +161,37 @@ func AddYouTube(
 //   - login: how the source reaches the account.
 //
 // Returns:
-//   - youtube.Cookies: the browser and profile, when the login names them.
+//   - *youtube.Cookies: the browser and profile, or nil when the login names none.
 //   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists],
-//     [ErrYouTubeModes], [youtube.ErrBadBrowser] or [youtube.ErrBadProfile].
+//     [youtube.ErrBadBrowser] or [youtube.ErrBadProfile].
 func checkYouTube(
 	ctx context.Context, sess *session.Session, name string, login *YouTubeLogin,
-) (youtube.Cookies, error) {
+) (*youtube.Cookies, error) {
 	err := accounts.CheckName(name)
 	if err != nil {
-		return youtube.Cookies{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	if login.Google && login.Cookies != "" {
-		return youtube.Cookies{}, ErrYouTubeModes
-	}
-
-	cookies := youtube.Cookies{Browser: "", Profile: ""}
+	var cookies *youtube.Cookies
 
 	if login.Cookies != "" {
-		cookies, err = youtube.ParseCookies(login.Cookies)
-		if err != nil {
-			return youtube.Cookies{}, fmt.Errorf("add %s: %w", name, err)
+		parsed, parseErr := youtube.ParseCookies(login.Cookies)
+		if parseErr != nil {
+			return nil, fmt.Errorf("add %s: %w", name, parseErr)
 		}
+
+		cookies = &parsed
 	}
 
 	_, err = accounts.Find(ctx, sess.Store, name)
 
 	switch {
 	case err == nil:
-		return youtube.Cookies{}, fmt.Errorf("%w: %s", accounts.ErrExists, name)
+		return nil, fmt.Errorf("%w: %s", accounts.ErrExists, name)
 	case errors.Is(err, accounts.ErrNoAccount):
 		return cookies, nil
 	default:
-		return youtube.Cookies{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 }
 

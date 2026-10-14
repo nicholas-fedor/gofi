@@ -35,7 +35,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 		parts = append(parts, login.Summary())
 	}
 
-	if total, counted := s.lineup.ownTotal(src); counted && login.Mode != youtube.ModeNone {
+	if total, counted := s.lineup.ownTotal(src); counted && (!known || login.Mode() != youtube.ModeNone) {
 		parts = append(parts, plural(total, playlistWord))
 	}
 
@@ -45,7 +45,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 		buttons: []string{testCopy, editButtonCopy, removeCopy}, focused: false,
 	}
 
-	if login.Mode == youtube.ModeGoogle {
+	if login.Google {
 		card.buttons = []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy}
 
 		if !errors.Is(src.Err, secrets.ErrNotFound) {
@@ -66,7 +66,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 //   - bool: whether enter signs in.
 func (s *sourcesState) signsIn(src *Source) bool {
 	if src.Kind == accounts.KindYouTube {
-		return s.details.logins[src.Key].Mode == youtube.ModeGoogle
+		return s.details.logins[src.Key].Google
 	}
 
 	return src.Status == StatusSignIn

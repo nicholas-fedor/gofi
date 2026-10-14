@@ -8,38 +8,29 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 )
 
-// Mode is how a YouTube source reaches the user's account.
+// Mode names the ways a YouTube source reaches the user's account, as the dialogs offer them.
 type Mode int
 
-// Login is how a YouTube account signs in, as the database records it. It holds no secret, so
-// the Sources view shows it without the secrets store.
+// Login is how a YouTube account signs in, as the database records it: through a browser's
+// cookies, through a Google account, through both, or through neither, as an anonymous viewer.
+// It holds no secret, so the Sources view shows it without the secrets store.
 type Login struct {
-	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, in
-	// [ModeCookies].
-	Cookies Cookies
-	// Channel is the name of the account's YouTube channel in [ModeGoogle], or "" when the
-	// account has none.
+	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil
+	// for a source that reads no browser's cookies.
+	Cookies *Cookies
+	// Channel is the name of the Google account's YouTube channel, or "" without a Google
+	// account or for an account that has no channel.
 	Channel string
-	// Mode is how the source reaches the account.
-	Mode Mode
+	// Google reports whether the source reads the library through the YouTube Data API with the
+	// user's own OAuth client, whose credentials the secrets store keeps.
+	Google bool
 }
 
-// Cookies names the browser, and the profile, whose YouTube session yt-dlp reads. Neither is a
-// secret, and the cookies themselves never pass through gofi.
-type Cookies struct {
-	// Browser is the browser by the name yt-dlp knows it, such as firefox.
-	Browser string
-	// Profile is the name or path of the browser profile, or "" for the one the browser used
-	// last.
-	Profile string
-}
-
-// The modes of a YouTube source.
+// The ways a YouTube source reaches the user's account.
 const (
 	// ModeNone reads YouTube as an anonymous viewer: search, links and public playlists, with no
 	// playlists of the user's own.
@@ -51,95 +42,42 @@ const (
 	// client, and searches and plays as an anonymous viewer, since yt-dlp cannot sign in with
 	// OAuth.
 	ModeGoogle
+	// ModeBoth reads the playlists through the Data API, and Watch later, History, search and
+	// playback through the browser's cookies.
+	ModeBoth
 )
 
 // What a YouTube account records.
 const (
-	// extraMode is the account detail that names the mode: cookies, google, or none at all.
+	// extraMode is the account detail that names the ways: cookies, google, both joined by
+	// modeJoin, or none at all.
 	extraMode = "mode"
-	// extraBrowser is the account detail that names the browser in cookies mode.
+	// extraBrowser is the account detail that names the browser that cookies are read from.
 	extraBrowser = "browser"
 	// extraProfile is the account detail that names the browser profile, when there is one.
 	extraProfile = "profile"
-	// modeCookies is the value of extraMode in cookies mode.
-	modeCookies = "cookies"
-	// modeGoogle is the value of extraMode in Google mode.
+	// modeCookies is the part of extraMode that names browser cookies.
+	modeCookies = "cookies" //nolint:goconst // The mode shares its word with a key of yt-dlp's by chance.
+	// modeGoogle is the part of extraMode that names a Google account.
 	modeGoogle = "google"
+	// modeJoin joins the parts of extraMode, such as cookies+google.
+	modeJoin = "+"
 	// FieldClientID is the credential field of the OAuth client ID.
 	FieldClientID = "client-id"
 	// FieldClientSecret is the credential field of the OAuth client secret.
 	FieldClientSecret = "client-secret"
 	// FieldRefreshToken is the credential field of the Google account's refresh token.
 	FieldRefreshToken = "refresh-token"
-	// containerMark separates a Firefox container from the profile in yt-dlp's browser option.
-	containerMark = "::"
+	// summaryJoin joins the parts of a sign-in's summary.
+	summaryJoin = " · "
 )
 
-var (
-	// ErrBadBrowser is returned for a browser gofi does not read cookies from.
-	ErrBadBrowser = errors.New("gofi reads cookies from brave, chrome, chromium, edge, firefox, floorp, librewolf, " +
-		"opera, safari, vivaldi, waterfox, whale or zen")
-	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
-	// control character or yt-dlp's container mark, ::.
-	ErrBadProfile = errors.New("a browser profile cannot start with a dash, or hold control characters or a :: mark")
-	// ErrForkProfilePath is returned for a Firefox fork's profile given as a path, since gofi
-	// finds a fork's profiles itself, by the names its profiles.ini gives them.
-	ErrForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
-	// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
-	ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
-)
+// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
+var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
 
-// NewCookies checks a browser and a profile that yt-dlp reads cookies from: one of [Browsers],
-// whose profile is a name or a path as yt-dlp takes it, or one of [Forks], whose profile is a
-// name its profiles.ini gives.
-//
-// Parameters:
-//   - browser: the browser, in any case, such as Firefox.
-//   - profile: the profile, or "" for the one the browser used last, or for a fork, the one it
-//     opens by default.
-//
-// Returns:
-//   - Cookies: the browser in lower case, and the profile without its surrounding space.
-//   - error: [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath].
-func NewCookies(browser, profile string) (Cookies, error) {
-	browser = strings.ToLower(strings.TrimSpace(browser))
-
-	fork := slices.Contains(forks, browser)
-	if !fork && !slices.Contains(browsers, browser) {
-		return Cookies{}, fmt.Errorf("%w, not %q", ErrBadBrowser, scrubControls(browser))
-	}
-
-	profile = strings.TrimSpace(profile)
-
-	bad := strings.HasPrefix(profile, "-") || strings.Contains(profile, containerMark) ||
-		strings.ContainsFunc(profile, unicode.IsControl)
-	if bad {
-		return Cookies{}, ErrBadProfile
-	}
-
-	if fork && strings.ContainsAny(profile, `/\`) {
-		return Cookies{}, ErrForkProfilePath
-	}
-
-	return Cookies{Browser: browser, Profile: profile}, nil
-}
-
-// ParseCookies reads a browser and a profile as yt-dlp's option writes them, BROWSER[:PROFILE].
-// Only the first colon separates them, so a profile path such as C:\Users\me keeps its own.
-//
-// Parameters:
-//   - spec: such as firefox or chrome:Profile 1.
-//
-// Returns:
-//   - Cookies: the browser and profile.
-//   - error: [ErrBadBrowser] or [ErrBadProfile].
-func ParseCookies(spec string) (Cookies, error) {
-	browser, profile, _ := strings.Cut(spec, ":")
-
-	return NewCookies(browser, profile)
-}
-
-// LoginOf reads how a YouTube account signs in from what the database records of it.
+// LoginOf reads how a YouTube account signs in from what the database records of it. The mode
+// detail holds cookies, google, or both joined by a plus sign, so an account that records one
+// way reads as it always has.
 //
 // Parameters:
 //   - acct: the account.
@@ -148,84 +86,119 @@ func ParseCookies(spec string) (Cookies, error) {
 //   - Login: the sign-in.
 //   - error: [ErrBadLogin], [ErrBadBrowser] or [ErrBadProfile].
 func LoginOf(acct *accounts.Account) (Login, error) {
-	login := Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: "", Mode: ModeNone}
+	login := Login{Cookies: nil, Channel: "", Google: false}
 
-	switch mode := acct.Extra[extraMode]; mode {
-	case "":
+	mode := acct.Extra[extraMode]
+	if mode == "" {
 		return login, nil
-	case modeCookies:
-		cookies, err := NewCookies(acct.Extra[extraBrowser], acct.Extra[extraProfile])
-		if err != nil {
-			return Login{}, fmt.Errorf("read %s: %w", acct.Name, err)
+	}
+
+	parts := strings.Split(mode, modeJoin)
+
+	for i, part := range parts {
+		if slices.Contains(parts[:i], part) {
+			return Login{}, badLogin(acct, mode)
 		}
 
-		login.Cookies, login.Mode = cookies, ModeCookies
-	case modeGoogle:
-		login.Channel, login.Mode = acct.User, ModeGoogle
-	default:
-		return Login{}, fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, scrubControls(mode))
+		switch part {
+		case modeCookies:
+			cookies, err := NewCookies(acct.Extra[extraBrowser], acct.Extra[extraProfile])
+			if err != nil {
+				return Login{}, fmt.Errorf("read %s: %w", acct.Name, err)
+			}
+
+			login.Cookies = &cookies
+		case modeGoogle:
+			login.Channel, login.Google = acct.User, true
+		default:
+			return Login{}, badLogin(acct, mode)
+		}
 	}
 
 	return login, nil
 }
 
-// Spec writes the browser and profile as yt-dlp's option reads them.
+// Mode names the ways the sign-in reaches the account.
 //
 // Returns:
-//   - string: such as firefox or chrome:Profile 1.
-func (c Cookies) Spec() string {
-	if c.Profile == "" {
-		return c.Browser
+//   - Mode: [ModeNone], [ModeCookies], [ModeGoogle] or [ModeBoth].
+func (l Login) Mode() Mode {
+	switch {
+	case l.Cookies != nil && l.Google:
+		return ModeBoth
+	case l.Cookies != nil:
+		return ModeCookies
+	case l.Google:
+		return ModeGoogle
+	default:
+		return ModeNone
 	}
-
-	return c.Browser + ":" + c.Profile
 }
 
 // Summary describes the sign-in as the Sources view and the source test show it.
 //
 // Returns:
-//   - string: such as no account, cookies from Firefox, cookies from Chrome (Profile 1), or
-//     Google account · nick.
-func (l *Login) Summary() string {
-	switch l.Mode {
-	case ModeCookies:
-		summary := "cookies from " + BrowserTitle(l.Cookies.Browser)
-		if l.Cookies.Profile != "" {
-			summary += " (" + l.Cookies.Profile + ")"
-		}
+//   - string: such as no account, cookies from Firefox, cookies from Chrome (Profile 1),
+//     Google account · nick, or cookies from Brave · Google account · nick.
+func (l Login) Summary() string {
+	var parts []string
 
-		return summary
-	case ModeGoogle:
-		if l.Channel == "" {
-			return "Google account"
-		}
-
-		return "Google account · " + l.Channel
-	case ModeNone:
-		return "no account"
-	default:
-		return ""
+	if l.Cookies != nil {
+		parts = append(parts, l.Cookies.Summary())
 	}
+
+	if l.Google {
+		parts = append(parts, "Google account")
+
+		if l.Channel != "" {
+			parts = append(parts, l.Channel)
+		}
+	}
+
+	if len(parts) == 0 {
+		return "no account"
+	}
+
+	return strings.Join(parts, summaryJoin)
 }
 
-// extra returns the account details that record the sign-in.
+// extra returns the account details that record the sign-in, the ways in a fixed order.
 //
 // Returns:
 //   - map[string]string: the details, empty with no account.
-func (l *Login) extra() map[string]string {
-	switch l.Mode {
-	case ModeCookies:
-		extra := map[string]string{extraMode: modeCookies, extraBrowser: l.Cookies.Browser}
+func (l Login) extra() map[string]string {
+	extra := map[string]string{}
+
+	var modes []string
+
+	if l.Cookies != nil {
+		modes = append(modes, modeCookies)
+		extra[extraBrowser] = l.Cookies.Browser
+
 		if l.Cookies.Profile != "" {
 			extra[extraProfile] = l.Cookies.Profile
 		}
-
-		return extra
-	case ModeGoogle:
-		return map[string]string{extraMode: modeGoogle}
-	case ModeNone:
-		return map[string]string{}
-	default:
-		return map[string]string{}
 	}
+
+	if l.Google {
+		modes = append(modes, modeGoogle)
+	}
+
+	if len(modes) > 0 {
+		extra[extraMode] = strings.Join(modes, modeJoin)
+	}
+
+	return extra
+}
+
+// badLogin says that an account records a sign-in gofi does not know.
+//
+// Parameters:
+//   - acct: the account.
+//   - mode: what it records.
+//
+// Returns:
+//   - error: [ErrBadLogin] naming the account and what it records.
+func badLogin(acct *accounts.Account, mode string) error {
+	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, scrubControls(mode))
 }

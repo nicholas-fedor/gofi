@@ -89,10 +89,9 @@ const (
 // verbs are what it prints for a search, for a resolve, for the second video's metadata, for the
 // playlist search, for the listing of the signed-in user's playlists, and for the listings of
 // the playlist and of Watch later, and an empty listing for the lookup of a playlist's
-// thumbnail. It finds a resolve by
-// gofi's media template, since every run of a source with browser cookies names cookies. Each
-// run first appends its arguments to ytdlpArgvFile in HOME, one line a run with each argument
-// ended by argSeparator, in a single write, so runs at the same time do not mix their lines.
+// thumbnail. It finds a resolve by the start of gofi's media template. Each run first appends
+// its arguments to ytdlpArgvFile in HOME, one line a run with each argument ended by
+// argSeparator, in a single write, so runs at the same time do not mix their lines.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
@@ -122,7 +121,7 @@ JSON
 %[6]s
 JSON
 	;;
-*"(cookies&true"*)
+*'"video":%%(.{id'*)
 	cat <<'JSON'
 %[2]s
 JSON
@@ -301,13 +300,16 @@ func (y *YouTube) script() (string, error) {
 	}
 
 	resolve := map[string]any{
+		"video": map[string]any{
+			"id": YouTubeFirst, infoTitle: YouTubeFirstTitle, "extractor": "youtube", "extractor_key": "Youtube",
+			"webpage_url": "https://www.youtube.com/watch?v=" + YouTubeFirst, "is_live": false,
+		},
 		"format": map[string]any{
 			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=1&sig=fake", "ext": "webm",
 			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.data),
 			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
 			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},
 		},
-		"cookies": false,
 	}
 
 	second := map[string]any{

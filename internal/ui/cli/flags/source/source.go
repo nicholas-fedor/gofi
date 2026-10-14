@@ -30,8 +30,8 @@ type PlexFlags struct {
 }
 
 // YouTubeFlags holds the flags of source add youtube, which choose how it reaches the user's
-// account. Neither carries a secret: the browser and profile name where yt-dlp reads cookies,
-// and a Google account's client ID and secret are asked for on the terminal.
+// account, one way or both. Neither carries a secret: the browser and profile name where yt-dlp
+// reads cookies, and a Google account's client ID and secret are asked for on the terminal.
 type YouTubeFlags struct {
 	// Cookies is the browser, and the profile, whose cookies yt-dlp reads, as BROWSER[:PROFILE].
 	Cookies string
@@ -66,7 +66,7 @@ func (pf *PlexFlags) Bind(flags *pflag.FlagSet) {
 	flags.StringVarP(&pf.Server, "server", "", "", "Server to add when the Plex account has several")
 }
 
-// Bind registers the YouTube flags: a browser's cookies, or a Google account.
+// Bind registers the YouTube flags: a browser's cookies, a Google account, or both.
 //
 // Parameters:
 //   - flags: the command's flag set.
@@ -76,7 +76,8 @@ func (yf *YouTubeFlags) Bind(flags *pflag.FlagSet) {
 			"chrome:\"Profile 1\"")
 	flags.BoolVarP(&yf.Google, GoogleFlag, "", false,
 		"List your playlists through a Google account, with your own OAuth client of the TVs and Limited Input "+
-			"devices type, whose ID and secret are asked for")
+			"devices type, whose ID and secret are asked for. With --cookies-from-browser, Watch later, History, "+
+			"search and playback read the browser's session")
 }
 
 // Bind registers the Jellyfin flags: the user of a password login, and Quick Connect.

@@ -7,19 +7,25 @@
 // term, its context, a cap on what it prints, and a Wait for every process. Search, playlists
 // and links come from what yt-dlp prints as JSON. Playback resolves the video first: yt-dlp
 // prints the chosen audio format's media URL and request headers without downloading, and gofi
-// fetches the audio itself in ranges of at most 10 MB through a read-ahead, which ffmpeg decodes
-// through stdin. When the media request needs cookies, or fails, yt-dlp downloads the audio to
-// its stdout instead, which goes through the same read-ahead.
+// fetches the audio itself, without cookies, since the URL is signed, in ranges of at most 10 MB
+// through a read-ahead, which ffmpeg decodes through stdin. For a live stream, or a media
+// request YouTube refuses or that fails, yt-dlp downloads the audio to its stdout instead, which
+// goes through the same read-ahead. That download reads what the resolve printed on its stdin,
+// through --load-info-json, so it extracts the video again only when YouTube refuses that, and
+// with the source's browser cookies, yt-dlp sends the ones it holds for the media's host itself.
 //
-// A source reaches the user's account in one of three modes. With no account it reads YouTube as
-// an anonymous viewer. With browser cookies, every run that reaches YouTube passes yt-dlp
-// --cookies-from-browser with the browser and profile the account records, so yt-dlp reads the
-// browser's session itself and no cookie passes through gofi. With a Google account, the library
-// comes from the YouTube Data API through the user's own OAuth client, whose client ID, client
-// secret and refresh token the secrets store keeps, while search and playback stay anonymous,
-// since yt-dlp cannot sign in with OAuth. No secret is ever passed to yt-dlp.
+// A source reaches the user's account through browser cookies, through a Google account, through
+// both, or as an anonymous viewer with neither. With browser cookies, every run that reaches
+// YouTube passes yt-dlp --cookies-from-browser with the browser and profile the account records,
+// so yt-dlp reads the browser's session itself and no cookie passes through gofi. With a Google
+// account, the playlists come from the YouTube Data API through the user's own OAuth client,
+// whose client ID, client secret and refresh token the secrets store keeps, one item each, since
+// yt-dlp cannot sign in with OAuth. With both, the playlists come from the Data API, Watch later
+// and History, which the API cannot read, from the cookies, and search and playback run with the
+// cookies. No secret is ever passed to yt-dlp.
 //
 // The signed media URL lives in memory for one open only. It is never stored, logged, sent over
-// IPC or passed in argv, and every error names a link's host at most. Item refs are the video
-// or playlist IDs.
+// IPC or passed in argv: only the yt-dlp download that takes over from gofi's fetch reads it
+// back, on its stdin, without cookies. Every error names a link's host at most. Item refs are
+// the video or playlist IDs.
 package youtube

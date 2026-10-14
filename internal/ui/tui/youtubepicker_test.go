@@ -165,6 +165,6 @@ func TestYouTubeKeepCookies(t *testing.T) {
 func TestYouTubeEditStartsOnFound(t *testing.T) {
 	t.Parallel()
 
-	d := youtubeEdit(t, newFakeYouTube(t), youtube.Login{Mode: youtube.ModeNone})
+	d := youtubeEdit(t, newFakeYouTube(t), youtube.Login{})
 	assert.Equal(t, "brave", d.browserName())
 }

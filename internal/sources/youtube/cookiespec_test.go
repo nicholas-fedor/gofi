@@ -87,7 +87,7 @@ func TestBrowserSpec(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
 
-			src := &Source{login: Login{Cookies: tc.cookies, Channel: "", Mode: ModeCookies}, where: where}
+			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: where}
 
 			args, err := src.args()
 			require.NoError(t, err)
@@ -138,7 +138,7 @@ func TestBrowserSpecFails(t *testing.T) {
 			assert.Contains(t, err.Error(), tc.says)
 			assert.NotContains(t, err.Error(), where.home, "no error names a folder")
 
-			src := &Source{login: Login{Cookies: tc.cookies, Channel: "", Mode: ModeCookies}, where: where}
+			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: where}
 
 			_, err = src.args()
 			require.ErrorIs(t, err, tc.want)
@@ -176,7 +176,7 @@ func TestBrowserSpecElsewhere(t *testing.T) {
 func TestArgsWithoutCookies(t *testing.T) {
 	t.Parallel()
 
-	src := &Source{login: Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: "", Mode: ModeNone}}
+	src := &Source{login: Login{Cookies: nil, Channel: "", Google: false}}
 
 	args, err := src.args()
 	require.NoError(t, err)

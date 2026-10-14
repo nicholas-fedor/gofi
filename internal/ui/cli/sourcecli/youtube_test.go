@@ -208,8 +208,9 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "Local", noAccount(), unchecked), accounts.ErrReservedName)
 	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "bad name", noAccount(), unchecked), accounts.ErrBadName)
 
-	both := &YouTubeLogin{Cookies: "firefox", Poll: 0, Wait: 0, Google: true}
-	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", both, unchecked), ErrYouTubeModes)
+	both := &YouTubeLogin{Cookies: "netscape", Poll: 0, Wait: 0, Google: true}
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", both, unchecked), youtube.ErrBadBrowser,
+		"the browser is checked before the Google sign-in starts")
 
 	browser := &YouTubeLogin{Cookies: "netscape", Poll: 0, Wait: 0, Google: false}
 	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", browser, unchecked), youtube.ErrBadBrowser)

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -41,7 +42,7 @@ func openAt(t *testing.T, name string, offset time.Duration) (*sources.Stream, [
 	data := fixture(t, name)
 	server := newMediaServer(t, data)
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, ext, len(data), false)})
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", offset)
 	require.NoError(t, err)
@@ -128,7 +129,7 @@ func TestOpenAtNoIndex(t *testing.T) {
 
 	data := bytes.Repeat([]byte("not an indexed format "), 100)
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data), false)})
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 10*time.Second)
 	require.NoError(t, err)
@@ -142,12 +143,13 @@ func TestOpenAtNoIndex(t *testing.T) {
 	assert.True(t, bytes.Equal(data, got))
 }
 
-// TestOpenAtFallsBack covers the media gofi leaves to yt-dlp: a URL that needs cookies, and a
-// head YouTube refuses. Either streams yt-dlp's download from the start, with the format kept.
+// TestOpenAtFallsBack covers a head YouTube refuses, with no account and with cookies: the
+// stream is yt-dlp's download from the info the resolve printed, from the start, with the format
+// kept.
 func TestOpenAtFallsBack(t *testing.T) {
 	t.Parallel()
 
-	for name, cookies := range map[string]bool{"cookies": true, "refused": false} {
+	for name, cookies := range map[string]bool{"no account": false, "cookies": true} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
@@ -156,51 +158,62 @@ func TestOpenAtFallsBack(t *testing.T) {
 			server.refuse("1", http.StatusForbidden)
 
 			yt := newFake(t,
-				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), cookies)},
-				fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
+				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
 			)
 
-			stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
+			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
 			require.NoError(t, err)
-
-			t.Cleanup(func() { _ = stream.Body.Close() })
 
 			assert.Zero(t, stream.Start)
+			readAll(t, stream.Body, data)
 
-			got, err := io.ReadAll(stream.Body)
-			require.NoError(t, err)
-			assert.True(t, bytes.Equal(data, got))
+			runs := yt.runs(t)
+			require.Len(t, runs, 2, "the resolve, then the download")
+			assert.Equal(t, "251", runs[1][slices.Index(runs[1], "--format")+1])
+			assert.Equal(t, cookies, slices.Contains(runs[1], "--cookies-from-browser"))
+			assertInfo(t, yt.input(t))
 		})
 	}
 }
 
 // TestOpenAtRefusedCut covers a head YouTube serves and a cut it then refuses, as it now and then
-// does: the stream falls back to yt-dlp's download from the start, as [Source.Open] does.
+// does, with no account and with cookies: the stream falls back to yt-dlp's download from the
+// start, as [Source.Open] does.
 func TestOpenAtRefusedCut(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
-	server := newMediaServer(t, data)
-	server.refuseAfter(1, http.StatusForbidden)
+	for name, cookies := range map[string]bool{"no account": false, "cookies": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	yt := newFake(t,
-		fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), false)},
-		fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
-	)
+			data := fixture(t, "dash.webm")
+			server := newMediaServer(t, data)
+			server.refuseAfter(1, http.StatusForbidden)
 
-	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
-	require.NoError(t, err)
+			yt := newFake(t,
+				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
+			)
 
-	t.Cleanup(func() { _ = stream.Body.Close() })
+			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
+			require.NoError(t, err)
 
-	assert.Zero(t, stream.Start)
+			assert.Zero(t, stream.Start)
+			readAll(t, stream.Body, data)
 
-	got, err := io.ReadAll(stream.Body)
-	require.NoError(t, err)
-	assert.True(t, bytes.Equal(data, got), "the download streams the whole file")
+			ranges, _ := server.requests()
+			assert.Len(t, ranges, 2, "the head was served and the cut refused")
 
-	ranges, _ := server.requests()
-	assert.Len(t, ranges, 2, "the head was served and the cut refused")
+			for _, header := range server.cookieHeaders() {
+				assert.Empty(t, header, "gofi sends no cookie")
+			}
+
+			runs := yt.runs(t)
+			require.Len(t, runs, 2, "the resolve, then the download")
+			assert.Equal(t, cookies, slices.Contains(runs[1], "--cookies-from-browser"))
+		})
+	}
 }
 
 // TestOpenAtDecodes covers what the splice is for: ffmpeg decodes the stream from the cue point

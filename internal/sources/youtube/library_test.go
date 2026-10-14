@@ -128,9 +128,10 @@ func trackRefs(tracks []sources.Track) []string {
 }
 
 // TestCookiesEveryRun covers a cookie account end to end: every run that reaches YouTube, for
-// a search, a link to a video and to a playlist, playing and seeking a video, a playlist's
-// videos and its art, Watch later and History, the playlists and the source test, carries the
-// cookie option once, before "--", while asking yt-dlp for its version reads no cookies.
+// a search, a link to a video and to a playlist, the resolves of playing and seeking a video,
+// whose media gofi then fetches itself, a playlist's videos and its art, Watch later and
+// History, the playlists and the source test, carries the cookie option once, before "--",
+// while asking yt-dlp for its version reads no cookies.
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
@@ -138,7 +139,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	yt := newFake(t,
 		fakeRule{Match: "--version", Stdout: "2026.08.19\n"},
 		fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
-		fakeRule{Match: `{"format"`, Stdout: resolveOutput(t, "webm", len(data), true)},
+		fakeRule{Match: `{"video"`, Stdout: resolveOutput(t, "webm", len(data))},
 		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
 		fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
 		fakeRule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
@@ -186,7 +187,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", described)
 
 	runs := yt.runs(t)
-	require.GreaterOrEqual(t, len(runs), 13)
+	require.GreaterOrEqual(t, len(runs), 12)
 	assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return slices.Contains(run, "--playlist-end") }),
 		"the art's lookup ran")
 

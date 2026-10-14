@@ -100,9 +100,18 @@ func TestResolveArgs(t *testing.T) {
 	assert.Equal(t, mediaTemplate, resolve[slices.Index(resolve, "--print")+1])
 	assert.Contains(t, resolve, "--no-playlist")
 
+	assert.NotContains(t, mediaTemplate, "cookies", "the template never prints the cookies yt-dlp keeps")
+
 	pipe := anonymous.pipe(Home+"/watch?v=abcdefghijk", "140")
 	assert.Equal(t, "-", pipe[slices.Index(pipe, "--output")+1])
 	assert.Equal(t, "140", pipe[slices.Index(pipe, "--format")+1])
+
+	info := cookieArgs("firefox").pipeInfo("140")
+	assert.Equal(t, "140", info[slices.Index(info, "--format")+1])
+	assert.Equal(t, []string{"--output", "-", "--load-info-json", "-"}, info[len(info)-4:])
+	assert.Equal(t, "firefox", info[slices.Index(info, "--cookies-from-browser")+1])
+	assert.NotContains(t, info, "--", "the download from the info names no link")
+	assert.Contains(t, info, "--abort-on-error", "a refused download extracts the video again")
 
 	assert.Equal(t, []string{"--ignore-config", "--verbose", "--no-js-runtimes"}, probeArgs())
 }

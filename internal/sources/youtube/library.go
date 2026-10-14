@@ -60,7 +60,7 @@ func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (source
 			query.Offset, query.Limit)
 	}
 
-	if s.login.Mode == ModeNone {
+	if s.login.Mode() == ModeNone {
 		return sources.Page[sources.Playlist]{Items: nil, Total: 0}, nil
 	}
 
@@ -81,8 +81,10 @@ func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (source
 }
 
 // PlaylistTracks lists the videos of a playlist, a mix, a YouTube Music album or the watch
-// history, up to its first thousand: through the Data API for a Google account's own and liked
-// playlists, and through yt-dlp for the rest, with the user's browser cookies in cookies mode.
+// history, up to its first thousand: through the Data API for the playlists a Google account's
+// listing read through it, and through yt-dlp for the rest, with the user's browser cookies when
+// the source reads them. A source with both reads Liked Music through the cookies when the API
+// did not list it, or when the API fails to read it.
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
@@ -93,10 +95,29 @@ func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (source
 //   - error: [ErrBadRef], or the listing's failure, which matches [remote.ErrSignIn] when
 //     signing in again fixes it.
 func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
-	if s.session != nil && (playlist == LikedMusic || playlist == LikedVideos || s.library.byAPI(playlist)) {
-		return s.googleTracks(ctx, playlist)
+	if !s.viaAPI(playlist) {
+		return s.feedTracks(ctx, playlist)
 	}
 
+	tracks, err := s.googleTracks(ctx, playlist)
+	if err != nil && playlist == LikedMusic && s.login.Cookies != nil {
+		return s.feedTracks(ctx, playlist)
+	}
+
+	return tracks, err
+}
+
+// feedTracks lists the videos of a playlist through yt-dlp, up to its first thousand, with the
+// user's browser cookies when the source reads them.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - playlist: the playlist ID, or [History].
+//
+// Returns:
+//   - []sources.Track: the playable videos, in playlist order.
+//   - error: [ErrBadRef], or the run's failure.
+func (s *Source) feedTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	page, err := playlistPage(playlist)
 	if err != nil {
 		return nil, err
@@ -148,27 +169,27 @@ func (s *Source) listing(ctx context.Context) ([]sources.Playlist, error) {
 		err error
 	)
 
-	switch s.login.Mode {
-	case ModeCookies:
-		all, err = s.feedPlaylists(ctx)
-	case ModeGoogle:
+	api := map[string]bool{}
+
+	switch {
+	case s.session != nil:
 		all, err = s.googlePlaylists(ctx)
-	case ModeNone:
-		return nil, nil
+
+		for i := range all {
+			api[all[i].Ref] = true
+		}
+
+		if err == nil && s.login.Cookies != nil {
+			all = s.withCookieLists(all)
+		}
+	case s.login.Cookies != nil:
+		all, err = s.feedPlaylists(ctx)
 	default:
-		return nil, ErrBadLogin
+		return nil, nil
 	}
 
 	if err != nil {
 		return nil, signedOut(err)
-	}
-
-	api := map[string]bool{}
-
-	if s.session != nil {
-		for i := range all {
-			api[all[i].Ref] = true
-		}
 	}
 
 	s.library.keep(all, api)

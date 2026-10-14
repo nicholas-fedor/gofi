@@ -121,6 +121,34 @@ func TestAddYouTubeGoogle(t *testing.T) {
 		accounts.ErrExists, "a name in use is refused before anything is asked")
 }
 
+// TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account
+// together: the account records both, the browser and profile as details and the client and
+// refresh token in the secrets store, and the result names both.
+func TestAddYouTubeBoth(t *testing.T) {
+	t.Parallel()
+
+	fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1})
+	sess, store, _ := fixture(t)
+	opts := googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)
+	ctx := t.Context()
+	login := fastGoogle()
+	login.Cookies = "brave:Profile 1"
+
+	var out bytes.Buffer
+
+	require.NoError(t, AddYouTube(ctx, &out, sess, "", login, opts))
+	assert.Contains(t, out.String(), "Added YouTube (cookies from Brave (Profile 1) · Google account · nick), "+
+		"which plays YouTube through yt-dlp 2026.08.19.")
+	assertNoSecrets(t, out.String())
+
+	acct, err := accounts.Find(ctx, sess.Store, YouTubeName)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Profile 1"},
+		acct.Extra)
+	assert.Equal(t, "nick", acct.User)
+	assert.Len(t, store.Items(), 3)
+}
+
 // TestAddYouTubeGoogleFails covers a Google sign-in that cannot finish: a client of the Desktop
 // type, which the message names the right type for, a refusal, a code that expires, a wait that
 // runs out, an empty client ID, and a secrets store that cannot be opened, which is checked

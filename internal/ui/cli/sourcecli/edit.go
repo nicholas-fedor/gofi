@@ -38,6 +38,10 @@ type Edit struct {
 	QuickConnect bool
 	// Google signs a YouTube source in to a Google account.
 	Google bool
+	// NoGoogle has a YouTube source leave its Google account.
+	NoGoogle bool
+	// NoCookies has a YouTube source stop reading a browser's cookies.
+	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
 	NoAccount bool
 }
@@ -61,7 +65,7 @@ var (
 // salted token, and with none its stored token logs in at the new address. A Jellyfin server
 // keeps its token for a new address, and a new password or Quick Connect sign-in replaces it.
 // A Plex server takes a new name alone, and signs in again from the Sources view. A YouTube
-// source switches between no account, a browser's cookies and a Google account, and leaving a
+// source turns a browser's cookies and a Google account on or off, each on its own, and leaving a
 // Google account deletes its client and refresh token. Nothing is stored unless every check and
 // sign-in passes, and the secrets store opens only when a change reads or writes credentials.
 //
@@ -115,8 +119,8 @@ func EditSource(
 }
 
 // checkEdit refuses an edit before anything is asked: one that changes nothing, a flag that
-// does not apply to the source's kind, a new Jellyfin user without a new sign-in, two ways to
-// reach a YouTube account, and a new name another source has.
+// does not apply to the source's kind, a new Jellyfin user without a new sign-in, a way to reach
+// a YouTube account both set and cleared, and a new name another source has.
 //
 // Parameters:
 //   - ctx: bounds the name's check.
@@ -190,6 +194,8 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 		{name: "quick-connect", set: edit.QuickConnect},
 		{name: "cookies-from-browser", set: edit.Cookies != ""},
 		{name: "google", set: edit.Google},
+		{name: "no-google", set: edit.NoGoogle},
+		{name: "no-cookies", set: edit.NoCookies},
 		{name: "no-account", set: edit.NoAccount},
 	}
 
@@ -201,7 +207,7 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 	case remote.KindJellyfin:
 		applies = []string{"url", "user", "password", "quick-connect"}
 	case accounts.KindYouTube:
-		applies = []string{"cookies-from-browser", "google", "no-account"}
+		applies = []string{"cookies-from-browser", "google", "no-google", "no-cookies", "no-account"}
 	default:
 		// A Plex server, and any other kind, takes a new name alone.
 	}

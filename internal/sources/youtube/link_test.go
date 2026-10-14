@@ -75,13 +75,13 @@ func TestGoogleLinkAdd(t *testing.T) {
 	assert.Equal(t, "www.google.com/device", link.Page())
 	assert.WithinDuration(t, time.Now().Add(30*time.Minute), link.Expires(), time.Minute)
 
-	_, err := link.Add(ctx, db, creds, "yt")
+	_, err := link.Add(ctx, db, creds, "yt", nil)
 	require.ErrorIs(t, err, ErrNotApproved)
 
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 	assert.Equal(t, "nick", link.Channel())
 
-	added, err := link.Add(ctx, db, creds, "yt")
+	added, err := link.Add(ctx, db, creds, "yt", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "nick", added.User)
 	assert.Equal(t, map[string]string{"mode": "google"}, added.Extra)
@@ -98,7 +98,7 @@ func TestGoogleLinkAdd(t *testing.T) {
 
 	assert.Len(t, creds.Items(), 3, "no access token is stored")
 
-	_, err = link.Add(ctx, db, creds, "again")
+	_, err = link.Add(ctx, db, creds, "again", nil)
 	require.ErrorIs(t, err, ErrNotApproved, "the link forgets the refresh token")
 
 	found, err := accounts.Find(ctx, db, "yt")
@@ -126,7 +126,7 @@ func TestGoogleLinkAgain(t *testing.T) {
 	link := startTestLink(t, api)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
-	added, err := link.Add(ctx, db, creds, "yt")
+	added, err := link.Add(ctx, db, creds, "yt", nil)
 	require.NoError(t, err)
 	require.NoError(t, creds.Set(ctx, secrets.Item(added.ID, FieldRefreshToken), secrets.New("1//revoked")))
 
@@ -154,6 +154,48 @@ func TestGoogleLinkAgain(t *testing.T) {
 
 	_, err = StartGoogleAgain(ctx, api.Client(), creds, &cookies)
 	require.ErrorIs(t, err, secrets.ErrNotFound, "an account without a client cannot sign in again")
+}
+
+// TestGoogleLinkWithCookies covers a Google account beside browser cookies: an add records
+// both, a sign-in again from the source's card keeps the cookies, and a sign-in that names the
+// cookies to read records those, or none.
+func TestGoogleLinkWithCookies(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Channel: "nick"})
+	db, creds := openDB(t), secretstest.NewMemory()
+	ctx := t.Context()
+
+	link := startTestLink(t, api)
+	require.NoError(t, link.Wait(ctx, time.Millisecond))
+
+	added, err := link.Add(ctx, db, creds, "yt", &Cookies{Browser: "brave", Profile: "Work"})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Work"}, added.Extra)
+	assertLogin(t, &added, "cookies from Brave (Work) · Google account · nick")
+
+	again := startTestLink(t, api)
+	require.NoError(t, again.Wait(ctx, time.Millisecond))
+
+	kept, err := again.Relink(ctx, db, creds, &added)
+	require.NoError(t, err)
+	assertLogin(t, &kept, "cookies from Brave (Work) · Google account · nick")
+
+	again = startTestLink(t, api)
+	require.NoError(t, again.Wait(ctx, time.Millisecond))
+
+	zen, err := again.RelinkWith(ctx, db, creds, &kept, &Cookies{Browser: "zen", Profile: ""})
+	require.NoError(t, err)
+	assertLogin(t, &zen, "cookies from Zen · Google account · nick")
+
+	again = startTestLink(t, api)
+	require.NoError(t, again.Wait(ctx, time.Millisecond))
+
+	google, err := again.RelinkWith(ctx, db, creds, &zen, nil)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"mode": "google"}, google.Extra)
+	assert.Len(t, creds.Items(), 3)
+	assert.Equal(t, added.ID, google.ID)
 }
 
 // TestGoogleLinkFails covers a sign-in that cannot start or finish: an empty client ID or
@@ -207,7 +249,7 @@ func TestAddWithoutSecrets(t *testing.T) {
 
 	login, err := LoginOf(&found)
 	require.NoError(t, err)
-	assert.Equal(t, cookies, login.Cookies)
+	assert.Equal(t, &cookies, login.Cookies)
 
 	_, err = AddCookies(ctx, db, "yt", cookies)
 	require.ErrorIs(t, err, accounts.ErrExists)

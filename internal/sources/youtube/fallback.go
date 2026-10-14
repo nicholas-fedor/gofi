@@ -1,0 +1,60 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+)
+
+// openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch
+// itself: a live stream, or a URL YouTube refuses without cookies. yt-dlp downloads the audio
+// from the info the resolve printed, which it reads on its input, so it does not extract the
+// video a second time. It reads the browser's cookies itself when the source has them, and
+// sends the ones it holds for the media's host, which gofi never does. A download from the info
+// that fails makes yt-dlp extract the video again from its watch page. Without the info, as
+// when yt-dlp printed too little to build it, the download extracts the video from its watch
+// page.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - ref: the video ID.
+//   - file: the resolved format, whose ID the download keeps to.
+//
+// Returns:
+//   - *sources.Stream: the audio, read ahead.
+//   - error: [ErrBadRef], or the start failure.
+func (s *Source) openPipe(ctx context.Context, ref string, file *media) (*sources.Stream, error) {
+	page, err := videoPage(ref)
+	if err != nil {
+		return nil, err
+	}
+
+	selector := file.formatID
+	if selector == "" {
+		selector = audioFormat
+	}
+
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	run := args.pipe(page, selector)
+	if file.info != nil {
+		run = args.pipeInfo(selector)
+	}
+
+	body, err := s.runner.pipe(ctx, run, file.info)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", ref, err)
+	}
+
+	return &sources.Stream{
+		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
+	}, nil
+}

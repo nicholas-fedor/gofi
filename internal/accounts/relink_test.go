@@ -78,3 +78,41 @@ func TestRelinkFails(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "old", token.Reveal())
 }
+
+// TestRedetail covers recording a new user and details alone: the account keeps its ID, its
+// address and its credentials, in the database and in the secrets store, and an account that no
+// longer exists is refused.
+func TestRedetail(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	require.NoError(t, err)
+
+	changed := added
+	changed.User, changed.Extra = "other", map[string]string{"userId": "u2"}
+
+	stored, err := Redetail(ctx, db, &changed)
+	require.NoError(t, err)
+	assert.Equal(t, "other", stored.User)
+
+	found, err := Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+	assert.Equal(t, added.URL, found.URL)
+	assert.Equal(t, "other", found.User)
+	assert.Equal(t, map[string]string{"userId": "u2"}, found.Extra)
+	assert.Equal(t, []string{"token"}, found.Fields)
+
+	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
+	require.NoError(t, err)
+	assert.Equal(t, "t0k3n", token.Reveal())
+
+	gone := found
+	gone.ID = found.ID + 100
+
+	_, err = Redetail(ctx, db, &gone)
+	require.ErrorIs(t, err, ErrNoAccount)
+}

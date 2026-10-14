@@ -58,7 +58,11 @@ func TestEditRefusals(t *testing.T) {
 		{name: "url for plex", source: "plex", edit: Edit{URL: "https://x.example"}, want: ErrEditFlag},
 		{name: "password for youtube", source: "yt", edit: Edit{Password: true}, want: ErrEditFlag},
 		{name: "new jellyfin user", source: "den", edit: Edit{User: "other"}, want: ErrNewUserSignsIn},
-		{name: "two youtube modes", source: "yt", edit: Edit{Cookies: "zen", NoAccount: true}, want: ErrYouTubeEditModes},
+		{name: "cookies and no account", source: "yt", edit: Edit{Cookies: "zen", NoAccount: true}, want: ErrYouTubeEditModes},
+		{name: "cookies on and off", source: "yt", edit: Edit{Cookies: "zen", NoCookies: true}, want: ErrYouTubeEditModes},
+		{name: "google on and off", source: "yt", edit: Edit{Google: true, NoGoogle: true}, want: ErrYouTubeEditModes},
+		{name: "no google and no account", source: "yt", edit: Edit{NoGoogle: true, NoAccount: true}, want: ErrYouTubeEditModes},
+		{name: "no cookies for jellyfin", source: "den", edit: Edit{NoCookies: true}, want: ErrEditFlag},
 		{name: "unknown browser", source: "yt", edit: Edit{Cookies: "netscape"}, want: youtube.ErrBadBrowser},
 		{name: "fork path", source: "yt", edit: Edit{Cookies: "zen:/home/me/.zen/x"}, want: youtube.ErrForkProfilePath},
 	} {
@@ -76,10 +80,12 @@ func TestEditRefusals(t *testing.T) {
 	assert.Equal(t, "Renamed plex to Living-Room.\n", out.String())
 }
 
-// TestEditYouTube covers switching a YouTube source through its modes: no account to cookies
-// and a new browser, which never open the secrets store, then a Google account, signed in again
-// with the client it keeps, and back to no account, which deletes the client and the refresh
-// token. The source keeps its ID and key throughout.
+// TestEditYouTube covers turning a YouTube source's ways on and off, each on its own: cookies
+// and a new browser, which never open the secrets store, then a Google account beside them,
+// signed in again with the client it keeps, cookies off and on again while the Google account
+// stays, which never opens the store either, then the Google account off, which deletes its
+// client and refresh token and keeps the cookies, and both on again and off at once with no
+// account. The source keeps its ID and key throughout.
 func TestEditYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -94,33 +100,38 @@ func TestEditYouTube(t *testing.T) {
 	added, err := accounts.Find(ctx, sess.Store, YouTubeName)
 	require.NoError(t, err)
 
-	out.Reset()
-	require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, &Edit{Cookies: "zen:Work"}, unopened))
-	assert.Equal(t, "Updated YouTube (cookies from Zen (Work)).\n", out.String())
+	edit := func(change *Edit, opts *Options, want string) {
+		t.Helper()
 
-	out.Reset()
-	require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, &Edit{Cookies: "Brave"}, unopened))
-	assert.Equal(t, "Updated YouTube (cookies from Brave).\n", out.String())
+		out.Reset()
+		require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, change, opts))
+		assert.Contains(t, out.String(), "Updated YouTube ("+want+").\n")
+		assertNoSecrets(t, out.String())
+	}
+
+	edit(&Edit{Cookies: "zen:Work"}, unopened, "cookies from Zen (Work)")
+	edit(&Edit{Cookies: "Brave"}, unopened, "cookies from Brave")
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1})
 	google := &Edit{Google: true, Poll: time.Millisecond}
 
-	out.Reset()
-	require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, google,
-		googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret)))
+	edit(google, googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret),
+		"cookies from Brave · Google account · nick")
 	assert.Contains(t, out.String(), "GQVQ-JKEC")
-	assert.Contains(t, out.String(), "Updated YouTube (Google account · nick).\n")
-	assertNoSecrets(t, out.String())
 	assert.Len(t, store.Items(), 3)
 
-	out.Reset()
-	require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, google, googleOptions(t, fake, store)),
-		"signing in again uses the client the account keeps, asking nothing")
+	edit(google, googleOptions(t, fake, store), "cookies from Brave · Google account · nick")
 
-	out.Reset()
-	require.NoError(t, EditSource(ctx, &out, sess, YouTubeName, &Edit{NoAccount: true},
-		googleOptions(t, fake, store)))
-	assert.Equal(t, "Updated YouTube (no account).\n", out.String())
+	edit(&Edit{NoCookies: true}, unopened, "Google account · nick")
+	edit(&Edit{Cookies: "zen"}, unopened, "cookies from Zen · Google account · nick")
+	assert.Len(t, store.Items(), 3, "the Google account keeps its client and refresh token")
+
+	edit(&Edit{NoGoogle: true}, googleOptions(t, fake, store), "cookies from Zen")
+	assert.Empty(t, store.Items(), "the client and the refresh token are deleted")
+
+	edit(google, googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret),
+		"cookies from Zen · Google account · nick")
+	edit(&Edit{NoAccount: true}, googleOptions(t, fake, store), "no account")
 	assert.Empty(t, store.Items(), "the client and the refresh token are deleted")
 
 	found, err := accounts.Find(ctx, sess.Store, YouTubeName)

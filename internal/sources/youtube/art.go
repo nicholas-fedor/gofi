@@ -164,10 +164,11 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 	return []thumbnail{{URL: fmt.Sprintf(videoThumb, first.ID), Width: 0, Height: 0}}, nil
 }
 
-// playlistThumb looks up the thumbnail of a playlist the source has not listed, and remembers
-// what it finds: the image the Data API names for a Google account, and otherwise, or when the
-// API cannot say, the image yt-dlp's listing of the playlist with its first video gives. A
-// playlist with none is remembered as having none.
+// playlistThumb looks up the thumbnail of a playlist whose thumbnail the source does not know,
+// and remembers what it finds: the image the Data API names for a Google account, and
+// otherwise, or when the API cannot say, the image yt-dlp's listing of the playlist with its
+// first video gives. A playlist the listing named through browser cookies, such as Watch later,
+// looks up its image through them too. A playlist with none is remembered as having none.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -178,7 +179,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 //     the playlist is gone.
 //   - error: as listedThumbs returns.
 func (s *Source) playlistThumb(ctx context.Context, playlist string) (string, error) {
-	if s.session != nil {
+	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)
 		if err == nil && len(found) > 0 {
 			s.thumbs.keep(playlist, thumbnailsOf(found[0].Thumbnails))

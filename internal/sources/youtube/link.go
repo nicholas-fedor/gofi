@@ -121,7 +121,7 @@ func StartGoogleAgain(
 //   - accounts.Account: the account.
 //   - error: as [accounts.Add] returns.
 func AddAnonymous(ctx context.Context, db *store.Store, name string) (accounts.Account, error) {
-	login := Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: "", Mode: ModeNone}
+	login := Login{Cookies: nil, Channel: "", Google: false}
 	acct := newAccount(name, &login)
 
 	return accounts.Add(ctx, db, nil, &acct, nil) //nolint:wrapcheck // accounts errors say what failed.
@@ -141,34 +141,37 @@ func AddAnonymous(ctx context.Context, db *store.Store, name string) (accounts.A
 //   - accounts.Account: the account.
 //   - error: as [accounts.Add] returns.
 func AddCookies(ctx context.Context, db *store.Store, name string, cookies Cookies) (accounts.Account, error) {
-	login := Login{Cookies: cookies, Channel: "", Mode: ModeCookies}
+	login := Login{Cookies: &cookies, Channel: "", Google: false}
 	acct := newAccount(name, &login)
 
 	return accounts.Add(ctx, db, nil, &acct, nil) //nolint:wrapcheck // accounts errors say what failed.
 }
 
-// Add records a YouTube source of the approved account. The client ID, the client secret and
-// the refresh token go to the secrets store, one item each, the channel name is the account's
-// user, and the link forgets the refresh token after.
+// Add records a YouTube source of the approved account, and with cookies, one whose yt-dlp also
+// reads the user's YouTube session from a browser. The client ID, the client secret and the
+// refresh token go to the secrets store, one item each, the channel name is the account's user,
+// the browser and profile are account details, and the link forgets the refresh token after.
 //
 // Parameters:
 //   - ctx: bounds the writes.
 //   - db: the database.
 //   - creds: the secrets store.
 //   - name: the source name.
+//   - cookies: the browser and profile, from [NewCookies] or [ParseCookies], or nil for a
+//     source that reads no browser's cookies.
 //
 // Returns:
 //   - accounts.Account: the account.
 //   - error: [ErrNotApproved], or as [accounts.Add] returns.
 func (l *GoogleLink) Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, name string,
+	ctx context.Context, db *store.Store, creds secrets.Store, name string, cookies *Cookies,
 ) (accounts.Account, error) {
 	fields, channel, err := l.approved()
 	if err != nil {
 		return accounts.Account{}, err
 	}
 
-	login := Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: channel, Mode: ModeGoogle}
+	login := Login{Cookies: copyCookies(cookies), Channel: channel, Google: true}
 	acct := newAccount(name, &login)
 
 	added, err := accounts.Add(ctx, db, creds, &acct, fields)
@@ -218,9 +221,9 @@ func (l *GoogleLink) Page() string {
 	return strings.TrimPrefix(page, "http://")
 }
 
-// Relink stores the approved account's new sign-in for a YouTube source that exists, keeping its
-// ID, its name and its songs in the queue, and switches it to Google mode with the channel name
-// as its user. The link forgets the refresh token after.
+// Relink stores the approved account's new sign-in for a YouTube source that exists, as
+// [GoogleLink.RelinkWith] does, keeping the browser cookies the source reads, if any, as a
+// source signed in to again from its card does.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -234,12 +237,40 @@ func (l *GoogleLink) Page() string {
 func (l *GoogleLink) Relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account,
 ) (accounts.Account, error) {
+	// An account that records a sign-in gofi cannot read keeps no cookies.
+	was, err := LoginOf(acct)
+	if err != nil {
+		was = Login{Cookies: nil, Channel: "", Google: false}
+	}
+
+	return l.RelinkWith(ctx, db, creds, acct, was.Cookies)
+}
+
+// RelinkWith stores the approved account's new sign-in for a YouTube source that exists, keeping
+// its ID, its name and its songs in the queue, and has it read the library through the Google
+// account, with the channel name as its user, and read the browser cookies given, or none. The
+// link forgets the refresh token after.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - acct: the source.
+//   - cookies: the browser and profile the source reads cookies from, from [NewCookies] or
+//     [ParseCookies], or nil for none.
+//
+// Returns:
+//   - accounts.Account: the account as stored.
+//   - error: [ErrNotApproved], or as [accounts.Relink] returns.
+func (l *GoogleLink) RelinkWith(
+	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, cookies *Cookies,
+) (accounts.Account, error) {
 	fields, channel, err := l.approved()
 	if err != nil {
 		return accounts.Account{}, err
 	}
 
-	login := Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: channel, Mode: ModeGoogle}
+	login := Login{Cookies: copyCookies(cookies), Channel: channel, Google: true}
 
 	relinked := *acct
 

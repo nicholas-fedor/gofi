@@ -8,7 +8,6 @@ import (
 	"context"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
@@ -29,7 +28,7 @@ func TestOpen(t *testing.T) {
 
 	data := fixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), false)})
+	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
 	stream, err := newTestSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
 	require.NoError(t, err)
@@ -47,46 +46,6 @@ func TestOpen(t *testing.T) {
 
 	for _, run := range yt.runs(t) {
 		assert.NotContains(t, strings.Join(run, " "), "googlevideo", "argv never carries the media URL")
-	}
-}
-
-// TestOpenFallsBack covers the two times yt-dlp downloads the audio instead of gofi: a URL that
-// needs cookies, and a first range YouTube refuses, which goes straight to the download since
-// the URL was just resolved. Either takes two runs, the resolve and the download, which keeps to
-// the resolved format and passes only the watch page.
-func TestOpenFallsBack(t *testing.T) {
-	t.Parallel()
-
-	for name, cookies := range map[string]bool{"cookies": true, "refused": false} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			data := fixture(t, "dash.webm")
-			server := newMediaServer(t, data)
-			server.refuse("1", http.StatusForbidden)
-
-			yt := newFake(t,
-				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), cookies)},
-				fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
-			)
-
-			stream, err := newTestSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
-			require.NoError(t, err)
-
-			t.Cleanup(func() { _ = stream.Body.Close() })
-
-			got, err := io.ReadAll(stream.Body)
-			require.NoError(t, err)
-			assert.True(t, bytes.Equal(data, got))
-
-			runs := yt.runs(t)
-			require.Len(t, runs, 2, "the resolve, then the download")
-
-			pipe := runs[1]
-			assert.Equal(t, "251", pipe[slices.Index(pipe, "--format")+1])
-			assert.Equal(t, []string{"--output", "-", "--", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
-				pipe[len(pipe)-4:])
-		})
 	}
 }
 
@@ -108,7 +67,7 @@ func TestOpenFails(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnavailable)
 
 	data := fixture(t, "dash.webm")
-	blocked := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data), false)})
+	blocked := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -193,7 +152,7 @@ func TestConnect(t *testing.T) {
 
 	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient)
 	require.NoError(t, err)
-	assert.Equal(t, ModeNone, src.Login().Mode)
+	assert.Equal(t, ModeNone, src.Login().Mode())
 	assert.Equal(t, "youtube:3", src.key)
 
 	cookies := cookieAccount()

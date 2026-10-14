@@ -16,7 +16,8 @@ import (
 )
 
 // media is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives
-// in memory for one open, and is never stored, logged or passed to another process.
+// in memory for one open, and is never stored, logged or passed in argv. Only the yt-dlp
+// download that takes over from gofi's fetch reads it back, on its stdin.
 type media struct {
 	// header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	header http.Header
@@ -28,14 +29,16 @@ type media struct {
 	ext string
 	// protocol is how the format is fetched, such as https or m3u8_native.
 	protocol string
+	// info is the video with the format alone, as yt-dlp's --load-info-json reads it, for a
+	// download that skips extracting the video again, or nil when yt-dlp printed too little to
+	// build it. It holds the signed URL, so it lives as long as the URL does.
+	info []byte
 	// size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	size int64
 	// chunk is the most bytes one request asks for.
 	chunk int64
 	// duration is the video's length, or 0 when unknown.
 	duration time.Duration
-	// cookies reports whether yt-dlp holds cookies for the URL, which gofi never handles.
-	cookies bool
 }
 
 // StatusError is a media request YouTube answered with an error status. It matches
@@ -47,10 +50,10 @@ type StatusError struct {
 
 // resolved is what the media template prints.
 type resolved struct {
-	// Format is the chosen format.
-	Format format `json:"format"`
-	// Cookies reports whether yt-dlp holds cookies for the format's URL.
-	Cookies bool `json:"cookies"`
+	// Video is the video's own details that a download from them needs, as yt-dlp prints them.
+	Video json.RawMessage `json:"video"`
+	// Format is the chosen format, as yt-dlp prints it.
+	Format json.RawMessage `json:"format"`
 }
 
 // format is a format as yt-dlp prints it.
@@ -103,13 +106,14 @@ var (
 	direct = []string{"https", "http"}
 )
 
-// fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file whose URL
-// needs no cookies.
+// fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file. Its URL
+// is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host, and a
+// URL YouTube refuses without them goes to yt-dlp's download instead.
 //
 // Returns:
 //   - bool: whether the direct path plays it.
 func (m *media) fetchable() bool {
-	return m.url != "" && !m.cookies && containsString(direct, m.protocol)
+	return m.url != "" && containsString(direct, m.protocol)
 }
 
 // name returns the stream name whose extension makes ffmpeg decode it.
@@ -156,37 +160,41 @@ func (s *Source) resolve(ctx context.Context, ref, selector string) (*media, err
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
 
-	var found resolved
+	var (
+		found  resolved
+		chosen format
+	)
 
 	err = json.Unmarshal(lastLine(out), &found)
+	if err == nil {
+		err = json.Unmarshal(found.Format, &chosen)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w: %w", ref, ErrBadOutput, err)
 	}
 
-	header := make(http.Header, len(found.Format.Headers))
-	for name, value := range found.Format.Headers {
+	header := make(http.Header, len(chosen.Headers))
+	for name, value := range chosen.Headers {
 		header.Set(name, value)
 	}
 
-	// yt-dlp leaves cookies out of the headers it prints, and a Cookie header here would be one
-	// gofi must not send, so the stream goes through yt-dlp instead.
-	cookies := found.Cookies || header.Get("Cookie") != ""
+	// yt-dlp leaves cookies out of the headers it prints, and gofi never sends one.
 	header.Del("Cookie")
 
 	chunk := int64(maxChunk)
-	if size := found.Format.Options.ChunkSize; size > 0 {
+	if size := chosen.Options.ChunkSize; size > 0 {
 		chunk = min(size, maxChunk)
 	}
 
-	size := found.Format.Filesize
+	size := chosen.Filesize
 	if size <= 0 {
 		size = -1
 	}
 
 	return &media{
-		header: header, url: found.Format.URL, formatID: found.Format.FormatID, ext: found.Format.Ext,
-		protocol: found.Format.Protocol, size: size, chunk: chunk, duration: seconds(found.Format.Duration),
-		cookies: cookies,
+		header: header, url: chosen.URL, formatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
+		size: size, chunk: chunk, duration: seconds(chosen.Duration), info: downloadInfo(&found, header),
 	}, nil
 }
 

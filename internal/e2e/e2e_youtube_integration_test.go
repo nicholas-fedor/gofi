@@ -188,7 +188,7 @@ func TestYouTubeCookies(t *testing.T) {
 	runs, err := e2e.YtdlpRuns(tui.Sandbox())
 	require.NoError(t, err)
 
-	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, "(cookies&true")
+	search, resolve := ytdlpRun(runs, "ytsearch"), ytdlpRun(runs, `{"video":%(`)
 	require.NotNil(t, search, "the TUI searched through yt-dlp: %q", runs)
 	require.NotNil(t, resolve, "the TUI resolved the video through yt-dlp: %q", runs)
 

@@ -32,12 +32,15 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 			"A Jellyfin server keeps its token for a new --url, and signs in again with --password or " +
 			"--quick-connect, which a new --user needs. A Plex server takes --name alone, and signs in again " +
 			"from gofi's Sources view.\n\n" +
-			"A YouTube source switches to --cookies-from-browser, --google or --no-account. Leaving a Google " +
-			"account deletes its client and refresh token from the secrets store.",
+			"A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and " +
+			"--google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays " +
+			"as it is. --no-account turns both off. Leaving a Google account deletes its client and refresh " +
+			"token from the secrets store.",
 		Example: "  gofi source edit home --name den\n" +
 			"  gofi source edit den --url https://music.example.com --password\n" +
 			"  gofi source edit YouTube --cookies-from-browser zen\n" +
-			"  gofi source edit YouTube --cookies-from-browser brave:\"Profile 1\"\n" +
+			"  gofi source edit YouTube --cookies-from-browser brave:\"Profile 1\" --google\n" +
+			"  gofi source edit YouTube --no-google\n" +
 			"  gofi source edit YouTube --no-account",
 		Args: cobra.ExactArgs(1),
 		RunE: withSession(rootFlags, sourcecli.ErrEditWhileRunning,
@@ -45,7 +48,8 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 				edit := sourcecli.Edit{
 					Name: editFlags.Name, URL: editFlags.URL, User: editFlags.User, Cookies: editFlags.Cookies,
 					Poll: 0, Wait: 0, Password: editFlags.Password, QuickConnect: editFlags.QuickConnect,
-					Google: editFlags.Google, NoAccount: editFlags.NoAccount,
+					Google: editFlags.Google, NoGoogle: editFlags.NoGoogle, NoCookies: editFlags.NoCookies,
+					NoAccount: editFlags.NoAccount,
 				}
 
 				return sourcecli.EditSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &edit, options(cmd, sess))
@@ -54,7 +58,13 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	editFlags.Bind(cmd.Flags())
-	cmd.MarkFlagsMutuallyExclusive(source.CookiesFlag, source.GoogleFlag, source.NoAccountFlag)
+	cmd.MarkFlagsMutuallyExclusive(source.CookiesFlag, source.NoCookiesFlag)
+	cmd.MarkFlagsMutuallyExclusive(source.GoogleFlag, source.NoGoogleFlag)
+
+	for _, way := range []string{source.CookiesFlag, source.NoCookiesFlag, source.GoogleFlag, source.NoGoogleFlag} {
+		cmd.MarkFlagsMutuallyExclusive(source.NoAccountFlag, way)
+	}
+
 	cmd.MarkFlagsMutuallyExclusive(source.PasswordFlag, source.QuickConnectFlag)
 
 	return cmd

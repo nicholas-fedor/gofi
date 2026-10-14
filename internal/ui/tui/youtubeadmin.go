@@ -124,7 +124,7 @@ func (a *accountAdmin) AddYouTubeGoogle(ctx context.Context, link *youtube.Googl
 		return Source{}, err
 	}
 
-	added, err := link.Add(ctx, a.db, creds, name)
+	added, err := link.Add(ctx, a.db, creds, name, nil)
 	if err != nil {
 		return Source{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}

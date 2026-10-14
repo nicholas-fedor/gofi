@@ -13,15 +13,15 @@ import (
 
 // EditYouTube edits a YouTube source in place, keeping its key: it checks the new name, switches
 // the source to no account or to a browser's cookies through [youtube.Update], which deletes a
-// Google account's credentials, or keeps the Google account it signs in to, renames it when the
-// name changed, and builds and registers its source again. The secrets store opens only for a
-// source that keeps credentials before or after.
+// Google account's credentials, or keeps how it reaches the account when the sign-in keeps its
+// Google account, renames it when the name changed, and builds and registers its source again.
+// The secrets store opens only for a source that keeps credentials before or after.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - key: the source's key.
 //   - name: the new name, or the current one.
-//   - login: the new sign-in, or [youtube.ModeGoogle] for the Google account the source keeps.
+//   - login: the new sign-in, or one with Google set to keep the source's sign-in as it is.
 //
 // Returns:
 //   - Source: the source the TUI lists.
@@ -41,7 +41,7 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 
 	var creds secrets.Store
 
-	if len(acct.Fields) > 0 || was.Mode == youtube.ModeGoogle {
+	if len(acct.Fields) > 0 || was.Google {
 		creds, err = a.creds.get(ctx)
 		if err != nil {
 			return Source{}, err
@@ -50,11 +50,11 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 
 	edited, err := a.editAccount(ctx, key, name, creds,
 		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-			if login.Mode != youtube.ModeGoogle {
+			if !login.Google {
 				return youtube.Update(ctx, a.db, creds, acct, login)
 			}
 
-			if was.Mode != youtube.ModeGoogle {
+			if !was.Google {
 				return accounts.Account{}, youtube.ErrGoogleLink
 			}
 
@@ -73,7 +73,9 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 
 // EditYouTubeGoogle waits for the user to approve the Google sign-in, then keeps the new sign-in
 // for the source with key, renames it when the name changed, and builds and registers its source
-// again. A cancel stops the wait but not the edit that follows the approval.
+// again. A source that switches to the Google account stops reading browser cookies, while one
+// that has a Google account keeps the cookies it reads. A cancel stops the wait but not the edit
+// that follows the approval.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -103,6 +105,11 @@ func (a *accountAdmin) EditYouTubeGoogle(
 
 	edited, err := a.editAccount(ctx, key, name, creds,
 		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
+			was, wasErr := youtube.LoginOf(acct)
+			if wasErr != nil || !was.Google {
+				return link.RelinkWith(ctx, a.db, creds, acct, nil)
+			}
+
 			return link.Relink(ctx, a.db, creds, acct)
 		})
 	if err != nil {

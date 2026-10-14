@@ -256,17 +256,16 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	assert.Contains(t, out, "No sources yet")
 }
 
-// TestSourceAddYouTubeFlags covers the flags that reach a YouTube account: both at once are
-// refused before the command runs, and a browser yt-dlp does not read cookies from is refused
-// before yt-dlp is looked for. Neither records a source.
+// TestSourceAddYouTubeFlags covers the flags that reach a YouTube account: both go together, and a
+// browser yt-dlp does not read cookies from is refused before yt-dlp is looked for or the Google
+// sign-in starts. Neither records a source.
 func TestSourceAddYouTubeFlags(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
 
-	_, err := gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "firefox", "--google")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "none of the others can be")
+	_, err := gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "netscape", "--google")
+	require.ErrorIs(t, err, youtube.ErrBadBrowser, "both flags go together")
 
 	_, err = gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "netscape")
 	require.ErrorIs(t, err, youtube.ErrBadBrowser)
@@ -278,7 +277,8 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 
 // TestSourceEditCommand covers source edit through the command line: switching a YouTube source
 // that keeps no credentials to a Firefox fork's cookies and renaming it, which never reaches the
-// secrets store, and refusing two ways to reach the account at once before the command runs.
+// secrets store, turning the cookies off, and refusing a way both set and cleared, or with
+// --no-account, before the command runs.
 func TestSourceEditCommand(t *testing.T) {
 	t.Parallel()
 
@@ -297,9 +297,20 @@ func TestSourceEditCommand(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Renamed YouTube to yt.\nUpdated yt (cookies from Zen (Work)).\n", out)
 
-	_, err = gofi(t, data, "source", "edit", "yt", "--cookies-from-browser", "zen", "--no-account")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "none of the others can be")
+	for _, flags := range [][]string{
+		{"--cookies-from-browser", "zen", "--no-account"},
+		{"--cookies-from-browser", "zen", "--no-cookies"},
+		{"--google", "--no-google"},
+		{"--no-google", "--no-account"},
+	} {
+		_, err = gofi(t, data, append([]string{"source", "edit", "yt"}, flags...)...)
+		require.Error(t, err, "%v", flags)
+		assert.Contains(t, err.Error(), "none of the others can be", "%v", flags)
+	}
+
+	out, err = gofi(t, data, "source", "edit", "yt", "--no-cookies")
+	require.NoError(t, err)
+	assert.Equal(t, "Updated yt (no account).\n", out)
 
 	_, err = gofi(t, data, "source", "edit", "yt")
 	require.ErrorIs(t, err, sourcecli.ErrNothingToEdit)

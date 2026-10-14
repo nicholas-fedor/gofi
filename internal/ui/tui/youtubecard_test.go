@@ -39,7 +39,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 	s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
 	s.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
+		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
 	}
 
 	return s
@@ -62,24 +62,24 @@ func TestYouTubeCards(t *testing.T) {
 		known   bool
 	}{
 		{
-			name: "google", known: true, login: youtube.Login{Channel: "nick", Mode: youtube.ModeGoogle},
+			name: "google", known: true, login: youtube.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
-			name: "google without its credentials", known: true, login: youtube.Login{Mode: youtube.ModeGoogle},
+			name: "google without its credentials", known: true, login: youtube.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "cookies", known: true,
-			login:   youtube.Login{Cookies: youtube.Cookies{Browser: "chrome", Profile: "Profile 1"}, Mode: youtube.ModeCookies},
+			login:   youtube.Login{Cookies: &youtube.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
 		{
-			name: "no account", known: true, login: youtube.Login{Mode: youtube.ModeNone},
+			name: "no account", known: true, login: youtube.Login{},
 			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
@@ -129,7 +129,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 	sources := rig.m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
+		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
 	}
 	rig.m.keepZones()
 
@@ -181,7 +181,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 
 	sources := m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: youtube.Cookies{Browser: "", Profile: ""}, Channel: "nick", Mode: youtube.ModeGoogle},
+		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
 	}
 
 	src, ok := m.lineup.byKey(boardYouTubeKey)

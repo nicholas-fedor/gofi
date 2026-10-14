@@ -202,9 +202,10 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 			"playlists through the YouTube Data API with your own Google Cloud OAuth client of the TVs and " +
 			"Limited Input devices type: gofi asks for its client ID and secret on the terminal, shows a code to " +
 			"enter at google.com/device, and keeps the client and the refresh token in the secrets store. " +
-			"Search and playback stay anonymous with a Google account.",
+			"Search and playback stay anonymous with a Google account alone. With both, your playlists list " +
+			"through the API, and Watch later, History, search and playback read the browser's session.",
 		Example: "  gofi source add youtube\n  gofi source add youtube --cookies-from-browser firefox\n" +
-			"  gofi source add youtube --google",
+			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
 		Args: cobra.MaximumNArgs(1),
 		RunE: withSession(rootFlags, sourcecli.ErrAddYouTubeWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
@@ -223,7 +224,6 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 
 	youTubeFlags.Bind(cmd.Flags())
-	cmd.MarkFlagsMutuallyExclusive(source.CookiesFlag, source.GoogleFlag)
 
 	return cmd
 }

@@ -67,7 +67,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 // Returns:
 //   - youtube.Login: the sign-in.
 func boardCookiesLogin() youtube.Login {
-	return youtube.Login{Cookies: youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "", Mode: youtube.ModeCookies}
+	return youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
 
 // browserMenuBoard returns the Add YouTube dialog its browser menu board shows: yt-dlp checked,

@@ -167,3 +167,25 @@ func TestFakeLibrary(t *testing.T) {
 	status, _ = call(t, fake, http.MethodGet, api+"channels?mine=true", nil, access)
 	assert.Equal(t, http.StatusUnauthorized, status)
 }
+
+// TestFakeURL covers reaching the fake by its own address, as another process does, with an
+// ordinary client.
+func TestFakeURL(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, &Options{Channel: "nick"})
+	form := url.Values{"client_id": {ClientID}, "scope": {Scope}}
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, fake.URL()+"/device/code",
+		strings.NewReader(form.Encode()))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+
+	defer func() { _ = resp.Body.Close() }()
+
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.True(t, strings.HasPrefix(fake.URL(), "http://127.0.0.1:"))
+}

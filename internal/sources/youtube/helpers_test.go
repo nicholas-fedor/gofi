@@ -37,6 +37,8 @@ type mediaServer struct {
 	sigs []string
 	// paths are the paths of the requests, in order.
 	paths []string
+	// cookies are the Cookie headers of the requests, in order.
+	cookies []string
 	// mu guards everything the requests change.
 	mu sync.Mutex
 	// cut drops the next response after this many bytes, then is 0.
@@ -129,6 +131,17 @@ func (m *mediaServer) requests() ([]string, []string) {
 	return append([]string(nil), m.ranges...), append([]string(nil), m.sigs...)
 }
 
+// cookieHeaders returns the Cookie headers of the requests so far.
+//
+// Returns:
+//   - []string: the headers, "" for a request without one, in order.
+func (m *mediaServer) cookieHeaders() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return append([]string(nil), m.cookies...)
+}
+
 // requestPaths returns the paths of the requests so far.
 //
 // Returns:
@@ -148,6 +161,7 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 	m.ranges = append(m.ranges, req.Header.Get("Range"))
 	m.sigs = append(m.sigs, sig)
 	m.paths = append(m.paths, req.URL.Path)
+	m.cookies = append(m.cookies, req.Header.Get("Cookie"))
 	status, cut := m.refused[sig], m.cut
 	m.cut = 0
 
@@ -263,16 +277,29 @@ func fixturePath(t *testing.T, name string) string {
 //   - t: the test.
 //   - ext: the format's extension, such as webm.
 //   - size: the file's size, or 0 when unknown.
-//   - cookies: whether yt-dlp holds cookies for the URL.
 //
 // Returns:
 //   - string: the output, whose URL names a media host and carries sig={{n}}, the run's number.
-func resolveOutput(t *testing.T, ext string, size int, cookies bool) string {
+func resolveOutput(t *testing.T, ext string, size int) string {
 	t.Helper()
 
+	return resolveLine(t, resolvedFormat(ext, size))
+}
+
+// resolvedFormat returns the format a resolve prints, for a test to change before resolveLine
+// prints it.
+//
+// Parameters:
+//   - ext: the format's extension, such as webm.
+//   - size: the file's size, or 0 when unknown.
+//
+// Returns:
+//   - map[string]any: the format, whose URL names a media host and carries sig={{n}}.
+func resolvedFormat(ext string, size int) map[string]any {
 	format := map[string]any{
 		"format_id": "251", "url": "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig={{n}}",
-		"ext": ext, "acodec": "opus", "container": ext + "_dash", "protocol": "https", "duration": 45.0,
+		"ext": ext, "acodec": "opus", "vcodec": "none", "container": ext + "_dash", "protocol": "https",
+		"duration": 45.0,
 		"http_headers": map[string]string{
 			"User-Agent": "Mozilla/5.0 (fake)", "Accept": "*/*", "Accept-Language": "en-us,en;q=0.5",
 			"Sec-Fetch-Mode": "navigate",
@@ -284,10 +311,29 @@ func resolveOutput(t *testing.T, ext string, size int, cookies bool) string {
 		format["filesize"] = size
 	}
 
-	data, err := json.Marshal(format)
+	return format
+}
+
+// resolveLine prints a resolve of the test video with format, as the media template does.
+//
+// Parameters:
+//   - t: the test.
+//   - format: the format.
+//
+// Returns:
+//   - string: the output line.
+func resolveLine(t *testing.T, format map[string]any) string {
+	t.Helper()
+
+	video := map[string]any{
+		"id": "dQw4w9WgXcQ", "title": "Never Gonna", "extractor": "youtube", "extractor_key": "Youtube",
+		"webpage_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "is_live": false, "live_status": "not_live",
+	}
+
+	data, err := json.Marshal(map[string]any{"video": video, "format": format})
 	require.NoError(t, err)
 
-	return `{"format":` + string(data) + `,"cookies":` + strconv.FormatBool(cookies) + "}\n"
+	return string(data) + "\n"
 }
 
 // newTestSource returns a source that runs the fake and fetches from server.

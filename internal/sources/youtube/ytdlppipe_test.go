@@ -27,7 +27,7 @@ func TestPipe(t *testing.T) {
 		data := fixture(t, "dash.webm")
 		yt := newFake(t, fakeRule{Match: "--output -", Cat: fixturePath(t, "dash.webm")})
 
-		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"), nil)
 		require.NoError(t, err)
 
 		require.NoError(t, iotest.TestReader(body, data))
@@ -39,7 +39,7 @@ func TestPipe(t *testing.T) {
 
 		yt := newFake(t, fakeRule{Match: "", Stdout: "part", Exit: 1, Stderr: "ERROR: HTTP Error 403: Forbidden\n"})
 
-		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"), nil)
 		require.NoError(t, err)
 
 		data, err := io.ReadAll(body)
@@ -56,7 +56,7 @@ func TestPipe(t *testing.T) {
 
 		yt := newFake(t, fakeRule{Match: "", Sleep: "1m"})
 
-		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"))
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"), nil)
 		require.NoError(t, err)
 
 		start := time.Now()
@@ -65,10 +65,24 @@ func TestPipe(t *testing.T) {
 		assert.Less(t, time.Since(start), 10*time.Second, "closing killed yt-dlp")
 	})
 
+	t.Run("input", func(t *testing.T) {
+		t.Parallel()
+
+		data := fixture(t, "dash.webm")
+		yt := newFake(t, fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")})
+
+		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipeInfo("251"), []byte(`{"id":"x"}`))
+		require.NoError(t, err)
+
+		require.NoError(t, iotest.TestReader(body, data))
+		require.NoError(t, body.Close())
+		assert.JSONEq(t, `{"id":"x"}`, yt.input(t), "yt-dlp read the info on its input")
+	})
+
 	t.Run("no program", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := newRunner("/no/such/yt-dlp", exec.CommandContext).pipe(t.Context(), []string{"--"})
+		_, err := newRunner("/no/such/yt-dlp", exec.CommandContext).pipe(t.Context(), []string{"--"}, nil)
 		require.Error(t, err)
 	})
 }

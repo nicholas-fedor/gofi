@@ -4,6 +4,7 @@
 package youtube
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -99,15 +100,21 @@ func (p *pipeBody) wait() {
 //
 // Parameters:
 //   - ctx: bounds the download for as long as the stream plays.
-//   - args: the arguments, from pipeArgs.
+//   - args: the arguments, from runArgs.pipe or runArgs.pipeInfo.
+//   - input: what yt-dlp reads on its input, such as the info runArgs.pipeInfo reads, or nil
+//     for none. It reaches yt-dlp through a pipe of its own, never through its arguments.
 //
 // Returns:
 //   - *pipeBody: the download, which the caller closes.
 //   - error: the start failure.
-func (r *Runner) pipe(ctx context.Context, args []string) (*pipeBody, error) {
+func (r *Runner) pipe(ctx context.Context, args []string, input []byte) (*pipeBody, error) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	cmd, stderr := r.prepare(ctx, args)
+
+	if input != nil {
+		cmd.Stdin = bytes.NewReader(input)
+	}
 
 	out, err := cmd.StdoutPipe()
 	if err != nil {

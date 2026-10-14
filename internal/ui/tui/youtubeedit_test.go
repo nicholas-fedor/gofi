@@ -40,7 +40,7 @@ func youtubeEdit(t *testing.T, adder *fakeYouTube, login youtube.Login) *youtube
 func TestNewYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
-	login := youtube.Login{Cookies: youtube.Cookies{Browser: "vivaldi", Profile: "Work"}, Mode: youtube.ModeCookies}
+	login := youtube.Login{Cookies: &youtube.Cookies{Browser: "vivaldi", Profile: "Work"}, Google: false}
 	d := youtubeEdit(t, newFakeYouTube(t), login)
 
 	assert.Equal(t, "Edit YouTube", d.title)
@@ -82,10 +82,16 @@ func TestYouTubeEditSave(t *testing.T) {
 	_, closed = ytLanded(t, d, d.add())
 	assert.True(t, closed)
 
-	google := youtube.Login{Cookies: youtube.Cookies{}, Channel: "nick", Mode: youtube.ModeGoogle}
+	google := youtube.Login{Cookies: nil, Channel: "nick", Google: true}
 	kept := youtubeEdit(t, adder, google)
 	_, closed = ytLanded(t, kept, kept.add())
 	assert.True(t, closed, "a Google account the source keeps is renamed")
+
+	both := youtubeEdit(t, newFakeYouTube(t), youtube.Login{
+		Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true,
+	})
+	assert.Equal(t, youtube.ModeGoogle, both.mode, "a source with both shows its Google account chosen")
+	assert.Equal(t, youtube.ModeGoogle, both.was)
 
 	assert.Equal(t, "probe\nedit "+boardYouTubeKey+" Tubes cookies from Brave\n"+
 		"edit "+boardYouTubeKey+" Tubes no account\nprobe\n"+

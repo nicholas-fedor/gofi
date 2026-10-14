@@ -21,7 +21,7 @@ func TestRangedReaderRenews(t *testing.T) {
 
 	data := fixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data), false)})
+	yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newTestSource(t, yt, server)
 
 	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
@@ -55,7 +55,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server := newMediaServer(t, data)
 		server.refuse("0", http.StatusForbidden)
 
-		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1, false)})
+		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1)})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
@@ -70,7 +70,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server.refuse("0", http.StatusForbidden)
 		server.refuse("1", http.StatusForbidden)
 
-		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data), false)})
+		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 

@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -47,6 +48,8 @@ type fakeConfig struct {
 	Log string `json:"log"`
 	// Count is the file that counts the runs.
 	Count string `json:"count"`
+	// Input is the file a run that reads info on its input writes what it read to.
+	Input string `json:"input"`
 }
 
 // fake is a fake yt-dlp a test sets up.
@@ -77,7 +80,10 @@ func newFake(t *testing.T, rules ...fakeRule) *fake {
 	t.Helper()
 
 	dir := t.TempDir()
-	config := fakeConfig{Rules: rules, Log: filepath.Join(dir, "runs.log"), Count: filepath.Join(dir, "count")}
+	config := fakeConfig{
+		Rules: rules, Log: filepath.Join(dir, "runs.log"), Count: filepath.Join(dir, "count"),
+		Input: filepath.Join(dir, "input"),
+	}
 
 	data, _ := json.Marshal(config)
 
@@ -128,6 +134,26 @@ func (f *fake) runs(t *testing.T) [][]string {
 	return runs
 }
 
+// input returns what the last run that read info on its input read.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - string: the input, or "" when no run read any.
+func (f *fake) input(t *testing.T) string {
+	t.Helper()
+
+	data, err := os.ReadFile(f.config.Input)
+	if os.IsNotExist(err) {
+		return ""
+	}
+
+	require.NoError(t, err)
+
+	return string(data)
+}
+
 // fakeCommand returns a command factory that runs the test binary as a fake of each program,
 // configured by the file at config.
 //
@@ -168,6 +194,11 @@ func runFake(path, as string, args []string) int {
 	}
 
 	recordRun(config.Log, args)
+
+	if config.Input != "" && slices.Contains(args, "--load-info-json") {
+		read, _ := io.ReadAll(os.Stdin)
+		_ = os.WriteFile(config.Input, read, 0o600)
+	}
 
 	run := countRun(config.Count)
 	joined := "as=" + as + " " + strings.Join(args, " ")

@@ -17,12 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
-// TestUpdateModes covers switching one YouTube source through every mode in place: no account
-// to cookies, a new browser and profile, to a Google account through the device flow, from
-// Google back to cookies, which deletes the client and the refresh token, and to no account.
-// The source keeps its ID, name and key throughout, so its queued and playlist entries stay its
-// own, and only a switch that has credentials to delete opens the secrets store.
-func TestUpdateModes(t *testing.T) {
+// TestUpdateWays covers turning one YouTube source's ways on and off in place: cookies on and
+// to a new browser and profile, a Google account beside them through the device flow, which
+// keeps the cookies, the cookies off and on again while the Google account stays, which never
+// opens the secrets store, the Google account off, which deletes the client and the refresh
+// token and keeps the cookies, and no account. The source keeps its ID, name and key throughout,
+// so its queued and playlist entries stay its own.
+func TestUpdateWays(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -34,13 +35,13 @@ func TestUpdateModes(t *testing.T) {
 	key := remote.Key(&added)
 
 	cookies, err := Update(ctx, db, nil, &added, Login{
-		Cookies: Cookies{Browser: "Zen", Profile: " Work "}, Channel: "", Mode: ModeCookies,
+		Cookies: &Cookies{Browser: "Zen", Profile: " Work "}, Channel: "", Google: false,
 	})
 	require.NoError(t, err, "a switch with nothing to delete never opens the store")
 	assert.Equal(t, map[string]string{"mode": "cookies", "browser": "zen", "profile": "Work"}, cookies.Extra)
 
 	cookies, err = Update(ctx, db, nil, &cookies, Login{
-		Cookies: Cookies{Browser: "brave", Profile: ""}, Channel: "", Mode: ModeCookies,
+		Cookies: &Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false,
 	})
 	require.NoError(t, err)
 
@@ -48,37 +49,43 @@ func TestUpdateModes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "cookies", "browser": "brave"}, found.Extra)
 
-	login, err := LoginOf(&found)
-	require.NoError(t, err)
-	assert.Equal(t, "cookies from Brave", login.Summary())
-
 	api := googletest.New(t, &googletest.Options{Channel: "nick"})
 	link := startTestLink(t, api)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
-	googled, err := link.Relink(ctx, db, creds, &found)
+	both, err := link.Relink(ctx, db, creds, &found)
 	require.NoError(t, err)
-	assert.Equal(t, "nick", googled.User)
+	assert.Equal(t, "nick", both.User)
+	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave"}, both.Extra,
+		"signing in keeps the cookies")
 	assert.Len(t, creds.Items(), 3, "the client and the refresh token are stored")
 
-	_, err = Update(ctx, db, nil, &googled, Login{
-		Cookies: Cookies{Browser: "firefox", Profile: ""},
-		Channel: "", Mode: ModeCookies,
+	google, err := Update(ctx, db, nil, &both, Login{Cookies: nil, Channel: "", Google: true})
+	require.NoError(t, err, "keeping the Google account never opens the store")
+	assert.Equal(t, map[string]string{"mode": "google"}, google.Extra)
+	assert.Equal(t, "nick", google.User, "the channel stays with the Google account")
+	assert.Len(t, google.Fields, 3)
+
+	both, err = Update(ctx, db, nil, &google, Login{
+		Cookies: &Cookies{Browser: "Firefox", Profile: ""}, Channel: "", Google: true,
 	})
+	require.NoError(t, err)
+	assertLogin(t, &both, "cookies from Firefox · Google account · nick")
+	assert.Len(t, creds.Items(), 3)
+
+	firefox := &Cookies{Browser: "firefox", Profile: ""}
+
+	_, err = Update(ctx, db, nil, &both, Login{Cookies: firefox, Channel: "", Google: false})
 	require.ErrorIs(t, err, secrets.ErrUnavailable, "the Google secrets cannot be left behind")
 
-	back, err := Update(ctx, db, creds, &googled, Login{
-		Cookies: Cookies{Browser: "firefox", Profile: ""}, Channel: "nick", Mode: ModeCookies,
-	})
+	back, err := Update(ctx, db, creds, &both, Login{Cookies: firefox, Channel: "nick", Google: false})
 	require.NoError(t, err)
 	assert.Empty(t, back.User, "the channel goes with the Google account")
 	assert.Empty(t, back.Fields)
 	assert.Empty(t, creds.Items(), "the client and the refresh token are deleted")
+	assertLogin(t, &back, "cookies from Firefox")
 
-	none, err := Update(ctx, db, nil, &back, Login{
-		Cookies: Cookies{Browser: "x", Profile: "y"}, Channel: "",
-		Mode: ModeNone,
-	})
+	none, err := Update(ctx, db, nil, &back, Login{Cookies: nil, Channel: "", Google: false})
 	require.NoError(t, err)
 	assert.Empty(t, none.Extra)
 
@@ -91,9 +98,9 @@ func TestUpdateModes(t *testing.T) {
 	assert.Empty(t, found.Fields)
 }
 
-// TestUpdateRefusals covers the switches Update does not record: to a Google account, which
-// signs in through the device flow, to a mode gofi does not know, to a browser it does not read,
-// and to a fork's profile given as a path. None changes the account.
+// TestUpdateRefusals covers the switches Update does not record: adding a Google account, which
+// signs in through the device flow, a browser it does not read, and a fork's profile given as a
+// path. None changes the account.
 func TestUpdateRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -108,15 +115,18 @@ func TestUpdateRefusals(t *testing.T) {
 		login Login
 		want  error
 	}{
-		{name: "google", login: Login{Cookies: Cookies{}, Channel: "", Mode: ModeGoogle}, want: ErrGoogleLink},
-		{name: "unknown mode", login: Login{Cookies: Cookies{}, Channel: "", Mode: Mode(9)}, want: ErrBadLogin},
+		{name: "google", login: Login{Cookies: nil, Channel: "", Google: true}, want: ErrGoogleLink},
 		{
-			name: "unknown browser", login: Login{Cookies: Cookies{Browser: "netscape"}, Channel: "", Mode: ModeCookies},
+			name: "google and cookies", login: Login{Cookies: &Cookies{Browser: "firefox"}, Channel: "", Google: true},
+			want: ErrGoogleLink,
+		},
+		{
+			name: "unknown browser", login: Login{Cookies: &Cookies{Browser: "netscape"}, Channel: "", Google: false},
 			want: ErrBadBrowser,
 		},
 		{
 			name: "fork path", login: Login{
-				Cookies: Cookies{Browser: "zen", Profile: "/home/me/.zen/x"}, Channel: "", Mode: ModeCookies,
+				Cookies: &Cookies{Browser: "zen", Profile: "/home/me/.zen/x"}, Channel: "", Google: false,
 			},
 			want: ErrForkProfilePath,
 		},
@@ -128,10 +138,24 @@ func TestUpdateRefusals(t *testing.T) {
 	gone := added
 	gone.ID = added.ID + 100
 
-	_, err = Update(ctx, db, nil, &gone, Login{Cookies: Cookies{}, Channel: "", Mode: ModeNone})
+	_, err = Update(ctx, db, nil, &gone, Login{Cookies: nil, Channel: "", Google: false})
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	found, err := accounts.Find(ctx, db, "yt")
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "cookies", "browser": "firefox"}, found.Extra)
+}
+
+// assertLogin checks how an account reads back.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account.
+//   - summary: its sign-in's summary.
+func assertLogin(t *testing.T, acct *accounts.Account, summary string) {
+	t.Helper()
+
+	login, err := LoginOf(acct)
+	require.NoError(t, err)
+	assert.Equal(t, summary, login.Summary())
 }

@@ -143,7 +143,7 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	if d.chooseFocused() {
 		d.focus = map[youtube.Mode]int{
 			youtube.ModeNone: youtubeAddControl, youtube.ModeCookies: youtubeBrowserControl,
-			youtube.ModeGoogle: youtubeClientIDControl,
+			youtube.ModeGoogle: youtubeClientIDControl, youtube.ModeBoth: youtubeClientIDControl,
 		}[d.mode]
 
 		return nil, false

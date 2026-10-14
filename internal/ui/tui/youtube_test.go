@@ -114,7 +114,7 @@ func TestRegisterYouTubeModes(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
-	_, err = link.Add(ctx, db, creds, "Google")
+	_, err = link.Add(ctx, db, creds, "Google", nil)
 	require.NoError(t, err)
 
 	registry, log := sources.NewRegistry(), zerolog.Nop()
@@ -131,7 +131,7 @@ func TestRegisterYouTubeModes(t *testing.T) {
 		yt, ok := src.Searcher.(*youtube.Source)
 		require.True(t, ok, src.Name)
 
-		modes[src.Name] = yt.Login().Mode
+		modes[src.Name] = yt.Login().Mode()
 
 		_, err = registry.Open(ctx, &playback.Item{Source: src.Key, Ref: ""})
 		require.NotErrorIs(t, err, sources.ErrUnknownSource, "%s registers", src.Name)
@@ -167,7 +167,7 @@ func TestRegisterYouTubeGoogleSignIn(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
-	added, err := link.Add(ctx, db, kept, "Google")
+	added, err := link.Add(ctx, db, kept, "Google", nil)
 	require.NoError(t, err)
 
 	lost := secretstest.NewMemory()

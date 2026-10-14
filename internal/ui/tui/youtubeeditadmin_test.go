@@ -48,7 +48,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	added, err := f.admin.AddYouTube(ctx)
 	require.NoError(t, err)
 
-	cookies := youtube.Login{Cookies: youtube.Cookies{Browser: "brave", Profile: ""}, Mode: youtube.ModeCookies}
+	cookies := youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Google: false}
 
 	edited, err := f.admin.EditYouTube(ctx, added.Key, "Tubes", cookies)
 	require.NoError(t, err)
@@ -57,7 +57,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	assert.Equal(t, "cookies from Brave", loginOfSource(t, &edited))
 	assert.True(t, holds(t, f.registry, edited.Key))
 
-	_, err = f.admin.EditYouTube(ctx, added.Key, "Tubes", youtube.Login{Mode: youtube.ModeGoogle})
+	_, err = f.admin.EditYouTube(ctx, added.Key, "Tubes", youtube.Login{Google: true})
 	require.ErrorIs(t, err, youtube.ErrGoogleLink)
 
 	link, err := f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
@@ -69,18 +69,53 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	assert.Equal(t, "Google account · nick", loginOfSource(t, &google))
 	assert.Len(t, f.creds.Items(), 3)
 
-	renamed, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{Mode: youtube.ModeGoogle})
+	renamed, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{Google: true})
 	require.NoError(t, err)
 	assert.Equal(t, "Ours", renamed.Name)
 	assert.Equal(t, "Google account · nick", loginOfSource(t, &renamed), "the Google account stays")
 
-	none, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{Mode: youtube.ModeNone})
+	none, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{})
 	require.NoError(t, err)
 	assert.Equal(t, "no account", loginOfSource(t, &none))
 	assert.Empty(t, f.creds.Items(), "leaving the Google account deletes its credentials")
 
 	_, err = f.admin.EditYouTube(ctx, "youtube:99", "Ours", cookies)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
+}
+
+// TestAccountAdminEditYouTubeBoth covers a source with browser cookies and a Google account: a
+// sign-in from its card adds the Google account beside the cookies, and the Edit dialog, which
+// shows such a source with its Google account chosen, keeps both when it saves unchanged and when
+// it signs in to Google again. Nothing is deleted from the secrets store.
+func TestAccountAdminEditYouTubeBoth(t *testing.T) {
+	t.Parallel()
+
+	f := newYouTubeAdmin(t, &googletest.Options{Channel: "nick"})
+	ctx := t.Context()
+	both := "cookies from Brave · Google account · nick"
+
+	added, err := f.admin.AddYouTubeCookies(ctx, youtube.Cookies{Browser: "brave", Profile: ""})
+	require.NoError(t, err)
+
+	link, err := f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	signed, err := f.admin.RelinkYouTube(ctx, added.Key, link)
+	require.NoError(t, err)
+	assert.Equal(t, both, loginOfSource(t, &signed))
+
+	saved, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Google: true})
+	require.NoError(t, err)
+	assert.Equal(t, "Both", saved.Name)
+	assert.Equal(t, both, loginOfSource(t, &saved))
+
+	link, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	again, err := f.admin.EditYouTubeGoogle(ctx, added.Key, "Both", link)
+	require.NoError(t, err)
+	assert.Equal(t, both, loginOfSource(t, &again))
+	assert.Len(t, f.creds.Items(), 3)
 }
 
 // TestAccountAdminFoundBrowsers covers the browsers the admin finds on a computer with none

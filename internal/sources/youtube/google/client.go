@@ -57,9 +57,9 @@ const (
 // Returns:
 //   - *Client: the client.
 func NewClient(client *http.Client, id, secret secrets.Secret) *Client {
-	return &Client{
-		http: httpx.Guard(client), id: id, secret: secret, device: deviceURL, token: tokenURL, api: apiURL,
-	}
+	device, token, api := addresses()
+
+	return &Client{http: httpx.Guard(client), id: id, secret: secret, device: device, token: token, api: api}
 }
 
 // do sends a request and reads its answer, up to [bodyLimit].

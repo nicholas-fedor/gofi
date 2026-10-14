@@ -28,10 +28,12 @@ const (
 	// audioFormat picks the best audio-only format fetched over plain HTTPS, then over HTTP,
 	// then any audio-only format, such as a live stream's HLS, then the best format of all.
 	audioFormat = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
-	// mediaTemplate prints the chosen format, with its media URL and request headers, and
-	// whether yt-dlp holds cookies for the URL, without printing the cookies themselves.
-	mediaTemplate = `{"format":%(.{format_id,url,ext,acodec,container,protocol,filesize,duration,` +
-		`http_headers,downloader_options})j,"cookies":%(cookies&true|false)s}`
+	// mediaTemplate prints the chosen format, with its media URL, its manifest or fragments and
+	// its request headers, and the video's details a download from them needs. It names every
+	// field it prints, so the cookies yt-dlp keeps with a format never reach gofi.
+	mediaTemplate = `{"video":%(.{id,title,extractor,extractor_key,webpage_url,is_live,live_status})j,` +
+		`"format":%(.{format_id,url,manifest_url,fragment_base_url,fragments,ext,acodec,vcodec,container,` +
+		`protocol,filesize,duration,http_headers,downloader_options})j}`
 	// videoTemplate prints a video's metadata, without its formats.
 	videoTemplate = `%(.{id,title,track,artist,artists,album,channel,uploader,duration,release_year,` +
 		`thumbnails,live_status,availability})j`
@@ -57,11 +59,11 @@ const (
 //   - runArgs: the arguments.
 //   - error: as [places.resolve] returns, naming the browser.
 func (s *Source) args() (runArgs, error) {
-	if s.login.Mode != ModeCookies {
+	if s.login.Cookies == nil {
 		return runArgs{cookies: nil}, nil
 	}
 
-	spec, err := s.where.resolve(s.login.Cookies)
+	spec, err := s.where.resolve(*s.login.Cookies)
 	if err != nil {
 		return runArgs{}, fmt.Errorf("read cookies: %w", err)
 	}
@@ -127,6 +129,24 @@ func (a runArgs) firstEntry(page string) []string {
 func (a runArgs) pipe(page, format string) []string {
 	return slices.Concat(a.base(), []string{
 		"--no-playlist", "--quiet", "--format", format, "--output", "-", "--", page,
+	})
+}
+
+// pipeInfo returns the run that downloads a video's audio to yt-dlp's output from the info a
+// resolve printed, which it reads on its input, so it skips extracting the video again. The run
+// names no link: yt-dlp takes the video from the info, and extracts it again from the info's
+// watch page only when the download from the info fails. --abort-on-error makes a refused
+// download such a failure, since yt-dlp otherwise only reports it and ends.
+//
+// Parameters:
+//   - format: the format ID, or audioFormat.
+//
+// Returns:
+//   - []string: the arguments.
+func (a runArgs) pipeInfo(format string) []string {
+	return slices.Concat(a.base(), []string{
+		"--no-playlist", "--quiet", "--abort-on-error", "--format", format,
+		"--output", "-", "--load-info-json", "-",
 	})
 }
 

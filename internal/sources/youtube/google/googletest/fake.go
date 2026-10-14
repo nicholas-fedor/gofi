@@ -197,6 +197,15 @@ func (f *Fake) Issued() int {
 	return f.issued
 }
 
+// URL returns the fake's own address, for a process that reaches it by address, such as a gofi
+// built for the end-to-end tests, which reads it from [google.BaseEnv].
+//
+// Returns:
+//   - string: the address, such as http://127.0.0.1:41234.
+func (f *Fake) URL() string {
+	return f.server.URL
+}
+
 // claim answers a check of the device sign-in.
 func (f *Fake) claim(resp http.ResponseWriter, req *http.Request) {
 	switch {

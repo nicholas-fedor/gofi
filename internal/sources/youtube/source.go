@@ -23,8 +23,9 @@ import (
 
 // Source plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
 // carries its key, and its refs are video and playlist IDs. How it reaches the user's account
-// follows the account's [Mode]: as an anonymous viewer, through the user's browser cookies,
-// which yt-dlp reads for every run, or through the YouTube Data API for the library alone.
+// follows the account's [Login]: as an anonymous viewer, through the user's browser cookies,
+// which yt-dlp reads for every run, through the YouTube Data API for the playlists, or through
+// both, with each used where it serves.
 type Source struct {
 	// runner runs yt-dlp.
 	runner *Runner
@@ -32,7 +33,7 @@ type Source struct {
 	http *http.Client
 	// thumbs remembers the thumbnails of the videos and playlists listed.
 	thumbs *thumbs
-	// session reads the library through the Data API in [ModeGoogle], or is nil.
+	// session reads the playlists through the Data API for a Google account, or is nil.
 	session *google.Session
 	// library remembers the account's last listing of playlists.
 	library *library
@@ -65,15 +66,15 @@ var (
 func New(runner *Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
-		login: Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: "", Mode: ModeNone},
-		where: systemPlaces(),
+		login: Login{Cookies: nil, Channel: "", Google: false}, where: systemPlaces(),
 	}
 }
 
 // Connect returns the source of a YouTube account, keyed by its [remote.Key], which reaches the
 // account as its [Login] says. It sends no request. Only a Google account reads the secrets
-// store: its client ID, client secret and refresh token. An account with no account or cookies
-// never opens it, so creds may be nil for them.
+// store: its client ID, client secret and refresh token. An account with no account or with
+// cookies alone never opens it, so creds may be nil for them. A source with cookies resolves
+// the browser and profile for each run, through [Source.args].
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -99,18 +100,11 @@ func Connect(
 
 	src.login = login
 
-	switch login.Mode {
-	case ModeCookies:
-		// Each run resolves the browser and profile, through [Source.args].
-	case ModeGoogle:
+	if login.Google {
 		src.session, err = googleSession(ctx, creds, acct, client)
 		if err != nil {
 			return nil, fmt.Errorf("connect %s: %w", acct.Name, err)
 		}
-	case ModeNone:
-		// An anonymous viewer keeps nothing.
-	default:
-		return nil, fmt.Errorf("%w: %s", ErrBadLogin, acct.Name)
 	}
 
 	return src, nil
@@ -165,7 +159,7 @@ func (s *Source) Describe(ctx context.Context) (string, error) {
 	}
 
 	described := ytdlpFile + " " + version
-	if s.login.Mode == ModeNone {
+	if s.login.Mode() == ModeNone {
 		return described, nil
 	}
 
@@ -194,9 +188,11 @@ func (s *Source) Login() Login {
 }
 
 // Open resolves a video's audio and starts its stream. The audio is fetched in ranges by gofi
-// itself when yt-dlp gives a plain HTTPS media URL that needs no cookies and the first range
-// answers. Otherwise, as for a live stream, a URL that needs cookies or one YouTube refuses,
-// yt-dlp downloads the audio to its output, which the stream reads instead.
+// itself, without cookies, when yt-dlp gives a plain HTTPS media URL and the first range
+// answers, which it does for a signed URL whether or not yt-dlp holds cookies for its host.
+// Otherwise, as for a live stream or a URL YouTube refuses without cookies, yt-dlp downloads the
+// audio to its output from what the resolve printed, with the browser's cookies when the source
+// reads them, and the stream reads that instead.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -265,54 +261,18 @@ func (s *Source) list(ctx context.Context, args []string) (entry, error) {
 }
 
 // locked returns the availabilities of the videos the source's viewer cannot play: those that
-// need an account, a membership or Premium, for an anonymous viewer, and none for one signed in
-// through browser cookies, whose account YouTube judges when the video opens.
+// need an account, a membership or Premium, for an anonymous viewer or one whose library alone
+// comes from a Google account, and none for one that reads browser cookies, whose account
+// YouTube judges when the video opens.
 //
 // Returns:
 //   - []string: the availabilities.
 func (s *Source) locked() []string {
-	if s.login.Mode == ModeCookies {
+	if s.login.Cookies != nil {
 		return nil
 	}
 
 	return lockedAvailability
-}
-
-// openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch
-// itself.
-//
-// Parameters:
-//   - ctx: bounds the stream for as long as it plays.
-//   - ref: the video ID.
-//   - file: the resolved format, whose ID the download keeps to.
-//
-// Returns:
-//   - *sources.Stream: the audio, read ahead.
-//   - error: the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *media) (*sources.Stream, error) {
-	page, err := videoPage(ref)
-	if err != nil {
-		return nil, err
-	}
-
-	selector := file.formatID
-	if selector == "" {
-		selector = audioFormat
-	}
-
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
-
-	body, err := s.runner.pipe(ctx, args.pipe(page, selector))
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", ref, err)
-	}
-
-	return &sources.Stream{
-		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
-	}, nil
 }
 
 // googleSession returns the Data API session of a Google account from its stored credentials.
