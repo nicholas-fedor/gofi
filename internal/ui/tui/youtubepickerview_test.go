@@ -28,7 +28,7 @@ func TestYouTubePickerAccent(t *testing.T) {
 	drawFitted(cv, &area, d, pal)
 
 	rendered := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, sgrOf(pal.style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[15], "Brave"))
+	assert.Equal(t, sgrOf(pal.style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
 	assert.NotContains(t, cv.Plain(), pickerKeysCopy)
 
 	d.menu.open = false

@@ -11,22 +11,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// EditYouTube edits a YouTube source in place, keeping its key: it checks the new name, switches
-// the source to no account or to a browser's cookies through [youtube.Update], which deletes a
-// Google account's credentials, or keeps how it reaches the account when the sign-in keeps its
-// Google account, renames it when the name changed, and builds and registers its source again.
-// The secrets store opens only for a source that keeps credentials before or after.
+// EditYouTube edits a YouTube source in place, keeping its key: it checks the new name, records
+// the new sign-in through [youtube.Update], which turns the browser's cookies on, off or to
+// another browser and keeps the Google account the source has while login keeps it or deletes
+// its credentials once login leaves it, renames the source when the name changed, and builds and
+// registers its source again. The secrets store opens only for a source that keeps credentials.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - key: the source's key.
 //   - name: the new name, or the current one.
-//   - login: the new sign-in, or one with Google set to keep the source's sign-in as it is.
+//   - login: the new sign-in, whose Google is set to keep the Google account the source has.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], a name [accounts.CheckRename]
-//     refuses, [youtube.ErrGoogleLink] for a source that does not sign in to Google yet, or the
+//     refuses, [youtube.ErrGoogleLink] for a Google account the source does not have yet, or the
 //     update's or the rename's failure.
 func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
 	acct, err := a.find(ctx, key)
@@ -34,14 +34,9 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 		return Source{}, err
 	}
 
-	was, err := youtube.LoginOf(&acct)
-	if err != nil {
-		return Source{}, err //nolint:wrapcheck // youtube errors already say what failed.
-	}
-
 	var creds secrets.Store
 
-	if len(acct.Fields) > 0 || was.Google {
+	if len(acct.Fields) > 0 {
 		creds, err = a.creds.get(ctx)
 		if err != nil {
 			return Source{}, err
@@ -50,15 +45,7 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 
 	edited, err := a.editAccount(ctx, key, name, creds,
 		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-			if !login.Google {
-				return youtube.Update(ctx, a.db, creds, acct, login)
-			}
-
-			if !was.Google {
-				return accounts.Account{}, youtube.ErrGoogleLink
-			}
-
-			return *acct, nil
+			return youtube.Update(ctx, a.db, creds, acct, login)
 		})
 	if err != nil {
 		return Source{}, err
@@ -72,23 +59,23 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 }
 
 // EditYouTubeGoogle waits for the user to approve the Google sign-in, then keeps the new sign-in
-// for the source with key, renames it when the name changed, and builds and registers its source
-// again. A source that switches to the Google account stops reading browser cookies, while one
-// that has a Google account keeps the cookies it reads. A cancel stops the wait but not the edit
-// that follows the approval.
+// for the source with key through [youtube.GoogleLink.RelinkWith], with cookies beside it or
+// none, renames the source when the name changed, and builds and registers its source again. A
+// cancel stops the wait but not the edit that follows the approval.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //   - key: the source's key.
 //   - name: the new name, or the current one.
 //   - link: the sign-in.
+//   - cookies: the browser and profile, from [youtube.NewCookies], or nil for none.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's failure, the secrets store failure, [accounts.ErrNoAccount], a name
 //     [accounts.CheckRename] refuses, or the sign-in's or the rename's failure.
 func (a *accountAdmin) EditYouTubeGoogle(
-	ctx context.Context, key, name string, link *youtube.GoogleLink,
+	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *youtube.Cookies,
 ) (Source, error) {
 	err := link.Wait(ctx, a.videos.poll)
 	if err != nil {
@@ -105,12 +92,7 @@ func (a *accountAdmin) EditYouTubeGoogle(
 
 	edited, err := a.editAccount(ctx, key, name, creds,
 		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-			was, wasErr := youtube.LoginOf(acct)
-			if wasErr != nil || !was.Google {
-				return link.RelinkWith(ctx, a.db, creds, acct, nil)
-			}
-
-			return link.Relink(ctx, a.db, creds, acct)
+			return link.RelinkWith(ctx, a.db, creds, acct, cookies)
 		})
 	if err != nil {
 		return Source{}, err

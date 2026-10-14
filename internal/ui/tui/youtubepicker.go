@@ -161,8 +161,9 @@ func (d *youtubeDialog) keepCookies(cookies youtube.Cookies) {
 }
 
 // landBrowsers takes in the browsers found on this computer. The picker then starts on the first
-// found, unless the user chose a browser or the dialog edits a source of a browser's cookies,
-// whose browser and profile stay chosen. Browsers that could not be listed leave the picker as it is.
+// found, unless the user chose a browser or the dialog edits a source that reads a browser's
+// cookies, whose browser and profile stay chosen. Browsers that could not be listed leave the
+// picker as it is.
 //
 // Parameters:
 //   - msg: the browsers found.
@@ -175,7 +176,7 @@ func (d *youtubeDialog) landBrowsers(msg *youtubeBrowsersMsg) {
 
 	d.browsers = browserChoices(msg.found, runtime.GOOS)
 
-	if d.picked || (d.editing != "" && d.was == youtube.ModeCookies) {
+	if d.picked || d.had.Cookies != nil {
 		d.keepCookies(kept)
 
 		return

@@ -70,54 +70,6 @@ const (
 	httpsScheme = "https://"
 )
 
-// add starts adding the source the chosen way, unless a call is in flight: at once with no
-// account, or with a browser's cookies once yt-dlp can read the profile, and with a Google
-// account once Google gives a code for the client. A field left empty, or a profile yt-dlp
-// cannot read, puts its refusal in the status line. An edit saves instead, as save does.
-//
-// Returns:
-//   - tea.Cmd: the add, which delivers a youtubeAddedMsg, the start, which delivers a
-//     youtubeStartedMsg, or nil.
-func (d *youtubeDialog) add() tea.Cmd {
-	if d.phase != youtubeChoosing {
-		return nil
-	}
-
-	if d.editing != "" {
-		return d.save()
-	}
-
-	adder := d.adder
-
-	switch d.mode {
-	case youtube.ModeCookies:
-		cookies, err := youtube.NewCookies(d.browserName(), d.profileName())
-		if err != nil {
-			d.status = youtubeFailedStatus(err)
-
-			return nil
-		}
-
-		gen := d.busy(addingCopy)
-
-		return d.run(func(ctx context.Context) tea.Msg {
-			src, addErr := adder.AddYouTubeCookies(ctx, cookies)
-
-			return youtubeAddedMsg{err: addErr, owner: d, src: src, gen: gen, relinked: false}
-		})
-	case youtube.ModeGoogle:
-		return d.startGoogle()
-	default:
-		gen := d.busy(addingCopy)
-
-		return d.run(func(ctx context.Context) tea.Msg {
-			src, err := adder.AddYouTube(ctx)
-
-			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: false}
-		})
-	}
-}
-
 // busy marks a call in flight, which the status line names.
 //
 // Parameters:
@@ -156,7 +108,8 @@ func (d *youtubeDialog) client() (id, secret secrets.Secret, ok bool) {
 
 // fail shows why the call or the sign-in stopped, unless the dialog stopped it itself. A secrets
 // store that does not answer, or a secrets file that is locked, hands over to the flow that
-// opens it, which opens the dialog again on the Google account after. Otherwise the status line
+// opens it, which opens the dialog again after, with its Google account row checked when it was
+// signing in to Google. Otherwise the status line
 // says why: on the form, whose fields stay, for a new source, and in place of the code for a
 // source signed in to again.
 //
@@ -175,16 +128,7 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 	d.link = nil
 
 	if errors.Is(err, secrets.ErrUnavailable) || errors.Is(err, errSecretsLocked) || errors.Is(err, secrets.ErrNoFile) {
-		flow := serverFlow{key: d.relink, kind: flowYouTubeGoogle}
-
-		switch {
-		case d.relink != "":
-			flow.kind = flowSignIn
-		case d.editing != "":
-			flow = serverFlow{key: d.editing, kind: flowEdit}
-		default:
-			// A new source opens the Add YouTube dialog on the Google account again.
-		}
+		flow := d.reopen()
 
 		d.phase, d.status = youtubeChoosing, flowStatus{text: "", tone: toneNone}
 
@@ -309,9 +253,30 @@ func (d *youtubeDialog) open() tea.Cmd {
 	}))
 }
 
+// reopen returns the flow that opens the dialog again once the secrets store opens: the sign-in
+// of the source signed in to again, the Edit dialog of the source edited, with its Google account
+// row checked while the edit signs in to Google, and Add YouTube with the Google account row
+// checked for a new source.
+//
+// Returns:
+//   - serverFlow: the flow.
+func (d *youtubeDialog) reopen() serverFlow {
+	switch {
+	case d.relink != "":
+		return serverFlow{key: d.relink, kind: flowSignIn}
+	case d.editing != "" && d.signsIn():
+		return serverFlow{key: d.editing, kind: flowEditYouTubeGoogle}
+	case d.editing != "":
+		return serverFlow{key: d.editing, kind: flowEdit}
+	default:
+		return serverFlow{key: "", kind: flowYouTubeGoogle}
+	}
+}
+
 // started takes in the code Google gave: it shows, its countdown starts, and the wait for its
-// approval, then the add or the sign-in, runs under a context of its own that the dialog
-// cancels when it closes.
+// approval, then the add, the edit or the sign-in, runs under a context of its own that the
+// dialog cancels when it closes. An add or an edit keeps the cookies checked beside the Google
+// account.
 //
 // Parameters:
 //   - msg: the outcome of the start.
@@ -329,12 +294,12 @@ func (d *youtubeDialog) started(msg *youtubeStartedMsg) tea.Cmd {
 	d.expires = d.now().Add(msg.left)
 	d.status = flowStatus{text: "", tone: toneNone}
 
-	adder, link, gen, key, editing := d.adder, msg.link, d.gen, d.relink, d.editing
+	adder, link, gen, key, editing, cookies := d.adder, msg.link, d.gen, d.relink, d.editing, d.keep
 	name := strings.TrimSpace(d.name.text())
 
 	return tea.Batch(func() tea.Msg {
 		if editing != "" {
-			src, err := adder.EditYouTubeGoogle(ctx, editing, name, link)
+			src, err := adder.EditYouTubeGoogle(ctx, editing, name, link, cookies)
 
 			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: true}
 		}
@@ -345,7 +310,7 @@ func (d *youtubeDialog) started(msg *youtubeStartedMsg) tea.Cmd {
 			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: true}
 		}
 
-		src, err := adder.AddYouTubeGoogle(ctx, link)
+		src, err := adder.AddYouTubeGoogle(ctx, link, cookies)
 
 		return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: false}
 	}, d.nextTick())

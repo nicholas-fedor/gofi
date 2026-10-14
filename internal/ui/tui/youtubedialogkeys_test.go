@@ -34,16 +34,16 @@ func youtubeKeys(t *testing.T, d *youtubeDialog, keys ...string) {
 	}
 }
 
-// TestYouTubeFocusKeys covers moving the focus on the form: tab and down go through each way's
-// choice, the chosen way's fields, Cancel and Add source, round to the first, and shift+tab and
-// up go back.
+// TestYouTubeFocusKeys covers moving the focus on the form: tab and down go through each row,
+// the fields of a checked row, Cancel and Add source, round to the first, and shift+tab and up go
+// back.
 func TestYouTubeFocusKeys(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
 	for _, want := range []int{
-		youtubeCookiesControl, youtubeGoogleControl, youtubeCancelControl, youtubeAddControl, youtubeNoneControl,
+		youtubeGoogleControl, youtubeCancelControl, youtubeAddControl, youtubeCookiesControl,
 	} {
 		youtubeKeys(t, d, nextPanelKey)
 		assert.Equal(t, want, d.focus)
@@ -56,32 +56,37 @@ func TestYouTubeFocusKeys(t *testing.T) {
 	assert.Equal(t, youtubeCancelControl, d.focus)
 }
 
-// TestYouTubeChoiceKeys covers choosing a way: space chooses the way in focus where the focus
-// stays, and enter chooses it and moves on to its first field, or to Add source for no account.
-func TestYouTubeChoiceKeys(t *testing.T) {
+// TestYouTubeCheckKeys covers checking the rows by key: space and enter check or uncheck the row
+// in focus, where the focus stays, each row on its own, so both can be checked, and a checked
+// row's fields take focus.
+func TestYouTubeCheckKeys(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	youtubeKeys(t, d, downKey, spaceKey)
-	assert.Equal(t, youtube.ModeCookies, d.mode)
+	youtubeKeys(t, d, spaceKey)
+	assert.Equal(t, youtube.ModeCookies, checks(d))
 	assert.Equal(t, youtubeCookiesControl, d.focus)
 
 	youtubeKeys(t, d, downKey)
-	assert.Equal(t, youtubeBrowserControl, d.focus, "the cookies' fields take focus once chosen")
+	assert.Equal(t, youtubeBrowserControl, d.focus, "the cookies' fields take focus once checked")
 
 	d.focus = youtubeGoogleControl
 	youtubeKeys(t, d, enterKey)
-	assert.Equal(t, youtube.ModeGoogle, d.mode)
-	assert.Equal(t, youtubeClientIDControl, d.focus)
+	assert.Equal(t, youtube.ModeBoth, checks(d))
+	assert.Equal(t, youtubeGoogleControl, d.focus)
 
-	youtubeKeys(t, d, enterKey)
+	youtubeKeys(t, d, downKey, enterKey)
 	assert.Equal(t, youtubeSecretControl, d.focus, "enter in the Client ID moves on")
 
-	d.focus = youtubeNoneControl
+	d.focus = youtubeCookiesControl
 	youtubeKeys(t, d, enterKey)
-	assert.Equal(t, youtube.ModeNone, d.mode)
-	assert.Equal(t, youtubeAddControl, d.focus)
+	assert.Equal(t, youtube.ModeGoogle, checks(d))
+
+	d.focus = youtubeGoogleControl
+	youtubeKeys(t, d, spaceKey)
+	assert.Equal(t, youtube.ModeNone, checks(d), "both unchecked is no account")
+	assert.Equal(t, youtubeGoogleControl, d.focus)
 }
 
 // TestYouTubePickerKeys covers the browser picker in focus, before the browsers on the computer

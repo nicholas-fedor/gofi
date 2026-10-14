@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
 // ytLanded hands the dialog the message a command delivers, and fails the test when the dialog
@@ -38,88 +37,6 @@ func ytLanded(t *testing.T, d *youtubeDialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	require.True(t, ok)
 
 	return next, closed
-}
-
-// TestYouTubeAddWithoutAccount covers Add source with no account: the add runs, the status line
-// says so while it does, a second press waits for it, and the add closes the dialog.
-func TestYouTubeAddWithoutAccount(t *testing.T) {
-	t.Parallel()
-
-	adder := newFakeYouTube(t)
-	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeNone)
-	d.focus = youtubeAddControl
-
-	add, closed := d.press()
-	require.False(t, closed)
-	require.NotNil(t, add)
-	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status)
-	assert.Nil(t, d.add(), "one add at a time")
-
-	_, closed = ytLanded(t, d, add)
-	assert.True(t, closed)
-	assert.Equal(t, "anonymous", adder.called())
-}
-
-// TestYouTubeAddCookies covers Add source with the browser cookies: the browser and the profile
-// the pickers chose go to the add, a profile yt-dlp cannot read is refused in the status line
-// without a call, and a failed add shows why on the form.
-func TestYouTubeAddCookies(t *testing.T) {
-	t.Parallel()
-
-	adder := newFakeYouTube(t)
-	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeCookies)
-
-	d.browsers[d.browser].profiles = []string{"-work", "work"}
-	d.profile = 1
-	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
-
-	d.profile = 2
-	adder.err = youtube.ErrNoYtdlp
-
-	_, closed := ytLanded(t, d, d.add())
-	assert.False(t, closed)
-	assert.Equal(t, youtubeChoosing, d.phase)
-	assert.Equal(t, flowStatus{text: "yt-dlp not found · see gofi doctor", tone: toneFailed}, d.status)
-	assert.Equal(t, "cookies firefox:work", adder.called())
-}
-
-// TestYouTubeAddGoogle covers Add source with a Google account: an empty field is refused in the
-// status line, the start shows Google's code with its countdown and starts the wait, and the
-// approved add closes the dialog.
-func TestYouTubeAddGoogle(t *testing.T) {
-	t.Parallel()
-
-	adder := newFakeYouTube(t)
-	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeGoogle)
-
-	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: "Enter the client ID", tone: toneFailed}, d.status)
-
-	d.clientID = newTextField(boardClientID)
-	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: "Enter the client secret", tone: toneFailed}, d.status)
-
-	d.clientSecret.insert(boardClientSecret)
-
-	start := d.add()
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
-
-	wait, closed := ytLanded(t, d, start)
-	require.False(t, closed)
-	require.NotNil(t, wait)
-	assert.Equal(t, youtubeWaiting, d.phase)
-	assert.True(t, d.showsCode())
-	assert.Equal(t, googletest.UserCode, d.link.Code())
-	assert.Equal(t, youtubeCopyControl, d.focus)
-	assert.WithinDuration(t, designNow().Add(30*time.Minute), d.expires, time.Minute)
-
-	batch, ok := wait().(tea.BatchMsg)
-	require.True(t, ok, "the wait and the countdown's tick")
-
-	_, closed = ytLanded(t, d, batch[0])
-	assert.True(t, closed)
-	assert.Equal(t, "start "+boardClientID+" "+boardClientSecret+"\ngoogle", adder.called())
 }
 
 // TestYouTubeGoogleFails covers the failures of a Google account's add, each back on the form with
@@ -207,7 +124,9 @@ func TestYouTubeCountdown(t *testing.T) {
 
 // TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or
 // the secrets file is locked: the dialog hands over to the flow that opens the store, which opens
-// the dialog again on the Google account, for a new source and for one signed in to again.
+// the dialog again on the Google account, for a new source and for one signed in to again. An
+// edit that turns the Google account on opens its Edit dialog again with the row checked, and
+// one that turns it off opens its Edit dialog again as the source is.
 func TestYouTubeGoogleNoKeyring(t *testing.T) {
 	t.Parallel()
 
@@ -240,6 +159,28 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			msg, ok = handover().(secretsCheckedMsg)
 			require.True(t, ok)
 			assert.Equal(t, serverFlow{key: boardYouTubeKey, kind: flowSignIn}, msg.flow)
+
+			on := youtubeEdit(t, adder, boardCookiesLogin())
+			on.check(youtubeGoogleControl)
+			on.clientID, on.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+
+			handover, _ = ytLanded(t, on, on.add())
+			require.NotNil(t, handover)
+
+			msg, ok = handover().(secretsCheckedMsg)
+			require.True(t, ok)
+			assert.Equal(t, serverFlow{key: boardYouTubeKey, kind: flowEditYouTubeGoogle}, msg.flow)
+
+			adder.err = adder.startErr
+			off := youtubeEdit(t, adder, youtube.Login{Cookies: nil, Channel: "nick", Google: true})
+			off.toggle(youtubeGoogleControl)
+
+			handover, _ = ytLanded(t, off, off.add())
+			require.NotNil(t, handover)
+
+			msg, ok = handover().(secretsCheckedMsg)
+			require.True(t, ok)
+			assert.Equal(t, serverFlow{key: boardYouTubeKey, kind: flowEdit}, msg.flow)
 		})
 	}
 }

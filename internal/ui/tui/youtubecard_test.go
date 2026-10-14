@@ -39,7 +39,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 	s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
 	s.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 
 	return s
@@ -47,8 +47,9 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 
 // TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account: the
 // host, the way as LoginOf reads it, the playlists once counted for a source with an account,
-// and whether it is in search, with credentials in the keyring and Sign in after Test for a
-// Google account alone, and Edit and Remove ending every card.
+// and whether it is in search, with credentials in the keyring and Sign in after Test whenever
+// the source has a Google account, beside browser cookies too, and Edit and Remove ending every
+// card.
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
 
@@ -71,6 +72,14 @@ func TestYouTubeCards(t *testing.T) {
 			err:     fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
+		},
+		{
+			name: "both", known: true,
+			login: youtube.Login{
+				Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true,
+			},
+			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
+			stored:  keyringCopy, buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "cookies", known: true,
@@ -129,7 +138,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 	sources := rig.m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 	rig.m.keepZones()
 
@@ -181,7 +190,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 
 	sources := m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: nil, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 
 	src, ok := m.lineup.byKey(boardYouTubeKey)

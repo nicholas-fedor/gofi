@@ -8,13 +8,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// choiceTones are the colors of a way's fields, as its board draws them.
+// choiceTones are the colors of a row's fields, as its board draws them.
 type choiceTones struct {
 	// label colors the labels.
 	label theme.Token
@@ -24,17 +23,16 @@ type choiceTones struct {
 	arrow theme.Token
 }
 
-// youtubeChoice is one way to reach the account, as the dialog's form draws it.
+// youtubeChoice is one row of the dialog's form, a way to reach the account the user checks on
+// its own.
 type youtubeChoice struct {
 	// title names the way.
 	title string
 	// note says what it does.
 	note string
-	// mode is the way.
-	mode youtube.Mode
-	// control is its choice's place in the focus order.
+	// control is the row's place in the focus order.
 	control int
-	// row is the row of its choice, counted from the top border.
+	// row is the row's line, counted from the top border.
 	row int
 }
 
@@ -43,21 +41,21 @@ const (
 	// youtubeWidth is the form's width, borders included.
 	youtubeWidth = 64
 	// youtubeHeight is the form's height, borders included.
-	youtubeHeight = 20
-	// youtubeNoneRow is the row of the choice of no account.
-	youtubeNoneRow = 4
-	// youtubeCookiesRow is the row of the choice of the browser cookies.
-	youtubeCookiesRow = 7
-	// youtubeGoogleRow is the row of the choice of the Google account.
-	youtubeGoogleRow = 12
+	youtubeHeight = 17
+	// youtubeNameRow is the row of an edit's Name label, above the rows it moves down.
+	youtubeNameRow = 4
+	// youtubeCookiesRow is the row of the Browser cookies row.
+	youtubeCookiesRow = 4
+	// youtubeGoogleRow is the row of the Google account row.
+	youtubeGoogleRow = 9
 	// youtubeButtonsRow is the row of Cancel and Add source.
-	youtubeButtonsRow = 17
-	// choiceTextInset is how far a choice's title, note and fields start from the dialog's
-	// inset: its mark, one cell in, and a space.
+	youtubeButtonsRow = 14
+	// choiceTextInset is how far a row's title, note and fields start from the dialog's inset:
+	// its check box, one cell in, and a space.
 	choiceTextInset = 3
-	// choiceLabelsRow is the row of a choice's labels, below its choice.
+	// choiceLabelsRow is the row of a row's labels, below its title.
 	choiceLabelsRow = 2
-	// fieldsGap is the blank cells between a choice's two fields.
+	// fieldsGap is the blank cells between a row's two fields.
 	fieldsGap = 2
 	// pickerArrowInset is how far the picker's arrow sits from the end of its fill.
 	pickerArrowInset = 2
@@ -66,9 +64,9 @@ const (
 )
 
 // click focuses the control at a place in the focus order and presses it when it is a button or
-// a choice, as enter does. A click on a field of a way not chosen yet chooses the way, a click on
-// a picker opens its menu, and a click on an entry of the open menu chooses it. A click elsewhere
-// closes the menu.
+// a row, as enter does, so a click on a row checks or unchecks it. A click on a field of an
+// unchecked row checks the row, a click on a picker opens its menu, and a click on an entry of
+// the open menu chooses it. A click elsewhere closes the menu.
 //
 // Parameters:
 //   - at: the control's place in the focus order.
@@ -93,17 +91,17 @@ func (d *youtubeDialog) click(at int) (tea.Cmd, bool) {
 
 	switch at {
 	case youtubeBrowserControl, youtubeProfileControl:
-		d.choose(youtube.ModeCookies)
+		d.check(at)
 
 		d.focus = at
 		d.openMenu()
 
 		return nil, false
 	case youtubeClientIDControl, youtubeSecretControl:
-		d.choose(youtube.ModeGoogle)
+		d.check(at)
 	case youtubeNameControl:
 		// The name is a field, which a click focuses.
-	case youtubeNoneControl, youtubeCookiesControl, youtubeGoogleControl, youtubeCancelControl, youtubeAddControl:
+	case youtubeCookiesControl, youtubeGoogleControl, youtubeCancelControl, youtubeAddControl:
 		d.focus = at
 
 		return d.press()
@@ -163,7 +161,7 @@ func (d *youtubeDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 	drawStatus(cv, col, box.row+formTop, width, &status, pal)
 
 	if d.editing != "" {
-		row := box.row + youtubeNoneRow
+		row := box.row + youtubeNameRow
 
 		cv.Text(col, row, stationNameCopy, pal.style(theme.TextMuted, theme.Surface, false), width)
 		cv.Mark(col, row, width, 1, formZone{index: youtubeNameControl})
@@ -206,10 +204,9 @@ func (d *youtubeDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 
 // gaps returns the dialog's blank rows in the order a short area leaves them out. On the form
 // they are the one below the buttons, the one below the top border, the one below the status
-// line, the one between no account and the browser cookies, and last the one under the Google
-// account's fields, which holds their line only while one has focus, whose caret still shows it,
-// so the form fits the compact layout's 15 rows. While the code shows, they are the Link Plex
-// dialog's.
+// line, an edit's one under the Name field, and last the one under the Google account's fields,
+// which holds their line only while one has focus, whose caret still shows it, so the form fits
+// the compact layout's 15 rows. While the code shows, they are the Link Plex dialog's.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
@@ -221,12 +218,18 @@ func (d *youtubeDialog) gaps() []int {
 	}
 
 	top := d.top()
+	gaps := []int{youtubeButtonsRow + top + 1, 1, formTop + 1}
 
-	return []int{youtubeButtonsRow + top + 1, 1, formTop + 1, youtubeCookiesRow + top - 1, youtubeButtonsRow + top - 1}
+	if d.editing != "" {
+		gaps = append(gaps, youtubeNameRow+youtubeNameRows-1)
+	}
+
+	return append(gaps, youtubeButtonsRow+top-1)
 }
 
-// drawChoice draws one way to reach the account: its mark, filled in the accent once chosen, its
-// title in bold, underlined while it has focus, and its note below. A click on it chooses it.
+// drawChoice draws one row: its check box, filled in the accent while checked and empty in
+// text-dim while not, its title in bold, underlined while it has focus, and its note below. A
+// click on it checks or unchecks it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -237,9 +240,9 @@ func (d *youtubeDialog) drawChoice(cv *canvas.Canvas, box *rect, choice *youtube
 	col, row := box.col+dialogInset, box.row+choice.row
 	text, width := col+choiceTextInset, box.width-dialogInsets-choiceTextInset
 
-	mark, tone := glyphNotChosen, theme.TextDim
-	if d.mode == choice.mode {
-		mark, tone = glyphChosen, theme.Accent
+	mark, tone := glyphUnchecked, theme.TextDim
+	if d.checked(choice.control) {
+		mark, tone = glyphChecked, theme.Accent
 	}
 
 	title := pal.style(theme.Text, theme.Surface, true)
@@ -260,7 +263,7 @@ func (d *youtubeDialog) drawChoice(cv *canvas.Canvas, box *rect, choice *youtube
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawClient(cv *canvas.Canvas, box *rect, pal *palette) {
 	left, right := choiceFields(box, box.row+youtubeGoogleRow+d.top()+choiceLabelsRow)
-	tones := d.tonesOf(youtube.ModeGoogle)
+	tones := d.tonesOf(youtubeGoogleControl)
 
 	drawChoiceLabel(cv, &left, clientIDCopy, tones.label, youtubeClientIDControl, pal)
 	drawChoiceLabel(cv, &right, clientSecretCopy, tones.label, youtubeSecretControl, pal)
@@ -268,7 +271,7 @@ func (d *youtubeDialog) drawClient(cv *canvas.Canvas, box *rect, pal *palette) {
 	d.drawChoiceField(cv, &right, &d.clientSecret, youtubeSecretControl, tones.value, pal)
 }
 
-// drawChoiceField draws a text field of a way below its label: with the caret and its line while
+// drawChoiceField draws a text field of a row below its label: with the caret and its line while
 // it has focus, and otherwise its text from the start, cut short with an ellipsis, in tone.
 //
 // Parameters:
@@ -341,39 +344,29 @@ func (d *youtubeDialog) drawCode(cv *canvas.Canvas, area *rect, pal *palette) {
 		}}, pal)
 }
 
-// tonesOf returns the colors of a way's fields: muted labels, the body text and a muted arrow
-// once the way is chosen, and dim before.
+// tonesOf returns the colors of a row's fields: muted labels, the body text and a muted arrow
+// while the row is checked, and dim while it is not.
 //
 // Parameters:
-//   - mode: the way.
+//   - control: the row's place in the focus order.
 //
 // Returns:
 //   - choiceTones: the colors.
-func (d *youtubeDialog) tonesOf(mode youtube.Mode) choiceTones {
-	if d.mode == mode {
+func (d *youtubeDialog) tonesOf(control int) choiceTones {
+	if d.checked(control) {
 		return choiceTones{label: theme.TextMuted, value: theme.Text, arrow: theme.TextMuted}
 	}
 
 	return choiceTones{label: theme.TextDim, value: theme.TextDim, arrow: theme.TextDim}
 }
 
-// youtubeChoices returns the ways to reach the account, in the board's order.
+// youtubeChoices returns the rows of the form, in the board's order.
 //
 // Returns:
-//   - []youtubeChoice: no account, the browser cookies and the Google account.
+//   - []youtubeChoice: the browser cookies and the Google account.
 func youtubeChoices() []youtubeChoice {
 	return []youtubeChoice{
-		{
-			title: noAccountCopy, note: noAccountNote, mode: youtube.ModeNone, control: youtubeNoneControl,
-			row: youtubeNoneRow,
-		},
-		{
-			title: cookiesCopy, note: cookiesNote, mode: youtube.ModeCookies, control: youtubeCookiesControl,
-			row: youtubeCookiesRow,
-		},
-		{
-			title: googleCopy, note: googleNote, mode: youtube.ModeGoogle, control: youtubeGoogleControl,
-			row: youtubeGoogleRow,
-		},
+		{title: cookiesCopy, note: cookiesNote, control: youtubeCookiesControl, row: youtubeCookiesRow},
+		{title: googleCopy, note: googleNote, control: youtubeGoogleControl, row: youtubeGoogleRow},
 	}
 }

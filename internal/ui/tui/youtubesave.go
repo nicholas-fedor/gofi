@@ -1,0 +1,151 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+)
+
+// add starts adding the source through the checked rows, unless a call is in flight: with
+// neither checked, as an anonymous viewer at once, with the browser cookies alone once yt-dlp
+// can read the profile, and with the Google account, alone or beside the cookies, once Google
+// gives a code for the client. A field left empty, or a profile yt-dlp cannot read, puts its
+// refusal in the status line. An edit saves instead, as save does.
+//
+// Returns:
+//   - tea.Cmd: the add, which delivers a youtubeAddedMsg, the start, which delivers a
+//     youtubeStartedMsg, or nil.
+func (d *youtubeDialog) add() tea.Cmd {
+	if d.phase != youtubeChoosing {
+		return nil
+	}
+
+	if d.editing != "" {
+		return d.save()
+	}
+
+	cookies, ok := d.chosenCookies()
+	if !ok {
+		return nil
+	}
+
+	adder := d.adder
+
+	switch {
+	case d.google:
+		return d.startGoogle(cookies)
+	case cookies != nil:
+		gen := d.busy(addingCopy)
+
+		return d.run(func(ctx context.Context) tea.Msg {
+			src, err := adder.AddYouTubeCookies(ctx, *cookies)
+
+			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: false}
+		})
+	default:
+		gen := d.busy(addingCopy)
+
+		return d.run(func(ctx context.Context) tea.Msg {
+			src, err := adder.AddYouTube(ctx)
+
+			return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: false}
+		})
+	}
+}
+
+// save starts saving an edit through the checked rows, unless the name is empty or yt-dlp cannot
+// read the profile. A Google account the source does not have yet, or a client typed into the
+// checked Google account row, asks Google for a code first, whose approval saves the edit with
+// the cookies checked beside it. Every other edit saves at once: it keeps the Google account the
+// source has while its row stays checked, and deletes its credentials once the row is unchecked.
+//
+// Returns:
+//   - tea.Cmd: the save, which delivers a youtubeAddedMsg, the start, which delivers a
+//     youtubeStartedMsg, or nil.
+func (d *youtubeDialog) save() tea.Cmd {
+	name := strings.TrimSpace(d.name.text())
+	if name == "" {
+		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+
+		return nil
+	}
+
+	cookies, ok := d.chosenCookies()
+	if !ok {
+		return nil
+	}
+
+	if d.signsIn() {
+		return d.startGoogle(cookies)
+	}
+
+	adder, gen, key := d.adder, d.busy(savingCopy), d.editing
+	login := youtube.Login{Cookies: cookies, Channel: "", Google: d.google}
+
+	return d.run(func(ctx context.Context) tea.Msg {
+		src, err := adder.EditYouTube(ctx, key, name, login)
+
+		return youtubeAddedMsg{err: err, owner: d, src: src, gen: gen, relinked: true}
+	})
+}
+
+// startGoogle asks Google for a code for the client the fields hold, or puts in the status line
+// the first one left empty. The sign-in keeps cookies beside the Google account once approved.
+//
+// Parameters:
+//   - cookies: the browser cookies checked beside the Google account, or nil for none.
+//
+// Returns:
+//   - tea.Cmd: the start, which delivers a youtubeStartedMsg, or nil.
+func (d *youtubeDialog) startGoogle(cookies *youtube.Cookies) tea.Cmd {
+	id, secret, ok := d.client()
+	if !ok {
+		return nil
+	}
+
+	d.keep = cookies
+
+	adder, gen := d.adder, d.busy(connectingCopy)
+
+	return d.run(func(ctx context.Context) tea.Msg {
+		link, err := adder.StartYouTube(ctx, id, secret)
+
+		return startedMsg(d, gen, link, err)
+	})
+}
+
+// signsIn reports whether saving an edit signs in to Google: while the Google account row is
+// checked for a source without a Google account, or with a client typed into it.
+//
+// Returns:
+//   - bool: whether the save asks Google for a code first.
+func (d *youtubeDialog) signsIn() bool {
+	return d.google && (!d.had.Google || !d.clientID.empty() || !d.clientSecret.empty())
+}
+
+// chosenCookies returns the browser and profile of the checked Browser cookies row, or puts in
+// the status line why yt-dlp cannot read the profile.
+//
+// Returns:
+//   - *youtube.Cookies: the browser and profile, or nil while the row is unchecked.
+//   - bool: whether the row is unchecked or yt-dlp can read the profile.
+func (d *youtubeDialog) chosenCookies() (*youtube.Cookies, bool) {
+	if !d.cookies {
+		return nil, true
+	}
+
+	cookies, err := youtube.NewCookies(d.browserName(), d.profileName())
+	if err != nil {
+		d.status = youtubeFailedStatus(err)
+
+		return nil, false
+	}
+
+	return &cookies, true
+}

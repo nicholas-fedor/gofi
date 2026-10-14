@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
-// drawnYouTube draws a dialog alone in the middle of a 64x20 canvas, the form's size.
+// drawnYouTube draws a dialog alone in the middle of a 64x17 canvas, the form's size.
 //
 // Parameters:
 //   - t: the test.
@@ -35,14 +36,18 @@ func drawnYouTube(t *testing.T, d *youtubeDialog) (*canvas.Canvas, *palette) {
 }
 
 // TestYouTubeFormLook covers the colors of the form as its board draws them: the check's mark in
-// the success color, the chosen way's mark in the accent and the others dim, the titles bold, the
-// notes dim, the chosen way's labels muted and its client ID in the body text, and the other
-// way's labels, browser and arrow dim.
+// the success color, a checked row's box filled in the accent and an unchecked one's empty in
+// text-dim, the titles bold, the notes dim, a checked row's labels muted and its client ID in the
+// body text, and an unchecked row's labels, browser and arrow dim, in place.
 func TestYouTubeFormLook(t *testing.T) {
 	t.Parallel()
 
 	d := youtubeFormBoard(t)
 	cv, pal := drawnYouTube(t, d)
+	lines := strings.Split(cv.Plain(), "\n")
+
+	assert.Equal(t, glyphChecked, string([]rune(lines[youtubeGoogleRow])[4]))
+	assert.Equal(t, glyphUnchecked, string([]rune(lines[youtubeCookiesRow])[4]))
 
 	for _, tt := range []struct {
 		style canvas.Style
@@ -51,28 +56,29 @@ func TestYouTubeFormLook(t *testing.T) {
 		row   int
 	}{
 		{name: "check", col: 3, row: 2, style: pal.style(theme.Success, theme.Surface, false)},
-		{name: "chosen mark", col: 4, row: youtubeGoogleRow, style: pal.style(theme.Accent, theme.Surface, false)},
-		{name: "other mark", col: 4, row: youtubeNoneRow, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{name: "title", col: 6, row: youtubeNoneRow, style: pal.style(theme.Text, theme.Surface, true)},
-		{name: "note", col: 6, row: youtubeNoneRow + 1, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{name: "chosen label", col: 6, row: 14, style: pal.style(theme.TextMuted, theme.Surface, false)},
-		{name: "client ID", col: 7, row: 15, style: pal.style(theme.Text, theme.SurfaceAlt, false)},
-		{name: "other label", col: 6, row: 9, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{name: "browser", col: 7, row: 10, style: pal.style(theme.TextDim, theme.SurfaceAlt, false)},
-		{name: "arrow", col: 31, row: 10, style: pal.style(theme.TextDim, theme.SurfaceAlt, false)},
-		{name: "secret line", col: 35, row: 16, style: pal.style(theme.BorderFocus, theme.Surface, false)},
+		{name: "checked box", col: 4, row: youtubeGoogleRow, style: pal.style(theme.Accent, theme.Surface, false)},
+		{name: "unchecked box", col: 4, row: youtubeCookiesRow, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{name: "title", col: 6, row: youtubeCookiesRow, style: pal.style(theme.Text, theme.Surface, true)},
+		{name: "note", col: 6, row: youtubeCookiesRow + 1, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{name: "checked label", col: 6, row: 11, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{name: "client ID", col: 7, row: 12, style: pal.style(theme.Text, theme.SurfaceAlt, false)},
+		{name: "unchecked label", col: 6, row: 6, style: pal.style(theme.TextDim, theme.Surface, false)},
+		{name: "browser", col: 7, row: 7, style: pal.style(theme.TextDim, theme.SurfaceAlt, false)},
+		{name: "arrow", col: 31, row: 7, style: pal.style(theme.TextDim, theme.SurfaceAlt, false)},
+		{name: "secret line", col: 35, row: 13, style: pal.style(theme.BorderFocus, theme.Surface, false)},
 	} {
 		assert.Equal(t, tt.style, cv.StyleAt(tt.col, tt.row), tt.name)
 	}
 
-	d.choose(youtube.ModeCookies)
+	d.cookies, d.google = true, false
 	d.focus = youtubeBrowserControl
 	cv, pal = drawnYouTube(t, d)
 
-	assert.Equal(t, pal.style(theme.Text, theme.SurfaceAlt, false), cv.StyleAt(7, 10), "the chosen browser")
-	assert.Equal(t, pal.style(theme.TextMuted, theme.SurfaceAlt, false), cv.StyleAt(31, 10), "its arrow")
-	assert.Equal(t, glyphUnderline, string([]rune(strings.Split(cv.Plain(), "\n")[11])[6]), "the picker's line")
-	assert.Equal(t, pal.style(theme.TextDim, theme.SurfaceAlt, false), cv.StyleAt(7, 15), "the other client ID")
+	assert.Equal(t, pal.style(theme.Text, theme.SurfaceAlt, false), cv.StyleAt(7, 7), "the checked browser")
+	assert.Equal(t, pal.style(theme.TextMuted, theme.SurfaceAlt, false), cv.StyleAt(31, 7), "its arrow")
+	assert.Equal(t, glyphUnderline, string([]rune(strings.Split(cv.Plain(), "\n")[8])[6]), "the picker's line")
+	assert.Equal(t, pal.style(theme.TextDim, theme.SurfaceAlt, false), cv.StyleAt(7, 12), "the unchecked client ID")
+	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(4, youtubeGoogleRow), "its box")
 }
 
 // TestYouTubeFormStatus covers the form's status line: the check of yt-dlp, a refusal in its
@@ -98,9 +104,10 @@ func TestYouTubeFormStatus(t *testing.T) {
 	assert.Equal(t, "✓ yt-dlp 2026.08.19 · deno 2.9.7", line())
 }
 
-// TestYouTubeClicks covers clicks on the form and the code step: a click on a choice chooses it,
-// one on a field of a way not chosen chooses the way and focuses the field, Cancel closes the
-// dialog, and on the code step, Copy link copies and other places do nothing.
+// TestYouTubeClicks covers clicks on the form and the code step: a click on a row checks or
+// unchecks it and focuses it, one on a dimmed field checks its row and focuses the field, one on
+// a picker opens its menu, Cancel closes the dialog, and on the code step, Copy link copies and
+// other places do nothing.
 func TestYouTubeClicks(t *testing.T) {
 	t.Parallel()
 
@@ -108,21 +115,32 @@ func TestYouTubeClicks(t *testing.T) {
 
 	_, closed := d.click(youtubeCookiesControl)
 	assert.False(t, closed)
-	assert.Equal(t, youtube.ModeCookies, d.mode)
-	assert.Equal(t, youtubeBrowserControl, d.focus, "the choice moves on to its first field")
+	assert.Equal(t, youtube.ModeCookies, checks(d))
+	assert.Equal(t, youtubeCookiesControl, d.focus)
 
 	_, closed = d.click(youtubeSecretControl)
 	assert.False(t, closed)
-	assert.Equal(t, youtube.ModeGoogle, d.mode)
+	assert.Equal(t, youtube.ModeBoth, checks(d))
 	assert.Equal(t, youtubeSecretControl, d.focus)
+
+	_, closed = d.click(youtubeCookiesControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeGoogle, checks(d), "a second click unchecks the row")
 
 	_, closed = d.click(youtubeProfileControl)
 	assert.False(t, closed)
-	assert.Equal(t, youtube.ModeCookies, d.mode)
+	assert.Equal(t, youtube.ModeBoth, checks(d))
+	assert.Equal(t, youtubeProfileControl, d.focus)
+	assert.True(t, d.menu.open)
 
 	cmd, closed := d.click(-1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
+	assert.False(t, d.menu.open)
+
+	_, closed = d.click(youtubeGoogleControl)
+	assert.False(t, closed)
+	assert.Equal(t, youtube.ModeCookies, checks(d))
 
 	_, closed = d.click(youtubeCancelControl)
 	assert.True(t, closed)
@@ -141,8 +159,8 @@ func TestYouTubeClicks(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestYouTubeFormZones covers the zones of the form: each choice, label and field, and the
-// buttons, which the clicks reach by their place in the focus order.
+// TestYouTubeFormZones covers the zones of the form: each row, label and field, and the buttons,
+// which the clicks reach by their place in the focus order.
 func TestYouTubeFormZones(t *testing.T) {
 	t.Parallel()
 
@@ -163,13 +181,13 @@ func TestYouTubeFormZones(t *testing.T) {
 	for _, tt := range []struct {
 		col, row, want int
 	}{
-		{col: 8, row: youtubeNoneRow, want: youtubeNoneControl},
+		{col: 4, row: youtubeCookiesRow, want: youtubeCookiesControl},
 		{col: 8, row: youtubeCookiesRow + 1, want: youtubeCookiesControl},
-		{col: 8, row: 10, want: youtubeBrowserControl},
-		{col: 40, row: 9, want: youtubeProfileControl},
+		{col: 8, row: 7, want: youtubeBrowserControl},
+		{col: 40, row: 6, want: youtubeProfileControl},
 		{col: 8, row: youtubeGoogleRow, want: youtubeGoogleControl},
-		{col: 8, row: 15, want: youtubeClientIDControl},
-		{col: 40, row: 15, want: youtubeSecretControl},
+		{col: 8, row: 12, want: youtubeClientIDControl},
+		{col: 40, row: 12, want: youtubeSecretControl},
 		{col: 42, row: youtubeButtonsRow, want: youtubeCancelControl},
 		{col: 52, row: youtubeButtonsRow, want: youtubeAddControl},
 	} {
@@ -192,7 +210,8 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	plain := rig.model.frame().Plain()
 	for _, text := range []string{
-		"╭─ Add YouTube", "✓ yt-dlp", noAccountCopy, cookiesCopy, googleCopy, clientIDCopy, "Cancel    Add source",
+		"╭─ Add YouTube", "✓ yt-dlp", cookiesCopy, cookiesNote, googleCopy, googleNote, clientIDCopy,
+		"Cancel    Add source",
 		"╰──────────────────────────────────────────────────────────────╯",
 	} {
 		assert.Contains(t, plain, text)
@@ -204,6 +223,60 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", copyLinkCopy, "╰──"} {
 		assert.Contains(t, code.Plain(), text)
+	}
+}
+
+// TestYouTubeFits covers the rows the Add and Edit YouTube dialogs keep: both show whole in the
+// 22 rows a 120x28 window gives them, and in the compact layout's 15 rows at 80x24, Add leaves out
+// the row below its buttons and the one below its top border, and Edit leaves out those, the one
+// below the status line, the one under the Name field and the one under the Google account's
+// fields, so every row with something on it still shows.
+func TestYouTubeFits(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, 22, dialogArea(120, 28).height)
+	require.Equal(t, 15, dialogArea(80, 24).height)
+
+	without := func(height int, left ...int) []int {
+		var rows []int
+
+		for row := range height {
+			if !slices.Contains(left, row) {
+				rows = append(rows, row)
+			}
+		}
+
+		return rows
+	}
+
+	add, edit := youtubeFormBoard(t), youtubeEdit(t, newFakeYouTube(t), boardCookiesLogin())
+	editHeight := youtubeHeight + youtubeNameRows
+
+	for _, tt := range []struct {
+		d    *youtubeDialog
+		name string
+		want []int
+		room int
+	}{
+		{name: "add at 120x28", d: add, room: 22, want: without(youtubeHeight)},
+		{name: "edit at 120x28", d: edit, room: 22, want: without(editHeight)},
+		{name: "add at 80x24", d: add, room: 15, want: without(youtubeHeight, 15, 1)},
+		{name: "edit at 80x24", d: edit, room: 15, want: without(editHeight, 18, 1, 3, 6, 16)},
+	} {
+		height := youtubeHeight + tt.d.top()
+		assert.Equal(t, tt.want, keptRows(height, tt.room, tt.d.gaps()), tt.name)
+
+		pal := gofiPalette(t)
+		cv := canvas.New(120, tt.room, pal.base)
+		drawFitted(cv, &rect{col: 0, row: 0, width: 120, height: tt.room}, tt.d, pal)
+
+		box, ok := dialogBox(cv)
+		require.True(t, ok, tt.name)
+		assert.Equal(t, len(tt.want), box.height, tt.name)
+
+		for _, text := range []string{"✓ yt-dlp", cookiesNote, browserCopy, googleNote, clientIDCopy, cancelCopy} {
+			assert.Contains(t, cv.Plain(), text, tt.name)
+		}
 	}
 }
 

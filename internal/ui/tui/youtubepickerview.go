@@ -35,7 +35,7 @@ var _ overDrawer = (*youtubeDialog)(nil)
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *rect, pal *palette) {
 	left, right := choiceFields(box, box.row+youtubeCookiesRow+d.top()+choiceLabelsRow)
-	tones := d.tonesOf(youtube.ModeCookies)
+	tones := d.tonesOf(youtubeCookiesControl)
 
 	drawChoiceLabel(cv, &left, browserCopy, tones.label, youtubeBrowserControl, pal)
 	drawChoiceLabel(cv, &right, profileCopy, tones.label, youtubeProfileControl, pal)
@@ -124,8 +124,8 @@ func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choice
 	}
 }
 
-// choiceFields returns the places of a way's two fields' labels on a row: the left one under the
-// way's title, and the right one ending at the dialog's inset, fieldsGap cells after it.
+// choiceFields returns the places of a row's two fields' labels on a line: the left one under the
+// row's title, and the right one ending at the dialog's inset, fieldsGap cells after it.
 //
 // Parameters:
 //   - box: the dialog's box.

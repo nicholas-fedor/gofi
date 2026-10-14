@@ -81,16 +81,20 @@ func (f *fakeYouTube) AddYouTubeCookies(_ context.Context, cookies youtube.Cooki
 	return f.src, f.err
 }
 
-// AddYouTubeGoogle records the call and waits while held, then returns src, or err.
+// AddYouTubeGoogle records the call with the cookies beside the Google account, and waits while
+// held, then returns src, or err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
+//   - cookies: the browser and profile, or nil.
 //
 // Returns:
 //   - Source: src.
 //   - error: err, or the end of a held wait.
-func (f *fakeYouTube) AddYouTubeGoogle(ctx context.Context, _ *youtube.GoogleLink) (Source, error) {
-	return f.finish(ctx, "google")
+func (f *fakeYouTube) AddYouTubeGoogle(
+	ctx context.Context, _ *youtube.GoogleLink, cookies *youtube.Cookies,
+) (Source, error) {
+	return f.finish(ctx, "google"+cookiesCall(cookies))
 }
 
 // ProbeYouTube records the call and returns tools.
@@ -236,7 +240,8 @@ func boardToolchain() youtube.Toolchain {
 }
 
 // youtubeFormBoard returns the Add YouTube dialog its board shows: yt-dlp checked, the Google
-// account chosen with the client ID and secret typed in, and the focus on the secret.
+// account row checked with the client ID and secret typed in, the Browser cookies row unchecked,
+// and the focus on the secret.
 //
 // Parameters:
 //   - t: the test.
@@ -331,6 +336,37 @@ func youtubeDB(t *testing.T) *store.Store {
 	t.Cleanup(func() { _ = sess.Close() })
 
 	return sess.Store
+}
+
+// checks returns the rows a YouTube dialog has checked, as the mode they make.
+//
+// Parameters:
+//   - d: the dialog.
+//
+// Returns:
+//   - youtube.Mode: [youtube.ModeNone] for neither row, or the mode of the rows checked.
+func checks(d *youtubeDialog) youtube.Mode {
+	login := youtube.Login{Cookies: nil, Channel: "", Google: d.google}
+	if d.cookies {
+		login.Cookies = &youtube.Cookies{Browser: fallbackBrowser, Profile: ""}
+	}
+
+	return login.Mode()
+}
+
+// cookiesCall names the cookies a fake call records.
+//
+// Parameters:
+//   - cookies: the browser and profile, or nil.
+//
+// Returns:
+//   - string: a space and the cookies as yt-dlp names them, or "" for none.
+func cookiesCall(cookies *youtube.Cookies) string {
+	if cookies == nil {
+		return ""
+	}
+
+	return " " + cookies.Spec()
 }
 
 // noYtdlp finds no yt-dlp, as on a system without it.

@@ -96,3 +96,95 @@ func TestYouTubeBoth(t *testing.T) {
 		assert.NotContains(t, log, secret, "no Google secret reaches the log")
 	}
 }
+
+// TestEditYouTubeGoogleOn covers turning the Google account on for a YouTube source that reads
+// Firefox's cookies, through its Edit dialog, against the fake Google that GOFI_E2E_GOOGLE names:
+// space checks the Google account row beside the cookies, the client goes into its fields, and
+// Save asks for the passphrase of the secrets file, which nothing unlocked at start. The dialog
+// then opens again with the row checked, Save asks Google for a code, and its approval saves the
+// edit. The card then names both ways and offers Sign in, and no Google secret reaches the log.
+func TestEditYouTubeGoogleOn(t *testing.T) {
+	t.Parallel()
+
+	yt, err := e2e.NewYouTube()
+	if errors.Is(err, e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	require.NoError(t, err)
+	t.Cleanup(yt.Close)
+
+	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			seedErr := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if seedErr != nil {
+				return seedErr
+			}
+
+			seedErr = sb.InitSecrets(ctx, passphrase)
+			if seedErr != nil {
+				return seedErr
+			}
+
+			return e2e.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: append(yt.Env(), google.BaseEnv+"="+fake.URL()),
+		Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the YouTube card", containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
+		"youtube.com · cookies from Firefox · in search"), screenTimeout)
+
+	tui.Press("down", "e")
+	tui.WaitForFunc(t, "the Edit YouTube dialog", containsAll("╭─ Edit YouTube ─", "YouTube▏", "■ Browser cookies",
+		"□ Google account"), screenTimeout)
+
+	tui.Press("tab", "tab", "tab", "tab", "space")
+	tui.WaitFor(t, "■ Google account", screenTimeout)
+
+	tui.Press("tab")
+	typeClient(t, tui)
+	tui.Answer(t, secretsPrompt, passphrase)
+	tui.WaitForFunc(t, "the Edit YouTube dialog again", containsAll("╭─ Edit YouTube ─", "■ Browser cookies",
+		"■ Google account"), screenTimeout)
+	tui.Snapshot("edit-youtube-google-on")
+
+	typeClient(t, tui)
+	tui.WaitForFunc(t, "the source with both ways", func(screen []string) bool {
+		return !e2e.Contains(screen, "Edit YouTube") &&
+			e2e.Contains(screen, "youtube.com · cookies from Firefox · Google account · nick") &&
+			e2e.Contains(screen, "Test    Sign in    Edit    Remove")
+	}, startTimeout)
+	tui.Snapshot("edit-youtube-both")
+
+	assert.Contains(t, fake.Calls(), "POST /device/code", "the edit signed in through the device flow")
+
+	log := tui.Sandbox().Log()
+	for _, secret := range []string{googletest.ClientSecret, googletest.RefreshToken, googletest.AccessPrefix} {
+		assert.NotContains(t, log, secret, "no Google secret reaches the log")
+	}
+}
+
+// secretShown is how many dots of the masked client secret show before the caret in its field,
+// which the secret is too long for.
+const secretShown = 20
+
+// typeClient types the fake Google's OAuth client into the Edit YouTube dialog, whose focus is in
+// the Client ID field, and presses enter in the Client secret field, which saves the edit.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+func typeClient(t *testing.T, tui *e2e.TUI) {
+	t.Helper()
+
+	tui.Type(googletest.ClientID)
+	tui.Press("tab")
+	tui.Type(googletest.ClientSecret)
+	tui.WaitFor(t, strings.Repeat("•", secretShown)+"▏", screenTimeout)
+	tui.Press("enter")
+}

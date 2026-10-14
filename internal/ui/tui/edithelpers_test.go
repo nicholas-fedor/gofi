@@ -38,18 +38,22 @@ func (f *fakeYouTube) EditYouTube(_ context.Context, key, name string, login you
 	return f.src, f.err
 }
 
-// EditYouTubeGoogle records the call and waits while held, then returns src, or err.
+// EditYouTubeGoogle records the call with the key, the name and the cookies beside the Google
+// account, and waits while held, then returns src, or err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
 //   - key: the source's key.
 //   - name: the new name.
+//   - cookies: the browser and profile, or nil.
 //
 // Returns:
 //   - Source: src.
 //   - error: err, or the end of a held wait.
-func (f *fakeYouTube) EditYouTubeGoogle(ctx context.Context, key, name string, _ *youtube.GoogleLink) (Source, error) {
-	return f.finish(ctx, "edit google "+key+" "+name)
+func (f *fakeYouTube) EditYouTubeGoogle(
+	ctx context.Context, key, name string, _ *youtube.GoogleLink, cookies *youtube.Cookies,
+) (Source, error) {
+	return f.finish(ctx, "edit google "+key+" "+name+cookiesCall(cookies))
 }
 
 // FoundBrowsers returns the boards' browsers, as boardBrowsers lists them. It records nothing,

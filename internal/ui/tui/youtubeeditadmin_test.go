@@ -36,9 +36,9 @@ func loginOfSource(t *testing.T, src *Source) string {
 
 // TestAccountAdminEditYouTube covers editing a YouTube source in place: a source with no account
 // renamed and switched to Brave's cookies, keeping its key and registering again, then to a
-// Google account, which signs in through the device flow, then renamed while it keeps the
-// Google account, and back to no account, which deletes its credentials. A source that does not
-// sign in to Google yet cannot keep a Google account.
+// Google account alone, which signs in through the device flow, then renamed while it keeps the
+// Google account, given Zen's cookies beside it, and back to no account, which deletes its
+// credentials. A source that does not sign in to Google yet cannot keep a Google account.
 func TestAccountAdminEditYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +63,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	link, err := f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 
-	google, err := f.admin.EditYouTubeGoogle(ctx, added.Key, "Mine", link)
+	google, err := f.admin.EditYouTubeGoogle(ctx, added.Key, "Mine", link, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "Mine", google.Name)
 	assert.Equal(t, "Google account · nick", loginOfSource(t, &google))
@@ -73,6 +73,13 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Ours", renamed.Name)
 	assert.Equal(t, "Google account · nick", loginOfSource(t, &renamed), "the Google account stays")
+
+	zen := youtube.Login{Cookies: &youtube.Cookies{Browser: "zen", Profile: ""}, Google: true}
+
+	beside, err := f.admin.EditYouTube(ctx, added.Key, "Ours", zen)
+	require.NoError(t, err)
+	assert.Equal(t, "cookies from Zen · Google account · nick", loginOfSource(t, &beside))
+	assert.Len(t, f.creds.Items(), 3, "keeping the Google account keeps its credentials")
 
 	none, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{})
 	require.NoError(t, err)
@@ -84,9 +91,10 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 }
 
 // TestAccountAdminEditYouTubeBoth covers a source with browser cookies and a Google account: a
-// sign-in from its card adds the Google account beside the cookies, and the Edit dialog, which
-// shows such a source with its Google account chosen, keeps both when it saves unchanged and when
-// it signs in to Google again. Nothing is deleted from the secrets store.
+// sign-in from its card adds the Google account beside the cookies, and the Edit dialog keeps
+// both when it saves unchanged and when it signs in to Google again with the cookies checked,
+// and keeps the cookies alone once the Google account is unchecked, which deletes its
+// credentials.
 func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -104,7 +112,9 @@ func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, both, loginOfSource(t, &signed))
 
-	saved, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Google: true})
+	brave := &youtube.Cookies{Browser: "brave", Profile: ""}
+
+	saved, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Cookies: brave, Google: true})
 	require.NoError(t, err)
 	assert.Equal(t, "Both", saved.Name)
 	assert.Equal(t, both, loginOfSource(t, &saved))
@@ -112,10 +122,15 @@ func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	link, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 
-	again, err := f.admin.EditYouTubeGoogle(ctx, added.Key, "Both", link)
+	again, err := f.admin.EditYouTubeGoogle(ctx, added.Key, "Both", link, brave)
 	require.NoError(t, err)
 	assert.Equal(t, both, loginOfSource(t, &again))
 	assert.Len(t, f.creds.Items(), 3)
+
+	left, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Cookies: brave, Google: false})
+	require.NoError(t, err)
+	assert.Equal(t, "cookies from Brave", loginOfSource(t, &left))
+	assert.Empty(t, f.creds.Items(), "leaving the Google account deletes its credentials")
 }
 
 // TestAccountAdminFoundBrowsers covers the browsers the admin finds on a computer with none

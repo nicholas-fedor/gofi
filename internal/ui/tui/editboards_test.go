@@ -13,10 +13,10 @@ import (
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser: the help
 // overlay over the Sources board, the Edit Navidrome dialog over it with the focus on the name,
-// the Add YouTube dialog with the browser cookies chosen and the browser menu open, and the Edit
-// YouTube dialog over the YouTube card board with the source's browser cookies chosen and the
-// focus on the browser picker. The YouTube dialogs find Brave and Zen, as boardBrowsers lists
-// them.
+// the Add YouTube dialog with the Browser cookies row checked and the browser menu open, and the
+// Edit YouTube dialog over the YouTube card board of a source that reads Brave's cookies alone,
+// with the Google account row checked, a client typed in and the focus on its secret. The
+// YouTube dialogs find Brave and Zen, as boardBrowsers lists them.
 //
 // Parameters:
 //   - t: the test.
@@ -71,7 +71,7 @@ func boardCookiesLogin() youtube.Login {
 }
 
 // browserMenuBoard returns the Add YouTube dialog its browser menu board shows: yt-dlp checked,
-// Brave and Zen found, the browser cookies chosen, and the browser menu open on Brave.
+// Brave and Zen found, the Browser cookies row checked, and the browser menu open on Brave.
 //
 // Parameters:
 //   - t: the test.
@@ -94,8 +94,9 @@ func browserMenuBoard(t *testing.T) *youtubeDialog {
 }
 
 // editYouTubeBoard returns the Edit YouTube dialog its board shows: the YouTube source of the
-// sources s lists, yt-dlp checked, Brave and Zen found, the source's browser cookies chosen, and
-// the focus on the browser picker.
+// sources s lists, yt-dlp checked, Brave and Zen found, the source's Browser cookies row checked,
+// and the Google account row checked with the client ID and secret typed in and the focus on the
+// secret.
 //
 // Parameters:
 //   - t: the test.
@@ -112,7 +113,11 @@ func editYouTubeBoard(t *testing.T, s *sourcesState) *youtubeDialog {
 	d := newYouTubeEdit(t.Context(), newFakeYouTube(t), testRun(t), designNow, &src, s.details.logins[src.Key])
 	landOpen(t, d)
 
-	d.focus = youtubeBrowserControl
+	d.check(youtubeGoogleControl)
+
+	d.clientID, d.clientSecret = newTextField(boardClientID), newMaskedField()
+	d.clientSecret.insert(boardClientSecret)
+	d.focus = youtubeSecretControl
 
 	t.Cleanup(d.release)
 

@@ -14,8 +14,8 @@ import (
 
 // youtubeAdder checks yt-dlp for the add YouTube flow, finds the browsers its picker offers, adds
 // the YouTube sources it asks for, signs in to a source's Google account again, and edits a
-// source. Its calls run outside the update loop. A Google
-// account's client and sign-in go only to the secrets store, and the other modes never open it.
+// source. Its calls run outside the update loop. A Google account's client and sign-in go only
+// to the secrets store, and a source without one never opens it.
 // It hands back the source the TUI lists, so it stays inside the package, and the tests fake it
 // by hand.
 type youtubeAdder interface {
@@ -28,8 +28,9 @@ type youtubeAdder interface {
 	// StartYouTube starts a Google sign-in with the user's OAuth client, once the secrets store
 	// is open.
 	StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error)
-	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source.
-	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink) (Source, error)
+	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source, with a
+	// browser's cookies beside the Google account or none.
+	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink, cookies *youtube.Cookies) (Source, error)
 	// StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth
 	// client it keeps.
 	StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error)
@@ -39,12 +40,14 @@ type youtubeAdder interface {
 	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
 	// computer, the ones found first.
 	FoundBrowsers(ctx context.Context) ([]youtube.FoundBrowser, error)
-	// EditYouTube gives the source with key a new name and switches it to no account or to a
-	// browser's cookies, or renames its Google account.
+	// EditYouTube gives the source with key a new name, turns its browser's cookies on, off or to
+	// another browser, and keeps or leaves the Google account it has.
 	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error)
 	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
-	// a new name and the Google account.
-	EditYouTubeGoogle(ctx context.Context, key, name string, link *youtube.GoogleLink) (Source, error)
+	// a new name, the Google account, and a browser's cookies beside it or none.
+	EditYouTubeGoogle(
+		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *youtube.Cookies,
+	) (Source, error)
 }
 
 // videoTools is what the account admin adds YouTube sources with.
@@ -94,18 +97,22 @@ func (a *accountAdmin) AddYouTubeCookies(ctx context.Context, cookies youtube.Co
 }
 
 // AddYouTubeGoogle waits for the user to approve the Google sign-in, then adds the source of the
-// account, whose client and refresh token go to the secrets store, and registers it. A cancel
-// stops the wait but not the add that follows the approval.
+// account, whose client and refresh token go to the secrets store, with a browser's cookies
+// beside it when cookies names one, and registers it. A cancel stops the wait but not the add
+// that follows the approval.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //   - link: the sign-in.
+//   - cookies: the browser and profile, from [youtube.NewCookies], or nil for none.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's failure, such as a sign-in the user refused or a code that expired, or
 //     the secrets store or database failure.
-func (a *accountAdmin) AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink) (Source, error) {
+func (a *accountAdmin) AddYouTubeGoogle(
+	ctx context.Context, link *youtube.GoogleLink, cookies *youtube.Cookies,
+) (Source, error) {
 	err := link.Wait(ctx, a.videos.poll)
 	if err != nil {
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
@@ -124,7 +131,7 @@ func (a *accountAdmin) AddYouTubeGoogle(ctx context.Context, link *youtube.Googl
 		return Source{}, err
 	}
 
-	added, err := link.Add(ctx, a.db, creds, name, nil)
+	added, err := link.Add(ctx, a.db, creds, name, cookies)
 	if err != nil {
 		return Source{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}

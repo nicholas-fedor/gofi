@@ -237,7 +237,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
-	assert.Equal(t, youtube.ModeNone, dialog.mode)
+	assert.Equal(t, youtube.ModeNone, checks(dialog))
 	assert.Equal(t, "probe", adder.called())
 	assert.Equal(t, flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone}, dialog.probe)
 }

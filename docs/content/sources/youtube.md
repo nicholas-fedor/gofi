@@ -33,7 +33,7 @@ doctor asks yt-dlp only for its version and its debug header, and each runtime o
 
 ## Turning YouTube on
 
-YouTube reaches your account through your browser's cookies, through a Google account, through [both](#both-ways), or with no account at all. You choose in the TUI's Add YouTube dialog, or with the flags of `gofi source add youtube`, which take both ways together.
+YouTube reaches your account through your browser's cookies, through a Google account, through [both](#both-ways), or with no account at all. You check one, both or neither in the TUI's Add YouTube dialog, or choose with the flags of `gofi source add youtube`.
 
 ### In the TUI
 
@@ -44,16 +44,13 @@ YouTube reaches your account through your browser's cookies, through a Google ac
 │                                                              │
 │  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │
 │                                                              │
-│   ○ No account                                               │
-│     Search and links only                                    │
-│                                                              │
-│   ○ Browser cookies                                          │
-│     yt-dlp reads your browser’s YouTube session.             │
+│   □ Browser cookies                                          │
+│     Plays and lists Watch later and History.                 │
 │     Browser                      Profile                     │
 │      Brave                   ▾    Last used              ▾   │
 │                                                              │
-│   ● Google account                                           │
-│     Your own OAuth client, TVs and Limited Input type.       │
+│   ■ Google account                                           │
+│     Lists your playlists through the API.                    │
 │     Client ID                    Client secret               │
 │      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••▏      │
 │                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
@@ -72,15 +69,15 @@ The line at the top checks yt-dlp as the dialog opens, as [gofi doctor](#what-go
 | `× yt-dlp not found · see gofi doctor`                      | yt-dlp is not on your `PATH`, so **Add source** adds nothing    |
 | `× yt-dlp does not run · see gofi doctor`                   | yt-dlp is there but fails                                       |
 
-`tab` and `↓` move through the three ways and the fields of the one you chose, `space` chooses the way in focus, and `enter` chooses it and moves on to its first field. A click chooses a way, and a click on a field of another way chooses that way. **Add source**, or `enter` in the last text field, adds the source:
+The dialog has two checkboxes, **Browser cookies** and **Google account**, which you check on their own. An unchecked row stays in place with its fields dimmed, so the dialog never changes size. `tab` and `↓` move through the rows and the fields of the checked ones, and `space` or `enter` checks or unchecks the row in focus. A click on a row checks or unchecks it, and a click on a dimmed field checks its row. **Add source**, or `enter` in the last text field, adds the source:
 
-- **No account** adds it at once.
-- **Browser cookies** reads the browser and the profile in its two pickers, as [Choosing the browser and profile](#choosing-the-browser-and-profile) explains. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
-- **Google account** takes your client ID and secret, the secret masked, and shows Google's code, as the [next section](#signing-in) explains.
+- **Neither checked** adds it with no account, at once.
+- **Browser cookies** reads the browser and the profile in its two pickers, as [Choosing the browser and profile](#choosing-the-browser-and-profile) explains, and adds it at once. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
+- **Google account** takes your client ID and secret, the secret masked, and shows Google's code, as the [next section](#signing-in) explains. With **Browser cookies** checked too, the source reads [both ways](#both-ways).
 
 The dialog names the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
 
-A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again on the Google account, with its fields empty. No account and browser cookies never open the secrets store.
+A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and its fields empty. No account and browser cookies alone never open the secrets store.
 
 #### Choosing the browser and profile
 
@@ -214,7 +211,7 @@ You do this once, at the [Google Cloud console](https://console.cloud.google.com
 
 ### Signing in
 
-In the TUI, **Add source** with **Google account** chosen asks Google for a code, and the dialog shows it as Google gives it:
+In the TUI, **Add source** with **Google account** checked asks Google for a code, and the dialog shows it as Google gives it:
 
 ```text
 ╭─ Add YouTube ────────────────────────────────────────╮
@@ -299,7 +296,7 @@ gofi asks for the client and shows Google's code as a [Google account](#signing-
 
 ## Editing the source
 
-`e` or **Edit** on the source's card in the [Sources view](#in-the-sources-view) opens **Edit** and the source's name, such as **Edit YouTube**. It is the Add YouTube dialog with a **Name** field first, the source's way chosen, and its browser and profile picked:
+`e` or **Edit** on the source's card in the [Sources view](#in-the-sources-view) opens **Edit** and the source's name, such as **Edit YouTube**. It is the Add YouTube dialog with a **Name** field first, the source's ways checked, and its browser and profile picked. Here **Google account** is checked for a source that reads Brave's cookies, with a client typed in:
 
 ```text
 ╭─ Edit YouTube ───────────────────────────────────────────────╮
@@ -309,25 +306,22 @@ gofi asks for the client and shows Google's code as a [Google account](#signing-
 │  Name                                                        │
 │   YouTube                                                    │
 │                                                              │
-│   ○ No account                                               │
-│     Search and links only                                    │
-│                                                              │
-│   ● Browser cookies                                          │
-│     yt-dlp reads your browser’s YouTube session.             │
+│   ■ Browser cookies                                          │
+│     Plays and lists Watch later and History.                 │
 │     Browser                      Profile                     │
 │      Brave                   ▾    Last used              ▾   │
-│     ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                              │
-│   ○ Google account                                           │
-│     Your own OAuth client, TVs and Limited Input type.       │
+│                                                              │
+│   ■ Google account                                           │
+│     Lists your playlists through the API.                    │
 │     Client ID                    Client secret               │
-│                                                              │
-│                                                              │
-│  ← → change · enter list                    Cancel    Save   │
+│      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••▏      │
+│                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
+│                                             Cancel    Save   │
 │                                                              │
 ╰──────────────────────────────────────────────────────────────╯
 ```
 
-**Save** switches the source in place, so it keeps its playlists and its videos in the queue. A source already on a Google account, with no new client typed, is just renamed, and one that reads [both ways](#both-ways), which the dialog shows with its Google account chosen, keeps both. Switching to a Google account, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
+**Save** changes the source in place, so it keeps its playlists and its videos in the queue. Checking, unchecking or changing **Browser cookies** saves at once, and a source with a Google account keeps it while its row stays checked and no client is typed in. Checking **Google account** for a source without one, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit with the cookies checked beside it. Unchecking **Google account** deletes its client and refresh token from the secrets store. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
 
 From the shell, `gofi source edit` changes how a YouTube source reaches your account in place, with gofi closed, so its videos in the queue and in playlists stay its own:
 
@@ -358,7 +352,7 @@ A YouTube source's card shows its host, how it reaches your account, the playlis
 
 ```text
 ╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮
-│ youtube.com · Google account · nick · 14 playlists · in search                            │
+│ youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search       │
 │ Credentials OS keyring                                 Test    Sign in    Edit    Remove  │
 ╰───────────────────────────────────────────────────────────────────────────────────────────╯
 ```

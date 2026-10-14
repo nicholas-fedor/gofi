@@ -19,22 +19,18 @@ const (
 	youtubeTitle = "Add YouTube"
 	// checkingYtdlpCopy is the status line while the check of yt-dlp runs.
 	checkingYtdlpCopy = "Checking yt-dlp…"
-	// noAccountCopy names the way with no account.
-	noAccountCopy = "No account"
-	// noAccountNote says what no account reaches.
-	noAccountNote = "Search and links only"
-	// cookiesCopy names the way through a browser's cookies.
+	// cookiesCopy names the row of a browser's cookies.
 	cookiesCopy = "Browser cookies"
-	// cookiesNote says what the browser cookies do.
-	cookiesNote = "yt-dlp reads your browser’s YouTube session."
+	// cookiesNote says what the browser cookies reach.
+	cookiesNote = "Plays and lists Watch later and History."
 	// browserCopy labels the browser picker.
 	browserCopy = "Browser"
 	// profileCopy labels the browser profile.
 	profileCopy = "Profile"
-	// googleCopy names the way through a Google account.
+	// googleCopy names the row of a Google account.
 	googleCopy = "Google account"
-	// googleNote says what the Google account needs.
-	googleNote = "Your own OAuth client, TVs and Limited Input type."
+	// googleNote says what the Google account reaches.
+	googleNote = "Lists your playlists through the API."
 	// clientIDCopy labels the OAuth client ID.
 	clientIDCopy = "Client ID"
 	// clientSecretCopy labels the OAuth client secret.
@@ -69,11 +65,11 @@ const (
 	quotaCopy = "The Cloud project used up its YouTube quota for today"
 )
 
-// openYouTube opens the Add YouTube dialog with mode chosen, which checks yt-dlp as it opens,
+// openYouTube opens the Add YouTube dialog with the rows mode names checked, which checks yt-dlp as it opens,
 // unless the model has nothing to add YouTube sources with.
 //
 // Parameters:
-//   - mode: the way chosen as the dialog opens.
+//   - mode: the ways checked as the dialog opens, [youtube.ModeNone] for neither.
 //
 // Returns:
 //   - tea.Cmd: the check of yt-dlp, or nil.

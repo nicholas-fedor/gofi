@@ -13,15 +13,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// TestNewYouTubeDialog covers the dialog as it opens: no account chosen with the focus on its
-// choice, Firefox in the picker, the check of yt-dlp running, and with the Google account chosen,
-// the focus in the Client ID field.
+// TestNewYouTubeDialog covers the dialog as it opens: neither row checked with the focus on the
+// Browser cookies row, Firefox in the picker, the check of yt-dlp running, with the Google
+// account checked, the focus in the Client ID field, and with both, both rows checked.
 func TestNewYouTubeDialog(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
-	assert.Equal(t, youtube.ModeNone, d.mode)
-	assert.Equal(t, youtubeNoneControl, d.focus)
+	assert.Equal(t, youtube.ModeNone, checks(d))
+	assert.Equal(t, youtubeCookiesControl, d.focus)
 	assert.Equal(t, "firefox", d.browserName(), "Firefox until the browsers on the computer are known")
 	assert.Equal(t, flowStatus{text: checkingYtdlpCopy, tone: toneBusy}, d.probe)
 	assert.Equal(t, youtubeTitle, d.title)
@@ -29,8 +29,11 @@ func TestNewYouTubeDialog(t *testing.T) {
 	assert.True(t, d.clientSecret.masked)
 
 	google := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
-	assert.Equal(t, youtube.ModeGoogle, google.mode)
+	assert.Equal(t, youtube.ModeGoogle, checks(google))
 	assert.Equal(t, youtubeClientIDControl, google.focus)
+
+	both := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeBoth)
+	assert.Equal(t, youtube.ModeBoth, checks(both))
 }
 
 // TestNewYouTubeSignIn covers the dialog that signs in to a source again: titled after the
@@ -51,42 +54,44 @@ func TestNewYouTubeSignIn(t *testing.T) {
 	assert.Nil(t, d.field())
 }
 
-// TestYouTubeControls covers the controls that take focus on the form: each way's choice, the
-// fields of the chosen way alone, then Cancel and Add source, and the field each focus edits.
+// TestYouTubeControls covers the controls that take focus on the form: each row, the fields of a
+// checked row alone, then Cancel and Add source, and the field each focus edits.
 func TestYouTubeControls(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
 	tests := []struct {
-		want []int
-		mode youtube.Mode
+		want            []int
+		cookies, google bool
 	}{
+		{want: []int{youtubeCookiesControl, youtubeGoogleControl, youtubeCancelControl, youtubeAddControl}},
 		{
-			mode: youtube.ModeNone,
+			cookies: true,
 			want: []int{
-				youtubeNoneControl, youtubeCookiesControl, youtubeGoogleControl, youtubeCancelControl, youtubeAddControl,
+				youtubeCookiesControl, youtubeBrowserControl, youtubeProfileControl, youtubeGoogleControl,
+				youtubeCancelControl, youtubeAddControl,
 			},
 		},
 		{
-			mode: youtube.ModeCookies,
+			google: true,
 			want: []int{
-				youtubeNoneControl, youtubeCookiesControl, youtubeBrowserControl, youtubeProfileControl,
-				youtubeGoogleControl, youtubeCancelControl, youtubeAddControl,
+				youtubeCookiesControl, youtubeGoogleControl, youtubeClientIDControl, youtubeSecretControl,
+				youtubeCancelControl, youtubeAddControl,
 			},
 		},
 		{
-			mode: youtube.ModeGoogle,
+			cookies: true, google: true,
 			want: []int{
-				youtubeNoneControl, youtubeCookiesControl, youtubeGoogleControl, youtubeClientIDControl,
-				youtubeSecretControl, youtubeCancelControl, youtubeAddControl,
+				youtubeCookiesControl, youtubeBrowserControl, youtubeProfileControl, youtubeGoogleControl,
+				youtubeClientIDControl, youtubeSecretControl, youtubeCancelControl, youtubeAddControl,
 			},
 		},
 	}
 
 	for _, tt := range tests {
-		d.choose(tt.mode)
-		assert.Equal(t, tt.want, d.controls(), "mode %d", tt.mode)
+		d.cookies, d.google = tt.cookies, tt.google
+		assert.Equal(t, tt.want, d.controls(), "cookies %t, google %t", tt.cookies, tt.google)
 	}
 
 	for control, want := range map[int]*textField{
@@ -98,20 +103,32 @@ func TestYouTubeControls(t *testing.T) {
 	}
 }
 
-// TestYouTubeChooseClearsRefusal covers a refusal in the status line, which choosing another way
-// clears, and choosing the same way keeps.
-func TestYouTubeChooseClearsRefusal(t *testing.T) {
+// TestYouTubeToggle covers checking and unchecking the rows: each row and its fields belong to
+// it, a toggle clears a refusal in the status line, a check of a checked row keeps the refusal,
+// and the buttons belong to no row.
+func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
 	refused := flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}
 
 	d.status = refused
-	d.choose(youtube.ModeGoogle)
-	assert.Equal(t, refused, d.status)
+	d.check(youtubeSecretControl)
+	assert.Equal(t, refused, d.status, "the row was checked already")
 
-	d.choose(youtube.ModeNone)
+	assert.True(t, d.toggle(youtubeProfileControl))
+	assert.Equal(t, youtube.ModeBoth, checks(d))
 	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
+
+	assert.True(t, d.toggle(youtubeGoogleControl))
+	assert.True(t, d.toggle(youtubeBrowserControl))
+	assert.Equal(t, youtube.ModeNone, checks(d))
+
+	assert.False(t, d.toggle(youtubeAddControl))
+	assert.False(t, d.checked(youtubeCancelControl))
+
+	d.check(youtubeClientIDControl)
+	assert.Equal(t, youtube.ModeGoogle, checks(d))
 }
 
 // TestYouTubeRelease covers the dialog closing: it wipes the client ID and secret and stops the

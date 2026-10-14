@@ -79,6 +79,10 @@ const (
 	flowYouTubeGoogle
 	// flowEdit is the Edit dialog of the source the flow's key names.
 	flowEdit
+	// flowEditYouTubeGoogle is the Edit dialog of the YouTube source the flow's key names with
+	// its Google account row checked, which opens once the secrets store a new Google account
+	// goes to is open.
+	flowEditYouTubeGoogle
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -194,10 +198,8 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 		return m.openSignIn(flow.key)
 	case flowScrobbleLink, flowScrobbleUnlink:
 		m.openScrobbleFlow(flow)
-	case flowYouTube:
-		return m.openYouTube(youtube.ModeNone)
-	case flowYouTubeGoogle:
-		return m.openYouTube(youtube.ModeGoogle)
+	case flowYouTube, flowYouTubeGoogle, flowEditYouTubeGoogle:
+		return m.openYouTubeFlow(flow)
 	case flowEdit:
 		return m.openEditFlow(flow.key)
 	default:
@@ -205,6 +207,26 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 	}
 
 	return nil
+}
+
+// openYouTubeFlow opens a YouTube dialog that waited for the secrets store: Add YouTube, with
+// the Google account row checked for flowYouTubeGoogle, or the Edit dialog of the source the
+// flow's key names with the Google account row checked.
+//
+// Parameters:
+//   - flow: the flow, flowYouTube, flowYouTubeGoogle or flowEditYouTubeGoogle.
+//
+// Returns:
+//   - tea.Cmd: the command the dialog starts as it opens, or nil.
+func (m *Model) openYouTubeFlow(flow serverFlow) tea.Cmd {
+	switch flow.kind {
+	case flowYouTubeGoogle:
+		return m.openYouTube(youtube.ModeGoogle)
+	case flowEditYouTubeGoogle:
+		return m.openYouTubeEditGoogle(flow.key)
+	default:
+		return m.openYouTube(youtube.ModeNone)
+	}
 }
 
 // openScrobbleFlow opens the dialog that links the scrobbling service a flow names, or the one

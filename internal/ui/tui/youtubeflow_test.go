@@ -221,7 +221,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	again, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
-	assert.Equal(t, youtube.ModeGoogle, again.mode)
+	assert.Equal(t, youtube.ModeGoogle, checks(again))
 	assert.Equal(t, youtubeClientIDControl, again.focus)
 }
 

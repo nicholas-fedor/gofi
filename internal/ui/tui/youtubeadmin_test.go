@@ -142,7 +142,8 @@ func TestAccountAdminAddYouTubeWithoutYtdlp(t *testing.T) {
 // TestAccountAdminYouTubeGoogle covers a Google account from the add flow to signing in again: the
 // sign-in starts once the secrets store is open, the approval adds the source with its client and
 // refresh token in the store, the source lists the library through the API, and signing in again
-// keeps the source's key and builds it anew.
+// keeps the source's key and builds it anew. A second source adds the Google account with
+// Brave's cookies beside it.
 func TestAccountAdminYouTubeGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -153,7 +154,7 @@ func TestAccountAdminYouTubeGoogle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, googletest.UserCode, link.Code())
 
-	src, err := f.admin.AddYouTubeGoogle(ctx, link)
+	src, err := f.admin.AddYouTubeGoogle(ctx, link, nil)
 	require.NoError(t, err)
 	require.NoError(t, src.Err)
 	assert.Equal(t, youtubeDisplay, src.Name)
@@ -175,6 +176,14 @@ func TestAccountAdminYouTubeGoogle(t *testing.T) {
 	assert.Equal(t, src.Key, relinked.Key)
 	assert.NotSame(t, src.Searcher, relinked.Searcher, "the source is built anew")
 	assert.True(t, holds(t, f.registry, relinked.Key))
+
+	link, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	both, err := f.admin.AddYouTubeGoogle(ctx, link, &youtube.Cookies{Browser: "brave", Profile: ""})
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube-2", both.Name)
+	assert.Equal(t, "cookies from Brave · Google account · nick", loginOfSource(t, &both))
 }
 
 // TestAccountAdminYouTubeGoogleNoStore covers a Google sign-in while no secrets store opens: it

@@ -22,7 +22,7 @@
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │                      ││╭─ YouTube ─ YouTube ───────────────────────────────────────────────────────── ● connected ─╮ │
-│                      │││ youtube.com · Google account · nick · 14 playlists · in search                            │ │
+│                      │││ youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search       │ │
 │                      │││ Credentials OS keyring                                 Test    Sign in    Edit    Remove  │ │
 │                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │

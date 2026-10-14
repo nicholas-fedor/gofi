@@ -15,12 +15,13 @@ import (
 // playlistWord is what a YouTube card counts.
 const playlistWord = "playlist"
 
-// youtubeCard returns the card of a YouTube source: its host, how it reaches the account, its
-// playlists once a listing has counted them, and whether it is in search. Only a Google account
-// keeps credentials, where the settings say, and its card offers Sign in after Test, so a sign-in
-// Google no longer accepts can be renewed. The other ways offer Test without Sign in, since a
-// browser's session is signed in to in the browser, and no account has nothing to sign in to.
-// Edit and Remove end every card.
+// youtubeCard returns the card of a YouTube source: its host, how it reaches the account, naming
+// both ways for a source with browser cookies and a Google account, its playlists once a listing
+// has counted them, and whether it is in search. Only a Google account keeps credentials, where
+// the settings say, and the card of a source with one, beside cookies or not, offers Sign in
+// after Test, so a sign-in Google refuses can be renewed. Browser cookies alone offer
+// Test without Sign in, since a browser's session is signed in to in the browser, and no account
+// has nothing to sign in to. Edit and Remove end every card.
 //
 // Parameters:
 //   - src: the source.

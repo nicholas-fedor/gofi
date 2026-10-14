@@ -74,9 +74,10 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 }
 
 // TestEditYouTubeCookies covers switching a YouTube source with no account to Brave's cookies
-// through its Edit dialog: e opens it on the name, the browser picker starts on Brave, the one
-// browser found, and its menu lists Brave first, Save switches the source, whose card then
-// reads the cookies, and the next yt-dlp run, a search, reads Brave's cookies.
+// through its Edit dialog: e opens it on the name, enter checks the Browser cookies row, whose
+// browser picker starts on Brave, the one browser found, and its menu lists Brave first, Save
+// switches the source, whose card then reads the cookies, and the next yt-dlp run, a search,
+// reads Brave's cookies.
 func TestEditYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -86,7 +87,10 @@ func TestEditYouTubeCookies(t *testing.T) {
 	tui.WaitForFunc(t, "the Edit YouTube dialog", containsAll("╭─ Edit YouTube ─", "YouTube▏", "Browser cookies"),
 		screenTimeout)
 
-	tui.Press("tab", "tab", "enter")
+	tui.Press("tab", "enter")
+	tui.WaitFor(t, "■ Browser cookies", screenTimeout)
+
+	tui.Press("tab")
 	tui.WaitForFunc(t, "the browser picker", containsAll("Brave", "← → change · enter list"), screenTimeout)
 
 	tui.Press("enter")

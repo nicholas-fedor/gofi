@@ -15,13 +15,14 @@ import (
 // youtubePhase is where the Add YouTube dialog stands.
 type youtubePhase int
 
-// youtubeDialog is the Add YouTube dialog: how the source reaches the user's account, with no
-// account, through a browser's cookies or through a Google account, the fields of the chosen
-// way, and the status of yt-dlp. A Google account then shows the code the user enters at
-// Google's device page while the sign-in waits for approval. It signs in to a source's Google
-// account again the same way, from the code on, and edits a source with its name first and the
-// way it reaches the account chosen. The wait stops when the dialog closes, and the client ID and
-// secret stay in their fields only until it closes.
+// youtubeDialog is the Add YouTube dialog: two rows the user checks on their own, Browser
+// cookies and Google account, each with its fields, which stay in place and dim while the row is
+// unchecked, and the status of yt-dlp. Neither row checked is no account. A checked Google
+// account then shows the code the user enters at Google's device page while the sign-in waits
+// for approval. It signs in to a source's Google account again the same way, from the code on,
+// and edits a source with its name first and the rows it reaches the account through checked.
+// The wait stops when the dialog closes, and the client ID and secret stay in their fields only
+// until it closes.
 //
 // A youtubeDialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcome back as messages for land.
@@ -40,12 +41,18 @@ type youtubeDialog struct {
 	cancel context.CancelFunc
 	// link is the Google sign-in whose code shows, or nil.
 	link *youtube.GoogleLink
+	// keep is the browser cookies the Google sign-in in flight keeps beside the Google account,
+	// or nil for none.
+	keep *youtube.Cookies
 	// relink is the key of the source the dialog signs in to again, or "" for a new source.
 	relink string
 	// editing is the key of the source the dialog edits, or "" outside an edit.
 	editing string
 	// title is the dialog's title.
 	title string
+	// had is how an edited source reached the account as the dialog opened, or no account
+	// outside an edit.
+	had youtube.Login
 	// status is the status line of a call or of input the dialog refused, or blank for probe's.
 	status flowStatus
 	// probe is what the check of yt-dlp found, as the status line shows it.
@@ -69,12 +76,12 @@ type youtubeDialog struct {
 	focus int
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
-	// mode is the chosen way to reach the account.
-	mode youtube.Mode
-	// was is the way an edited source reached the account as the dialog opened.
-	was youtube.Mode
 	// phase is where the dialog stands.
 	phase youtubePhase
+	// cookies reports whether the Browser cookies row is checked.
+	cookies bool
+	// google reports whether the Google account row is checked.
+	google bool
 	// picked reports whether the user chose a browser, which the browsers found then leave as
 	// it is.
 	picked bool
@@ -82,7 +89,7 @@ type youtubeDialog struct {
 
 // Phases of the Add YouTube dialog.
 const (
-	// youtubeChoosing shows the ways to reach the account and their fields.
+	// youtubeChoosing shows the rows that reach the account and their fields.
 	youtubeChoosing youtubePhase = iota + 1
 	// youtubeAdding adds the source, or asks Google for a code.
 	youtubeAdding
@@ -92,18 +99,16 @@ const (
 	youtubeFailed
 )
 
-// Controls of the Add YouTube dialog's form, in focus order. The fields of a way the user has not
-// chosen take no focus.
+// Controls of the Add YouTube dialog's form, in focus order. The fields of an unchecked row take
+// no focus.
 const (
-	// youtubeNoneControl chooses no account.
-	youtubeNoneControl = iota
-	// youtubeCookiesControl chooses the browser cookies.
-	youtubeCookiesControl
+	// youtubeCookiesControl checks or unchecks the Browser cookies row.
+	youtubeCookiesControl = iota
 	// youtubeBrowserControl is the browser picker.
 	youtubeBrowserControl
 	// youtubeProfileControl is the profile picker.
 	youtubeProfileControl
-	// youtubeGoogleControl chooses the Google account.
+	// youtubeGoogleControl checks or unchecks the Google account row.
 	youtubeGoogleControl
 	// youtubeClientIDControl is the Client ID field.
 	youtubeClientIDControl
@@ -113,7 +118,7 @@ const (
 	youtubeCancelControl
 	// youtubeAddControl is the Add source button, or an edit's Save.
 	youtubeAddControl
-	// youtubeNameControl is the Name field of an edit, before the ways.
+	// youtubeNameControl is the Name field of an edit, before the rows.
 	youtubeNameControl
 	// youtubeMenuControl is the open picker menu's box, which takes the clicks between its
 	// entries.
@@ -131,15 +136,16 @@ const (
 	youtubeCodeCancelControl = 1
 )
 
-// newYouTubeDialog returns the Add YouTube dialog on the form, with mode chosen and the focus on
-// its choice, its first field for a Google account.
+// newYouTubeDialog returns the Add YouTube dialog on the form, with the rows mode names checked
+// and the focus on the Browser cookies row, or in the Client ID field once the Google account
+// row is checked.
 //
 // Parameters:
 //   - parent: the context the wait for approval derives from.
 //   - adder: checks yt-dlp, adds the source and signs in to Google.
 //   - run: turns work into a command that runs outside the update loop.
 //   - now: reads the clock the countdown counts with.
-//   - mode: the way chosen as the dialog opens.
+//   - mode: the ways checked as the dialog opens, [youtube.ModeNone] for neither.
 //
 // Returns:
 //   - *youtubeDialog: the dialog.
@@ -149,18 +155,18 @@ func newYouTubeDialog(
 	browsers := browserChoices(nil, runtime.GOOS)
 
 	dialog := &youtubeDialog{
-		expires: time.Time{}, parent: parent, adder: adder, run: run, now: now, cancel: nil, link: nil, relink: "",
-		editing: "", title: youtubeTitle, status: flowStatus{text: "", tone: toneNone},
+		expires: time.Time{}, parent: parent, adder: adder, run: run, now: now, cancel: nil, link: nil, keep: nil,
+		relink: "", editing: "", title: youtubeTitle, status: flowStatus{text: "", tone: toneNone},
 		probe:    flowStatus{text: checkingYtdlpCopy, tone: toneBusy},
 		browsers: browsers, name: newTextField(""), clientID: newTextField(""), clientSecret: newMaskedField(),
 		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(browsers), profile: lastUsed,
-		focus: youtubeNoneControl, gen: 0, mode: youtube.ModeNone, was: youtube.ModeNone, phase: youtubeChoosing,
-		picked: false,
+		focus: youtubeCookiesControl, had: youtube.Login{Cookies: nil, Channel: "", Google: false}, gen: 0,
+		phase:   youtubeChoosing,
+		cookies: mode == youtube.ModeCookies || mode == youtube.ModeBoth,
+		google:  mode == youtube.ModeGoogle || mode == youtube.ModeBoth, picked: false,
 	}
 
-	dialog.choose(mode)
-
-	if mode == youtube.ModeGoogle {
+	if dialog.google {
 		dialog.focus = youtubeClientIDControl
 	}
 
@@ -189,21 +195,38 @@ func newYouTubeSignIn(parent context.Context, adder youtubeAdder, run runFunc, n
 	return dialog
 }
 
-// choose picks the way to reach the account, and clears a refusal of the way before.
+// check checks the row of a control, the row itself or one of its fields, and clears a refusal
+// of the rows before when that changes it.
 //
 // Parameters:
-//   - mode: the way.
-func (d *youtubeDialog) choose(mode youtube.Mode) {
-	if d.mode != mode {
-		d.status = flowStatus{text: "", tone: toneNone}
+//   - control: the control.
+func (d *youtubeDialog) check(control int) {
+	if !d.checked(control) {
+		d.toggle(control)
 	}
+}
 
-	d.mode = mode
+// checked reports whether the row of a control, the row itself or one of its fields, is checked.
+//
+// Parameters:
+//   - control: the control.
+//
+// Returns:
+//   - bool: whether its row is checked, false for a control outside the rows.
+func (d *youtubeDialog) checked(control int) bool {
+	switch control {
+	case youtubeCookiesControl, youtubeBrowserControl, youtubeProfileControl:
+		return d.cookies
+	case youtubeGoogleControl, youtubeClientIDControl, youtubeSecretControl:
+		return d.google
+	default:
+		return false
+	}
 }
 
 // controls returns the controls that take focus, in order: on the form, an edit's Name, each
-// way's choice, the fields of the chosen way after its choice, then Cancel and Add source, and
-// while the code shows, Copy link and Cancel.
+// row, the fields of a checked row after it, then Cancel and Add source, and while the code
+// shows, Copy link and Cancel.
 //
 // Returns:
 //   - []int: the controls.
@@ -212,17 +235,17 @@ func (d *youtubeDialog) controls() []int {
 		return []int{youtubeCopyControl, youtubeCodeCancelControl}
 	}
 
-	order := []int{youtubeNoneControl, youtubeCookiesControl}
+	order := []int{youtubeCookiesControl}
 	if d.editing != "" {
 		order = slices.Insert(order, 0, youtubeNameControl)
 	}
 
-	if d.mode == youtube.ModeCookies {
+	if d.cookies {
 		order = append(order, youtubeBrowserControl, youtubeProfileControl)
 	}
 
 	order = append(order, youtubeGoogleControl)
-	if d.mode == youtube.ModeGoogle {
+	if d.google {
 		order = append(order, youtubeClientIDControl, youtubeSecretControl)
 	}
 
@@ -232,7 +255,7 @@ func (d *youtubeDialog) controls() []int {
 // field returns the text field in focus.
 //
 // Returns:
-//   - *textField: the field, or nil while a choice, a picker or a button has focus.
+//   - *textField: the field, or nil while a row, a picker or a button has focus.
 func (d *youtubeDialog) field() *textField {
 	if d.showsCode() {
 		return nil
@@ -264,4 +287,27 @@ func (d *youtubeDialog) release() {
 //   - bool: whether the code shows.
 func (d *youtubeDialog) showsCode() bool {
 	return d.relink != "" || d.phase == youtubeWaiting
+}
+
+// toggle checks or unchecks the row of a control, the row itself or one of its fields, and
+// clears a refusal of the rows before.
+//
+// Parameters:
+//   - control: the control.
+//
+// Returns:
+//   - bool: whether the control belongs to a row.
+func (d *youtubeDialog) toggle(control int) bool {
+	switch control {
+	case youtubeCookiesControl, youtubeBrowserControl, youtubeProfileControl:
+		d.cookies = !d.cookies
+	case youtubeGoogleControl, youtubeClientIDControl, youtubeSecretControl:
+		d.google = !d.google
+	default:
+		return false
+	}
+
+	d.status = flowStatus{text: "", tone: toneNone}
+
+	return true
 }

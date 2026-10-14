@@ -7,14 +7,13 @@ import (
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
 // key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
-// presses the control in focus, space chooses the way in focus, left, right and space change the
-// browser or the profile on its picker, and esc closes the dialog, as Cancel does. Every other key
-// edits the field in focus. While a picker's menu is open, it takes every key, as menuKey says.
+// presses the control in focus, space checks or unchecks the row in focus, left, right and space
+// change the browser or the profile on its picker, and esc closes the dialog, as Cancel does.
+// Every other key edits the field in focus. While a picker's menu is open, it takes every key, as
+// menuKey says.
 //
 // Parameters:
 //   - key: the key press.
@@ -43,8 +42,8 @@ func (d *youtubeDialog) key(key, text string) (tea.Cmd, bool) {
 }
 
 // typeKey handles a key press that neither presses nor moves the focus: on a picker it changes
-// the browser or the profile, on a choice space chooses it, and in a field it edits the field,
-// which clears a refusal.
+// the browser or the profile, on a row space checks or unchecks it, and in a field it edits the
+// field, which clears a refusal.
 //
 // Parameters:
 //   - key: the key press.
@@ -57,7 +56,7 @@ func (d *youtubeDialog) typeKey(key, text string) {
 		d.pickStep(key)
 	case field == nil:
 		if key == spaceKey {
-			d.chooseFocused()
+			d.toggleFocused()
 		}
 	case !field.cursorKey(key) && field.edit(key, text):
 		d.status = flowStatus{text: "", tone: toneNone}
@@ -86,27 +85,16 @@ func (d *youtubeDialog) moveFocus(key string) bool {
 	return true
 }
 
-// chooseFocused chooses the way whose choice has focus.
+// toggleFocused checks or unchecks the row in focus.
 //
 // Returns:
-//   - bool: whether a choice had focus.
-func (d *youtubeDialog) chooseFocused() bool {
-	if d.showsCode() {
+//   - bool: whether a row had focus.
+func (d *youtubeDialog) toggleFocused() bool {
+	if d.showsCode() || (d.focus != youtubeCookiesControl && d.focus != youtubeGoogleControl) {
 		return false
 	}
 
-	switch d.focus {
-	case youtubeNoneControl:
-		d.choose(youtube.ModeNone)
-	case youtubeCookiesControl:
-		d.choose(youtube.ModeCookies)
-	case youtubeGoogleControl:
-		d.choose(youtube.ModeGoogle)
-	default:
-		return false
-	}
-
-	return true
+	return d.toggle(d.focus)
 }
 
 // paste puts pasted text into the field in focus.
@@ -127,10 +115,10 @@ func (d *youtubeDialog) paste(text string) tea.Cmd {
 	return nil
 }
 
-// press presses the control in focus. On the form, a choice chooses its way and moves to its
-// first field, or to Add source for no account, a picker opens its menu, an edit's Name and the
-// Client ID move on, the Client secret field adds the source, as Add source does, and Cancel
-// closes the dialog. While the code shows, it presses as pressCode does.
+// press presses the control in focus. On the form, a row checks or unchecks itself, a picker
+// opens its menu, an edit's Name and the Client ID move on, the Client secret field adds the
+// source, as Add source does, and Cancel closes the dialog. While the code shows, it presses as
+// pressCode does.
 //
 // Returns:
 //   - tea.Cmd: the add, the start or the copy, or nil.
@@ -140,12 +128,7 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 		return d.pressCode()
 	}
 
-	if d.chooseFocused() {
-		d.focus = map[youtube.Mode]int{
-			youtube.ModeNone: youtubeAddControl, youtube.ModeCookies: youtubeBrowserControl,
-			youtube.ModeGoogle: youtubeClientIDControl, youtube.ModeBoth: youtubeClientIDControl,
-		}[d.mode]
-
+	if d.toggleFocused() {
 		return nil, false
 	}
 
@@ -159,7 +142,7 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	case youtubeCancelControl:
 		return nil, true
 	default:
-		// The choices are pressed above.
+		// The rows are pressed above.
 	}
 
 	return nil, false

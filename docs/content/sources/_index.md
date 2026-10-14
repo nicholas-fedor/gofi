@@ -12,7 +12,7 @@ gofi plays from these sources:
 | [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key                                                  |
 | [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                                   |
 | [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                            |
-| [YouTube](/sources/youtube/)                 | Searched and played through yt-dlp, with your playlists through your browser's cookies or a Google account |
+| [YouTube](/sources/youtube/)                 | Searched and played through yt-dlp, with your playlists through browser cookies, a Google account or both  |
 | [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends      |
 | [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                                   |
 
