@@ -102,7 +102,12 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, s.args.playlist(page))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	listing, err := s.list(ctx, args.playlist(page))
 	if err != nil {
 		return nil, fmt.Errorf("list playlist %s: %w", playlist, err)
 	}

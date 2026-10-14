@@ -26,6 +26,18 @@ func TestScrub(t *testing.T) {
 	assert.Equal(t, "(link)", hostOf("no-host:"))
 }
 
+// TestScrubBrowserFolders covers dropping the folders yt-dlp names when it cannot read a
+// browser's cookies, which gofi never shows.
+func TestScrubBrowserFolders(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "could not find firefox cookies database",
+		scrub("could not find firefox cookies database in '/home/me/.zen/abcd.Default'"))
+	assert.Equal(t, `could not find brave cookies database`,
+		scrub(`could not find brave cookies database in "/home/me/.var/app/com.brave.Browser"`))
+	assert.Equal(t, "could not read containers.json", scrub("could not read containers.json in '/home/me/.zen'"))
+}
+
 // TestRedact covers cutting the URL of a url.Error to its host, and leaving other errors
 // alone.
 func TestRedact(t *testing.T) {

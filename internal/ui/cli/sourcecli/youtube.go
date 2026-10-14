@@ -237,7 +237,7 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 
 	if errors.Is(err, remote.ErrSignIn) {
 		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
-			"source remove %s, then gofi source add youtube %s --google)", acct.Name, err, acct.Name, acct.Name)
+			"source edit %s --google)", acct.Name, err, acct.Name)
 	}
 
 	return fmt.Errorf("test %s: %w", acct.Name, err)

@@ -200,7 +200,9 @@ func TestConnect(t *testing.T) {
 
 	src, err = Connect(ctx, nil, &cookies, runner, http.DefaultClient)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"--cookies-from-browser", testCookies}, src.args.cookies)
+	args, err := src.args()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"--cookies-from-browser", testCookies}, args.cookies, "a profile no profiles.ini names goes as it is")
 
 	googled := googleAccount()
 	creds := googleStore(t, &googled)

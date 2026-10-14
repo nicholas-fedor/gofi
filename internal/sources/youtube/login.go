@@ -76,55 +76,36 @@ const (
 )
 
 var (
-	// ErrBadBrowser is returned for a browser yt-dlp does not read cookies from.
-	ErrBadBrowser = errors.New(
-		"yt-dlp reads cookies from brave, chrome, chromium, edge, firefox, opera, safari, vivaldi or whale",
-	)
+	// ErrBadBrowser is returned for a browser gofi does not read cookies from.
+	ErrBadBrowser = errors.New("gofi reads cookies from brave, chrome, chromium, edge, firefox, floorp, librewolf, " +
+		"opera, safari, vivaldi, waterfox, whale or zen")
 	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
 	// control character or yt-dlp's container mark, ::.
 	ErrBadProfile = errors.New("a browser profile cannot start with a dash, or hold control characters or a :: mark")
+	// ErrForkProfilePath is returned for a Firefox fork's profile given as a path, since gofi
+	// finds a fork's profiles itself, by the names its profiles.ini gives them.
+	ErrForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
 	// ErrBadLogin is returned for an account whose recorded sign-in gofi does not know.
 	ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not know")
-	// browsers lists the browsers yt-dlp reads cookies from, as its --cookies-from-browser
-	// option names them.
-	browsers = []string{"brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"}
 )
 
-// Browsers returns the browsers yt-dlp reads cookies from, for a choice of them.
-//
-// Returns:
-//   - []string: the browsers by the names yt-dlp knows them, such as firefox, in a new slice.
-func Browsers() []string {
-	return slices.Clone(browsers)
-}
-
-// BrowserTitle names a browser as the copy does.
-//
-// Parameters:
-//   - browser: the browser, such as firefox.
-//
-// Returns:
-//   - string: such as Firefox.
-func BrowserTitle(browser string) string {
-	if browser == "" {
-		return ""
-	}
-
-	return strings.ToUpper(browser[:1]) + browser[1:]
-}
-
-// NewCookies checks a browser and a profile that yt-dlp reads cookies from.
+// NewCookies checks a browser and a profile that yt-dlp reads cookies from: one of [Browsers],
+// whose profile is a name or a path as yt-dlp takes it, or one of [Forks], whose profile is a
+// name its profiles.ini gives.
 //
 // Parameters:
 //   - browser: the browser, in any case, such as Firefox.
-//   - profile: the profile, or "" for the one the browser used last.
+//   - profile: the profile, or "" for the one the browser used last, or for a fork, the one it
+//     opens by default.
 //
 // Returns:
 //   - Cookies: the browser in lower case, and the profile without its surrounding space.
-//   - error: [ErrBadBrowser] or [ErrBadProfile].
+//   - error: [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath].
 func NewCookies(browser, profile string) (Cookies, error) {
 	browser = strings.ToLower(strings.TrimSpace(browser))
-	if !slices.Contains(browsers, browser) {
+
+	fork := slices.Contains(forks, browser)
+	if !fork && !slices.Contains(browsers, browser) {
 		return Cookies{}, fmt.Errorf("%w, not %q", ErrBadBrowser, scrubControls(browser))
 	}
 
@@ -134,6 +115,10 @@ func NewCookies(browser, profile string) (Cookies, error) {
 		strings.ContainsFunc(profile, unicode.IsControl)
 	if bad {
 		return Cookies{}, ErrBadProfile
+	}
+
+	if fork && strings.ContainsAny(profile, `/\`) {
+		return Cookies{}, ErrForkProfilePath
 	}
 
 	return Cookies{Browser: browser, Profile: profile}, nil

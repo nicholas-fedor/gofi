@@ -14,12 +14,18 @@ import (
 // unknownLink stands for a link that names no host.
 const unknownLink = "(link)"
 
-// link finds the links in a text, such as the signed media URLs yt-dlp may name in an error.
-var link = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>]+`)
+var (
+	// link finds the links in a text, such as the signed media URLs yt-dlp may name in an error.
+	link = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>]+`)
+	// browserFolder finds the folders yt-dlp names when it cannot read a browser's cookies, such
+	// as could not find firefox cookies database in '/home/me/.zen/abcd.Default', which gofi
+	// never shows.
+	browserFolder = regexp.MustCompile(`(?i)\b(cookies database|containers\.json) in .*`)
+)
 
 // scrub cuts every link in a text to its scheme and host, since a media URL carries its
-// signature in its query and sometimes in its path, and drops control characters, such as the
-// escapes of terminal colors.
+// signature in its query and sometimes in its path, drops the browser folders yt-dlp names when
+// it cannot read cookies, and drops control characters, such as the escapes of terminal colors.
 //
 // Parameters:
 //   - text: the text.
@@ -28,6 +34,7 @@ var link = regexp.MustCompile(`(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>]+`)
 //   - string: the scrubbed text.
 func scrub(text string) string {
 	text = link.ReplaceAllStringFunc(text, hostOf)
+	text = browserFolder.ReplaceAllString(text, "$1")
 
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {

@@ -36,7 +36,7 @@ const (
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
-		Short: "Add, list, test and remove music servers and YouTube, and choose what search asks",
+		Short: "Add, edit, list, test and remove music servers and YouTube, and choose what search asks",
 		Args:  cobra.NoArgs,
 	}
 
@@ -53,6 +53,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 
 	cmd.AddCommand(
 		add,
+		editCommand(rootFlags),
 		&cobra.Command{
 			Use:   "list",
 			Short: "List the music servers",

@@ -1,0 +1,51 @@
+---
+title: "gofi source edit"
+linkTitle: "edit"
+description: "Rename a source, or change its address or how it signs in"
+type: docs
+---
+
+Rename a source, or change its address or how it signs in
+
+Rename a source, or change its address or how it signs in. The source keeps its songs in the queue and in playlists. Nothing is stored unless the server accepts the new details.
+
+A Subsonic server takes --url, --user and --password, which asks for the password on the terminal and keeps only a new salted token. Without --password, its stored token logs in at the new address. A Jellyfin server keeps its token for a new --url, and signs in again with --password or --quick-connect, which a new --user needs. A Plex server takes --name alone, and signs in again from gofi's Sources view.
+
+A YouTube source switches to --cookies-from-browser, --google or --no-account. Leaving a Google account deletes its client and refresh token from the secrets store.
+
+## Usage
+
+```text
+gofi source edit NAME [flags]
+```
+
+## Examples
+
+```bash
+gofi source edit home --name den
+gofi source edit den --url https://music.example.com --password
+gofi source edit YouTube --cookies-from-browser zen
+gofi source edit YouTube --cookies-from-browser brave:"Profile 1"
+gofi source edit YouTube --no-account
+```
+
+## Flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--cookies-from-browser` | string | | Have a YouTube source read your YouTube session from a browser, as BROWSER[:PROFILE] |
+| `--google` | bool | | Have a YouTube source list your playlists through a Google account |
+| `--name` | string | | New name for the source |
+| `--no-account` | bool | | Have a YouTube source read YouTube as an anonymous viewer, keeping no credentials |
+| `--password` | bool | | Ask for a new password on the terminal, for Subsonic and Jellyfin servers |
+| `--quick-connect` | bool | | Sign in to a Jellyfin server again with a code you approve in its Quick Connect |
+| `--url` | string | | New server address, for Subsonic and Jellyfin servers |
+| `-u`, `--user` | string | | New account name on the server, for Subsonic and Jellyfin servers |
+
+## Global flags
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--data-dir` | string | | Directory for the database and other data (env GOFI_DATA_DIR) |
+| `--debug` | bool | | Log at the debug level, as --log-level debug does (--log-level wins when both are given) |
+| `--log-level` | string | `info` | Log level: debug, info, warn or error (env GOFI_LOG_LEVEL) |

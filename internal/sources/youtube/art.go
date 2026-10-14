@@ -136,7 +136,12 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 		return nil, err
 	}
 
-	listing, err := s.list(ctx, s.args.firstEntry(page))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	listing, err := s.list(ctx, args.firstEntry(page))
 
 	switch {
 	case errors.Is(err, ErrUnavailable):

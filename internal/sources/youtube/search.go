@@ -148,7 +148,12 @@ func (s *Source) Link(ctx context.Context, raw string) ([]sources.Track, int, er
 		return []sources.Track{track}, 0, nil
 	}
 
-	listing, err := s.list(ctx, s.args.playlist(found.page()))
+	args, err := s.args()
+	if err != nil {
+		return nil, 0, err
+	}
+
+	listing, err := s.list(ctx, args.playlist(found.page()))
 	if err != nil {
 		return nil, 0, fmt.Errorf("read link: %w", err)
 	}
@@ -170,7 +175,12 @@ func (s *Source) Link(ctx context.Context, raw string) ([]sources.Track, int, er
 //   - error: [ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
 //     failure.
 func (s *Source) video(ctx context.Context, found target) (sources.Track, error) {
-	out, err := s.runner.output(ctx, s.args.video(found.page()))
+	args, err := s.args()
+	if err != nil {
+		return sources.Track{}, err
+	}
+
+	out, err := s.runner.output(ctx, args.video(found.page()))
 	if err != nil {
 		return sources.Track{}, fmt.Errorf("read link: %w", err)
 	}
@@ -219,7 +229,12 @@ func (e *entry) playlists(key string) []sources.Playlist {
 //   - []sources.Playlist: the playlists, in YouTube's order.
 //   - error: the run's failure.
 func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]sources.Playlist, error) {
-	listing, err := s.list(ctx, s.args.playlistSearch(query, limit))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	listing, err := s.list(ctx, args.playlistSearch(query, limit))
 	if err != nil {
 		return nil, fmt.Errorf("search playlists: %w", err)
 	}
@@ -238,7 +253,12 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 //   - []sources.Track: the playable videos, in YouTube's order.
 //   - error: the run's failure.
 func (s *Source) searchVideos(ctx context.Context, query string, limit int) ([]sources.Track, error) {
-	listing, err := s.list(ctx, s.args.search(query, limit))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	listing, err := s.list(ctx, args.search(query, limit))
 	if err != nil {
 		return nil, fmt.Errorf("search: %w", err)
 	}

@@ -78,7 +78,7 @@ func TestCookieArgs(t *testing.T) {
 	cookies, err := NewCookies("Chrome", "Profile 1")
 	require.NoError(t, err)
 
-	for _, tc := range argCases(cookieArgs(cookies)) {
+	for _, tc := range argCases(cookieArgs(cookies.Spec())) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

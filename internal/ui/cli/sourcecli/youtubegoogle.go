@@ -10,6 +10,8 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
@@ -47,27 +49,12 @@ func addGoogle(
 		return err
 	}
 
-	id, err := opts.Ask("Client ID: ")(ctx)
-	if err != nil {
-		return fmt.Errorf("ask for the client ID: %w", err)
-	}
-
-	secret, err := opts.Ask("Client secret: ")(ctx)
-	if err != nil {
-		return fmt.Errorf("ask for the client secret: %w", err)
-	}
-
-	link, err := youtube.StartGoogle(ctx, opts.HTTP, id, secret)
-	if err != nil {
-		return fmt.Errorf("sign in to Google: %w", err)
-	}
-
-	err = write(out, googlePrompt, link.Page(), link.Code(), countdown(time.Until(link.Expires())))
+	link, err := startGoogle(ctx, opts)
 	if err != nil {
 		return err
 	}
 
-	err = waitGoogle(ctx, link, login)
+	err = approveGoogle(ctx, out, link, login)
 	if err != nil {
 		return err
 	}
@@ -84,6 +71,86 @@ func addGoogle(
 
 	return write(out, "Added %s (%s), which plays YouTube through yt-dlp %s. It shows in gofi from its next start.\n",
 		name, account.Summary(), version)
+}
+
+// startGoogle asks for the client ID and the client secret on the terminal and starts a
+// sign-in with them.
+//
+// Parameters:
+//   - ctx: bounds the questions and the call.
+//   - opts: the prompt and the HTTP client.
+//
+// Returns:
+//   - *youtube.GoogleLink: the sign-in.
+//   - error: the prompt or sign-in failure.
+func startGoogle(ctx context.Context, opts *Options) (*youtube.GoogleLink, error) {
+	id, err := opts.Ask("Client ID: ")(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("ask for the client ID: %w", err)
+	}
+
+	secret, err := opts.Ask("Client secret: ")(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("ask for the client secret: %w", err)
+	}
+
+	link, err := youtube.StartGoogle(ctx, opts.HTTP, id, secret)
+	if err != nil {
+		return nil, fmt.Errorf("sign in to Google: %w", err)
+	}
+
+	return link, nil
+}
+
+// startGoogleAgain starts a sign-in with the OAuth client a Google account keeps, or with one
+// asked for on the terminal for an account in another mode or a client the store does not hold.
+//
+// Parameters:
+//   - ctx: bounds the reads, the questions and the call.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - opts: the prompt and the HTTP client.
+//
+// Returns:
+//   - *youtube.GoogleLink: the sign-in.
+//   - error: the read, prompt or sign-in failure.
+func startGoogleAgain(
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, opts *Options,
+) (*youtube.GoogleLink, error) {
+	login, err := youtube.LoginOf(acct)
+	if err != nil || login.Mode != youtube.ModeGoogle {
+		return startGoogle(ctx, opts)
+	}
+
+	link, err := youtube.StartGoogleAgain(ctx, opts.HTTP, creds, acct)
+
+	switch {
+	case err == nil:
+		return link, nil
+	case errors.Is(err, secrets.ErrNotFound):
+		return startGoogle(ctx, opts)
+	default:
+		return nil, fmt.Errorf("sign in to Google: %w", err)
+	}
+}
+
+// approveGoogle shows the code of a Google sign-in and waits for the user to approve it.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - out: where the code is shown.
+//   - link: the sign-in.
+//   - login: the timing.
+//
+// Returns:
+//   - error: [ErrNotApproved], the write failure, or the sign-in failure.
+func approveGoogle(ctx context.Context, out io.Writer, link *youtube.GoogleLink, login *YouTubeLogin) error {
+	err := write(out, googlePrompt, link.Page(), link.Code(), countdown(time.Until(link.Expires())))
+	if err != nil {
+		return err
+	}
+
+	return waitGoogle(ctx, link, login)
 }
 
 // waitGoogle waits for the user to approve the Google sign-in.

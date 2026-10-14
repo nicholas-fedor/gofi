@@ -50,7 +50,12 @@ const (
 //   - []sources.Playlist: the playlists.
 //   - error: the run's failure.
 func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) {
-	listing, err := s.list(ctx, s.args.feed())
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	listing, err := s.list(ctx, args.feed())
 	if err != nil {
 		return nil, fmt.Errorf("list your playlists: %w", err)
 	}

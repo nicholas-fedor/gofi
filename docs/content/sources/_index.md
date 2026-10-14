@@ -100,6 +100,27 @@ gofi source remove home
 
 It prints `Removed home.` If the secrets store cannot be opened, nothing is removed.
 
+### Editing a source
+
+`gofi source edit NAME` changes a source in place, with gofi closed. The source keeps its songs in the queue and in playlists, since they belong to its ID rather than its name. Nothing is stored unless the server accepts the new details, and an edit that changes nothing is refused.
+
+```bash
+gofi source edit home --name den
+gofi source edit den --url https://music.example.com
+gofi source edit den --user nick --password
+```
+
+| Flag | Sources | What it does |
+|------|---------|--------------|
+| `--name NAME` | Every source | Renames it. The name follows the rules of an add, and no other source may have it in any case |
+| `--url URL` | Subsonic, Jellyfin | Moves it to a new address, which must start with `http://` or `https://`. The stored token signs in there first |
+| `--user USER` | Subsonic, Jellyfin | Changes the account name. Jellyfin needs `--password` or `--quick-connect` with it |
+| `--password` | Subsonic, Jellyfin | Asks for the password on the terminal, never as a flag value. Subsonic keeps a new salted token, Jellyfin a new access token |
+| `--quick-connect` | Jellyfin | Signs in again with a code you approve in Jellyfin |
+| `--cookies-from-browser`, `--google`, `--no-account` | YouTube | Switches how it reaches your account. See [Editing YouTube](/sources/youtube/#editing-the-source) |
+
+A flag the source's kind does not take is refused, so a Plex server takes `--name` alone and links again from the Sources view. A new address at plain http outside a private network prints the warning an add prints. It prints `Renamed home to den.` for a new name, and `Updated den (nick at https://music.example.com).` for the rest. While gofi runs it prints `gofi: already running: edit sources from its Sources view, or quit it first`.
+
 ## Signing in again
 
 When a server refuses its stored credentials, such as after you change your password or revoke gofi's token, its card reads `▲ sign in` and a **needs sign in** toast appears. In the Sources view, move to the card and press `enter`:
@@ -109,7 +130,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Plex** links again on plex.tv.
 - **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** at all times, beside **Test**.
 
-The server keeps its place, its name and its songs in the queue. The shell has no sign-in command: remove the server with `gofi source remove`, then add it again with `gofi source add`.
+The server keeps its place, its name and its songs in the queue. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--google` for YouTube. Plex links again from the Sources view alone.
 
 ## Listing and testing from the shell
 

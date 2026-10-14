@@ -21,6 +21,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -140,7 +141,8 @@ func TestSourceSearchCommand(t *testing.T) {
 // instance lock: source search goes through the running gofi, source list and source test read
 // the database alongside it, and source test opens the secrets store itself, as credentials never
 // cross the socket, while source add and source remove, which change credentials, are refused
-// with a plain error that points to its Sources view, before anything asks for a password.
+// with a plain error that points to its Sources view, before anything asks for a password, and
+// so is source edit.
 func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -194,6 +196,8 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 		{want: sourcecli.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
 		{want: sourcecli.ErrAddYouTubeWhileRunning, args: []string{"add", "youtube"}},
 		{want: sourcecli.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
+		{want: sourcecli.ErrEditWhileRunning, args: []string{"edit", "home", "--password"}},
+		{want: sourcecli.ErrEditWhileRunning, args: []string{"edit", "home", "--name", "den"}},
 	}
 
 	for _, tt := range tests {
@@ -270,4 +274,37 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 	out, err := gofi(t, data, "source", "list")
 	require.NoError(t, err)
 	assert.Contains(t, out, "No sources yet")
+}
+
+// TestSourceEditCommand covers source edit through the command line: switching a YouTube source
+// that keeps no credentials to a Firefox fork's cookies and renaming it, which never reaches the
+// secrets store, and refusing two ways to reach the account at once before the command runs.
+func TestSourceEditCommand(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+
+	sess, err := session.Open(t.Context(), data)
+	require.NoError(t, err)
+
+	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, InSearch: true}
+
+	_, err = accounts.Add(t.Context(), sess.Store, nil, &acct, nil)
+	require.NoError(t, err)
+	require.NoError(t, sess.Close())
+
+	out, err := gofi(t, data, "source", "edit", "YouTube", "--cookies-from-browser", "zen:Work", "--name", "yt")
+	require.NoError(t, err)
+	assert.Equal(t, "Renamed YouTube to yt.\nUpdated yt (cookies from Zen (Work)).\n", out)
+
+	_, err = gofi(t, data, "source", "edit", "yt", "--cookies-from-browser", "zen", "--no-account")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "none of the others can be")
+
+	_, err = gofi(t, data, "source", "edit", "yt")
+	require.ErrorIs(t, err, sourcecli.ErrNothingToEdit)
+
+	out, err = gofi(t, data, "source", "list")
+	require.NoError(t, err)
+	assert.Contains(t, out, "yt  youtube")
 }

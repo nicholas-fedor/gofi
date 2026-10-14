@@ -55,4 +55,4 @@ The token goes in a request header, so use an `https://` address for a server yo
 
 ## Signing in again
 
-When the token stops working, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again with Quick Connect, or switch to the password. See [Signing in again](/sources/#signing-in-again).
+When the token stops working, the card reads `▲ sign in`. Press `enter` on it in the Sources view to sign in again with Quick Connect, or switch to the password. With gofi closed, `gofi source edit NAME --quick-connect` or `--password` does the same, and keeps the device gofi already has on the server. See [Signing in again](/sources/#signing-in-again).

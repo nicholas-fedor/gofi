@@ -1,0 +1,147 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+)
+
+// TestCheckURL covers the server addresses an edit accepts, as the server clients accept them
+// on an add, and the ones it refuses.
+func TestCheckURL(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, raw, want string
+		err             error
+	}{
+		{name: "https", raw: "https://music.example", want: "https://music.example", err: nil},
+		{name: "plain http with a path", raw: "http://10.0.0.2:4533/music", want: "http://10.0.0.2:4533/music", err: nil},
+		{name: "surrounding space", raw: "  https://music.example  ", want: "https://music.example", err: nil},
+		{name: "no scheme", raw: "music.example", want: "", err: ErrBadURL},
+		{name: "another scheme", raw: "ftp://music.example", want: "", err: ErrBadURL},
+		{name: "no host", raw: "https://", want: "", err: ErrBadURL},
+		{name: "empty", raw: "", want: "", err: ErrBadURL},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := CheckURL(tc.raw)
+			require.ErrorIs(t, err, tc.err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// TestRename covers renaming a source: it keeps its ID and credentials, may change its own
+// name's case, and refuses a name another source has in any case, a reserved name, and one
+// outside the allowed form, changing nothing then.
+func TestRename(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	require.NoError(t, err)
+
+	other := navidrome()
+	other.Name = "den"
+
+	_, err = Add(ctx, db, creds, other, nil)
+	require.NoError(t, err)
+
+	renamed, err := Rename(ctx, db, &added, "music")
+	require.NoError(t, err)
+	assert.Equal(t, "music", renamed.Name)
+	assert.Equal(t, added.ID, renamed.ID)
+
+	found, err := Find(ctx, db, "music")
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+	assert.Equal(t, []string{"token"}, found.Fields)
+
+	_, err = Find(ctx, db, "home")
+	require.ErrorIs(t, err, ErrNoAccount)
+
+	recased, err := Rename(ctx, db, &found, "Music")
+	require.NoError(t, err, "a source may change its own name's case")
+	assert.Equal(t, "Music", recased.Name)
+
+	for _, bad := range []struct {
+		name string
+		err  error
+	}{
+		{name: "DEN", err: ErrExists},
+		{name: "Local", err: ErrReservedName},
+		{name: "two words", err: ErrBadName},
+	} {
+		require.ErrorIs(t, CheckRename(ctx, db, &recased, bad.name), bad.err, bad.name)
+
+		_, err = Rename(ctx, db, &recased, bad.name)
+		require.ErrorIs(t, err, bad.err, bad.name)
+	}
+
+	require.NoError(t, CheckRename(ctx, db, &recased, "music"))
+
+	found, err = Find(ctx, db, "Music")
+	require.NoError(t, err)
+	assert.Equal(t, "Music", found.Name, "a refused rename changes nothing")
+
+	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
+	require.NoError(t, err)
+	assert.Equal(t, "t0k3n", token.Reveal())
+
+	gone := found
+	gone.ID = found.ID + 100
+
+	_, err = Rename(ctx, db, &gone, "elsewhere")
+	require.ErrorIs(t, err, ErrNoAccount)
+}
+
+// TestUpdate covers recording a server's new address and user, which keeps its ID, name,
+// details and credentials, and refuses an address no server client accepts or a source that no
+// longer exists.
+func TestUpdate(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	require.NoError(t, err)
+
+	updated, err := Update(ctx, db, &added, " https://music2.example ", "other")
+	require.NoError(t, err)
+	assert.Equal(t, "https://music2.example", updated.URL)
+	assert.Equal(t, "other", updated.User)
+
+	found, err := Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, found.ID)
+	assert.Equal(t, "https://music2.example", found.URL)
+	assert.Equal(t, "other", found.User)
+	assert.Equal(t, "u1", found.Extra["userId"])
+	assert.Equal(t, "navidrome", found.Server)
+	assert.Equal(t, []string{"token"}, found.Fields)
+
+	_, err = Update(ctx, db, &found, "music.example", "nick")
+	require.ErrorIs(t, err, ErrBadURL)
+
+	gone := found
+	gone.ID = found.ID + 100
+
+	_, err = Update(ctx, db, &gone, "https://music.example", "nick")
+	require.ErrorIs(t, err, ErrNoAccount)
+
+	found, err = Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, "https://music2.example", found.URL, "a refused update changes nothing")
+}

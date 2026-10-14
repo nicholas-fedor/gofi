@@ -4,6 +4,7 @@
 package youtube
 
 import (
+	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -48,15 +49,35 @@ const (
 	socketTimeout = "20"
 )
 
+// args returns the argument lists of one run of the source. A source that reads the user's
+// browser cookies resolves its browser and profile for each run, so the profile's folder is
+// read as the computer has it now.
+//
+// Returns:
+//   - runArgs: the arguments.
+//   - error: as [places.resolve] returns, naming the browser.
+func (s *Source) args() (runArgs, error) {
+	if s.login.Mode != ModeCookies {
+		return runArgs{cookies: nil}, nil
+	}
+
+	spec, err := s.where.resolve(s.login.Cookies)
+	if err != nil {
+		return runArgs{}, fmt.Errorf("read cookies: %w", err)
+	}
+
+	return cookieArgs(spec), nil
+}
+
 // cookieArgs returns the run arguments of a source that reads the user's browser cookies.
 //
 // Parameters:
-//   - cookies: the browser and profile.
+//   - spec: the browser and profile as yt-dlp's option reads them, such as chrome:Profile 1.
 //
 // Returns:
 //   - runArgs: the arguments, each list with the --cookies-from-browser pair.
-func cookieArgs(cookies Cookies) runArgs {
-	return runArgs{cookies: []string{"--cookies-from-browser", cookies.Spec()}}
+func cookieArgs(spec string) runArgs {
+	return runArgs{cookies: []string{"--cookies-from-browser", spec}}
 }
 
 // base returns the options every run that reaches YouTube starts with, then the cookie pair of a

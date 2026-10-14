@@ -146,7 +146,12 @@ func (s *Source) resolve(ctx context.Context, ref, selector string) (*media, err
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
-	out, err := s.runner.output(ctx, s.args.resolve(page, selector))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := s.runner.output(ctx, args.resolve(page, selector))
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}

@@ -134,9 +134,33 @@ yt-dlp can read your YouTube session from a browser you are signed in to, which 
 ```bash
 gofi source add youtube --cookies-from-browser firefox
 gofi source add youtube --cookies-from-browser chrome:"Profile 1"
+gofi source add youtube --cookies-from-browser zen:Work
 ```
 
-The browser is one yt-dlp supports: `brave`, `chrome`, `chromium`, `edge`, `firefox`, `opera`, `safari`, `vivaldi` or `whale`, in any case. The profile after the colon is optional, by name or path, and without it yt-dlp reads the profile the browser used last. Only the first colon separates them, so a Windows path keeps its own. gofi refuses a profile that starts with a dash or holds a control character, and `::`, which yt-dlp would read as a Firefox container. It prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19 with cookies from Firefox.`
+The browser is one yt-dlp supports, `brave`, `chrome`, `chromium`, `edge`, `firefox`, `opera`, `safari`, `vivaldi` or `whale`, or a Firefox fork gofi finds itself, `floorp`, `librewolf`, `waterfox` or `zen`, in any case. The profile after the colon is optional. For the browsers yt-dlp supports it is a name or a path, and without it yt-dlp reads the profile the browser used last. For Firefox and the forks it is the profile's name, as `about:profiles` shows it, such as `default-release`. Only the first colon separates them, so a Windows path keeps its own. gofi refuses a profile that starts with a dash or holds a control character, and `::`, which yt-dlp would read as a Firefox container. It prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19 with cookies from Firefox.`
+
+### Firefox forks, flatpaks and snaps
+
+yt-dlp knows Firefox but not its forks, which keep a Firefox profile in their own folder. For a fork, gofi reads the fork's `profiles.ini` before every run, picks the profile you named, or the one the fork opens by default, and passes yt-dlp `firefox` with that profile's folder. A profile you add, or a new default, counts from the next run. It looks in these folders, in this order:
+
+| Browser | Linux | Flatpak | macOS | Windows |
+|---------|-------|---------|-------|---------|
+| Zen | `~/.zen`, then `~/.config/zen` | `~/.var/app/app.zen_browser.zen/.zen`, then its `config/zen` | `~/Library/Application Support/zen` | `%APPDATA%\zen` |
+| LibreWolf | `~/.librewolf`, then `~/.config/librewolf/librewolf` | `~/.var/app/io.gitlab.librewolf-community/.librewolf`, then its `config/librewolf/librewolf` | `~/Library/Application Support/librewolf` | `%APPDATA%\librewolf` |
+| Floorp | `~/.floorp`, then `~/.config/floorp` | `~/.var/app/one.ablaze.floorp/.floorp`, then its `config/floorp` | `~/Library/Application Support/Floorp` | `%APPDATA%\Floorp` |
+| Waterfox | `~/.waterfox` | `~/.var/app/net.waterfox.waterfox/.waterfox` | `~/Library/Application Support/Waterfox` | `%APPDATA%\Waterfox` |
+
+`~/.config` stands for `$XDG_CONFIG_HOME`. Firefox itself goes to yt-dlp by name, which looks in its own folders, flatpak and snap included. A Firefox profile you name gets the same lookup as a fork's, so `firefox:default-release` works, and a name `profiles.ini` does not know, such as a folder name, goes to yt-dlp as it is.
+
+yt-dlp looks for Brave, Chrome and Chromium only where the native browser keeps them. When only a flatpak or a snap is installed, gofi passes yt-dlp the browser with that folder instead, or the named profile's folder in it, such as `Profile 1`:
+
+| Browser | Flatpak | Snap |
+|---------|---------|------|
+| Brave | `~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser` | `~/snap/brave/current/.config/BraveSoftware/Brave-Browser` |
+| Chrome | `~/.var/app/com.google.Chrome/config/google-chrome` | None |
+| Chromium | `~/.var/app/org.chromium.Chromium/config/chromium` | `~/snap/chromium/common/chromium` |
+
+When a fork has no such profile, gofi says so, such as `no browser profile found: Zen has no profile named "Work"`, and never names a folder. The folders gofi finds live only in yt-dlp's arguments for that run.
 
 gofi keeps only the browser and profile names, in the database, and never opens the secrets store for them. Every run of yt-dlp that reaches YouTube, for a search, a link, a playlist or a video, passes `--cookies-from-browser` with them, and yt-dlp reads the cookies itself. The cookies never pass through gofi, and gofi never uses `--cookies` with a cookie file, which would keep them in plain text.
 
@@ -219,14 +243,27 @@ Each call costs one unit of the project's 10,000 a day: the channel, the liked p
 
 While the app is in the **Testing** state, Google's sign-ins expire after a week: a project whose consent screen is for external users and whose publishing status is Testing is issued refresh tokens that expire in 7 days, as [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2#expiration) explains. The same holds for any test user's sign-in, as [Google's audience help](https://support.google.com/cloud/answer/15549945) says. After a week the source's card reads `▲ sign in`, and `gofi source test` fails with `sign in again`.
 
-To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, `gofi source test` names the commands that add it again:
+To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, with gofi closed, `gofi source test` names the command that signs in again, which keeps the client the secrets store holds:
 
 ```bash
-gofi source remove YouTube
-gofi source add youtube YouTube --google
+gofi source edit YouTube --google
 ```
 
 To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audience** and choose **Publish app**, so its status reads **In production**. Since `youtube.readonly` is a sensitive scope and the app is not verified, Google then shows its [unverified app screen](https://support.google.com/cloud/answer/7454865) before the consent screen when you sign in, which you, as the app's developer and only user, can go past. An unverified app is limited to 100 new users, which a client of your own never nears. A refresh token then lasts until you revoke it in your [Google account](https://myaccount.google.com/connections), or until it goes six months unused.
+
+## Editing the source
+
+`gofi source edit` switches a YouTube source in place, with gofi closed, so its videos in the queue and in playlists stay its own:
+
+```bash
+gofi source edit YouTube --cookies-from-browser brave
+gofi source edit YouTube --cookies-from-browser zen:Work
+gofi source edit YouTube --google
+gofi source edit YouTube --no-account
+gofi source edit YouTube --name yt
+```
+
+`--cookies-from-browser` changes the browser or the profile, or moves to cookies. `--no-account` moves to no account. Neither opens the secrets store, unless the source leaves a Google account, whose client and refresh token it then deletes. `--google` signs in through the device flow, with the client the source keeps when it already has a Google account, and asks for one otherwise. Only one of the three goes in an edit. It prints `Updated YouTube (cookies from Zen (Work)).`
 
 ## In the Sources view
 

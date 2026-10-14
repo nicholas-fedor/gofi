@@ -1,0 +1,67 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package source
+
+import (
+	"github.com/spf13/pflag"
+)
+
+// EditFlags holds the flags of source edit. None carries a secret: --password asks for the
+// password on the terminal.
+type EditFlags struct {
+	// Name is the source's new name, or "" to keep it.
+	Name string
+	// URL is the server's new address, or "" to keep it.
+	URL string
+	// User is the new account name on the server, or "" to keep it.
+	User string
+	// Cookies is the browser, and the profile, whose cookies yt-dlp reads, as BROWSER[:PROFILE],
+	// or "" to keep the sign-in.
+	Cookies string
+	// Password asks for a new password on the terminal.
+	Password bool
+	// QuickConnect signs in to Jellyfin again with a code approved in Jellyfin.
+	QuickConnect bool
+	// Google signs a YouTube source in to a Google account through the user's own OAuth client.
+	Google bool
+	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
+	NoAccount bool
+}
+
+// The flags of source edit.
+const (
+	// NameFlag names the flag that renames the source.
+	NameFlag = "name"
+	// URLFlag names the flag that changes the server's address.
+	URLFlag = "url"
+	// UserFlag names the flag that changes the account name.
+	UserFlag = "user"
+	// PasswordFlag names the flag that asks for a new password.
+	PasswordFlag = "password"
+	// QuickConnectFlag names the flag that signs in to Jellyfin with a Quick Connect code.
+	QuickConnectFlag = "quick-connect"
+	// NoAccountFlag names the flag that has a YouTube source read YouTube as an anonymous
+	// viewer.
+	NoAccountFlag = "no-account"
+)
+
+// Bind registers the source edit flags.
+//
+// Parameters:
+//   - flags: the command's flag set.
+func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
+	flags.StringVarP(&ef.Name, NameFlag, "", "", "New name for the source")
+	flags.StringVarP(&ef.URL, URLFlag, "", "", "New server address, for Subsonic and Jellyfin servers")
+	flags.StringVarP(&ef.User, UserFlag, "u", "", "New account name on the server, for Subsonic and Jellyfin servers")
+	flags.BoolVarP(&ef.Password, PasswordFlag, "", false,
+		"Ask for a new password on the terminal, for Subsonic and Jellyfin servers")
+	flags.BoolVarP(&ef.QuickConnect, QuickConnectFlag, "", false,
+		"Sign in to a Jellyfin server again with a code you approve in its Quick Connect")
+	flags.StringVarP(&ef.Cookies, CookiesFlag, "", "",
+		"Have a YouTube source read your YouTube session from a browser, as BROWSER[:PROFILE]")
+	flags.BoolVarP(&ef.Google, GoogleFlag, "", false,
+		"Have a YouTube source list your playlists through a Google account")
+	flags.BoolVarP(&ef.NoAccount, NoAccountFlag, "", false,
+		"Have a YouTube source read YouTube as an anonymous viewer, keeping no credentials")
+}

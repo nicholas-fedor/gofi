@@ -43,6 +43,9 @@ func TestNewCookies(t *testing.T) {
 		{name: "newline", browser: "firefox", profile: "work\n--exec", want: ErrBadProfile},
 		{name: "escape", browser: "firefox", profile: "work\x1b[31m", want: ErrBadProfile},
 		{name: "container", browser: "firefox", profile: "work::Personal", want: ErrBadProfile},
+		{name: "fork", browser: "LibreWolf", profile: " Work ", spec: "librewolf:Work"},
+		{name: "fork path", browser: "zen", profile: "/home/me/.zen/x", want: ErrForkProfilePath},
+		{name: "fork windows path", browser: "floorp", profile: `C:\\x`, want: ErrForkProfilePath},
 	}
 
 	for _, tc := range cases {

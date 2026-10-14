@@ -36,12 +36,12 @@ type Source struct {
 	session *google.Session
 	// library remembers the account's last listing of playlists.
 	library *library
+	// where finds the browser profile a source that reads cookies reads them from, for each run.
+	where places
 	// key is the source's key in a [sources.Registry], such as youtube:4.
 	key string
 	// login is how the source reaches the account.
 	login Login
-	// args builds the source's runs of yt-dlp.
-	args runArgs
 }
 
 var (
@@ -66,7 +66,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
 		login: Login{Cookies: Cookies{Browser: "", Profile: ""}, Channel: "", Mode: ModeNone},
-		args:  runArgs{cookies: nil},
+		where: systemPlaces(),
 	}
 }
 
@@ -101,7 +101,7 @@ func Connect(
 
 	switch login.Mode {
 	case ModeCookies:
-		src.args = cookieArgs(login.Cookies)
+		// Each run resolves the browser and profile, through [Source.args].
 	case ModeGoogle:
 		src.session, err = googleSession(ctx, creds, acct, client)
 		if err != nil {
@@ -300,7 +300,12 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *media) (*source
 		selector = audioFormat
 	}
 
-	body, err := s.runner.pipe(ctx, s.args.pipe(page, selector))
+	args, err := s.args()
+	if err != nil {
+		return nil, err
+	}
+
+	body, err := s.runner.pipe(ctx, args.pipe(page, selector))
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
