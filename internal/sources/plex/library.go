@@ -68,8 +68,8 @@ type Tag struct {
 	Tag string `json:"tag"`
 }
 
-// listing is the wrapper around a response that lists items.
-type listing struct {
+// listResponse is the wrapper around a response that lists items.
+type listResponse struct {
 	// MediaContainer holds the response.
 	MediaContainer listingBody `json:"MediaContainer"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
@@ -123,13 +123,13 @@ var (
 //   - []Metadata: the children.
 //   - error: [ErrBadKey] before any request, [ErrNotFound] for an item the server does not
 //     have, or the call failure.
-func (s *Server) Children(ctx context.Context, ratingKey string) ([]Metadata, error) {
+func (s *MediaServer) Children(ctx context.Context, ratingKey string) ([]Metadata, error) {
 	err := checkKey(ratingKey)
 	if err != nil {
 		return nil, err
 	}
 
-	var result listing
+	var result listResponse
 
 	target := s.base.JoinPath("library", "metadata", ratingKey, "children")
 

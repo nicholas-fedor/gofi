@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
@@ -14,21 +14,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
-// TestPlexLink covers a sign-in with the short code: the code and how long it stays valid, no
+// TestServerLink covers a sign-in with the short code: the code and how long it stays valid, no
 // server before approval, a wait that checks until the user approves it, the account's server
 // added with both tokens kept in the secrets store and the address of the fake plex.tv, and the
 // account token dropped after.
-func TestPlexLink(t *testing.T) {
+func TestServerLink(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 2, [2]int{1, 0})
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 
-	link, err := StartPlexLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	link, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
 	require.NoError(t, err)
 	assert.Equal(t, plextest.LinkCode, link.Code())
 	assert.Equal(t, plextest.LinkExpiresIn*time.Second, link.ExpiresIn())
@@ -40,15 +39,15 @@ func TestPlexLink(t *testing.T) {
 
 	servers, err := link.Servers(ctx)
 	require.NoError(t, err)
-	require.Len(t, PlexChoices(servers), 1)
+	require.Len(t, Choices(servers), 1)
 
 	added, err := link.Add(ctx, db, creds, "Plex", &servers[0])
 	require.NoError(t, err)
 	assert.Equal(t, fake.URL(), added.URL)
-	assert.Equal(t, fake.URL(), added.Extra[ExtraPlexTV], "a plex.tv other than the real one is kept")
-	assert.Equal(t, plextest.Machine, added.Extra[ExtraPlexMachine])
+	assert.Equal(t, fake.URL(), added.Extra[ExtraTV], "a plex.tv other than the real one is kept")
+	assert.Equal(t, plextest.Machine, added.Extra[ExtraMachine])
 
-	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldPlexToken))
+	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal())
 
@@ -59,15 +58,15 @@ func TestPlexLink(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotLinked)
 }
 
-// TestPlexRelink covers signing in to a Plex source again, which keeps its ID and name and
+// TestServerRelink covers signing in to a Plex source again, which keeps its ID and name and
 // stores the new tokens.
-func TestPlexRelink(t *testing.T) {
+func TestServerRelink(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 
-	first, err := StartPlexLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	first, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
 	require.NoError(t, err)
 	require.NoError(t, first.Wait(ctx, time.Millisecond))
 
@@ -79,7 +78,7 @@ func TestPlexRelink(t *testing.T) {
 
 	fake.Expire()
 
-	again, err := StartPlexLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	again, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
 	require.NoError(t, err)
 	require.NoError(t, again.Wait(ctx, time.Millisecond))
 
@@ -91,7 +90,7 @@ func TestPlexRelink(t *testing.T) {
 	assert.Equal(t, added.ID, relinked.ID)
 	assert.Equal(t, "Plex", relinked.Name)
 
-	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldPlexToken))
+	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the server's new token is kept")
 
@@ -99,34 +98,34 @@ func TestPlexRelink(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotLinked)
 }
 
-// TestPlexAuth covers a sign-in with the long code, which the link to approve carries, and
+// TestServerAuth covers a sign-in with the long code, which the link to approve carries, and
 // which says nothing of how long it stays valid.
-func TestPlexAuth(t *testing.T) {
+func TestServerAuth(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{1, 0})
 
-	link, err := StartPlexAuth(t.Context(), httpx.NewClient(), fake.URL(), "client-1")
+	link, err := StartAuth(t.Context(), httpx.NewClient(), fake.URL(), "client-1")
 	require.NoError(t, err)
 	assert.Contains(t, link.AuthURL(), "code=abcdefgh")
 	assert.Zero(t, link.ExpiresIn())
 
-	_, err = StartPlexAuth(t.Context(), httpx.NewClient(), "::", "client-1")
+	_, err = StartAuth(t.Context(), httpx.NewClient(), "::", "client-1")
 	require.Error(t, err)
 
-	_, err = StartPlexLink(t.Context(), httpx.NewClient(), "::", "client-1")
+	_, err = StartLink(t.Context(), httpx.NewClient(), "::", "client-1")
 	require.Error(t, err)
 }
 
-// TestPlexLinkWaitEnds covers a wait nobody approves: one whose context ends, and one whose code
+// TestServerLinkWaitEnds covers a wait nobody approves: one whose context ends, and one whose code
 // expires, which says so.
-func TestPlexLinkWaitEnds(t *testing.T) {
+func TestServerLinkWaitEnds(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 1000, [2]int{1, 0})
 	ctx := t.Context()
 
-	link, err := StartPlexLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
+	link, err := StartLink(ctx, httpx.NewClient(), fake.URL(), "client-1")
 	require.NoError(t, err)
 
 	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
@@ -141,15 +140,15 @@ func TestPlexLinkWaitEnds(t *testing.T) {
 	require.ErrorIs(t, link.Wait(ctx, time.Millisecond), ErrLinkExpired)
 }
 
-// TestPlexChoices covers offering the servers the account owns, and every server when it owns
+// TestServerChoices covers offering the servers the account owns, and every server when it owns
 // none.
-func TestPlexChoices(t *testing.T) {
+func TestServerChoices(t *testing.T) {
 	t.Parallel()
 
-	shared := plex.Resource{Name: "Friend", Owned: false}
-	own := plex.Resource{Name: "Den", Owned: true}
+	shared := Resource{Name: "Friend", Owned: false}
+	own := Resource{Name: "Den", Owned: true}
 
-	assert.Equal(t, []plex.Resource{own}, PlexChoices([]plex.Resource{shared, own}))
-	assert.Equal(t, []plex.Resource{shared}, PlexChoices([]plex.Resource{shared}))
-	assert.Empty(t, PlexChoices(nil))
+	assert.Equal(t, []Resource{own}, Choices([]Resource{shared, own}))
+	assert.Equal(t, []Resource{shared}, Choices([]Resource{shared}))
+	assert.Empty(t, Choices(nil))
 }

@@ -59,7 +59,7 @@ const (
 //   - int: the number of albums in the library.
 //   - error: [ErrBadKey], [ErrBadPage] or [sources.ErrUnsupportedSort] for a value that names
 //     no order, all before any request, or the call failure.
-func (s *Server) Albums(
+func (s *MediaServer) Albums(
 	ctx context.Context, sectionKey string, sort sources.AlbumSort, start, size int,
 ) ([]Metadata, int, error) {
 	order, err := albumOrder(sort)
@@ -84,7 +84,7 @@ func (s *Server) Albums(
 //   - []Metadata: the tracks, none past the end.
 //   - int: the number of tracks in the library.
 //   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
-func (s *Server) AllTracks(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+func (s *MediaServer) AllTracks(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 	return s.sectionPage(ctx, sectionKey, trackType, byAlbumArtist, start, size)
 }
 
@@ -100,7 +100,7 @@ func (s *Server) AllTracks(ctx context.Context, sectionKey string, start, size i
 //   - []Metadata: the artists, none past the end.
 //   - int: the number of artists in the library.
 //   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
-func (s *Server) Artists(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 	return s.sectionPage(ctx, sectionKey, artistType, byTitle, start, size)
 }
 
@@ -147,7 +147,7 @@ func albumOrder(sort sources.AlbumSort) (string, error) {
 //   - []Metadata: the items, none past the end.
 //   - int: the number of items of the type in the library.
 //   - error: [ErrBadKey] or [ErrBadPage] before any request, or the call failure.
-func (s *Server) sectionPage(
+func (s *MediaServer) sectionPage(
 	ctx context.Context, sectionKey, itemType, sort string, start, size int,
 ) ([]Metadata, int, error) {
 	err := checkKey(sectionKey)

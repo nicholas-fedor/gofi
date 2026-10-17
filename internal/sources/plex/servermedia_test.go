@@ -1,25 +1,23 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// TestPlexLookupMedia covers looking items up in batches of at most the bound, one request per
+// TestServerLookupMedia covers looking items up in batches of at most the bound, one request per
 // batch, an item the server does not have left out, a batch below 1 sending one key a request,
 // and no keys sending no request. The token travels in the headers, since the fake refuses one
 // in the URL.
-func TestPlexLookupMedia(t *testing.T) {
+func TestServerLookupMedia(t *testing.T) {
 	t.Parallel()
 
-	server, count := plexBrowser(t, [2]int{2, 0})
+	server, count := countedServer(t, [2]int{2, 0})
 	ctx := t.Context()
 
 	media, err := server.lookupMedia(ctx, []string{"330", "331", "399", "332", "333"}, 2)
@@ -45,15 +43,15 @@ func TestPlexLookupMedia(t *testing.T) {
 	assert.Equal(t, before, count.total(), "no keys send no request")
 }
 
-// TestPlexFillStreams covers each track taking the files of its own metadata, matched by rating
+// TestServerFillStreams covers each track taking the files of its own metadata, matched by rating
 // key rather than by place, so the track the server lacks between two it has keeps the files it
 // was listed with and the one after it gets its own gain data.
-func TestPlexFillStreams(t *testing.T) {
+func TestServerFillStreams(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{2, 0})
-	listed := []plex.Media{{Part: []plex.Part{{Key: "/library/parts/399/1/file.flac"}}}}
-	tracks := []plex.Metadata{
+	server, _ := countedServer(t, [2]int{2, 0})
+	listed := []Media{{Part: []Part{{Key: "/library/parts/399/1/file.flac"}}}}
+	tracks := []Metadata{
 		{RatingKey: "330", Title: "Track 3-0-1"},
 		{RatingKey: "399", Title: "Gone", Media: listed},
 		{RatingKey: "331", Title: "Track 3-0-2"},

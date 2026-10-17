@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // plexEntries is the most entries of a playlist one request asks for. A longer playlist takes
@@ -19,8 +18,8 @@ const plexEntries = 500
 
 // Playlists returns one page of the server's audio playlists, the account's own, through one
 // request with the listing's total, renewing the token once when the server refuses it. Each
-// playlist's Ref is its rating key, which [plexServer.PlaylistTracks] takes, and the image the
-// listing names, its poster or else its composite, is kept for [plexServer.Art]. Plex names no
+// playlist's Ref is its rating key, which [server.PlaylistTracks] takes, and the image the
+// listing names, its poster or else its composite, is kept for [server.Art]. Plex names no
 // owner, so every Owner is "".
 //
 // Parameters:
@@ -31,7 +30,7 @@ const plexEntries = 500
 //   - sources.Page[sources.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *plexServer) Playlists(
+func (s *server) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
 	err := listing.CheckListQuery(query)
@@ -39,19 +38,19 @@ func (s *plexServer) Playlists(
 		return sources.Page[sources.Playlist]{}, err
 	}
 
-	listed, err := plex.WithRefresh(ctx, s, func(server *plex.Server) (sources.Page[plex.Metadata], error) {
+	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (sources.Page[Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.Playlists(callCtx, query.Offset, query.Limit)
 		if listErr != nil {
-			return sources.Page[plex.Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
+			return sources.Page[Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
 		}
 
-		return sources.Page[plex.Metadata]{Items: items, Total: total}, nil
+		return sources.Page[Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Playlist]{}, err
 	}
 
 	s.keepPlaylistArt(listed.Items)
@@ -71,10 +70,10 @@ func (s *plexServer) Playlists(
 //
 // Returns:
 //   - []sources.Track: the playable tracks.
-//   - error: [plex.ErrBadKey] for a ref that is not a rating key, [plex.ErrNotFound] for a
+//   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
-func (s *plexServer) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
-	var entries []plex.Metadata
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+	var entries []Metadata
 
 	for {
 		page, err := s.playlistEntries(ctx, playlist, len(entries))
@@ -98,11 +97,11 @@ func (s *plexServer) PlaylistTracks(ctx context.Context, playlist string) ([]sou
 }
 
 // keepPlaylistArt records the image path of each listed playlist that names one, for
-// [plexServer.playlistImage].
+// [server.playlistImage].
 //
 // Parameters:
 //   - lists: the listed playlists.
-func (s *plexServer) keepPlaylistArt(lists []plex.Metadata) {
+func (s *server) keepPlaylistArt(lists []Metadata) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -120,7 +119,7 @@ func (s *plexServer) keepPlaylistArt(lists []plex.Metadata) {
 //
 // Returns:
 //   - sources.Playlist: the playlist, whose Ref is its rating key.
-func (s *plexServer) playlist(list *plex.Metadata) sources.Playlist {
+func (s *server) playlist(list *Metadata) sources.Playlist {
 	return sources.Playlist{
 		Source: s.key, Ref: string(list.RatingKey), Title: list.Title, Owner: "", Count: list.LeafCount,
 		Duration: list.Length(),
@@ -136,24 +135,24 @@ func (s *plexServer) playlist(list *plex.Metadata) sources.Playlist {
 //   - start: how many entries come before the page.
 //
 // Returns:
-//   - sources.Page[plex.Metadata]: the entries, and how many the playlist holds.
-//   - error: [plex.ErrBadKey], [plex.ErrNotFound], or the call failure.
-func (s *plexServer) playlistEntries(
+//   - sources.Page[Metadata]: the entries, and how many the playlist holds.
+//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
+func (s *server) playlistEntries(
 	ctx context.Context, playlist string, start int,
-) (sources.Page[plex.Metadata], error) {
-	page, err := plex.WithRefresh(ctx, s, func(server *plex.Server) (sources.Page[plex.Metadata], error) {
+) (sources.Page[Metadata], error) {
+	page, err := WithRefresh(ctx, s, func(server *MediaServer) (sources.Page[Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.PlaylistItems(callCtx, playlist, start, plexEntries)
 		if listErr != nil {
-			return sources.Page[plex.Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
+			return sources.Page[Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
 		}
 
-		return sources.Page[plex.Metadata]{Items: items, Total: total}, nil
+		return sources.Page[Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return sources.Page[plex.Metadata]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[Metadata]{}, err
 	}
 
 	return page, nil
@@ -166,9 +165,9 @@ func (s *plexServer) playlistEntries(
 //   - ref: an album's or a playlist's rating key.
 //
 // Returns:
-//   - string: the path, for [plex.Server.Image].
+//   - string: the path, for [MediaServer.Image].
 //   - bool: whether ref is a listed playlist with an image.
-func (s *plexServer) playlistImage(ref string) (string, bool) {
+func (s *server) playlistImage(ref string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

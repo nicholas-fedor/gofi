@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // renew asks plex.tv for the server's current token with the account token, and keeps it in
@@ -21,11 +20,11 @@ import (
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - *plex.Server: the server with its current token.
+//   - *MediaServer: the server with its current token.
 //   - error: [ErrSignedOut] when plex.tv refuses the account token, or the failure.
-func (s *plexServer) renew(ctx context.Context) (*plex.Server, error) {
+func (s *server) renew(ctx context.Context) (*MediaServer, error) {
 	token, err := s.serverToken(ctx, s.account)
-	if errors.Is(err, plex.ErrExpired) {
+	if errors.Is(err, ErrExpired) {
 		return nil, fmt.Errorf("%s: %w", s.acct.Name, ErrSignedOut)
 	}
 
@@ -33,12 +32,12 @@ func (s *plexServer) renew(ctx context.Context) (*plex.Server, error) {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	pms, err := plex.NewServer(s.http, s.acct.URL, s.acct.Extra[ExtraPlexClient], token)
+	pms, err := NewMediaServer(s.http, s.acct.URL, s.acct.Extra[ExtraClient], token)
 	if err != nil {
 		return nil, fmt.Errorf("renew Plex server token: %w", err)
 	}
 
-	err = s.creds.Set(ctx, secrets.Item(s.acct.ID, FieldPlexToken), token)
+	err = s.creds.Set(ctx, secrets.Item(s.acct.ID, FieldToken), token)
 	if err != nil {
 		return nil, fmt.Errorf("keep renewed Plex token: %w", err)
 	}
@@ -54,23 +53,23 @@ func (s *plexServer) renew(ctx context.Context) (*plex.Server, error) {
 //
 // Returns:
 //   - secrets.Secret: the server's token.
-//   - error: [plex.ErrUnreachable] when the account no longer has the server, or the call failure.
-func (s *plexServer) serverToken(ctx context.Context, account secrets.Secret) (secrets.Secret, error) {
+//   - error: [ErrUnreachable] when the account no longer has the server, or the call failure.
+func (s *server) serverToken(ctx context.Context, account secrets.Secret) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	found, err := s.tv.Servers(ctx, account)
 	if err != nil {
-		return secrets.Secret{}, err //nolint:wrapcheck // Refresh names what failed.
+		return secrets.Secret{}, err
 	}
 
 	for _, resource := range found {
-		if resource.ClientIdentifier == s.acct.Extra[ExtraPlexMachine] && resource.AccessToken != "" {
+		if resource.ClientIdentifier == s.acct.Extra[ExtraMachine] && resource.AccessToken != "" {
 			return secrets.New(resource.AccessToken), nil
 		}
 	}
 
-	return secrets.Secret{}, plex.ErrUnreachable
+	return secrets.Secret{}, ErrUnreachable
 }
 
 // trade trades a server's token for a transient one. A server that refuses to issue one gets
@@ -81,16 +80,16 @@ func (s *plexServer) serverToken(ctx context.Context, account secrets.Secret) (s
 //   - server: the server with the token to trade.
 //
 // Returns:
-//   - *plex.Server: the server with a transient token, or server itself when the server will
+//   - *MediaServer: the server with a transient token, or server itself when the server will
 //     not issue one.
-//   - error: [plex.ErrExpired] when the token is refused, or the call failure.
-func (s *plexServer) trade(ctx context.Context, server *plex.Server) (*plex.Server, error) {
+//   - error: [ErrExpired] when the token is refused, or the call failure.
+func (s *server) trade(ctx context.Context, server *MediaServer) (*MediaServer, error) {
 	if s.noTransient {
 		return server, nil
 	}
 
 	transient, err := tradeToken(ctx, server)
-	if errors.Is(err, plex.ErrForbidden) {
+	if errors.Is(err, ErrForbidden) {
 		s.noTransient = true
 
 		return server, nil
@@ -108,7 +107,7 @@ func (s *plexServer) trade(ctx context.Context, server *plex.Server) (*plex.Serv
 //
 // Returns:
 //   - bool: whether Refresh reports the failure again without asking anyone.
-func (s *plexServer) failing() bool {
+func (s *server) failing() bool {
 	return errors.Is(s.failure, ErrSignedOut) || (s.failure != nil && time.Since(s.failedAt) < refreshCooldown)
 }
 
@@ -120,9 +119,9 @@ func (s *plexServer) failing() bool {
 //   - ctx: bounds the trade.
 //
 // Returns:
-//   - *plex.Server: the server with the new transient token, when ok.
+//   - *MediaServer: the server with the new transient token, when ok.
 //   - bool: whether the trade worked.
-func (s *plexServer) retrade(ctx context.Context) (*plex.Server, bool) {
+func (s *server) retrade(ctx context.Context) (*MediaServer, bool) {
 	if s.noTransient {
 		return nil, false
 	}
@@ -144,7 +143,7 @@ func (s *plexServer) retrade(ctx context.Context) (*plex.Server, bool) {
 //
 // Returns:
 //   - error: the context's end, when the slot stayed taken.
-func (s *plexServer) lock(ctx context.Context) error {
+func (s *server) lock(ctx context.Context) error {
 	select {
 	case s.tokens <- struct{}{}:
 		return nil
@@ -154,7 +153,7 @@ func (s *plexServer) lock(ctx context.Context) error {
 }
 
 // unlock gives back the tokens slot.
-func (s *plexServer) unlock() {
+func (s *server) unlock() {
 	<-s.tokens
 }
 
@@ -165,9 +164,9 @@ func (s *plexServer) unlock() {
 //   - server: the server with the token to trade.
 //
 // Returns:
-//   - *plex.Server: the server with the transient token.
-//   - error: [plex.ErrExpired] when the token is refused, or the call failure.
-func tradeToken(ctx context.Context, server *plex.Server) (*plex.Server, error) {
+//   - *MediaServer: the server with the transient token.
+//   - error: [ErrExpired] when the token is refused, or the call failure.
+func tradeToken(ctx context.Context, server *MediaServer) (*MediaServer, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 

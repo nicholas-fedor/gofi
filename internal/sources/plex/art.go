@@ -16,7 +16,7 @@ import (
 )
 
 // anyKey stands for a segment of digits, such as a rating key or a version, in the forms of the
-// server paths [Server.Image] accepts.
+// server paths [MediaServer.Image] accepts.
 const anyKey = "{key}"
 
 // Thumb downloads an item's thumbnail, such as an album's cover, as the server stores it, read
@@ -31,7 +31,7 @@ const anyKey = "{key}"
 //   - httpx.Image: the image, of at most [sources.ArtLimit] bytes.
 //   - error: [ErrBadKey] before any request, [ErrNotFound] for an item without a thumbnail,
 //     [ErrExpired] for a refused token, or the request failure.
-func (s *Server) Thumb(ctx context.Context, ratingKey string) (httpx.Image, error) {
+func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image, error) {
 	err := checkKey(ratingKey)
 	if err != nil {
 		return httpx.Image{}, err
@@ -53,7 +53,7 @@ func (s *Server) Thumb(ctx context.Context, ratingKey string) (httpx.Image, erro
 //   - httpx.Image: the image, of at most [sources.ArtLimit] bytes.
 //   - error: [ErrBadKey] for another path, before any request, [ErrNotFound] for an image the
 //     server does not have, [ErrExpired] for a refused token, or the request failure.
-func (s *Server) Image(ctx context.Context, path string) (httpx.Image, error) {
+func (s *MediaServer) Image(ctx context.Context, path string) (httpx.Image, error) {
 	segments, err := imageSegments(path)
 	if err != nil {
 		return httpx.Image{}, err
@@ -72,7 +72,7 @@ func (s *Server) Image(ctx context.Context, path string) (httpx.Image, error) {
 //   - httpx.Image: the image, of at most [sources.ArtLimit] bytes.
 //   - error: [ErrNotFound] for an image the server does not have, [ErrExpired] for a refused
 //     token, or the request failure.
-func (s *Server) download(ctx context.Context, target *url.URL) (httpx.Image, error) {
+func (s *MediaServer) download(ctx context.Context, target *url.URL) (httpx.Image, error) {
 	req, err := newRequest(ctx, s.id, http.MethodGet, target, s.token)
 	if err != nil {
 		return httpx.Image{}, err
@@ -94,7 +94,7 @@ func (s *Server) download(ctx context.Context, target *url.URL) (httpx.Image, er
 }
 
 // imageSegments splits an image's server path into its segments, when it is one of the forms
-// [Server.Image] accepts: /playlists/<key>/composite/<version>, or
+// [MediaServer.Image] accepts: /playlists/<key>/composite/<version>, or
 // /library/metadata/<key>/thumb/<version> or /library/metadata/<key>/composite/<version>, where
 // the key and the version are digits.
 //

@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestAccountAdminPlex covers linking a Plex server through the fake plex.tv, named Plex and
@@ -50,7 +50,7 @@ func TestAccountAdminPlex(t *testing.T) {
 	assert.Equal(t, added.Acct.ID, relinked.Acct.ID)
 
 	moved := added.Acct
-	moved.Extra = map[string]string{remote.ExtraPlexMachine: "elsewhere", remote.ExtraPlexClient: "c"}
+	moved.Extra = map[string]string{plex.ExtraMachine: "elsewhere", plex.ExtraClient: "c"}
 	_, err = accounts.Relink(ctx, admin.db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
@@ -64,5 +64,5 @@ func TestAccountAdminPlex(t *testing.T) {
 	require.ErrorIs(t, err, errPlexServerGone)
 
 	_, err = admin.RelinkPlex(ctx, added.Acct.Key(), link)
-	require.ErrorIs(t, err, remote.ErrNotLinked, "a link whose server was added holds no token")
+	require.ErrorIs(t, err, plex.ErrNotLinked, "a link whose server was added holds no token")
 }

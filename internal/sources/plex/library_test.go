@@ -215,7 +215,7 @@ func TestListingItems(t *testing.T) {
 			{"type":"track","title":"All tracks"}],
 		"Directory":[{"ratingKey":9,"type":"album","title":"Protection","parentTitle":"Massive Attack"}]}}`
 
-	var result listing
+	var result listResponse
 
 	require.NoError(t, json.Unmarshal([]byte(raw), &result))
 

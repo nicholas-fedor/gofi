@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"net/url"
@@ -14,18 +14,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// TestPlexListings covers the walk of the artist and track listings across two music
+// TestServerListings covers the walk of the artist and track listings across two music
 // libraries: pages that start in either, cross from one to the next or run past the end, each
 // library asked once per page for the listing's item type, with its place in the page carried
 // over from the counts before it, the total summed, and the refusals, which send nothing.
-func TestPlexListings(t *testing.T) {
+func TestServerListings(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each page asked of a server whose libraries hold three and two albums: two
 	// artists and six tracks in the first, one artist and four tracks in the second.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
-		list func(t *testing.T, server *plexServer, query sources.ListQuery) ([]string, int, error)
+		list func(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error)
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
 		// name names the case.
@@ -93,7 +93,7 @@ func TestPlexListings(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{3, 2})
+			server, count := countedServer(t, [2]int{3, 2})
 
 			got, total, err := tt.list(t, server, tt.query)
 			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
@@ -120,14 +120,14 @@ func TestPlexListings(t *testing.T) {
 	}
 }
 
-// TestPlexListingsCarryKey covers a listed artist and a listed track carrying the source key:
+// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source key:
 // the artist with its rating key as its ref, which selects its albums, and no album count, and
 // the track with its file's part key as its ref, its own album, the album's rating key, artist
 // and year, its disc and track numbers, and the codec its encoding names.
-func TestPlexListingsCarryKey(t *testing.T) {
+func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{0, 1})
+	server, _ := countedServer(t, [2]int{0, 1})
 	ctx := t.Context()
 
 	artists, err := server.Artists(ctx, sources.ListQuery{Offset: 0, Limit: 5})
@@ -148,12 +148,12 @@ func TestPlexListingsCarryKey(t *testing.T) {
 	assert.Equal(t, 2, tracks.Total)
 }
 
-// TestPlexListingFailures covers a library that cannot be listed failing the whole page, with
+// TestServerListingFailures covers a library that cannot be listed failing the whole page, with
 // an error that says what was being listed.
-func TestPlexListingFailures(t *testing.T) {
+func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 
-	server, count := plexBrowser(t, [2]int{3, 2})
+	server, count := countedServer(t, [2]int{3, 2})
 	count.refuse(plexSecond)
 
 	_, err := server.Artists(t.Context(), sources.ListQuery{Offset: 0, Limit: 5})
@@ -174,7 +174,7 @@ func TestPlexListingFailures(t *testing.T) {
 //   - []string: the Refs of the artists on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func plexArtistRefs(t *testing.T, server *plexServer, query sources.ListQuery) ([]string, int, error) {
+func plexArtistRefs(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Artists(t.Context(), query)
@@ -193,7 +193,7 @@ func plexArtistRefs(t *testing.T, server *plexServer, query sources.ListQuery) (
 //   - []string: the Refs of the tracks on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func plexTrackRefs(t *testing.T, server *plexServer, query sources.ListQuery) ([]string, int, error) {
+func plexTrackRefs(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Tracks(t.Context(), query)

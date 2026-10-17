@@ -25,7 +25,7 @@ const libraryIdentifier = "com.plexapp.plugins.library"
 // Timeline tells the server that the track with ratingKey is in state, which shows it on the
 // server's dashboard or clears it. The report always puts the track at its start, because the
 // server counts a play on its own once a reported position passes half of the track, and gofi
-// counts the play itself through [Server.Scrobble] by its own rules.
+// counts the play itself through [MediaServer.Scrobble] by its own rules.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -36,7 +36,7 @@ const libraryIdentifier = "com.plexapp.plugins.library"
 // Returns:
 //   - error: [ErrBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
 //     redacted transport failure.
-func (s *Server) Timeline(ctx context.Context, ratingKey, state string, length time.Duration) error {
+func (s *MediaServer) Timeline(ctx context.Context, ratingKey, state string, length time.Duration) error {
 	err := checkKey(ratingKey)
 	if err != nil {
 		return err
@@ -65,7 +65,7 @@ func (s *Server) Timeline(ctx context.Context, ratingKey, state string, length t
 // Returns:
 //   - error: [ErrBadKey] before any request, [ErrExpired], [ErrNotFound], [ErrBadResponse], or the
 //     redacted transport failure.
-func (s *Server) Scrobble(ctx context.Context, ratingKey string) error {
+func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 	err := checkKey(ratingKey)
 	if err != nil {
 		return err
@@ -86,7 +86,7 @@ func (s *Server) Scrobble(ctx context.Context, ratingKey string) error {
 //
 // Returns:
 //   - error: the call failure.
-func (s *Server) call(ctx context.Context, target *url.URL) error {
+func (s *MediaServer) call(ctx context.Context, target *url.URL) error {
 	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token)
 	if err != nil {
 		return err

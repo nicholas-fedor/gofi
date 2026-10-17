@@ -21,9 +21,9 @@ import (
 // Connector hands out the server to talk to, and a fresh one when its token has expired.
 type Connector interface {
 	// Current returns the server with the token in use.
-	Current(ctx context.Context) (*Server, error)
+	Current(ctx context.Context) (*MediaServer, error)
 	// Refresh renews the tokens and returns the server with the new one.
-	Refresh(ctx context.Context) (*Server, error)
+	Refresh(ctx context.Context) (*MediaServer, error)
 }
 
 // Source plays tracks from one server by their part key. Each stream is read ahead on its own
@@ -36,7 +36,7 @@ type Source struct {
 // partFile is a track's file, read by byte ranges of its part.
 type partFile struct {
 	// server serves the part.
-	server *Server
+	server *MediaServer
 	// key is the part key.
 	key string
 }
@@ -68,7 +68,7 @@ func NewSource(conn Connector) *Source {
 //   - *sources.Stream: the audio, read ahead.
 //   - error: the stream failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	body, err := WithRefresh(ctx, s.conn, func(server *Server) (io.ReadCloser, error) {
+	body, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (io.ReadCloser, error) {
 		return server.Stream(ctx, ref)
 	})
 	if err != nil {
@@ -94,7 +94,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 //   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
 //     the request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
-	stream, err := WithRefresh(ctx, s.conn, func(server *Server) (*sources.Stream, error) {
+	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*sources.Stream, error) {
 		return splice.Open(ctx, partFile{server: server, key: ref}, offset)
 	})
 
@@ -135,7 +135,7 @@ func (f partFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //   - error: the call or refresh failure.
 //
 //nolint:ireturn // T is whatever call returns, not an interface chosen here.
-func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *Server) (T, error)) (T, error) {
+func WithRefresh[T any](ctx context.Context, conn Connector, call func(server *MediaServer) (T, error)) (T, error) {
 	var zero T
 
 	server, err := conn.Current(ctx)

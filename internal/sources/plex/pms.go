@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Server talks to one Plex Media Server.
-type Server struct {
+// MediaServer talks to one Plex Media Server.
+type MediaServer struct {
 	// http sends the requests.
 	http *http.Client
 	// base is the server's chosen connection.
@@ -112,7 +112,7 @@ const MusicSection = ItemArtist
 // streamAudio is the [Stream.StreamType] of audio streams.
 const streamAudio = 2
 
-// NewServer returns a client for a server at one of its connections.
+// NewMediaServer returns a client for a server at one of its connections.
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
@@ -124,7 +124,7 @@ const streamAudio = 2
 // Returns:
 //   - *Server: the client.
 //   - error: [ErrBadResponse] for an address that is not http or https.
-func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secret) (*Server, error) {
+func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.Secret) (*MediaServer, error) {
 	base, err := url.Parse(strings.TrimRight(rawURL, "/"))
 	if err != nil || (base.Scheme != schemeHTTP && base.Scheme != schemeHTTPS) || base.Host == "" {
 		return nil, fmt.Errorf("server address %q: %w", rawURL, ErrBadResponse)
@@ -132,7 +132,7 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 
 	base.RawQuery, base.User = "", nil
 
-	return &Server{http: httpx.Guard(client), base: base, token: token, id: identity{clientID: clientID}}, nil
+	return &MediaServer{http: httpx.Guard(client), base: base, token: token, id: identity{clientID: clientID}}, nil
 }
 
 // FileRange opens part of a track's file by its part key: bytes first through last, with the
@@ -147,7 +147,7 @@ func NewServer(client *http.Client, rawURL, clientID string, token secrets.Secre
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: [ErrExpired], [ErrNotFound], [ErrInsecure], or the request failure.
-func (s *Server) FileRange(ctx context.Context, partKey string, first, last int64) (*http.Response, error) {
+func (s *MediaServer) FileRange(ctx context.Context, partKey string, first, last int64) (*http.Response, error) {
 	req, err := newRequest(ctx, s.id, http.MethodGet, s.base.JoinPath(partKey), s.token)
 	if err != nil {
 		return nil, err
@@ -169,7 +169,7 @@ func (s *Server) FileRange(ctx context.Context, partKey string, first, last int6
 //   - error: the call failure.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (s *Server) Identity(ctx context.Context) (machineID, serverVersion string, err error) {
+func (s *MediaServer) Identity(ctx context.Context) (machineID, serverVersion string, err error) {
 	var result container
 
 	err = getJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("identity"), s.token, &result)
@@ -188,7 +188,7 @@ func (s *Server) Identity(ctx context.Context) (machineID, serverVersion string,
 // Returns:
 //   - []Section: the music libraries.
 //   - error: the call failure.
-func (s *Server) MusicSections(ctx context.Context) ([]Section, error) {
+func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 	var result container
 
 	target := s.base.JoinPath("library", "sections", "all")
@@ -218,7 +218,7 @@ func (s *Server) MusicSections(ctx context.Context) ([]Section, error) {
 // Returns:
 //   - [io.ReadCloser]: the audio, which the caller closes.
 //   - error: the request failure.
-func (s *Server) Stream(ctx context.Context, partKey string) (io.ReadCloser, error) {
+func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser, error) {
 	target := s.base.JoinPath(partKey)
 
 	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token)
@@ -239,7 +239,7 @@ func (s *Server) Stream(ctx context.Context, partKey string) (io.ReadCloser, err
 // Returns:
 //   - *Server: the same server with the transient token.
 //   - error: [ErrExpired] when this token is refused, or the call failure.
-func (s *Server) Transient(ctx context.Context) (*Server, error) {
+func (s *MediaServer) Transient(ctx context.Context) (*MediaServer, error) {
 	target := s.base.JoinPath("security", "token")
 
 	target.RawQuery = url.Values{"type": {"delegation"}, "scope": {"all"}}.Encode()

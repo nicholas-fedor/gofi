@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
@@ -14,14 +14,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// TestPlexBrowseFailures covers a call failing partway through: a library that cannot be
+// TestServerBrowseFailures covers a call failing partway through: a library that cannot be
 // listed fails the whole page, a failed lookup of the files fails the search, a failed lookup of
 // the streams fails the album's tracks, and the error says what was being listed without
 // carrying the server's token.
-func TestPlexBrowseFailures(t *testing.T) {
+func TestServerBrowseFailures(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each request the server refuses and the call it fails.
@@ -31,13 +30,13 @@ func TestPlexBrowseFailures(t *testing.T) {
 		// refused is the path the server refuses.
 		refused string
 		// call makes the call that sends the refused request and returns its error.
-		call func(context.Context, *plexServer) error
+		call func(context.Context, *server) error
 		// want is text the error should hold.
 		want string
 	}{
 		{
 			name: "second library", refused: plexSecond, want: "list albums",
-			call: func(ctx context.Context, server *plexServer) error {
+			call: func(ctx context.Context, server *server) error {
 				_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 
 				return err
@@ -45,7 +44,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 		},
 		{
 			name: "libraries", refused: plexSections, want: plexSections,
-			call: func(ctx context.Context, server *plexServer) error {
+			call: func(ctx context.Context, server *server) error {
 				_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 
 				return err
@@ -53,7 +52,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 		},
 		{
 			name: "files of the matching tracks", refused: "/library/metadata/330,331", want: "/library/metadata",
-			call: func(ctx context.Context, server *plexServer) error {
+			call: func(ctx context.Context, server *server) error {
 				_, err := server.Search(ctx, "3-0", 5)
 
 				return err
@@ -61,7 +60,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 		},
 		{
 			name: "streams of the album's tracks", refused: "/library/metadata/332,333", want: "/library/metadata",
-			call: func(ctx context.Context, server *plexServer) error {
+			call: func(ctx context.Context, server *server) error {
 				_, err := server.AlbumTracks(ctx, "321")
 
 				return err
@@ -69,7 +68,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 		},
 		{
 			name: "search", refused: "/hubs/search", want: "/hubs/search",
-			call: func(ctx context.Context, server *plexServer) error {
+			call: func(ctx context.Context, server *server) error {
 				_, err := server.Search(ctx, "3-0", 5)
 
 				return err
@@ -81,7 +80,7 @@ func TestPlexBrowseFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{3, 2})
+			server, count := countedServer(t, [2]int{3, 2})
 			count.refuse(tt.refused)
 
 			err := tt.call(t.Context(), server)
@@ -93,15 +92,15 @@ func TestPlexBrowseFailures(t *testing.T) {
 	}
 }
 
-// TestPlexAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
+// TestServerAlbumTracks covers an album's tracks keyed by their part keys and carrying the source
 // key, the album's hoisted details and rating key, their disc and track numbers, and the bit
 // depth, sample rate and gain data of each track's own streams, which one lookup of every track
 // fills in since the listing leaves them out. It also covers the first one playing, and the refs
 // that list nothing or fail.
-func TestPlexAlbumTracks(t *testing.T) {
+func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := plexBrowser(t, [2]int{2, 0})
+	server, count := countedServer(t, [2]int{2, 0})
 	ctx := t.Context()
 
 	tracks, err := server.AlbumTracks(ctx, "321")
@@ -136,36 +135,36 @@ func TestPlexAlbumTracks(t *testing.T) {
 	assert.Empty(t, tracks, "a track has no tracks of its own")
 
 	_, err = server.AlbumTracks(ctx, "399")
-	require.ErrorIs(t, err, plex.ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = server.AlbumTracks(ctx, "../identity")
-	require.ErrorIs(t, err, plex.ErrBadKey)
+	require.ErrorIs(t, err, ErrBadKey)
 }
 
-// TestPlexServerTrack covers a track without a file, or with a file that has no key, being left
+// TestServerServerTrack covers a track without a file, or with a file that has no key, being left
 // out, since it cannot be opened.
-func TestPlexServerTrack(t *testing.T) {
+func TestServerServerTrack(t *testing.T) {
 	t.Parallel()
 
-	server := &plexServer{key: plexKey}
+	server := &server{key: plexKey}
 
-	track, ok := server.track(&plex.Metadata{
-		RatingKey: "9", Title: "Exchange", Media: []plex.Media{{Part: []plex.Part{{Key: "/library/parts/9/1/file.flac"}}}},
+	track, ok := server.track(&Metadata{
+		RatingKey: "9", Title: "Exchange", Media: []Media{{Part: []Part{{Key: "/library/parts/9/1/file.flac"}}}},
 	})
 	assert.True(t, ok)
 	assert.Equal(t, "/library/parts/9/1/file.flac", track.Ref)
 
-	_, ok = server.track(&plex.Metadata{RatingKey: "9", Title: "Exchange"})
+	_, ok = server.track(&Metadata{RatingKey: "9", Title: "Exchange"})
 	assert.False(t, ok, "no file")
 
-	_, ok = server.track(&plex.Metadata{RatingKey: "9", Title: "Exchange", Media: []plex.Media{{Part: []plex.Part{{}}}}})
+	_, ok = server.track(&Metadata{RatingKey: "9", Title: "Exchange", Media: []Media{{Part: []Part{{}}}}})
 	assert.False(t, ok, "a file without a key")
 }
 
-// TestPlexSearch covers the hubs search finding artists, albums and tracks that carry the source
+// TestServerSearch covers the hubs search finding artists, albums and tracks that carry the source
 // key, the tracks it returns without files getting them in one batch call along with the streams
 // that give their bit depth, sample rate and gain data, the limit, and queries that send nothing.
-func TestPlexSearch(t *testing.T) {
+func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each search and the requests it should send.
@@ -243,7 +242,7 @@ func TestPlexSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{3, 2})
+			server, count := countedServer(t, [2]int{3, 2})
 
 			results, err := server.Search(t.Context(), tt.query, tt.limit)
 			require.NoError(t, err)
@@ -262,14 +261,14 @@ func TestPlexSearch(t *testing.T) {
 	}
 }
 
-// TestPlexFormat covers a track's codec falling back from its encoding's to its audio stream's
+// TestServerFormat covers a track's codec falling back from its encoding's to its audio stream's
 // and then to its container, its bitrate falling back from its encoding's to its audio
 // stream's, and a track without a file.
-func TestPlexFormat(t *testing.T) {
+func TestServerFormat(t *testing.T) {
 	t.Parallel()
 
-	stream := plex.Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
-	track := plex.Metadata{Media: []plex.Media{{Part: []plex.Part{{Key: "/p", Container: "m4a", Stream: []plex.Stream{stream}}}}}}
+	stream := Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
+	track := Metadata{Media: []Media{{Part: []Part{{Key: "/p", Container: "m4a", Stream: []Stream{stream}}}}}}
 	assert.Equal(t, playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000, Bitrate: 2116}, plexFormat(&track))
 
 	track.Media[0].Bitrate = 2120
@@ -278,5 +277,5 @@ func TestPlexFormat(t *testing.T) {
 	track.Media[0].Bitrate = -5
 	track.Media[0].Part[0].Stream = nil
 	assert.Equal(t, playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0, Bitrate: 0}, plexFormat(&track))
-	assert.Equal(t, playback.Format{}, plexFormat(&plex.Metadata{}))
+	assert.Equal(t, playback.Format{}, plexFormat(&Metadata{}))
 }

@@ -200,10 +200,10 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 //
 // Returns:
 //   - *Server: the client.
-func newFakeServer(t *testing.T, fake *plextest.Fake) *Server {
+func newFakeServer(t *testing.T, fake *plextest.Fake) *MediaServer {
 	t.Helper()
 
-	server, err := NewServer(httpx.NewClient(), fake.URL(), testClient, secrets.New(fake.ServerToken()))
+	server, err := NewMediaServer(httpx.NewClient(), fake.URL(), testClient, secrets.New(fake.ServerToken()))
 	require.NoError(t, err)
 
 	return server
@@ -219,7 +219,7 @@ func newFakeServer(t *testing.T, fake *plextest.Fake) *Server {
 //
 // Returns:
 //   - *Server: the client.
-func cannedServer(t *testing.T, status int, body string) *Server {
+func cannedServer(t *testing.T, status int, body string) *MediaServer {
 	t.Helper()
 
 	canned := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -229,7 +229,7 @@ func cannedServer(t *testing.T, status int, body string) *Server {
 	}))
 	t.Cleanup(canned.Close)
 
-	server, err := NewServer(httpx.NewClient(), canned.URL, testClient, secrets.New(testServerToken))
+	server, err := NewMediaServer(httpx.NewClient(), canned.URL, testClient, secrets.New(testServerToken))
 	require.NoError(t, err)
 
 	return server
@@ -244,7 +244,7 @@ func cannedServer(t *testing.T, status int, body string) *Server {
 // Returns:
 //   - *Server: the client.
 //   - <-chan url.URL: the URL of the request, once it is answered.
-func recordingServer(t *testing.T) (*Server, <-chan url.URL) {
+func recordingServer(t *testing.T) (*MediaServer, <-chan url.URL) {
 	t.Helper()
 
 	asked := make(chan url.URL, 1)
@@ -261,7 +261,7 @@ func recordingServer(t *testing.T) (*Server, <-chan url.URL) {
 	}))
 	t.Cleanup(recording.Close)
 
-	server, err := NewServer(httpx.NewClient(), recording.URL, testClient, secrets.New(testServerToken))
+	server, err := NewMediaServer(httpx.NewClient(), recording.URL, testClient, secrets.New(testServerToken))
 	require.NoError(t, err)
 
 	return server, asked
@@ -275,7 +275,7 @@ func recordingServer(t *testing.T) (*Server, <-chan url.URL) {
 //
 // Returns:
 //   - *Server: the client.
-func refusingServer(t *testing.T) *Server {
+func refusingServer(t *testing.T) *MediaServer {
 	t.Helper()
 
 	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -284,7 +284,7 @@ func refusingServer(t *testing.T) *Server {
 	}))
 	t.Cleanup(refusing.Close)
 
-	server, err := NewServer(httpx.NewClient(), refusing.URL, testClient, secrets.New(testServerToken))
+	server, err := NewMediaServer(httpx.NewClient(), refusing.URL, testClient, secrets.New(testServerToken))
 	require.NoError(t, err)
 
 	return server

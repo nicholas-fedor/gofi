@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -67,7 +67,7 @@ func failedStatus(err error) flowStatus {
 		text = noSecretsCopy
 	case errors.Is(err, errSecretsLocked):
 		text = secretsLockedCopy
-	case errors.Is(err, remote.ErrLinkExpired):
+	case errors.Is(err, plex.ErrLinkExpired):
 		text = codeExpiredCopy
 	case errors.Is(err, jellyfin.ErrQuickConnectOff):
 		text = quickConnectOffCopy

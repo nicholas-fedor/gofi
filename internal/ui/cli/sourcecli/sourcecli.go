@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
@@ -173,7 +174,7 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 //
 // Returns:
 //   - error: [accounts.ErrNoAccount], a login failure, which for a Plex sign-in plex.tv refused
-//     matches [remote.ErrSignedOut], or the failure.
+//     matches [plex.ErrSignedOut], or the failure.
 func Test(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *Options) error {
 	acct, err := accounts.Find(ctx, sess.Store, name)
 	if err != nil {
@@ -199,7 +200,7 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 	}
 
 	software, err := server.Describe(ctx)
-	if errors.Is(err, remote.ErrSignedOut) {
+	if errors.Is(err, plex.ErrSignedOut) {
 		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add plex %s)", name, err,
 			name, name)
 	}

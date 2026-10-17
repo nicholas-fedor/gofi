@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -152,7 +152,7 @@ func TestSourceSetRefresh(t *testing.T) {
 			Total: 1,
 		}
 
-		server := remotemocks.NewMockServer(t)
+		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 
 		set := newSourceSet(t.Context(), connectSources(nil, []remote.Connection{{

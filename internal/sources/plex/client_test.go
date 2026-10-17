@@ -35,7 +35,7 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		rec := httpxtest.NewRecorder(t)
 		origin := start(t, rec.URL(), http.StatusFound)
 
-		pms, err := NewServer(origin.Client(), origin.URL, testClient, token)
+		pms, err := NewMediaServer(origin.Client(), origin.URL, testClient, token)
 		require.NoError(t, err)
 
 		_, _, err = pms.Identity(t.Context())
@@ -53,7 +53,7 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 		leaks := httpxtest.NewRecorder(t)
 		leaky := start(t, leaks.URL(), http.StatusFound)
 
-		unguarded, err := NewServer(leaky.Client(), leaky.URL, testClient, token)
+		unguarded, err := NewMediaServer(leaky.Client(), leaky.URL, testClient, token)
 		require.NoError(t, err)
 
 		unguarded.http = leaky.Client()
@@ -78,7 +78,7 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 	}))
 	t.Cleanup(moved.Close)
 
-	pms, err := NewServer(moved.Client(), moved.URL+"/moved", testClient, token)
+	pms, err := NewMediaServer(moved.Client(), moved.URL+"/moved", testClient, token)
 	require.NoError(t, err)
 
 	machine, _, err := pms.Identity(t.Context())
@@ -101,7 +101,7 @@ func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	} {
 		rec := newRecorder()
 
-		pms, err := NewServer(rec.client(), address, testClient, token)
+		pms, err := NewMediaServer(rec.client(), address, testClient, token)
 		require.NoError(t, err)
 
 		_, _, err = pms.Identity(ctx)
@@ -140,7 +140,7 @@ func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	} {
 		rec := newRecorder()
 
-		pms, err := NewServer(rec.client(), address, testClient, token)
+		pms, err := NewMediaServer(rec.client(), address, testClient, token)
 		require.NoError(t, err)
 
 		machine, _, err := pms.Identity(ctx)

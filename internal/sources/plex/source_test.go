@@ -23,11 +23,11 @@ var errDown = errors.New("down")
 // fakeConnector hands out a server with a stale token until refreshed.
 type fakeConnector struct {
 	// stale is the server before a refresh.
-	stale *Server
+	stale *MediaServer
 	// fresh is the server after one.
-	fresh *Server
+	fresh *MediaServer
 	// current is what Current returns.
-	current *Server
+	current *MediaServer
 	// refreshes counts refreshes.
 	refreshes int
 	// fail makes every call fail.
@@ -39,7 +39,7 @@ type fakeConnector struct {
 // Returns:
 //   - *Server: the server.
 //   - error: errDown when failing.
-func (c *fakeConnector) Current(context.Context) (*Server, error) {
+func (c *fakeConnector) Current(context.Context) (*MediaServer, error) {
 	if c.fail {
 		return nil, errDown
 	}
@@ -56,7 +56,7 @@ func (c *fakeConnector) Current(context.Context) (*Server, error) {
 // Returns:
 //   - *Server: the fresh server.
 //   - error: errDown when failing.
-func (c *fakeConnector) Refresh(context.Context) (*Server, error) {
+func (c *fakeConnector) Refresh(context.Context) (*MediaServer, error) {
 	c.refreshes++
 	c.current = c.fresh
 

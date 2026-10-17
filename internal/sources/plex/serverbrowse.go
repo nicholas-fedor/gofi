@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"cmp"
@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
@@ -27,9 +26,9 @@ import (
 //
 // Returns:
 //   - []sources.Track: the playable tracks.
-//   - error: [plex.ErrBadKey] for a ref that is not a rating key, [plex.ErrNotFound] for an
+//   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for an
 //     album the server does not have, or the call failure.
-func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
 	tracks, err := s.children(ctx, album)
 	if err != nil {
 		return nil, err
@@ -61,28 +60,28 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 // Returns:
 //   - sources.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *plexServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
-	hubs, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Hub, error) {
+	hubs, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Hub, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		return server.Search(callCtx, query, limit)
 	})
 	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Results{}, err
 	}
 
-	found := map[string][]plex.Metadata{}
+	found := map[string][]Metadata{}
 
 	for i := range hubs {
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
-	tracks := listing.Window(found[plex.ItemTrack], 0, limit)
+	tracks := listing.Window(found[ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {
@@ -90,8 +89,8 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 	}
 
 	return sources.Results{
-		Artists:   listing.Convert(listing.Window(found[plex.ItemArtist], 0, limit), s.artist),
-		Albums:    listing.Convert(listing.Window(found[plex.ItemAlbum], 0, limit), s.album),
+		Artists:   listing.Convert(listing.Window(found[ItemArtist], 0, limit), s.artist),
+		Albums:    listing.Convert(listing.Window(found[ItemAlbum], 0, limit), s.album),
 		Tracks:    listing.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
@@ -104,7 +103,7 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 //
 // Returns:
 //   - sources.Album: the album, whose Ref is its rating key.
-func (s *plexServer) album(album *plex.Metadata) sources.Album {
+func (s *server) album(album *Metadata) sources.Album {
 	return sources.Album{
 		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
 		Genre: album.Genre(), Added: album.Added(), Year: album.Year, Tracks: album.LeafCount,
@@ -120,7 +119,7 @@ func (s *plexServer) album(album *plex.Metadata) sources.Album {
 //
 // Returns:
 //   - sources.Artist: the artist, whose Ref is its rating key.
-func (s *plexServer) artist(artist *plex.Metadata) sources.Artist {
+func (s *server) artist(artist *Metadata) sources.Artist {
 	return sources.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
 }
 
@@ -132,17 +131,17 @@ func (s *plexServer) artist(artist *plex.Metadata) sources.Artist {
 //   - key: the item's rating key.
 //
 // Returns:
-//   - []plex.Metadata: the children.
-//   - error: [plex.ErrBadKey], [plex.ErrNotFound], or the call failure.
-func (s *plexServer) children(ctx context.Context, key string) ([]plex.Metadata, error) {
-	children, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Metadata, error) {
+//   - []Metadata: the children.
+//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
+func (s *server) children(ctx context.Context, key string) ([]Metadata, error) {
+	children, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Metadata, error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		return server.Children(callCtx, key)
 	})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
+		return nil, err
 	}
 
 	return children, nil
@@ -157,7 +156,7 @@ func (s *plexServer) children(ctx context.Context, key string) ([]plex.Metadata,
 //   - sources.Track: the track, whose Ref is its file's part key and whose AlbumRef is its
 //     album's rating key.
 //   - bool: whether the track can be played, which takes a file.
-func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
+func (s *server) track(track *Metadata) (sources.Track, bool) {
 	part, ok := track.File()
 
 	return sources.Track{
@@ -180,7 +179,7 @@ func (s *plexServer) track(track *plex.Metadata) (sources.Track, bool) {
 // Returns:
 //   - playback.Gain: the gain data, with every value missing for a track without an analyzed
 //     audio stream.
-func plexGain(track *plex.Metadata) playback.Gain {
+func plexGain(track *Metadata) playback.Gain {
 	part, ok := track.File()
 	if !ok {
 		return playback.Gain{}
@@ -202,7 +201,7 @@ func plexGain(track *plex.Metadata) playback.Gain {
 //
 // Returns:
 //   - playback.Format: the format, or the zero format for a track without a file.
-func plexFormat(track *plex.Metadata) playback.Format {
+func plexFormat(track *Metadata) playback.Format {
 	media, ok := track.FileMedia()
 	if !ok {
 		return playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}

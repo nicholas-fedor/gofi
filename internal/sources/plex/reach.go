@@ -125,7 +125,7 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
 	defer cancel()
 
-	pms, err := NewServer(client, address, clientID, secrets.New(server.AccessToken))
+	pms, err := NewMediaServer(client, address, clientID, secrets.New(server.AccessToken))
 	if err != nil {
 		return false
 	}

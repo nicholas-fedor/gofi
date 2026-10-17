@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"slices"
@@ -14,16 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
-// TestPlexPlaylists covers the pages of the audio playlists with the entry count and length the
+// TestServerPlaylists covers the pages of the audio playlists with the entry count and length the
 // server gives, a page past the end, and a page refused before any request.
-func TestPlexPlaylists(t *testing.T) {
+func TestServerPlaylists(t *testing.T) {
 	t.Parallel()
 
-	server, count := plexBrowser(t, [2]int{2, 0})
+	server, count := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
@@ -49,14 +48,14 @@ func TestPlexPlaylists(t *testing.T) {
 	assert.Equal(t, before, count.total())
 }
 
-// TestPlexPlaylistTracks covers a playlist's tracks in playlist order, with the same refs,
+// TestServerPlaylistTracks covers a playlist's tracks in playlist order, with the same refs,
 // formats and gain data as the albums' tracks, the entry without a file left out, an empty
 // playlist, and the refusals: a key that is not a rating key and a playlist the server does not
 // have.
-func TestPlexPlaylistTracks(t *testing.T) {
+func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{2, 0})
+	server, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
@@ -79,19 +78,19 @@ func TestPlexPlaylistTracks(t *testing.T) {
 	assert.Empty(t, tracks)
 
 	_, err = server.PlaylistTracks(t.Context(), "95")
-	require.ErrorIs(t, err, plex.ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = server.PlaylistTracks(t.Context(), "../93")
-	require.ErrorIs(t, err, plex.ErrBadKey)
+	require.ErrorIs(t, err, ErrBadKey)
 }
 
-// TestPlexPlaylistTracksPaged covers a playlist longer than one request holds, read in pages of
+// TestServerPlaylistTracksPaged covers a playlist longer than one request holds, read in pages of
 // plexEntries until its end.
-func TestPlexPlaylistTracksPaged(t *testing.T) {
+func TestServerPlaylistTracksPaged(t *testing.T) {
 	t.Parallel()
 
 	// 251 albums of two tracks make 502 tracks, and the entry without a file makes 503 entries.
-	server, count := plexBrowser(t, [2]int{251, 0})
+	server, count := countedServer(t, [2]int{251, 0})
 	full, _ := plextest.Playlist("3")
 
 	tracks, err := server.PlaylistTracks(t.Context(), full)
@@ -100,13 +99,13 @@ func TestPlexPlaylistTracksPaged(t *testing.T) {
 	assert.Equal(t, [][2]string{{"0", "500"}, {"500", "500"}}, pageAt(t, count, "/playlists/"+full+"/items"))
 }
 
-// TestPlexPlaylistArt covers a playlist's image: asked for as the playlist's own thumbnail
+// TestServerPlaylistArt covers a playlist's image: asked for as the playlist's own thumbnail
 // before a listing, which the fake has none of, and as the composite the listing named
 // afterwards, while an album's thumbnail is unchanged.
-func TestPlexPlaylistArt(t *testing.T) {
+func TestServerPlaylistArt(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{2, 0})
+	server, _ := countedServer(t, [2]int{2, 0})
 	full, _ := plextest.Playlist("3")
 	empty, _ := plextest.Playlist("4")
 
@@ -122,19 +121,19 @@ func TestPlexPlaylistArt(t *testing.T) {
 	})
 }
 
-// TestPlexPlaylistsRenewToken covers the server refusing the stored token during a playlist
+// TestServerPlaylistsRenewToken covers the server refusing the stored token during a playlist
 // listing and while reading a playlist's tracks: gofi looks the server's current token up on
 // plex.tv once, keeps it, and both calls carry on.
-func TestPlexPlaylistsRenewToken(t *testing.T) {
+func TestServerPlaylistsRenewToken(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{2, 0})
 	fake.RefuseTransient()
 
-	_, creds, acct := plexFixture(t, fake)
+	_, creds, acct := fixture(t, fake)
 	ctx := t.Context()
 
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	server, err := connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
 
 	fake.Expire()
@@ -150,7 +149,7 @@ func TestPlexPlaylistsRenewToken(t *testing.T) {
 	assert.Len(t, tracks, 4)
 	assert.Equal(t, 1, fake.Lookups(), "the token is looked up once")
 
-	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldPlexToken))
+	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }

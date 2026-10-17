@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // plexLogin returns a sign-in against the fake that polls fast.
@@ -49,10 +49,10 @@ func TestPlexLifecycle(t *testing.T) {
 
 	acct, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
-	assert.Equal(t, plextest.Machine, acct.Extra[remote.ExtraPlexMachine])
-	assert.ElementsMatch(t, []string{remote.FieldPlexToken, remote.FieldPlexAccount}, acct.Fields)
+	assert.Equal(t, plextest.Machine, acct.Extra[plex.ExtraMachine])
+	assert.ElementsMatch(t, []string{plex.FieldToken, plex.FieldAccount}, acct.Fields)
 
-	token, err := store.Get(ctx, secrets.Item(acct.ID, remote.FieldPlexToken))
+	token, err := store.Get(ctx, secrets.Item(acct.ID, plex.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal())
 
@@ -71,14 +71,14 @@ func TestPlexLifecycle(t *testing.T) {
 	assert.Equal(t, "den works (plex).\n", out.String())
 	assert.Greater(t, fake.Lookups(), lookups, "the renewal asked plex.tv")
 
-	kept, err := store.Get(ctx, secrets.Item(acct.ID, remote.FieldPlexToken))
+	kept, err := store.Get(ctx, secrets.Item(acct.ID, plex.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, stored, kept.Reveal(), "the test keeps no renewed token")
 
 	fake.Revoke()
 
 	err = Test(ctx, &out, sess, "den", opts)
-	require.ErrorIs(t, err, remote.ErrSignedOut)
+	require.ErrorIs(t, err, plex.ErrSignedOut)
 	assert.Contains(t, err.Error(),
 		"signed out of plex.tv (run gofi source remove den, then gofi source add plex den)")
 }

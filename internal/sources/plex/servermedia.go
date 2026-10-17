@@ -1,14 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // plexBatch is the most rating keys one lookup of items by key names, which keeps its URL well
@@ -25,7 +24,7 @@ const plexBatch = 100
 //
 // Returns:
 //   - error: the call failure.
-func (s *plexServer) fillFiles(ctx context.Context, tracks []plex.Metadata) error {
+func (s *server) fillFiles(ctx context.Context, tracks []Metadata) error {
 	var keys []string
 
 	for i := range tracks {
@@ -59,7 +58,7 @@ func (s *plexServer) fillFiles(ctx context.Context, tracks []plex.Metadata) erro
 //
 // Returns:
 //   - error: the call failure.
-func (s *plexServer) fillStreams(ctx context.Context, tracks []plex.Metadata) error {
+func (s *server) fillStreams(ctx context.Context, tracks []Metadata) error {
 	keys := make([]string, 0, len(tracks))
 
 	for i := range tracks {
@@ -92,20 +91,20 @@ func (s *plexServer) fillStreams(ctx context.Context, tracks []plex.Metadata) er
 //   - batch: the most keys one request names, at least 1.
 //
 // Returns:
-//   - map[string][]plex.Media: the files of each item with one, by rating key.
+//   - map[string][]Media: the files of each item with one, by rating key.
 //   - error: the first call failure, after which no more requests are sent.
-func (s *plexServer) lookupMedia(ctx context.Context, keys []string, batch int) (map[string][]plex.Media, error) {
-	media := make(map[string][]plex.Media, len(keys))
+func (s *server) lookupMedia(ctx context.Context, keys []string, batch int) (map[string][]Media, error) {
+	media := make(map[string][]Media, len(keys))
 
 	for chunk := range slices.Chunk(keys, max(batch, 1)) {
-		found, err := plex.WithRefresh(ctx, s, func(server *plex.Server) ([]plex.Metadata, error) {
+		found, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Metadata, error) {
 			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 			defer cancel()
 
 			return server.Metadata(callCtx, chunk)
 		})
 		if err != nil {
-			return nil, err //nolint:wrapcheck // The caller names the source.
+			return nil, err
 		}
 
 		for i := range found {

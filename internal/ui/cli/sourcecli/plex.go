@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // PlexLogin is how a Plex source signs in.
@@ -48,7 +47,7 @@ var (
 	ErrNotApproved = errors.New("the sign-in was not approved in time, run the command again")
 )
 
-// AddPlex signs in to Plex and adds one of the account's servers through [remote.PlexLink]. The
+// AddPlex signs in to Plex and adds one of the account's servers through [plex.Link]. The
 // user approves the sign-in on plex.tv, which lists gofi among the account's authorized devices,
 // and no password reaches gofi.
 //
@@ -112,12 +111,12 @@ func AddPlex(
 //   - opts: the HTTP client.
 //
 // Returns:
-//   - *remote.PlexLink: the approved sign-in, which holds the account token.
+//   - *plex.Link: the approved sign-in, which holds the account token.
 //   - error: [ErrNotApproved], or the call failure.
 func signIn(
 	ctx context.Context, out io.Writer, clientID string, login *PlexLogin, opts *Options,
-) (*remote.PlexLink, error) {
-	link, err := remote.StartPlexAuth(ctx, opts.HTTP, cmp.Or(login.TV, plex.TVBase()), clientID)
+) (*plex.Link, error) {
+	link, err := plex.StartAuth(ctx, opts.HTTP, cmp.Or(login.TV, plex.TVBase()), clientID)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
@@ -136,7 +135,7 @@ func signIn(
 	switch {
 	case err == nil:
 		return link, nil
-	case ctx.Err() == nil && waitCtx.Err() != nil, errors.Is(err, remote.ErrLinkExpired):
+	case ctx.Err() == nil && waitCtx.Err() != nil, errors.Is(err, plex.ErrLinkExpired):
 		return nil, ErrNotApproved
 	default:
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
@@ -153,7 +152,7 @@ func signIn(
 // Returns:
 //   - plex.Resource: the server.
 //   - error: [ErrNoPlexServer], [ErrChooseServer], or the call failure.
-func chooseServer(ctx context.Context, link *remote.PlexLink, login *PlexLogin) (plex.Resource, error) {
+func chooseServer(ctx context.Context, link *plex.Link, login *PlexLogin) (plex.Resource, error) {
 	servers, err := link.Servers(ctx)
 	if err != nil {
 		return plex.Resource{}, err //nolint:wrapcheck // remote errors already say what failed.

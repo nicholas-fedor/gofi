@@ -55,7 +55,7 @@ type searchHub struct {
 // Returns:
 //   - []Metadata: the items the server has.
 //   - error: [ErrBadKey] before any request, or the call failure.
-func (s *Server) Metadata(ctx context.Context, ratingKeys []string) ([]Metadata, error) {
+func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Metadata, error) {
 	if len(ratingKeys) == 0 {
 		return nil, nil
 	}
@@ -67,7 +67,7 @@ func (s *Server) Metadata(ctx context.Context, ratingKeys []string) ([]Metadata,
 		}
 	}
 
-	var result listing
+	var result listResponse
 
 	target := s.base.JoinPath("library", "metadata", strings.Join(ratingKeys, ","))
 
@@ -94,9 +94,9 @@ func (s *Server) Metadata(ctx context.Context, ratingKeys []string) ([]Metadata,
 //
 // Returns:
 //   - []Hub: the groups of artists, albums and tracks that have results, in the server's
-//     order. Tracks may come without their files, which [Server.Metadata] fills in.
+//     order. Tracks may come without their files, which [MediaServer.Metadata] fills in.
 //   - error: [ErrBadPage] before any request, or the call failure.
-func (s *Server) Search(ctx context.Context, query string, limit int) ([]Hub, error) {
+func (s *MediaServer) Search(ctx context.Context, query string, limit int) ([]Hub, error) {
 	if limit < 1 {
 		return nil, fmt.Errorf("%d results of each type: %w", limit, ErrBadPage)
 	}

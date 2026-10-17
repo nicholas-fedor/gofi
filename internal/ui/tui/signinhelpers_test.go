@@ -187,7 +187,7 @@ func (f *fakeJellyfin) record(call string) {
 // Returns:
 //   - remote.Connection: conn.
 //   - error: nil.
-func (f *fakePlex) AddPlex(_ context.Context, _ *remote.PlexLink, server *plex.Resource) (remote.Connection, error) {
+func (f *fakePlex) AddPlex(_ context.Context, _ *plex.Link, server *plex.Resource) (remote.Connection, error) {
 	f.record("add " + server.Name)
 
 	return f.conn, nil
@@ -201,7 +201,7 @@ func (f *fakePlex) AddPlex(_ context.Context, _ *remote.PlexLink, server *plex.R
 // Returns:
 //   - remote.Connection: conn.
 //   - error: nil.
-func (f *fakePlex) RelinkPlex(_ context.Context, key string, _ *remote.PlexLink) (remote.Connection, error) {
+func (f *fakePlex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (remote.Connection, error) {
 	f.record("relink " + key)
 
 	return f.conn, nil
@@ -213,12 +213,12 @@ func (f *fakePlex) RelinkPlex(_ context.Context, key string, _ *remote.PlexLink)
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - *remote.PlexLink: the sign-in.
+//   - *plex.Link: the sign-in.
 //   - error: the call failure.
-func (f *fakePlex) StartPlex(ctx context.Context) (*remote.PlexLink, error) {
+func (f *fakePlex) StartPlex(ctx context.Context) (*plex.Link, error) {
 	f.record("start")
 
-	return remote.StartPlexLink(ctx, httpx.NewClient(), f.fake.URL(), "client-1")
+	return plex.StartLink(ctx, httpx.NewClient(), f.fake.URL(), "client-1")
 }
 
 // WaitPlex records the call, waits while held, and returns choices, or err.
@@ -229,7 +229,7 @@ func (f *fakePlex) StartPlex(ctx context.Context) (*remote.PlexLink, error) {
 // Returns:
 //   - []plex.Resource: choices.
 //   - error: err, or the end of a held wait.
-func (f *fakePlex) WaitPlex(ctx context.Context, _ *remote.PlexLink) ([]plex.Resource, error) {
+func (f *fakePlex) WaitPlex(ctx context.Context, _ *plex.Link) ([]plex.Resource, error) {
 	f.record("wait")
 
 	if f.hold {

@@ -154,7 +154,7 @@ func (d *plexDialog) tick() tea.Cmd {
 	}
 
 	if !d.expires.IsZero() && !d.now().Before(d.expires) {
-		d.fail(remote.ErrLinkExpired)
+		d.fail(plex.ErrLinkExpired)
 
 		return nil
 	}

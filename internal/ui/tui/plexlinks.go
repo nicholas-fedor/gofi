@@ -24,7 +24,7 @@ import (
 //   - remote.Connection: the new server's connection.
 //   - error: the secrets store failure, [plex.ErrUnreachable], or the add's failure.
 func (a *accountAdmin) AddPlex(
-	ctx context.Context, link *remote.PlexLink, server *plex.Resource,
+	ctx context.Context, link *plex.Link, server *plex.Resource,
 ) (remote.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
@@ -55,7 +55,7 @@ func (a *accountAdmin) AddPlex(
 // Returns:
 //   - remote.Connection: the server's new connection.
 //   - error: errPlexServerGone, [plex.ErrUnreachable], or the relink's failure.
-func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *remote.PlexLink) (remote.Connection, error) {
+func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error) {
 	servers, err := link.Servers(ctx)
 	if err != nil {
 		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
@@ -63,7 +63,7 @@ func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *remote.
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		for i := range servers {
-			if servers[i].ClientIdentifier == acct.Extra[remote.ExtraPlexMachine] {
+			if servers[i].ClientIdentifier == acct.Extra[plex.ExtraMachine] {
 				return link.Relink(ctx, a.db, creds, acct, &servers[i])
 			}
 		}
@@ -79,9 +79,9 @@ func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *remote.
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - *remote.PlexLink: the sign-in, with its code.
+//   - *plex.Link: the sign-in, with its code.
 //   - error: the secrets store failure, or the call failure.
-func (a *accountAdmin) StartPlex(ctx context.Context) (*remote.PlexLink, error) {
+func (a *accountAdmin) StartPlex(ctx context.Context) (*plex.Link, error) {
 	_, err := a.creds.get(ctx)
 	if err != nil {
 		return nil, err
@@ -92,7 +92,7 @@ func (a *accountAdmin) StartPlex(ctx context.Context) (*remote.PlexLink, error) 
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	return remote.StartPlexLink(ctx, a.http, a.plexTV, clientID) //nolint:wrapcheck // Named by the dialog.
+	return plex.StartLink(ctx, a.http, a.plexTV, clientID) //nolint:wrapcheck // Named by the dialog.
 }
 
 // WaitPlex waits for the user to approve the plex.tv code, then lists the servers to offer:
@@ -104,8 +104,8 @@ func (a *accountAdmin) StartPlex(ctx context.Context) (*remote.PlexLink, error) 
 //
 // Returns:
 //   - []plex.Resource: the servers to offer.
-//   - error: [remote.ErrLinkExpired], the wait's end, or the call failure.
-func (a *accountAdmin) WaitPlex(ctx context.Context, link *remote.PlexLink) ([]plex.Resource, error) {
+//   - error: [plex.ErrLinkExpired], the wait's end, or the call failure.
+func (a *accountAdmin) WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error) {
 	err := link.Wait(ctx, signInPoll)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The dialog names the server.
@@ -119,5 +119,5 @@ func (a *accountAdmin) WaitPlex(ctx context.Context, link *remote.PlexLink) ([]p
 		return nil, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	return remote.PlexChoices(servers), nil
+	return plex.Choices(servers), nil
 }

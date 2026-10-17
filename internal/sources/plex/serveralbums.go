@@ -1,22 +1,21 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
 // names, one of [AlbumSorts]: each library's albums in that order, and the libraries in the
-// server's order, walked as [plexServer.walk] describes, so the order holds within each library
+// server's order, walked as [server.walk] describes, so the order holds within each library
 // but not across them. When query.Artist is set, the page holds that artist's albums, which one
 // call returns whole and in the server's own order, so gofi sorts them itself. A random
-// listing holds one sample drawn from every library, as [plexServer.sample] describes.
+// listing holds one sample drawn from every library, as [server.sample] describes.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -26,9 +25,9 @@ import (
 //   - sources.Page[sources.Album]: the albums, and how many the libraries hold together, how
 //     many the artist has, or how many a random sample holds.
 //   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
-//     [plex.ErrBadKey] for an artist that is not a rating key, [plex.ErrNotFound] for an artist
+//     [ErrBadKey] for an artist that is not a rating key, [ErrNotFound] for an artist
 //     the server does not have, or the call failure.
-func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (s *server) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
@@ -63,8 +62,8 @@ func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sour
 // Returns:
 //   - sources.Page[sources.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
-//   - error: [plex.ErrBadKey], [plex.ErrNotFound], or the call failure.
-func (s *plexServer) artistAlbums(
+//   - error: [ErrBadKey], [ErrNotFound], or the call failure.
+func (s *server) artistAlbums(
 	ctx context.Context, query sources.AlbumQuery,
 ) (sources.Page[sources.Album], error) {
 	albums, err := s.children(ctx, query.Artist)
@@ -83,7 +82,7 @@ func (s *plexServer) artistAlbums(
 //
 // Returns:
 //   - listing.PlayedAlbum: the album, whose Ref is its rating key.
-func (s *plexServer) played(album *plex.Metadata) listing.PlayedAlbum {
+func (s *server) played(album *Metadata) listing.PlayedAlbum {
 	return listing.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
 }
 
@@ -99,13 +98,13 @@ func (s *plexServer) played(album *plex.Metadata) listing.PlayedAlbum {
 // Returns:
 //   - sources.Page[sources.Album]: the sample, whose total is its size.
 //   - error: the call failure.
-func (s *plexServer) sample(ctx context.Context, limit int) (sources.Page[sources.Album], error) {
+func (s *server) sample(ctx context.Context, limit int) (sources.Page[sources.Album], error) {
 	sections, err := s.musicSections(ctx)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
-	var drawn []plex.Metadata
+	var drawn []Metadata
 
 	for _, section := range sections {
 		listed, listErr := s.sectionPage(ctx, "albums", albumLister(sources.SortRandom), section.Key, sources.ListQuery{
@@ -124,7 +123,7 @@ func (s *plexServer) sample(ctx context.Context, limit int) (sources.Page[source
 }
 
 // albumLister returns the lister of a music library's albums in an order, for
-// [plexServer.walk] and [plexServer.sectionPage].
+// [server.walk] and [server.sectionPage].
 //
 // Parameters:
 //   - sort: the order.
@@ -133,8 +132,8 @@ func (s *plexServer) sample(ctx context.Context, limit int) (sources.Page[source
 //   - sectionLister: the lister.
 func albumLister(sort sources.AlbumSort) sectionLister {
 	return func(
-		server *plex.Server, ctx context.Context, sectionKey string, start, size int,
-	) ([]plex.Metadata, int, error) {
+		server *MediaServer, ctx context.Context, sectionKey string, start, size int,
+	) ([]Metadata, int, error) {
 		return server.Albums(ctx, sectionKey, sort, start, size)
 	}
 }

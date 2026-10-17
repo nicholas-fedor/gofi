@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
-// sectionCall lists one page of a music library, as [Server.Albums], [Server.Artists] and
-// [Server.AllTracks] do.
-type sectionCall = func(server *Server, ctx context.Context, sectionKey string, start, size int) (
+// sectionCall lists one page of a music library, as [MediaServer.Albums], [MediaServer.Artists] and
+// [MediaServer.AllTracks] do.
+type sectionCall = func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) (
 	[]Metadata, int, error)
 
 // sectionCalls lists each call that pages through a music library, by name, with albums in
@@ -29,10 +29,10 @@ type sectionCall = func(server *Server, ctx context.Context, sectionKey string, 
 //   - map[string]sectionCall: the calls.
 func sectionCalls() map[string]sectionCall {
 	return map[string]sectionCall{
-		"albums": func(server *Server, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+		"albums": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 			return server.Albums(ctx, sectionKey, sources.SortAdded, start, size)
 		},
-		"artists": (*Server).Artists, "tracks": (*Server).AllTracks,
+		"artists": (*MediaServer).Artists, "tracks": (*MediaServer).AllTracks,
 	}
 }
 

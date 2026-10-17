@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -84,7 +85,7 @@ func Connect(
 	case accounts.KindJellyfin:
 		server, err = jellyfin.Open(acct, fields, client)
 	case accounts.KindPlex:
-		server, err = newPlexServer(acct, fields, creds, client)
+		server, err = plex.Open(acct, fields, creds, client)
 	default:
 		err = fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}

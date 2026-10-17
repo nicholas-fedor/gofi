@@ -52,7 +52,7 @@ func (_m *MockPlexLinker) EXPECT() *MockPlexLinker_Expecter {
 }
 
 // AddPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) AddPlex(ctx context.Context, link *remote.PlexLink, server *plex.Resource) (remote.Connection, error) {
+func (_mock *MockPlexLinker) AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error) {
 	ret := _mock.Called(ctx, link, server)
 
 	if len(ret) == 0 {
@@ -61,15 +61,15 @@ func (_mock *MockPlexLinker) AddPlex(ctx context.Context, link *remote.PlexLink,
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.PlexLink, *plex.Resource) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) (remote.Connection, error)); ok {
 		return returnFunc(ctx, link, server)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.PlexLink, *plex.Resource) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) remote.Connection); ok {
 		r0 = returnFunc(ctx, link, server)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *remote.PlexLink, *plex.Resource) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *plex.Link, *plex.Resource) error); ok {
 		r1 = returnFunc(ctx, link, server)
 	} else {
 		r1 = ret.Error(1)
@@ -84,21 +84,21 @@ type MockPlexLinker_AddPlex_Call struct {
 
 // AddPlex is a helper method to define mock.On call
 //   - ctx context.Context
-//   - link *remote.PlexLink
+//   - link *plex.Link
 //   - server *plex.Resource
 func (_e *MockPlexLinker_Expecter) AddPlex(ctx any, link any, server any) *MockPlexLinker_AddPlex_Call {
 	return &MockPlexLinker_AddPlex_Call{Call: _e.mock.On("AddPlex", ctx, link, server)}
 }
 
-func (_c *MockPlexLinker_AddPlex_Call) Run(run func(ctx context.Context, link *remote.PlexLink, server *plex.Resource)) *MockPlexLinker_AddPlex_Call {
+func (_c *MockPlexLinker_AddPlex_Call) Run(run func(ctx context.Context, link *plex.Link, server *plex.Resource)) *MockPlexLinker_AddPlex_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *remote.PlexLink
+		var arg1 *plex.Link
 		if args[1] != nil {
-			arg1 = args[1].(*remote.PlexLink)
+			arg1 = args[1].(*plex.Link)
 		}
 		var arg2 *plex.Resource
 		if args[2] != nil {
@@ -118,13 +118,13 @@ func (_c *MockPlexLinker_AddPlex_Call) Return(connection remote.Connection, err 
 	return _c
 }
 
-func (_c *MockPlexLinker_AddPlex_Call) RunAndReturn(run func(ctx context.Context, link *remote.PlexLink, server *plex.Resource) (remote.Connection, error)) *MockPlexLinker_AddPlex_Call {
+func (_c *MockPlexLinker_AddPlex_Call) RunAndReturn(run func(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error)) *MockPlexLinker_AddPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RelinkPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) RelinkPlex(ctx context.Context, key string, link *remote.PlexLink) (remote.Connection, error) {
+func (_mock *MockPlexLinker) RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error) {
 	ret := _mock.Called(ctx, key, link)
 
 	if len(ret) == 0 {
@@ -133,15 +133,15 @@ func (_mock *MockPlexLinker) RelinkPlex(ctx context.Context, key string, link *r
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.PlexLink) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) (remote.Connection, error)); ok {
 		return returnFunc(ctx, key, link)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.PlexLink) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) remote.Connection); ok {
 		r0 = returnFunc(ctx, key, link)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *remote.PlexLink) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *plex.Link) error); ok {
 		r1 = returnFunc(ctx, key, link)
 	} else {
 		r1 = ret.Error(1)
@@ -157,12 +157,12 @@ type MockPlexLinker_RelinkPlex_Call struct {
 // RelinkPlex is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
-//   - link *remote.PlexLink
+//   - link *plex.Link
 func (_e *MockPlexLinker_Expecter) RelinkPlex(ctx any, key any, link any) *MockPlexLinker_RelinkPlex_Call {
 	return &MockPlexLinker_RelinkPlex_Call{Call: _e.mock.On("RelinkPlex", ctx, key, link)}
 }
 
-func (_c *MockPlexLinker_RelinkPlex_Call) Run(run func(ctx context.Context, key string, link *remote.PlexLink)) *MockPlexLinker_RelinkPlex_Call {
+func (_c *MockPlexLinker_RelinkPlex_Call) Run(run func(ctx context.Context, key string, link *plex.Link)) *MockPlexLinker_RelinkPlex_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -172,9 +172,9 @@ func (_c *MockPlexLinker_RelinkPlex_Call) Run(run func(ctx context.Context, key 
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 *remote.PlexLink
+		var arg2 *plex.Link
 		if args[2] != nil {
-			arg2 = args[2].(*remote.PlexLink)
+			arg2 = args[2].(*plex.Link)
 		}
 		run(
 			arg0,
@@ -190,29 +190,29 @@ func (_c *MockPlexLinker_RelinkPlex_Call) Return(connection remote.Connection, e
 	return _c
 }
 
-func (_c *MockPlexLinker_RelinkPlex_Call) RunAndReturn(run func(ctx context.Context, key string, link *remote.PlexLink) (remote.Connection, error)) *MockPlexLinker_RelinkPlex_Call {
+func (_c *MockPlexLinker_RelinkPlex_Call) RunAndReturn(run func(ctx context.Context, key string, link *plex.Link) (remote.Connection, error)) *MockPlexLinker_RelinkPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // StartPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) StartPlex(ctx context.Context) (*remote.PlexLink, error) {
+func (_mock *MockPlexLinker) StartPlex(ctx context.Context) (*plex.Link, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StartPlex")
 	}
 
-	var r0 *remote.PlexLink
+	var r0 *plex.Link
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (*remote.PlexLink, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (*plex.Link, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) *remote.PlexLink); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) *plex.Link); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*remote.PlexLink)
+			r0 = ret.Get(0).(*plex.Link)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -247,18 +247,18 @@ func (_c *MockPlexLinker_StartPlex_Call) Run(run func(ctx context.Context)) *Moc
 	return _c
 }
 
-func (_c *MockPlexLinker_StartPlex_Call) Return(plexLink *remote.PlexLink, err error) *MockPlexLinker_StartPlex_Call {
-	_c.Call.Return(plexLink, err)
+func (_c *MockPlexLinker_StartPlex_Call) Return(link *plex.Link, err error) *MockPlexLinker_StartPlex_Call {
+	_c.Call.Return(link, err)
 	return _c
 }
 
-func (_c *MockPlexLinker_StartPlex_Call) RunAndReturn(run func(ctx context.Context) (*remote.PlexLink, error)) *MockPlexLinker_StartPlex_Call {
+func (_c *MockPlexLinker_StartPlex_Call) RunAndReturn(run func(ctx context.Context) (*plex.Link, error)) *MockPlexLinker_StartPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // WaitPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) WaitPlex(ctx context.Context, link *remote.PlexLink) ([]plex.Resource, error) {
+func (_mock *MockPlexLinker) WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error) {
 	ret := _mock.Called(ctx, link)
 
 	if len(ret) == 0 {
@@ -267,17 +267,17 @@ func (_mock *MockPlexLinker) WaitPlex(ctx context.Context, link *remote.PlexLink
 
 	var r0 []plex.Resource
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.PlexLink) ([]plex.Resource, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link) ([]plex.Resource, error)); ok {
 		return returnFunc(ctx, link)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.PlexLink) []plex.Resource); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link) []plex.Resource); ok {
 		r0 = returnFunc(ctx, link)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]plex.Resource)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *remote.PlexLink) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *plex.Link) error); ok {
 		r1 = returnFunc(ctx, link)
 	} else {
 		r1 = ret.Error(1)
@@ -292,20 +292,20 @@ type MockPlexLinker_WaitPlex_Call struct {
 
 // WaitPlex is a helper method to define mock.On call
 //   - ctx context.Context
-//   - link *remote.PlexLink
+//   - link *plex.Link
 func (_e *MockPlexLinker_Expecter) WaitPlex(ctx any, link any) *MockPlexLinker_WaitPlex_Call {
 	return &MockPlexLinker_WaitPlex_Call{Call: _e.mock.On("WaitPlex", ctx, link)}
 }
 
-func (_c *MockPlexLinker_WaitPlex_Call) Run(run func(ctx context.Context, link *remote.PlexLink)) *MockPlexLinker_WaitPlex_Call {
+func (_c *MockPlexLinker_WaitPlex_Call) Run(run func(ctx context.Context, link *plex.Link)) *MockPlexLinker_WaitPlex_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *remote.PlexLink
+		var arg1 *plex.Link
 		if args[1] != nil {
-			arg1 = args[1].(*remote.PlexLink)
+			arg1 = args[1].(*plex.Link)
 		}
 		run(
 			arg0,
@@ -320,7 +320,7 @@ func (_c *MockPlexLinker_WaitPlex_Call) Return(resources []plex.Resource, err er
 	return _c
 }
 
-func (_c *MockPlexLinker_WaitPlex_Call) RunAndReturn(run func(ctx context.Context, link *remote.PlexLink) ([]plex.Resource, error)) *MockPlexLinker_WaitPlex_Call {
+func (_c *MockPlexLinker_WaitPlex_Call) RunAndReturn(run func(ctx context.Context, link *plex.Link) ([]plex.Resource, error)) *MockPlexLinker_WaitPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
@@ -16,12 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// plexServer is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
+// server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
 // server's current token with the account token and keeps it in the secrets store.
-type plexServer struct {
+type server struct {
 	// refreshedAt is when the server token was last renewed, or the zero time.
 	refreshedAt time.Time
 	// failedAt is when the last renewal failed, or the zero time.
@@ -32,13 +31,13 @@ type plexServer struct {
 	// creds keeps renewed tokens.
 	creds secrets.Store
 	// tv finds the server's current token.
-	tv *plex.TV
+	tv *TV
 	// http sends the requests.
 	http *http.Client
 	// stored is the server with the stored token, which is traded for a transient one.
-	stored *plex.Server
+	stored *MediaServer
 	// server is the server with the token in use, a transient one once traded, or nil before.
-	server *plex.Server
+	server *MediaServer
 	// tokens holds one slot, taken while a call reads or changes stored, server, refreshedAt,
 	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
 	tokens chan struct{}
@@ -46,7 +45,7 @@ type plexServer struct {
 	// looked up once.
 	ratingKeys map[string]string
 	// playlistArt maps the rating key of each listed playlist with an image to the image's
-	// server path, so [plexServer.Art] fetches a playlist's image by its Ref.
+	// server path, so [server.Art] fetches a playlist's image by its Ref.
 	playlistArt map[string]string
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
@@ -63,16 +62,16 @@ type plexServer struct {
 
 // Plex source details.
 const (
-	// FieldPlexToken is the credential field holding the server's access token.
-	FieldPlexToken = "token"
-	// FieldPlexAccount is the credential field holding the account token.
-	FieldPlexAccount = "account"
-	// ExtraPlexClient is the extra detail holding gofi's client identifier.
-	ExtraPlexClient = "clientId"
-	// ExtraPlexMachine is the extra detail holding the server's machine identifier.
-	ExtraPlexMachine = "machineId"
-	// ExtraPlexTV overrides the plex.tv address, for tests.
-	ExtraPlexTV = "plexTv"
+	// FieldToken is the credential field holding the server's access token.
+	FieldToken = "token"
+	// FieldAccount is the credential field holding the account token.
+	FieldAccount = "account"
+	// ExtraClient is the extra detail holding gofi's client identifier.
+	ExtraClient = "clientId"
+	// ExtraMachine is the extra detail holding the server's machine identifier.
+	ExtraMachine = "machineId"
+	// ExtraTV overrides the plex.tv address, for tests.
+	ExtraTV = "plexTv"
 	// refreshCooldown is how soon after a renewal another one reuses it, so parallel calls that
 	// all see an expired token renew it once. plex.tv rate-limits renewals.
 	refreshCooldown = 30 * time.Second
@@ -86,15 +85,15 @@ const (
 var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", sources.ErrSignIn)
 
 var (
-	_ sources.Server          = (*plexServer)(nil)
-	_ plex.Connector          = (*plexServer)(nil)
-	_ search.Searcher         = (*plexServer)(nil)
-	_ sources.ArtistBrowser   = (*plexServer)(nil)
-	_ sources.TrackBrowser    = (*plexServer)(nil)
-	_ sources.PlaylistBrowser = (*plexServer)(nil)
+	_ sources.Server          = (*server)(nil)
+	_ Connector               = (*server)(nil)
+	_ search.Searcher         = (*server)(nil)
+	_ sources.ArtistBrowser   = (*server)(nil)
+	_ sources.TrackBrowser    = (*server)(nil)
+	_ sources.PlaylistBrowser = (*server)(nil)
 )
 
-// newPlexServer builds a Plex server from an account's tokens, key and details.
+// Open builds a Plex server from an account's tokens, key and details.
 //
 // Parameters:
 //   - acct: the account.
@@ -103,33 +102,33 @@ var (
 //   - client: the HTTP client.
 //
 // Returns:
-//   - *plexServer: the server.
+//   - *server: the server.
 //   - error: [accounts.ErrMissingDetails], or a bad address.
-func newPlexServer(
+func Open(
 	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (*plexServer, error) {
-	clientID, machineID := acct.Extra[ExtraPlexClient], acct.Extra[ExtraPlexMachine]
-	if fields[FieldPlexToken].Empty() || fields[FieldPlexAccount].Empty() || clientID == "" || machineID == "" {
+) (*server, error) {
+	clientID, machineID := acct.Extra[ExtraClient], acct.Extra[ExtraMachine]
+	if fields[FieldToken].Empty() || fields[FieldAccount].Empty() || clientID == "" || machineID == "" {
 		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
 	}
 
-	tvURL := acct.Extra[ExtraPlexTV]
+	tvURL := acct.Extra[ExtraTV]
 	if tvURL == "" {
-		tvURL = plex.TVBase()
+		tvURL = TVBase()
 	}
 
-	tv, err := plex.NewTV(client, tvURL, clientID)
+	tv, err := NewTV(client, tvURL, clientID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	pms, err := plex.NewServer(client, acct.URL, clientID, fields[FieldPlexToken])
+	pms, err := NewMediaServer(client, acct.URL, clientID, fields[FieldToken])
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &plexServer{
-		tv: tv, account: fields[FieldPlexAccount], creds: creds, http: client, stored: pms, server: nil,
+	return &server{
+		tv: tv, account: fields[FieldAccount], creds: creds, http: client, stored: pms, server: nil,
 		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
 		playlistArt: make(map[string]string), mu: sync.Mutex{},
@@ -143,11 +142,11 @@ func newPlexServer(
 //   - ctx: bounds the trade.
 //
 // Returns:
-//   - *plex.Server: the server.
+//   - *MediaServer: the server.
 //   - error: [ErrSignedOut] once gofi's sign-in was revoked, the context's end while waiting for
 //     another call's renewal, or the trade failure other than an expired stored token, which
 //     Refresh handles.
-func (s *plexServer) Current(ctx context.Context) (*plex.Server, error) {
+func (s *server) Current(ctx context.Context) (*MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
 		return nil, err
@@ -166,7 +165,7 @@ func (s *plexServer) Current(ctx context.Context) (*plex.Server, error) {
 	transient, err := s.trade(ctx, s.stored)
 
 	switch {
-	case errors.Is(err, plex.ErrExpired):
+	case errors.Is(err, ErrExpired):
 		// The stored token is refused. Using it makes the call fail the same way, and WithRefresh
 		// then renews it.
 		return s.stored, nil
@@ -187,11 +186,11 @@ func (s *plexServer) Current(ctx context.Context) (*plex.Server, error) {
 // Returns:
 //   - string: "plex".
 //   - error: the call failure.
-func (s *plexServer) Describe(ctx context.Context) (string, error) {
+func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	_, err := plex.WithRefresh(ctx, s, func(server *plex.Server) (string, error) {
+	_, err := WithRefresh(ctx, s, func(server *MediaServer) (string, error) {
 		machine, _, identityErr := server.Identity(ctx)
 		if identityErr != nil {
 			return "", fmt.Errorf("check server: %w", identityErr)
@@ -200,7 +199,7 @@ func (s *plexServer) Describe(ctx context.Context) (string, error) {
 		return machine, nil
 	})
 	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
+		return "", err
 	}
 
 	return accounts.KindPlex, nil
@@ -213,10 +212,10 @@ func (s *plexServer) Describe(ctx context.Context) (string, error) {
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - *plex.Server: the server with a working token.
+//   - *MediaServer: the server with a working token.
 //   - error: [ErrSignedOut] when gofi's sign-in was revoked, the last failure again during the
 //     cooldown, the context's end while waiting for another call's renewal, or the failure.
-func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
+func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
 	err := s.lock(ctx)
 	if err != nil {
 		return nil, err
@@ -259,6 +258,6 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *plexServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
-	return plex.NewSource(s)
+func (s *server) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
+	return NewSource(s)
 }

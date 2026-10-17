@@ -23,9 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
-	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -57,7 +57,7 @@ func connection(t *testing.T, id int64, name, kind string, inSearch bool, err er
 		Server: nil, Err: err, Acct: accounts.Account{ID: id, Name: name, Kind: kind, InSearch: inSearch},
 	}
 	if err == nil {
-		conn.Server = remotemocks.NewMockServer(t)
+		conn.Server = sourcemocks.NewMockServer(t)
 	}
 
 	return conn
@@ -369,7 +369,7 @@ func TestStatusOf(t *testing.T) {
 	}{
 		{name: "success", err: nil, want: StatusConnected},
 		{name: "sign in again", err: fmt.Errorf("albums: %w", sources.ErrSignIn), want: StatusSignIn},
-		{name: "plex signed out", err: fmt.Errorf("den: %w", remote.ErrSignedOut), want: StatusSignIn},
+		{name: "plex signed out", err: fmt.Errorf("den: %w", plex.ErrSignedOut), want: StatusSignIn},
 		{name: "keyring out of reach", err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable), want: StatusSignIn},
 		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
 		{name: "no track listing", err: fmt.Errorf("tracks: %w", sources.ErrNoTrackListing), want: StatusConnected},

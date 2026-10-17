@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -75,8 +75,8 @@ func TestServerCard(t *testing.T) {
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
-			name: "plex signed out", kind: accounts.KindPlex, state: statusOf(fmt.Errorf("den: %w", remote.ErrSignedOut)),
-			err:     fmt.Errorf("den: %w", remote.ErrSignedOut),
+			name: "plex signed out", kind: accounts.KindPlex, state: statusOf(fmt.Errorf("den: %w", plex.ErrSignedOut)),
+			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
 			details: "Not linked · in search", stored: keyringCopy, button: signInButtonCopy,
 			status: cardStatus{mark: glyphSignIn, word: notLinkedCopy, tone: theme.Warning},
 		},

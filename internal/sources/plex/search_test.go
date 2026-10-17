@@ -71,7 +71,7 @@ func TestSearch(t *testing.T) {
 }
 
 // TestSearchTracks covers the tracks a search finds coming without their files, which
-// [Server.Metadata] then fills in by rating key.
+// [MediaServer.Metadata] then fills in by rating key.
 func TestSearchTracks(t *testing.T) {
 	t.Parallel()
 

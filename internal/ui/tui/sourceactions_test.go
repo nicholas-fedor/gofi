@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 )
 
 // Failures of the admin and the servers in the tests.
@@ -127,7 +127,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 
 			conn := connection(t, 3, boardServerName, accounts.KindSubsonic, true, nil)
 
-			server, ok := conn.Server.(*remotemocks.MockServer)
+			server, ok := conn.Server.(*sourcemocks.MockServer)
 			require.True(t, ok)
 			server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
 

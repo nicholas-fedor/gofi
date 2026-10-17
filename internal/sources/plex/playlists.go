@@ -22,10 +22,10 @@ import (
 //
 // Returns:
 //   - []Metadata: the playlists, none past the end. A playlist's rating key selects its entries
-//     in [Server.PlaylistItems], and [Metadata.Art] names its image for [Server.Image].
+//     in [MediaServer.PlaylistItems], and [Metadata.Art] names its image for [MediaServer.Image].
 //   - int: the number of audio playlists.
 //   - error: [ErrBadPage] before any request, or the call failure.
-func (s *Server) Playlists(ctx context.Context, start, size int) ([]Metadata, int, error) {
+func (s *MediaServer) Playlists(ctx context.Context, start, size int) ([]Metadata, int, error) {
 	return s.pageAt(ctx, s.base.JoinPath("playlists"), url.Values{"playlistType": {"audio"}}, start, size)
 }
 
@@ -43,7 +43,7 @@ func (s *Server) Playlists(ctx context.Context, start, size int) ([]Metadata, in
 //   - int: the number of entries in the playlist.
 //   - error: [ErrBadKey] or [ErrBadPage] before any request, [ErrNotFound] for a playlist the
 //     server does not have, or the call failure.
-func (s *Server) PlaylistItems(ctx context.Context, ratingKey string, start, size int) ([]Metadata, int, error) {
+func (s *MediaServer) PlaylistItems(ctx context.Context, ratingKey string, start, size int) ([]Metadata, int, error) {
 	err := checkKey(ratingKey)
 	if err != nil {
 		return nil, 0, err
@@ -56,7 +56,7 @@ func (s *Server) PlaylistItems(ctx context.Context, ratingKey string, start, siz
 // server builds from its entries' covers.
 //
 // Returns:
-//   - string: the path, for [Server.Image], or "" when the playlist has neither.
+//   - string: the path, for [MediaServer.Image], or "" when the playlist has neither.
 func (m *Metadata) Art() string {
 	return cmp.Or(m.Thumb, m.Composite)
 }
@@ -75,7 +75,7 @@ func (m *Metadata) Art() string {
 //   - []Metadata: the items, none past the end.
 //   - int: the number of items the listing holds, as the server reports it.
 //   - error: [ErrBadPage] before any request, or the call failure.
-func (s *Server) pageAt(
+func (s *MediaServer) pageAt(
 	ctx context.Context, target *url.URL, query url.Values, start, size int,
 ) ([]Metadata, int, error) {
 	if start < 0 || size < 1 {
@@ -87,7 +87,7 @@ func (s *Server) pageAt(
 
 	target.RawQuery = query.Encode()
 
-	var result listing
+	var result listResponse
 
 	err := getJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {

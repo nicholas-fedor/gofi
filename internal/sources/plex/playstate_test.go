@@ -28,7 +28,7 @@ import (
 // Returns:
 //   - *Server: the client.
 //   - func() []string: each recorded request, as its path, a question mark and its query.
-func playReports(t *testing.T) (*Server, func() []string) {
+func playReports(t *testing.T) (*MediaServer, func() []string) {
 	t.Helper()
 
 	var (
@@ -57,7 +57,7 @@ func playReports(t *testing.T) (*Server, func() []string) {
 	}))
 	t.Cleanup(fake.Close)
 
-	server, err := NewServer(httpx.NewClient(), fake.URL, testClient, secrets.New(testServerToken))
+	server, err := NewMediaServer(httpx.NewClient(), fake.URL, testClient, secrets.New(testServerToken))
 	require.NoError(t, err)
 
 	return server, func() []string {
@@ -102,7 +102,7 @@ func TestScrobble(t *testing.T) {
 		"/:/scrobble?identifier=com.plexapp.plugins.library&key=404",
 	}, seen())
 
-	expired, err := NewServer(httpx.NewClient(), server.base.String(), testClient, secrets.New("old"))
+	expired, err := NewMediaServer(httpx.NewClient(), server.base.String(), testClient, secrets.New("old"))
 	require.NoError(t, err)
 	require.ErrorIs(t, expired.Scrobble(t.Context(), "330"), ErrExpired)
 }

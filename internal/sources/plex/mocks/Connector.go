@@ -51,23 +51,23 @@ func (_m *MockConnector) EXPECT() *MockConnector_Expecter {
 }
 
 // Current provides a mock function for the type MockConnector
-func (_mock *MockConnector) Current(ctx context.Context) (*plex.Server, error) {
+func (_mock *MockConnector) Current(ctx context.Context) (*plex.MediaServer, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Current")
 	}
 
-	var r0 *plex.Server
+	var r0 *plex.MediaServer
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (*plex.Server, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (*plex.MediaServer, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) *plex.Server); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) *plex.MediaServer); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*plex.Server)
+			r0 = ret.Get(0).(*plex.MediaServer)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -102,34 +102,34 @@ func (_c *MockConnector_Current_Call) Run(run func(ctx context.Context)) *MockCo
 	return _c
 }
 
-func (_c *MockConnector_Current_Call) Return(server *plex.Server, err error) *MockConnector_Current_Call {
-	_c.Call.Return(server, err)
+func (_c *MockConnector_Current_Call) Return(mediaServer *plex.MediaServer, err error) *MockConnector_Current_Call {
+	_c.Call.Return(mediaServer, err)
 	return _c
 }
 
-func (_c *MockConnector_Current_Call) RunAndReturn(run func(ctx context.Context) (*plex.Server, error)) *MockConnector_Current_Call {
+func (_c *MockConnector_Current_Call) RunAndReturn(run func(ctx context.Context) (*plex.MediaServer, error)) *MockConnector_Current_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Refresh provides a mock function for the type MockConnector
-func (_mock *MockConnector) Refresh(ctx context.Context) (*plex.Server, error) {
+func (_mock *MockConnector) Refresh(ctx context.Context) (*plex.MediaServer, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Refresh")
 	}
 
-	var r0 *plex.Server
+	var r0 *plex.MediaServer
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (*plex.Server, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (*plex.MediaServer, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) *plex.Server); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) *plex.MediaServer); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*plex.Server)
+			r0 = ret.Get(0).(*plex.MediaServer)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -164,12 +164,12 @@ func (_c *MockConnector_Refresh_Call) Run(run func(ctx context.Context)) *MockCo
 	return _c
 }
 
-func (_c *MockConnector_Refresh_Call) Return(server *plex.Server, err error) *MockConnector_Refresh_Call {
-	_c.Call.Return(server, err)
+func (_c *MockConnector_Refresh_Call) Return(mediaServer *plex.MediaServer, err error) *MockConnector_Refresh_Call {
+	_c.Call.Return(mediaServer, err)
 	return _c
 }
 
-func (_c *MockConnector_Refresh_Call) RunAndReturn(run func(ctx context.Context) (*plex.Server, error)) *MockConnector_Refresh_Call {
+func (_c *MockConnector_Refresh_Call) RunAndReturn(run func(ctx context.Context) (*plex.MediaServer, error)) *MockConnector_Refresh_Call {
 	_c.Call.Return(run)
 	return _c
 }

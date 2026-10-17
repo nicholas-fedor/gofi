@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestPlexLinks covers linking an account with one server: the code with its countdown, the
@@ -66,7 +66,7 @@ func TestPlexStops(t *testing.T) {
 	assert.Equal(t, flowStatus{text: noPlexServerCopy, tone: toneFailed}, none.status)
 
 	failing := newFakePlex(t)
-	failing.err = remote.ErrLinkExpired
+	failing.err = plex.ErrLinkExpired
 	failed, _, cmds := startedPlex(t, failing, "")
 	failed.land(cmds[0]())
 	assert.Equal(t, plexFailed, failed.phase)

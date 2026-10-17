@@ -38,13 +38,13 @@ type JellyfinAdder interface {
 // Its calls run outside the update loop. The tokens go only to the secrets store.
 type PlexLinker interface {
 	// StartPlex starts a plex.tv sign-in with a code to enter at plex.tv/link.
-	StartPlex(ctx context.Context) (*remote.PlexLink, error)
+	StartPlex(ctx context.Context) (*plex.Link, error)
 	// WaitPlex waits for the user to approve the code, then lists the servers to offer.
-	WaitPlex(ctx context.Context, link *remote.PlexLink) ([]plex.Resource, error)
+	WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error)
 	// AddPlex adds a server of the approved account.
-	AddPlex(ctx context.Context, link *remote.PlexLink, server *plex.Resource) (remote.Connection, error)
+	AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error)
 	// RelinkPlex stores the approved account's new tokens for the server with key.
-	RelinkPlex(ctx context.Context, key string, link *remote.PlexLink) (remote.Connection, error)
+	RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error)
 }
 
 // Timing and names of the sign-ins.

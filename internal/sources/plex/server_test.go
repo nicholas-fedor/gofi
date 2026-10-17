@@ -1,10 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"path/filepath"
@@ -20,12 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// plexFixture adds a Plex source for the fake, as gofi source add plex would after sign-in.
+// fixture adds a Plex source for the fake, as gofi source add plex would after sign-in.
 //
 // Parameters:
 //   - t: the test.
@@ -35,7 +35,7 @@ import (
 //   - *store.Store: the database.
 //   - *secretstest.Memory: the secrets store.
 //   - accounts.Account: the source.
-func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memory, accounts.Account) {
+func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memory, accounts.Account) {
 	t.Helper()
 
 	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
@@ -46,18 +46,18 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: fake.URL(), Server: accounts.KindPlex,
-		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine, ExtraPlexTV: fake.URL()},
+		Extra: map[string]string{ExtraClient: "client-1", ExtraMachine: plextest.Machine, ExtraTV: fake.URL()},
 	}
 
 	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{
-		FieldPlexToken: secrets.New(fake.ServerToken()), FieldPlexAccount: secrets.New("account-token-1"),
+		FieldToken: secrets.New(fake.ServerToken()), FieldAccount: secrets.New("account-token-1"),
 	})
 	require.NoError(t, err)
 
 	return db, creds, added
 }
 
-// plexCalls returns one of each call that browses or searches a Plex server, so token tests can
+// serverCalls returns one of each call that browses or searches a Plex server, so token tests can
 // show that every kind renews the token the same way. The library the calls expect holds at
 // least one album in its first music library.
 //
@@ -67,7 +67,7 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 //
 // Returns:
 //   - map[string]func() error: the calls by name.
-func plexCalls(ctx context.Context, server sources.Server) map[string]func() error {
+func serverCalls(ctx context.Context, server sources.Server) map[string]func() error {
 	return map[string]func() error{
 		"albums": func() error {
 			_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
@@ -112,16 +112,16 @@ func plexCalls(ctx context.Context, server sources.Server) map[string]func() err
 	}
 }
 
-// TestPlexTransientEndsWithRestart covers a server restart ending the transient token, which
+// TestServerTransientEndsWithRestart covers a server restart ending the transient token, which
 // trades the stored token again without renewing through plex.tv.
-func TestPlexTransientEndsWithRestart(t *testing.T) {
+func TestServerTransientEndsWithRestart(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{2, 0})
-	_, creds, acct := plexFixture(t, fake)
+	_, creds, acct := fixture(t, fake)
 	ctx := t.Context()
 
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	server, err := connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
 
 	_, err = server.Describe(ctx)
@@ -136,21 +136,21 @@ func TestPlexTransientEndsWithRestart(t *testing.T) {
 	assert.Equal(t, 2, fake.StoredUses(), "one trade before the restart and one after")
 }
 
-// TestPlexWithoutTransientTokens covers a server that refuses to issue transient tokens:
+// TestServerWithoutTransientTokens covers a server that refuses to issue transient tokens:
 // browsing and searching use the stored token and ask for a transient one only once.
-func TestPlexWithoutTransientTokens(t *testing.T) {
+func TestServerWithoutTransientTokens(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{3, 2})
 	fake.RefuseTransient()
 
-	_, creds, acct := plexFixture(t, fake)
+	_, creds, acct := fixture(t, fake)
 	ctx := t.Context()
 
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	server, err := connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
 
-	for name, call := range plexCalls(ctx, server) {
+	for name, call := range serverCalls(ctx, server) {
 		require.NoError(t, call(), name)
 	}
 
@@ -161,20 +161,20 @@ func TestPlexWithoutTransientTokens(t *testing.T) {
 	assert.Zero(t, fake.Lookups())
 }
 
-// TestPlexRenewsServerTokenOnce covers the server refusing the stored token while album pages,
+// TestServerRenewsServerTokenOnce covers the server refusing the stored token while album pages,
 // an artist's albums, an album's tracks, a search and the artist and track listings all run at
 // once: gofi looks the server's current token up on plex.tv once for all of them, keeps it, and
 // every call carries on.
-func TestPlexRenewsServerTokenOnce(t *testing.T) {
+func TestServerRenewsServerTokenOnce(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{3, 2})
 	fake.RefuseTransient()
 
-	_, creds, acct := plexFixture(t, fake)
+	_, creds, acct := fixture(t, fake)
 	ctx := t.Context()
 
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	server, err := connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
 
 	fake.Expire()
@@ -188,7 +188,7 @@ func TestPlexRenewsServerTokenOnce(t *testing.T) {
 		})
 	}
 
-	for _, call := range plexCalls(ctx, server) {
+	for _, call := range serverCalls(ctx, server) {
 		calls = append(calls, call)
 	}
 
@@ -214,14 +214,14 @@ func TestPlexRenewsServerTokenOnce(t *testing.T) {
 
 	assert.Equal(t, 1, fake.Lookups(), "calls that all see the expired token look the new one up once")
 
-	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldPlexToken))
+	token, err := creds.Get(ctx, secrets.Item(acct.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the new server token is kept")
 }
 
-// TestPlexRevokedSignIn covers gofi's sign-in being revoked: browsing and searching fail and say
+// TestServerRevokedSignIn covers gofi's sign-in being revoked: browsing and searching fail and say
 // to sign in again.
-func TestPlexRevokedSignIn(t *testing.T) {
+func TestServerRevokedSignIn(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"albums", "artist's albums", "album tracks", "search", "artists", "tracks"} {
@@ -231,15 +231,15 @@ func TestPlexRevokedSignIn(t *testing.T) {
 			fake := plextest.New(t, 0, [2]int{2, 0})
 			fake.RefuseTransient()
 
-			_, creds, acct := plexFixture(t, fake)
+			_, creds, acct := fixture(t, fake)
 
-			server, err := Connect(t.Context(), creds, &acct, httpx.NewClient())
+			server, err := connect(t.Context(), creds, &acct, httpx.NewClient())
 			require.NoError(t, err)
 
 			fake.Expire()
 			fake.Revoke()
 
-			call := plexCalls(t.Context(), server)[name]
+			call := serverCalls(t.Context(), server)[name]
 			for range 3 {
 				require.ErrorIs(t, call(), ErrSignedOut)
 			}
@@ -249,21 +249,21 @@ func TestPlexRevokedSignIn(t *testing.T) {
 	}
 }
 
-// TestPlexRenewsAfterTransientRefusal covers a server that refuses transient tokens and later
+// TestServerRenewsAfterTransientRefusal covers a server that refuses transient tokens and later
 // rotates its token: gofi still looks the new token up on plex.tv and carries on.
-func TestPlexRenewsAfterTransientRefusal(t *testing.T) {
+func TestServerRenewsAfterTransientRefusal(t *testing.T) {
 	t.Parallel()
 
 	fake := plextest.New(t, 0, [2]int{2, 0})
 	fake.RefuseTransient()
 
-	_, creds, acct := plexFixture(t, fake)
+	_, creds, acct := fixture(t, fake)
 	ctx := t.Context()
 
-	server, err := Connect(ctx, creds, &acct, httpx.NewClient())
+	server, err := connect(ctx, creds, &acct, httpx.NewClient())
 	require.NoError(t, err)
 
-	albums := plexCalls(ctx, server)["albums"]
+	albums := serverCalls(ctx, server)["albums"]
 	require.NoError(t, albums(), "the first call learns that the server issues no transient tokens")
 
 	fake.Expire()
@@ -272,12 +272,12 @@ func TestPlexRenewsAfterTransientRefusal(t *testing.T) {
 	assert.Equal(t, 1, fake.Lookups())
 }
 
-// TestPlexTokenWaitHonorsContext covers a call waiting for another call's token renewal: it gives
+// TestServerTokenWaitHonorsContext covers a call waiting for another call's token renewal: it gives
 // up when its own context ends instead of waiting for the renewal.
-func TestPlexTokenWaitHonorsContext(t *testing.T) {
+func TestServerTokenWaitHonorsContext(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{1, 0})
+	server, _ := countedServer(t, [2]int{1, 0})
 	server.tokens <- struct{}{}
 
 	t.Cleanup(func() { <-server.tokens })
@@ -322,64 +322,162 @@ func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, fmt.Errorf("%s: no network in tests", req.URL.Host)
 }
 
-// TestPlexRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
-// fails closed: every call reports [plex.ErrInsecure] and no request leaves gofi, so the token
+// TestServerRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
+// fails closed: every call reports [ErrInsecure] and no request leaves gofi, so the token
 // never crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
 // server an address that may carry the token.
-func TestPlexRefusesPublicHTTP(t *testing.T) {
+func TestServerRefusesPublicHTTP(t *testing.T) {
 	t.Parallel()
 
 	transport := &offline{sent: atomic.Int32{}}
 	client := &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: "http://203.0.113.7:32400", Server: accounts.KindPlex, ID: 2,
-		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine},
+		Extra: map[string]string{ExtraClient: "client-1", ExtraMachine: plextest.Machine},
 	}
 	fields := map[string]secrets.Secret{
-		FieldPlexToken: secrets.New("server-token-1"), FieldPlexAccount: secrets.New("account-token-1"),
+		FieldToken: secrets.New("server-token-1"), FieldAccount: secrets.New("account-token-1"),
 	}
 
-	server, err := newPlexServer(&acct, fields, secretstest.NewMemory(), client)
+	server, err := Open(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
 	_, err = server.Describe(t.Context())
-	require.ErrorIs(t, err, plex.ErrInsecure)
+	require.ErrorIs(t, err, ErrInsecure)
 	require.ErrorIs(t, err, sources.ErrSignIn, "a new sign-in fixes it")
 
-	for name, call := range plexCalls(t.Context(), server) {
-		require.ErrorIs(t, call(), plex.ErrInsecure, name)
+	for name, call := range serverCalls(t.Context(), server) {
+		require.ErrorIs(t, call(), ErrInsecure, name)
 	}
 
 	assert.Zero(t, transport.sent.Load(), "no request left gofi")
 }
 
-// TestNewPlexServer covers the refusals for missing details and bad addresses.
-func TestNewPlexServer(t *testing.T) {
+// TestOpen covers the refusals for missing details and bad addresses.
+func TestOpen(t *testing.T) {
 	t.Parallel()
 
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
-		Extra: map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m"},
+		Extra: map[string]string{ExtraClient: "c", ExtraMachine: "m"},
 	}
-	fields := map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")}
+	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
 	client := httpx.NewClient()
 
-	_, err := newPlexServer(&acct, fields, secretstest.NewMemory(), client)
+	_, err := Open(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
-	_, err = newPlexServer(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
+	_, err = Open(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
 	require.ErrorIs(t, err, accounts.ErrMissingDetails)
 
-	_, err = newPlexServer(&acct, map[string]secrets.Secret{FieldPlexToken: secrets.New("t")}, secretstest.NewMemory(), client)
+	_, err = Open(&acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}, secretstest.NewMemory(), client)
 	require.ErrorIs(t, err, accounts.ErrMissingDetails, "no account token")
 
 	bad := acct
 	bad.URL = "den.example"
-	_, err = newPlexServer(&bad, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, plex.ErrBadResponse)
+	_, err = Open(&bad, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, ErrBadResponse)
 
 	badTV := acct
-	badTV.Extra = map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m", ExtraPlexTV: "::"}
-	_, err = newPlexServer(&badTV, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, plex.ErrBadResponse)
+	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
+	_, err = Open(&badTV, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, ErrBadResponse)
+}
+
+// TestServerSignIn covers which failures of a connected server's calls, playback included,
+// match sources.ErrSignIn. Refused credentials, whether a server says so with HTTP 401 or
+// with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
+// do. A server error, an unreachable server, and a Plex server that
+// refuses transient tokens and then the request itself do not. Every failure still carries
+// the original error.
+func TestServerSignIn(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// connect connects to a server in the state the case covers.
+		connect func(t *testing.T) (secrets.Store, accounts.Account, *http.Client)
+		// want is the original failure every call carries.
+		want error
+		// name names the case.
+		name string
+		// signIn reports whether the failures match sources.ErrSignIn.
+		signIn bool
+	}{
+		{
+			name: "Plex revoked sign-in", want: ErrSignedOut, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				fake := plextest.New(t, 0, [2]int{2, 0})
+				_, creds, acct := fixture(t, fake)
+
+				fake.Expire()
+				fake.Revoke()
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex token renewing cannot fix", want: ErrExpired, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				// plex.tv hands out the server's token, which the server refuses all the same.
+				_, creds, acct := fixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusUnauthorized)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex transient token and request refused", want: ErrForbidden, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusForbidden)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex server error", want: ErrBadResponse, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusInternalServerError)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex unreachable", want: errUnreachable, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, plextest.New(t, 0, [2]int{2, 0}))
+
+				return creds, acct, unreachableClient()
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			creds, acct, client := tt.connect(t)
+
+			server, err := connect(t.Context(), creds, &acct, client)
+			require.NoError(t, err)
+
+			for name, call := range serverCalls(t.Context(), server) {
+				err := call()
+
+				require.ErrorIs(t, err, tt.want, name)
+				assert.Equal(t, tt.signIn, errors.Is(err, sources.ErrSignIn), name)
+			}
+		})
+	}
 }

@@ -25,10 +25,10 @@ import (
 //
 // Returns:
 //   - *Server: the client.
-func newTestServer(t *testing.T, fake *fakePlex, token string) *Server {
+func newTestServer(t *testing.T, fake *fakePlex, token string) *MediaServer {
 	t.Helper()
 
-	server, err := NewServer(httpx.NewClient(), fake.server.URL+"/", testClient, secrets.New(token))
+	server, err := NewMediaServer(httpx.NewClient(), fake.server.URL+"/", testClient, secrets.New(token))
 	require.NoError(t, err)
 
 	return server
@@ -75,7 +75,7 @@ func TestServerErrors(t *testing.T) {
 	_, err = newTestServer(t, fake, testServerToken).Stream(ctx, "/library/parts/1/1/missing.flac")
 	require.ErrorIs(t, err, ErrNotFound)
 
-	_, err = NewServer(httpx.NewClient(), "ftp://den", testClient, secrets.Secret{})
+	_, err = NewMediaServer(httpx.NewClient(), "ftp://den", testClient, secrets.Secret{})
 	require.ErrorIs(t, err, ErrBadResponse)
 
 	server := newTestServer(t, fake, testServerToken)

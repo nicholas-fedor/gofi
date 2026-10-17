@@ -11,7 +11,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // plexPhase is where the Link Plex dialog's sign-in stands.
@@ -38,7 +37,7 @@ type plexDialog struct {
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
 	// link is the sign-in, or nil before plex.tv gave a code.
-	link *remote.PlexLink
+	link *plex.Link
 	// relink is the key of the source the dialog links again, or "" for a new server.
 	relink string
 	// status is the status line, when the phase does not make its own.
@@ -60,7 +59,7 @@ type plexStartedMsg struct {
 	// err is the failure, or nil.
 	err error
 	// link is the sign-in.
-	link *remote.PlexLink
+	link *plex.Link
 	// owner is the dialog that asked.
 	owner *plexDialog
 	// gen is the call's number.

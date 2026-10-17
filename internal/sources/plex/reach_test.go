@@ -286,7 +286,7 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 func TestCandidates(t *testing.T) {
 	t.Parallel()
 
-	const listing = `{"name":"Den","clientIdentifier":"machine-1","provides":"server","owned":true,
+	const resource = `{"name":"Den","clientIdentifier":"machine-1","provides":"server","owned":true,
 		"accessToken":"server-token-1","httpsRequired":false,"connections":[
 		{"protocol":"http","address":"203.0.113.7","port":32400,"uri":"http://203.0.113.7:32400",
 		 "local":false,"relay":false},
@@ -308,7 +308,7 @@ func TestCandidates(t *testing.T) {
 
 	var server Resource
 
-	require.NoError(t, json.Unmarshal([]byte(listing), &server))
+	require.NoError(t, json.Unmarshal([]byte(resource), &server))
 
 	uris := func() []string {
 		tried := candidates(&server)

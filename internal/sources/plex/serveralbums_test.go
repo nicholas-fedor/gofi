@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package plex
 
 import (
 	"net/url"
@@ -13,14 +13,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// TestPlexAlbums covers the walk across two music libraries: pages that start in either, cross
+// TestServerAlbums covers the walk across two music libraries: pages that start in either, cross
 // from one to the next or run past the end, each library asked once per page with its place in
 // the page carried over from the counts before it, the total summed, an artist's albums cut
 // from one call, and the refusals.
-func TestPlexAlbums(t *testing.T) {
+func TestServerAlbums(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each album page asked for and the listings it should cost in each library.
@@ -79,11 +78,11 @@ func TestPlexAlbums(t *testing.T) {
 		},
 		{
 			name: "artist that is not a rating key", query: sources.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
-			wantErr: plex.ErrBadKey, first: [][2]string{}, second: [][2]string{},
+			wantErr: ErrBadKey, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "unknown artist", query: sources.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
-			wantErr: plex.ErrNotFound, first: [][2]string{}, second: [][2]string{},
+			wantErr: ErrNotFound, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 5},
@@ -99,7 +98,7 @@ func TestPlexAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{3, 2})
+			server, count := countedServer(t, [2]int{3, 2})
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Equal(t, tt.first, pageAt(t, count, plexFirst))
@@ -122,13 +121,13 @@ func TestPlexAlbums(t *testing.T) {
 	}
 }
 
-// TestPlexAlbumsCarryKey covers an album becoming a listed album with the source key, its
+// TestServerAlbumsCarryKey covers an album becoming a listed album with the source key, its
 // rating key as its ref, and the details the listing gives, including its first genre and when
 // the server added it.
-func TestPlexAlbumsCarryKey(t *testing.T) {
+func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := plexBrowser(t, [2]int{1, 0})
+	server, _ := countedServer(t, [2]int{1, 0})
 
 	page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 	require.NoError(t, err)
@@ -165,11 +164,11 @@ func sortsAt(t *testing.T, count *counter, path string) []string {
 	return sorts
 }
 
-// TestPlexAlbumsSorted covers every order of the walk across two music libraries: the sort each
+// TestServerAlbumsSorted covers every order of the walk across two music libraries: the sort each
 // library is asked for, and each library's albums in that order, the first library's before
 // the second's. Album 3-10 sorts by name before Album 3-2, every album shares a year, so the
 // year order falls back on names, and the fake's play counts are each album's number modulo 3.
-func TestPlexAlbumsSorted(t *testing.T) {
+func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
 	byName := []string{"320", "321", "3210", "3211", "322", "323", "324", "325", "326", "327", "328", "329", "420", "421"}
@@ -201,7 +200,7 @@ func TestPlexAlbumsSorted(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{12, 2})
+			server, count := countedServer(t, [2]int{12, 2})
 
 			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 20, Sort: tt.sort})
 			require.NoError(t, err)
@@ -213,11 +212,11 @@ func TestPlexAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestPlexArtistAlbumsSorted covers every order of one artist's albums, which one children call
+// TestServerArtistAlbumsSorted covers every order of one artist's albums, which one children call
 // returns in the server's order and gofi sorts itself, with no library listing: the most played
 // order puts Album 3-11, played twice, before Album 3-10, played once. A random order holds one
 // sample of the artist's albums, counting only itself.
-func TestPlexArtistAlbumsSorted(t *testing.T) {
+func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each order and the albums it returns.
@@ -238,7 +237,7 @@ func TestPlexArtistAlbumsSorted(t *testing.T) {
 		t.Run(tt.sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{12, 2})
+			server, count := countedServer(t, [2]int{12, 2})
 
 			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "315", Offset: 0, Limit: 5, Sort: tt.sort})
 			require.NoError(t, err)
@@ -252,7 +251,7 @@ func TestPlexArtistAlbumsSorted(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		server, _ := plexBrowser(t, [2]int{12, 2})
+		server, _ := countedServer(t, [2]int{12, 2})
 
 		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "315", Offset: 0, Limit: 1, Sort: sources.SortRandom})
 		require.NoError(t, err)
@@ -262,11 +261,11 @@ func TestPlexArtistAlbumsSorted(t *testing.T) {
 	})
 }
 
-// TestPlexAlbumsRandom covers a random listing drawing its one sample from every music
+// TestServerAlbumsRandom covers a random listing drawing its one sample from every music
 // library: each library asked once from the top for up to the whole page, the albums shuffled
 // together and cut to the page, a total that counts the sample, and no request at all for a
 // page past it or an order that names none.
-func TestPlexAlbumsRandom(t *testing.T) {
+func TestServerAlbumsRandom(t *testing.T) {
 	t.Parallel()
 
 	every := []string{"320", "321", "322", "420", "421"}
@@ -274,7 +273,7 @@ func TestPlexAlbumsRandom(t *testing.T) {
 	t.Run("sample", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := plexBrowser(t, [2]int{3, 2})
+		server, count := countedServer(t, [2]int{3, 2})
 
 		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: sources.SortRandom})
 		require.NoError(t, err)
@@ -290,7 +289,7 @@ func TestPlexAlbumsRandom(t *testing.T) {
 	t.Run("every album", func(t *testing.T) {
 		t.Parallel()
 
-		server, _ := plexBrowser(t, [2]int{3, 2})
+		server, _ := countedServer(t, [2]int{3, 2})
 
 		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortRandom})
 		require.NoError(t, err)
@@ -314,7 +313,7 @@ func TestPlexAlbumsRandom(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := plexBrowser(t, [2]int{3, 2})
+			server, count := countedServer(t, [2]int{3, 2})
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Zero(t, count.total())
