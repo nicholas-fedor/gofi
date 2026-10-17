@@ -95,7 +95,7 @@ func TestQueueFavorite(t *testing.T) {
 
 	assert.True(t, r.m.view.marks.is(trackMark(items[1].Source, items[1].Ref)))
 	assert.Contains(t, toastTitles(r.m), toastFavoredTitle+" | Teardrop · Massive Attack")
-	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Teardrop"))
+	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Teardrop"))
 
 	r.key(t, "*")
 	assert.Contains(t, toastTitles(r.m), toastUnfavoredTitle+" | Teardrop · Massive Attack")
@@ -110,7 +110,7 @@ func TestQueueFavorite(t *testing.T) {
 	found, err := r.favs.Is(t.Context(), []favorites.Key{station.Key()})
 	require.NoError(t, err)
 	assert.True(t, found[station.Key()], "a queued stream is its station")
-	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Groove Salad"))
+	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Groove Salad"))
 
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Up)
@@ -153,8 +153,8 @@ func TestQueueMarksLoad(t *testing.T) {
 
 	r.key(t, tabQueue.key())
 
-	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Angel"))
-	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Groove Salad"))
+	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Angel"))
+	assert.Equal(t, style.GlyphFavorite, queueMark(t, r.m, "Groove Salad"))
 	assert.Equal(t, " ", queueMark(t, r.m, "Dead Air"))
 	assert.Nil(t, r.m.askStreams(r.favs), "each stream is asked about once")
 }

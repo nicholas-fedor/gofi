@@ -25,9 +25,6 @@ type toastZone struct {
 	index int
 }
 
-// dialogZone is the box of a dialog, which keeps the clicks outside it from the zones under it.
-type dialogZone struct{}
-
 // dialogButtonZone is a button of a dialog.
 type dialogButtonZone struct {
 	// confirm reports whether the button takes the dialog's action rather than cancel it.
@@ -75,6 +72,17 @@ var (
 	_ scroller = themeRowZone{index: 0}
 	_ clicker  = appearanceZone{mode: ""}
 )
+
+// menuItem returns the zone of a menu's entry, for the menus to mark their entries with.
+//
+// Parameters:
+//   - index: the entry's place in the menu.
+//
+// Returns:
+//   - any: the entry's menuItemZone.
+func menuItem(index int) any {
+	return menuItemZone{index: index}
+}
 
 // click chooses the entry, as enter does with the cursor on it.
 //

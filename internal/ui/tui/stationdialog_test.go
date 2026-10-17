@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestStationDialogAdd covers adding a station: the name, enter, the stream address pasted in,
@@ -23,21 +25,21 @@ func TestStationDialogAdd(t *testing.T) {
 	d := newStationDialog(setup, testRun(t))
 
 	typeKeys(d, "FIP")
-	d.key(keymap.Enter, "")
-	d.paste("https://icecast.radiofrance.fr/fip-hifi.aac")
-	d.key(keymap.NextFocus, "")
+	d.Key(keymap.Enter, "")
+	d.Paste("https://icecast.radiofrance.fr/fip-hifi.aac")
+	d.Key(keymap.NextFocus, "")
 	typeKeys(d, "Jazz")
-	d.key(keymap.NextFocus, "")
+	d.Key(keymap.NextFocus, "")
 	typeKeys(d, "fr")
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
-	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: addingCopy, Tone: form.ToneBusy}, d.status)
 
-	again, _ := d.key(keymap.Enter, "")
+	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, setup.stations)
@@ -54,13 +56,13 @@ func TestStationDialogURLEnter(t *testing.T) {
 	d := newStationDialog(setup, testRun(t))
 
 	typeKeys(d, "FIP")
-	d.key(keymap.Enter, "")
+	d.Key(keymap.Enter, "")
 	typeKeys(d, "https://fip.example/live")
 
-	cmd, _ := d.key(keymap.Enter, "")
+	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
-	_, closed, _ := d.land(cmd())
+	_, closed, _ := d.Land(cmd())
 	assert.True(t, closed)
 	assert.Equal(t, stations.Details{}, setup.details[0])
 }
@@ -74,43 +76,43 @@ func TestStationDialogFailures(t *testing.T) {
 	setup := newFakeSetup()
 	d := newStationDialog(setup, testRun(t))
 
-	d.focus.at = stationFields + 1
-	cmd, _ := d.key(keymap.Enter, "")
+	d.focus.At = stationFields + 1
+	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the station name", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the station name", Tone: form.ToneFailed}, d.status)
 
-	d.name = newTextField("FIP")
-	cmd, _ = d.key(keymap.Enter, "")
+	d.name = form.NewInput("FIP")
+	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the stream URL", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the stream URL", Tone: form.ToneFailed}, d.status)
 
-	d.url = newTextField("ftp://fip")
+	d.url = form.NewInput("ftp://fip")
 	setup.stationErr = stations.ErrBadURL
 
-	cmd, _ = d.key(keymap.Enter, "")
-	_, closed, _ := d.land(cmd())
+	cmd, _ = d.Key(keymap.Enter, "")
+	_, closed, _ := d.Land(cmd())
 	assert.False(t, closed)
-	assert.Equal(t, toneFailed, d.status.tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 
-	_, _, ok := d.land(stationAddedMsg{err: nil, owner: d, gen: d.gen - 1})
+	_, _, ok := d.Land(stationAddedMsg{err: nil, owner: d, gen: d.gen - 1})
 	assert.True(t, ok)
 
-	_, _, ok = d.land(stateMsg{})
+	_, _, ok = d.Land(stateMsg{})
 	assert.False(t, ok)
 
-	d.focus.at = stationURLControl
-	d.key(backspaceKey, "")
-	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
+	d.focus.At = stationURLControl
+	d.Key(keymap.Backspace, "")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
-	d.focus.at = stationFields
-	d.paste("x")
+	d.focus.At = stationFields
+	d.Paste("x")
 
-	_, closed = d.key(keymap.Enter, "")
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(keymap.Esc, "")
+	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed)
-	d.release()
+	d.Release()
 }
 
 // TestEditStationDialog covers the Edit station dialog: its fields filled from the station, Save
@@ -123,50 +125,50 @@ func TestEditStationDialog(t *testing.T) {
 	station := radioBoardStations()[2]
 	d := newEditStationDialog(editor, testRun(t), &station)
 
-	assert.Equal(t, "NTS Radio 1", d.name.text())
-	assert.Equal(t, "Eclectic", d.genre.text())
-	assert.Equal(t, "UK", d.country.text())
+	assert.Equal(t, "NTS Radio 1", d.name.Text())
+	assert.Equal(t, "Eclectic", d.genre.Text())
+	assert.Equal(t, "UK", d.country.Text())
 	assert.Equal(t, editStationCopy, d.title())
 
-	d.name = newTextField("NTS 1")
-	d.focus.at = stationCountryControl
-	d.country = newTextField("GB")
+	d.name = form.NewInput("NTS 1")
+	d.focus.At = stationCountryControl
+	d.country = form.NewInput("GB")
 
-	cmd, _ := d.key(keymap.Enter, "")
-	assert.Equal(t, flowStatus{text: savingCopy, tone: toneBusy}, d.status)
+	cmd, _ := d.Key(keymap.Enter, "")
+	assert.Equal(t, form.Status{Text: savingCopy, Tone: form.ToneBusy}, d.status)
 
 	editor.updateErr = stations.ErrExists
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, toneFailed, d.status.tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 
 	editor.updateErr = nil
-	cmd, _ = d.click(stationFields + 2)
+	cmd, _ = d.Click(stationFields + 2)
 
-	_, closed, _ = d.land(cmd())
+	_, closed, _ = d.Land(cmd())
 	assert.True(t, closed)
 	require.Len(t, editor.updates, 2)
 	assert.Equal(t, "NTS Radio 1", editor.updates[1].was, "the station is saved under its old name")
 	assert.Equal(t, stations.Change{Name: "NTS 1", URL: station.url, Genre: "Eclectic", Country: "GB"},
 		editor.updates[1].change)
 
-	cmd, closed = d.click(stationFields)
+	cmd, closed = d.Click(stationFields)
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, stationRemoveAskMsg{station: station}, cmd())
 
-	cmd, closed = d.click(stationFields + 1)
+	cmd, closed = d.Click(stationFields + 1)
 	assert.Nil(t, cmd)
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	cmd, closed = d.click(stationNameControl)
+	cmd, closed = d.Click(stationNameControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on a field focuses it")
-	assert.Equal(t, stationNameControl, d.focus.at)
+	assert.Equal(t, stationNameControl, d.focus.At)
 
-	cmd, closed = d.click(stationFields + 3)
+	cmd, closed = d.Click(stationFields + 3)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click past the controls does nothing")
 }
@@ -176,8 +178,8 @@ func TestEditStationDialog(t *testing.T) {
 // Parameters:
 //   - d: the dialog.
 //   - text: the text.
-func typeKeys(d flowDialog, text string) {
+func typeKeys(d dialog.Dialog, text string) {
 	for _, char := range text {
-		d.key(string(char), string(char))
+		d.Key(string(char), string(char))
 	}
 }

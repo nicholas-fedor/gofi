@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestWelcomeDrawFolders covers a second folder growing the dialog by two rows, with add folder
@@ -20,14 +21,14 @@ func TestWelcomeDrawFolders(t *testing.T) {
 	t.Parallel()
 
 	w := welcomeBoard(t)
-	w.folders = append(w.folders, newTextField("/mnt/nas/music"))
-	w.focus = focusRing{at: 1, count: len(w.controls())}
+	w.folders = append(w.folders, form.NewInput("/mnt/nas/music"))
+	w.focus = form.Focus{At: 1, Count: len(w.controls())}
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
-	w.draw(cv, &area, pal)
+	w.Draw(cv, &area, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 
@@ -66,12 +67,12 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	} {
 		for i, each := range w.controls() {
 			if each == tt.control {
-				w.focus.at = i
+				w.focus.At = i
 			}
 		}
 
 		cv := canvas.New(120, 30, pal.Base)
-		w.draw(cv, &area, pal)
+		w.Draw(cv, &area, pal)
 
 		assert.Equal(t, tt.want, cv.StyleAt(tt.col, tt.row), "control %d", tt.control)
 		assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(51, 18), "Dark is picked")

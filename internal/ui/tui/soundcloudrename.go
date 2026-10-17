@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // soundcloudRenameDialog is the Edit dialog of a SoundCloud source: its name alone, since
@@ -30,11 +32,11 @@ type soundcloudRenameDialog struct {
 	// title is the dialog's title, Edit and the source's name.
 	title string
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// name is the source's name.
-	name textField
+	name form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 	// saving reports whether a save is in flight.
@@ -71,9 +73,9 @@ const renameFields = 1
 
 // The dialog is a flow dialog, and its call is an outcome of its own.
 var (
-	_ flowDialog = (*soundcloudRenameDialog)(nil)
-	_ gapLister  = (*soundcloudRenameDialog)(nil)
-	_ outcome    = soundcloudRenamedMsg{}
+	_ dialog.Dialog    = (*soundcloudRenameDialog)(nil)
+	_ dialog.GapLister = (*soundcloudRenameDialog)(nil)
+	_ outcome          = soundcloudRenamedMsg{}
 )
 
 // newSoundCloudRename returns the Edit dialog of a SoundCloud source, with its name filled in
@@ -89,8 +91,8 @@ var (
 func newSoundCloudRename(adder soundcloudAdder, run runFunc, src *Source) *soundcloudRenameDialog {
 	return &soundcloudRenameDialog{
 		adder: adder, run: run, source: *src, title: editTitleCopy + src.Name,
-		status: flowStatus{text: "", tone: toneNone}, name: newTextField(src.Name),
-		focus: focusRing{at: renameNameControl, count: renameControls}, gen: 0, saving: false,
+		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(src.Name),
+		focus: form.Focus{At: renameNameControl, Count: renameControls}, gen: 0, saving: false,
 	}
 }
 
@@ -103,7 +105,7 @@ func (m soundcloudRenamedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place in the focus order.
@@ -111,12 +113,12 @@ func (m soundcloudRenamedMsg) call() (any, uint64) {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *soundcloudRenameDialog) click(at int) (tea.Cmd, bool) {
+func (d *soundcloudRenameDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= renameControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if at == renameNameControl {
 		return nil, false
 	}
@@ -124,41 +126,41 @@ func (d *soundcloudRenameDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog in the middle of area: the Name field, the status line, and Cancel and
+// Draw draws the dialog in the middle of area: the Name field, the status line, and Cancel and
 // Save at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudRenameDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(renameFields), pal)
-	at := d.focus.at
+func (d *soundcloudRenameDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, subsonicWidth, form.Height(renameFields), pal)
+	at := d.focus.At
 
-	drawForm(cv, &box, []formField{{
-		tag: formZone{index: renameNameControl}, field: &d.name, label: stationNameCopy,
-		focused: at == renameNameControl,
-	}}, &d.status, nil, []button{
+	form.Draw(cv, &box, []form.Field{{
+		Tag: formZone{index: renameNameControl}, Input: &d.name, Label: stationNameCopy,
+		Focused: at == renameNameControl,
+	}}, &d.status, nil, []form.Button{
 		{
-			tag: formZone{index: renameCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == renameCancelControl,
+			Tag: formZone{index: renameCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == renameCancelControl,
 		},
 		{
-			tag: formZone{index: renameSaveControl}, label: saveCopy, kind: buttonPrimary,
-			focused: at == renameSaveControl,
+			Tag: formZone{index: renameSaveControl}, Label: saveCopy, Kind: form.ButtonPrimary,
+			Focused: at == renameSaveControl,
 		},
 	}, pal)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *soundcloudRenameDialog) gaps() []int {
-	return formGaps(renameFields)
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *soundcloudRenameDialog) Gaps() []int {
+	return form.Gaps(renameFields)
 }
 
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the control in focus, the Name field's enter saves, and esc closes the dialog, as
 // Cancel does. Every other key edits the name while it has focus.
 //
@@ -169,24 +171,24 @@ func (d *soundcloudRenameDialog) gaps() []int {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *soundcloudRenameDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *soundcloudRenameDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
-		if d.focus.at == renameNameControl && !d.name.cursorKey(key) && d.name.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+		if d.focus.At == renameNameControl && !d.name.CursorKey(key) && d.name.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
 	}
 }
 
-// land takes in the outcome of the dialog's save. An outcome the dialog no longer waits for is
+// Land takes in the outcome of the dialog's save. An outcome the dialog no longer waits for is
 // dropped.
 //
 // Parameters:
@@ -198,7 +200,7 @@ func (d *soundcloudRenameDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *soundcloudRenameDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *soundcloudRenameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -220,22 +222,25 @@ func (d *soundcloudRenameDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool
 	return nil, false, true
 }
 
-// paste puts pasted text into the name while it has focus.
+// Paste puts pasted text into the name while it has focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *soundcloudRenameDialog) paste(text string) tea.Cmd {
-	if d.focus.at == renameNameControl {
-		d.name.insert(text)
+func (d *soundcloudRenameDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == renameNameControl {
+		d.name.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil
 }
+
+// Release drops nothing, since the dialog holds no secret.
+func (*soundcloudRenameDialog) Release() {}
 
 // press presses the control in focus: the Name field and Save save the name, and Cancel closes
 // the dialog.
@@ -244,7 +249,7 @@ func (d *soundcloudRenameDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the save, or nil.
 //   - bool: whether the dialog closed.
 func (d *soundcloudRenameDialog) press() (tea.Cmd, bool) {
-	switch d.focus.at {
+	switch d.focus.At {
 	case renameNameControl, renameSaveControl:
 		return d.save()
 	case renameCancelControl:
@@ -254,9 +259,6 @@ func (d *soundcloudRenameDialog) press() (tea.Cmd, bool) {
 	}
 }
 
-// release drops nothing, since the dialog holds no secret.
-func (*soundcloudRenameDialog) release() {}
-
 // save starts saving the new name, unless a save is in flight or the name is empty. A name that
 // did not change closes the dialog at once.
 //
@@ -264,13 +266,13 @@ func (*soundcloudRenameDialog) release() {}
 //   - tea.Cmd: the save, which delivers a soundcloudRenamedMsg, or nil.
 //   - bool: whether the dialog closed.
 func (d *soundcloudRenameDialog) save() (tea.Cmd, bool) {
-	name := strings.TrimSpace(d.name.text())
+	name := strings.TrimSpace(d.name.Text())
 
 	switch {
 	case d.saving:
 		return nil, false
 	case name == "":
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
 		return nil, false
 	case name == d.source.Name:
@@ -279,7 +281,7 @@ func (d *soundcloudRenameDialog) save() (tea.Cmd, bool) {
 	}
 
 	d.saving, d.gen = true, d.gen+1
-	d.status = flowStatus{text: savingCopy, tone: toneBusy}
+	d.status = form.Status{Text: savingCopy, Tone: form.ToneBusy}
 
 	adder, gen, src := d.adder, d.gen, d.source
 

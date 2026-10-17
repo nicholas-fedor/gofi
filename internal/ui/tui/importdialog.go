@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // importDialog is the Import M3U/PLS dialog, which the Radio view's i opens: the playlist's path,
@@ -25,15 +27,15 @@ type importDialog struct {
 	// known holds the names and stream URLs of the stations added already.
 	known map[string]bool
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// entries are the playlist's stations, in its order, once it has been read.
 	entries []importEntry
 	// path is the playlist's path.
-	path textField
+	path form.Input
 	// pos is the cursor on the stations and the first one shown.
 	pos paging.Position
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of a call older than the last one is dropped.
 	gen uint64
 	// busy reports whether a read or an import is in flight.
@@ -115,9 +117,9 @@ const (
 
 // The outcomes of the Import dialog's calls name the dialog that asked.
 var (
-	_ outcome    = playlistReadMsg{}
-	_ outcome    = stationsImportedMsg{}
-	_ flowDialog = (*importDialog)(nil)
+	_ outcome       = playlistReadMsg{}
+	_ outcome       = stationsImportedMsg{}
+	_ dialog.Dialog = (*importDialog)(nil)
 )
 
 // newImportDialog returns the Import dialog with an empty path in focus.
@@ -136,9 +138,9 @@ func newImportDialog(editor StationEditor, run runFunc, listed []radioStation) *
 	}
 
 	return &importDialog{
-		editor: editor, run: run, known: known, status: flowStatus{text: "", tone: toneNone},
-		path: newTextField(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
-		focus: focusRing{at: importFileControl, count: importControls}, gen: 0, busy: false,
+		editor: editor, run: run, known: known, status: form.Status{Text: "", Tone: form.ToneNone},
+		path: form.NewInput(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
+		focus: form.Focus{At: importFileControl, Count: importControls}, gen: 0, busy: false,
 	}
 }
 
@@ -160,7 +162,7 @@ func (m stationsImportedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// click focuses the control at a place in the focus order and presses it when it is a button.
+// Click focuses the control at a place in the focus order and presses it when it is a button.
 // A click on a station, counted from importControls, puts the cursor on it and checks or
 // unchecks it.
 //
@@ -170,20 +172,20 @@ func (m stationsImportedMsg) call() (any, uint64) {
 // Returns:
 //   - tea.Cmd: the call the button starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *importDialog) click(at int) (tea.Cmd, bool) {
+func (d *importDialog) Click(at int) (tea.Cmd, bool) {
 	switch {
 	case at >= importControls && at-importControls < len(d.entries):
-		d.focus.at = importListControl
+		d.focus.At = importListControl
 		d.pos.Point(at-importControls, importRows, len(d.entries))
 		d.toggle()
 
 		return nil, false
 	case at == importFileControl || at == importListControl:
-		d.focus.at = at
+		d.focus.At = at
 
 		return nil, false
 	case at == importCancelControl || at == importConfirmControl:
-		d.focus.at = at
+		d.focus.At = at
 
 		return d.press()
 	default:
@@ -191,7 +193,7 @@ func (d *importDialog) click(at int) (tea.Cmd, bool) {
 	}
 }
 
-// key handles a key press: esc closes the dialog, and enter presses the control in focus. In
+// Key handles a key press: esc closes the dialog, and enter presses the control in focus. In
 // the File field the keys edit the path, and enter reads the playlist. On the stations the list
 // keys move the cursor, space checks or unchecks the station under it, a checks them all, and
 // enter imports the checked ones. Tab and shift+tab move between the controls.
@@ -203,21 +205,21 @@ func (d *importDialog) click(at int) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the call the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *importDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *importDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.at == importListControl:
+	case d.focus.At == importListControl:
 		d.listKey(key)
 
 		return nil, false
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
-	case d.focus.at == importFileControl:
-		if !d.path.cursorKey(key) && d.path.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+	case d.focus.At == importFileControl:
+		if !d.path.CursorKey(key) && d.path.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
@@ -226,7 +228,7 @@ func (d *importDialog) key(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the outcome of the dialog's read or import. A read that found stations lists
+// Land takes in the outcome of the dialog's read or import. A read that found stations lists
 // them with the focus on them, checking every one the Radio view does not list yet. An import
 // that succeeded closes the dialog.
 //
@@ -239,7 +241,7 @@ func (d *importDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *importDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -273,20 +275,20 @@ func (d *importDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste puts pasted text into the File field while it has focus.
+// Paste puts pasted text into the File field while it has focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *importDialog) paste(text string) tea.Cmd {
-	if d.focus.at == importFileControl {
-		d.path.insert(text)
+func (d *importDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == importFileControl {
+		d.path.Insert(text)
 	}
 
 	return nil
 }
 
-// release drops nothing, since the dialog holds no secret.
-func (d *importDialog) release() {}
+// Release drops nothing, since the dialog holds no secret.
+func (d *importDialog) Release() {}

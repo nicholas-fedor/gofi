@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // searchMarkCol is the cell of the Search view's gutter at 120 columns, right against the
@@ -94,7 +95,7 @@ func TestSearchFavorite(t *testing.T) {
 	r.key(t, keymap.Down)
 	r.key(t, "*")
 	assert.True(t, r.m.view.marks.is(albumMark(&found.Albums[0])))
-	assert.Equal(t, glyphFavorite, searchMark(t, r.m, found.Albums[0].Title))
+	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, found.Albums[0].Title))
 
 	assert.Equal(t, r.m.palette.Cursor.FG, cellStyle(r.m, found.Albums[0].Title).FG,
 		"the cursor row's mark takes the selection text")
@@ -111,7 +112,7 @@ func TestSearchFavorite(t *testing.T) {
 
 	r.key(t, "*")
 	assert.True(t, r.m.view.marks.track(&track))
-	assert.Equal(t, glyphFavorite, searchMark(t, r.m, track.Title))
+	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, track.Title))
 
 	r.key(t, keymap.Up)
 	assert.Equal(t, r.m.palette.Accent.FG, cellStyle(r.m, track.Title).FG, "a mark away from the cursor is the accent")
@@ -269,8 +270,8 @@ func TestSearchMarksLoad(t *testing.T) {
 	searcher.reply = answerWith(0, found, nil)
 	searched(t, r.m, "boards")
 
-	assert.Equal(t, glyphFavorite, searchMark(t, r.m, found.Albums[2].Title))
-	assert.Equal(t, glyphFavorite, searchMark(t, r.m, found.Tracks[0].Title))
+	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, found.Albums[2].Title))
+	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, found.Tracks[0].Title))
 	assert.Equal(t, " ", searchMark(t, r.m, found.Albums[0].Title))
 	assert.Equal(t, " ", searchMark(t, r.m, "Boards of Canada"), "the results mark no artist")
 }

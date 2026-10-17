@@ -37,9 +37,9 @@ func TestRadioLayoutShares(t *testing.T) {
 			t.Parallel()
 
 			cols := radioLayout(&tt.inside)
-			assert.Equal(t, tt.station, cols.station.width, "station")
-			assert.Equal(t, tt.genre, cols.genre.width, "genre")
-			assert.Equal(t, cols.codec.col-radioColumnGap, cols.genre.col+cols.genre.width,
+			assert.Equal(t, tt.station, cols.station.Width, "station")
+			assert.Equal(t, tt.genre, cols.genre.Width, "genre")
+			assert.Equal(t, cols.codec.Col-radioColumnGap, cols.genre.Col+cols.genre.Width,
 				"the genre ends a gap before the codec")
 		})
 	}

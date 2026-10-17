@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestSubsonicEditClick covers clicks: a click on a field focuses it, a click on Cancel closes
@@ -20,16 +21,16 @@ func TestSubsonicEditClick(t *testing.T) {
 
 	d := subsonicEdit(t, nil)
 
-	cmd, closed := d.click(subsonicEditUserControl)
+	cmd, closed := d.Click(subsonicEditUserControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Same(t, &d.user, d.field())
 
-	_, closed = d.click(subsonicEditControls)
+	_, closed = d.Click(subsonicEditControls)
 	assert.False(t, closed)
 	assert.Same(t, &d.user, d.field())
 
-	_, closed = d.click(subsonicEditCancelControl)
+	_, closed = d.Click(subsonicEditCancelControl)
 	assert.True(t, closed)
 }
 
@@ -41,15 +42,15 @@ func TestSubsonicEditDraw(t *testing.T) {
 
 	pal := gofiPalette(t)
 	d := subsonicEdit(t, nil)
-	d.url = newTextField("http://music.example.com")
-	d.password.insert("abc")
+	d.url = form.NewInput("http://music.example.com")
+	d.password.Insert("abc")
 
 	cv := canvas.New(80, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "Edit Navidrome")
 	assert.Contains(t, plain, "•••")
-	assert.NotContains(t, plain, unchangedCopy)
-	assert.Contains(t, plain, strings.TrimSpace(plainWarningCopy))
+	assert.NotContains(t, plain, form.UnchangedCopy)
+	assert.Contains(t, plain, strings.TrimSpace(form.PlainWarningCopy))
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // lastfmAccount is the API account the Link Last.fm tests type, distinctive so they can look
@@ -40,9 +41,9 @@ func startedLink(t *testing.T) *scrobble.LastfmLink {
 
 // typeAccount types the API account into the dialog's fields.
 func typeAccount(dialog *lastfmDialog) {
-	dialog.paste(lastfmAccount.Key)
-	dialog.key(keymap.NextFocus, "")
-	dialog.paste(lastfmAccount.Secret)
+	dialog.Paste(lastfmAccount.Key)
+	dialog.Key(keymap.NextFocus, "")
+	dialog.Paste(lastfmAccount.Secret)
 }
 
 // TestLastfmDialogLinks covers linking Last.fm: the API account, typed masked, leaves its fields
@@ -64,33 +65,33 @@ func TestLastfmDialogLinks(t *testing.T) {
 	dialog := newLastfmDialog(t.Context(), linker, testRun(t))
 	typeAccount(dialog)
 
-	cmd, closed := dialog.key(keymap.Enter, "")
+	cmd, closed := dialog.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.True(t, dialog.apiKey.empty())
-	assert.True(t, dialog.secret.empty(), "the API account left its fields")
+	assert.True(t, dialog.apiKey.Empty())
+	assert.True(t, dialog.secret.Empty(), "the API account left its fields")
 	assert.Nil(t, dialog.start(), "one start at a time")
 
-	wait, _, ok := dialog.land(cmd())
+	wait, _, ok := dialog.Land(cmd())
 	require.True(t, ok)
 	require.NotNil(t, wait)
 	assert.Equal(t, lastfmWaiting, dialog.phase)
-	assert.Equal(t, flowStatus{text: plexWaitingCopy, tone: toneBusy}, dialog.status)
+	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, dialog.status)
 	assert.Nil(t, dialog.field(), "no field takes keys while the sign-in waits")
 
 	copied, _ := dialog.press()
 	require.NotNil(t, copied)
 	assert.Contains(t, copied(), lastfmAccount.Key, "the clipboard gets the page with the API key")
 
-	told, closed, ok := dialog.land(wait())
+	told, closed, ok := dialog.Land(wait())
 	require.True(t, ok)
 	assert.False(t, closed)
 	assert.Equal(t, scrobbleChangedMsg{}, told())
 	assert.Equal(t, lastfmDone, dialog.phase)
-	assert.Equal(t, flowStatus{text: "Linked as nick", tone: toneDone}, dialog.status)
+	assert.Equal(t, form.Status{Text: "Linked as nick", Tone: form.ToneDone}, dialog.status)
 	assert.True(t, link.Page().Empty(), "the sign-in is dropped once it is stored")
 
-	_, closed = dialog.key(keymap.Enter, "")
+	_, closed = dialog.Key(keymap.Enter, "")
 	assert.True(t, closed, "Done closes the dialog")
 }
 
@@ -102,39 +103,39 @@ func TestLastfmDialogControls(t *testing.T) {
 	t.Parallel()
 
 	dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-	dialog.status = flowStatus{text: "x", tone: toneFailed}
+	dialog.status = form.Status{Text: "x", Tone: form.ToneFailed}
 
-	dialog.key("a", "a")
-	assert.Equal(t, toneNone, dialog.status.tone)
+	dialog.Key("a", "a")
+	assert.Equal(t, form.ToneNone, dialog.status.Tone)
 
-	dialog.key(keymap.Enter, "")
-	assert.Equal(t, lastfmSecretControl, dialog.focus.at, "enter moves on from the API key")
+	dialog.Key(keymap.Enter, "")
+	assert.Equal(t, lastfmSecretControl, dialog.focus.At, "enter moves on from the API key")
 
-	_, closed := dialog.click(lastfmCancelControl)
+	_, closed := dialog.Click(lastfmCancelControl)
 	assert.True(t, closed)
 
-	_, closed = dialog.key(keymap.Esc, "")
+	_, closed = dialog.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	link := startedLink(t)
 	dialog.started(&lastfmStartedMsg{err: nil, link: link, owner: dialog, gen: 0})
 
-	dialog.paste("ignored")
-	_, closed = dialog.key("down", "")
+	dialog.Paste("ignored")
+	_, closed = dialog.Key("down", "")
 	assert.False(t, closed)
-	assert.Equal(t, lastfmWaitCancelControl, dialog.focus.at)
+	assert.Equal(t, lastfmWaitCancelControl, dialog.focus.At)
 
-	_, closed = dialog.key(keymap.Enter, "")
+	_, closed = dialog.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the waiting dialog")
 
 	dialog.gen = 4
-	_, _, ok := dialog.land(lastfmLinkedMsg{err: nil, owner: dialog, user: "", gen: 3})
+	_, _, ok := dialog.Land(lastfmLinkedMsg{err: nil, owner: dialog, user: "", gen: 3})
 	assert.True(t, ok, "an old call is the dialog's, and is dropped")
 
-	_, _, ok = dialog.land(scrobbleChangedMsg{})
+	_, _, ok = dialog.Land(scrobbleChangedMsg{})
 	assert.False(t, ok)
 
-	dialog.release()
+	dialog.Release()
 	assert.Nil(t, dialog.cancel)
 	assert.True(t, link.Page().Empty())
 

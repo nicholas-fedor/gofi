@@ -147,9 +147,9 @@ func TestTrackPlayingMarker(t *testing.T) {
 	copied := track
 	copied.Source = boardServerKey
 
-	assert.True(t, trackTableRow(&track, &playing).playing, "the local Dissolved Girl plays")
-	assert.False(t, trackTableRow(&copied, &playing).playing, "the Navidrome copy is not the one playing")
-	assert.False(t, trackTableRow(&boardTracks()[1], &playing).playing, "Glory Box is not playing")
+	assert.True(t, trackTableRow(&track, &playing).Playing, "the local Dissolved Girl plays")
+	assert.False(t, trackTableRow(&copied, &playing).Playing, "the Navidrome copy is not the one playing")
+	assert.False(t, trackTableRow(&boardTracks()[1], &playing).Playing, "Glory Box is not playing")
 }
 
 // TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board and
@@ -179,18 +179,18 @@ func TestTrackColumns(t *testing.T) {
 			require.Len(t, columns, 4)
 
 			length := columns[3]
-			assert.Equal(t, inside.Col+inside.Width-1, length.col+length.width, "the length ends a cell early")
+			assert.Equal(t, inside.Col+inside.Width-1, length.Col+length.Width, "the length ends a cell early")
 
 			for i, col := range columns {
-				assert.Positive(t, col.width, "%s has room", col.title)
+				assert.Positive(t, col.Width, "%s has room", col.Title)
 
 				if i > 0 {
 					prev := columns[i-1]
-					assert.LessOrEqual(t, prev.col+prev.width+layout.Margin, col.col, "%s follows %s", col.title, prev.title)
+					assert.LessOrEqual(t, prev.Col+prev.Width+layout.Margin, col.Col, "%s follows %s", col.Title, prev.Title)
 				}
 
 				if tt.starts != nil {
-					assert.Equal(t, tt.starts[i], col.col, "%s starts where the board has it", col.title)
+					assert.Equal(t, tt.starts[i], col.Col, "%s starts where the board has it", col.Title)
 				}
 			}
 		})

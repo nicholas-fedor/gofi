@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // folderDialog is the Add folder dialog of the Settings view's Library section: a path to add
@@ -29,11 +31,11 @@ type folderDialog struct {
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// folder is the path.
-	folder textField
+	folder form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the checks, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 }
@@ -86,8 +88,8 @@ var errNotFolder = errors.New("not a folder")
 
 // The Add folder dialog is a flow dialog, and its check is an outcome of its own.
 var (
-	_ flowDialog = (*folderDialog)(nil)
-	_ outcome    = folderCheckedMsg{}
+	_ dialog.Dialog = (*folderDialog)(nil)
+	_ outcome       = folderCheckedMsg{}
 )
 
 // newFolderDialog returns the dialog with an empty path in focus.
@@ -100,8 +102,8 @@ var (
 //   - *folderDialog: the dialog.
 func newFolderDialog(keep func(root string) tea.Cmd, run runFunc) *folderDialog {
 	return &folderDialog{
-		keep: keep, run: run, status: flowStatus{text: "", tone: toneNone}, folder: newTextField(""),
-		focus: focusRing{at: folderFieldControl, count: folderControls}, gen: 0,
+		keep: keep, run: run, status: form.Status{Text: "", Tone: form.ToneNone}, folder: form.NewInput(""),
+		focus: form.Focus{At: folderFieldControl, Count: folderControls}, gen: 0,
 	}
 }
 
@@ -114,20 +116,154 @@ func (m folderCheckedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
+//
+// Parameters:
+//   - at: the control's place.
+//
+// Returns:
+//   - tea.Cmd: the check, or nil.
+//   - bool: whether the dialog closed.
+func (d *folderDialog) Click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= folderControls {
+		return nil, false
+	}
+
+	d.focus.At = at
+
+	return d.press()
+}
+
+// Draw draws the dialog in the middle of area: the Folder field, the status line, and Cancel
+// and Add at the right.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - pal: the styles to draw with.
+func (d *folderDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, folderTitle, subsonicWidth, form.Height(1), pal)
+	at := d.focus.At
+
+	form.Draw(cv, &box, []form.Field{{
+		Tag: formZone{index: folderFieldControl}, Input: &d.folder, Label: folderLabelCopy,
+		Focused: at == folderFieldControl,
+	}}, &d.status, nil, []form.Button{
+		{
+			Tag: formZone{index: folderCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == folderCancelControl,
+		},
+		{
+			Tag: formZone{index: folderAddControl}, Label: folderAddCopy, Kind: form.ButtonPrimary,
+			Focused: at == folderAddControl,
+		},
+	}, pal)
+}
+
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
+//
+// Returns:
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *folderDialog) Gaps() []int {
+	return form.Gaps(1)
+}
+
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
+// the field or on Add adds the folder, enter on Cancel and esc close the dialog, and every
+// other key edits the path.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the check, or nil.
+//   - bool: whether the dialog closed.
+func (d *folderDialog) Key(key, text string) (tea.Cmd, bool) {
+	switch {
+	case key == keymap.Esc:
+		return nil, true
+	case key == keymap.Enter:
+		return d.press()
+	case d.focus.Move(key):
+		return nil, false
+	case d.focus.At == folderFieldControl:
+		if !d.folder.CursorKey(key) && d.folder.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
+		}
+
+		return nil, false
+	default:
+		return nil, false
+	}
+}
+
+// Land takes in the check of the path: a folder that is there joins the music folders and the
+// dialog closes, and any other path says it names no folder.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the write of the music folders, or nil.
+//   - bool: whether the dialog closed.
+//   - bool: whether the message was the dialog's.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *folderDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	current, mine := claim(d, d.gen, msg)
+	if !current {
+		return nil, false, mine
+	}
+
+	checked, isCheck := msg.(folderCheckedMsg)
+	if !isCheck {
+		return nil, false, false
+	}
+
+	if checked.err != nil {
+		d.status = form.Status{Text: folderMissingCopy, Tone: form.ToneFailed}
+
+		return nil, false, true
+	}
+
+	return d.keep(checked.root), true, true
+}
+
+// Paste puts pasted text into the path while it has focus.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *folderDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == folderFieldControl {
+		d.folder.Insert(text)
+
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
+	}
+
+	return nil
+}
+
+// Release drops nothing, since a path is no secret.
+func (d *folderDialog) Release() {}
+
 // add checks that the path names a folder, unless it is empty.
 //
 // Returns:
 //   - tea.Cmd: the check, which delivers a folderCheckedMsg, or nil.
 func (d *folderDialog) add() tea.Cmd {
-	if d.folder.empty() {
-		d.status = flowStatus{text: missingCopy + folderWhatCopy, tone: toneFailed}
+	if d.folder.Empty() {
+		d.status = form.Status{Text: missingCopy + folderWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
 
 	d.gen++
 
-	path, gen := d.folder.text(), d.gen
+	path, gen := d.folder.Text(), d.gen
 
 	return d.run(func(context.Context) tea.Msg {
 		root, err := settings.ExpandPath(path)
@@ -148,137 +284,6 @@ func (d *folderDialog) add() tea.Cmd {
 	})
 }
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
-//
-// Parameters:
-//   - at: the control's place.
-//
-// Returns:
-//   - tea.Cmd: the check, or nil.
-//   - bool: whether the dialog closed.
-func (d *folderDialog) click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= folderControls {
-		return nil, false
-	}
-
-	d.focus.at = at
-
-	return d.press()
-}
-
-// draw draws the dialog in the middle of area: the Folder field, the status line, and Cancel
-// and Add at the right.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - area: what the dialog shows over.
-//   - pal: the styles to draw with.
-func (d *folderDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, folderTitle, subsonicWidth, formHeight(1), pal)
-	at := d.focus.at
-
-	drawForm(cv, &box, []formField{{
-		tag: formZone{index: folderFieldControl}, field: &d.folder, label: folderLabelCopy,
-		focused: at == folderFieldControl,
-	}}, &d.status, nil, []button{
-		{
-			tag: formZone{index: folderCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == folderCancelControl,
-		},
-		{
-			tag: formZone{index: folderAddControl}, label: folderAddCopy, kind: buttonPrimary,
-			focused: at == folderAddControl,
-		},
-	}, pal)
-}
-
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
-//
-// Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *folderDialog) gaps() []int {
-	return formGaps(1)
-}
-
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
-// the field or on Add adds the folder, enter on Cancel and esc close the dialog, and every
-// other key edits the path.
-//
-// Parameters:
-//   - key: the key press.
-//   - text: the text the key types, or "".
-//
-// Returns:
-//   - tea.Cmd: the check, or nil.
-//   - bool: whether the dialog closed.
-func (d *folderDialog) key(key, text string) (tea.Cmd, bool) {
-	switch {
-	case key == keymap.Esc:
-		return nil, true
-	case key == keymap.Enter:
-		return d.press()
-	case d.focus.move(key):
-		return nil, false
-	case d.focus.at == folderFieldControl:
-		if !d.folder.cursorKey(key) && d.folder.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
-		}
-
-		return nil, false
-	default:
-		return nil, false
-	}
-}
-
-// land takes in the check of the path: a folder that is there joins the music folders and the
-// dialog closes, and any other path says it names no folder.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the write of the music folders, or nil.
-//   - bool: whether the dialog closed.
-//   - bool: whether the message was the dialog's.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func (d *folderDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
-	if !current {
-		return nil, false, mine
-	}
-
-	checked, isCheck := msg.(folderCheckedMsg)
-	if !isCheck {
-		return nil, false, false
-	}
-
-	if checked.err != nil {
-		d.status = flowStatus{text: folderMissingCopy, tone: toneFailed}
-
-		return nil, false, true
-	}
-
-	return d.keep(checked.root), true, true
-}
-
-// paste puts pasted text into the path while it has focus.
-//
-// Parameters:
-//   - text: the text.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (d *folderDialog) paste(text string) tea.Cmd {
-	if d.focus.at == folderFieldControl {
-		d.folder.insert(text)
-
-		d.status = flowStatus{text: "", tone: toneNone}
-	}
-
-	return nil
-}
-
 // press presses the control in focus: the field and Add add the folder, and Cancel closes the
 // dialog.
 //
@@ -286,15 +291,12 @@ func (d *folderDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the check, or nil.
 //   - bool: whether the dialog closed.
 func (d *folderDialog) press() (tea.Cmd, bool) {
-	if d.focus.at == folderCancelControl {
+	if d.focus.At == folderCancelControl {
 		return nil, true
 	}
 
 	return d.add(), false
 }
-
-// release drops nothing, since a path is no secret.
-func (d *folderDialog) release() {}
 
 // openFolderDialog opens the Add folder dialog over the Settings view, which adds the folder to
 // the music folders it shows.

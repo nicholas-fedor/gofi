@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // The Radio boards' samples, from the 120x36 frames.
@@ -78,9 +79,9 @@ func addStationBoard(t *testing.T) *stationDialog {
 	t.Helper()
 
 	d := newStationDialog(newFakeEditor(), testRun(t))
-	d.name, d.url = newTextField("NTS Radio 2"), newTextField("https://stream-relay-geo.ntslive.net/stream2")
-	d.genre, d.country = newTextField("Eclectic"), newTextField("GB")
-	d.focus.at = stationCountryControl
+	d.name, d.url = form.NewInput("NTS Radio 2"), form.NewInput("https://stream-relay-geo.ntslive.net/stream2")
+	d.genre, d.country = form.NewInput("Eclectic"), form.NewInput("GB")
+	d.focus.At = stationCountryControl
 
 	return d
 }
@@ -120,11 +121,11 @@ func importBoard(t *testing.T, listed []radioStation) *importDialog {
 	d := newImportDialog(editor, testRun(t), listed)
 	typeKeys(d, importBoardPath)
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 
-	_, _, ok := d.land(cmd())
+	_, _, ok := d.Land(cmd())
 	require.True(t, ok)
 
 	return d

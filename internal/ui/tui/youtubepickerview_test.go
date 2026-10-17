@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // TestYouTubePickerAccent covers the picker whose menu is open: its name and arrow take the
@@ -26,7 +27,7 @@ func TestYouTubePickerAccent(t *testing.T) {
 	area := dialogArea(120, 36)
 
 	cv := canvas.New(120, 36, pal.Base)
-	drawFitted(cv, &area, d, pal)
+	dialog.DrawFitted(cv, &area, d, pal)
 
 	rendered := strings.Split(cv.Render(), "\n")
 	assert.Equal(t, sgrOf(pal.Style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
@@ -34,7 +35,7 @@ func TestYouTubePickerAccent(t *testing.T) {
 
 	d.menu.open = false
 	cv = canvas.New(120, 36, pal.Base)
-	drawFitted(cv, &area, d, pal)
+	dialog.DrawFitted(cv, &area, d, pal)
 	assert.Contains(t, cv.Plain(), pickerKeysCopy)
 }
 
@@ -46,21 +47,21 @@ func TestYouTubeMenuClicks(t *testing.T) {
 
 	d := browserMenuBoard(t)
 
-	_, closed := d.click(youtubeMenuControl)
+	_, closed := d.Click(youtubeMenuControl)
 	assert.False(t, closed)
 	assert.True(t, d.menu.open)
 
-	d.click(youtubeMenuItems + 1)
+	d.Click(youtubeMenuItems + 1)
 	assert.False(t, d.menu.open)
 	assert.Equal(t, "zen", d.browserName())
 
-	d.click(youtubeProfileControl)
+	d.Click(youtubeProfileControl)
 	assert.Equal(t, pickerMenu{control: youtubeProfileControl, cursor: lastUsed, open: true}, d.menu)
 
-	d.click(youtubeNameControl)
+	d.Click(youtubeNameControl)
 	assert.False(t, d.menu.open, "a click elsewhere closes the menu")
 
-	d.click(youtubeMenuItems)
+	d.Click(youtubeMenuItems)
 	assert.Equal(t, "zen", d.browserName(), "a closed menu takes no click")
 }
 
@@ -75,10 +76,10 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	area := dialogArea(120, 26)
 
 	cv := canvas.New(120, 26, pal.Base)
-	drawFitted(cv, &area, d, pal)
+	dialog.DrawFitted(cv, &area, d, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
-	box, ok := dialogBox(cv)
+	box, ok := dialog.Box(cv)
 	require.True(t, ok)
 
 	entry := -1
@@ -94,6 +95,6 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	assert.GreaterOrEqual(t, box.Height, 0)
 
 	gone := canvas.New(120, 36, pal.Base)
-	d.drawOver(gone, &layout.Rect{Col: 28, Row: 0, Width: youtubeWidth, Height: 3}, pal)
+	d.DrawOver(gone, &layout.Rect{Col: 28, Row: 0, Width: youtubeWidth, Height: 3}, pal)
 	assert.NotContains(t, gone.Plain(), "Whale")
 }

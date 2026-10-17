@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // subsonicDialog is the Add Navidrome / Subsonic dialog: the server's address, user and
@@ -31,15 +32,15 @@ type subsonicDialog struct {
 	// action names the button that adds the server or signs in to it.
 	action string
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// url is the server address.
-	url textField
+	url form.Input
 	// user is the account name.
-	user textField
+	user form.Input
 	// password is the account's password, masked.
-	password textField
+	password form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 	// adding reports whether an add is in flight.
@@ -118,9 +119,9 @@ const (
 //   - *subsonicDialog: the dialog.
 func newSubsonicDialog(adder ServerAdder, run runFunc) *subsonicDialog {
 	return &subsonicDialog{
-		adder: adder, run: run, status: flowStatus{text: "", tone: toneNone}, url: newTextField(""),
-		user: newTextField(""), password: newMaskedField(),
-		focus: focusRing{at: subsonicURLControl, count: subsonicControls}, relink: "", title: subsonicTitle,
+		adder: adder, run: run, status: form.Status{Text: "", Tone: form.ToneNone}, url: form.NewInput(""),
+		user: form.NewInput(""), password: form.NewMaskedInput(),
+		focus: form.Focus{At: subsonicURLControl, Count: subsonicControls}, relink: "", title: subsonicTitle,
 		action: addSourceCopy, gen: 0, adding: false,
 	}
 }
@@ -140,81 +141,13 @@ func newSubsonicSignIn(adder ServerAdder, run runFunc, src *Source, details serv
 	dialog := newSubsonicDialog(adder, run)
 
 	dialog.relink, dialog.title, dialog.action = src.Key, signInDialogTitle(src.Name), signInButtonCopy
-	dialog.url, dialog.user = newTextField(details.url), newTextField(details.user)
-	dialog.focus.at = subsonicPasswordControl
+	dialog.url, dialog.user = form.NewInput(details.url), form.NewInput(details.user)
+	dialog.focus.At = subsonicPasswordControl
 
 	return dialog
 }
 
-// add starts adding the server, unless an add is in flight or a field is empty. The password
-// leaves its field for the call, and the field is wiped.
-//
-// Returns:
-//   - tea.Cmd: the add, which delivers a serverAddedMsg, or nil.
-func (d *subsonicDialog) add() tea.Cmd {
-	form, ok := d.form()
-	if !ok || d.adding {
-		return nil
-	}
-
-	d.password.wipe()
-
-	d.adding, d.gen = true, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
-
-	adder, gen, relink := d.adder, d.gen, d.relink
-
-	return d.run(func(ctx context.Context) tea.Msg {
-		if relink != "" {
-			conn, err := adder.RelinkSubsonic(ctx, relink, form.url, form.user, form.password)
-
-			return serverAddedMsg{err: err, conn: conn, owner: d, albums: noCount, gen: gen, relinked: true}
-		}
-
-		conn, login, err := adder.AddSubsonic(ctx, form.url, form.user, form.password)
-
-		return serverAddedMsg{err: err, conn: conn, owner: d, albums: login.Albums, gen: gen, relinked: false}
-	})
-}
-
-// field returns the field in focus.
-//
-// Returns:
-//   - *textField: the field, or nil while a button has focus.
-func (d *subsonicDialog) field() *textField {
-	switch d.focus.at {
-	case subsonicURLControl:
-		return &d.url
-	case subsonicUserControl:
-		return &d.user
-	case subsonicPasswordControl:
-		return &d.password
-	default:
-		return nil
-	}
-}
-
-// form returns what the fields hold, or puts in the status line the first field left empty.
-//
-// Returns:
-//   - subsonicForm: the address, user and password.
-//   - bool: whether every field holds something.
-func (d *subsonicDialog) form() (subsonicForm, bool) {
-	for _, each := range []struct {
-		field *textField
-		what  string
-	}{{&d.url, "server URL"}, {&d.user, "username"}, {&d.password, "password"}} {
-		if each.field.empty() {
-			d.status = flowStatus{text: missingCopy + each.what, tone: toneFailed}
-
-			return subsonicForm{}, false
-		}
-	}
-
-	return subsonicForm{url: d.url.text(), user: d.user.text(), password: d.password.secret()}, true
-}
-
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the button in focus or moves on from a field, the Password field's enter adds the
 // source, and esc closes the dialog, as Cancel does. Every other key edits the field in focus.
 //
@@ -225,25 +158,25 @@ func (d *subsonicDialog) form() (subsonicForm, bool) {
 // Returns:
 //   - tea.Cmd: the test or the add, or nil.
 //   - bool: whether the dialog closed.
-func (d *subsonicDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *subsonicDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
 		field := d.field()
-		if field != nil && !field.cursorKey(key) && field.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+		if field != nil && !field.CursorKey(key) && field.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
 	}
 }
 
-// land takes in the outcome of the dialog's test or add. An outcome the dialog no longer waits
+// Land takes in the outcome of the dialog's test or add. An outcome the dialog no longer waits
 // for is dropped.
 //
 // Parameters:
@@ -255,7 +188,7 @@ func (d *subsonicDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *subsonicDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *subsonicDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -281,22 +214,95 @@ func (d *subsonicDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste puts pasted text into the field in focus.
+// Paste puts pasted text into the field in focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *subsonicDialog) paste(text string) tea.Cmd {
+func (d *subsonicDialog) Paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
-		field.insert(text)
+		field.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil
+}
+
+// Release wipes the password, as the dialog closes.
+func (d *subsonicDialog) Release() {
+	d.password.Wipe()
+}
+
+// add starts adding the server, unless an add is in flight or a field is empty. The password
+// leaves its field for the call, and the field is wiped.
+//
+// Returns:
+//   - tea.Cmd: the add, which delivers a serverAddedMsg, or nil.
+func (d *subsonicDialog) add() tea.Cmd {
+	filled, ok := d.form()
+	if !ok || d.adding {
+		return nil
+	}
+
+	d.password.Wipe()
+
+	d.adding, d.gen = true, d.gen+1
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
+
+	adder, gen, relink := d.adder, d.gen, d.relink
+
+	return d.run(func(ctx context.Context) tea.Msg {
+		if relink != "" {
+			conn, err := adder.RelinkSubsonic(ctx, relink, filled.url, filled.user, filled.password)
+
+			return serverAddedMsg{err: err, conn: conn, owner: d, albums: noCount, gen: gen, relinked: true}
+		}
+
+		conn, login, err := adder.AddSubsonic(ctx, filled.url, filled.user, filled.password)
+
+		return serverAddedMsg{err: err, conn: conn, owner: d, albums: login.Albums, gen: gen, relinked: false}
+	})
+}
+
+// field returns the field in focus.
+//
+// Returns:
+//   - *form.Input: the field, or nil while a button has focus.
+func (d *subsonicDialog) field() *form.Input {
+	switch d.focus.At {
+	case subsonicURLControl:
+		return &d.url
+	case subsonicUserControl:
+		return &d.user
+	case subsonicPasswordControl:
+		return &d.password
+	default:
+		return nil
+	}
+}
+
+// form returns what the fields hold, or puts in the status line the first field left empty.
+//
+// Returns:
+//   - subsonicForm: the address, user and password.
+//   - bool: whether every field holds something.
+func (d *subsonicDialog) form() (subsonicForm, bool) {
+	for _, each := range []struct {
+		field *form.Input
+		what  string
+	}{{&d.url, "server URL"}, {&d.user, "username"}, {&d.password, "password"}} {
+		if each.field.Empty() {
+			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
+
+			return subsonicForm{}, false
+		}
+	}
+
+	return subsonicForm{url: d.url.Text(), user: d.user.Text(), password: d.password.Secret()}, true
 }
 
 // press presses the control in focus: enter in a field moves to the next control, but the
@@ -307,9 +313,9 @@ func (d *subsonicDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the test or the add, or nil.
 //   - bool: whether the dialog closed.
 func (d *subsonicDialog) press() (tea.Cmd, bool) {
-	switch d.focus.at {
+	switch d.focus.At {
 	case subsonicURLControl, subsonicUserControl:
-		d.focus.next()
+		d.focus.Next()
 	case subsonicPasswordControl, subsonicAddControl:
 		return d.add(), false
 	case subsonicTestControl:
@@ -323,29 +329,24 @@ func (d *subsonicDialog) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// release wipes the password, as the dialog closes.
-func (d *subsonicDialog) release() {
-	d.password.wipe()
-}
-
 // test starts testing the login, unless a field is empty or an add is in flight.
 //
 // Returns:
 //   - tea.Cmd: the test, which delivers a subsonicTestedMsg, or nil.
 func (d *subsonicDialog) test() tea.Cmd {
-	form, ok := d.form()
+	filled, ok := d.form()
 	if !ok || d.adding {
 		return nil
 	}
 
 	d.gen++
 
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
 	adder, gen := d.adder, d.gen
 
 	return d.run(func(ctx context.Context) tea.Msg {
-		login, err := adder.TestSubsonic(ctx, form.url, form.user, form.password)
+		login, err := adder.TestSubsonic(ctx, filled.url, filled.user, filled.password)
 
 		return subsonicTestedMsg{err: err, owner: d, login: login, gen: gen}
 	})

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // drawnYouTube draws a dialog alone in the middle of a 64x17 canvas, the form's size.
@@ -32,7 +33,7 @@ func drawnYouTube(t *testing.T, d *youtubeDialog) (*canvas.Canvas, *style.Palett
 
 	pal := gofiPalette(t)
 	cv := canvas.New(youtubeWidth, youtubeHeight, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: youtubeHeight}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: youtubeHeight}, pal)
 
 	return cv, pal
 }
@@ -98,7 +99,7 @@ func TestYouTubeFormStatus(t *testing.T) {
 
 	assert.Equal(t, "✓ yt-dlp 2026.08.19 · deno 2.9.7", line())
 
-	d.clientSecret.wipe()
+	d.clientSecret.Wipe()
 	assert.Nil(t, d.add())
 	assert.Equal(t, "× Enter the client secret", line())
 
@@ -115,49 +116,49 @@ func TestYouTubeClicks(t *testing.T) {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	_, closed := d.click(youtubeCookiesControl)
+	_, closed := d.Click(youtubeCookiesControl)
 	assert.False(t, closed)
 	assert.Equal(t, youtube.ModeCookies, checks(d))
 	assert.Equal(t, youtubeCookiesControl, d.focus)
 
-	_, closed = d.click(youtubeSecretControl)
+	_, closed = d.Click(youtubeSecretControl)
 	assert.False(t, closed)
 	assert.Equal(t, youtube.ModeBoth, checks(d))
 	assert.Equal(t, youtubeSecretControl, d.focus)
 
-	_, closed = d.click(youtubeCookiesControl)
+	_, closed = d.Click(youtubeCookiesControl)
 	assert.False(t, closed)
 	assert.Equal(t, youtube.ModeGoogle, checks(d), "a second click unchecks the row")
 
-	_, closed = d.click(youtubeProfileControl)
+	_, closed = d.Click(youtubeProfileControl)
 	assert.False(t, closed)
 	assert.Equal(t, youtube.ModeBoth, checks(d))
 	assert.Equal(t, youtubeProfileControl, d.focus)
 	assert.True(t, d.menu.open)
 
-	cmd, closed := d.click(-1)
+	cmd, closed := d.Click(-1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.False(t, d.menu.open)
 
-	_, closed = d.click(youtubeGoogleControl)
+	_, closed = d.Click(youtubeGoogleControl)
 	assert.False(t, closed)
 	assert.Equal(t, youtube.ModeCookies, checks(d))
 
-	_, closed = d.click(youtubeCancelControl)
+	_, closed = d.Click(youtubeCancelControl)
 	assert.True(t, closed)
 
 	code := youtubeCodeBoard(t)
 
-	copied, closed := code.click(youtubeCopyControl)
+	copied, closed := code.Click(youtubeCopyControl)
 	assert.False(t, closed)
 	assert.NotNil(t, copied)
 
-	cmd, closed = code.click(youtubeAddControl)
+	cmd, closed = code.Click(youtubeAddControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = code.click(youtubeCodeCancelControl)
+	_, closed = code.Click(youtubeCodeCancelControl)
 	assert.True(t, closed)
 }
 
@@ -221,7 +222,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 
 	pal := gofiPalette(t)
 	code := canvas.New(plexWidth, 10, pal.Base)
-	drawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: 10}, youtubeCodeBoard(t), pal)
+	dialog.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: 10}, youtubeCodeBoard(t), pal)
 
 	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", copyLinkCopy, "╰──"} {
 		assert.Contains(t, code.Plain(), text)
@@ -266,17 +267,17 @@ func TestYouTubeFits(t *testing.T) {
 		{name: "edit at 80x24", d: edit, room: 15, want: without(editHeight, 18, 1, 3, 6, 16)},
 	} {
 		height := youtubeHeight + tt.d.top()
-		assert.Equal(t, tt.want, keptRows(height, tt.room, tt.d.gaps()), tt.name)
+		assert.Equal(t, tt.want, dialog.KeptRows(height, tt.room, tt.d.Gaps()), tt.name)
 
 		pal := gofiPalette(t)
 		cv := canvas.New(120, tt.room, pal.Base)
-		drawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: tt.room}, tt.d, pal)
+		dialog.DrawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: tt.room}, tt.d, pal)
 
-		box, ok := dialogBox(cv)
+		box, ok := dialog.Box(cv)
 		require.True(t, ok, tt.name)
 		assert.Equal(t, len(tt.want), box.Height, tt.name)
 
-		for _, text := range []string{"✓ yt-dlp", cookiesNote, browserCopy, googleNote, clientIDCopy, cancelCopy} {
+		for _, text := range []string{"✓ yt-dlp", cookiesNote, browserCopy, googleNote, clientIDCopy, dialog.CancelCopy} {
 			assert.Contains(t, cv.Plain(), text, tt.name)
 		}
 	}
@@ -292,7 +293,7 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 
 	pal := gofiPalette(t)
 	cv := canvas.New(plexWidth, plexHeight, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: plexHeight}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: plexHeight}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "╭─ Sign in to YouTube")
@@ -301,5 +302,5 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	assert.NotContains(t, plain, "╭───────────────────╮")
 
 	plex := newPlexDialog(t.Context(), newFakePlex(t), testRun(t), designNow, "")
-	require.Equal(t, plex.gaps(), d.gaps(), "the code step leaves out the Link Plex dialog's rows")
+	require.Equal(t, plex.Gaps(), d.Gaps(), "the code step leaves out the Link Plex dialog's rows")
 }

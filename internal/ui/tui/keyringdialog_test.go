@@ -28,24 +28,24 @@ func TestKeyringChoose(t *testing.T) {
 	d := keyringBoard()
 	assert.Equal(t, keyringFileControl, d.choice)
 
-	_, closed := d.key(keymap.Down, "")
+	_, closed := d.Key(keymap.Down, "")
 	assert.False(t, closed)
 	assert.Equal(t, keyringRetryControl, d.choice)
 
-	d.key(keymap.Down, "")
-	d.key(keymap.Down, "")
-	assert.Equal(t, keyringDoctorControl, d.focus.at)
+	d.Key(keymap.Down, "")
+	d.Key(keymap.Down, "")
+	assert.Equal(t, keyringDoctorControl, d.focus.At)
 	assert.Equal(t, keyringSkipControl, d.choice, "the buttons pick nothing")
 
-	d.key(keymap.Down, "")
+	d.Key(keymap.Down, "")
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, keyringPickedMsg{flow: serverFlow{key: "", kind: flowJellyfin}, choice: keyringSkipControl}, cmd())
 
 	d = keyringBoard()
-	cmd, closed = d.key(keymap.Enter, "")
+	cmd, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	picked, ok := cmd().(keyringPickedMsg)
@@ -61,25 +61,25 @@ func TestKeyringKeys(t *testing.T) {
 
 	d := keyringBoard()
 
-	cmd, closed := d.key(keymap.Esc, "")
+	cmd, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 	assert.Nil(t, cmd)
 
-	cmd, closed = d.key("x", "x")
+	cmd, closed = d.Key("x", "x")
 	assert.False(t, closed)
 	assert.Nil(t, cmd)
 
-	d.focus.at = keyringDoctorControl
+	d.focus.At = keyringDoctorControl
 
-	cmd, closed = d.key(keymap.Enter, "")
+	cmd, closed = d.Key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, typeName(tea.SetClipboard(doctorCopy)()), typeName(cmd()))
 
-	d.paste("text")
-	d.release()
+	d.Paste("text")
+	d.Release()
 
-	_, closed, ok := d.land(keyringPickedMsg{flow: d.flow, choice: keyringFileControl})
+	_, closed, ok := d.Land(keyringPickedMsg{flow: d.flow, choice: keyringFileControl})
 	assert.False(t, closed)
 	assert.False(t, ok)
 

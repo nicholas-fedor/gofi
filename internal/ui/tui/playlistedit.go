@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // playlistEditedMsg reports how a change the TUI made to gofi's own playlists went.
@@ -78,9 +79,9 @@ func (m *Model) openNewPlaylist(request *addRequest) {
 
 			return wrapped("create playlist", err)
 		},
-		done: done, run: m.run, status: flowStatus{text: "", tone: toneNone}, title: newPlaylistTitle,
-		action: createCopy, busy: creatingCopy, name: newTextField(""),
-		focus: focusRing{at: nameFieldControl, count: nameControls}, gen: 0,
+		done: done, run: m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: newPlaylistTitle,
+		action: createCopy, busy: creatingCopy, name: form.NewInput(""),
+		focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 	})
 }
 
@@ -102,8 +103,8 @@ func (m *Model) openRename(name string) {
 			return wrapped("rename playlist", err)
 		},
 		done: func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } },
-		run:  m.run, status: flowStatus{text: "", tone: toneNone}, title: renamePlaylistTitle, action: saveCopy,
-		busy: savingCopy, name: newTextField(name), focus: focusRing{at: nameFieldControl, count: nameControls},
+		run:  m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle, action: saveCopy,
+		busy: savingCopy, name: form.NewInput(name), focus: form.Focus{At: nameFieldControl, Count: nameControls},
 		gen: 0,
 	})
 }

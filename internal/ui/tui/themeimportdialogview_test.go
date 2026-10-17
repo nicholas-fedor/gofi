@@ -29,7 +29,7 @@ func drawnThemeImport(t *testing.T, d *themeImportDialog) (*canvas.Canvas, []str
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
 
-	d.draw(cv, &area, gofiPalette(t))
+	d.Draw(cv, &area, gofiPalette(t))
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -70,21 +70,21 @@ func TestThemeImportClick(t *testing.T) {
 	t.Parallel()
 
 	d := themeImportBoard(t)
-	d.focus.at = themeCancelControl
+	d.focus.At = themeCancelControl
 
-	cmd, closed := d.click(themeFileControl)
+	cmd, closed := d.Click(themeFileControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, themeFileControl, d.focus.at)
+	assert.Equal(t, themeFileControl, d.focus.At)
 
-	_, closed = d.click(themeCancelControl)
+	_, closed = d.Click(themeCancelControl)
 	assert.True(t, closed)
 
-	cmd, closed = d.click(themeImportControl)
+	cmd, closed = d.Click(themeImportControl)
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 
-	cmd, closed = d.click(themeControls)
+	cmd, closed = d.Click(themeControls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 }

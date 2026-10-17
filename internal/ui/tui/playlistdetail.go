@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Playlist detail, from the 120x36 playlist detail board.
@@ -36,8 +37,8 @@ const (
 //   - numbers: the numbers the tracks show, in order.
 //
 // Returns:
-//   - table: the columns and the marker column, with no rows.
-func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) table {
+//   - table.Table: the columns and the marker column, with no rows.
+func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) table.Table {
 	if detail.playlist {
 		return playlistTrackTable(area, numbers, detail)
 	}
@@ -60,19 +61,19 @@ func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) 
 //   - detail: the view's state, whose playlist's source names the columns.
 //
 // Returns:
-//   - table: the columns, in the order of a row's cells, and the marker column, with no rows.
-func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetailState) table {
+//   - table.Table: the columns, in the order of a row's cells, and the marker column, with no rows.
+func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetailState) table.Table {
 	tbl := detailTrackTable(area, numbers)
-	number, title, length := tbl.columns[0], tbl.columns[1], tbl.columns[2]
+	number, title, length := tbl.Columns[0], tbl.Columns[1], tbl.Columns[2]
 
 	switch detail.builtin() {
 	case recentRef:
-		number.title = ""
-		length = column{
-			title: playedTitle, col: area.Col + area.Width - 1 - playedWidth, width: playedWidth, alignRight: true,
+		number.Title = ""
+		length = table.Column{
+			Title: playedTitle, Col: area.Col + area.Width - 1 - playedWidth, Width: playedWidth, AlignRight: true,
 		}
 	case favoritesRef:
-		number.title = ""
+		number.Title = ""
 	default:
 		// The other playlists number their tracks and give their lengths.
 	}
@@ -82,24 +83,24 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 		artistTitle = "Channel"
 	}
 
-	width := max(min(detailChannelWidth, title.width/layout.Halves), 0)
-	end := length.col
+	width := max(min(detailChannelWidth, title.Width/layout.Halves), 0)
+	end := length.Col
 
-	var origin []column
+	var origin []table.Column
 
 	if detail.sourced() {
-		source := column{
-			title: nowViewSourceLabel, col: end - layout.Margin - sourceWidth, width: sourceWidth, alignRight: false,
+		source := table.Column{
+			Title: nowViewSourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth, AlignRight: false,
 		}
 
-		origin, end = []column{source}, source.col
-		width = max(min(width, (end-title.col)/layout.Halves), 0)
+		origin, end = []table.Column{source}, source.Col
+		width = max(min(width, (end-title.Col)/layout.Halves), 0)
 	}
 
-	artist := column{title: artistTitle, col: end - layout.Margin - width, width: width, alignRight: false}
+	artist := table.Column{Title: artistTitle, Col: end - layout.Margin - width, Width: width, AlignRight: false}
 
-	title.width = max(artist.col-layout.Margin-title.col, 0)
-	tbl.columns = append(append([]column{number, title, artist}, origin...), length)
+	title.Width = max(artist.Col-layout.Margin-title.Col, 0)
+	tbl.Columns = append(append([]table.Column{number, title, artist}, origin...), length)
 
 	return tbl
 }
@@ -120,8 +121,8 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 //   - playing: the current item, or the zero item.
 //
 // Returns:
-//   - tableRow: the row, marked when the item plays the track.
-func detailRow(detail *albumDetailState, at int, number string, playing *playback.Item) tableRow {
+//   - table.Row: the row, marked when the item plays the track.
+func detailRow(detail *albumDetailState, at int, number string, playing *playback.Item) table.Row {
 	if detail.builtin() != "" {
 		return builtinRow(detail, at, number, playing)
 	}
@@ -130,20 +131,20 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 	row := detailTrackRow(number, track, playing)
 
 	if detail.playlist && !playsFromPlaylist(playing, &detail.album) {
-		row.playing = false
+		row.Playing = false
 	}
 
 	switch {
 	case detail.entries != nil:
-		row.cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), trackLength(track.Duration)}
-		row.pending = detail.entries[at].Availability != playlists.Available
+		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), trackLength(track.Duration)}
+		row.Pending = detail.entries[at].Availability != playlists.Available
 	case detail.playlist && isGone(detail.gone, track):
 		why := availabilityOf(detail.gone, track).String()
 
-		row.cells = []string{number, track.Title, why, trackLength(track.Duration)}
-		row.pending = true
+		row.Cells = []string{number, track.Title, why, trackLength(track.Duration)}
+		row.Pending = true
 	case detail.playlist:
-		row.cells = []string{number, track.Title, track.Artist, trackLength(track.Duration)}
+		row.Cells = []string{number, track.Title, track.Artist, trackLength(track.Duration)}
 	default:
 		// An album's track shows its number, title and length.
 	}

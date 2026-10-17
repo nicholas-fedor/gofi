@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // queueControls is the part of the playback controller the Queue view drives.
@@ -189,7 +190,7 @@ func (s *queueState) position(st *playback.State) int {
 // Parameters:
 //   - height: the panel height, border included.
 func (s *queueState) resize(height int) {
-	s.rows = max(height-style.BorderCells-headerRows, 0)
+	s.rows = max(height-style.BorderCells-table.HeaderRows, 0)
 }
 
 // shift moves the entry under the cursor by offset places in the play order. The cursor keeps

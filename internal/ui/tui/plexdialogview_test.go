@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnPlex draws the Link Plex dialog over the rows above the player at 120x36 and returns
@@ -24,7 +25,7 @@ func drawnPlex(t *testing.T, d *plexDialog) (*canvas.Canvas, string) {
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
-	d.draw(cv, &area, pal)
+	d.Draw(cv, &area, pal)
 
 	return cv, cv.Plain()
 }
@@ -36,7 +37,7 @@ func TestPlexDrawChoices(t *testing.T) {
 
 	d := plexBoard(t)
 	d.phase, d.choices, d.choice = plexChoosing, []plex.Resource{{Name: "Den"}, {Name: "Attic"}}, 1
-	d.focus = focusRing{at: 1, count: 4}
+	d.focus = form.Focus{At: 1, Count: 4}
 
 	cv, frame := drawnPlex(t, d)
 
@@ -64,7 +65,7 @@ func TestPlexDrawStates(t *testing.T) {
 
 	d := plexBoard(t)
 	d.expires = time.Time{}
-	assert.Equal(t, flowStatus{text: plexWaitingCopy, tone: toneBusy}, d.waitingStatus())
+	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, d.waitingStatus())
 
 	d.fail(errFake)
 
@@ -73,6 +74,6 @@ func TestPlexDrawStates(t *testing.T) {
 	assert.Contains(t, frame, "× Fake failure")
 
 	d.phase = plexChoosing
-	_, _ = d.click(-1)
+	_, _ = d.Click(-1)
 	require.Equal(t, plexChoosing, d.phase)
 }

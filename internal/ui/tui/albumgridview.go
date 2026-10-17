@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Lines of an album card, from the 120x36 grid board.
@@ -63,8 +64,8 @@ func drawAlbumGrid(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 			Height: albumCardHeight,
 		}
 
-		if len(rows[i].note) > 0 {
-			drawAlbumCardNote(cv, &box, inside.Col+inside.Width, rows[i].note)
+		if len(rows[i].Note) > 0 {
+			drawAlbumCardNote(cv, &box, inside.Col+inside.Width, rows[i].Note)
 
 			continue
 		}
@@ -120,7 +121,7 @@ func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Palett
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawAlbumCard(
-	cv *canvas.Canvas, box *layout.Rect, data *tableRow, styles *rowStyles, cover *artTile, pal *style.Palette,
+	cv *canvas.Canvas, box *layout.Rect, data *table.Row, styles *table.Styles, cover *artTile, pal *style.Palette,
 ) {
 	col, row := box.Col+1, box.Row+albumCardTitleRow
 	titleCol, titleWidth := col, albumCardWidth
@@ -128,8 +129,8 @@ func drawAlbumCard(
 	cv.Fill(col, box.Row+1, albumCardWidth, albumCardArtRows, pal.Art)
 	drawArtTile(cv, &layout.Rect{Col: col, Row: box.Row + 1, Width: albumCardWidth, Height: albumCardArtRows}, cover)
 
-	if data.playing {
-		cv.Text(col, row, style.GlyphPlaying+" ", styles.marker, playingMarkCells)
+	if data.Playing {
+		cv.Text(col, row, style.GlyphPlaying+" ", styles.Marker, playingMarkCells)
 
 		titleCol, titleWidth = col+playingMarkCells, albumCardWidth-playingMarkCells
 	}
@@ -138,9 +139,9 @@ func drawAlbumCard(
 	artist := canvas.Fit(albumCardCell(data, cellArtist), albumCardWidth)
 	year := canvas.Fit(albumCardCell(data, cellYear), albumCardWidth)
 
-	cv.Text(titleCol, row, title, styles.primary, titleWidth)
-	cv.Text(col, row+1, artist, styles.secondary, albumCardWidth)
-	cv.Text(col, row+albumCardTextRows-1, year, styles.other, albumCardWidth)
+	cv.Text(titleCol, row, title, styles.Primary, titleWidth)
+	cv.Text(col, row+1, artist, styles.Secondary, albumCardWidth)
+	cv.Text(col, row+albumCardTextRows-1, year, styles.Other, albumCardWidth)
 }
 
 // focusAlbumCard draws the outline around the card under the cursor and gives its title the accent,
@@ -151,12 +152,12 @@ func drawAlbumCard(
 //   - box: the card, including the cells of its outline.
 //   - styles: the styles of the card's lines, whose title style it changes.
 //   - pal: the styles to draw with.
-func focusAlbumCard(cv *canvas.Canvas, box *layout.Rect, styles *rowStyles, pal *style.Palette) {
+func focusAlbumCard(cv *canvas.Canvas, box *layout.Rect, styles *table.Styles, pal *style.Palette) {
 	style.DrawRoundBox(cv, box, pal.Style(theme.BorderFocus, theme.Background, false), pal.Style(
 		theme.Text, theme.Background, false,
 	))
 
-	styles.primary = pal.Style(theme.Accent, theme.Background, true)
+	styles.Primary = pal.Style(theme.Accent, theme.Background, true)
 }
 
 // drawAlbumCardNote draws a loading or failure note in place of a card, from the card's first text
@@ -190,25 +191,25 @@ func drawAlbumCardNote(cv *canvas.Canvas, box *layout.Rect, end int, note []styl
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - rowStyles: the card's styles.
-func albumCardStyles(data *tableRow, pal *style.Palette) rowStyles {
+//   - table.Styles: the card's styles.
+func albumCardStyles(data *table.Row, pal *style.Palette) table.Styles {
 	title := pal.Style(theme.Text, theme.Background, false)
 
 	switch {
-	case data.playing:
+	case data.Playing:
 		title = pal.Style(theme.Playing, theme.Background, true)
-	case data.pending:
+	case data.Pending:
 		title = pal.Style(theme.TextDim, theme.Background, false)
 	default:
 		// Other cards keep the body text.
 	}
 
-	return rowStyles{
-		primary:   title,
-		secondary: pal.Style(theme.TextMuted, theme.Background, false),
-		other:     pal.Style(theme.TextDim, theme.Background, false),
-		marker:    pal.Style(theme.Playing, theme.Background, false),
-		favorite:  pal.Style(theme.Accent, theme.Background, false),
+	return table.Styles{
+		Primary:   title,
+		Secondary: pal.Style(theme.TextMuted, theme.Background, false),
+		Other:     pal.Style(theme.TextDim, theme.Background, false),
+		Marker:    pal.Style(theme.Playing, theme.Background, false),
+		Favorite:  pal.Style(theme.Accent, theme.Background, false),
 	}
 }
 
@@ -220,10 +221,10 @@ func albumCardStyles(data *tableRow, pal *style.Palette) rowStyles {
 //
 // Returns:
 //   - string: the cell, or "" when the row has no such cell, as a row still loading does.
-func albumCardCell(data *tableRow, i int) string {
-	if i >= len(data.cells) {
+func albumCardCell(data *table.Row, i int) string {
+	if i >= len(data.Cells) {
 		return ""
 	}
 
-	return data.cells[i]
+	return data.Cells[i]
 }

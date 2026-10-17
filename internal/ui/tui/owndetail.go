@@ -133,7 +133,7 @@ func drawDetailTitle(
 	}
 
 	written := cv.Text(col, row, canvas.Fit(detail.album.Title, width-layout.Margin), pal.Title, -1)
-	cv.Text(col+written+1, row, glyphFavorite, pal.Accent, 1)
+	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
 }
 
 // builtinItem returns the queue item of the row of Favorites or Recently played at a place, for a

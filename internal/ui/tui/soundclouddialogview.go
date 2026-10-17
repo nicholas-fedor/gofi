@@ -11,6 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Layout of the SoundCloud dialog, from its boards, in rows counted from the top border.
@@ -23,21 +25,21 @@ const (
 	// soundcloudFieldsRow is the row of the form's first label.
 	soundcloudFieldsRow = 5
 	// soundcloudStatusRow is the form's status line, which shows only while it says something.
-	soundcloudStatusRow = soundcloudFieldsRow + 2*fieldStride
+	soundcloudStatusRow = soundcloudFieldsRow + 2*form.Stride
 	// soundcloudWaitStatusRow is the wait's status line.
 	soundcloudWaitStatusRow = 4
 	// soundcloudPasteRow is the label of the field the browser's address is pasted in.
 	soundcloudPasteRow = 6
 	// soundcloudWaitButtonsRow is the row of Copy link and Cancel.
-	soundcloudWaitButtonsRow = soundcloudPasteRow + fieldStride + 1
+	soundcloudWaitButtonsRow = soundcloudPasteRow + form.Stride + 1
 	// soundcloudWaitHeight is the wait's height, borders included.
-	soundcloudWaitHeight = soundcloudWaitButtonsRow + buttonsToBottom + 1
+	soundcloudWaitHeight = soundcloudWaitButtonsRow + form.ButtonsToBottom + 1
 	// soundcloudCancelOverhang is how far the wait's Cancel reaches into the right inset, as its
 	// board draws it.
 	soundcloudCancelOverhang = 1
 )
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place.
@@ -45,12 +47,12 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *soundcloudDialog) click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= d.focus.count {
+func (d *soundcloudDialog) Click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= d.focus.Count {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if d.field() != nil {
 		return nil, false
 	}
@@ -58,13 +60,13 @@ func (d *soundcloudDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog's step in the middle of area: the form, or the wait for approval.
+// Draw draws the dialog's step in the middle of area: the form, or the wait for approval.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *soundcloudDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.phase == soundcloudAuthorize {
 		d.drawWait(cv, area, pal)
 
@@ -85,11 +87,11 @@ func (d *soundcloudDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style
 //   - pal: the styles to draw with.
 func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	buttons := d.formButtonsRow()
-	box := drawFlowDialog(cv, area, d.title, soundcloudWidth, buttons+buttonsToBottom+1, pal)
-	col, width, at := box.Col+dialogInset, box.Width-dialogInsets, d.focus.at
+	box := dialog.DrawBox(cv, area, d.title, soundcloudWidth, buttons+form.ButtonsToBottom+1, pal)
+	col, width, at := box.Col+dialog.Inset, box.Width-dialog.Insets, d.focus.At
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
-	cv.Text(col, box.Row+formTop, canvas.Fit(soundcloudAppCopy, width), pal.Style(theme.TextDim, theme.Surface, false),
+	cv.Text(col, box.Row+form.Top, canvas.Fit(soundcloudAppCopy, width), pal.Style(theme.TextDim, theme.Surface, false),
 		width)
 
 	lead := cv.Text(col, box.Row+soundcloudRedirectRow, redirectLabelCopy, label, width)
@@ -98,32 +100,32 @@ func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *s
 
 	row := box.Row + soundcloudFieldsRow
 
-	for _, field := range []formField{
+	for _, field := range []form.Field{
 		{
-			tag: formZone{index: soundcloudIDControl}, field: &d.id, label: clientIDCopy,
-			focused: at == soundcloudIDControl,
+			Tag: formZone{index: soundcloudIDControl}, Input: &d.id, Label: clientIDCopy,
+			Focused: at == soundcloudIDControl,
 		},
 		{
-			tag: formZone{index: soundcloudSecretControl}, field: &d.secret, label: clientSecretCopy,
-			focused: at == soundcloudSecretControl,
+			Tag: formZone{index: soundcloudSecretControl}, Input: &d.secret, Label: clientSecretCopy,
+			Focused: at == soundcloudSecretControl,
 		},
 	} {
-		cv.Text(col, row, canvas.Fit(field.label, width), label, width)
-		cv.Mark(col, row, width, 1, field.tag)
-		drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &field, pal)
+		cv.Text(col, row, canvas.Fit(field.Label, width), label, width)
+		cv.Mark(col, row, width, 1, field.Tag)
+		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &field, pal)
 
-		row += fieldStride
+		row += form.Stride
 	}
 
-	drawStatus(cv, col, box.Row+soundcloudStatusRow, width, &d.status, pal)
-	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + buttons, Width: width, Height: 1}, nil, []button{
+	form.DrawStatus(cv, col, box.Row+soundcloudStatusRow, width, &d.status, pal)
+	form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + buttons, Width: width, Height: 1}, nil, []form.Button{
 		{
-			tag: formZone{index: soundcloudCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == soundcloudCancelControl,
+			Tag: formZone{index: soundcloudCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == soundcloudCancelControl,
 		},
 		{
-			tag: formZone{index: soundcloudAddControl}, label: addSourceCopy, kind: buttonPrimary,
-			focused: at == soundcloudAddControl,
+			Tag: formZone{index: soundcloudAddControl}, Label: addSourceCopy, Kind: form.ButtonPrimary,
+			Focused: at == soundcloudAddControl,
 		},
 	}, pal)
 }
@@ -137,28 +139,28 @@ func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *s
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *soundcloudDialog) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, soundcloudWidth, soundcloudWaitHeight, pal)
-	col, width, at := box.Col+dialogInset, box.Width-dialogInsets, d.focus.at
+	box := dialog.DrawBox(cv, area, d.title, soundcloudWidth, soundcloudWaitHeight, pal)
+	col, width, at := box.Col+dialog.Inset, box.Width-dialog.Insets, d.focus.At
 	row := box.Row + soundcloudPasteRow
 	tag := formZone{index: soundcloudAddressControl}
 
 	drawLinkIntro(cv, &box, plexOpenCopy, soundcloudAuthorizeCopy, soundcloudAllowCopy, pal)
-	drawStatus(cv, col, box.Row+soundcloudWaitStatusRow, width, &d.status, pal)
+	form.DrawStatus(cv, col, box.Row+soundcloudWaitStatusRow, width, &d.status, pal)
 
 	cv.Text(col, row, canvas.Fit(pasteLabelCopy, width), pal.Style(theme.TextMuted, theme.Surface, false), width)
 	cv.Mark(col, row, width, 1, tag)
-	drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &formField{
-		tag: tag, field: &d.address, label: pasteLabelCopy, focused: at == soundcloudAddressControl,
+	form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
+		Tag: tag, Input: &d.address, Label: pasteLabelCopy, Focused: at == soundcloudAddressControl,
 	}, pal)
 
-	drawButtonRow(cv, &layout.Rect{
+	form.DrawButtonRow(cv, &layout.Rect{
 		Col: col, Row: box.Row + soundcloudWaitButtonsRow, Width: width + soundcloudCancelOverhang, Height: 1,
-	}, []button{{
-		tag: formZone{index: soundcloudCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
-		focused: at == soundcloudCopyControl,
-	}}, []button{{
-		tag: formZone{index: soundcloudWaitCancelControl}, label: cancelCopy, kind: buttonPlain,
-		focused: at == soundcloudWaitCancelControl,
+	}, []form.Button{{
+		Tag: formZone{index: soundcloudCopyControl}, Label: copyLinkCopy, Kind: form.ButtonSecondary,
+		Focused: at == soundcloudCopyControl,
+	}}, []form.Button{{
+		Tag: formZone{index: soundcloudWaitCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+		Focused: at == soundcloudWaitCancelControl,
 	}}, pal)
 }
 
@@ -168,19 +170,19 @@ func (d *soundcloudDialog) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *s
 // Returns:
 //   - int: the row, counted from the top border.
 func (d *soundcloudDialog) formButtonsRow() int {
-	if d.status.tone == toneNone {
+	if d.status.Tone == form.ToneNone {
 		return soundcloudStatusRow + 1
 	}
 
-	return soundcloudStatusRow + statusToButtons
+	return soundcloudStatusRow + form.StatusToButtons
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out, for the step
+// Gaps returns the dialog's blank rows in the order a short area leaves them out, for the step
 // it shows.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *soundcloudDialog) gaps() []int {
+func (d *soundcloudDialog) Gaps() []int {
 	if d.phase == soundcloudAuthorize {
 		return []int{soundcloudWaitButtonsRow - 1, 1, soundcloudWaitStatusRow + 1, soundcloudWaitButtonsRow + 1}
 	}

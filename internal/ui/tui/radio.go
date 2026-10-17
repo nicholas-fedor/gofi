@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // radioLister lists the radio stations the Radio view shows.
@@ -220,7 +221,7 @@ func (s *radioState) land(msg *radioStationsMsg) {
 // Returns:
 //   - int: the number of visible rows, at least 0.
 func (s *radioState) listRows() int {
-	rows := s.rows - headerRows
+	rows := s.rows - table.HeaderRows
 	if s.streaming && radioBlockFits(s.rows) {
 		rows -= radioStreamGap + radioStreamRows
 	}

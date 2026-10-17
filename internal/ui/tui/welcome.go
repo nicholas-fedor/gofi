@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // welcomeControl is a control of the Welcome dialog that takes focus.
@@ -43,13 +44,13 @@ type welcomeState struct {
 	// pick is the theme picked.
 	pick themePick
 	// folders are the Music folders fields.
-	folders []textField
+	folders []form.Input
 	// resolver finds the theme a pick paints with.
 	resolver themeResolver
 	// count is how many audio files the folders hold.
 	count folderCount
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the counts, so the outcome of one the folders changed since is dropped.
 	gen uint64
 }
@@ -132,11 +133,11 @@ func newWelcome(deps *welcomeDeps) *welcomeState {
 	state := &welcomeState{
 		parent: deps.parent, setup: deps.setup, store: deps.store, apply: deps.apply, run: deps.run, cancel: nil,
 		resolver: themeResolver{themes: deps.themes, detected: deps.detected}, kept: deps.kept, pick: deps.kept,
-		folders: []textField{newTextField(deps.folder)}, count: folderCount{files: 0, state: countNone},
-		focus: focusRing{at: 0, count: 0}, gen: 0,
+		folders: []form.Input{form.NewInput(deps.folder)}, count: folderCount{files: 0, state: countNone},
+		focus: form.Focus{At: 0, Count: 0}, gen: 0,
 	}
 
-	state.focus.count = len(state.controls())
+	state.focus.Count = len(state.controls())
 
 	return state
 }
@@ -148,7 +149,7 @@ func newWelcome(deps *welcomeDeps) *welcomeState {
 func (w *welcomeState) control() welcomeControl {
 	controls := w.controls()
 
-	return controls[min(max(w.focus.at, 0), len(controls)-1)]
+	return controls[min(max(w.focus.At, 0), len(controls)-1)]
 }
 
 // controls returns the controls in focus order: each folder, then add folder, the servers, the
@@ -181,7 +182,7 @@ func (w *welcomeState) edit(key, text string) tea.Cmd {
 	}
 
 	field := w.folder()
-	if field != nil && !field.cursorKey(key) && field.edit(key, text) {
+	if field != nil && !field.CursorKey(key) && field.Edit(key, text) {
 		return w.recount()
 	}
 
@@ -191,13 +192,13 @@ func (w *welcomeState) edit(key, text string) tea.Cmd {
 // folder returns the folder field in focus.
 //
 // Returns:
-//   - *textField: the field, or nil while another control has focus.
-func (w *welcomeState) folder() *textField {
-	if w.focus.at < 0 || w.focus.at >= len(w.folders) {
+//   - *form.Input: the field, or nil while another control has focus.
+func (w *welcomeState) folder() *form.Input {
+	if w.focus.At < 0 || w.focus.At >= len(w.folders) {
 		return nil
 	}
 
-	return &w.folders[w.focus.at]
+	return &w.folders[w.focus.At]
 }
 
 // folderTexts returns the folders the fields hold, leaving out the empty ones.
@@ -208,8 +209,8 @@ func (w *welcomeState) folderTexts() []string {
 	texts := make([]string, 0, len(w.folders))
 
 	for i := range w.folders {
-		if !w.folders[i].empty() {
-			texts = append(texts, w.folders[i].text())
+		if !w.folders[i].Empty() {
+			texts = append(texts, w.folders[i].Text())
 		}
 	}
 
@@ -234,7 +235,7 @@ func (w *welcomeState) key(key, text string) (tea.Cmd, welcomeAction) {
 		return w.skip(), welcomeCloses
 	case key == keymap.Enter:
 		return w.press()
-	case w.focus.move(key):
+	case w.focus.Move(key):
 		return nil, welcomeStays
 	default:
 		return w.edit(key, text), welcomeStays
@@ -279,7 +280,7 @@ func (w *welcomeState) paste(text string) tea.Cmd {
 		return nil
 	}
 
-	field.insert(text)
+	field.Insert(text)
 
 	return w.recount()
 }
@@ -302,10 +303,10 @@ func (w *welcomeState) press() (tea.Cmd, welcomeAction) {
 
 	switch control {
 	case welcomeFolder:
-		w.focus.next()
+		w.focus.Next()
 	case welcomeAddFolder:
-		w.folders = append(w.folders, newTextField(""))
-		w.focus = focusRing{at: len(w.folders) - 1, count: len(w.controls())}
+		w.folders = append(w.folders, form.NewInput(""))
+		w.focus = form.Focus{At: len(w.folders) - 1, Count: len(w.controls())}
 	case welcomeTheme:
 		w.cycleTheme(keymap.Right)
 	case welcomeAuto, welcomeDark, welcomeLight:

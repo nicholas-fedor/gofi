@@ -69,9 +69,6 @@ type playingMarkMsg struct {
 	favorite bool
 }
 
-// glyphFavorite marks a favorite in a row's marker cell and after the player's title.
-const glyphFavorite = "*"
-
 // trackMark returns the favorite key of a track.
 //
 // Parameters:

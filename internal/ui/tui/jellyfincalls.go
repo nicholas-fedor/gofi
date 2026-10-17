@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // added takes in the end of an add or a sign-in: a success closes the dialog, a wait the dialog
@@ -44,16 +45,16 @@ func (d *jellyfinDialog) added(err error) bool {
 //   - tea.Cmd: the login and add, which delivers a serverAddedMsg, the edit, which delivers a
 //     sourceEditedMsg, or nil.
 func (d *jellyfinDialog) login() tea.Cmd {
-	if d.editing != "" && d.password.empty() {
+	if d.editing != "" && d.password.Empty() {
 		return d.save()
 	}
 
 	for _, each := range []struct {
-		field *textField
+		field *form.Input
 		what  string
 	}{{&d.url, "server URL"}, {&d.user, "username"}, {&d.password, "password"}} {
-		if each.field.empty() {
-			d.status = flowStatus{text: missingCopy + each.what, tone: toneFailed}
+		if each.field.Empty() {
+			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
 
 			return nil
 		}
@@ -64,12 +65,12 @@ func (d *jellyfinDialog) login() tea.Cmd {
 		return nil
 	}
 
-	rawURL, user, password := d.url.text(), d.user.text(), d.password.secret()
+	rawURL, user, password := d.url.Text(), d.user.Text(), d.password.Secret()
 
-	d.password.wipe()
+	d.password.Wipe()
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
 	adder, editor, gen, relink, editing := d.adder, d.editor, d.gen, d.relink, d.editing
 
@@ -100,8 +101,8 @@ func (d *jellyfinDialog) login() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the start, which delivers a jellyfinStartedMsg, or nil.
 func (d *jellyfinDialog) start() tea.Cmd {
-	if d.url.empty() {
-		d.status = flowStatus{text: missingCopy + "server URL", tone: toneFailed}
+	if d.url.Empty() {
+		d.status = form.Status{Text: missingCopy + "server URL", Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -113,9 +114,9 @@ func (d *jellyfinDialog) start() tea.Cmd {
 	d.stopWait()
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
-	adder, editor, gen, rawURL, editing := d.adder, d.editor, d.gen, d.url.text(), d.editing
+	adder, editor, gen, rawURL, editing := d.adder, d.editor, d.gen, d.url.Text(), d.editing
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		var (
@@ -157,7 +158,7 @@ func (d *jellyfinDialog) wait(qc *jellyfin.QuickConnect) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.parent)
 
 	d.qc, d.cancel = qc, cancel
-	d.status = flowStatus{text: jellyfinWaitingCopy, tone: toneBusy}
+	d.status = form.Status{Text: jellyfinWaitingCopy, Tone: form.ToneBusy}
 
 	adder, editor, gen, relink, editing := d.adder, d.editor, d.gen, d.relink, d.editing
 	name, _ := d.editName()

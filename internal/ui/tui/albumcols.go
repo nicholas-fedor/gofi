@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Album table columns of the widest panels, from the 200x50 board.
@@ -50,8 +51,8 @@ const (
 // next, and the last ends one cell before the border, as the rule below the header does. Wider
 // panels add columns:
 //   - Every panel shows the album, the artist, the year and the length. The album takes half the
-//     width left of the year, up to albumMaxWidth, and the artist follows it, up to
-//     artistMaxWidth.
+//     width left of the year, up to [table.AlbumMaxWidth], and the artist follows it, up to
+//     [table.ArtistMaxWidth].
 //   - A wide panel adds the track count between the year and the length, which takes its room
 //     from the artist.
 //   - A panel with room for the album at genreAlbumWidth, the artist at genreArtistWidth and the
@@ -66,38 +67,38 @@ const (
 //   - area: the inside of the panel.
 //
 // Returns:
-//   - []column: the columns.
-func albumColumns(area *layout.Rect) []column {
+//   - []table.Column: the columns.
+func albumColumns(area *layout.Rect) []table.Column {
 	// The last column ends one cell before the border, as the rule below the header does.
 	right := area.Col + area.Width - 1
 	if columns, ok := genreColumns(area, right); ok {
 		return columns
 	}
 
-	lengthCol := right - lengthWidth
-	yearCol := lengthCol - lengthGap - yearWidth
+	lengthCol := right - table.LengthWidth
+	yearCol := lengthCol - table.LengthGap - table.YearWidth
 
 	albumCol := area.Col + layout.Margin
-	albumWidth := min((yearCol-albumCol)/layout.Halves, albumMaxWidth)
+	albumWidth := min((yearCol-albumCol)/layout.Halves, table.AlbumMaxWidth)
 	artistCol := albumCol + albumWidth + layout.Margin
 
-	columns := []column{{title: "Album", col: albumCol, width: albumWidth, alignRight: false}}
+	columns := []table.Column{{Title: "Album", Col: albumCol, Width: albumWidth, AlignRight: false}}
 
-	var tracks []column
+	var tracks []table.Column
 
 	if wide(area.Width + style.BorderCells) {
-		tracksCol := lengthCol - lengthGap - tracksWidth
+		tracksCol := lengthCol - table.LengthGap - tracksWidth
 
-		yearCol = tracksCol - lengthGap - yearWidth
-		tracks = []column{{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true}}
+		yearCol = tracksCol - table.LengthGap - table.YearWidth
+		tracks = []table.Column{{Title: "Trk", Col: tracksCol, Width: tracksWidth, AlignRight: true}}
 	}
 
-	artistWidth := min(yearCol-layout.Margin-artistCol, artistMaxWidth)
+	artistWidth := min(yearCol-layout.Margin-artistCol, table.ArtistMaxWidth)
 
 	columns = append(columns,
-		column{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
-		column{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-		column{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
+		table.Column{Title: "Artist", Col: artistCol, Width: artistWidth, AlignRight: false},
+		table.Column{Title: "Year", Col: yearCol, Width: table.YearWidth, AlignRight: false},
+		table.Column{Title: table.LengthTitle, Col: lengthCol, Width: table.LengthWidth, AlignRight: true},
 	)
 
 	return append(columns, tracks...)
@@ -112,31 +113,31 @@ func albumColumns(area *layout.Rect) []column {
 //   - right: the column just right of the last value.
 //
 // Returns:
-//   - []column: the columns, in the order of a row's cells.
+//   - []table.Column: the columns, in the order of a row's cells.
 //   - bool: whether the genre has genreMinWidth cells or more, so the columns show.
-func genreColumns(area *layout.Rect, right int) ([]column, bool) {
+func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 	addedCol := right - addedWidth
-	lengthCol := addedCol - lengthGap - lengthWidth
-	tracksCol := lengthCol - lengthGap - tracksWidth
-	yearCol := tracksCol - lengthGap - yearWidth
+	lengthCol := addedCol - table.LengthGap - table.LengthWidth
+	tracksCol := lengthCol - table.LengthGap - tracksWidth
+	yearCol := tracksCol - table.LengthGap - table.YearWidth
 
 	albumCol := area.Col + layout.Margin
 	artistCol := albumCol + genreAlbumWidth + layout.Margin
 	genreCol := artistCol + genreArtistWidth + layout.Margin
 
-	genreWidth := yearCol - lengthGap - genreCol
+	genreWidth := yearCol - table.LengthGap - genreCol
 	if genreWidth < genreMinWidth {
 		return nil, false
 	}
 
-	return []column{
-		{title: "Album", col: albumCol, width: genreAlbumWidth, alignRight: false},
-		{title: "Artist", col: artistCol, width: genreArtistWidth, alignRight: false},
-		{title: "Year", col: yearCol, width: yearWidth, alignRight: false},
-		{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
-		{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true},
-		{title: "Genre", col: genreCol, width: genreWidth, alignRight: false},
-		{title: "Added", col: addedCol, width: addedWidth, alignRight: true},
+	return []table.Column{
+		{Title: "Album", Col: albumCol, Width: genreAlbumWidth, AlignRight: false},
+		{Title: "Artist", Col: artistCol, Width: genreArtistWidth, AlignRight: false},
+		{Title: "Year", Col: yearCol, Width: table.YearWidth, AlignRight: false},
+		{Title: table.LengthTitle, Col: lengthCol, Width: table.LengthWidth, AlignRight: true},
+		{Title: "Trk", Col: tracksCol, Width: tracksWidth, AlignRight: true},
+		{Title: "Genre", Col: genreCol, Width: genreWidth, AlignRight: false},
+		{Title: "Added", Col: addedCol, Width: addedWidth, AlignRight: true},
 	}, true
 }
 

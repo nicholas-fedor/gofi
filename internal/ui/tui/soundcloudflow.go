@@ -8,6 +8,8 @@ import (
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // landSoundCloud takes in the outcome of adding a SoundCloud source or signing in to one again.
@@ -62,7 +64,7 @@ func (m *Model) landSoundCloudRename(msg *soundcloudRenamedMsg) tea.Cmd {
 // Parameters:
 //   - msg: the outcome of the start.
 func (m *Model) landStrayStart(msg *soundcloudStartedMsg) {
-	if msg.link == nil || (msg.owner != nil && m.view.dialog == flowDialog(msg.owner)) {
+	if msg.link == nil || (msg.owner != nil && m.view.dialog == dialog.Dialog(msg.owner)) {
 		return
 	}
 
@@ -106,12 +108,12 @@ func (m *Model) openSoundCloudSignIn(src *Source) tea.Cmd {
 		return nil
 	}
 
-	dialog := newSoundCloudSignIn(m.ctx, m.opts.SoundCloud, m.run, src)
-	if !m.openDialog(dialog) {
+	open := newSoundCloudSignIn(m.ctx, m.opts.SoundCloud, m.run, src)
+	if !m.openDialog(open) {
 		return nil
 	}
 
-	return dialog.startAgain()
+	return open.startAgain()
 }
 
 // soundcloudOutcome takes in the outcomes of the SoundCloud flows that change the sources whether

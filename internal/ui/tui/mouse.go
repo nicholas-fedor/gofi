@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
@@ -244,9 +245,9 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
-	dialog := m.view.sources.removing != "" || m.view.flowHolds(m.width, m.height)
+	dialogHolds := m.view.sources.removing != "" || m.view.flowHolds(m.width, m.height)
 
-	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialog {
+	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialogHolds {
 		return nil
 	}
 
@@ -282,7 +283,7 @@ func inMenu(tag any) bool {
 //   - bool: true for the dialog's box and its buttons.
 func inDialog(tag any) bool {
 	switch tag.(type) {
-	case dialogZone, dialogButtonZone:
+	case dialog.BoxZone, dialogButtonZone:
 		return true
 	default:
 		return false

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestPlaylistColumns covers the playlists table at the compact layout's width, beside the
@@ -41,12 +42,12 @@ func TestPlaylistColumns(t *testing.T) {
 		{
 			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 101, "Length": 109},
-			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
+			nameWidth: table.AlbumMaxWidth, ownerWidth: table.ArtistMaxWidth,
 		},
 		{
 			name: "200 columns beside the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41},
 			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 141, "Length": 149},
-			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
+			nameWidth: table.AlbumMaxWidth, ownerWidth: table.ArtistMaxWidth,
 		},
 	}
 
@@ -59,18 +60,18 @@ func TestPlaylistColumns(t *testing.T) {
 			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
 
 			cols, widths := map[string]int{}, map[string]int{}
-			for _, col := range tbl.columns {
-				cols[col.title], widths[col.title] = col.col, col.width
+			for _, col := range tbl.Columns {
+				cols[col.Title], widths[col.Title] = col.Col, col.Width
 			}
 
-			require.Len(t, tbl.columns, 4)
+			require.Len(t, tbl.Columns, 4)
 			assert.Equal(t, tt.cols, cols)
 			assert.Equal(t, tt.nameWidth, widths["Playlist"])
 			assert.Equal(t, tt.ownerWidth, widths["Owner"])
 			assert.Less(t, cols["Owner"]+widths["Owner"], cols["Videos"], "the owner ends before the count")
 
-			length := tbl.columns[3]
-			assert.Equal(t, tt.area.Col+tt.area.Width-1, length.col+length.width, "the length ends one cell before the border")
+			length := tbl.Columns[3]
+			assert.Equal(t, tt.area.Col+tt.area.Width-1, length.Col+length.Width, "the length ends one cell before the border")
 		})
 	}
 }
@@ -85,25 +86,25 @@ func TestPlaylistRows(t *testing.T) {
 	playing := playback.Item{Source: boardYouTubeKey, Ref: "v1", From: playlistOrigin(&liked)}
 
 	row := playlistRow(&liked, &playing)
-	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.cells)
-	assert.True(t, row.playing)
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
+	assert.True(t, row.Playing)
 
 	unknown := sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
-	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).cells)
-	assert.False(t, playlistRow(&unknown, &playing).playing)
+	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
+	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
 	card := playlistCardRow(&liked, &playback.Item{})
-	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.cells)
-	assert.False(t, card.playing)
+	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.Cells)
+	assert.False(t, card.Playing)
 
 	sh := shelf{playlists: true}
 	assert.Equal(t, card, cardBuilder(&sh, &playback.Item{})(&liked))
 
 	sh.playlists = false
-	assert.Equal(t, "1998", cardBuilder(&sh, &playback.Item{})(&designAlbums()[0]).cells[cellYear])
+	assert.Equal(t, "1998", cardBuilder(&sh, &playback.Item{})(&designAlbums()[0]).Cells[cellYear])
 
 	server := sources.Album{Source: boardServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
-	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).cells[cellYear], "a server's playlist counts tracks")
+	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).Cells[cellYear], "a server's playlist counts tracks")
 }
 
 // TestPlaylistsCopy covers the rows of an empty or loading listing, which name playlists while
@@ -181,11 +182,11 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 	reposts := playlistAlbum(&sources.Playlist{
 		Source: boardSoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: boardSoundCloudUser,
 	})
-	assert.Equal(t, []string{"Reposts", boardSoundCloudUser, "", ""}, playlistRow(&reposts, &playback.Item{}).cells)
+	assert.Equal(t, []string{"Reposts", boardSoundCloudUser, "", ""}, playlistRow(&reposts, &playback.Item{}).Cells)
 
 	likes := playlistAlbum(&sources.Playlist{
 		Source: boardSoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: boardSoundCloudUser, Count: 286,
 	})
-	assert.Equal(t, []string{"Likes", boardSoundCloudUser, "286", ""}, playlistRow(&likes, &playback.Item{}).cells)
+	assert.Equal(t, []string{"Likes", boardSoundCloudUser, "286", ""}, playlistRow(&likes, &playback.Item{}).Cells)
 	assert.Equal(t, tracksTitle, countTitle(boardSoundCloudKey), "SoundCloud counts tracks")
 }

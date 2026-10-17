@@ -9,9 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the control in focus, space checks or unchecks the row in focus, left, right and space
 // change the browser or the profile on its picker, and esc closes the dialog, as Cancel does.
 // Every other key edits the field in focus. While a picker's menu is open, it takes every key, as
@@ -24,7 +25,7 @@ import (
 // Returns:
 //   - tea.Cmd: the add, the start or the copy, or nil.
 //   - bool: whether the dialog closed.
-func (d *youtubeDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *youtubeDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case d.menu.open && !d.showsCode():
 		d.menuKey(key)
@@ -60,8 +61,8 @@ func (d *youtubeDialog) typeKey(key, text string) {
 		if key == keymap.Space {
 			d.toggleFocused()
 		}
-	case !field.cursorKey(key) && field.edit(key, text):
-		d.status = flowStatus{text: "", tone: toneNone}
+	case !field.CursorKey(key) && field.Edit(key, text):
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	default:
 		// The cursor moved, or the key typed nothing.
 	}
@@ -76,13 +77,13 @@ func (d *youtubeDialog) typeKey(key, text string) {
 //   - bool: whether the key moved the focus.
 func (d *youtubeDialog) moveFocus(key string) bool {
 	order := d.controls()
-	ring := focusRing{at: max(slices.Index(order, d.focus), 0), count: len(order)}
+	ring := form.Focus{At: max(slices.Index(order, d.focus), 0), Count: len(order)}
 
-	if !ring.move(key) {
+	if !ring.Move(key) {
 		return false
 	}
 
-	d.focus = order[ring.at]
+	d.focus = order[ring.At]
 
 	return true
 }
@@ -99,19 +100,19 @@ func (d *youtubeDialog) toggleFocused() bool {
 	return d.toggle(d.focus)
 }
 
-// paste puts pasted text into the field in focus.
+// Paste puts pasted text into the field in focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *youtubeDialog) paste(text string) tea.Cmd {
+func (d *youtubeDialog) Paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
-		field.insert(text)
+		field.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil

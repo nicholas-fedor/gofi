@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // addMenu is the state of the add source menu, which hangs under the Sources panel's add source
@@ -70,31 +71,32 @@ func addButton(pal *style.Palette) []style.Segment {
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - panel: the Sources panel, including its border.
-//   - menu: the menu.
+//   - adding: the menu.
 //   - pal: the styles to draw with.
-func drawAddMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addMenu, pal *style.Palette) {
-	if !menu.open {
+func drawAddMenu(cv *canvas.Canvas, panel *layout.Rect, adding *addMenu, pal *style.Palette) {
+	if !adding.open {
 		return
 	}
 
 	plain := pal.Style(theme.Text, theme.Surface, false)
 	kinds := addKinds()
-	rows := make([]menuRow, 0, len(kinds))
+	rows := make([]menu.Row, 0, len(kinds))
 
 	for _, kind := range kinds {
-		rows = append(rows, menuRow{
-			mark: "", name: kind.name, label: "", markStyle: plain, nameStyle: plain, labelStyle: plain,
+		rows = append(rows, menu.Row{
+			Mark: "", Name: kind.name, Label: "", MarkStyle: plain, NameStyle: plain, LabelStyle: plain,
 		})
 	}
 
 	button := addButton(pal)
 	end := style.MenusCol(panel, button) + style.MenusWidth(button) - 1
-	geometry := menuLayout{
-		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: end, labelCells: 0,
-		rule: 0,
+	geometry := menu.Layout{
+		BoxTag: menuBoxZone{}, ItemTag: menuItem,
+		Rows: rows, Cursor: adding.cursor, Inset: menu.PlainInset, Chrome: menu.PlainChrome, End: end, LabelCells: 0,
+		Rule: 0,
 	}
 
-	drawMenu(cv, panel, end, &geometry, pal)
+	menu.Draw(cv, panel, end, &geometry, pal)
 }
 
 // openAddMenu opens the add source menu over the Sources view, with the cursor on its first
@@ -131,25 +133,25 @@ func (m *Model) openAddMenu() tea.Cmd {
 //   - tea.Cmd: the check of the secrets store, the command the flow starts, tea.Quit for a quit
 //     key, or nil.
 func (m *Model) addPress(key string) tea.Cmd {
-	menu := &m.view.adding
+	adding := &m.view.adding
 	kinds := addKinds()
 
 	switch key {
 	case "q", keymap.Quit:
 		return tea.Quit
 	case keymap.Up, "k", keymap.Down, "j":
-		menu.cursor = paging.Moved(menu.cursor, len(kinds), 0, key)
+		adding.cursor = paging.Moved(adding.cursor, len(kinds), 0, key)
 	case keymap.Enter:
-		menu.open = false
+		adding.open = false
 
-		flow := serverFlow{form: nil, key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow}
+		flow := serverFlow{form: nil, key: "", kind: kinds[max(min(adding.cursor, len(kinds)-1), 0)].flow}
 		if flow.kind == flowYouTube {
 			return m.openServerFlow(flow)
 		}
 
 		return m.withSecrets(flow)
 	case keymap.Esc, addSourceKey:
-		menu.open = false
+		adding.open = false
 	default:
 		// Other keys wait for the menu to close.
 	}

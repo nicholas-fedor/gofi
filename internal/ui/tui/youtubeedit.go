@@ -10,13 +10,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Layout of the Edit dialog of a YouTube source, from its board.
 const (
 	// youtubeNameRows is how many rows the Name field adds above the rows: its label, its fill,
 	// and the row that holds its line while it has focus.
-	youtubeNameRows = fieldStride
+	youtubeNameRows = form.Stride
 )
 
 // newYouTubeEdit returns the Edit dialog of a YouTube source: the Add YouTube dialog with the
@@ -43,7 +44,7 @@ func newYouTubeEdit(
 	dialog := newYouTubeDialog(parent, adder, run, now, login.Mode())
 
 	dialog.editing, dialog.title, dialog.had, dialog.kept = src.Key, editTitleCopy+src.Name, login, kept
-	dialog.name, dialog.focus = newTextField(src.Name), youtubeNameControl
+	dialog.name, dialog.focus = form.NewInput(src.Name), youtubeNameControl
 
 	if login.Cookies != nil {
 		dialog.keepCookies(*login.Cookies)

@@ -60,7 +60,7 @@ func TestSettingsConfirmKeys(t *testing.T) {
 			var closed bool
 
 			for _, key := range tt.keys {
-				_, closed = dialog.key(key, "")
+				_, closed = dialog.Key(key, "")
 			}
 
 			assert.Equal(t, tt.closed, closed)
@@ -81,7 +81,7 @@ func TestSettingsConfirmDraw(t *testing.T) {
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
 
-	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[11], "╭─ Remove ~/Music ─")
@@ -99,22 +99,22 @@ func TestSettingsConfirmDraw(t *testing.T) {
 	assert.Contains(t, tags, formZone{index: confirmCancelControl})
 	assert.Contains(t, tags, formZone{index: confirmActionControl})
 
-	cmd, closed := dialog.click(confirmActionControl)
+	cmd, closed := dialog.Click(confirmActionControl)
 	assert.Nil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, 1, taken)
 
-	_, closed = dialog.click(confirmCancelControl)
+	_, closed = dialog.Click(confirmCancelControl)
 	assert.True(t, closed)
 
-	_, closed = dialog.click(5)
+	_, closed = dialog.Click(5)
 	assert.False(t, closed)
 
-	_, closed, ok := dialog.land(scrobbleChangedMsg{})
+	_, closed, ok := dialog.Land(scrobbleChangedMsg{})
 	assert.False(t, closed)
 	assert.False(t, ok)
-	assert.Nil(t, dialog.paste("text"))
+	assert.Nil(t, dialog.Paste("text"))
 
-	dialog.release()
+	dialog.Release()
 	require.Equal(t, 1, taken)
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // plexPhase is where the Link Plex dialog's sign-in stands.
@@ -42,11 +43,11 @@ type plexDialog struct {
 	// relink is the key of the source the dialog links again, or "" for a new server.
 	relink string
 	// status is the status line, when the phase does not make its own.
-	status flowStatus
+	status form.Status
 	// choices are the servers to choose from.
 	choices []plex.Resource
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// choice is the server chosen among choices.
 	choice int
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
@@ -156,26 +157,12 @@ func newPlexDialog(
 ) *plexDialog {
 	return &plexDialog{
 		parent: parent, linker: linker, run: run, now: now, expires: time.Time{}, cancel: nil, link: nil,
-		status: flowStatus{text: connectingCopy, tone: toneBusy}, choices: nil, relink: relink,
-		focus: focusRing{at: plexCopyControl, count: plexCodeControls}, choice: 0, gen: 0, phase: plexStarting,
+		status: form.Status{Text: connectingCopy, Tone: form.ToneBusy}, choices: nil, relink: relink,
+		focus: form.Focus{At: plexCopyControl, Count: plexCodeControls}, choice: 0, gen: 0, phase: plexStarting,
 	}
 }
 
-// fail shows why the sign-in stopped, unless the dialog stopped it itself.
-//
-// Parameters:
-//   - err: the failure.
-func (d *plexDialog) fail(err error) {
-	if errors.Is(err, context.Canceled) {
-		return
-	}
-
-	d.stopWait()
-
-	d.phase, d.status = plexFailed, failedStatus(err)
-}
-
-// key handles a key press: the focus keys, enter on the control in focus, and esc to close.
+// Key handles a key press: the focus keys, enter on the control in focus, and esc to close.
 //
 // Parameters:
 //   - key: the key press.
@@ -184,15 +171,15 @@ func (d *plexDialog) fail(err error) {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *plexDialog) key(key, _ string) (tea.Cmd, bool) {
+func (d *plexDialog) Key(key, _ string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
-		if d.phase == plexChoosing && d.focus.at < len(d.choices) {
-			d.choice = d.focus.at
+	case d.focus.Move(key):
+		if d.phase == plexChoosing && d.focus.At < len(d.choices) {
+			d.choice = d.focus.At
 		}
 
 		return nil, false
@@ -201,7 +188,7 @@ func (d *plexDialog) key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the outcome of the dialog's calls: the code, which then waits for approval,
+// Land takes in the outcome of the dialog's calls: the code, which then waits for approval,
 // the servers to choose from, the countdown's ticks, and the server added or linked. An outcome
 // the dialog no longer waits for is dropped, and so is a wait it stopped itself.
 //
@@ -214,7 +201,7 @@ func (d *plexDialog) key(key, _ string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *plexDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *plexDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -241,11 +228,34 @@ func (d *plexDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste ignores pasted text, since the dialog has no field.
+// Paste ignores pasted text, since the dialog has no field.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *plexDialog) paste(string) tea.Cmd { return nil }
+func (d *plexDialog) Paste(string) tea.Cmd { return nil }
+
+// Release stops the wait for approval and drops the account token, as the dialog closes.
+func (d *plexDialog) Release() {
+	d.stopWait()
+
+	if d.link != nil {
+		d.link.Forget()
+	}
+}
+
+// fail shows why the sign-in stopped, unless the dialog stopped it itself.
+//
+// Parameters:
+//   - err: the failure.
+func (d *plexDialog) fail(err error) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
+
+	d.stopWait()
+
+	d.phase, d.status = plexFailed, failedStatus(err)
+}
 
 // press presses the control in focus: Copy link copies the link page to the clipboard, Cancel
 // closes the dialog, and while the servers show, a server or Add source adds the server chosen.
@@ -256,32 +266,23 @@ func (d *plexDialog) paste(string) tea.Cmd { return nil }
 func (d *plexDialog) press() (tea.Cmd, bool) {
 	if d.phase == plexChoosing {
 		switch {
-		case d.focus.at < len(d.choices):
-			d.choice = d.focus.at
+		case d.focus.At < len(d.choices):
+			d.choice = d.focus.At
 
 			return d.add(&d.choices[d.choice]), false
-		case d.focus.at == len(d.choices):
+		case d.focus.At == len(d.choices):
 			return nil, true
 		default:
 			return d.add(&d.choices[d.choice]), false
 		}
 	}
 
-	switch d.focus.at {
+	switch d.focus.At {
 	case plexCopyControl:
 		return tea.SetClipboard(plex.LinkPage), false
 	case plexCancelControl:
 		return nil, true
 	default:
 		return nil, false
-	}
-}
-
-// release stops the wait for approval and drops the account token, as the dialog closes.
-func (d *plexDialog) release() {
-	d.stopWait()
-
-	if d.link != nil {
-		d.link.Forget()
 	}
 }

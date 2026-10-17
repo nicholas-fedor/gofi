@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // keyringOption is a choice of the dialog as it shows.
@@ -44,7 +46,7 @@ const (
 	keyringChoiceRows = 2
 )
 
-// click focuses the control at a place in the focus order: a choice is picked, and a button is
+// Click focuses the control at a place in the focus order: a choice is picked, and a button is
 // pressed, as enter does.
 //
 // Parameters:
@@ -53,12 +55,12 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *keyringDialog) click(at int) (tea.Cmd, bool) {
+func (d *keyringDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= keyringControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 
 	if at < keyringChoices {
 		d.choice = at
@@ -69,23 +71,23 @@ func (d *keyringDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
 // above the buttons, the one below the top border, the one after the line that asks to choose,
 // the other above the buttons, the ones between the choices, and the one below the buttons.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *keyringDialog) gaps() []int {
+func (d *keyringDialog) Gaps() []int {
 	// The blank rows below the first two choices, and the two between the last choice and the
 	// buttons.
 	below := keyringChoicesRow + keyringChoiceRows
 	last := below + (len(keyringChoiceList(&d.words))-1)*keyringChoiceStride
-	buttons := keyringHeight - buttonsToBottom - 1
+	buttons := keyringHeight - form.ButtonsToBottom - 1
 
 	return []int{buttons - 1, 1, keyringChooseRow + 1, last, below, below + keyringChoiceStride, buttons + 1}
 }
 
-// draw draws the dialog in the middle of area: the status line and the line that asks the user
+// Draw draws the dialog in the middle of area: the status line and the line that asks the user
 // to choose, the three choices with the one picked on the selection fill, and gofi doctor and
 // Continue.
 //
@@ -93,12 +95,12 @@ func (d *keyringDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *keyringDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, keyringTitle, keyringWidth, keyringHeight, pal)
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+func (d *keyringDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, keyringTitle, keyringWidth, keyringHeight, pal)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 	text := col + keyringTextIndent
 
-	drawStatus(cv, col, box.Row+formTop, width, &d.status, pal)
+	form.DrawStatus(cv, col, box.Row+form.Top, width, &d.status, pal)
 	cv.Text(text, box.Row+keyringChooseRow, canvas.Fit(chooseKeepCopy, width-keyringTextIndent),
 		pal.Style(theme.TextMuted, theme.Surface, false), width-keyringTextIndent)
 
@@ -111,14 +113,15 @@ func (d *keyringDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 		d.drawChoice(cv, &place, i, &choice, pal)
 	}
 
-	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + box.Height - buttonsToBottom - 1, Width: width, Height: 1},
-		[]button{{
-			tag: formZone{index: keyringDoctorControl}, label: doctorCopy, kind: buttonSecondary,
-			focused: d.focus.at == keyringDoctorControl,
+	buttons := layout.Rect{Col: col, Row: box.Row + box.Height - form.ButtonsToBottom - 1, Width: width, Height: 1}
+	form.DrawButtonRow(cv, &buttons,
+		[]form.Button{{
+			Tag: formZone{index: keyringDoctorControl}, Label: doctorCopy, Kind: form.ButtonSecondary,
+			Focused: d.focus.At == keyringDoctorControl,
 		}},
-		[]button{{
-			tag: formZone{index: keyringContinueControl}, label: continueCopy, kind: buttonPrimary,
-			focused: d.focus.at == keyringContinueControl,
+		[]form.Button{{
+			Tag: formZone{index: keyringContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
+			Focused: d.focus.At == keyringContinueControl,
 		}}, pal)
 }
 

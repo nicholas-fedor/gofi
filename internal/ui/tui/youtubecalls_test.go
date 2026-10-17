@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // ytLanded hands the dialog the message a command delivers, and fails the test when the dialog
@@ -33,7 +34,7 @@ func ytLanded(t *testing.T, d *youtubeDialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	t.Helper()
 	require.NotNil(t, cmd)
 
-	next, closed, ok := d.land(cmd())
+	next, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 
 	return next, closed
@@ -66,7 +67,7 @@ func TestYouTubeGoogleFails(t *testing.T) {
 			adder.startErr, adder.err = tt.start, tt.wait
 
 			d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeGoogle)
-			d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+			d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
 			wait, _ := ytLanded(t, d, d.add())
 			if tt.wait != nil {
@@ -77,11 +78,11 @@ func TestYouTubeGoogleFails(t *testing.T) {
 				require.False(t, closed)
 			}
 
-			assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, d.status)
+			assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.status)
 			assert.Equal(t, youtubeChoosing, d.phase)
 			assert.False(t, d.showsCode())
 			assert.Equal(t, youtubeAddControl, d.focus)
-			assert.Equal(t, boardClientSecret, d.clientSecret.text(), "the fields stay for another try")
+			assert.Equal(t, boardClientSecret, d.clientSecret.Text(), "the fields stay for another try")
 		})
 	}
 }
@@ -97,27 +98,27 @@ func TestYouTubeCountdown(t *testing.T) {
 	adder.hold = true
 
 	d := newYouTubeDialog(t.Context(), adder, testRun(t), func() time.Time { return now }, youtube.ModeGoogle)
-	d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
 	_, _ = ytLanded(t, d, d.add())
 	require.Equal(t, youtubeWaiting, d.phase)
 
 	tick := youtubeTickMsg{owner: d, gen: d.gen}
 
-	next, _, ok := d.land(tick)
+	next, _, ok := d.Land(tick)
 	require.True(t, ok)
 	assert.NotNil(t, next, "the countdown moves on")
 
 	now = d.expires
 
-	next, _, ok = d.land(tick)
+	next, _, ok = d.Land(tick)
 	require.True(t, ok)
 	assert.Nil(t, next)
-	assert.Equal(t, flowStatus{text: codeExpiredCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: codeExpiredCopy, Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, youtubeChoosing, d.phase)
 	assert.Nil(t, d.cancel, "the wait stopped")
 
-	next, _, ok = d.land(tick)
+	next, _, ok = d.Land(tick)
 	require.True(t, ok)
 	assert.Nil(t, next, "a tick after the wait does nothing")
 }
@@ -138,7 +139,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			adder.startErr = fmt.Errorf("open secrets: %w", cause)
 
 			d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeGoogle)
-			d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+			d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
 			handover, closed := ytLanded(t, d, d.add())
 			require.False(t, closed)
@@ -164,7 +165,7 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 
 			on := youtubeEdit(t, adder, boardCookiesLogin())
 			on.check(youtubeGoogleControl)
-			on.clientID, on.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+			on.clientID, on.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
 			handover, _ = ytLanded(t, on, on.add())
 			require.NotNil(t, handover)
@@ -208,7 +209,7 @@ func TestYouTubeSignInAgain(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, msg.relinked)
 
-	_, closed, ok = d.land(msg)
+	_, closed, ok = d.Land(msg)
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, "again "+boardYouTubeKey+"\nrelink "+boardYouTubeKey, adder.called())
@@ -222,7 +223,7 @@ func TestYouTubeSignInAgain(t *testing.T) {
 	assert.Equal(t, youtubeFailed, refused.phase)
 	assert.True(t, refused.showsCode())
 	assert.Nil(t, refused.link)
-	assert.Equal(t, flowStatus{text: badClientCopy, tone: toneFailed}, refused.status)
+	assert.Equal(t, form.Status{Text: badClientCopy, Tone: form.ToneFailed}, refused.status)
 }
 
 // TestYouTubeStaleOutcomes covers outcomes the dialog no longer waits for: another dialog's check
@@ -233,27 +234,27 @@ func TestYouTubeStaleOutcomes(t *testing.T) {
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 	other := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	_, _, ok := d.land(youtubeProbedMsg{owner: other, tools: boardToolchain()})
+	_, _, ok := d.Land(youtubeProbedMsg{owner: other, tools: boardToolchain()})
 	assert.False(t, ok)
-	assert.Equal(t, checkingYtdlpCopy, d.probe.text)
+	assert.Equal(t, checkingYtdlpCopy, d.probe.Text)
 
 	add := d.add()
 	require.NotNil(t, add)
 
 	stale := youtubeAddedMsg{err: nil, owner: d, src: Source{}, gen: d.gen - 1, relinked: false}
 
-	_, closed, ok := d.land(stale)
+	_, closed, ok := d.Land(stale)
 	assert.True(t, ok, "the dialog's own outcome")
 	assert.False(t, closed, "of a call it no longer waits for")
 
 	canceled := youtubeAddedMsg{err: context.Canceled, owner: d, src: Source{}, gen: d.gen, relinked: false}
 
-	next, closed, ok := d.land(canceled)
+	next, closed, ok := d.Land(canceled)
 	assert.True(t, ok)
 	assert.False(t, closed)
 	assert.Nil(t, next)
-	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status, "a wait it stopped says nothing")
+	assert.Equal(t, form.Status{Text: addingCopy, Tone: form.ToneBusy}, d.status, "a wait it stopped says nothing")
 
-	_, _, ok = d.land(tea.KeyPressMsg{})
+	_, _, ok = d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Layout of the Import theme dialog, from its board.
@@ -46,7 +48,7 @@ const (
 	variantLabel = "Variant"
 )
 
-// click focuses the control at a place in the focus order and presses a button, as enter does.
+// Click focuses the control at a place in the focus order and presses a button, as enter does.
 // A click on the field only focuses it.
 //
 // Parameters:
@@ -55,12 +57,12 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *themeImportDialog) click(at int) (tea.Cmd, bool) {
+func (d *themeImportDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= themeControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if at == themeFileControl {
 		return nil, false
 	}
@@ -68,23 +70,23 @@ func (d *themeImportDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
 // above the buttons, the one below the top border, the one after the File field, the ones after
 // the details and the colors, the other above the buttons, and the one below the buttons.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *themeImportDialog) gaps() []int {
+func (d *themeImportDialog) Gaps() []int {
 	// The two rows between the line of the colors changed, below the status line, and the buttons.
 	changes := themeStatusRow + 1
-	buttons := themeImportHeight - buttonsToBottom - 1
+	buttons := themeImportHeight - form.ButtonsToBottom - 1
 
 	return []int{
-		buttons - 1, 1, formTop + fieldStride, themeSwatchesRow - 1, themeSwatchesRow + 1, changes + 1, buttons + 1,
+		buttons - 1, 1, form.Top + form.Stride, themeSwatchesRow - 1, themeSwatchesRow + 1, changes + 1, buttons + 1,
 	}
 }
 
-// draw draws the dialog in the middle of area: the File field, and once the file is read its
+// Draw draws the dialog in the middle of area: the File field, and once the file is read its
 // format, name and variant, its colors, and whether it reads well with the colors the contrast
 // policy changed, or else the status line, and Keep original, Cancel and Import & apply.
 //
@@ -92,14 +94,14 @@ func (d *themeImportDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *themeImportDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, themeImportTitle, themeImportWidth, themeImportHeight, pal)
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
-	at := d.focus.at
+func (d *themeImportDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, themeImportTitle, themeImportWidth, themeImportHeight, pal)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
+	at := d.focus.At
 
-	cv.Text(col, box.Row+formTop, themeFileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
-	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + 1, Width: width, Height: 1}, &formField{
-		tag: formZone{index: themeFileControl}, field: &d.file, label: themeFileCopy, focused: at == themeFileControl,
+	cv.Text(col, box.Row+form.Top, themeFileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
+	form.DrawField(cv, &layout.Rect{Col: col, Row: box.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
+		Tag: formZone{index: themeFileControl}, Input: &d.file, Label: themeFileCopy, Focused: at == themeFileControl,
 	}, pal)
 
 	status := d.status
@@ -109,20 +111,22 @@ func (d *themeImportDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *styl
 		status = readStatus(d.imported)
 	}
 
-	drawStatus(cv, col, box.Row+themeStatusRow, width, &status, pal)
-	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + box.Height - buttonsToBottom - 1, Width: width, Height: 1},
-		[]button{{
-			tag: formZone{index: themeOriginalControl}, label: keepOriginalCopy, kind: buttonPlain,
-			focused: at == themeOriginalControl,
+	form.DrawStatus(cv, col, box.Row+themeStatusRow, width, &status, pal)
+
+	buttons := layout.Rect{Col: col, Row: box.Row + box.Height - form.ButtonsToBottom - 1, Width: width, Height: 1}
+	form.DrawButtonRow(cv, &buttons,
+		[]form.Button{{
+			Tag: formZone{index: themeOriginalControl}, Label: keepOriginalCopy, Kind: form.ButtonPlain,
+			Focused: at == themeOriginalControl,
 		}},
-		[]button{
+		[]form.Button{
 			{
-				tag: formZone{index: themeCancelControl}, label: cancelCopy, kind: buttonPlain,
-				focused: at == themeCancelControl,
+				Tag: formZone{index: themeCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Focused: at == themeCancelControl,
 			},
 			{
-				tag: formZone{index: themeImportControl}, label: importApplyCopy, kind: buttonPrimary,
-				focused: at == themeImportControl,
+				Tag: formZone{index: themeImportControl}, Label: importApplyCopy, Kind: form.ButtonPrimary,
+				Focused: at == themeImportControl,
 			},
 		}, pal)
 }

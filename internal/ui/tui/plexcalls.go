@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // add adds the chosen server, or links the source again, under the context of the work that
@@ -23,7 +24,7 @@ import (
 //   - tea.Cmd: the add, which delivers a serverAddedMsg.
 func (d *plexDialog) add(server *plex.Resource) tea.Cmd {
 	d.phase, d.gen = plexAdding, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
 	linker, link, gen, relink := d.linker, d.link, d.gen, d.relink
 
@@ -65,15 +66,15 @@ func (d *plexDialog) approved(msg *plexApprovedMsg) tea.Cmd {
 	case d.relink != "":
 		return d.add(nil)
 	case len(msg.choices) == 0:
-		d.phase, d.status = plexFailed, flowStatus{text: noPlexServerCopy, tone: toneFailed}
+		d.phase, d.status = plexFailed, form.Status{Text: noPlexServerCopy, Tone: form.ToneFailed}
 
 		return nil
 	case len(msg.choices) == 1:
 		return d.add(&msg.choices[0])
 	default:
 		d.phase, d.choices, d.choice = plexChoosing, msg.choices, 0
-		d.focus = focusRing{at: 0, count: len(msg.choices) + plexChoiceButtons}
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.focus = form.Focus{At: 0, Count: len(msg.choices) + plexChoiceButtons}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 		return nil
 	}

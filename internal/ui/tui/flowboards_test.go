@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // flowBoardDialog returns the flow dialog a flow board shows over the Sources or the Settings
@@ -19,8 +21,8 @@ import (
 //   - board: the board's name.
 //
 // Returns:
-//   - flowDialog: the dialog, or nil.
-func flowBoardDialog(t *testing.T, board string) flowDialog {
+//   - dialog.Dialog: the dialog, or nil.
+func flowBoardDialog(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	switch board {

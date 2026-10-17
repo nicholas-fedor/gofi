@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // jellyfinEdit returns the Edit dialog of the board's Jellyfin server with editor.
@@ -48,21 +49,21 @@ func TestNewJellyfinEdit(t *testing.T) {
 
 	assert.Equal(t, "Edit Jellyfin", d.title)
 	assert.Equal(t, saveCopy, d.action)
-	assert.Equal(t, "Jellyfin", d.name.text())
-	assert.Equal(t, boardJellyfinURL, d.url.text())
+	assert.Equal(t, "Jellyfin", d.name.Text())
+	assert.Equal(t, boardJellyfinURL, d.url.Text())
 	assert.Equal(t, jellyfinNameControl, d.at())
 	assert.Same(t, &d.name, d.field())
-	assert.Equal(t, focusRing{at: 0, count: jellyfinQuickControls + 2}, d.focus)
+	assert.Equal(t, form.Focus{At: 0, Count: jellyfinQuickControls + 2}, d.focus)
 	assert.Equal(t, formZone{index: jellyfinURLControl + 1}, d.zone(jellyfinURLControl))
-	assert.Equal(t, formGaps(jellyfinFields+1), d.gaps())
+	assert.Equal(t, form.Gaps(jellyfinFields+1), d.Gaps())
 
 	editKeys(t, d, keymap.Enter)
 	assert.Same(t, &d.url, d.field(), "enter moves on from the name")
 
-	d.focus.at = jellyfinUsePasswordControl + 1
+	d.focus.At = jellyfinUsePasswordControl + 1
 	editKeys(t, d, keymap.Enter)
 	assert.True(t, d.withPassword)
-	assert.Equal(t, focusRing{at: jellyfinUserControl + 1, count: jellyfinPasswordControls + 1}, d.focus)
+	assert.Equal(t, form.Focus{At: jellyfinUserControl + 1, Count: jellyfinPasswordControls + 1}, d.focus)
 }
 
 // TestJellyfinEditSave covers Save in the Quick Connect mode, which keeps the token: an empty
@@ -74,34 +75,34 @@ func TestJellyfinEditSave(t *testing.T) {
 	editor := mocks.NewMockSourceEditor(t)
 	d := jellyfinEdit(t, editor)
 
-	d.name = newTextField("")
-	d.focus.at = jellyfinQuickSaveControl + 1
+	d.name = form.NewInput("")
+	d.focus.At = jellyfinQuickSaveControl + 1
 	cmd, closed := d.press()
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: "Enter the name", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name = newTextField("Den")
+	d.name = form.NewInput("Den")
 
 	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Den", boardJellyfinURL).
 		Return(accounts.Connection{}, accounts.ErrReservedName).Once()
 
 	assert.False(t, dialogLanded(t, d, d.save()))
-	assert.Equal(t, flowStatus{text: reservedNameCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: reservedNameCopy, Tone: form.ToneFailed}, d.status)
 
 	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Den", boardJellyfinURL).
 		Return(jellyfinConn(), nil).Once()
 
 	assert.True(t, dialogLanded(t, d, d.save()))
 
-	d.url = newTextField("")
+	d.url = form.NewInput("")
 	assert.Nil(t, d.save())
-	assert.Equal(t, flowStatus{text: "Enter the server URL", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
-	d.url = newTextField(boardJellyfinURL)
-	d.user = newTextField("someone-else")
+	d.url = form.NewInput(boardJellyfinURL)
+	d.user = form.NewInput("someone-else")
 	assert.Nil(t, d.save(), "a new user without a sign-in calls nothing")
-	assert.Equal(t, flowStatus{text: newUserSignsInCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: newUserSignsInCopy, Tone: form.ToneFailed}, d.status)
 }
 
 // TestJellyfinEditPassword covers the password mode: Save with no password keeps the token, and
@@ -116,17 +117,17 @@ func TestJellyfinEditPassword(t *testing.T) {
 	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Jellyfin", boardJellyfinURL).
 		Return(jellyfinConn(), nil).Once()
 
-	d.focus.at = jellyfinAddControl + 1
+	d.focus.At = jellyfinAddControl + 1
 	cmd, _ := d.press()
 	assert.True(t, dialogLanded(t, d, cmd), "no password keeps the token")
 
-	d.password.insert(boardPassword)
+	d.password.Insert(boardPassword)
 
 	editor.EXPECT().EditJellyfinPassword(mock.Anything, boardJellyfinKey, "Jellyfin", boardJellyfinURL, "nick",
 		mock.Anything).Return(jellyfinConn(), nil).Once()
 
 	cmd = d.login()
-	assert.True(t, d.password.empty())
+	assert.True(t, d.password.Empty())
 	assert.True(t, dialogLanded(t, d, cmd))
 }
 
@@ -141,22 +142,22 @@ func TestJellyfinEditQuickConnect(t *testing.T) {
 
 	editor := mocks.NewMockSourceEditor(t)
 	d := jellyfinEdit(t, editor)
-	d.name = newTextField(" Den ")
+	d.name = form.NewInput(" Den ")
 
 	editor.EXPECT().StartJellyfinEdit(mock.Anything, boardJellyfinKey, boardJellyfinURL).Return(qc, nil).Once()
 	editor.EXPECT().EditJellyfinQuick(mock.Anything, boardJellyfinKey, "Den", qc).Return(jellyfinConn(), nil).Once()
 
-	d.focus.at = jellyfinURLControl + 1
+	d.focus.At = jellyfinURLControl + 1
 	start, _ := d.press()
 	require.NotNil(t, start)
 
-	wait, closed, ok := d.land(start())
+	wait, closed, ok := d.Land(start())
 	require.True(t, ok)
 	assert.False(t, closed)
 	assert.NotNil(t, d.qc)
 	assert.True(t, dialogLanded(t, d, wait), "the approval saves the edit")
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 }
 
 // TestJellyfinEditDraw covers both modes as they draw: the Name first, Save after Cancel, and in
@@ -168,7 +169,7 @@ func TestJellyfinEditDraw(t *testing.T) {
 	d := jellyfinEdit(t, nil)
 
 	cv := canvas.New(80, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	quick := cv.Plain()
 	assert.Contains(t, quick, "Edit Jellyfin")
@@ -179,9 +180,9 @@ func TestJellyfinEditDraw(t *testing.T) {
 	d.switchMode()
 
 	cv = canvas.New(80, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	password := cv.Plain()
 	assert.Contains(t, password, quickConnectCopy)
-	assert.Contains(t, password, unchangedCopy)
+	assert.Contains(t, password, form.UnchangedCopy)
 }

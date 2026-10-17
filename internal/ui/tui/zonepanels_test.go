@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // TestQueueZones covers the Queue view: a click selects an entry, the wheel moves the cursor, a
@@ -181,12 +182,12 @@ func TestRemoveDialogZones(t *testing.T) {
 	assert.Equal(t, tabSources, r.m.view.tab, "the dialog keeps the click from the sidebar")
 	assert.Equal(t, 1, r.m.view.sources.cursor, "and the wheel from the cards")
 
-	r.clickText(t, " "+cancelCopy+" ", 0)
+	r.clickText(t, " "+dialog.CancelCopy+" ", 0)
 	assert.Empty(t, r.m.view.sources.removing)
 
 	drain(t, r.m, send(r.m, keyRune('x')))
 
-	_, buttons := r.cellOf(t, " "+cancelCopy+" ", 0)
+	_, buttons := r.cellOf(t, " "+dialog.CancelCopy+" ", 0)
 	col, row = r.cellIn(t, " "+removeCopy+" ", buttons, 0)
 	r.click(t, col, row)
 	assert.Equal(t, []string{"server:1"}, r.admin.removed)

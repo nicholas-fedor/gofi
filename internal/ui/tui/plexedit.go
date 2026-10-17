@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // plexEditDialog is the Edit dialog of a Plex server: its name, and Link again, which hands over
@@ -32,11 +34,11 @@ type plexEditDialog struct {
 	// was is the server's name as the dialog opened.
 	was string
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// name is the server's name.
-	name textField
+	name form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 	// saving reports whether a save is in flight.
@@ -66,7 +68,7 @@ const (
 )
 
 // The dialog is a flow dialog.
-var _ flowDialog = (*plexEditDialog)(nil)
+var _ dialog.Dialog = (*plexEditDialog)(nil)
 
 // newPlexEdit returns the Edit dialog of a Plex server, with its name filled in and in focus.
 //
@@ -80,12 +82,12 @@ var _ flowDialog = (*plexEditDialog)(nil)
 func newPlexEdit(editor SourceEditor, run runFunc, src *Source) *plexEditDialog {
 	return &plexEditDialog{
 		editor: editor, run: run, source: src.Key, title: editTitleCopy + src.Name, was: src.Name,
-		status: flowStatus{text: "", tone: toneNone}, name: newTextField(src.Name),
-		focus: focusRing{at: plexEditNameControl, count: plexEditControls}, gen: 0, saving: false,
+		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(src.Name),
+		focus: form.Focus{At: plexEditNameControl, Count: plexEditControls}, gen: 0, saving: false,
 	}
 }
 
-// click focuses the control at a place in the focus order, and presses it when it is a button,
+// Click focuses the control at a place in the focus order, and presses it when it is a button,
 // as enter does.
 //
 // Parameters:
@@ -94,12 +96,12 @@ func newPlexEdit(editor SourceEditor, run runFunc, src *Source) *plexEditDialog 
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *plexEditDialog) click(at int) (tea.Cmd, bool) {
+func (d *plexEditDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= plexEditControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if at == plexEditNameControl {
 		return nil, false
 	}
@@ -107,46 +109,46 @@ func (d *plexEditDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog in the middle of area: the Name field, the status line, Link again at the
+// Draw draws the dialog in the middle of area: the Name field, the status line, Link again at the
 // left, and Cancel and Save at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *plexEditDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(plexEditFields), pal)
-	at := d.focus.at
+func (d *plexEditDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, subsonicWidth, form.Height(plexEditFields), pal)
+	at := d.focus.At
 
-	drawForm(cv, &box, []formField{{
-		tag: formZone{index: plexEditNameControl}, field: &d.name, label: stationNameCopy,
-		focused: at == plexEditNameControl,
+	form.Draw(cv, &box, []form.Field{{
+		Tag: formZone{index: plexEditNameControl}, Input: &d.name, Label: stationNameCopy,
+		Focused: at == plexEditNameControl,
 	}}, &d.status,
-		[]button{{
-			tag: formZone{index: plexEditLinkControl}, label: linkAgainCopy, kind: buttonSecondary,
-			focused: at == plexEditLinkControl,
+		[]form.Button{{
+			Tag: formZone{index: plexEditLinkControl}, Label: linkAgainCopy, Kind: form.ButtonSecondary,
+			Focused: at == plexEditLinkControl,
 		}},
-		[]button{
+		[]form.Button{
 			{
-				tag: formZone{index: plexEditCancelControl}, label: cancelCopy, kind: buttonPlain,
-				focused: at == plexEditCancelControl,
+				Tag: formZone{index: plexEditCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Focused: at == plexEditCancelControl,
 			},
 			{
-				tag: formZone{index: plexEditSaveControl}, label: saveCopy, kind: buttonPrimary,
-				focused: at == plexEditSaveControl,
+				Tag: formZone{index: plexEditSaveControl}, Label: saveCopy, Kind: form.ButtonPrimary,
+				Focused: at == plexEditSaveControl,
 			},
 		}, pal)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *plexEditDialog) gaps() []int {
-	return formGaps(plexEditFields)
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *plexEditDialog) Gaps() []int {
+	return form.Gaps(plexEditFields)
 }
 
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the control in focus, the Name field's enter saves, and esc closes the dialog, as
 // Cancel does. Every other key edits the name while it has focus.
 //
@@ -157,24 +159,24 @@ func (d *plexEditDialog) gaps() []int {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *plexEditDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *plexEditDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
-		if d.focus.at == plexEditNameControl && !d.name.cursorKey(key) && d.name.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+		if d.focus.At == plexEditNameControl && !d.name.CursorKey(key) && d.name.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
 	}
 }
 
-// land takes in the outcome of the dialog's save. An outcome the dialog no longer waits for is
+// Land takes in the outcome of the dialog's save. An outcome the dialog no longer waits for is
 // dropped.
 //
 // Parameters:
@@ -186,7 +188,7 @@ func (d *plexEditDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *plexEditDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *plexEditDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -208,22 +210,25 @@ func (d *plexEditDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, true
 }
 
-// paste puts pasted text into the name while it has focus.
+// Paste puts pasted text into the name while it has focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *plexEditDialog) paste(text string) tea.Cmd {
-	if d.focus.at == plexEditNameControl {
-		d.name.insert(text)
+func (d *plexEditDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == plexEditNameControl {
+		d.name.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil
 }
+
+// Release drops nothing, since the dialog holds no secret.
+func (*plexEditDialog) Release() {}
 
 // press presses the control in focus: the Name field and Save save the name, Link again closes
 // the dialog and asks for the Link Plex dialog of the server, and Cancel closes the dialog.
@@ -232,7 +237,7 @@ func (d *plexEditDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the save, the command delivering a signInMsg, or nil.
 //   - bool: whether the dialog closed.
 func (d *plexEditDialog) press() (tea.Cmd, bool) {
-	switch d.focus.at {
+	switch d.focus.At {
 	case plexEditNameControl, plexEditSaveControl:
 		return d.save()
 	case plexEditLinkControl:
@@ -246,9 +251,6 @@ func (d *plexEditDialog) press() (tea.Cmd, bool) {
 	}
 }
 
-// release drops nothing, since the dialog holds no secret.
-func (*plexEditDialog) release() {}
-
 // save starts saving the new name, unless a save is in flight or the name is empty. A name that
 // did not change closes the dialog at once.
 //
@@ -256,13 +258,13 @@ func (*plexEditDialog) release() {}
 //   - tea.Cmd: the save, which delivers a sourceEditedMsg, or nil.
 //   - bool: whether the dialog closed.
 func (d *plexEditDialog) save() (tea.Cmd, bool) {
-	name := strings.TrimSpace(d.name.text())
+	name := strings.TrimSpace(d.name.Text())
 
 	switch {
 	case d.saving:
 		return nil, false
 	case name == "":
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
 		return nil, false
 	case name == d.was:
@@ -271,7 +273,7 @@ func (d *plexEditDialog) save() (tea.Cmd, bool) {
 	}
 
 	d.saving, d.gen = true, d.gen+1
-	d.status = flowStatus{text: savingCopy, tone: toneBusy}
+	d.status = form.Status{Text: savingCopy, Tone: form.ToneBusy}
 
 	editor, gen, key := d.editor, d.gen, d.source
 

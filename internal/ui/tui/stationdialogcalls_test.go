@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestStationDialogSubmit covers the calls the dialogs start: an add with the genre and country
@@ -19,8 +20,8 @@ func TestStationDialogSubmit(t *testing.T) {
 
 	editor := newFakeEditor()
 	add := newStationDialog(editor, testRun(t))
-	add.name, add.url = newTextField(" FIP "), newTextField("https://fip.example/live")
-	add.genre, add.country = newTextField(" Jazz "), newTextField(" fr ")
+	add.name, add.url = form.NewInput(" FIP "), form.NewInput("https://fip.example/live")
+	add.genre, add.country = form.NewInput(" Jazz "), form.NewInput(" fr ")
 
 	cmd := add.submit()
 	require.NotNil(t, cmd)

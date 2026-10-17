@@ -32,7 +32,7 @@ func youtubeEdit(t *testing.T, adder *fakeYouTube, login youtube.Login) *youtube
 	d := newYouTubeEdit(t.Context(), adder, testRun(t), designNow, &src, login, login.Google)
 	landOpen(t, d)
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser: the help
@@ -96,7 +97,7 @@ func browserMenuBoard(t *testing.T) *youtubeDialog {
 	youtubeKeys(t, d, keymap.Enter)
 	require.True(t, d.menu.open)
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }
@@ -124,11 +125,11 @@ func editYouTubeBoard(t *testing.T, s *sourcesState) *youtubeDialog {
 
 	d.check(youtubeGoogleControl)
 
-	d.clientID, d.clientSecret = newTextField(boardClientID), newMaskedField()
-	d.clientSecret.insert(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewMaskedInput()
+	d.clientSecret.Insert(boardClientSecret)
 	d.focus = youtubeSecretControl
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }

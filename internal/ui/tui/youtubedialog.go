@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // youtubePhase is where the Add YouTube dialog stands.
@@ -59,17 +60,17 @@ type youtubeDialog struct {
 	// outside an edit.
 	had youtube.Login
 	// status is the status line of a call or of input the dialog refused, or blank for probe's.
-	status flowStatus
+	status form.Status
 	// probe is what the check of yt-dlp found, as the status line shows it.
-	probe flowStatus
+	probe form.Status
 	// browsers are the browsers the picker offers, the ones found on this computer first.
 	browsers []browserChoice
 	// name is the source's name, which only an edit asks for.
-	name textField
+	name form.Input
 	// clientID is the OAuth client ID.
-	clientID textField
+	clientID form.Input
 	// clientSecret is the OAuth client secret, masked.
-	clientSecret textField
+	clientSecret form.Input
 	// menu is the picker menu, while one is open.
 	menu pickerMenu
 	// browser is the chosen browser, in browsers.
@@ -164,9 +165,9 @@ func newYouTubeDialog(
 
 	dialog := &youtubeDialog{
 		expires: time.Time{}, parent: parent, adder: adder, run: run, now: now, cancel: nil, link: nil, keep: nil,
-		relink: "", editing: "", title: youtubeTitle, status: flowStatus{text: "", tone: toneNone},
-		probe:    flowStatus{text: checkingYtdlpCopy, tone: toneBusy},
-		browsers: choices, name: newTextField(""), clientID: newTextField(""), clientSecret: newMaskedField(),
+		relink: "", editing: "", title: youtubeTitle, status: form.Status{Text: "", Tone: form.ToneNone},
+		probe:    form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy},
+		browsers: choices, name: form.NewInput(""), clientID: form.NewInput(""), clientSecret: form.NewMaskedInput(),
 		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(choices), profile: lastUsed,
 		focus: youtubeCookiesControl, had: youtube.Login{Cookies: nil, Channel: "", Google: false}, gen: 0,
 		phase:   youtubeChoosing,
@@ -199,9 +200,18 @@ func newYouTubeSignIn(parent context.Context, adder youtubeAdder, run runFunc, n
 	dialog := newYouTubeDialog(parent, adder, run, now, youtube.ModeGoogle)
 
 	dialog.relink, dialog.title, dialog.phase = src.Key, signInDialogTitle(src.Name), youtubeAdding
-	dialog.status, dialog.focus = flowStatus{text: connectingCopy, tone: toneBusy}, youtubeCopyControl
+	dialog.status, dialog.focus = form.Status{Text: connectingCopy, Tone: form.ToneBusy}, youtubeCopyControl
 
 	return dialog
+}
+
+// Release stops the wait for approval and wipes the client ID and secret, as the dialog closes.
+func (d *youtubeDialog) Release() {
+	d.stopWait()
+	d.clientID.Wipe()
+	d.clientSecret.Wipe()
+
+	d.keptID = secrets.Secret{}
 }
 
 // check checks the row of a control, the row itself or one of its fields, and clears a refusal
@@ -264,8 +274,8 @@ func (d *youtubeDialog) controls() []int {
 // field returns the text field in focus.
 //
 // Returns:
-//   - *textField: the field, or nil while a row, a picker or a button has focus.
-func (d *youtubeDialog) field() *textField {
+//   - *form.Input: the field, or nil while a row, a picker or a button has focus.
+func (d *youtubeDialog) field() *form.Input {
 	if d.showsCode() {
 		return nil
 	}
@@ -280,15 +290,6 @@ func (d *youtubeDialog) field() *textField {
 	default:
 		return nil
 	}
-}
-
-// release stops the wait for approval and wipes the client ID and secret, as the dialog closes.
-func (d *youtubeDialog) release() {
-	d.stopWait()
-	d.clientID.wipe()
-	d.clientSecret.wipe()
-
-	d.keptID = secrets.Secret{}
 }
 
 // showsCode reports whether the dialog shows the Google code in place of the form: while the
@@ -318,7 +319,7 @@ func (d *youtubeDialog) toggle(control int) bool {
 		return false
 	}
 
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 	return true
 }

@@ -321,11 +321,11 @@ func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundcloudDialog
 	t.Helper()
 
 	d := newSoundCloudDialog(t.Context(), adder, testRun(t))
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
-	d.paste(soundcloudtest.ClientID)
-	d.key("tab", "")
-	d.paste(soundcloudtest.ClientSecret)
+	d.Paste(soundcloudtest.ClientID)
+	d.Key("tab", "")
+	d.Paste(soundcloudtest.ClientSecret)
 
 	return d
 }
@@ -345,11 +345,11 @@ func startedDialog(t *testing.T, adder soundcloudAdder) (*soundcloudDialog, tea.
 
 	d := soundcloudFormDialog(t, adder)
 
-	start, closed := d.key(keymap.Enter, "")
+	start, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, start)
 
-	wait, closed, ok := d.land(start())
+	wait, closed, ok := d.Land(start())
 	require.True(t, ok)
 	require.False(t, closed)
 	require.NotNil(t, wait)

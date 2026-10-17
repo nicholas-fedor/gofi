@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // sidebarItem is one row of the sidebar as it is drawn: its texts and their styles.
@@ -286,7 +287,7 @@ func drawSidebarItem(cv *canvas.Canvas, inside *layout.Rect, row int, item *side
 
 	nameEnd := end
 	if item.label != "" {
-		nameEnd = labelCol - menuLabelGap
+		nameEnd = labelCol - menu.LabelGap
 	}
 
 	col := nameCol + cv.Text(nameCol, row, canvas.Fit(item.name, nameEnd-nameCol), item.nameStyle, -1)

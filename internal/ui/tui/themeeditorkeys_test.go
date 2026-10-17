@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestThemeEditorCancel covers esc closing an editor with no changes at once, and asking first
@@ -21,20 +22,20 @@ import (
 func TestThemeEditorCancel(t *testing.T) {
 	t.Parallel()
 
-	_, closed := newBoardEditor(t, "gofi-dark").key(keymap.Esc, "")
+	_, closed := newBoardEditor(t, "gofi-dark").Key(keymap.Esc, "")
 	assert.True(t, closed, "nothing changed, so esc closes at once")
 
 	for _, back := range []string{keymap.Cancel, keymap.Esc} {
 		editor := editorBoard(t, boardAccent)
 
-		_, closed = editor.key(keymap.Esc, "")
+		_, closed = editor.Key(keymap.Esc, "")
 		assert.False(t, closed)
 		require.NotNil(t, editor.confirm)
 		assert.Equal(t, discardTitle, editor.confirm.title)
 		assert.Equal(t, "gofi Dark copy · 1 colour changed", editor.confirm.lines[0].text) //nolint:misspell // The board spells it so.
-		assert.Equal(t, confirmActionControl, editor.confirm.focus.at, "the focus starts on Discard")
+		assert.Equal(t, confirmActionControl, editor.confirm.focus.At, "the focus starts on Discard")
 
-		_, closed = editor.key(back, "")
+		_, closed = editor.Key(back, "")
 		assert.False(t, closed, "%s goes back", back)
 		assert.Nil(t, editor.confirm)
 		assert.Equal(t, boardAccent, editor.values[theme.Accent], "going back keeps the edits")
@@ -42,28 +43,28 @@ func TestThemeEditorCancel(t *testing.T) {
 
 	for name, discard := range map[string]func(*themeEditor) bool{
 		"y": func(editor *themeEditor) bool {
-			_, shut := editor.key(keymap.Confirm, "y")
+			_, shut := editor.Key(keymap.Confirm, "y")
 
 			return shut
 		},
 		"enter": func(editor *themeEditor) bool {
-			_, shut := editor.key(keymap.Enter, "")
+			_, shut := editor.Key(keymap.Enter, "")
 
 			return shut
 		},
 		"click": func(editor *themeEditor) bool {
-			_, shut := editor.click(confirmActionControl)
+			_, shut := editor.Click(confirmActionControl)
 
 			return shut
 		},
 	} {
 		editor := editorBoard(t, boardAccent)
-		editor.key(keymap.Esc, "")
+		editor.Key(keymap.Esc, "")
 		assert.True(t, discard(editor), "%s discards", name)
 	}
 
 	editor := editorBoard(t, boardAccent)
-	_, closed = editor.click(confirmActionControl)
+	_, closed = editor.Click(confirmActionControl)
 	assert.False(t, closed, "a click on the confirm's place does nothing while it is closed")
 }
 
@@ -80,17 +81,17 @@ func TestThemeEditorPress(t *testing.T) {
 
 	editor.press(editorListControl, boardAccentRow)
 	assert.Equal(t, theme.Accent, editor.token())
-	assert.Equal(t, editorListControl, editor.focus.at)
+	assert.Equal(t, editorListControl, editor.focus.At)
 
 	editor.press(editorModeControl, 1)
 	assert.Equal(t, theme.Light, editor.appearance)
 
 	editor.press(editorBlueControl, -1)
 	assert.Equal(t, "#61E0ED", editor.values[theme.Accent])
-	assert.Equal(t, editorBlueControl, editor.focus.at)
+	assert.Equal(t, editorBlueControl, editor.focus.At)
 
 	editor.press(editorNameControl, 0)
-	assert.Equal(t, editorNameControl, editor.focus.at)
+	assert.Equal(t, editorNameControl, editor.focus.At)
 
 	cmd, closed := editor.press(editorSaveControl, 0)
 	assert.False(t, closed)
@@ -117,22 +118,22 @@ func TestThemeEditorPaste(t *testing.T) {
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	editor.paste("#FFFFFF")
+	editor.Paste("#FFFFFF")
 	assert.Equal(t, "#0E1416", editor.values[theme.Background], "the list takes no paste")
 
 	editor.focusOn(editorNameControl)
-	editor.paste(" 2")
+	editor.Paste(" 2")
 	assert.Equal(t, "gofi Dark copy 2", editor.draft.Name)
 	assert.Equal(t, "gofi-dark-copy-2", editor.draft.ID)
 
 	editor.focusOn(editorHexControl)
-	editor.key(clearKey, "")
-	editor.paste("#FFFFFF")
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste("#FFFFFF")
 	assert.Equal(t, "#FFFFFF", editor.values[theme.Background])
 
-	editor.key(keymap.Esc, "")
+	editor.Key(keymap.Esc, "")
 	require.NotNil(t, editor.confirm)
-	editor.paste("#000000")
+	editor.Paste("#000000")
 	assert.Equal(t, "#FFFFFF", editor.values[theme.Background])
 }
 
@@ -145,25 +146,25 @@ func TestThemeEditorLand(t *testing.T) {
 	editor := editorBoard(t, boardAccent)
 	editor.busy, editor.gen = true, 2
 
-	_, closed, ok := editor.land(themeSavedMsg{err: nil, owner: editor, saved: editor.draft, path: "", gen: 1})
+	_, closed, ok := editor.Land(themeSavedMsg{err: nil, owner: editor, saved: editor.draft, path: "", gen: 1})
 	assert.True(t, ok, "a stale outcome is the editor's, and dropped")
 	assert.False(t, closed)
 	assert.True(t, editor.busy)
 
-	_, closed, ok = editor.land(themeSavedMsg{err: theme.ErrThemeTaken, owner: editor, saved: nil, path: "", gen: 2})
+	_, closed, ok = editor.Land(themeSavedMsg{err: theme.ErrThemeTaken, owner: editor, saved: nil, path: "", gen: 2})
 	assert.True(t, ok)
 	assert.False(t, closed)
 	assert.False(t, editor.busy)
-	assert.Equal(t, nameTakenCopy, editor.status.text)
+	assert.Equal(t, nameTakenCopy, editor.status.Text)
 
-	_, closed, _ = editor.land(themeSavedMsg{err: errors.New("disk full"), owner: editor, saved: nil, path: "", gen: 2})
+	_, closed, _ = editor.Land(themeSavedMsg{err: errors.New("disk full"), owner: editor, saved: nil, path: "", gen: 2})
 	assert.False(t, closed, "a failure keeps the edits")
-	assert.Equal(t, toneNone, editor.status.tone, "the toast says why")
+	assert.Equal(t, form.ToneNone, editor.status.Tone, "the toast says why")
 
-	_, closed, _ = editor.land(themeSavedMsg{err: nil, owner: editor, saved: editor.draft, path: "", gen: 2})
+	_, closed, _ = editor.Land(themeSavedMsg{err: nil, owner: editor, saved: editor.draft, path: "", gen: 2})
 	assert.True(t, closed)
 
-	_, _, ok = editor.land(themeKeptMsg{err: nil, owner: nil, kept: nil, gen: 0})
+	_, _, ok = editor.Land(themeKeptMsg{err: nil, owner: nil, kept: nil, gen: 0})
 	assert.False(t, ok)
 }
 
@@ -175,6 +176,6 @@ func TestThemeEditorRelease(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.paint = func() { paints++ }
 
-	editor.release()
+	editor.Release()
 	assert.Equal(t, 1, paints)
 }

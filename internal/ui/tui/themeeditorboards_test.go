@@ -48,7 +48,7 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 		vw.dialog = editorBoard(t, boardHardAccent)
 	case "settings-appearance-120x36-theme-discard":
 		editor := editorBoard(t, boardAccent)
-		editor.key(keymap.Esc, "")
+		editor.Key(keymap.Esc, "")
 		vw.dialog = editor
 	case "settings-appearance-120x36-theme-saved":
 		state := boardCursorRig(t).state
@@ -83,12 +83,12 @@ func editorBoard(t *testing.T, accent string) *themeEditor {
 	editor := newBoardEditor(t, "gofi-dark")
 
 	for range boardAccentRow {
-		editor.key(keymap.Down, "")
+		editor.Key(keymap.Down, "")
 	}
 
-	editor.key(keymap.Enter, "")
-	editor.key(clearKey, "")
-	editor.paste(accent)
+	editor.Key(keymap.Enter, "")
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste(accent)
 	require.Equal(t, accent, editor.values[theme.Accent])
 
 	return editor

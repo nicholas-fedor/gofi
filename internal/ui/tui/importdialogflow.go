@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // checked returns the stations Import adds.
@@ -34,12 +35,12 @@ func (d *importDialog) checked() []stations.Entry {
 	return picked
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *importDialog) gaps() []int {
-	buttons := importStatusRow + statusToButtons
+func (d *importDialog) Gaps() []int {
+	buttons := importStatusRow + form.StatusToButtons
 
 	return []int{buttons - 1, 1, importStatusRow + 1, buttons + 1, importListTop - 1, importStatusRow - 1}
 }
@@ -56,7 +57,7 @@ func (d *importDialog) importCmd() tea.Cmd {
 
 	picked := d.checked()
 	if len(picked) == 0 {
-		d.status = flowStatus{text: noneCheckedCopy, tone: toneFailed}
+		d.status = form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -66,7 +67,7 @@ func (d *importDialog) importCmd() tea.Cmd {
 	}
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = flowStatus{text: importingCopy, tone: toneBusy}
+	d.status = form.Status{Text: importingCopy, Tone: form.ToneBusy}
 
 	editor, gen := d.editor, d.gen
 
@@ -90,7 +91,7 @@ func (d *importDialog) listKey(key string) {
 	case key == toggleAllKey:
 		d.toggleAll()
 	case key == keymap.NextFocus || key == keymap.PrevFocus:
-		d.focus.move(key)
+		d.focus.Move(key)
 	case paging.Moves(key):
 		d.pos.Cursor = paging.Moved(d.pos.Cursor, len(d.entries), importRows, key)
 		d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, importRows, len(d.entries))
@@ -106,7 +107,7 @@ func (d *importDialog) listKey(key string) {
 //   - tea.Cmd: the call the control starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *importDialog) press() (tea.Cmd, bool) {
-	switch d.focus.at {
+	switch d.focus.At {
 	case importFileControl:
 		return d.readCmd(), false
 	case importListControl, importConfirmControl:
@@ -142,9 +143,9 @@ func (d *importDialog) read(found []stations.Entry) {
 		text += style.Separator + format.Thousands(added) + alreadyAddedCopy
 	}
 
-	d.status = flowStatus{text: text, tone: toneDone}
+	d.status = form.Status{Text: text, Tone: form.ToneDone}
 	d.pos = paging.Position{Cursor: 0, Offset: 0}
-	d.focus.at = importListControl
+	d.focus.At = importListControl
 }
 
 // readCmd starts reading the playlist the File field names, unless a call is in flight or the
@@ -153,8 +154,8 @@ func (d *importDialog) read(found []stations.Entry) {
 // Returns:
 //   - tea.Cmd: the read, which delivers a playlistReadMsg, or nil.
 func (d *importDialog) readCmd() tea.Cmd {
-	if d.path.empty() {
-		d.status = flowStatus{text: missingCopy + "file", tone: toneFailed}
+	if d.path.Empty() {
+		d.status = form.Status{Text: missingCopy + "file", Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -164,9 +165,9 @@ func (d *importDialog) readCmd() tea.Cmd {
 	}
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = flowStatus{text: readingCopy, tone: toneBusy}
+	d.status = form.Status{Text: readingCopy, Tone: form.ToneBusy}
 
-	editor, path, gen := d.editor, d.path.text(), d.gen
+	editor, path, gen := d.editor, d.path.Text(), d.gen
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		found, err := editor.ReadPlaylist(ctx, path)
@@ -207,15 +208,15 @@ func (d *importDialog) toggleAll() {
 //   - err: the failure.
 //
 // Returns:
-//   - flowStatus: the status line: a missing file in the dialog's words, or the error's text.
-func importStatus(err error) flowStatus {
+//   - form.Status: the status line: a missing file in the dialog's words, or the error's text.
+func importStatus(err error) form.Status {
 	if errors.Is(err, fs.ErrNotExist) {
-		return flowStatus{text: fileMissingCopy, tone: toneFailed}
+		return form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}
 	}
 
 	status := failedStatus(err)
 
-	status.text = strings.TrimSuffix(status.text, ".")
+	status.Text = strings.TrimSuffix(status.Text, ".")
 
 	return status
 }

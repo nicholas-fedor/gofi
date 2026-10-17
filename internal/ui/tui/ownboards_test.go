@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // The sample data of the boards of gofi's own lists.
@@ -50,9 +51,9 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 		// The board lists gofi's own lists alone.
 	case "playlists-120x36-new-playlist":
 		dialog := &nameDialog{
-			save: nil, done: nil, run: nil, status: flowStatus{text: "", tone: toneNone}, title: newPlaylistTitle,
-			action: createCopy, busy: creatingCopy, name: newTextField("Trip Hop"),
-			focus: focusRing{at: nameFieldControl, count: nameControls}, gen: 0,
+			save: nil, done: nil, run: nil, status: form.Status{Text: "", Tone: form.ToneNone}, title: newPlaylistTitle,
+			action: createCopy, busy: creatingCopy, name: form.NewInput("Trip Hop"),
+			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 		}
 		vw.dialog = dialog
 	case "playlist-detail-120x36-favorites":
@@ -93,9 +94,9 @@ func lateNightDialogs(vw *view, board string) {
 	switch board {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = &nameDialog{
-			save: nil, done: nil, run: nil, status: flowStatus{text: "", tone: toneNone}, title: renamePlaylistTitle,
-			action: saveCopy, busy: savingCopy, name: newTextField(detail.album.Title),
-			focus: focusRing{at: nameFieldControl, count: nameControls}, gen: 0,
+			save: nil, done: nil, run: nil, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle,
+			action: saveCopy, busy: savingCopy, name: form.NewInput(detail.album.Title),
+			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 		}
 	case "playlist-detail-120x36-delete":
 		line := joinDetails(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))

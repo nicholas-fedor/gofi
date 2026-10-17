@@ -229,7 +229,7 @@ func TestPickerAccent(t *testing.T) {
 // TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels:
 // the order names two cells into the box, under the picker, the box four cells wider than the
 // longest name, and the cursor's order bold in the selection colors. Where the box goes is
-// drawMenu's, which TestDrawSourceMenu covers.
+// [menu.Draw]'s, which TestDrawSourceMenu covers.
 func TestDrawSortMenu(t *testing.T) {
 	t.Parallel()
 

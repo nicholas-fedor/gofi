@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // drawArtistsColumn draws one column of the Artists view: its header with the count at the
@@ -37,7 +38,7 @@ func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *style.Palette
 	cv.Text(end-canvas.Width(count), area.Row, count, pal.Style(theme.TextDim, theme.Background, false), -1)
 	style.DrawRule(cv, area.Col, area.Row+1, area.Width, pal.Style(rule, theme.Background, false))
 
-	for i := range min(len(col.lines), area.Height-headerRows) {
+	for i := range min(len(col.lines), area.Height-table.HeaderRows) {
 		drawArtistsLine(cv, col, i, pal)
 	}
 }
@@ -52,7 +53,7 @@ func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *style.Palette
 //   - pal: the styles to draw with.
 func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *style.Palette) {
 	area := &col.area
-	row := area.Row + headerRows + i
+	row := area.Row + table.HeaderRows + i
 	line := &col.lines[i]
 
 	if line.gap != artistsNoGap {
@@ -72,14 +73,14 @@ func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *style.Pa
 	}
 
 	if mark == artistsSelected {
-		markCursor(cv, primaryCol(col), row)
+		table.MarkCursor(cv, primaryCol(col), row)
 	}
 
 	switch {
 	case line.playing:
 		cv.Text(area.Col, row, style.GlyphPlaying, artistsStyle(artistsCellNumber, line, mark, pal), 1)
 	case line.favorite:
-		cv.Text(area.Col, row, glyphFavorite, artistsMarkStyle(mark, pal), 1)
+		cv.Text(area.Col, row, style.GlyphFavorite, artistsMarkStyle(mark, pal), 1)
 	default:
 		// The marker cell stays blank.
 	}
@@ -186,7 +187,7 @@ func artistsNote(gap artistsGap, loading string, pal *style.Palette) []style.Seg
 		}
 	case artistsGapFailed:
 		return []style.Segment{
-			{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + failedCopy},
+			{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + table.FailedCopy},
 			{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
 			{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
 		}

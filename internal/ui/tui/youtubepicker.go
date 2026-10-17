@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // browserChoice is one browser the Add YouTube dialog's picker offers.
@@ -256,7 +257,7 @@ func (d *youtubeDialog) pick(index int) {
 	}
 
 	d.menu.open = false
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 	if d.menu.control == youtubeBrowserControl {
 		if index != d.browser {
@@ -291,7 +292,7 @@ func (d *youtubeDialog) pickStep(key string) {
 		return
 	}
 
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 	if d.focus == youtubeProfileControl {
 		d.profile = at

@@ -227,7 +227,7 @@ func drawInfoBlock(
 		}
 
 		written := cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
-		cv.Text(col+written+1, row+i, glyphFavorite, pal.Accent, 1)
+		cv.Text(col+written+1, row+i, style.GlyphFavorite, pal.Accent, 1)
 	}
 }
 

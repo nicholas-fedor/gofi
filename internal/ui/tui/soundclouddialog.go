@@ -10,6 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // soundcloudPhase is where the SoundCloud dialog's sign-in stands.
@@ -43,16 +45,16 @@ type soundcloudDialog struct {
 	// title is the dialog's title.
 	title string
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// id is the client ID.
-	id textField
+	id form.Input
 	// secret is the client secret, masked.
-	secret textField
+	secret form.Input
 	// address is the address the browser ended on, as the user pastes it, masked, since it holds
 	// the sign-in's one-time code.
-	address textField
+	address form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the starts and the waits, so the outcome of one the dialog no longer waits
 	// for is dropped.
 	gen uint64
@@ -143,11 +145,11 @@ const (
 
 // The SoundCloud dialog is a flow dialog, and its calls are outcomes of its own.
 var (
-	_ flowDialog = (*soundcloudDialog)(nil)
-	_ gapLister  = (*soundcloudDialog)(nil)
-	_ outcome    = soundcloudStartedMsg{}
-	_ outcome    = soundcloudPastedMsg{}
-	_ outcome    = soundcloudAddedMsg{}
+	_ dialog.Dialog    = (*soundcloudDialog)(nil)
+	_ dialog.GapLister = (*soundcloudDialog)(nil)
+	_ outcome          = soundcloudStartedMsg{}
+	_ outcome          = soundcloudPastedMsg{}
+	_ outcome          = soundcloudAddedMsg{}
 )
 
 // newSoundCloudDialog returns the Add SoundCloud dialog with empty fields and the focus on the
@@ -165,8 +167,9 @@ func newSoundCloudDialog(parent context.Context, adder soundcloudAdder, run runF
 
 	return &soundcloudDialog{
 		ctx: ctx, stop: stop, cancel: nil, adder: adder, run: run, link: nil, source: nil, title: soundcloudTitle,
-		status: flowStatus{text: "", tone: toneNone}, id: newTextField(""), secret: newMaskedField(),
-		address: newMaskedField(), focus: focusRing{at: soundcloudIDControl, count: soundcloudFormControls}, gen: 0,
+		status: form.Status{Text: "", Tone: form.ToneNone}, id: form.NewInput(""), secret: form.NewMaskedInput(),
+		address: form.NewMaskedInput(), focus: form.Focus{At: soundcloudIDControl, Count: soundcloudFormControls},
+		gen:    0,
 		pastes: 0, phase: soundcloudForm, starting: false, waiting: false, pasting: false,
 	}
 }
@@ -184,13 +187,13 @@ func newSoundCloudDialog(parent context.Context, adder soundcloudAdder, run runF
 // Returns:
 //   - *soundcloudDialog: the dialog.
 func newSoundCloudSignIn(parent context.Context, adder soundcloudAdder, run runFunc, src *Source) *soundcloudDialog {
-	dialog := newSoundCloudDialog(parent, adder, run)
+	open := newSoundCloudDialog(parent, adder, run)
 	kept := *src
 
-	dialog.source, dialog.title, dialog.phase = &kept, signInDialogTitle(src.Name), soundcloudAuthorize
-	dialog.focus = focusRing{at: soundcloudAddressControl, count: soundcloudWaitControls}
+	open.source, open.title, open.phase = &kept, signInDialogTitle(src.Name), soundcloudAuthorize
+	open.focus = form.Focus{At: soundcloudAddressControl, Count: soundcloudWaitControls}
 
-	return dialog
+	return open
 }
 
 // call returns the dialog that asked for the start, and the call's number.
@@ -220,34 +223,7 @@ func (m soundcloudAddedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// edited clears a failure once a field changes, and leaves a call in flight or the wait's
-// status as it is.
-func (d *soundcloudDialog) edited() {
-	if d.status.tone == toneFailed {
-		d.status = d.restingStatus()
-	}
-}
-
-// field returns the field in focus.
-//
-// Returns:
-//   - *textField: the field, or nil while a button has focus.
-func (d *soundcloudDialog) field() *textField {
-	switch {
-	case d.phase == soundcloudAuthorize && d.focus.at == soundcloudAddressControl:
-		return &d.address
-	case d.phase == soundcloudAuthorize:
-		return nil
-	case d.focus.at == soundcloudIDControl:
-		return &d.id
-	case d.focus.at == soundcloudSecretControl:
-		return &d.secret
-	default:
-		return nil
-	}
-}
-
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the control in focus, esc closes the dialog, as Cancel does, and every other key edits
 // the field in focus.
 //
@@ -258,16 +234,16 @@ func (d *soundcloudDialog) field() *textField {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *soundcloudDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *soundcloudDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
-		if field := d.field(); field != nil && !field.cursorKey(key) && field.edit(key, text) {
+		if field := d.field(); field != nil && !field.CursorKey(key) && field.Edit(key, text) {
 			d.edited()
 		}
 
@@ -275,7 +251,7 @@ func (d *soundcloudDialog) key(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the outcome of the dialog's calls: the started sign-in, which then waits for the
+// Land takes in the outcome of the dialog's calls: the started sign-in, which then waits for the
 // user, a pasted address, and the source added or signed in to. An outcome the dialog no longer
 // waits for is dropped, and a sign-in that started for it stops listening.
 //
@@ -288,7 +264,7 @@ func (d *soundcloudDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *soundcloudDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *soundcloudDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	gen := d.gen
 	if _, pasted := msg.(soundcloudPastedMsg); pasted {
 		gen = d.pastes
@@ -315,20 +291,63 @@ func (d *soundcloudDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste puts pasted text into the field in focus.
+// Paste puts pasted text into the field in focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *soundcloudDialog) paste(text string) tea.Cmd {
+func (d *soundcloudDialog) Paste(text string) tea.Cmd {
 	if field := d.field(); field != nil {
-		field.insert(text)
+		field.Insert(text)
 		d.edited()
 	}
 
 	return nil
+}
+
+// Release wipes the fields, stops the dialog's calls, and stops listening for the browser, as the
+// dialog closes.
+func (d *soundcloudDialog) Release() {
+	d.id.Wipe()
+	d.secret.Wipe()
+	d.address.Wipe()
+	d.stopWait()
+	d.stop()
+
+	if d.link != nil {
+		_ = d.link.Close()
+
+		d.link = nil
+	}
+}
+
+// edited clears a failure once a field changes, and leaves a call in flight or the wait's
+// status as it is.
+func (d *soundcloudDialog) edited() {
+	if d.status.Tone == form.ToneFailed {
+		d.status = d.restingStatus()
+	}
+}
+
+// field returns the field in focus.
+//
+// Returns:
+//   - *form.Input: the field, or nil while a button has focus.
+func (d *soundcloudDialog) field() *form.Input {
+	switch {
+	case d.phase == soundcloudAuthorize && d.focus.At == soundcloudAddressControl:
+		return &d.address
+	case d.phase == soundcloudAuthorize:
+		return nil
+	case d.focus.At == soundcloudIDControl:
+		return &d.id
+	case d.focus.At == soundcloudSecretControl:
+		return &d.secret
+	default:
+		return nil
+	}
 }
 
 // press presses the control in focus. In the form, enter on the client ID moves on, and the
@@ -341,7 +360,7 @@ func (d *soundcloudDialog) paste(text string) tea.Cmd {
 //   - bool: whether the dialog closed.
 func (d *soundcloudDialog) press() (tea.Cmd, bool) {
 	if d.phase == soundcloudAuthorize {
-		switch d.focus.at {
+		switch d.focus.At {
 		case soundcloudAddressControl:
 			return d.pasteAddress(), false
 		case soundcloudCopyControl:
@@ -355,30 +374,14 @@ func (d *soundcloudDialog) press() (tea.Cmd, bool) {
 		}
 	}
 
-	switch d.focus.at {
+	switch d.focus.At {
 	case soundcloudIDControl:
-		d.focus.next()
+		d.focus.Next()
 
 		return nil, false
 	case soundcloudCancelControl:
 		return nil, true
 	default:
 		return d.start(), false
-	}
-}
-
-// release wipes the fields, stops the dialog's calls, and stops listening for the browser, as the
-// dialog closes.
-func (d *soundcloudDialog) release() {
-	d.id.wipe()
-	d.secret.wipe()
-	d.address.wipe()
-	d.stopWait()
-	d.stop()
-
-	if d.link != nil {
-		_ = d.link.Close()
-
-		d.link = nil
 	}
 }

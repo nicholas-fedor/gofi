@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
@@ -24,28 +25,28 @@ import (
 //     item.
 //
 // Returns:
-//   - tableRow: the row.
-func builtinRow(detail *albumDetailState, at int, number string, raw *playback.Item) tableRow {
+//   - table.Row: the row.
+func builtinRow(detail *albumDetailState, at int, number string, raw *playback.Item) table.Row {
 	track := &detail.tracks[at]
-	row := tableRow{
-		cells:   []string{number, track.Title, track.Artist, detailOrigin(detail, at), ""},
-		note:    nil,
-		playing: false, pending: false, favorite: false,
+	row := table.Row{
+		Cells:   []string{number, track.Title, track.Artist, detailOrigin(detail, at), ""},
+		Note:    nil,
+		Playing: false, Pending: false, Favorite: false,
 	}
 
 	switch {
 	case detail.builtin() == favoritesRef && at < len(detail.favorites):
 		fav := &detail.favorites[at]
 
-		row.cells[len(row.cells)-1] = favoriteLength(fav)
-		row.pending = fav.Availability != playlists.Available
-		row.playing = favoritePlays(fav, raw)
+		row.Cells[len(row.Cells)-1] = favoriteLength(fav)
+		row.Pending = fav.Availability != playlists.Available
+		row.Playing = favoritePlays(fav, raw)
 	case at < len(detail.plays.plays):
 		play := &detail.plays.plays[at]
 
-		row.cells[len(row.cells)-1] = playedText(play.Started, detail.now())
-		row.pending = at < len(detail.plays.found) && detail.plays.found[at] != playlists.Available
-		row.playing = at == 0 && raw.Source == play.Source &&
+		row.Cells[len(row.Cells)-1] = playedText(play.Started, detail.now())
+		row.Pending = at < len(detail.plays.found) && detail.plays.found[at] != playlists.Available
+		row.Playing = at == 0 && raw.Source == play.Source &&
 			(raw.Ref == play.Ref || (play.Source == sources.RadioKey && raw.Title == play.Title))
 	default:
 		// The row's list has not loaded with it.

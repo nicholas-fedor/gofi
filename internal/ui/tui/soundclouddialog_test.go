@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestSoundCloudDialogKeys covers the keys of the Add SoundCloud form: typing fills the field in
@@ -22,25 +23,25 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 	t.Parallel()
 
 	d := newSoundCloudDialog(t.Context(), newFakeSoundCloud(t), testRun(t))
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	assert.Equal(t, soundcloudTitle, d.title)
-	assert.Equal(t, soundcloudIDControl, d.focus.at)
+	assert.Equal(t, soundcloudIDControl, d.focus.At)
 
-	d.key("a", "a")
-	assert.Equal(t, "a", d.id.text())
+	d.Key("a", "a")
+	assert.Equal(t, "a", d.id.Text())
 
-	_, closed := d.key(keymap.Enter, "")
+	_, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
-	assert.Equal(t, soundcloudSecretControl, d.focus.at, "enter on the client ID moves on")
+	assert.Equal(t, soundcloudSecretControl, d.focus.At, "enter on the client ID moves on")
 
-	cmd, _ := d.key(keymap.Enter, "")
+	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}, d.status)
 
-	d.key("s", "s")
-	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status, "an edit clears the failure")
-	assert.Equal(t, "s", d.secret.text())
+	d.Key("s", "s")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status, "an edit clears the failure")
+	assert.Equal(t, "s", d.secret.Text())
 
 	for _, step := range []struct {
 		key  string
@@ -52,22 +53,22 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 		{key: "shift+tab", want: soundcloudAddControl},
 		{key: "up", want: soundcloudCancelControl},
 	} {
-		d.key(step.key, "")
-		assert.Equal(t, step.want, d.focus.at, "after %s", step.key)
+		d.Key(step.key, "")
+		assert.Equal(t, step.want, d.focus.At, "after %s", step.key)
 	}
 
-	_, closed = d.key(keymap.Enter, "")
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(keymap.Esc, "")
+	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed, "esc closes the dialog")
 
-	d.id.wipe()
-	d.focus.at = soundcloudAddControl
+	d.id.Wipe()
+	d.focus.At = soundcloudAddControl
 
-	cmd, _ = d.key(keymap.Enter, "")
+	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: missingCopy + clientIDWhat, Tone: form.ToneFailed}, d.status)
 }
 
 // TestSoundCloudDialogStart covers Add source starting the sign-in once: the app reaches the
@@ -79,18 +80,18 @@ func TestSoundCloudDialogStart(t *testing.T) {
 	adder := newFakeSoundCloud(t)
 	d := soundcloudFormDialog(t, adder)
 
-	start, _ := d.key(keymap.Enter, "")
+	start, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, start)
 
-	again, _ := d.key(keymap.Enter, "")
+	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "a start in flight starts nothing more")
 
-	wait, _, ok := d.land(start())
+	wait, _, ok := d.Land(start())
 	require.True(t, ok)
 	require.NotNil(t, wait)
 	assert.Equal(t, soundcloudAuthorize, d.phase)
-	assert.Equal(t, soundcloudAddressControl, d.focus.at)
-	assert.Equal(t, soundcloudtest.ClientSecret, d.secret.text(), "the fields keep what was typed")
+	assert.Equal(t, soundcloudAddressControl, d.focus.At)
+	assert.Equal(t, soundcloudtest.ClientSecret, d.secret.Text(), "the fields keep what was typed")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID}, adder.called())
 }
 
@@ -103,22 +104,22 @@ func TestSoundCloudDialogWaitKeys(t *testing.T) {
 
 	d, _ := startedDialog(t, newFakeSoundCloud(t))
 
-	d.key("h", "h")
-	d.paste("ttp")
-	assert.Equal(t, "http", d.address.text())
+	d.Key("h", "h")
+	d.Paste("ttp")
+	assert.Equal(t, "http", d.address.Text())
 
-	d.key("tab", "")
-	assert.Equal(t, soundcloudCopyControl, d.focus.at)
+	d.Key("tab", "")
+	assert.Equal(t, soundcloudCopyControl, d.focus.At)
 
-	copied, closed := d.key(keymap.Enter, "")
+	copied, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
 	assert.False(t, closed)
 	assert.Equal(t, tea.SetClipboard(d.link.URL())(), copied(), "Copy link copies the sign-in page's link")
 
-	d.key("tab", "")
-	assert.Equal(t, soundcloudWaitCancelControl, d.focus.at)
+	d.Key("tab", "")
+	assert.Equal(t, soundcloudWaitCancelControl, d.focus.At)
 
-	cmd, closed, ok := d.land(soundcloudAddedMsg{err: nil, owner: d, src: Source{}, gen: d.gen - 1, relinked: false})
+	cmd, closed, ok := d.Land(soundcloudAddedMsg{err: nil, owner: d, src: Source{}, gen: d.gen - 1, relinked: false})
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "an older outcome is dropped")
 	assert.True(t, ok)
@@ -127,9 +128,9 @@ func TestSoundCloudDialogWaitKeys(t *testing.T) {
 	stale := soundcloudStartedMsg{err: nil, link: other.link, owner: d, gen: d.gen - 1}
 	redirect := other.link.Redirect()
 
-	d.land(stale)
+	d.Land(stale)
 	assert.False(t, listening(t, redirect), "a start the dialog no longer waits for stops listening")
 
-	_, _, ok = d.land(tea.QuitMsg{})
+	_, _, ok = d.Land(tea.QuitMsg{})
 	assert.False(t, ok)
 }

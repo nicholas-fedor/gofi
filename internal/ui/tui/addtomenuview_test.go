@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestDrawAddToMenu covers the Add to playlist menu drawn under the row its view marked, its rows
@@ -24,7 +25,7 @@ func TestDrawAddToMenu(t *testing.T) {
 	menu := addToMenu{names: []string{"Late Night", "Road Trip 2026"}, cursor: 1, open: true}
 
 	cv := canvas.New(30, 12, pal.Base)
-	markCursor(cv, 4, 1)
+	table.MarkCursor(cv, 4, 1)
 	drawAddToMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 30, Height: 12}, &menu, pal)
 
 	assert.Equal(t, []string{
@@ -58,7 +59,7 @@ func TestDrawAddToMenuPlaces(t *testing.T) {
 	panel := layout.Rect{Col: 0, Row: 0, Width: 30, Height: 10}
 
 	cv := canvas.New(30, 10, pal.Base)
-	markCursor(cv, 4, 8)
+	table.MarkCursor(cv, 4, 8)
 	drawAddToMenu(cv, &panel, &menu, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")

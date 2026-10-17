@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnStation draws a station dialog alone in the 120x30 area above the 120x36 board's player.
@@ -28,14 +29,14 @@ func drawnStation(t *testing.T, d *stationDialog) (*canvas.Canvas, []string) {
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
 // TestStationDialogDraw covers the Add station dialog: the Name and Stream URL fields across the
 // box, the Genre and Country fields side by side, Cancel and Add station at the right, the box of
-// formHeight's three rows of fields, and a zone for each field and button.
+// [form.Height]'s three rows of fields, and a zone for each field and button.
 func TestStationDialogDraw(t *testing.T) {
 	t.Parallel()
 
@@ -49,7 +50,7 @@ func TestStationDialogDraw(t *testing.T) {
 		assert.Contains(t, text, want)
 	}
 
-	assert.Len(t, strings.Split(strings.TrimSpace(text), "\n"), formHeight(stationFieldRows))
+	assert.Len(t, strings.Split(strings.TrimSpace(text), "\n"), form.Height(stationFieldRows))
 
 	tags := zoneTags(cv)
 	for at := range stationFields + 2 {

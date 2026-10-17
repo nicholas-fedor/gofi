@@ -9,6 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // mouseFlowRig returns the flow rig with the mouse on and the zones of its first frame kept.
@@ -97,14 +100,14 @@ func TestFlowDialogClicks(t *testing.T) {
 
 	col, _ := rig.cellOfZone(t, formZone{index: subsonicPasswordControl})
 	rig.clickAt(t, col, fill)
-	assert.Equal(t, subsonicPasswordControl, d.focus.at, "a click on the fill focuses the field")
+	assert.Equal(t, subsonicPasswordControl, d.focus.At, "a click on the fill focuses the field")
 
 	label, _ = rig.zoneRows(t, formZone{index: subsonicUserControl})
 	rig.clickAt(t, col, label)
-	assert.Equal(t, subsonicUserControl, d.focus.at, "a click on the label focuses the field")
+	assert.Equal(t, subsonicUserControl, d.focus.At, "a click on the label focuses the field")
 
-	d.url, d.user = newTextField("https://music.home.lan"), newTextField("nick")
-	d.password.insert(boardPassword)
+	d.url, d.user = form.NewInput("https://music.home.lan"), form.NewInput("nick")
+	d.password.Insert(boardPassword)
 
 	rig.clickZone(t, formZone{index: subsonicTestControl})
 	assert.Equal(t, loginStatus(nil, &rig.adder.login), d.status)
@@ -115,12 +118,12 @@ func TestFlowDialogClicks(t *testing.T) {
 	assert.NotNil(t, rig.model.view.dialog)
 
 	rig.send(t, tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})
-	assert.Equal(t, subsonicTestControl, d.focus.at, "the wheel is dropped")
+	assert.Equal(t, subsonicTestControl, d.focus.At, "the wheel is dropped")
 
 	rig.clickZone(t, formZone{index: subsonicCancelControl})
 	assert.Nil(t, rig.model.view.dialog)
 
-	cmd, closed := d.click(subsonicControls)
+	cmd, closed := d.Click(subsonicControls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a place past the controls clicks nothing")
 	assert.Nil(t, formZone{index: 0}.click(rig.model), "with no dialog open a click does nothing")
@@ -139,15 +142,15 @@ func TestStationDialogClicks(t *testing.T) {
 	require.True(t, ok)
 
 	rig.clickZone(t, formZone{index: stationURLControl})
-	assert.Equal(t, stationURLControl, d.focus.at)
+	assert.Equal(t, stationURLControl, d.focus.At)
 
-	d.name, d.url = newTextField("FIP"), newTextField("https://icecast.radiofrance.fr/fip-hifi.aac")
+	d.name, d.url = form.NewInput("FIP"), form.NewInput("https://icecast.radiofrance.fr/fip-hifi.aac")
 	rig.clickZone(t, formZone{index: stationFields + 1})
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Len(t, rig.setup.stations, 1)
 
-	cmd, closed := d.click(-1)
+	cmd, closed := d.Click(-1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 }
@@ -206,7 +209,7 @@ func TestFlowHolds(t *testing.T) {
 	assert.False(t, vw.flowHolds(37, 12), "the mini layout draws no dialog")
 	assert.True(t, vw.flowTakes(welcomeZone{index: 0}))
 	assert.False(t, vw.flowTakes(formZone{index: 0}))
-	assert.True(t, vw.flowTakes(dialogZone{}))
+	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
 	assert.False(t, vw.flowTakes(nil))
 
 	vw.dialog = &stationDialog{}

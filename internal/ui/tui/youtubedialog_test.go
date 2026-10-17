@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestNewYouTubeDialog covers the dialog as it opens: neither row checked with the focus on the
@@ -23,10 +24,10 @@ func TestNewYouTubeDialog(t *testing.T) {
 	assert.Equal(t, youtube.ModeNone, checks(d))
 	assert.Equal(t, youtubeCookiesControl, d.focus)
 	assert.Equal(t, "firefox", d.browserName(), "Firefox until the browsers on the computer are known")
-	assert.Equal(t, flowStatus{text: checkingYtdlpCopy, tone: toneBusy}, d.probe)
+	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, d.probe)
 	assert.Equal(t, youtubeTitle, d.title)
 	assert.False(t, d.showsCode())
-	assert.True(t, d.clientSecret.masked)
+	assert.True(t, d.clientSecret.Masked())
 
 	google := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
 	assert.Equal(t, youtube.ModeGoogle, checks(google))
@@ -49,7 +50,7 @@ func TestNewYouTubeSignIn(t *testing.T) {
 	assert.Equal(t, boardYouTubeKey, d.relink)
 	assert.True(t, d.showsCode())
 	assert.Equal(t, youtubeCopyControl, d.focus)
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, d.status)
 	assert.Equal(t, []int{youtubeCopyControl, youtubeCodeCancelControl}, d.controls())
 	assert.Nil(t, d.field())
 }
@@ -94,7 +95,7 @@ func TestYouTubeControls(t *testing.T) {
 		assert.Equal(t, tt.want, d.controls(), "cookies %t, google %t", tt.cookies, tt.google)
 	}
 
-	for control, want := range map[int]*textField{
+	for control, want := range map[int]*form.Input{
 		youtubeClientIDControl: &d.clientID, youtubeSecretControl: &d.clientSecret,
 		youtubeBrowserControl: nil, youtubeProfileControl: nil, youtubeAddControl: nil,
 	} {
@@ -110,7 +111,7 @@ func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
-	refused := flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}
+	refused := form.Status{Text: missingCopy + clientIDWhat, Tone: form.ToneFailed}
 
 	d.status = refused
 	d.check(youtubeSecretControl)
@@ -118,7 +119,7 @@ func TestYouTubeToggle(t *testing.T) {
 
 	assert.True(t, d.toggle(youtubeProfileControl))
 	assert.Equal(t, youtube.ModeBoth, checks(d))
-	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
 	assert.True(t, d.toggle(youtubeGoogleControl))
 	assert.True(t, d.toggle(youtubeBrowserControl))
@@ -141,10 +142,10 @@ func TestYouTubeRelease(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	d.cancel = cancel
 
-	d.release()
+	d.Release()
 
 	require.Error(t, ctx.Err(), "the wait stopped")
 	assert.Nil(t, d.cancel)
-	assert.True(t, d.clientID.empty())
-	assert.True(t, d.clientSecret.empty())
+	assert.True(t, d.clientID.Empty())
+	assert.True(t, d.clientSecret.Empty())
 }

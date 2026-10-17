@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // shelf is the state of one listing of album rows and the detail that opens from it: the Albums
@@ -40,7 +41,7 @@ type shelf struct {
 // view is the TUI state that is not playback state.
 type view struct {
 	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
-	dialog flowDialog
+	dialog dialog.Dialog
 	// lists is the state of the Playlists view: its source, its listing and its playlist detail.
 	lists *playlistsState
 	// now reads the clock, which the Albums table's added times count from.

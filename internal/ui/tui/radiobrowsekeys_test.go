@@ -128,7 +128,7 @@ func TestStationBrowseTyping(t *testing.T) {
 	assert.Nil(t, r.bs.typeKey("ctrl+x", ""), "a key that types nothing starts no pause")
 	assert.Nil(t, r.bs.typeKey(keymap.Right, ""))
 	require.NotNil(t, r.bs.typeKey("s", "s"))
-	assert.Equal(t, "nts", r.bs.query.text())
+	assert.Equal(t, "nts", r.bs.query.Text())
 
 	cmd, _ := r.bs.update(browseTickMsg{typed: r.bs.typed - 1})
 	assert.Nil(t, cmd, "an older pause starts nothing")
@@ -139,7 +139,7 @@ func TestStationBrowseTyping(t *testing.T) {
 	asked := r.dir.asked()
 	assert.Equal(t, "nts", asked[len(asked)-1].Name)
 
-	r.bs.typeKey(backspaceKey, "")
+	r.bs.typeKey(keymap.Backspace, "")
 	settle(t, r.bs, r.bs.typeKey(keymap.Enter, ""))
 	assert.False(t, r.bs.typing)
 
@@ -159,7 +159,7 @@ func TestStationBrowseTyping(t *testing.T) {
 
 	r.bs.typing = true
 	assert.NotNil(t, r.bs.paste("x"))
-	assert.Equal(t, "ntx", r.bs.query.text())
+	assert.Equal(t, "ntx", r.bs.query.Text())
 }
 
 // TestStationBrowseCountryQuery covers a country picked from its list asking for its code, and the sort

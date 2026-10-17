@@ -163,7 +163,7 @@ func namedKey(key string) tea.KeyPressMsg {
 		return keyCode(tea.KeyTab)
 	case keymap.Space:
 		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
-	case backspaceKey:
+	case keymap.Backspace:
 		return keyCode(tea.KeyBackspace)
 	case keymap.Refresh:
 		return ctrlKey('r')

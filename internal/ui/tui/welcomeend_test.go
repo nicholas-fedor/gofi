@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog,
@@ -86,7 +87,7 @@ func TestWelcomeStartKeepFails(t *testing.T) {
 
 	empty := newWelcomeRig(t)
 	empty.state.store = nil
-	empty.state.folders = []textField{newTextField("")}
+	empty.state.folders = []form.Input{form.NewInput("")}
 	empty.focusOn(t, welcomeStart)
 
 	cmd, _ = empty.state.key(keymap.Enter, "")

@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnJellyfin draws the Add Jellyfin dialog over the rows above the player at 120x36 and
@@ -21,7 +22,7 @@ func drawnJellyfin(t *testing.T, d *jellyfinDialog) string {
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
-	d.draw(cv, &area, pal)
+	d.Draw(cv, &area, pal)
 
 	return cv.Plain()
 }
@@ -39,8 +40,8 @@ func TestJellyfinDrawModes(t *testing.T) {
 	assert.NotContains(t, frame, quickConnectCodeCopy)
 	assert.Contains(t, frame, "Use password")
 
-	d.focus.at = jellyfinUsePasswordControl
-	d.key(keymap.Enter, "")
+	d.focus.At = jellyfinUsePasswordControl
+	d.Key(keymap.Enter, "")
 
 	frame = drawnJellyfin(t, d)
 	for _, want := range []string{serverURLCopy, usernameCopy, passwordCopy, quickConnectCopy, "Cancel    Add source"} {
@@ -48,7 +49,33 @@ func TestJellyfinDrawModes(t *testing.T) {
 	}
 
 	signIn := newTestJellyfinDialog(t, newFakeJellyfin(t), &Source{Key: boardJellyfinKey, Name: "Den"})
-	signIn.focus.at = jellyfinUsePasswordControl
-	signIn.key(keymap.Enter, "")
+	signIn.focus.At = jellyfinUsePasswordControl
+	signIn.Key(keymap.Enter, "")
 	assert.Contains(t, drawnJellyfin(t, signIn), "Cancel    Sign in")
+}
+
+// TestJellyfinPlainWarning covers the same warning in both modes of the Add Jellyfin dialog.
+func TestJellyfinPlainWarning(t *testing.T) {
+	t.Parallel()
+
+	d := jellyfinBoard(t)
+	d.url = form.NewInput("http://jellyfin.example.com:8096")
+
+	text, _ := warningRow(t, d, jellyfinWidth)
+	assert.Equal(t, form.PlainWarningCopy, text, "Quick Connect")
+
+	d.withPassword, d.focus.At = true, jellyfinUserControl
+
+	text, _ = warningRow(t, d, jellyfinWidth)
+	assert.Equal(t, form.PlainWarningCopy, text, "password")
+
+	d.focus.At = jellyfinURLControl
+
+	text, _ = warningRow(t, d, jellyfinWidth)
+	assert.NotContains(t, text, form.PlainWarningCopy, "the field has focus")
+
+	d.url, d.focus.At = form.NewInput("http://10.0.0.5:8096"), jellyfinUserControl
+
+	text, _ = warningRow(t, d, jellyfinWidth)
+	assert.Empty(t, text, "a private address")
 }

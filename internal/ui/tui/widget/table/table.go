@@ -1,0 +1,127 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package table
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
+
+// Column is one column of a table.
+type Column struct {
+	// Title is the header text.
+	Title string
+	// Col is the first cell of the column.
+	Col int
+	// Width is the width of the values.
+	Width int
+	// AlignRight right-aligns the values within width.
+	AlignRight bool
+}
+
+// Table is everything Draw needs for one list.
+type Table struct {
+	// Columns are the columns, left to right.
+	Columns []Column
+	// Rows are the visible rows, from the top one down.
+	Rows []Row
+	// MarkerCol is the cell holding the playing marker.
+	MarkerCol int
+	// Cursor is the position of the highlighted row in rows, which may fall outside them.
+	Cursor int
+	// Others is the first column drawn in the row's other style, which is the muted one away
+	// from the cursor. The columns between the first and it take the secondary style.
+	Others int
+}
+
+// CursorZone marks where the row under the cursor shows its title, so a menu that acts on the row,
+// such as the Add to playlist menu, hangs under it. A click on it does nothing, since the row's
+// own zone, marked after it, takes the click.
+type CursorZone struct{}
+
+// Table layout inside a panel.
+const (
+	// HeaderRows is the header and the rule below it.
+	HeaderRows = 2
+	// MutedFrom is where most tables start their muted columns: after the primary column and
+	// one secondary column, as the Albums board shows the album and the artist.
+	MutedFrom = 2
+)
+
+// Draw draws the header, the rule and the visible rows of tbl inside area. A right-aligned
+// column's title ends where its values do. The cursor row marks where its title shows, for a
+// menu that hangs under it.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the inside of the panel.
+//   - tbl: the table to draw.
+//   - pal: the styles to draw with.
+func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) {
+	header := pal.Style(theme.TextMuted, theme.Background, true)
+
+	for _, col := range tbl.Columns {
+		start := col.Col
+		if col.AlignRight {
+			start = col.Col + col.Width - canvas.Width(col.Title)
+		}
+
+		cv.Text(start, area.Row, col.Title, header, -1)
+	}
+
+	// The rule leaves the last inside cell free, as the design does.
+	style.DrawRule(cv, area.Col, area.Row+1, area.Width-1, pal.Style(theme.Border, theme.Background, false))
+
+	visible := area.Height - HeaderRows
+	for i := 0; i < visible && i < len(tbl.Rows); i++ {
+		row := area.Row + HeaderRows + i
+		data := &tbl.Rows[i]
+
+		if len(data.Note) > 0 {
+			DrawNote(cv, tbl.Columns[0].Col, row, data.Note)
+
+			continue
+		}
+
+		styles := PlainStyles(data, pal)
+		if i == tbl.Cursor {
+			styles = CursorStyles(pal)
+			cv.Fill(area.Col, row, area.Width-1, 1, styles.Secondary)
+			MarkCursor(cv, tbl.Columns[0].Col, row)
+		}
+
+		DrawRow(cv, row, tbl, data, &styles)
+	}
+}
+
+// MarkRows marks the visible rows of tbl that hold a value, each with the tag of its place
+// in the listing, so a click on a row selects it. Note rows, such as a loading row, get no zone.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - area: the inside of the panel.
+//   - tbl: the table as drawn.
+//   - first: the place of the first visible row in the listing.
+//   - tag: returns the tag of the row at a place in the listing.
+func MarkRows(cv *canvas.Canvas, area *layout.Rect, tbl *Table, first int, tag func(index int) any) {
+	visible := area.Height - HeaderRows
+	for i := 0; i < visible && i < len(tbl.Rows); i++ {
+		if len(tbl.Rows[i].Note) == 0 {
+			cv.Mark(area.Col, area.Row+HeaderRows+i, area.Width-1, 1, tag(first+i))
+		}
+	}
+}
+
+// MarkCursor marks where the row under the cursor shows its title with a CursorZone, for a menu
+// that hangs under the row.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - col: the title's column.
+//   - row: the row's canvas row.
+func MarkCursor(cv *canvas.Canvas, col, row int) {
+	cv.Mark(col, row, 1, 1, CursorZone{})
+}

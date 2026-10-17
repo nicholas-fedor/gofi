@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // artistsCellKind is how a value of a row is drawn.
@@ -154,7 +155,7 @@ const (
 // Returns:
 //   - artistsColumn: the column.
 func (s *artistsState) column(pane artistsPane, area *layout.Rect, playing *playback.Item) artistsColumn {
-	visible := area.Height - headerRows
+	visible := area.Height - table.HeaderRows
 	inner, end := area.Col+artistsInset, area.Col+area.Width-artistsInset
 	pos := s.position(pane)
 	offset := paging.Scrolled(pos.Offset, pos.Cursor, visible, s.count(pane))
@@ -179,12 +180,12 @@ func (s *artistsState) column(pane artistsPane, area *layout.Rect, playing *play
 		col.cells = []artistsCell{{col: inner, width: end - inner, kind: artistsCellPrimary, alignRight: false}}
 		col.lines = s.artistLines(offset, visible)
 	case artistsPaneAlbums:
-		year := end - yearWidth
+		year := end - table.YearWidth
 
 		col.title, col.loading = tabAlbums.title(), artistsLoadingAlbums
 		col.cells = []artistsCell{
-			{col: inner, width: year - lengthGap - inner, kind: artistsCellPrimary, alignRight: false},
-			{col: year, width: yearWidth, kind: artistsCellMuted, alignRight: true},
+			{col: inner, width: year - table.LengthGap - inner, kind: artistsCellPrimary, alignRight: false},
+			{col: year, width: table.YearWidth, kind: artistsCellMuted, alignRight: true},
 		}
 		col.count, col.lines = s.albumLines(offset, visible)
 	default:
@@ -197,13 +198,13 @@ func (s *artistsState) column(pane artistsPane, area *layout.Rect, playing *play
 			number = max(number, canvas.Width(each))
 		}
 
-		length, title := end-lengthWidth, area.Col+artistsTitleInset+number-artistsNumberWidth
+		length, title := end-table.LengthWidth, area.Col+artistsTitleInset+number-artistsNumberWidth
 
 		col.title, col.loading = tabTracks.title(), loadingTracksCopy
 		col.cells = []artistsCell{
 			{col: inner, width: number, kind: artistsCellNumber, alignRight: true},
-			{col: title, width: length - lengthGap - title, kind: artistsCellPrimary, alignRight: false},
-			{col: length, width: lengthWidth, kind: artistsCellMuted, alignRight: true},
+			{col: title, width: length - table.LengthGap - title, kind: artistsCellPrimary, alignRight: false},
+			{col: length, width: table.LengthWidth, kind: artistsCellMuted, alignRight: true},
 		}
 		col.count, col.lines = s.trackLines(offset, visible, numbers, playing)
 	}

@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // boardServer returns the Navidrome server the Sources board lists, by key and name.
@@ -49,7 +51,7 @@ func subsonicEdit(t *testing.T, editor SourceEditor) *subsonicEditDialog {
 //   - t: the test.
 //   - d: the dialog.
 //   - keys: the keys.
-func editKeys(t *testing.T, d flowDialog, keys ...string) {
+func editKeys(t *testing.T, d dialog.Dialog, keys ...string) {
 	t.Helper()
 
 	for _, key := range keys {
@@ -58,7 +60,7 @@ func editKeys(t *testing.T, d flowDialog, keys ...string) {
 			text = key
 		}
 
-		d.key(key, text)
+		d.Key(key, text)
 	}
 }
 
@@ -72,12 +74,12 @@ func editKeys(t *testing.T, d flowDialog, keys ...string) {
 //
 // Returns:
 //   - bool: whether the dialog closed.
-func dialogLanded(t *testing.T, d flowDialog, cmd tea.Cmd) bool {
+func dialogLanded(t *testing.T, d dialog.Dialog, cmd tea.Cmd) bool {
 	t.Helper()
 
 	require.NotNil(t, cmd)
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 
 	return closed
@@ -91,13 +93,13 @@ func TestNewSubsonicEdit(t *testing.T) {
 	d := subsonicEdit(t, nil)
 
 	assert.Equal(t, "Edit Navidrome", d.title)
-	assert.Equal(t, boardServerName, d.name.text())
-	assert.Equal(t, "https://music.home.lan", d.url.text())
-	assert.Equal(t, "nick", d.user.text())
-	assert.True(t, d.password.empty())
-	assert.True(t, d.password.masked)
+	assert.Equal(t, boardServerName, d.name.Text())
+	assert.Equal(t, "https://music.home.lan", d.url.Text())
+	assert.Equal(t, "nick", d.user.Text())
+	assert.True(t, d.password.Empty())
+	assert.True(t, d.password.Masked())
 	assert.Same(t, &d.name, d.field())
-	assert.Equal(t, formGaps(subsonicEditFields), d.gaps())
+	assert.Equal(t, form.Gaps(subsonicEditFields), d.Gaps())
 }
 
 // TestSubsonicEditKeys covers the keys: enter moves on from the name, the address and the user,
@@ -107,27 +109,27 @@ func TestSubsonicEditKeys(t *testing.T) {
 	t.Parallel()
 
 	d := subsonicEdit(t, nil)
-	d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+	d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
-	editKeys(t, d, backspaceKey, "x")
-	assert.Equal(t, "Navidromx", d.name.text())
-	assert.Equal(t, toneNone, d.status.tone)
+	editKeys(t, d, keymap.Backspace, "x")
+	assert.Equal(t, "Navidromx", d.name.Text())
+	assert.Equal(t, form.ToneNone, d.status.Tone)
 
 	editKeys(t, d, keymap.Enter, keymap.Enter, keymap.Enter)
 	assert.Same(t, &d.password, d.field())
 
-	d.paste("secret")
-	assert.Equal(t, "secret", d.password.text())
+	d.Paste("secret")
+	assert.Equal(t, "secret", d.password.Text())
 
 	editKeys(t, d, keymap.NextFocus)
 	assert.Nil(t, d.field(), "Test takes no text")
-	d.paste("ignored")
+	d.Paste("ignored")
 
-	_, closed := d.key(keymap.Esc, "")
+	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.release()
-	assert.True(t, d.password.empty())
+	d.Release()
+	assert.True(t, d.password.Empty())
 }
 
 // TestSubsonicEditSave covers Save: an empty name or address is refused without a call, a save
@@ -139,35 +141,35 @@ func TestSubsonicEditSave(t *testing.T) {
 	editor := mocks.NewMockSourceEditor(t)
 	d := subsonicEdit(t, editor)
 
-	d.name = newTextField(" ")
-	d.focus.at = subsonicEditSaveControl
+	d.name = form.NewInput(" ")
+	d.focus.At = subsonicEditSaveControl
 	cmd, closed := d.press()
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: "Enter the name", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name, d.url = newTextField(" Home "), newTextField("")
+	d.name, d.url = form.NewInput(" Home "), form.NewInput("")
 	assert.Nil(t, d.save())
-	assert.Equal(t, flowStatus{text: "Enter the server URL", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
-	d.url = newTextField("https://music.home.lan")
-	d.password.insert(boardPassword)
+	d.url = form.NewInput("https://music.home.lan")
+	d.password.Insert(boardPassword)
 
 	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
 		return edit.URL == "https://music.home.lan" && edit.User == "nick" && edit.Password.Reveal() == boardPassword
 	})).Return(accounts.Connection{}, accounts.ErrExists).Once()
 
 	save := d.save()
-	assert.True(t, d.password.empty(), "the password leaves its field")
-	assert.Equal(t, flowStatus{text: savingCopy, tone: toneBusy}, d.status)
+	assert.True(t, d.password.Empty(), "the password leaves its field")
+	assert.Equal(t, form.Status{Text: savingCopy, Tone: form.ToneBusy}, d.status)
 	assert.Nil(t, d.save(), "one save at a time")
 	assert.False(t, dialogLanded(t, d, save))
-	assert.Equal(t, flowStatus{text: nameTakenCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}, d.status)
 
 	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.Anything).
 		Return(accounts.Connection{}, nil).Once()
 
-	d.focus.at = subsonicEditPasswordControl
+	d.focus.At = subsonicEditPasswordControl
 	cmd, _ = d.press()
 	assert.True(t, dialogLanded(t, d, cmd), "a saved edit closes the dialog")
 }
@@ -183,27 +185,27 @@ func TestSubsonicEditTest(t *testing.T) {
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
 		Return(subsonic.Login{Software: subsonic.Software{Type: "navidrome", Version: "0.58"}, Albums: 1}, nil).Once()
 
-	d.focus.at = subsonicEditTestControl
+	d.focus.At = subsonicEditTestControl
 	cmd, _ := d.press()
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, d.status)
 	assert.False(t, dialogLanded(t, d, cmd))
-	assert.Equal(t, flowStatus{text: "Connected · Navidrome 0.58 · 1 album", tone: toneDone}, d.status)
+	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
 		Return(subsonic.Login{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()
 	assert.False(t, dialogLanded(t, d, d.test()))
-	assert.Equal(t, flowStatus{text: wrongLoginCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: wrongLoginCopy, Tone: form.ToneFailed}, d.status)
 
-	_, _, ok := d.land(sourceEditedMsg{err: errors.New("late"), owner: d, conn: accounts.Connection{}, gen: 0})
+	_, _, ok := d.Land(sourceEditedMsg{err: errors.New("late"), owner: d, conn: accounts.Connection{}, gen: 0})
 	assert.True(t, ok, "an old outcome is the dialog's")
 	assert.NotNil(t, stale)
 
-	_, _, ok = d.land(sourceEditedMsg{err: nil, owner: nil, conn: accounts.Connection{}, gen: d.gen})
+	_, _, ok = d.Land(sourceEditedMsg{err: nil, owner: nil, conn: accounts.Connection{}, gen: d.gen})
 	assert.False(t, ok, "another dialog's outcome")
 
-	d.focus.at = subsonicEditCancelControl
+	d.focus.At = subsonicEditCancelControl
 	_, closed := d.press()
 	assert.True(t, closed)
 }

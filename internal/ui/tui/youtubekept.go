@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // youtubeClientMsg delivers the client ID an edited YouTube source keeps.
@@ -58,8 +59,8 @@ func (d *youtubeDialog) landClient(msg *youtubeClientMsg) {
 
 	d.keptID = msg.id
 
-	if d.clientID.empty() {
-		d.clientID = newTextField(msg.id.Reveal())
+	if d.clientID.Empty() {
+		d.clientID = form.NewInput(msg.id.Reveal())
 	}
 }
 
@@ -72,12 +73,12 @@ func (d *youtubeDialog) landClient(msg *youtubeClientMsg) {
 //   - label: the Client secret label's place, whose row the field follows.
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawKeptSecret(cv *canvas.Canvas, label *layout.Rect, pal *style.Palette) {
-	if !d.kept || !d.google || !d.clientSecret.empty() || d.focus == youtubeSecretControl {
+	if !d.kept || !d.google || !d.clientSecret.Empty() || d.focus == youtubeSecretControl {
 		return
 	}
 
-	room := label.Width - fieldTextInset - 1
+	room := label.Width - form.TextInset - 1
 
-	cv.Text(label.Col+fieldTextInset, label.Row+1, canvas.Fit(unchangedCopy, room),
+	cv.Text(label.Col+form.TextInset, label.Row+1, canvas.Fit(form.UnchangedCopy, room),
 		pal.Style(theme.TextDim, theme.SurfaceAlt, false), room)
 }

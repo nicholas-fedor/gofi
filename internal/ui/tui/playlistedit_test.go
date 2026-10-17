@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // ownNames returns the names of gofi's own playlists, in their order.
@@ -55,11 +56,11 @@ func TestNewPlaylist(t *testing.T) {
 	assert.Equal(t, newPlaylistTitle, dialog.title)
 
 	r.key(t, keymap.Enter)
-	assert.Equal(t, missingCopy+nameWhatCopy, dialog.status.text)
+	assert.Equal(t, missingCopy+nameWhatCopy, dialog.status.Text)
 
 	typeText(t, r, "late night")
 	r.key(t, keymap.Enter)
-	assert.Equal(t, nameTakenCopy, dialog.status.text, "a name another playlist has in any case is taken")
+	assert.Equal(t, nameTakenCopy, dialog.status.Text, "a name another playlist has in any case is taken")
 
 	r.key(t, keymap.Esc)
 	assert.Nil(t, r.m.view.dialog)
@@ -97,7 +98,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 
 	dialog, ok := r.m.view.dialog.(*nameDialog)
 	require.True(t, ok)
-	assert.Equal(t, "Late Night", dialog.name.text())
+	assert.Equal(t, "Late Night", dialog.name.Text())
 
 	typeText(t, r, " 2")
 	r.key(t, keymap.Enter)
@@ -172,6 +173,6 @@ func TestEditFails(t *testing.T) {
 
 	require.NoError(t, wrapped("rename playlist", nil))
 	require.ErrorIs(t, wrapped("rename playlist", playlists.ErrExists), playlists.ErrExists)
-	assert.Equal(t, nameBadCopy, nameStatus(playlists.ErrBadName).text)
-	assert.Equal(t, toneFailed, nameStatus(errors.New("disk full")).tone)
+	assert.Equal(t, nameBadCopy, nameStatus(playlists.ErrBadName).Text)
+	assert.Equal(t, form.ToneFailed, nameStatus(errors.New("disk full")).Tone)
 }

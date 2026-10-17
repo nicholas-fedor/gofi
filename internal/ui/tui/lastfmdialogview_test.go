@@ -21,7 +21,7 @@ func drawnLastfm(t *testing.T, dialog *lastfmDialog) []string {
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
@@ -38,10 +38,10 @@ func TestLastfmDialogDraw(t *testing.T) {
 	rows := drawnLastfm(t, dialog)
 	assert.Contains(t, rows[7], "╭─ Link Last.fm ─")
 	assert.Contains(t, rows[9], "Create an API account at last.fm/api/account/create")
-	assert.Contains(t, rows[12], strings.Repeat(glyphMask, len(lastfmAccount.Key)))
-	assert.Contains(t, rows[15], strings.Repeat(glyphMask, len(lastfmAccount.Secret))+style.GlyphCaret)
+	assert.Contains(t, rows[12], strings.Repeat(style.GlyphMask, len(lastfmAccount.Key)))
+	assert.Contains(t, rows[15], strings.Repeat(style.GlyphMask, len(lastfmAccount.Secret))+style.GlyphCaret)
 	assert.Contains(t, rows[20], "Cancel    Continue")
-	assert.Equal(t, linkFormGaps(lastfmFormFields), dialog.gaps())
+	assert.Equal(t, linkFormGaps(lastfmFormFields), dialog.Gaps())
 
 	for _, row := range rows {
 		assert.NotContains(t, row, lastfmAccount.Key)
@@ -55,7 +55,7 @@ func TestLastfmDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[14], "◐ Waiting for approval")
 	assert.Contains(t, rows[16], "Copy link")
 	assert.Contains(t, rows[16], "Cancel")
-	assert.Equal(t, []int{5, 1, 3, 7}, dialog.gaps())
+	assert.Equal(t, []int{5, 1, 3, 7}, dialog.Gaps())
 
 	dialog.linked(&lastfmLinkedMsg{err: nil, owner: dialog, user: boardUser, gen: 0})
 
@@ -63,11 +63,11 @@ func TestLastfmDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[11], "╭─ Link Last.fm ─")
 	assert.Contains(t, rows[13], "✓ Linked as nick")
 	assert.Contains(t, rows[15], "Done")
-	assert.Equal(t, []int{3, 1, 5}, dialog.gaps())
+	assert.Equal(t, []int{3, 1, 5}, dialog.Gaps())
 
 	dialog.phase = lastfmPhase(9)
 	assert.Contains(t, drawnLastfm(t, dialog)[9], "Create an API account", "an unknown step draws the form")
-	assert.Equal(t, linkFormGaps(lastfmFormFields), dialog.gaps())
+	assert.Equal(t, linkFormGaps(lastfmFormFields), dialog.Gaps())
 }
 
 // TestLastfmDialogClick covers a click on a field focusing it, a click on a button pressing it,
@@ -77,13 +77,13 @@ func TestLastfmDialogClick(t *testing.T) {
 
 	dialog := newLastfmDialog(t.Context(), nil, testRun(t))
 
-	_, closed := dialog.click(lastfmSecretControl)
+	_, closed := dialog.Click(lastfmSecretControl)
 	assert.False(t, closed)
-	assert.Equal(t, lastfmSecretControl, dialog.focus.at)
+	assert.Equal(t, lastfmSecretControl, dialog.focus.At)
 
-	_, closed = dialog.click(lastfmFormControls)
+	_, closed = dialog.Click(lastfmFormControls)
 	assert.False(t, closed)
 
-	_, closed = dialog.click(lastfmCancelControl)
+	_, closed = dialog.Click(lastfmCancelControl)
 	assert.True(t, closed)
 }

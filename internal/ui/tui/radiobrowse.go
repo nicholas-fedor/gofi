@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
@@ -86,7 +87,7 @@ type browseState struct {
 	// filters are the tag, country, language, codec and sort the query asks for.
 	filters browseFilters
 	// query is the search text as typed.
-	query textField
+	query form.Input
 	// picker is the picker whose menu is open, if any.
 	picker browsePicker
 	// pos is the cursor and the first visible row.
@@ -150,7 +151,7 @@ var (
 func newBrowseState(finder *radioFinder, player queuer, run runFunc) *browseState {
 	return &browseState{
 		finder: *finder, player: player, run: run, ctx: nil, cancel: nil, lists: make(map[pickKind]*browseList),
-		results: paging.NewWindow[browser.Station](paging.DefaultPageSize), asked: "", query: newTextField(""),
+		results: paging.NewWindow[browser.Station](paging.DefaultPageSize), asked: "", query: form.NewInput(""),
 		filters: browseFilters{tag: "", country: "", language: "", codec: "", sort: browsePopular},
 		picker:  browsePicker{kind: pickTag, cursor: 0, open: false}, pos: paging.Position{Cursor: 0, Offset: 0},
 		rows: 0, gen: 0, typed: 0, typing: false,
@@ -277,7 +278,7 @@ func (s *browseState) restart() tea.Cmd {
 
 	s.gen++
 
-	s.asked = s.query.text()
+	s.asked = s.query.Text()
 
 	s.results.Reset()
 
@@ -324,7 +325,7 @@ func (s *browseState) update(msg tea.Msg) (tea.Cmd, bool) {
 	case browsePageMsg:
 		return s.land(&msg), true
 	case browseTickMsg:
-		if msg.typed != s.typed || s.query.text() == s.asked {
+		if msg.typed != s.typed || s.query.Text() == s.asked {
 			return nil, true
 		}
 

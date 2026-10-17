@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // YouTubeClient records the call with the key and returns the board's client ID, or err.
@@ -48,7 +49,7 @@ func keptPlain(t *testing.T, d *youtubeDialog) string {
 	pal := gofiPalette(t)
 	height := youtubeHeight + youtubeNameRows
 	cv := canvas.New(youtubeWidth, height, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: height}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: height}, pal)
 
 	return cv.Plain()
 }
@@ -65,29 +66,29 @@ func TestYouTubeEditKeptGoogle(t *testing.T) {
 	adder := newFakeYouTube(t)
 	d := youtubeEdit(t, adder, both)
 
-	assert.Equal(t, boardClientID, d.clientID.text())
-	assert.Contains(t, keptPlain(t, d), unchangedCopy)
+	assert.Equal(t, boardClientID, d.clientID.Text())
+	assert.Contains(t, keptPlain(t, d), form.UnchangedCopy)
 	assert.False(t, d.signsIn(), "the kept client signs in to nothing")
 
 	d.toggle(youtubeGoogleControl)
-	assert.NotContains(t, keptPlain(t, d), unchangedCopy, "an unchecked row shows no unchanged")
+	assert.NotContains(t, keptPlain(t, d), form.UnchangedCopy, "an unchecked row shows no unchanged")
 
 	d.toggle(youtubeGoogleControl)
 	assert.False(t, d.signsIn(), "checking the row again reuses the kept sign-in")
 
 	d.focus = youtubeSecretControl
-	assert.NotContains(t, keptPlain(t, d), unchangedCopy, "the field in focus shows its caret")
+	assert.NotContains(t, keptPlain(t, d), form.UnchangedCopy, "the field in focus shows its caret")
 
 	_, closed := ytLanded(t, d, d.add())
 	assert.True(t, closed)
 	assert.NotContains(t, adder.called(), "start", "no device step runs")
 
-	d.clientID = newTextField("another-client")
+	d.clientID = form.NewInput("another-client")
 	assert.True(t, d.signsIn(), "a new client signs in")
 
 	none := newFakeYouTube(t)
 	cookies := youtubeEdit(t, none, boardCookiesLogin())
 
 	assert.NotContains(t, none.called(), "client", "a source that keeps no Google sign-in reads no client")
-	assert.True(t, cookies.clientID.empty(), "nothing fills the client fields")
+	assert.True(t, cookies.clientID.Empty(), "nothing fills the client fields")
 }

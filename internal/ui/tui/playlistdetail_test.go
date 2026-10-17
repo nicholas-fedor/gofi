@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestPlaylistTrackTable covers the video columns of a playlist's detail: beside the sidebar as
@@ -55,8 +56,8 @@ func TestPlaylistTrackTable(t *testing.T) {
 			tbl := detailTable(&tt.area, detail, []string{"1", "412"})
 
 			cols, widths := map[string]int{}, map[string]int{}
-			for _, col := range tbl.columns {
-				cols[col.title], widths[col.title] = col.col, col.width
+			for _, col := range tbl.Columns {
+				cols[col.Title], widths[col.Title] = col.Col, col.Width
 			}
 
 			assert.Equal(t, tt.cols, cols)
@@ -67,18 +68,18 @@ func TestPlaylistTrackTable(t *testing.T) {
 	}
 
 	album := detailTable(&tests[0].area, &albumDetailState{}, []string{"1"})
-	assert.Len(t, album.columns, 3, "an album's detail shows no channel")
+	assert.Len(t, album.Columns, 3, "an album's detail shows no channel")
 
 	server := detailTable(&tests[0].area, &albumDetailState{playlist: true}, []string{"1"})
-	assert.Equal(t, "Artist", server.columns[2].title, "a server's playlist names its artists")
+	assert.Equal(t, "Artist", server.Columns[2].Title, "a server's playlist names its artists")
 
 	own := &albumDetailState{playlist: true, entries: []playlists.Entry{{}}}
-	cols := detailTable(&tests[0].area, own, []string{"1"}).columns
+	cols := detailTable(&tests[0].area, own, []string{"1"}).Columns
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
-	assert.Equal(t, []string{"#", "Title", "Artist", nowViewSourceLabel, lengthTitle},
-		[]string{cols[0].title, cols[1].title, cols[2].title, cols[3].title, cols[4].title})
-	assert.Equal(t, cols[4].col-layout.Margin, cols[3].col+cols[3].width, "the source ends two cells before the length")
-	assert.Less(t, cols[2].col+cols[2].width, cols[3].col, "the artist ends before the source")
+	assert.Equal(t, []string{"#", "Title", "Artist", nowViewSourceLabel, table.LengthTitle},
+		[]string{cols[0].Title, cols[1].Title, cols[2].Title, cols[3].Title, cols[4].Title})
+	assert.Equal(t, cols[4].Col-layout.Margin, cols[3].Col+cols[3].Width, "the source ends two cells before the length")
+	assert.Less(t, cols[2].Col+cols[2].Width, cols[3].Col, "the artist ends before the source")
 }
 
 // TestPlaylistDetailText covers a playlist's detail: each video's row shows its channel before
@@ -93,11 +94,11 @@ func TestPlaylistDetailText(t *testing.T) {
 	playing := playlistQueue(detail.tracks, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})[boardPlayingVideo]
 
 	row := detailRow(detail, boardPlayingVideo, "6", &playing)
-	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.cells)
-	assert.True(t, row.playing)
+	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)
+	assert.True(t, row.Playing)
 
 	album := &albumDetailState{tracks: detail.tracks}
-	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, detailRow(album, boardPlayingVideo, "6", &playing).cells)
+	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, detailRow(album, boardPlayingVideo, "6", &playing).Cells)
 
 	assert.Equal(t, "412 videos  ·  27 h 48 min", detailMeta(detail))
 	assert.Equal(t, "1–15 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))))
@@ -113,7 +114,7 @@ func TestPlaylistDetailText(t *testing.T) {
 	assert.Equal(t, detail.tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
 	searched := detail.tracks[boardPlayingVideo].Item()
-	assert.False(t, detailRow(detail, boardPlayingVideo, "6", &searched).playing,
+	assert.False(t, detailRow(detail, boardPlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
 	waiting := newAlbumDetail(&sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix"}, nil, nil)
@@ -170,12 +171,12 @@ func TestSoundCloudDetailRows(t *testing.T) {
 	detail.loaded = true
 
 	preview := detailRow(detail, 0, "1", &playback.Item{})
-	assert.True(t, preview.pending, "the preview dims")
-	assert.Equal(t, []string{"1", "Teaser", "preview only", "0:30"}, preview.cells)
+	assert.True(t, preview.Pending, "the preview dims")
+	assert.Equal(t, []string{"1", "Teaser", "preview only", "0:30"}, preview.Cells)
 
 	blocked := detailRow(detail, 1, "2", &playback.Item{})
-	assert.True(t, blocked.pending)
-	assert.Equal(t, "unavailable", blocked.cells[2])
+	assert.True(t, blocked.Pending)
+	assert.Equal(t, "unavailable", blocked.Cells[2])
 
 	assert.Nil(t, detail.play(), "enter on a preview plays nothing")
 	assert.Nil(t, detail.addTrack(), "a on a preview queues nothing")

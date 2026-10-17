@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // searchColumns are the columns of the search results inside a panel.
@@ -118,7 +119,7 @@ func drawSearch(cv *canvas.Canvas, area *layout.Rect, state *searchState, marks 
 	}
 
 	if row := inside.Row + len(lines) - first; state.nothingFound() && row < inside.Row+inside.Height {
-		drawNote(cv, cols.first, row, emptyRow(noResultsCopy, pal).note)
+		table.DrawNote(cv, cols.first, row, table.EmptyRow(noResultsCopy, pal).Note)
 	}
 }
 
@@ -138,7 +139,7 @@ func drawSearch(cv *canvas.Canvas, area *layout.Rect, state *searchState, marks 
 func drawSearchCursor(cv *canvas.Canvas, inside *layout.Rect, row int, cols *searchColumns, state *searchState,
 	line *searchLine, marks *favoriteMarks, selected *itemStyles,
 ) {
-	markCursor(cv, cols.first, row)
+	table.MarkCursor(cv, cols.first, row)
 	markSearchLine(cv, inside, row, state, line)
 
 	cv.Fill(inside.Col, row, inside.Width-1, 1, selected.primary)
@@ -287,7 +288,7 @@ func drawSearchMark(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 	marks *favoriteMarks, styles *itemStyles,
 ) {
 	if searchFavorite(state, line, marks) {
-		cv.Text(cols.first-resultInset, row, glyphFavorite, styles.mark, 1)
+		cv.Text(cols.first-resultInset, row, style.GlyphFavorite, styles.mark, 1)
 	}
 }
 

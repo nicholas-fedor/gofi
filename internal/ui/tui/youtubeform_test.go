@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestYouTubeForm covers what the form keeps as it hands over to the secrets store: the cookies
@@ -22,24 +23,24 @@ func TestYouTubeForm(t *testing.T) {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeBoth)
 	d.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
-	d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
-	form := d.form()
+	held := d.form()
 	assert.Equal(t, &youtubeForm{
 		clientID: secrets.New(boardClientID), choice: browsers.Cookies{Browser: "vivaldi", Profile: "Work"}, cookies: true,
-	}, form)
+	}, held)
 
 	again := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
-	again.restore(form)
+	again.restore(held)
 
 	assert.True(t, again.cookies)
 	assert.True(t, again.picked, "the browsers found later keep the choice")
 	assert.Equal(t, "vivaldi", again.browserName())
 	assert.Equal(t, "Work", again.profileName())
-	assert.Equal(t, boardClientID, again.clientID.text())
-	assert.True(t, again.clientSecret.empty())
+	assert.Equal(t, boardClientID, again.clientID.Text())
+	assert.True(t, again.clientSecret.Empty())
 	assert.Equal(t, youtubeSecretControl, again.focus)
-	assert.Equal(t, flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}, again.status)
+	assert.Equal(t, form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}, again.status)
 }
 
 // TestYouTubeKeyringFlowUnchecked covers the Browser cookies row left unchecked, which stays
@@ -50,11 +51,11 @@ func TestYouTubeKeyringFlowUnchecked(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 
-	form := &youtubeForm{
+	held := &youtubeForm{
 		clientID: secrets.New(boardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""}, cookies: false,
 	}
 
-	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: form, key: "", kind: flowYouTubeGoogle}))
+	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: held, key: "", kind: flowYouTubeGoogle}))
 
 	again, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
@@ -66,6 +67,6 @@ func TestYouTubeKeyringFlowUnchecked(t *testing.T) {
 
 	empty, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
-	assert.True(t, empty.clientID.empty())
+	assert.True(t, empty.clientID.Empty())
 	assert.Equal(t, youtubeClientIDControl, empty.focus)
 }

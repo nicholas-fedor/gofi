@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // linked takes in the end of the wait: the account linked shows with Done, and a failure says
@@ -26,8 +27,8 @@ func (d *lastfmDialog) linked(msg *lastfmLinkedMsg) tea.Cmd {
 	switch {
 	case msg.err == nil:
 		d.phase, d.user = lastfmDone, msg.user
-		d.focus = focusRing{at: 0, count: 1}
-		d.status = flowStatus{text: linkedAsTitleCopy + msg.user, tone: toneDone}
+		d.focus = form.Focus{At: 0, Count: 1}
+		d.status = form.Status{Text: linkedAsTitleCopy + msg.user, Tone: form.ToneDone}
 
 		if d.link != nil {
 			d.link.Forget()
@@ -37,7 +38,7 @@ func (d *lastfmDialog) linked(msg *lastfmLinkedMsg) tea.Cmd {
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case errors.Is(msg.err, lastfm.ErrNotAllowed), errors.Is(msg.err, context.DeadlineExceeded):
-		d.status = flowStatus{text: notAllowedCopy, tone: toneFailed}
+		d.status = form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}
 	default:
 		d.status = failedStatus(msg.err)
 	}
@@ -56,22 +57,22 @@ func (d *lastfmDialog) start() tea.Cmd {
 	}
 
 	for _, each := range []struct {
-		field *textField
+		field *form.Input
 		what  string
 	}{{&d.apiKey, apiKeyCopy}, {&d.secret, sharedSecretWhatCopy}} {
-		if each.field.empty() {
-			d.status = flowStatus{text: missingCopy + each.what, tone: toneFailed}
+		if each.field.Empty() {
+			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
 
 			return nil
 		}
 	}
 
-	key, secret := d.apiKey.secret(), d.secret.secret()
-	d.apiKey.wipe()
-	d.secret.wipe()
+	key, secret := d.apiKey.Secret(), d.secret.Secret()
+	d.apiKey.Wipe()
+	d.secret.Wipe()
 
 	d.starting, d.gen = true, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
 	linker, gen := d.linker, d.gen
 
@@ -97,10 +98,10 @@ func (d *lastfmDialog) started(msg *lastfmStartedMsg) tea.Cmd {
 	if msg.err != nil {
 		d.status = failedStatus(msg.err)
 		if errors.Is(msg.err, lastfm.ErrSignIn) {
-			d.status.text = wrongAPIAccountCopy
+			d.status.Text = wrongAPIAccountCopy
 		}
 
-		d.focus.at = lastfmKeyControl
+		d.focus.At = lastfmKeyControl
 
 		return nil
 	}
@@ -108,8 +109,8 @@ func (d *lastfmDialog) started(msg *lastfmStartedMsg) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.parent)
 
 	d.link, d.cancel, d.phase = msg.link, cancel, lastfmWaiting
-	d.focus = focusRing{at: lastfmCopyControl, count: lastfmWaitControls}
-	d.status = flowStatus{text: plexWaitingCopy, tone: toneBusy}
+	d.focus = form.Focus{At: lastfmCopyControl, Count: lastfmWaitControls}
+	d.status = form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}
 
 	linker, link, gen := d.linker, msg.link, d.gen
 

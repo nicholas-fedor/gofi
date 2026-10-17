@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // choiceTones are the colors of a row's fields, as its board draws them.
@@ -66,7 +68,7 @@ const (
 	googleCodePadding = 5
 )
 
-// click focuses the control at a place in the focus order and presses it when it is a button or
+// Click focuses the control at a place in the focus order and presses it when it is a button or
 // a row, as enter does, so a click on a row checks or unchecks it. A click on a field of an
 // unchecked row checks the row, a click on a picker opens its menu, and a click on an entry of
 // the open menu chooses it. A click elsewhere closes the menu.
@@ -77,7 +79,7 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *youtubeDialog) click(at int) (tea.Cmd, bool) {
+func (d *youtubeDialog) Click(at int) (tea.Cmd, bool) {
 	if d.showsCode() {
 		if at != youtubeCopyControl && at != youtubeCodeCancelControl {
 			return nil, false
@@ -140,37 +142,37 @@ func (d *youtubeDialog) clickMenu(at int) bool {
 	}
 }
 
-// draw draws the dialog in the middle of area: the form, or the Google code while it shows.
+// Draw draws the dialog in the middle of area: the form, or the Google code while it shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *youtubeDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *youtubeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.showsCode() {
 		d.drawCode(cv, area, pal)
 
 		return
 	}
 
-	box := drawFlowDialog(cv, area, d.title, youtubeWidth, youtubeHeight+d.top(), pal)
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	box := dialog.DrawBox(cv, area, d.title, youtubeWidth, youtubeHeight+d.top(), pal)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	status := d.status
-	if status.tone == toneNone {
+	if status.Tone == form.ToneNone {
 		status = d.probe
 	}
 
-	drawStatus(cv, col, box.Row+formTop, width, &status, pal)
+	form.DrawStatus(cv, col, box.Row+form.Top, width, &status, pal)
 
 	if d.editing != "" {
 		row := box.Row + youtubeNameRow
 
 		cv.Text(col, row, stationNameCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
 		cv.Mark(col, row, width, 1, formZone{index: youtubeNameControl})
-		drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &formField{
-			tag: formZone{index: youtubeNameControl}, field: &d.name, label: stationNameCopy,
-			focused: d.focus == youtubeNameControl,
+		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
+			Tag: formZone{index: youtubeNameControl}, Input: &d.name, Label: stationNameCopy,
+			Focused: d.focus == youtubeNameControl,
 		}, pal)
 	}
 
@@ -189,14 +191,14 @@ func (d *youtubeDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 
 	buttons := layout.Rect{Col: col, Row: box.Row + youtubeButtonsRow + d.top(), Width: width, Height: 1}
 
-	drawButtonRow(cv, &buttons, nil, []button{
+	form.DrawButtonRow(cv, &buttons, nil, []form.Button{
 		{
-			tag: formZone{index: youtubeCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: d.focus == youtubeCancelControl,
+			Tag: formZone{index: youtubeCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus == youtubeCancelControl,
 		},
 		{
-			tag: formZone{index: youtubeAddControl}, label: action, kind: buttonPrimary,
-			focused: d.focus == youtubeAddControl,
+			Tag: formZone{index: youtubeAddControl}, Label: action, Kind: form.ButtonPrimary,
+			Focused: d.focus == youtubeAddControl,
 		},
 	}, pal)
 
@@ -205,7 +207,7 @@ func (d *youtubeDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 	}
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out. On the form
+// Gaps returns the dialog's blank rows in the order a short area leaves them out. On the form
 // they are the one below the buttons, the one below the top border, the one below the status
 // line, an edit's one under the Name field, and last the one under the Google account's fields,
 // which holds their line only while one has focus, whose caret still shows it, so the form fits
@@ -213,15 +215,15 @@ func (d *youtubeDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *youtubeDialog) gaps() []int {
+func (d *youtubeDialog) Gaps() []int {
 	if d.showsCode() {
-		buttons := plexStatusRow + statusToButtons
+		buttons := plexStatusRow + form.StatusToButtons
 
-		return []int{buttons - 1, 1, formTop + 1, plexStatusRow + 1, plexCodeRow + codeBoxRows, buttons + 1}
+		return []int{buttons - 1, 1, form.Top + 1, plexStatusRow + 1, plexCodeRow + codeBoxRows, buttons + 1}
 	}
 
 	top := d.top()
-	gaps := []int{youtubeButtonsRow + top + 1, 1, formTop + 1}
+	gaps := []int{youtubeButtonsRow + top + 1, 1, form.Top + 1}
 
 	if d.editing != "" {
 		gaps = append(gaps, youtubeNameRow+youtubeNameRows-1)
@@ -240,8 +242,8 @@ func (d *youtubeDialog) gaps() []int {
 //   - choice: the way.
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawChoice(cv *canvas.Canvas, box *layout.Rect, choice *youtubeChoice, pal *style.Palette) {
-	col, row := box.Col+dialogInset, box.Row+choice.row
-	text, width := col+choiceTextInset, box.Width-dialogInsets-choiceTextInset
+	col, row := box.Col+dialog.Inset, box.Row+choice.row
+	text, width := col+choiceTextInset, box.Width-dialog.Insets-choiceTextInset
 
 	mark, tone := style.GlyphUnchecked, theme.TextDim
 	if d.checked(choice.control) {
@@ -286,23 +288,23 @@ func (d *youtubeDialog) drawClient(cv *canvas.Canvas, box *layout.Rect, pal *sty
 //   - tone: the color of its text, as tonesOf gives it.
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawChoiceField(
-	cv *canvas.Canvas, label *layout.Rect, field *textField, control int, tone theme.Token, pal *style.Palette,
+	cv *canvas.Canvas, label *layout.Rect, field *form.Input, control int, tone theme.Token, pal *style.Palette,
 ) {
 	fill := layout.Rect{Col: label.Col, Row: label.Row + 1, Width: label.Width, Height: 1}
 	cv.Mark(fill.Col, fill.Row, fill.Width, 1, formZone{index: control})
 
 	if d.focus == control {
-		drawFocusedField(cv, &fill, field, pal)
+		form.DrawFocusedInput(cv, &fill, field, pal)
 
 		return
 	}
 
 	cv.Fill(fill.Col, fill.Row, fill.Width, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
 
-	before, after := field.shown()
-	room := fill.Width - fieldTextInset - 1
+	before, after := field.Shown()
+	room := fill.Width - form.TextInset - 1
 
-	cv.Text(fill.Col+fieldTextInset, fill.Row, canvas.Fit(before+after, room), pal.Style(tone, theme.SurfaceAlt, false),
+	cv.Text(fill.Col+form.TextInset, fill.Row, canvas.Fit(before+after, room), pal.Style(tone, theme.SurfaceAlt, false),
 		room)
 }
 
@@ -316,8 +318,8 @@ func (d *youtubeDialog) drawChoiceField(
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *youtubeDialog) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, plexWidth, plexHeight, pal)
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	box := dialog.DrawBox(cv, area, d.title, plexWidth, plexHeight, pal)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	page := strings.TrimPrefix(google.DevicePage, httpsScheme)
 	if d.link != nil {
@@ -331,21 +333,23 @@ func (d *youtubeDialog) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *styl
 	if d.link != nil && d.phase == youtubeWaiting {
 		drawCodeText(cv, &box, box.Row+plexCodeRow, d.link.Code(), googleCodePadding, pal)
 
-		status = flowStatus{
-			text: plexWaitingCopy + style.Separator + plexExpiresCopy + format.Countdown(d.expires.Sub(d.now())),
-			tone: toneBusy,
+		status = form.Status{
+			Text: plexWaitingCopy + style.Separator + plexExpiresCopy + format.Countdown(d.expires.Sub(d.now())),
+			Tone: form.ToneBusy,
 		}
 	}
 
-	drawStatus(cv, col, box.Row+plexStatusRow, width, &status, pal)
-	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + plexStatusRow + statusToButtons, Width: width, Height: 1},
-		[]button{{
-			tag: formZone{index: youtubeCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
-			focused: d.focus == youtubeCopyControl,
+	form.DrawStatus(cv, col, box.Row+plexStatusRow, width, &status, pal)
+
+	buttons := layout.Rect{Col: col, Row: box.Row + plexStatusRow + form.StatusToButtons, Width: width, Height: 1}
+	form.DrawButtonRow(cv, &buttons,
+		[]form.Button{{
+			Tag: formZone{index: youtubeCopyControl}, Label: copyLinkCopy, Kind: form.ButtonSecondary,
+			Focused: d.focus == youtubeCopyControl,
 		}},
-		[]button{{
-			tag: formZone{index: youtubeCodeCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: d.focus == youtubeCodeCancelControl,
+		[]form.Button{{
+			Tag: formZone{index: youtubeCodeCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus == youtubeCodeCancelControl,
 		}}, pal)
 }
 

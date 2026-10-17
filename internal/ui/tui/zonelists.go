@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // albumRowZone is a row of the Albums list.
@@ -318,9 +319,10 @@ func (s *artistsState) point(pane artistsPane, index int) tea.Cmd {
 func markArtistsColumn(cv *canvas.Canvas, pane artistsPane, col *artistsColumn) {
 	area := &col.area
 
-	for i := range min(len(col.lines), area.Height-headerRows) {
+	for i := range min(len(col.lines), area.Height-table.HeaderRows) {
 		if col.lines[i].gap == artistsNoGap {
-			cv.Mark(area.Col, area.Row+headerRows+i, area.Width, 1, artistsRowZone{pane: pane, index: col.first + i})
+			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1,
+				artistsRowZone{pane: pane, index: col.first + i})
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Toast copy of the Radio view. No board shows it.
@@ -164,7 +165,7 @@ func (m *Model) radioPaste(text string) tea.Cmd {
 		return nil
 	}
 
-	return m.view.radio.browse.paste(flatten(text))
+	return m.view.radio.browse.paste(form.OneLine(text))
 }
 
 // radioTyping reports whether Browse's search field takes the keys: Browse shows in the Radio

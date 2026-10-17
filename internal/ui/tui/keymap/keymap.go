@@ -95,3 +95,17 @@ const (
 	// Cancel closes the dialog, as esc does.
 	Cancel = "n"
 )
+
+// Keys the text inputs of the dialogs take.
+const (
+	// Backspace deletes the character before the cursor.
+	Backspace = "backspace"
+	// Delete deletes the character under the cursor.
+	Delete = "delete"
+	// Home moves the cursor to the start, as ctrl+a does.
+	Home = "home"
+	// End moves the cursor to the end, as ctrl+e does.
+	End = "end"
+	// ClearLine deletes everything before the cursor.
+	ClearLine = "ctrl+u"
+)

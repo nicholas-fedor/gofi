@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // youtubeKeys hands the dialog key presses in turn, as the model does, and fails the test when
@@ -30,7 +31,7 @@ func youtubeKeys(t *testing.T, d *youtubeDialog, keys ...string) {
 			text = key
 		}
 
-		_, closed := d.key(key, text)
+		_, closed := d.Key(key, text)
 		require.False(t, closed, "after %q", key)
 	}
 }
@@ -124,22 +125,22 @@ func TestYouTubeFieldKeys(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
-	d.status = flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}
+	d.status = form.Status{Text: missingCopy + clientIDWhat, Tone: form.ToneFailed}
 
-	youtubeKeys(t, d, "1", "0", "4", backspaceKey)
-	assert.Equal(t, "10", d.clientID.text())
-	assert.Equal(t, toneNone, d.status.tone, "an edit clears the refusal")
+	youtubeKeys(t, d, "1", "0", "4", keymap.Backspace)
+	assert.Equal(t, "10", d.clientID.Text())
+	assert.Equal(t, form.ToneNone, d.status.Tone, "an edit clears the refusal")
 
 	d.focus = youtubeSecretControl
-	assert.Nil(t, d.paste("GOCSPX-x\n"))
+	assert.Nil(t, d.Paste("GOCSPX-x\n"))
 
-	before, after := d.clientSecret.shown()
+	before, after := d.clientSecret.Shown()
 	assert.Equal(t, "•••••••••", before+after, "the line break became a space, masked too")
-	assert.Equal(t, "GOCSPX-x", d.clientSecret.text())
+	assert.Equal(t, "GOCSPX-x", d.clientSecret.Text())
 
 	d.focus = youtubeCancelControl
-	assert.Nil(t, d.paste("ignored"))
-	assert.Equal(t, "10", d.clientID.text())
+	assert.Nil(t, d.Paste("ignored"))
+	assert.Equal(t, "10", d.clientID.Text())
 }
 
 // TestYouTubeCloseKeys covers closing the dialog: esc anywhere, and enter on Cancel, on the form
@@ -149,16 +150,16 @@ func TestYouTubeCloseKeys(t *testing.T) {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	_, closed := d.key(keymap.Esc, "")
+	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.focus = youtubeCancelControl
-	_, closed = d.key(keymap.Enter, "")
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	code := youtubeCodeBoard(t)
 	code.focus = youtubeCodeCancelControl
-	_, closed = code.key(keymap.Enter, "")
+	_, closed = code.Key(keymap.Enter, "")
 	assert.True(t, closed)
 }
 
@@ -169,7 +170,7 @@ func TestYouTubeCopyLink(t *testing.T) {
 
 	d := youtubeCodeBoard(t)
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.SetClipboard("https://www.google.com/device")(), cmd())
@@ -179,7 +180,7 @@ func TestYouTubeCopyLink(t *testing.T) {
 
 	d.link = nil
 
-	cmd, closed = d.key(keymap.Enter, "")
+	cmd, closed = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "without a code there is nothing to copy")
 	assert.False(t, closed)
 }

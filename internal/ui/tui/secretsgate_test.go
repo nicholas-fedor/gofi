@@ -16,6 +16,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // fakeKeeper is a secrets store that answers checks with err.
@@ -63,7 +65,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 	// tests lists each flow and the dialog it opens.
 	tests := []struct {
 		// want is the dialog.
-		want flowDialog
+		want dialog.Dialog
 		// name names the case.
 		name string
 		// flow is the flow.
@@ -113,7 +115,7 @@ func TestWithSecretsFails(t *testing.T) {
 	dialog, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok)
 	assert.Equal(t, jellyfin, dialog.flow)
-	assert.Equal(t, flowStatus{text: keyringWordsFor(runtime.GOOS).status, tone: toneFailed}, dialog.status)
+	assert.Equal(t, form.Status{Text: keyringWordsFor(runtime.GOOS).status, Tone: form.ToneFailed}, dialog.status)
 
 	for _, err := range []error{errSecretsLocked, secrets.ErrNoFile} {
 		rig = gateRig(t, err)
@@ -175,7 +177,7 @@ func TestSecretsKept(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok)
-	assert.Equal(t, flowStatus{text: "The passphrases do not match", tone: toneFailed}, dialog.status)
+	assert.Equal(t, form.Status{Text: "The passphrases do not match", Tone: form.ToneFailed}, dialog.status)
 	assert.Equal(t, keyringFileControl, dialog.choice)
 	assert.Contains(t, rig.log.String(), "could not keep credentials in the secrets file")
 

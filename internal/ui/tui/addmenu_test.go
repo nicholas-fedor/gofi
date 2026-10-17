@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
@@ -141,7 +143,7 @@ func TestAddMenuKeys(t *testing.T) {
 
 	// kinds lists each entry with the dialog it opens.
 	kinds := []struct {
-		want flowDialog
+		want dialog.Dialog
 		name string
 	}{
 		{name: "Jellyfin", want: &jellyfinDialog{}},
@@ -244,7 +246,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
 	assert.Equal(t, youtube.ModeNone, checks(dialog))
 	assert.Equal(t, "probe", adder.called())
-	assert.Equal(t, flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone}, dialog.probe)
+	assert.Equal(t, form.Status{Text: "yt-dlp 2026.08.19 · deno 2.9.7", Tone: form.ToneDone}, dialog.probe)
 }
 
 // TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it: the menu stays

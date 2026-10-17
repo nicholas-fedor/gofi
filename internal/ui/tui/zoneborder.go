@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // viewToggleZone is a button of the list and grid toggle of the Albums or Playlists panel.
@@ -188,14 +189,14 @@ func pickerSpans(area *layout.Rect, spec *style.Panel) (source, order layout.Rec
 //   - row: the header row.
 //   - columns: the table's columns, in the order of a row's cells.
 //   - offered: the orders the active source lists in.
-func markColumns(cv *canvas.Canvas, row int, columns []column, offered []sources.AlbumSort) {
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []sources.AlbumSort) {
 	for i, col := range columns {
 		order, ok := columnOrder(i)
 		if !ok || !slices.Contains(offered, order) {
 			continue
 		}
 
-		cv.Mark(col.col, row, col.width, 1, columnZone{order: order})
+		cv.Mark(col.Col, row, col.Width, 1, columnZone{order: order})
 	}
 }
 

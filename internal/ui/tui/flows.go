@@ -11,26 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
-
-// flowDialog is a dialog of the add and link flows. It shows over the screen and takes every
-// key press and paste but ctrl+c while it is open, in the compact and full layouts.
-type flowDialog interface {
-	// key handles a key press and reports whether the dialog closed.
-	key(key, text string) (tea.Cmd, bool)
-	// land takes in the outcome of one of the dialog's calls, returns the command it starts,
-	// and reports whether the dialog closed and whether the message was the dialog's.
-	land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool)
-	// click focuses the control at a place in the focus order, presses it when it is a button,
-	// and reports whether the dialog closed.
-	click(at int) (tea.Cmd, bool)
-	// paste puts pasted text into the field in focus and returns the command it starts.
-	paste(text string) tea.Cmd
-	// release drops what the dialog holds that must not outlive it, such as a password.
-	release()
-	// draw draws the dialog in the middle of area.
-	draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
-}
 
 // serverAddedMsg delivers the outcome of adding a server, or of signing in to one again. A
 // server added or signed in to changes the sources whether its dialog still shows or not.
@@ -51,26 +33,26 @@ type serverAddedMsg struct {
 
 // The dialogs of the flows.
 var (
-	_ flowDialog = (*subsonicDialog)(nil)
-	_ flowDialog = (*stationDialog)(nil)
-	_ flowDialog = (*jellyfinDialog)(nil)
-	_ flowDialog = (*plexDialog)(nil)
-	_ flowDialog = (*soundcloudDialog)(nil)
-	_ flowDialog = (*themeEditor)(nil)
-	_ fullDialog = (*themeEditor)(nil)
+	_ dialog.Dialog = (*subsonicDialog)(nil)
+	_ dialog.Dialog = (*stationDialog)(nil)
+	_ dialog.Dialog = (*jellyfinDialog)(nil)
+	_ dialog.Dialog = (*plexDialog)(nil)
+	_ dialog.Dialog = (*soundcloudDialog)(nil)
+	_ dialog.Dialog = (*themeEditor)(nil)
+	_ fullDialog    = (*themeEditor)(nil)
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
 // time it drops it, so the theme editor repaints the screen without its draft.
 func (m *Model) closeDialog() {
-	dialog := m.view.dialog
-	if dialog == nil {
+	open := m.view.dialog
+	if open == nil {
 		return
 	}
 
 	m.view.dialog = nil
 
-	dialog.release()
+	open.Release()
 }
 
 // flowKey hands a key press to the open flow dialog, or to the Welcome dialog when no flow
@@ -88,7 +70,7 @@ func (m *Model) flowKey(key, text string) (tea.Cmd, bool) {
 	case key == keymap.Quit:
 		return nil, false
 	case m.view.dialogShows(m.width, m.height):
-		cmd, closed := m.view.dialog.key(key, text)
+		cmd, closed := m.view.dialog.Key(key, text)
 		if closed {
 			m.closeDialog()
 		}
@@ -124,7 +106,7 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.PasteMsg:
 		switch {
 		case m.view.dialogShows(m.width, m.height):
-			return m.view.dialog.paste(msg.Content), true
+			return m.view.dialog.Paste(msg.Content), true
 		case m.view.welcome != nil:
 			return m.view.welcome.paste(msg.Content), true
 		default:
@@ -212,7 +194,7 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	landed, ours := m.flowOutcome(msg)
 
 	if m.view.dialog != nil {
-		if cmd, closed, ok := m.view.dialog.land(msg); ok {
+		if cmd, closed, ok := m.view.dialog.Land(msg); ok {
 			if closed {
 				m.closeDialog()
 			}
@@ -322,26 +304,26 @@ func (m *Model) joinSource(src Source) tea.Cmd {
 // it, as refuseFlow says.
 //
 // Parameters:
-//   - dialog: the dialog.
+//   - opened: the dialog.
 //
 // Returns:
 //   - bool: whether the dialog opened, so its caller starts what it asks for as it opens.
-func (m *Model) openDialog(dialog flowDialog) bool {
+func (m *Model) openDialog(opened dialog.Dialog) bool {
 	if m.refuseFlow() {
-		dialog.release()
+		opened.Release()
 
 		return false
 	}
 
 	m.closeDialog()
 
-	m.view.dialog = dialog
+	m.view.dialog = opened
 
 	return true
 }
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in
-// the area dialogArea gives them, each fitted to it as drawFitted fits it. A dialog of gofi's own
+// the area dialogArea gives them, each fitted to it as [dialog.DrawFitted] fits it. A dialog of gofi's own
 // playlists shows over the main panel of the full layout instead.
 //
 // Parameters:
@@ -352,7 +334,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 	area := dialogArea(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
-		drawFitted(cv, &area, vw.welcome, pal)
+		dialog.DrawFitted(cv, &area, vw.welcome, pal)
 	}
 
 	if !vw.dialogShows(cv.Width(), cv.Height()) {
@@ -363,5 +345,5 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 		area = mainPanelRect(cv.Width(), cv.Height())
 	}
 
-	drawFitted(cv, &area, vw.dialog, pal)
+	dialog.DrawFitted(cv, &area, vw.dialog, pal)
 }

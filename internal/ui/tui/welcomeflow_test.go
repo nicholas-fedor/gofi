@@ -226,7 +226,7 @@ func focusWelcome(t *testing.T, w *welcomeState, control welcomeControl) {
 
 	for i, each := range w.controls() {
 		if each == control {
-			w.focus.at = i
+			w.focus.At = i
 
 			return
 		}

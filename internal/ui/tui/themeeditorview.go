@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // tokenLook is how one token row of the theme editor is drawn.
@@ -107,7 +109,7 @@ func channelLabels() []string {
 	return []string{"R", "G", "B"}
 }
 
-// draw draws the editor in the middle of area: the Name field and the appearance choice, the
+// Draw draws the editor in the middle of area: the Name field and the appearance choice, the
 // 20 tokens in two columns of ten with their swatches and colors, the token under the cursor
 // with its hex field and its R, G and B steppers, the contrast check with the pairs below the
 // policy, and the key line with Cancel and Save.
@@ -116,9 +118,11 @@ func channelLabels() []string {
 //   - cv: the canvas to draw on.
 //   - area: what the editor shows over.
 //   - pal: the styles to draw with.
-func (d *themeEditor) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, editorWidth, editorHeight, pal)
-	inside := layout.Rect{Col: box.Col + dialogInset, Row: box.Row, Width: box.Width - dialogInsets, Height: box.Height}
+func (d *themeEditor) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, editorWidth, editorHeight, pal)
+	inside := layout.Rect{
+		Col: box.Col + dialog.Inset, Row: box.Row, Width: box.Width - dialog.Insets, Height: box.Height,
+	}
 
 	d.drawNameRow(cv, &inside, pal)
 
@@ -131,47 +135,48 @@ func (d *themeEditor) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 	status, pairs := d.contrastStatus()
 	room := inside.Width - editorPairsInset
 
-	drawStatus(cv, inside.Col, inside.Row+editorStatusRow, inside.Width, &status, pal)
+	form.DrawStatus(cv, inside.Col, inside.Row+editorStatusRow, inside.Width, &status, pal)
 	cv.Text(inside.Col+editorPairsInset, inside.Row+editorPairsRow, canvas.Fit(pairs, room),
 		pal.Style(theme.TextDim, theme.Surface, false), room)
 
-	keys := inside.Width - buttonWidth(cancelCopy) - buttonWidth(saveCopy) - dialogButtonGap*layout.Halves
+	keys := inside.Width - form.ButtonWidth(dialog.CancelCopy) - form.ButtonWidth(saveCopy) -
+		dialog.ButtonGap*layout.Halves
 	cv.Text(inside.Col, inside.Row+editorKeysRow, canvas.Fit(editorKeysCopy, keys),
 		pal.Style(theme.TextDim, theme.Surface, false), keys)
 
 	buttons := layout.Rect{Col: inside.Col, Row: inside.Row + editorKeysRow, Width: inside.Width, Height: 1}
-	drawButtonRow(cv, &buttons, nil,
-		[]button{
+	form.DrawButtonRow(cv, &buttons, nil,
+		[]form.Button{
 			{
-				tag: themeEditorZone{control: editorCancelControl, item: 0}, label: cancelCopy, kind: buttonPlain,
-				focused: d.focus.at == editorCancelControl,
+				Tag: themeEditorZone{control: editorCancelControl, item: 0}, Label: dialog.CancelCopy,
+				Kind: form.ButtonPlain, Focused: d.focus.At == editorCancelControl,
 			},
 			{
-				tag: themeEditorZone{control: editorSaveControl, item: 0}, label: saveCopy, kind: buttonPrimary,
-				focused: d.focus.at == editorSaveControl,
+				Tag: themeEditorZone{control: editorSaveControl, item: 0}, Label: saveCopy, Kind: form.ButtonPrimary,
+				Focused: d.focus.At == editorSaveControl,
 			},
 		}, pal)
 }
 
-// drawOver draws Discard changes, while it shows, in the middle of the editor as it shows.
+// DrawOver draws Discard changes, while it shows, in the middle of the editor as it shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the editor's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *themeEditor) drawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+func (d *themeEditor) DrawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	if d.confirm != nil {
-		d.confirm.draw(cv, box, pal)
+		d.confirm.Draw(cv, box, pal)
 	}
 }
 
-// gaps returns the editor's blank rows in the order a short window leaves them out: the one
+// Gaps returns the editor's blank rows in the order a short window leaves them out: the one
 // above the key line, the one below the top border, the one below the token list, and the one
 // below the key line.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *themeEditor) gaps() []int {
+func (d *themeEditor) Gaps() []int {
 	return []int{editorBlankAboveKeys, 1, editorBlankBelowList, editorBlankBelowKeys}
 }
 
@@ -187,10 +192,10 @@ func (d *themeEditor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *s
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
 	cv.Text(inside.Col, row, nameLabel, label, -1)
-	drawFormField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
-		&formField{
-			tag: themeEditorZone{control: editorNameControl, item: 0}, field: &d.name, label: nameLabel,
-			focused: d.focus.at == editorNameControl,
+	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
+		&form.Field{
+			Tag: themeEditorZone{control: editorNameControl, item: 0}, Input: &d.name, Label: nameLabel,
+			Focused: d.focus.At == editorNameControl,
 		}, pal)
 
 	pills := make([]style.Segment, 0, len(d.modes))
@@ -211,7 +216,7 @@ func (d *themeEditor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *s
 		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, themeEditorZone{control: editorModeControl, item: i})
 	}
 
-	if d.focus.at == editorModeControl {
+	if d.focus.At == editorModeControl {
 		focused := pills[chosen].Style
 
 		focused.Underline = true
@@ -272,7 +277,7 @@ func (d *themeEditor) tokenLook(at int, pal *style.Palette) tokenLook {
 			fill: nil, name: pal.Style(theme.Text, theme.Surface, false),
 			value: pal.Style(theme.TextMuted, theme.Surface, false), fail: pal.Style(theme.Error, theme.Surface, false),
 		}
-	case d.focus.at == editorListControl:
+	case d.focus.At == editorListControl:
 		return tokenLook{
 			fill: &pal.Cursor, name: pal.CursorBold, value: pal.Cursor,
 			fail: pal.Style(theme.Error, theme.SelectionBg, false),
@@ -301,10 +306,10 @@ func (d *themeEditor) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *st
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
 	cv.Text(inside.Col, row, string(d.token()), label, editorHexField-1)
-	drawFormField(cv, &layout.Rect{Col: inside.Col + editorHexField, Row: row, Width: editorHexCells, Height: 1},
-		&formField{
-			tag: themeEditorZone{control: editorHexControl, item: 0}, field: &d.hex, label: string(d.token()),
-			focused: d.focus.at == editorHexControl,
+	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorHexField, Row: row, Width: editorHexCells, Height: 1},
+		&form.Field{
+			Tag: themeEditorZone{control: editorHexControl, item: 0}, Input: &d.hex, Label: string(d.token()),
+			Focused: d.focus.At == editorHexControl,
 		}, pal)
 
 	rgb, fixed := d.rgb()
@@ -319,7 +324,7 @@ func (d *themeEditor) drawDetail(cv *canvas.Canvas, inside *layout.Rect, pal *st
 
 		cv.Text(col, row, name, label, -1)
 		drawChannel(cv, col+editorStepperGap, row, &channelSpot{
-			value: value, control: editorRedControl + i, focused: d.focus.at == editorRedControl+i,
+			value: value, control: editorRedControl + i, focused: d.focus.At == editorRedControl+i,
 		}, pal)
 	}
 }

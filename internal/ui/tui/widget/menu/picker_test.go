@@ -1,13 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package menu
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -50,24 +51,34 @@ func TestFieldMenuBox(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tt.want, fieldMenuBox(&area, &tt.fill, 13, tt.entries))
+			assert.Equal(t, tt.want, pickerBox(&area, &tt.fill, 13, tt.entries))
 		})
 	}
 }
 
-// TestDrawPickerMenu covers a menu as it draws: one cell left of the field, as wide as its widest
+// pickerTag is the tag the tests give a picker menu's box and entries.
+type pickerTag struct {
+	// index is the entry's place, or -1 for the box.
+	index int
+}
+
+// TestDrawPicker covers a menu as it draws: one cell left of the field, as wide as its widest
 // entry and 4 cells more, the entries around the cursor in an area too short for all of them,
 // with the names two cells in, the cursor's entry in the selection colors, the dimmed ones in
-// text-dim, and nothing in an area with no room.
-func TestDrawPickerMenu(t *testing.T) {
+// text-dim, the box and each entry taking clicks with their tags, and nothing in an area with no
+// room.
+func TestDrawPicker(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	rows := pickerRows{names: []string{"One", "Two", "Three", "Four"}, dimmed: []bool{false, true}, cursor: 3}
+	rows := Picker{
+		BoxTag: pickerTag{index: -1}, ItemTag: func(index int) any { return pickerTag{index: index} },
+		Names: []string{"One", "Two", "Three", "Four"}, Dimmed: []bool{false, true}, Cursor: 3,
+	}
+	fill := layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1}
 
 	cv := canvas.New(20, 4, pal.Base)
-	drawPickerMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1}, &rows,
-		pal)
+	DrawPicker(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, &fill, &rows, pal)
 
 	assert.Equal(t, strings.Join([]string{
 		" ╭───────╮          ",
@@ -75,18 +86,21 @@ func TestDrawPickerMenu(t *testing.T) {
 		" │ Four  │          ",
 		" ╰───────╯          ",
 	}, "\n"), cv.Plain())
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(3, 2))
 
-	rendered := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, sgrOf(pal.Style(theme.SelectionFg, theme.SelectionBg, true)), styleOf(t, rendered[2], "Four"))
+	entry, ok := cv.Zones().At(4, 2)
+	require.True(t, ok)
+	assert.Equal(t, pickerTag{index: 3}, entry.Tag)
+
+	edge, ok := cv.Zones().At(1, 0)
+	require.True(t, ok)
+	assert.Equal(t, pickerTag{index: -1}, edge.Tag)
 
 	tall := canvas.New(20, 8, pal.Base)
-	drawPickerMenu(tall, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1},
-		&rows, pal)
-	assert.Equal(t, sgrOf(pal.Style(theme.TextDim, theme.Surface, false)), styleOf(t, strings.Split(tall.Render(),
-		"\n")[3], "Two"))
+	DrawPicker(tall, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}, &fill, &rows, pal)
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), tall.StyleAt(3, 3), "a dimmed entry")
 
 	none := canvas.New(20, 4, pal.Base)
-	drawPickerMenu(none, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1},
-		&rows, pal)
+	DrawPicker(none, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}, &fill, &rows, pal)
 	assert.Equal(t, canvas.New(20, 4, pal.Base).Plain(), none.Plain())
 }

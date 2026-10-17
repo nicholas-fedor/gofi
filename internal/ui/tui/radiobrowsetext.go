@@ -11,22 +11,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // browseColumns are the columns of Browse's station list, left to right.
 type browseColumns struct {
 	// station is the station's name.
-	station column
+	station table.Column
 	// codec is the stream's codec.
-	codec column
+	codec table.Column
 	// kbps is the stream's bitrate, right-aligned.
-	kbps column
+	kbps table.Column
 	// country is the station's country code.
-	country column
+	country table.Column
 	// tags are the station's tags.
-	tags column
+	tags table.Column
 	// votes counts the station's votes, right-aligned.
-	votes column
+	votes table.Column
 }
 
 // Browse list columns, from the 120x36 Browse board. The codec, bitrate, country and votes keep
@@ -79,21 +80,21 @@ func browseLayout(inside *layout.Rect) browseColumns {
 	tagsCol := countryCol + browseCountryWidth + radioColumnGap
 
 	return browseColumns{
-		station: column{title: "Station", col: stationCol, width: stationWidth, alignRight: false},
-		codec:   column{title: "Codec", col: codecCol, width: browseCodecWidth, alignRight: false},
-		kbps:    column{title: "kbps", col: kbpsCol, width: browseKbpsWidth, alignRight: true},
-		country: column{title: "Ctry", col: countryCol, width: browseCountryWidth, alignRight: false},
-		tags:    column{title: "Tags", col: tagsCol, width: tagsWidth, alignRight: false},
-		votes:   column{title: "Votes", col: votesCol, width: browseVotesWidth, alignRight: true},
+		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},
+		codec:   table.Column{Title: "Codec", Col: codecCol, Width: browseCodecWidth, AlignRight: false},
+		kbps:    table.Column{Title: "kbps", Col: kbpsCol, Width: browseKbpsWidth, AlignRight: true},
+		country: table.Column{Title: "Ctry", Col: countryCol, Width: browseCountryWidth, AlignRight: false},
+		tags:    table.Column{Title: "Tags", Col: tagsCol, Width: tagsWidth, AlignRight: false},
+		votes:   table.Column{Title: "Votes", Col: votesCol, Width: browseVotesWidth, AlignRight: true},
 	}
 }
 
 // all returns the columns, left to right.
 //
 // Returns:
-//   - []column: the columns.
-func (c *browseColumns) all() []column {
-	return []column{c.station, c.codec, c.kbps, c.country, c.tags, c.votes}
+//   - []table.Column: the columns.
+func (c *browseColumns) all() []table.Column {
+	return []table.Column{c.station, c.codec, c.kbps, c.country, c.tags, c.votes}
 }
 
 // browseCodecText returns a station's codec as Browse lists it: as the directory names it, HLS

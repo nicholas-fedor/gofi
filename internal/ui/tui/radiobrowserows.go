@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // browseMarks is what marks a station row of Browse: the station that plays, and the favorites.
@@ -46,7 +47,7 @@ func drawBrowseRows(
 		found, ok := bs.results.Row(index)
 		if !ok {
 			note, last := browseNote(bs, index, pal)
-			drawNote(cv, cols.station.col, row, note)
+			table.DrawNote(cv, cols.station.Col, row, note)
 
 			if last {
 				return
@@ -88,7 +89,7 @@ func browseNote(bs *browseState, index int, pal *style.Palette) ([]style.Segment
 	case bs.results.Err() != nil:
 		return browseOffline(pal), true
 	case length == 0 && !more:
-		return emptyRow(noBrowseCopy, pal).note, true
+		return table.EmptyRow(noBrowseCopy, pal).Note, true
 	case index >= length && !more:
 		return nil, true
 	case length == 0:
@@ -130,13 +131,13 @@ func browseOffline(pal *style.Palette) []style.Segment {
 // Returns:
 //   - radioRowStyles: the row's styles.
 func browseRowStyles(found *browser.Station, playing *playback.Item, pal *style.Palette) radioRowStyles {
-	plain := plainStyles(&tableRow{
-		cells: nil, note: nil, playing: browsePlays(playing, found), pending: false, favorite: false,
+	plain := table.PlainStyles(&table.Row{
+		Cells: nil, Note: nil, Playing: browsePlays(playing, found), Pending: false, Favorite: false,
 	}, pal)
 
 	return radioRowStyles{
-		primary: plain.primary, other: plain.other, country: pal.Style(theme.TextDim, theme.Background, false),
-		decoder: plain.other, marker: plain.marker, favorite: plain.favorite,
+		primary: plain.Primary, other: plain.Other, country: pal.Style(theme.TextDim, theme.Background, false),
+		decoder: plain.Other, marker: plain.Marker, favorite: plain.Favorite,
 	}
 }
 
@@ -162,26 +163,26 @@ func browsePlays(playing *playback.Item, found *browser.Station) bool {
 //   - styles: the row's styles.
 func drawBrowseCells(cv *canvas.Canvas, row int, cols *browseColumns, found *browser.Station, styles *radioRowStyles) {
 	cells := []struct {
-		col   column
+		col   table.Column
 		text  string
 		style canvas.Style
 	}{
-		{cols.station, fitCut(found.Name, cols.station.width, " "), styles.primary},
+		{cols.station, fitCut(found.Name, cols.station.Width, " "), styles.primary},
 		{cols.codec, browseCodecText(found), styles.other},
 		{cols.kbps, browseKbpsText(found), styles.other},
 		{cols.country, found.CountryCode, styles.country},
-		{cols.tags, browseTagsText(found.Tags, cols.tags.width), styles.other},
+		{cols.tags, browseTagsText(found.Tags, cols.tags.Width), styles.other},
 		{cols.votes, format.Thousands(found.Votes), styles.other},
 	}
 
 	for _, cell := range cells {
-		text := canvas.Fit(cell.text, cell.col.width)
+		text := canvas.Fit(cell.text, cell.col.Width)
 
-		start := cell.col.col
-		if cell.col.alignRight {
-			start += cell.col.width - canvas.Width(text)
+		start := cell.col.Col
+		if cell.col.AlignRight {
+			start += cell.col.Width - canvas.Width(text)
 		}
 
-		cv.Text(start, row, text, cell.style, cell.col.width)
+		cv.Text(start, row, text, cell.style, cell.col.Width)
 	}
 }

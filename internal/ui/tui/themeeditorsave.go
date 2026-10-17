@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // themeSavedMsg delivers the outcome of saving the theme the editor made or changed.
@@ -54,16 +55,16 @@ func (m themeSavedMsg) call() (any, uint64) {
 // until the next edit.
 //
 // Returns:
-//   - flowStatus: the status line.
+//   - form.Status: the status line.
 //   - string: the pairs, such as accent on bg 1.8 < 4.5:1, or "".
-func (d *themeEditor) contrastStatus() (flowStatus, string) {
-	if d.status.tone != toneNone {
+func (d *themeEditor) contrastStatus() (form.Status, string) {
+	if d.status.Tone != form.ToneNone {
 		return d.status, ""
 	}
 
 	unmet := theme.Unmet(d.draft)
 	if len(unmet) == 0 {
-		return flowStatus{text: readableCopy, tone: toneDone}, ""
+		return form.Status{Text: readableCopy, Tone: form.ToneDone}, ""
 	}
 
 	pairs := make([]string, 0, len(unmet))
@@ -73,7 +74,7 @@ func (d *themeEditor) contrastStatus() (flowStatus, string) {
 
 	text := hardToReadCopy + style.Separator + format.Count(len(unmet), "pair", "pairs") + belowPolicyCopy
 
-	return flowStatus{text: text, tone: toneFailed}, strings.Join(pairs, style.Separator)
+	return form.Status{Text: text, Tone: form.ToneFailed}, strings.Join(pairs, style.Separator)
 }
 
 // failing reports whether a token is drawn on another in a pair below the contrast policy.
@@ -104,9 +105,9 @@ func (d *themeEditor) save() tea.Cmd {
 		return nil
 	}
 
-	name := d.name.text()
+	name := d.name.Text()
 	if name == "" {
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -114,7 +115,7 @@ func (d *themeEditor) save() tea.Cmd {
 	d.redraft()
 
 	if theme.Taken(d.taken, d.draft.ID, name) {
-		d.status = flowStatus{text: nameTakenCopy, tone: toneFailed}
+		d.status = form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -143,13 +144,13 @@ func (d *themeEditor) save() tea.Cmd {
 //   - err: the failure.
 //
 // Returns:
-//   - flowStatus: the status line.
-func savedStatus(err error) flowStatus {
+//   - form.Status: the status line.
+func savedStatus(err error) form.Status {
 	if errors.Is(err, theme.ErrThemeTaken) {
-		return flowStatus{text: nameTakenCopy, tone: toneFailed}
+		return form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
 	}
 
-	return flowStatus{text: "", tone: toneNone}
+	return form.Status{Text: "", Tone: form.ToneNone}
 }
 
 // landThemeSaved takes in the theme the editor saved: the theme joins the themes the model

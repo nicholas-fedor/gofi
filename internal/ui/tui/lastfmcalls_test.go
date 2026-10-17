@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // waitingLinker is a scrobble linker whose Last.fm wait lasts until its context ends. It reads
@@ -61,26 +62,26 @@ func TestLastfmDialogStartFails(t *testing.T) {
 
 	dialog := newLastfmDialog(t.Context(), linker, testRun(t))
 
-	dialog.click(lastfmContinueControl)
-	assert.Equal(t, flowStatus{text: "Enter the API key", tone: toneFailed}, dialog.status)
+	dialog.Click(lastfmContinueControl)
+	assert.Equal(t, form.Status{Text: "Enter the API key", Tone: form.ToneFailed}, dialog.status)
 
-	dialog.focus.at = lastfmKeyControl
-	dialog.paste("k-wrong")
-	dialog.click(lastfmContinueControl)
-	assert.Equal(t, flowStatus{text: "Enter the shared secret", tone: toneFailed}, dialog.status)
+	dialog.focus.At = lastfmKeyControl
+	dialog.Paste("k-wrong")
+	dialog.Click(lastfmContinueControl)
+	assert.Equal(t, form.Status{Text: "Enter the shared secret", Tone: form.ToneFailed}, dialog.status)
 
-	dialog.focus.at = lastfmSecretControl
-	dialog.paste("s-wrong")
+	dialog.focus.At = lastfmSecretControl
+	dialog.Paste("s-wrong")
 
-	cmd, _ := dialog.key(keymap.Enter, "")
+	cmd, _ := dialog.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
-	again, _, ok := dialog.land(cmd())
+	again, _, ok := dialog.Land(cmd())
 	assert.True(t, ok)
 	assert.Nil(t, again)
 	assert.Equal(t, lastfmForm, dialog.phase)
-	assert.Equal(t, flowStatus{text: wrongAPIAccountCopy, tone: toneFailed}, dialog.status)
-	assert.Equal(t, lastfmKeyControl, dialog.focus.at)
+	assert.Equal(t, form.Status{Text: wrongAPIAccountCopy, Tone: form.ToneFailed}, dialog.status)
+	assert.Equal(t, lastfmKeyControl, dialog.focus.At)
 }
 
 // TestLastfmDialogWaitEnds covers the wait ending without a link: the user not allowing gofi in
@@ -93,12 +94,12 @@ func TestLastfmDialogWaitEnds(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
-		want flowStatus
+		want form.Status
 	}{
-		{"not allowed", lastfm.ErrNotAllowed, flowStatus{text: notAllowedCopy, tone: toneFailed}},
-		{"timed out", context.DeadlineExceeded, flowStatus{text: notAllowedCopy, tone: toneFailed}},
-		{"failed", errFake, flowStatus{text: "Fake failure", tone: toneFailed}},
-		{"stopped", context.Canceled, flowStatus{text: plexWaitingCopy, tone: toneBusy}},
+		{"not allowed", lastfm.ErrNotAllowed, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
+		{"timed out", context.DeadlineExceeded, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
+		{"failed", errFake, form.Status{Text: "Fake failure", Tone: form.ToneFailed}},
+		{"stopped", context.Canceled, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}},
 	}
 
 	for _, tt := range tests {
@@ -126,7 +127,7 @@ func TestLastfmDialogStopsTheWait(t *testing.T) {
 
 	go func() { done <- wait() }()
 
-	dialog.release()
+	dialog.Release()
 
 	msg, ok := (<-done).(lastfmLinkedMsg)
 	require.True(t, ok)

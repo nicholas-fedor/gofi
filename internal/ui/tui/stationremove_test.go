@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // TestStationRemoveKeys covers the remove dialog's keys: y and enter remove the station and close
@@ -26,7 +27,7 @@ func TestStationRemoveKeys(t *testing.T) {
 		editor := newFakeEditor()
 		d := newStationRemoveDialog(editor, testRun(t), &station)
 
-		cmd, closed := d.key(key, "")
+		cmd, closed := d.Key(key, "")
 		require.True(t, closed, key)
 		assert.Equal(t, stationRemovedMsg{err: nil, name: "NTS Radio 1"}, cmd(), key)
 		assert.Equal(t, []string{"NTS Radio 1"}, editor.removed, key)
@@ -36,20 +37,20 @@ func TestStationRemoveKeys(t *testing.T) {
 	d := newStationRemoveDialog(editor, testRun(t), &station)
 
 	for _, key := range []string{keymap.Cancel, keymap.Esc} {
-		cmd, closed := d.key(key, "")
+		cmd, closed := d.Key(key, "")
 		assert.True(t, closed, key)
 		assert.Nil(t, cmd, key)
 	}
 
-	cmd, closed := d.key("x", "x")
+	cmd, closed := d.Key("x", "x")
 	assert.False(t, closed)
 	assert.Nil(t, cmd)
 	assert.Empty(t, editor.removed)
 
-	_, _, ok := d.land(stationRemovedMsg{err: nil, name: "NTS Radio 1"})
+	_, _, ok := d.Land(stationRemovedMsg{err: nil, name: "NTS Radio 1"})
 	assert.False(t, ok, "the dialog waits for no outcome")
-	assert.Nil(t, d.paste("x"))
-	d.release()
+	assert.Nil(t, d.Paste("x"))
+	d.Release()
 }
 
 // TestStationRemoveClicks covers a click on Remove removing the station and one on Cancel closing
@@ -61,17 +62,17 @@ func TestStationRemoveClicks(t *testing.T) {
 	editor := newFakeEditor()
 	d := newStationRemoveDialog(editor, testRun(t), &station)
 
-	cmd, closed := d.click(removeCancelControl)
+	cmd, closed := d.Click(removeCancelControl)
 	assert.True(t, closed)
 	assert.Nil(t, cmd)
 
-	cmd, closed = d.click(removeConfirmControl)
+	cmd, closed = d.Click(removeConfirmControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 	cmd()
 	assert.Equal(t, []string{"NTS Radio 1"}, editor.removed)
 
-	cmd, closed = d.click(2)
+	cmd, closed = d.Click(2)
 	assert.False(t, closed)
 	assert.Nil(t, cmd)
 }
@@ -87,7 +88,7 @@ func TestStationRemoveDraw(t *testing.T) {
 	d := newStationRemoveDialog(newFakeEditor(), testRun(t), &station)
 
 	cv := canvas.New(120, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	text := cv.Plain()
 	assert.Contains(t, text, "╭─ Remove NTS Radio 1 ─")
@@ -97,6 +98,6 @@ func TestStationRemoveDraw(t *testing.T) {
 	tags := zoneTags(cv)
 	assert.Contains(t, tags, formZone{index: removeCancelControl})
 	assert.Contains(t, tags, formZone{index: removeConfirmControl})
-	assert.Contains(t, tags, dialogZone{})
+	assert.Contains(t, tags, dialog.BoxZone{})
 	assert.Equal(t, 1, strings.Count(text, "Remove NTS Radio 1"))
 }

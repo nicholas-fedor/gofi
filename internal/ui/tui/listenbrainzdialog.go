@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // listenBrainzDialog is the Link ListenBrainz dialog: the user token, masked, the outcome of the
@@ -28,11 +30,11 @@ type listenBrainzDialog struct {
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// token is the user token, masked.
-	token textField
+	token form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the links, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 	// linking reports whether a link is in flight.
@@ -81,8 +83,8 @@ const (
 
 // The Link ListenBrainz dialog is a flow dialog, and its link is an outcome of its own.
 var (
-	_ flowDialog = (*listenBrainzDialog)(nil)
-	_ outcome    = listenBrainzLinkedMsg{}
+	_ dialog.Dialog = (*listenBrainzDialog)(nil)
+	_ outcome       = listenBrainzLinkedMsg{}
 )
 
 // newListenBrainzDialog returns the dialog with an empty token in focus.
@@ -95,8 +97,8 @@ var (
 //   - *listenBrainzDialog: the dialog.
 func newListenBrainzDialog(linker ScrobbleLinker, run runFunc) *listenBrainzDialog {
 	return &listenBrainzDialog{
-		linker: linker, run: run, status: flowStatus{text: "", tone: toneNone}, token: newMaskedField(),
-		focus: focusRing{at: listenBrainzTokenControl, count: listenBrainzControls}, gen: 0, linking: false,
+		linker: linker, run: run, status: form.Status{Text: "", Tone: form.ToneNone}, token: form.NewMaskedInput(),
+		focus: form.Focus{At: listenBrainzTokenControl, Count: listenBrainzControls}, gen: 0, linking: false,
 	}
 }
 
@@ -109,7 +111,7 @@ func (m listenBrainzLinkedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place.
@@ -117,12 +119,12 @@ func (m listenBrainzLinkedMsg) call() (any, uint64) {
 // Returns:
 //   - tea.Cmd: the link, or nil.
 //   - bool: whether the dialog closed.
-func (d *listenBrainzDialog) click(at int) (tea.Cmd, bool) {
+func (d *listenBrainzDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= listenBrainzControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if at == listenBrainzTokenControl {
 		return nil, false
 	}
@@ -130,42 +132,42 @@ func (d *listenBrainzDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog in the middle of area: the line that names the page that shows the
+// Draw draws the dialog in the middle of area: the line that names the page that shows the
 // token, the masked User token field, the status line, and Cancel and Link at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *listenBrainzDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, listenBrainzTitle, linkWidth, linkFormHeight(1), pal)
-	at := d.focus.at
+func (d *listenBrainzDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, listenBrainzTitle, linkWidth, linkFormHeight(1), pal)
+	at := d.focus.At
 
 	drawLinkIntro(cv, &box, listenBrainzLeadCopy, listenBrainzPageCopy, "", pal)
-	drawLinkForm(cv, &box, []formField{{
-		tag: formZone{index: listenBrainzTokenControl}, field: &d.token, label: userTokenCopy,
-		focused: at == listenBrainzTokenControl,
-	}}, &d.status, []button{
+	drawLinkForm(cv, &box, []form.Field{{
+		Tag: formZone{index: listenBrainzTokenControl}, Input: &d.token, Label: userTokenCopy,
+		Focused: at == listenBrainzTokenControl,
+	}}, &d.status, []form.Button{
 		{
-			tag: formZone{index: listenBrainzCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == listenBrainzCancelControl,
+			Tag: formZone{index: listenBrainzCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == listenBrainzCancelControl,
 		},
 		{
-			tag: formZone{index: listenBrainzLinkControl}, label: linkCopy, kind: buttonPrimary,
-			focused: at == listenBrainzLinkControl,
+			Tag: formZone{index: listenBrainzLinkControl}, Label: linkCopy, Kind: form.ButtonPrimary,
+			Focused: at == listenBrainzLinkControl,
 		},
 	}, pal)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
 //   - []int: the rows, as linkFormGaps gives them.
-func (d *listenBrainzDialog) gaps() []int {
+func (d *listenBrainzDialog) Gaps() []int {
 	return linkFormGaps(1)
 }
 
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
 // the field or on Link links ListenBrainz, enter on Cancel and esc close the dialog, and every
 // other key edits the token.
 //
@@ -176,17 +178,17 @@ func (d *listenBrainzDialog) gaps() []int {
 // Returns:
 //   - tea.Cmd: the link, or nil.
 //   - bool: whether the dialog closed.
-func (d *listenBrainzDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *listenBrainzDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
-	case d.focus.at == listenBrainzTokenControl:
-		if !d.token.cursorKey(key) && d.token.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+	case d.focus.At == listenBrainzTokenControl:
+		if !d.token.CursorKey(key) && d.token.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
@@ -195,7 +197,7 @@ func (d *listenBrainzDialog) key(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the outcome of the link: a linked service closes the dialog and the Settings
+// Land takes in the outcome of the link: a linked service closes the dialog and the Settings
 // view reads the links again, and a failed link says why, a refused token in the dialog's own
 // words.
 //
@@ -208,7 +210,7 @@ func (d *listenBrainzDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *listenBrainzDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *listenBrainzDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -224,13 +226,35 @@ func (d *listenBrainzDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	if linked.err != nil {
 		d.status = failedStatus(linked.err)
 		if errors.Is(linked.err, listenbrainz.ErrBadToken) {
-			d.status.text = badTokenCopy
+			d.status.Text = badTokenCopy
 		}
 
 		return nil, false, true
 	}
 
 	return scrobbleChanged(), true, true
+}
+
+// Paste puts pasted text into the token while it has focus.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *listenBrainzDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == listenBrainzTokenControl {
+		d.token.Insert(text)
+
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
+	}
+
+	return nil
+}
+
+// Release wipes the token, as the dialog closes.
+func (d *listenBrainzDialog) Release() {
+	d.token.Wipe()
 }
 
 // link starts linking ListenBrainz, unless a link is in flight or the token is empty. The token
@@ -243,17 +267,17 @@ func (d *listenBrainzDialog) link() tea.Cmd {
 		return nil
 	}
 
-	if d.token.empty() {
-		d.status = flowStatus{text: missingCopy + userTokenWhatCopy, tone: toneFailed}
+	if d.token.Empty() {
+		d.status = form.Status{Text: missingCopy + userTokenWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
 
-	token := d.token.secret()
-	d.token.wipe()
+	token := d.token.Secret()
+	d.token.Wipe()
 
 	d.linking, d.gen = true, d.gen+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
 	linker, gen := d.linker, d.gen
 
@@ -264,23 +288,6 @@ func (d *listenBrainzDialog) link() tea.Cmd {
 	})
 }
 
-// paste puts pasted text into the token while it has focus.
-//
-// Parameters:
-//   - text: the text.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (d *listenBrainzDialog) paste(text string) tea.Cmd {
-	if d.focus.at == listenBrainzTokenControl {
-		d.token.insert(text)
-
-		d.status = flowStatus{text: "", tone: toneNone}
-	}
-
-	return nil
-}
-
 // press presses the control in focus: the field and Link link ListenBrainz, and Cancel closes
 // the dialog.
 //
@@ -288,14 +295,9 @@ func (d *listenBrainzDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the link, or nil.
 //   - bool: whether the dialog closed.
 func (d *listenBrainzDialog) press() (tea.Cmd, bool) {
-	if d.focus.at == listenBrainzCancelControl {
+	if d.focus.At == listenBrainzCancelControl {
 		return nil, true
 	}
 
 	return d.link(), false
-}
-
-// release wipes the token, as the dialog closes.
-func (d *listenBrainzDialog) release() {
-	d.token.wipe()
 }

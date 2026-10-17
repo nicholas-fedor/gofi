@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Sample data of the settings section boards.
@@ -163,27 +165,27 @@ func boardLive(t *testing.T) settingsLive {
 //   - board: the board's name.
 //
 // Returns:
-//   - flowDialog: the dialog, or nil.
-func settingsBoardDialog(t *testing.T, board string) flowDialog {
+//   - dialog.Dialog: the dialog, or nil.
+func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	switch board {
 	case "settings-scrobbling-120x36-link-listenbrainz":
 		dialog := newListenBrainzDialog(nil, testRun(t))
-		dialog.paste(boardToken)
+		dialog.Paste(boardToken)
 
 		return dialog
 	case "settings-scrobbling-120x36-link-lastfm":
 		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-		dialog.paste(boardAPIKey)
-		dialog.key(keymap.NextFocus, "")
-		dialog.paste(boardAPIKey)
+		dialog.Paste(boardAPIKey)
+		dialog.Key(keymap.NextFocus, "")
+		dialog.Paste(boardAPIKey)
 
 		return dialog
 	case "settings-scrobbling-120x36-lastfm-authorize":
 		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-		dialog.phase, dialog.status = lastfmWaiting, flowStatus{text: plexWaitingCopy, tone: toneBusy}
-		dialog.focus = focusRing{at: lastfmCopyControl, count: lastfmWaitControls}
+		dialog.phase, dialog.status = lastfmWaiting, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}
+		dialog.focus = form.Focus{At: lastfmCopyControl, Count: lastfmWaitControls}
 
 		return dialog
 	case "settings-scrobbling-120x36-lastfm-linked":

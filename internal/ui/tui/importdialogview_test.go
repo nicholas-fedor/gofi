@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnImport draws the Import dialog alone in the 120x30 area above the 120x36 board's player.
@@ -33,7 +35,7 @@ func drawnImport(t *testing.T, d *importDialog) (*canvas.Canvas, []string) {
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -56,13 +58,13 @@ func TestImportDraw(t *testing.T) {
 	assert.Contains(t, rows[first], "https://ice1.somafm.com/secretagen…")
 	assert.Contains(t, rows[first+4], style.GlyphUnchecked+" SomaFM · Groove Salad")
 
-	box := 24 + dialogInset
+	box := 24 + dialog.Inset
 	assert.Equal(t, pal.Style(theme.Accent, theme.Surface, false), cv.StyleAt(box, first))
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box, first+4))
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box+importNameInset, first+4))
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(box+importNameInset, first+1))
 
-	d.focus.at = importFileControl
+	d.focus.At = importFileControl
 	cv, _ = drawnImport(t, d)
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(box+importNameInset, first+1),
 		"the cursor shows only while the stations have focus")
@@ -81,9 +83,9 @@ func TestImportScrolls(t *testing.T) {
 	}
 
 	d.read(long)
-	assert.Equal(t, flowStatus{text: "10 stations", tone: toneDone}, d.status)
+	assert.Equal(t, form.Status{Text: "10 stations", Tone: form.ToneDone}, d.status)
 
-	d.key("G", "G")
+	d.Key("G", "G")
 
 	_, rows := drawnImport(t, d)
 	text := strings.Join(rows, "\n")

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestImportStatus covers the status line of a playlist that could not be read: a file that is
@@ -18,9 +19,9 @@ import (
 func TestImportStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, flowStatus{text: fileMissingCopy, tone: toneFailed},
+	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed},
 		importStatus(fmt.Errorf("open the playlist: %w", fs.ErrNotExist)))
-	assert.Equal(t, flowStatus{text: "The playlist holds no stream URLs", tone: toneFailed},
+	assert.Equal(t, form.Status{Text: "The playlist holds no stream URLs", Tone: form.ToneFailed},
 		importStatus(stations.ErrNoEntries))
 }
 
@@ -33,20 +34,20 @@ func TestImportReadFailure(t *testing.T) {
 	editor.readErr = fs.ErrNotExist
 
 	d := newImportDialog(editor, testRun(t), nil)
-	d.path = newTextField("~/missing.m3u")
+	d.path = form.NewInput("~/missing.m3u")
 
-	cmd, _ := d.click(importConfirmControl)
+	cmd, _ := d.Click(importConfirmControl)
 	assert.NotNil(t, cmd, "Import before a read reads the playlist")
 
-	again, _ := d.click(importConfirmControl)
+	again, _ := d.Click(importConfirmControl)
 	assert.Nil(t, again, "a read in flight is not started twice")
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: fileMissingCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}, d.status)
 	assert.Nil(t, d.entries)
 
-	_, _, ok = d.land(stateMsg{})
+	_, _, ok = d.Land(stateMsg{})
 	assert.False(t, ok)
 }

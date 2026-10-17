@@ -9,9 +9,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// click focuses the control at a place in the focus order, and presses it when it is a button,
+// Click focuses the control at a place in the focus order, and presses it when it is a button,
 // as enter does.
 //
 // Parameters:
@@ -20,12 +22,12 @@ import (
 // Returns:
 //   - tea.Cmd: the test or the save, or nil.
 //   - bool: whether the dialog closed.
-func (d *subsonicEditDialog) click(at int) (tea.Cmd, bool) {
+func (d *subsonicEditDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= subsonicEditControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if d.field() != nil {
 		return nil, false
 	}
@@ -33,7 +35,7 @@ func (d *subsonicEditDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog in the middle of area: the Name, Server URL, Username and masked Password
+// Draw draws the dialog in the middle of area: the Name, Server URL, Username and masked Password
 // fields, the password reading unchanged in text-dim while it is empty and away from the focus,
 // the status line, Test at the left, and Cancel and Save at the right.
 //
@@ -41,55 +43,55 @@ func (d *subsonicEditDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *subsonicEditDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(subsonicEditFields), pal)
-	at := d.focus.at
+func (d *subsonicEditDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, subsonicWidth, form.Height(subsonicEditFields), pal)
+	at := d.focus.At
 
-	fields := []formField{
-		{tag: formZone{index: subsonicEditNameControl}, field: &d.name, label: stationNameCopy, focused: at == 0},
+	fields := []form.Field{
+		{Tag: formZone{index: subsonicEditNameControl}, Input: &d.name, Label: stationNameCopy, Focused: at == 0},
 		{
-			tag: formZone{index: subsonicEditURLControl}, field: &d.url, label: serverURLCopy,
-			focused: at == subsonicEditURLControl,
+			Tag: formZone{index: subsonicEditURLControl}, Input: &d.url, Label: serverURLCopy,
+			Focused: at == subsonicEditURLControl,
 		},
 		{
-			tag: formZone{index: subsonicEditUserControl}, field: &d.user, label: usernameCopy,
-			focused: at == subsonicEditUserControl,
+			Tag: formZone{index: subsonicEditUserControl}, Input: &d.user, Label: usernameCopy,
+			Focused: at == subsonicEditUserControl,
 		},
 		{
-			tag: formZone{index: subsonicEditPasswordControl}, field: &d.password, label: passwordCopy,
-			focused: at == subsonicEditPasswordControl,
+			Tag: formZone{index: subsonicEditPasswordControl}, Input: &d.password, Label: passwordCopy,
+			Focused: at == subsonicEditPasswordControl,
 		},
 	}
 
-	drawForm(cv, &box, fields, &d.status,
-		[]button{{
-			tag: formZone{index: subsonicEditTestControl}, label: testCopy, kind: buttonSecondary,
-			focused: at == subsonicEditTestControl,
+	form.Draw(cv, &box, fields, &d.status,
+		[]form.Button{{
+			Tag: formZone{index: subsonicEditTestControl}, Label: testCopy, Kind: form.ButtonSecondary,
+			Focused: at == subsonicEditTestControl,
 		}},
-		[]button{
+		[]form.Button{
 			{
-				tag: formZone{index: subsonicEditCancelControl}, label: cancelCopy, kind: buttonPlain,
-				focused: at == subsonicEditCancelControl,
+				Tag: formZone{index: subsonicEditCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Focused: at == subsonicEditCancelControl,
 			},
 			{
-				tag: formZone{index: subsonicEditSaveControl}, label: saveCopy, kind: buttonPrimary,
-				focused: at == subsonicEditSaveControl,
+				Tag: formZone{index: subsonicEditSaveControl}, Label: saveCopy, Kind: form.ButtonPrimary,
+				Focused: at == subsonicEditSaveControl,
 			},
 		}, pal)
 
-	if at != subsonicEditPasswordControl && d.password.empty() {
-		drawUnchanged(cv, &box, subsonicEditPasswordControl, pal)
+	if at != subsonicEditPasswordControl && d.password.Empty() {
+		form.DrawUnchanged(cv, &box, subsonicEditPasswordControl, pal)
 	}
 
 	if at != subsonicEditURLControl {
-		drawPlainWarningAt(cv, &box, &d.url, subsonicEditURLControl, pal)
+		form.DrawPlainWarningAt(cv, &box, &d.url, subsonicEditURLControl, pal)
 	}
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *subsonicEditDialog) gaps() []int {
-	return formGaps(subsonicEditFields)
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *subsonicEditDialog) Gaps() []int {
+	return form.Gaps(subsonicEditFields)
 }

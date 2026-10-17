@@ -51,7 +51,7 @@ func (r *welcomeRig) focusOn(t *testing.T, control welcomeControl) {
 
 	for i, each := range r.state.controls() {
 		if each == control {
-			r.state.focus.at = i
+			r.state.focus.At = i
 
 			return
 		}
@@ -80,8 +80,8 @@ func TestWelcomeControls(t *testing.T) {
 
 	w.key(keymap.Enter, "")
 	require.Len(t, w.folders, 2)
-	assert.Equal(t, 1, w.focus.at, "the new folder takes the focus")
-	assert.Equal(t, len(w.controls()), w.focus.count)
+	assert.Equal(t, 1, w.focus.At, "the new folder takes the focus")
+	assert.Equal(t, len(w.controls()), w.focus.Count)
 
 	w.key(keymap.PrevFocus, "")
 	w.key(keymap.PrevFocus, "")

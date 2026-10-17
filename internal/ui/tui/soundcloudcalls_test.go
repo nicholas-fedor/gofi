@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestSoundCloudPasteWins covers the race of the wait and the paste: with the wait for the
@@ -28,26 +29,26 @@ func TestSoundCloudPasteWins(t *testing.T) {
 	adder := newFakeSoundCloud(t)
 	d, wait := startedDialog(t, adder)
 
-	assert.Equal(t, flowStatus{text: plexWaitingCopy, tone: toneBusy}, d.status)
-	assert.Equal(t, soundcloudAddressControl, d.focus.at, "the focus is in the address field")
+	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Equal(t, soundcloudAddressControl, d.focus.At, "the focus is in the address field")
 
 	waited := make(chan any, 1)
 
 	go func() { waited <- wait() }()
 
-	d.paste(authorized(t, adder.fake, d.link))
+	d.Paste(authorized(t, adder.fake, d.link))
 
-	paste, closed := d.key(keymap.Enter, "")
+	paste, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, paste)
 
-	follow, closed, ok := d.land(paste())
+	follow, closed, ok := d.Land(paste())
 	require.True(t, ok)
 	assert.False(t, closed)
 	assert.Nil(t, follow, "the running wait adds the source")
-	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: addingCopy, Tone: form.ToneBusy}, d.status)
 
-	_, closed, ok = d.land(<-waited)
+	_, closed, ok = d.Land(<-waited)
 	require.True(t, ok)
 	assert.True(t, closed, "the add closes the dialog")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.called(), "the source is added once")
@@ -62,14 +63,14 @@ func TestSoundCloudPasteAfterWait(t *testing.T) {
 	d, _ := startedDialog(t, adder)
 
 	d.waiting = false
-	d.paste(authorized(t, adder.fake, d.link))
+	d.Paste(authorized(t, adder.fake, d.link))
 
-	paste, _ := d.key(keymap.Enter, "")
+	paste, _ := d.Key(keymap.Enter, "")
 
-	add, _, _ := d.land(paste())
+	add, _, _ := d.Land(paste())
 	require.NotNil(t, add, "the paste starts the add")
 
-	_, closed, _ := d.land(add())
+	_, closed, _ := d.Land(add())
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.called())
 }
@@ -82,7 +83,7 @@ func TestSoundCloudBrowserApproves(t *testing.T) {
 	adder := newFakeSoundCloud(t)
 	d, wait := startedDialog(t, adder)
 
-	_, closed, ok := d.land(approvedWait(t, adder.fake, d.link, wait))
+	_, closed, ok := d.Land(approvedWait(t, adder.fake, d.link, wait))
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.called())
@@ -104,20 +105,20 @@ func TestSoundCloudNoListener(t *testing.T) {
 
 	d, wait := startedDialog(t, adder)
 	require.Error(t, d.link.Listening())
-	assert.Equal(t, flowStatus{
-		text: "Cannot listen on " + adder.listen + " · paste the address", tone: toneWarn,
+	assert.Equal(t, form.Status{
+		Text: "Cannot listen on " + adder.listen + " · paste the address", Tone: form.ToneWarn,
 	}, d.status)
 
 	waited := make(chan any, 1)
 
 	go func() { waited <- wait() }()
 
-	d.paste(authorized(t, adder.fake, d.link))
+	d.Paste(authorized(t, adder.fake, d.link))
 
-	paste, _ := d.key(keymap.Enter, "")
-	d.land(paste())
+	paste, _ := d.Key(keymap.Enter, "")
+	d.Land(paste())
 
-	_, closed, _ := d.land(<-waited)
+	_, closed, _ := d.Land(<-waited)
 	assert.True(t, closed, "the paste signs in without the listener")
 }
 
@@ -135,21 +136,21 @@ func TestSoundCloudCancelCloses(t *testing.T) {
 			redirect := d.link.Redirect()
 			require.True(t, listening(t, redirect))
 
-			d.focus.at = soundcloudWaitCancelControl
+			d.focus.At = soundcloudWaitCancelControl
 
-			_, closed := d.key(key, "")
+			_, closed := d.Key(key, "")
 			require.True(t, closed)
 
-			d.release()
+			d.Release()
 			assert.False(t, listening(t, redirect), "the listener stops as the dialog closes")
 			assert.Nil(t, d.link)
 		})
 	}
 
 	d := soundcloudFormDialog(t, newFakeSoundCloud(t))
-	start, _ := d.key(keymap.Enter, "")
+	start, _ := d.Key(keymap.Enter, "")
 
-	d.release()
+	d.Release()
 
 	msg, ok := start().(soundcloudStartedMsg)
 	require.True(t, ok)
@@ -165,9 +166,9 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 
 	d, _ := startedDialog(t, newFakeSoundCloud(t))
 
-	cmd, _ := d.key(keymap.Enter, "")
+	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: pasteMissingCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: pasteMissingCopy, Tone: form.ToneFailed}, d.status)
 
 	// tests lists the addresses and what the status line says of them.
 	tests := []struct {
@@ -178,19 +179,19 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		d.address.wipe()
-		d.paste(tt.address)
+		d.address.Wipe()
+		d.Paste(tt.address)
 
-		paste, _ := d.key(keymap.Enter, "")
+		paste, _ := d.Key(keymap.Enter, "")
 		require.NotNil(t, paste)
 
-		d.land(paste())
-		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, d.status, tt.address)
+		d.Land(paste())
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.status, tt.address)
 		assert.Equal(t, soundcloudAuthorize, d.phase, "the wait goes on")
 	}
 
-	d.paste("x")
-	assert.Equal(t, flowStatus{text: plexWaitingCopy, tone: toneBusy}, d.status, "an edit clears the failure")
+	d.Paste("x")
+	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, d.status, "an edit clears the failure")
 }
 
 // TestSoundCloudSignInStops covers a sign-in the user refuses: the dialog goes back to the form
@@ -205,13 +206,13 @@ func TestSoundCloudSignInStops(t *testing.T) {
 	d, wait := startedDialog(t, adder)
 	redirect := d.link.Redirect()
 
-	_, closed, _ := d.land(approvedWait(t, adder.fake, d.link, wait))
+	_, closed, _ := d.Land(approvedWait(t, adder.fake, d.link, wait))
 	require.False(t, closed)
 	assert.Equal(t, soundcloudForm, d.phase)
-	assert.Equal(t, flowStatus{text: soundcloudDeniedCopy, tone: toneFailed}, d.status)
-	assert.Equal(t, soundcloudAddControl, d.focus.at)
-	assert.Equal(t, soundcloudtest.ClientID, d.id.text(), "the fields keep what was typed")
-	assert.Equal(t, soundcloudtest.ClientSecret, d.secret.text())
+	assert.Equal(t, form.Status{Text: soundcloudDeniedCopy, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, soundcloudAddControl, d.focus.At)
+	assert.Equal(t, soundcloudtest.ClientID, d.id.Text(), "the fields keep what was typed")
+	assert.Equal(t, soundcloudtest.ClientSecret, d.secret.Text())
 	assert.False(t, listening(t, redirect))
 }
 
@@ -235,7 +236,7 @@ func TestSoundCloudFailure(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, soundcloudFailure(tt.err), tt.err.Error())
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, soundcloudFailure(tt.err), tt.err.Error())
 	}
 
 	assert.Equal(t, "127.0.0.1:8765", redirectHost(soundcloud.RedirectURI))
@@ -251,22 +252,22 @@ func TestSoundCloudSignInAgain(t *testing.T) {
 	adder := newFakeSoundCloud(t)
 	src := boardSoundCloudSource()
 	d := newSoundCloudSignIn(t.Context(), adder, testRun(t), &src)
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	assert.Equal(t, "Sign in to SoundCloud", d.title)
 
 	start := d.startAgain()
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, d.status)
 
-	wait, _, _ := d.land(start())
+	wait, _, _ := d.Land(start())
 	require.NotNil(t, wait)
-	assert.Equal(t, flowStatus{text: plexWaitingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, d.status)
 
 	msg, ok := approvedWait(t, adder.fake, d.link, wait).(soundcloudAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.relinked)
 
-	_, closed, _ := d.land(msg)
+	_, closed, _ := d.Land(msg)
 	assert.True(t, closed)
 	assert.Contains(t, adder.called(), "relink "+boardSoundCloudKey)
 
@@ -274,7 +275,7 @@ func TestSoundCloudSignInAgain(t *testing.T) {
 	failing.startErr = errors.New("no app")
 	again := newSoundCloudSignIn(t.Context(), failing, testRun(t), &src)
 
-	_, closed, _ = again.land(again.startAgain()())
+	_, closed, _ = again.Land(again.startAgain()())
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: "No app", tone: toneFailed}, again.status, "a sign-in again keeps its step")
+	assert.Equal(t, form.Status{Text: "No app", Tone: form.ToneFailed}, again.status, "a sign-in again keeps its step")
 }

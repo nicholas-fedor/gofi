@@ -26,26 +26,26 @@ func TestBuiltinRows(t *testing.T) {
 	playing := playback.Item{Source: boardYouTubeKey, Ref: likedVideos()[boardPlayingVideo].Ref, Title: "Dissolved Girl"}
 
 	assert.Equal(t, []string{"◉", "In Rainbows", "Radiohead", localName, "42:39"},
-		builtinRow(favs, 1, numbers[1], &playing).cells)
-	assert.True(t, builtinRow(favs, 2, numbers[2], &playing).playing)
-	assert.True(t, builtinRow(favs, 5, numbers[5], &playing).pending, "a favorite whose source is gone is dim")
+		builtinRow(favs, 1, numbers[1], &playing).Cells)
+	assert.True(t, builtinRow(favs, 2, numbers[2], &playing).Playing)
+	assert.True(t, builtinRow(favs, 5, numbers[5], &playing).Pending, "a favorite whose source is gone is dim")
 
 	station := playback.Item{Source: sources.RadioKey, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
-	assert.True(t, builtinRow(favs, 3, numbers[3], &station).playing, "the station that plays is marked")
-	assert.Equal(t, "Internet radio", builtinRow(favs, 3, numbers[3], &station).cells[3])
+	assert.True(t, builtinRow(favs, 3, numbers[3], &station).Playing, "the station that plays is marked")
+	assert.Equal(t, "Internet radio", builtinRow(favs, 3, numbers[3], &station).Cells[3])
 
 	recent := boardRecentDetail(t)
 	plays := recent.numbers()
 
 	assert.Equal(t, []string{"♪", "Dissolved Girl", "Massive Attack", "YouTube", "2 min ago"},
-		builtinRow(recent, 0, plays[0], &playing).cells)
-	assert.True(t, builtinRow(recent, 0, plays[0], &playing).playing)
-	assert.False(t, builtinRow(recent, 1, plays[1], &playing).playing, "an older play is not the one that plays")
-	assert.True(t, builtinRow(recent, 12, plays[12], &playing).pending)
-	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).cells[3])
+		builtinRow(recent, 0, plays[0], &playing).Cells)
+	assert.True(t, builtinRow(recent, 0, plays[0], &playing).Playing)
+	assert.False(t, builtinRow(recent, 1, plays[1], &playing).Playing, "an older play is not the one that plays")
+	assert.True(t, builtinRow(recent, 12, plays[12], &playing).Pending)
+	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).Cells[3])
 
 	short := &albumDetailState{album: recent.album, playlist: true, tracks: recent.tracks[:1], now: recentNow}
-	assert.Empty(t, builtinRow(short, 0, "♪", &playing).cells[4], "a row whose play has not loaded says nothing")
+	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
 
 // TestFavoriteCells covers what a favorite shows and when it plays: a track's length and an

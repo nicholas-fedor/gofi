@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // radioRowStyles are the styles of one station row.
@@ -130,7 +131,7 @@ func drawRadioMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, st
 	case playing:
 		cv.Text(col, row, style.GlyphPlaying, styles.marker, 1)
 	case favorite:
-		cv.Text(col, row, glyphFavorite, styles.favorite, 1)
+		cv.Text(col, row, style.GlyphFavorite, styles.favorite, 1)
 	default:
 		// The marker cell stays blank.
 	}
@@ -148,17 +149,17 @@ func drawRadioMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, st
 // Returns:
 //   - radioRowStyles: the row's styles.
 func radioStyles(station *radioStation, playing *playback.Item, pal *style.Palette) radioRowStyles {
-	plain := plainStyles(&tableRow{
-		cells: nil, note: nil, playing: radioPlays(playing, station), pending: false, favorite: station.favorite,
+	plain := table.PlainStyles(&table.Row{
+		Cells: nil, Note: nil, Playing: radioPlays(playing, station), Pending: false, Favorite: station.favorite,
 	}, pal)
 
 	return radioRowStyles{
-		primary:  plain.primary,
-		other:    plain.other,
+		primary:  plain.Primary,
+		other:    plain.Other,
 		country:  pal.Style(theme.TextDim, theme.Background, false),
 		decoder:  pal.Style(radioDecoderToken(station.decoder), theme.Background, false),
-		marker:   plain.marker,
-		favorite: plain.favorite,
+		marker:   plain.Marker,
+		favorite: plain.Favorite,
 	}
 }
 
@@ -171,15 +172,15 @@ func radioStyles(station *radioStation, playing *playback.Item, pal *style.Palet
 // Returns:
 //   - radioRowStyles: the row's styles.
 func radioCursorStyles(pal *style.Palette) radioRowStyles {
-	selected := cursorStyles(pal)
+	selected := table.CursorStyles(pal)
 
 	return radioRowStyles{
-		primary:  selected.primary,
-		other:    selected.other,
-		country:  selected.other,
-		decoder:  selected.other,
-		marker:   selected.marker,
-		favorite: selected.favorite,
+		primary:  selected.Primary,
+		other:    selected.Other,
+		country:  selected.Other,
+		decoder:  selected.Other,
+		marker:   selected.Marker,
+		favorite: selected.Favorite,
 	}
 }
 

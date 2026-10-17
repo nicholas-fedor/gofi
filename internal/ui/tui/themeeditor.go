@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // themeEditor is the theme editor, a flow dialog over the Settings view that makes a new theme
@@ -41,7 +42,7 @@ type themeEditor struct {
 	values map[theme.Token]string
 	// status is the status line of a refused or failed save, which shows in place of the
 	// contrast check until the next edit.
-	status flowStatus
+	status form.Status
 	// title is the title, New theme or Edit theme.
 	title string
 	// id is the ID of the theme changed in place, or "" for a new theme, whose ID its name gives.
@@ -54,11 +55,11 @@ type themeEditor struct {
 	// modes are the appearances the editor offers, in the order it shows them.
 	modes []theme.Appearance
 	// name is the Name field.
-	name textField
+	name form.Input
 	// hex is the field of the color of the token under the cursor.
-	hex textField
+	hex form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// cursor is the token under the cursor, as its place in design order.
 	cursor int
 	// appearance is the appearance chosen.
@@ -168,15 +169,15 @@ func newThemeEditor(seed *editorSeed) *themeEditor {
 		confirm:         nil,
 		start:           maps.Clone(values),
 		values:          values,
-		status:          flowStatus{text: "", tone: toneNone},
+		status:          form.Status{Text: "", Tone: form.ToneNone},
 		title:           newThemeTitle,
 		id:              "",
 		startName:       from.Name + copySuffix,
 		taken:           slices.Clone(seed.themes),
 		modes:           []theme.Appearance{theme.Dark, theme.Light},
-		name:            textField{runes: nil, cursor: 0, masked: false},
-		hex:             textField{runes: nil, cursor: 0, masked: false},
-		focus:           focusRing{at: editorListControl, count: editorControls},
+		name:            form.Input{},
+		hex:             form.Input{},
+		focus:           form.Focus{At: editorListControl, Count: editorControls},
 		cursor:          0,
 		appearance:      from.Appearance,
 		startAppearance: from.Appearance,
@@ -194,7 +195,7 @@ func newThemeEditor(seed *editorSeed) *themeEditor {
 		editor.modes = []theme.Appearance{theme.Auto, theme.Dark, theme.Light}
 	}
 
-	editor.name = newTextField(editor.startName)
+	editor.name = form.NewInput(editor.startName)
 	editor.redraft()
 	editor.syncHex()
 
@@ -207,7 +208,7 @@ func newThemeEditor(seed *editorSeed) *themeEditor {
 // Returns:
 //   - bool: whether the theme changed.
 func (d *themeEditor) changed() bool {
-	return d.changes() > 0 || d.name.text() != d.startName || d.appearance != d.startAppearance
+	return d.changes() > 0 || d.name.Text() != d.startName || d.appearance != d.startAppearance
 }
 
 // changes returns how many tokens have a color other than the one the editor opened with.
@@ -266,10 +267,10 @@ func (d *themeEditor) nudge(channel, step int) {
 func (d *themeEditor) redraft() bool {
 	id := d.id
 	if id == "" {
-		id = theme.Slug(d.name.text())
+		id = theme.Slug(d.name.Text())
 	}
 
-	draft, err := theme.New(id, d.name.text(), d.appearance, d.values)
+	draft, err := theme.New(id, d.name.Text(), d.appearance, d.values)
 	if err != nil {
 		return false
 	}
@@ -308,7 +309,7 @@ func (d *themeEditor) setValue(value string) bool {
 	}
 
 	d.values[tok] = d.draft.Value(tok)
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 	d.paint()
 
@@ -318,7 +319,7 @@ func (d *themeEditor) setValue(value string) bool {
 // syncHex puts the color of the token under the cursor in the hex field, dropping what the
 // field held.
 func (d *themeEditor) syncHex() {
-	d.hex = newTextField(d.values[d.token()])
+	d.hex = form.NewInput(d.values[d.token()])
 }
 
 // token returns the token under the cursor.

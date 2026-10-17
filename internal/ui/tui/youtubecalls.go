@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // youtubeProbedMsg delivers what the check of yt-dlp found.
@@ -80,7 +81,7 @@ const (
 //   - uint64: the call's number.
 func (d *youtubeDialog) busy(text string) uint64 {
 	d.phase, d.gen = youtubeAdding, d.gen+1
-	d.status = flowStatus{text: text, tone: toneBusy}
+	d.status = form.Status{Text: text, Tone: form.ToneBusy}
 
 	return d.gen
 }
@@ -96,12 +97,12 @@ func (d *youtubeDialog) busy(text string) uint64 {
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *youtubeDialog) client() (id, secret secrets.Secret, ok bool) {
 	switch {
-	case d.clientID.empty():
-		d.status = flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}
-	case d.clientSecret.empty():
-		d.status = flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}
+	case d.clientID.Empty():
+		d.status = form.Status{Text: missingCopy + clientIDWhat, Tone: form.ToneFailed}
+	case d.clientSecret.Empty():
+		d.status = form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}
 	default:
-		return d.clientID.secret(), d.clientSecret.secret(), true
+		return d.clientID.Secret(), d.clientSecret.Secret(), true
 	}
 
 	return secrets.Secret{}, secrets.Secret{}, false
@@ -132,7 +133,7 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 	if errors.Is(err, secrets.ErrUnavailable) || errors.Is(err, errSecretsLocked) || errors.Is(err, secrets.ErrNoFile) {
 		flow := d.reopen()
 
-		d.phase, d.status = youtubeChoosing, flowStatus{text: "", tone: toneNone}
+		d.phase, d.status = youtubeChoosing, form.Status{Text: "", Tone: form.ToneNone}
 
 		return func() tea.Msg { return secretsCheckedMsg{err: err, flow: flow, choice: keyringFileControl} }
 	}
@@ -150,7 +151,7 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 	return nil
 }
 
-// land takes in the outcome of the dialog's calls: what the check of yt-dlp found, the browsers
+// Land takes in the outcome of the dialog's calls: what the check of yt-dlp found, the browsers
 // found on this computer, the code Google gave, the countdown's ticks, and the source added,
 // signed in to or edited. An outcome the
 // dialog no longer waits for is dropped, and so is a wait it stopped itself.
@@ -164,7 +165,7 @@ func (d *youtubeDialog) fail(err error) tea.Cmd {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *youtubeDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *youtubeDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	if d.landLookup(msg) {
 		return nil, false, true
 	}
@@ -301,10 +302,10 @@ func (d *youtubeDialog) started(msg *youtubeStartedMsg) tea.Cmd {
 
 	d.link, d.cancel, d.phase, d.focus = msg.link, cancel, youtubeWaiting, youtubeCopyControl
 	d.expires = d.now().Add(msg.left)
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
 	adder, link, gen, key, editing, cookies := d.adder, msg.link, d.gen, d.relink, d.editing, d.keep
-	name := strings.TrimSpace(d.name.text())
+	name := strings.TrimSpace(d.name.Text())
 
 	return tea.Batch(func() tea.Msg {
 		if editing != "" {

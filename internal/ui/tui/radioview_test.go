@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // radioClock is a clock the tests move by hand.
@@ -296,7 +297,7 @@ func TestDrawRadioStates(t *testing.T) {
 	failedRows := strings.Split(drawnRadio(t, radioBoardWidth, 10, &idle, failed).Plain(), "\n")
 	assert.True(t, strings.HasPrefix(failedRows[3], "│  × load failed · ctrl+r "), failedRows[3])
 
-	low := drawnRadio(t, radioBoardWidth, style.BorderCells+headerRows, &idle, failed).Plain()
+	low := drawnRadio(t, radioBoardWidth, style.BorderCells+table.HeaderRows, &idle, failed).Plain()
 	assert.NotContains(t, low, "load failed", "a panel with no room for rows shows no failure row")
 
 	unknown := newView()
@@ -316,7 +317,7 @@ func TestDrawRadioStates(t *testing.T) {
 	assert.Equal(t, blank, rows[7], "no title is on air yet")
 	assert.Equal(t, "│ Groove Salad"+strings.Repeat(" ", radioBoardWidth-15)+"│", rows[8], "only the station is known")
 
-	cramped := style.BorderCells + headerRows + radioStreamGap + radioStreamRows - 1
+	cramped := style.BorderCells + table.HeaderRows + radioStreamGap + radioStreamRows - 1
 	squeezed := drawnRadio(t, radioBoardWidth, cramped, &st, unknown).Plain()
 	assert.NotContains(t, squeezed, radioStreamLabel, "a panel too low for the block shows only the list")
 	assert.Contains(t, squeezed, "▶ Groove Salad")
@@ -346,7 +347,7 @@ func TestDrawRadioNoStations(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[3], "│  "+noStationsCopy+" "), rows[3])
 	assert.Equal(t, gofiPalette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
 
-	low := drawnRadio(t, radioBoardWidth, style.BorderCells+headerRows, &idle, view).Plain()
+	low := drawnRadio(t, radioBoardWidth, style.BorderCells+table.HeaderRows, &idle, view).Plain()
 	assert.NotContains(t, low, noStationsCopy, "a panel with no room for rows shows no note")
 }
 

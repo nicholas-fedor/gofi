@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // folderRig returns the Add folder dialog with the folders it adds recorded, and its checks run
@@ -46,13 +47,13 @@ func TestFolderDialogAdds(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(folder) })
 
 	dialog, kept := folderRig(t)
-	dialog.paste(homeShort(folder))
+	dialog.Paste(homeShort(folder))
 
-	cmd, closed := dialog.key(keymap.Enter, "")
+	cmd, closed := dialog.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 
-	_, closed, ok := dialog.land(cmd())
+	_, closed, ok := dialog.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{folder}, *kept)
@@ -68,29 +69,29 @@ func TestFolderDialogRefuses(t *testing.T) {
 
 	dialog, kept := folderRig(t)
 
-	cmd, _ := dialog.key(keymap.Enter, "")
+	cmd, _ := dialog.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the folder", tone: toneFailed}, dialog.status)
+	assert.Equal(t, form.Status{Text: "Enter the folder", Tone: form.ToneFailed}, dialog.status)
 
 	for _, path := range []string{"/no/such/folder", file} {
-		dialog.folder.wipe()
-		dialog.focus.at = folderFieldControl
-		dialog.paste(path)
+		dialog.folder.Wipe()
+		dialog.focus.At = folderFieldControl
+		dialog.Paste(path)
 
-		cmd, _ = dialog.click(folderAddControl)
+		cmd, _ = dialog.Click(folderAddControl)
 		require.NotNil(t, cmd, path)
 
-		_, closed, ok := dialog.land(cmd())
+		_, closed, ok := dialog.Land(cmd())
 		assert.True(t, ok)
 		assert.False(t, closed, path)
-		assert.Equal(t, flowStatus{text: folderMissingCopy, tone: toneFailed}, dialog.status, path)
+		assert.Equal(t, form.Status{Text: folderMissingCopy, Tone: form.ToneFailed}, dialog.status, path)
 	}
 
 	assert.Empty(t, *kept)
 
-	dialog.focus.at = folderFieldControl
-	dialog.key("a", "a")
-	assert.Equal(t, toneNone, dialog.status.tone, "an edit clears the status")
+	dialog.focus.At = folderFieldControl
+	dialog.Key("a", "a")
+	assert.Equal(t, form.ToneNone, dialog.status.Tone, "an edit clears the status")
 }
 
 // TestFolderDialogControls covers the focus keys, Cancel and esc closing the dialog, clicks
@@ -101,33 +102,33 @@ func TestFolderDialogControls(t *testing.T) {
 
 	dialog, _ := folderRig(t)
 
-	_, closed := dialog.key(keymap.Esc, "")
+	_, closed := dialog.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	dialog.key(keymap.NextFocus, "")
-	assert.Equal(t, folderCancelControl, dialog.focus.at)
+	dialog.Key(keymap.NextFocus, "")
+	assert.Equal(t, folderCancelControl, dialog.focus.At)
 
-	dialog.paste("ignored")
-	assert.True(t, dialog.folder.empty(), "the paste reaches no button")
+	dialog.Paste("ignored")
+	assert.True(t, dialog.folder.Empty(), "the paste reaches no button")
 
-	_, closed = dialog.key(keymap.Enter, "")
+	_, closed = dialog.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = dialog.click(-1)
+	_, closed = dialog.Click(-1)
 	assert.False(t, closed)
 
-	_, closed = dialog.click(folderCancelControl)
+	_, closed = dialog.Click(folderCancelControl)
 	assert.True(t, closed)
 
 	dialog.gen = 2
-	_, closed, ok := dialog.land(folderCheckedMsg{err: nil, owner: dialog, root: "/a", gen: 1})
+	_, closed, ok := dialog.Land(folderCheckedMsg{err: nil, owner: dialog, root: "/a", gen: 1})
 	assert.True(t, ok, "an old check is the dialog's")
 	assert.False(t, closed, "and is dropped")
 
-	_, _, ok = dialog.land(scrobbleChangedMsg{})
+	_, _, ok = dialog.Land(scrobbleChangedMsg{})
 	assert.False(t, ok)
 
-	dialog.release()
+	dialog.Release()
 }
 
 // TestFolderDialogDraw covers the dialog drawn in the flow dialogs' style: the title, the Folder
@@ -136,17 +137,17 @@ func TestFolderDialogDraw(t *testing.T) {
 	t.Parallel()
 
 	dialog, _ := folderRig(t)
-	dialog.paste("~/Music")
+	dialog.Paste("~/Music")
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "╭─ Add folder ─")
 	assert.Contains(t, plain, folderLabelCopy)
 	assert.Contains(t, plain, "~/Music▏")
 	assert.Contains(t, plain, "Cancel    Add")
-	assert.Equal(t, formGaps(1), dialog.gaps())
+	assert.Equal(t, form.Gaps(1), dialog.Gaps())
 	assert.Equal(t, 1, strings.Count(plain, "╭─"))
 }

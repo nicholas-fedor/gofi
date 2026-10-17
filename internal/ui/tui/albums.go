@@ -12,35 +12,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // rowBuilder returns the table row of a loaded row of the Albums tab, an album or a playlist.
-type rowBuilder func(album *sources.Album) tableRow
+type rowBuilder func(album *sources.Album) table.Row
 
 // Album table columns, from the 80x24, 120x36 and 200x50 design boards.
 const (
-	// albumMaxWidth caps the album column of a panel without the genre column, as the 120x36
-	// board does, so the artist stays next to the album.
-	albumMaxWidth = 38
-	// artistMaxWidth caps the artist column of a panel without the genre column.
-	artistMaxWidth = 30
 	// firstYear is the earliest year shown. Earlier years come from broken tags.
 	firstYear = 1000
-	// yearWidth is the width of the year column.
-	yearWidth = 4
 	// tracksWidth is the width of the track count column, which wide panels add between the year
 	// and the length.
 	tracksWidth = 3
-	// lengthWidth is the width of the length column.
-	lengthWidth = 6
-	// lengthTitle heads the length column of every table.
-	lengthTitle = "Length"
-	// lengthGap is the space between the year and the length.
-	lengthGap = 2
 	// listIcon is the list view toggle icon.
 	listIcon = "≡"
 	// gridIcon is the grid view toggle icon.
@@ -54,8 +41,6 @@ const (
 const (
 	// loadingCopy follows style.GlyphLoading, before the name of the source.
 	loadingCopy = " loading albums from "
-	// failedCopy follows style.GlyphFailed.
-	failedCopy = " load failed"
 	// noAlbumsCopy is the one row of a listing that holds no albums. No board shows it.
 	noAlbumsCopy = "No albums yet"
 )
@@ -73,19 +58,19 @@ const (
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
-//   - table: the table to draw.
+//   - table.Table: the table to draw.
 func albumTable(
 	area *layout.Rect, vw *view, sh *shelf, st *playback.State, pos *paging.Position, pal *style.Palette,
-) table {
+) table.Table {
 	playing, _ := current(st)
 	columns, build := albumLayout(area, vw, sh, &playing)
 
-	return table{
-		columns:   columns,
-		rows:      albumRows(sh, pos.Offset, area.Height-headerRows, build, pal),
-		markerCol: area.Col,
-		cursor:    pos.Cursor - pos.Offset,
-		others:    mutedFrom,
+	return table.Table{
+		Columns:   columns,
+		Rows:      albumRows(sh, pos.Offset, area.Height-table.HeaderRows, build, pal),
+		MarkerCol: area.Col,
+		Cursor:    pos.Cursor - pos.Offset,
+		Others:    table.MutedFrom,
 	}
 }
 
@@ -100,11 +85,11 @@ func albumTable(
 //   - playing: the current item, or the zero item, which marks the playing row.
 //
 // Returns:
-//   - []column: the columns.
+//   - []table.Column: the columns.
 //   - rowBuilder: the row of a loaded album or playlist.
-func albumLayout(area *layout.Rect, vw *view, sh *shelf, playing *playback.Item) ([]column, rowBuilder) {
+func albumLayout(area *layout.Rect, vw *view, sh *shelf, playing *playback.Item) ([]table.Column, rowBuilder) {
 	if sh.playlists {
-		build := func(album *sources.Album) tableRow { return playlistRow(album, playing) }
+		build := func(album *sources.Album) table.Row { return playlistRow(album, playing) }
 
 		return playlistColumns(area, vw.lists.key), build
 	}
@@ -117,10 +102,10 @@ func albumLayout(area *layout.Rect, vw *view, sh *shelf, playing *playback.Item)
 		now = vw.now()
 	}
 
-	return columns, func(album *sources.Album) tableRow {
+	return columns, func(album *sources.Album) table.Row {
 		row := albumRow(album, playing, now)
 
-		row.favorite = vw.marks.is(albumMark(album))
+		row.Favorite = vw.marks.is(albumMark(album))
 
 		return row
 	}
@@ -141,11 +126,11 @@ func albumLayout(area *layout.Rect, vw *view, sh *shelf, playing *playback.Item)
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
-//   - []tableRow: the rows, from the first visible one down.
-func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palette) []tableRow {
+//   - []table.Row: the rows, from the first visible one down.
+func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palette) []table.Row {
 	win := sh.albums
 	length, more := win.Length()
-	rows := make([]tableRow, 0, max(visible, 0))
+	rows := make([]table.Row, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
 		album, ok := win.Row(i)
@@ -156,12 +141,12 @@ func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palet
 		case i >= length && !more:
 			return endRows(rows, sh, i == length, pal)
 		case win.Err() != nil:
-			return append(rows, failedRow(pal))
+			return append(rows, table.FailedRow(pal))
 		case length == 0:
 			return append(rows, loadingRow(loadingLead(sh), sh.source, pal))
 		default:
-			rows = append(rows, tableRow{
-				cells: []string{style.GlyphPending}, note: nil, playing: false, pending: true, favorite: false,
+			rows = append(rows, table.Row{
+				Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
 			})
 		}
 	}
@@ -178,17 +163,17 @@ func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palet
 //   - now: the time the added time counts from, or the zero time where it does not show.
 //
 // Returns:
-//   - tableRow: the row, marked when the current item plays from the album.
-func albumRow(album *sources.Album, playing *playback.Item, now time.Time) tableRow {
-	return tableRow{
-		cells: []string{
+//   - table.Row: the row, marked when the current item plays from the album.
+func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table.Row {
+	return table.Row{
+		Cells: []string{
 			album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
 			album.Genre, addedText(album.Added, now),
 		},
-		note:     nil,
-		playing:  isPlaying(playing, album),
-		pending:  false,
-		favorite: false,
+		Note:     nil,
+		Playing:  isPlaying(playing, album),
+		Pending:  false,
+		Favorite: false,
 	}
 }
 
@@ -200,42 +185,12 @@ func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - tableRow: the row.
-func loadingRow(lead, source string, pal *style.Palette) tableRow {
-	return tableRow{cells: nil, note: []style.Segment{
+//   - table.Row: the row.
+func loadingRow(lead, source string, pal *style.Palette) table.Row {
+	return table.Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: lead + source + style.GlyphPending},
-	}, playing: false, pending: false, favorite: false}
-}
-
-// emptyRow returns the one row of a list that holds nothing: its note in text-dim.
-//
-// Parameters:
-//   - note: the note, such as noAlbumsCopy.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - tableRow: the row.
-func emptyRow(note string, pal *style.Palette) tableRow {
-	return tableRow{
-		cells: nil, note: []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: note}},
-		playing: false, pending: false, favorite: false,
-	}
-}
-
-// failedRow returns the row shown where a page of albums failed to load.
-//
-// Parameters:
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - tableRow: the row, which names the key that loads the listing again.
-func failedRow(pal *style.Palette) tableRow {
-	return tableRow{cells: nil, note: []style.Segment{
-		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + failedCopy},
-		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
-		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
-	}, playing: false, pending: false, favorite: false}
+	}, Playing: false, Pending: false, Favorite: false}
 }
 
 // isPlaying reports whether the current item comes from album. An album held by two sources

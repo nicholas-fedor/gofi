@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
@@ -141,7 +142,7 @@ func panelHeight(height int) int {
 // Returns:
 //   - int: the number of visible rows.
 func listRows(height int) int {
-	return panelHeight(height) - style.BorderCells - headerRows
+	return panelHeight(height) - style.BorderCells - table.HeaderRows
 }
 
 // searchRows returns how many lines of results fit inside the Search view's panel, which takes
@@ -170,7 +171,7 @@ func searchRows(height int) int {
 //   - sh: the shelf, which holds the rows, the name of their source and the cursor.
 //   - pal: the styles to draw with.
 func drawAlbums(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
-	visible := area.Height - style.BorderCells - headerRows
+	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := paging.Position{
 		Cursor: sh.albumList.Cursor,
 		Offset: paging.Scrolled(sh.albumList.Offset, sh.albumList.Cursor, visible, sh.albums.Bound()),
@@ -180,14 +181,14 @@ func drawAlbums(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vi
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	tbl := albumTable(&inside, vw, sh, st, &pos, pal)
 
-	drawTable(cv, &inside, &tbl, pal)
+	table.Draw(cv, &inside, &tbl, pal)
 	markAlbumsBorder(cv, area, &spec)
 
 	if !sh.playlists {
-		markColumns(cv, inside.Row, tbl.columns, vw.sort.orders)
+		markColumns(cv, inside.Row, tbl.Columns, vw.sort.orders)
 	}
 
-	markTableRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return albumRowZone{index: index} })
+	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return albumRowZone{index: index} })
 	drawAlbumMenus(cv, area, &spec, vw, pal)
 }
 

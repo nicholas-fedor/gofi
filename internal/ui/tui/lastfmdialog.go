@@ -10,6 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // lastfmPhase is where the Link Last.fm dialog's sign-in stands.
@@ -36,13 +38,13 @@ type lastfmDialog struct {
 	// user is the account linked, once the sign-in is stored.
 	user string
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// apiKey is the API key, masked.
-	apiKey textField
+	apiKey form.Input
 	// secret is the shared secret, masked.
-	secret textField
+	secret form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 	// phase is where the sign-in stands.
@@ -140,9 +142,9 @@ const (
 
 // The Link Last.fm dialog is a flow dialog, and its calls are outcomes of its own.
 var (
-	_ flowDialog = (*lastfmDialog)(nil)
-	_ outcome    = lastfmStartedMsg{}
-	_ outcome    = lastfmLinkedMsg{}
+	_ dialog.Dialog = (*lastfmDialog)(nil)
+	_ outcome       = lastfmStartedMsg{}
+	_ outcome       = lastfmLinkedMsg{}
 )
 
 // newLastfmDialog returns the dialog with empty fields and the focus on the API key.
@@ -157,8 +159,9 @@ var (
 func newLastfmDialog(parent context.Context, linker ScrobbleLinker, run runFunc) *lastfmDialog {
 	return &lastfmDialog{
 		parent: parent, linker: linker, run: run, cancel: nil, link: nil, user: "",
-		status: flowStatus{text: "", tone: toneNone}, apiKey: newMaskedField(), secret: newMaskedField(),
-		focus: focusRing{at: lastfmKeyControl, count: lastfmFormControls}, gen: 0, phase: lastfmForm,
+		status: form.Status{Text: "", Tone: form.ToneNone}, apiKey: form.NewMaskedInput(),
+		secret: form.NewMaskedInput(),
+		focus:  form.Focus{At: lastfmKeyControl, Count: lastfmFormControls}, gen: 0, phase: lastfmForm,
 		starting: false,
 	}
 }
@@ -181,26 +184,7 @@ func (m lastfmLinkedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// field returns the field in focus.
-//
-// Returns:
-//   - *textField: the field, or nil while a button has focus or the form does not show.
-func (d *lastfmDialog) field() *textField {
-	if d.phase != lastfmForm {
-		return nil
-	}
-
-	switch d.focus.at {
-	case lastfmKeyControl:
-		return &d.apiKey
-	case lastfmSecretControl:
-		return &d.secret
-	default:
-		return nil
-	}
-}
-
-// key handles a key press: the focus keys, enter on the control in focus, esc to close, and
+// Key handles a key press: the focus keys, enter on the control in focus, esc to close, and
 // every other key edits the field in focus while the form shows.
 //
 // Parameters:
@@ -210,24 +194,24 @@ func (d *lastfmDialog) field() *textField {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *lastfmDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *lastfmDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
-		if field := d.field(); field != nil && !field.cursorKey(key) && field.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+		if field := d.field(); field != nil && !field.CursorKey(key) && field.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
 	}
 }
 
-// land takes in the outcome of the dialog's calls: the token, which then waits for the user,
+// Land takes in the outcome of the dialog's calls: the token, which then waits for the user,
 // and the account linked. An outcome the dialog no longer waits for is dropped, and so is a
 // wait it stopped itself.
 //
@@ -240,7 +224,7 @@ func (d *lastfmDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *lastfmDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *lastfmDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -256,21 +240,51 @@ func (d *lastfmDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste puts pasted text into the field in focus.
+// Paste puts pasted text into the field in focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *lastfmDialog) paste(text string) tea.Cmd {
+func (d *lastfmDialog) Paste(text string) tea.Cmd {
 	if field := d.field(); field != nil {
-		field.insert(text)
+		field.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil
+}
+
+// Release wipes the fields, stops the wait and drops the sign-in, as the dialog closes.
+func (d *lastfmDialog) Release() {
+	d.apiKey.Wipe()
+	d.secret.Wipe()
+	d.stopWait()
+
+	if d.link != nil {
+		d.link.Forget()
+	}
+}
+
+// field returns the field in focus.
+//
+// Returns:
+//   - *form.Input: the field, or nil while a button has focus or the form does not show.
+func (d *lastfmDialog) field() *form.Input {
+	if d.phase != lastfmForm {
+		return nil
+	}
+
+	switch d.focus.At {
+	case lastfmKeyControl:
+		return &d.apiKey
+	case lastfmSecretControl:
+		return &d.secret
+	default:
+		return nil
+	}
 }
 
 // press presses the control in focus: in the form, enter on the API key moves on, and the
@@ -283,9 +297,9 @@ func (d *lastfmDialog) paste(text string) tea.Cmd {
 func (d *lastfmDialog) press() (tea.Cmd, bool) {
 	switch d.phase {
 	case lastfmForm:
-		switch d.focus.at {
+		switch d.focus.At {
 		case lastfmKeyControl:
-			d.focus.next()
+			d.focus.Next()
 
 			return nil, false
 		case lastfmCancelControl:
@@ -294,25 +308,14 @@ func (d *lastfmDialog) press() (tea.Cmd, bool) {
 			return d.start(), false
 		}
 	case lastfmWaiting:
-		if d.focus.at == lastfmCopyControl && d.link != nil {
+		if d.focus.At == lastfmCopyControl && d.link != nil {
 			return tea.SetClipboard(d.link.Page().Reveal()), false
 		}
 
-		return nil, d.focus.at == lastfmWaitCancelControl
+		return nil, d.focus.At == lastfmWaitCancelControl
 	case lastfmDone:
 		return nil, true
 	default:
 		return nil, false
-	}
-}
-
-// release wipes the fields, stops the wait and drops the sign-in, as the dialog closes.
-func (d *lastfmDialog) release() {
-	d.apiKey.wipe()
-	d.secret.wipe()
-	d.stopWait()
-
-	if d.link != nil {
-		d.link.Forget()
 	}
 }

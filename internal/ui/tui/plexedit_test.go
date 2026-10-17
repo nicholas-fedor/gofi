@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // plexEdit returns the Edit dialog of the board's Plex server with editor.
@@ -41,26 +42,26 @@ func TestPlexEditKeys(t *testing.T) {
 
 	d := plexEdit(t, nil)
 	assert.Equal(t, "Edit Plex", d.title)
-	assert.Equal(t, plexEditNameControl, d.focus.at)
-	assert.Equal(t, formGaps(plexEditFields), d.gaps())
+	assert.Equal(t, plexEditNameControl, d.focus.At)
+	assert.Equal(t, form.Gaps(plexEditFields), d.Gaps())
 
-	d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+	d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 	editKeys(t, d, "-", "2")
-	assert.Equal(t, "Plex-2", d.name.text())
-	assert.Equal(t, toneNone, d.status.tone)
+	assert.Equal(t, "Plex-2", d.name.Text())
+	assert.Equal(t, form.ToneNone, d.status.Tone)
 
-	d.paste("x")
-	assert.Equal(t, "Plex-2x", d.name.text())
+	d.Paste("x")
+	assert.Equal(t, "Plex-2x", d.name.Text())
 
 	editKeys(t, d, keymap.NextFocus, "y")
-	assert.Equal(t, "Plex-2x", d.name.text(), "a button takes no text")
-	d.paste("z")
-	assert.Equal(t, "Plex-2x", d.name.text())
+	assert.Equal(t, "Plex-2x", d.name.Text(), "a button takes no text")
+	d.Paste("z")
+	assert.Equal(t, "Plex-2x", d.name.Text())
 
-	_, closed := d.key(keymap.Esc, "")
+	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.release()
+	d.Release()
 }
 
 // TestPlexEditSave covers Save: an unchanged name closes the dialog at once, an empty one is
@@ -71,16 +72,16 @@ func TestPlexEditSave(t *testing.T) {
 	editor := mocks.NewMockSourceEditor(t)
 	d := plexEdit(t, editor)
 
-	cmd, closed := d.click(plexEditSaveControl)
+	cmd, closed := d.Click(plexEditSaveControl)
 	assert.Nil(t, cmd)
 	assert.True(t, closed, "an unchanged name closes the dialog")
 
-	d.name = newTextField(" ")
+	d.name = form.NewInput(" ")
 	_, closed = d.save()
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: "Enter the name", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name = newTextField("Den")
+	d.name = form.NewInput("Den")
 
 	editor.EXPECT().RenameSource(mock.Anything, boardPlexKey, "Den").Return(accounts.Connection{}, accounts.ErrExists).Once()
 
@@ -88,15 +89,15 @@ func TestPlexEditSave(t *testing.T) {
 	_, again := d.save()
 	assert.False(t, again, "one save at a time")
 	assert.False(t, dialogLanded(t, d, cmd))
-	assert.Equal(t, flowStatus{text: nameTakenCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}, d.status)
 
 	editor.EXPECT().RenameSource(mock.Anything, boardPlexKey, "Den").Return(plexConn(), nil).Once()
 
-	d.focus.at = plexEditNameControl
+	d.focus.At = plexEditNameControl
 	cmd, _ = d.press()
 	assert.True(t, dialogLanded(t, d, cmd))
 
-	_, _, ok := d.land(sourceTestedMsg{err: nil, key: boardPlexKey})
+	_, _, ok := d.Land(sourceTestedMsg{err: nil, key: boardPlexKey})
 	assert.False(t, ok, "not the dialog's outcome")
 }
 
@@ -107,24 +108,24 @@ func TestPlexEditLinkAgain(t *testing.T) {
 
 	d := plexEdit(t, nil)
 
-	cmd, closed := d.click(plexEditLinkControl)
+	cmd, closed := d.Click(plexEditLinkControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, signInMsg{key: boardPlexKey}, cmd())
 
-	_, closed = d.click(plexEditCancelControl)
+	_, closed = d.Click(plexEditCancelControl)
 	assert.True(t, closed)
 
-	cmd, closed = d.click(plexEditControls)
+	cmd, closed = d.Click(plexEditControls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.click(plexEditNameControl)
+	_, closed = d.Click(plexEditNameControl)
 	assert.False(t, closed)
 
 	pal := gofiPalette(t)
 	cv := canvas.New(80, 20, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 20}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 20}, pal)
 	assert.Contains(t, cv.Plain(), linkAgainCopy)
 	assert.Contains(t, cv.Plain(), "Edit Plex")
 }

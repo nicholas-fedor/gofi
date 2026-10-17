@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
@@ -230,7 +231,7 @@ func TestDrawArtistsScrolls(t *testing.T) {
 
 	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
 
-	assert.Contains(t, rows[artistsRows(36)+headerRows], "Artist 40", "the cursor row is the last one shown")
+	assert.Contains(t, rows[artistsRows(36)+table.HeaderRows], "Artist 40", "the cursor row is the last one shown")
 	assert.Contains(t, rows[3], "Nick Drake", "the 18th artist is the first one shown")
 	assert.Contains(t, rows[3], "Blue Lines")
 }

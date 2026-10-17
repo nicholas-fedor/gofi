@@ -80,7 +80,7 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	assert.Equal(t, "zen", d.browserName(), "the user's choice stays")
 	assert.Equal(t, boardZenProfile, d.profileTitle())
 
-	_, _, ok := d.land(youtubeBrowsersMsg{err: nil, owner: nil, found: nil})
+	_, _, ok := d.Land(youtubeBrowsersMsg{err: nil, owner: nil, found: nil})
 	assert.False(t, ok, "another dialog's browsers")
 
 	d.browser = -1

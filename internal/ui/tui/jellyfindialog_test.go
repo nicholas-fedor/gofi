@@ -22,7 +22,7 @@ func newTestJellyfinDialog(t *testing.T, adder *fakeJellyfin, src *Source) *jell
 		parent: t.Context(), adder: adder, run: testRun(t), src: src,
 		details: serverDetails{url: boardJellyfinURL, user: "nick"},
 	})
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }
@@ -37,23 +37,23 @@ func TestJellyfinSignIn(t *testing.T) {
 	d := newTestJellyfinDialog(t, adder, src)
 
 	assert.Equal(t, "Sign in to Jellyfin", d.title)
-	assert.Equal(t, boardJellyfinURL, d.url.text())
+	assert.Equal(t, boardJellyfinURL, d.url.Text())
 
-	start, _ := d.key(keymap.Enter, "")
-	wait, _, _ := d.land(start())
+	start, _ := d.Key(keymap.Enter, "")
+	wait, _, _ := d.Land(start())
 
 	msg := wait()
 	added, ok := msg.(serverAddedMsg)
 	require.True(t, ok)
 	assert.True(t, added.relinked)
 
-	d.focus.at = jellyfinUsePasswordControl
-	d.key(keymap.Enter, "")
-	d.focus.at = jellyfinPasswordControl
-	d.paste("pw")
+	d.focus.At = jellyfinUsePasswordControl
+	d.Key(keymap.Enter, "")
+	d.focus.At = jellyfinPasswordControl
+	d.Paste("pw")
 
-	cmd, _ := d.key(keymap.Enter, "")
-	d.land(cmd())
+	cmd, _ := d.Key(keymap.Enter, "")
+	d.Land(cmd())
 
 	assert.Equal(t, []string{"start", "relink " + boardJellyfinKey, "relink-password " + boardJellyfinKey + " nick pw"},
 		adder.calls)
@@ -66,27 +66,27 @@ func TestJellyfinKeys(t *testing.T) {
 
 	d := newTestJellyfinDialog(t, newFakeJellyfin(t), nil)
 
-	_, closed := d.key(keymap.Esc, "")
+	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.key(keymap.PrevFocus, "")
-	assert.Equal(t, jellyfinQuickCancelControl, d.focus.at)
+	d.Key(keymap.PrevFocus, "")
+	assert.Equal(t, jellyfinQuickCancelControl, d.focus.At)
 
-	_, closed = d.key(keymap.Enter, "")
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
-	cmd, closed := d.click(jellyfinURLControl)
+	cmd, closed := d.Click(jellyfinURLControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, jellyfinURLControl, d.focus.at, "a click on the address only focuses it")
+	assert.Equal(t, jellyfinURLControl, d.focus.At, "a click on the address only focuses it")
 
-	cmd, closed = d.click(jellyfinPasswordControls)
+	cmd, closed = d.Click(jellyfinPasswordControls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, _, ok := d.land(tea.KeyPressMsg{})
+	_, _, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
 
-	_, closed = d.click(jellyfinQuickCancelControl)
+	_, closed = d.Click(jellyfinQuickCancelControl)
 	assert.True(t, closed)
 }

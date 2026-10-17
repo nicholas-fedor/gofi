@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // themeEditorZone is a control of the theme editor: a field, the appearance choice, a token of
@@ -48,7 +49,7 @@ func (z themeEditorZone) click(model *Model) tea.Cmd {
 	return cmd
 }
 
-// key handles a key press. While Discard changes shows, it takes every key. Otherwise esc
+// Key handles a key press. While Discard changes shows, it takes every key. Otherwise esc
 // cancels, ctrl+s saves, tab and shift+tab move the focus, and every other key goes to the
 // control in focus.
 //
@@ -59,9 +60,9 @@ func (z themeEditorZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the editor closed.
-func (d *themeEditor) key(key, text string) (tea.Cmd, bool) {
+func (d *themeEditor) Key(key, text string) (tea.Cmd, bool) {
 	if d.confirm != nil {
-		cmd, closed := d.confirm.key(key, text)
+		cmd, closed := d.confirm.Key(key, text)
 		if !closed {
 			return cmd, false
 		}
@@ -75,9 +76,9 @@ func (d *themeEditor) key(key, text string) (tea.Cmd, bool) {
 	case editorSaveKey:
 		return d.save(), false
 	case keymap.NextFocus:
-		d.focusOn((d.focus.at + 1) % editorControls)
+		d.focusOn((d.focus.At + 1) % editorControls)
 	case keymap.PrevFocus:
-		d.focusOn((d.focus.at + editorControls - 1) % editorControls)
+		d.focusOn((d.focus.At + editorControls - 1) % editorControls)
 	default:
 		return d.controlKey(key, text)
 	}
@@ -85,7 +86,7 @@ func (d *themeEditor) key(key, text string) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// click presses a button of Discard changes, the one dialog of the editor's own that marks its
+// Click presses a button of Discard changes, the one dialog of the editor's own that marks its
 // buttons as a flow dialog's.
 //
 // Parameters:
@@ -94,12 +95,12 @@ func (d *themeEditor) key(key, text string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: nil.
 //   - bool: whether the editor closed, because Discard was pressed.
-func (d *themeEditor) click(at int) (tea.Cmd, bool) {
+func (d *themeEditor) Click(at int) (tea.Cmd, bool) {
 	if d.confirm == nil {
 		return nil, false
 	}
 
-	cmd, closed := d.confirm.click(at)
+	cmd, closed := d.confirm.Click(at)
 	if !closed {
 		return cmd, false
 	}
@@ -107,7 +108,7 @@ func (d *themeEditor) click(at int) (tea.Cmd, bool) {
 	return cmd, d.closeConfirm()
 }
 
-// land takes in the outcome of the save the editor waits for: a saved theme closes the editor,
+// Land takes in the outcome of the save the editor waits for: a saved theme closes the editor,
 // a name or an ID another theme took meanwhile says so, and any other failure keeps the editor
 // open with its edits, which the model's toast reports.
 //
@@ -120,7 +121,7 @@ func (d *themeEditor) click(at int) (tea.Cmd, bool) {
 //   - bool: whether the message was the editor's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *themeEditor) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *themeEditor) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -143,7 +144,7 @@ func (d *themeEditor) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// paste puts pasted text into the field in focus. A color pasted into the hex field paints at
+// Paste puts pasted text into the field in focus. A color pasted into the hex field paints at
 // once.
 //
 // Parameters:
@@ -151,15 +152,15 @@ func (d *themeEditor) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *themeEditor) paste(text string) tea.Cmd {
+func (d *themeEditor) Paste(text string) tea.Cmd {
 	switch {
 	case d.confirm != nil:
-	case d.focus.at == editorNameControl:
-		d.name.insert(text)
+	case d.focus.At == editorNameControl:
+		d.name.Insert(text)
 		d.renamed()
-	case d.focus.at == editorHexControl:
-		d.hex.insert(text)
-		d.setValue(d.hex.text())
+	case d.focus.At == editorHexControl:
+		d.hex.Insert(text)
+		d.setValue(d.hex.Text())
 	default:
 		// No other control takes text.
 	}
@@ -167,9 +168,9 @@ func (d *themeEditor) paste(text string) tea.Cmd {
 	return nil
 }
 
-// release repaints the screen, which paints again in the theme it painted in before the editor
+// Release repaints the screen, which paints again in the theme it painted in before the editor
 // opened, unless a save put another in use.
-func (d *themeEditor) release() {
+func (d *themeEditor) Release() {
 	d.paint()
 }
 
@@ -219,7 +220,7 @@ func (d *themeEditor) cancel() (tea.Cmd, bool) {
 		return nil, true
 	}
 
-	name := d.name.text()
+	name := d.name.Text()
 	if name == "" {
 		name = d.startName
 	}
@@ -242,7 +243,7 @@ func (d *themeEditor) cancel() (tea.Cmd, bool) {
 //   - at: the place, kept within the choice.
 func (d *themeEditor) choose(at int) {
 	d.appearance = d.modes[min(max(at, 0), len(d.modes)-1)]
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 	d.redraft()
 }
 
@@ -267,11 +268,11 @@ func (d *themeEditor) closeConfirm() bool {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the editor closed.
 func (d *themeEditor) controlKey(key, text string) (tea.Cmd, bool) {
-	switch d.focus.at {
+	switch d.focus.At {
 	case editorNameControl:
 		d.fieldKey(&d.name, key, text, d.renamed)
 	case editorHexControl:
-		d.fieldKey(&d.hex, key, text, func() { d.setValue(d.hex.text()) })
+		d.fieldKey(&d.hex, key, text, func() { d.setValue(d.hex.Text()) })
 	case editorModeControl:
 		d.modeKey(key)
 	case editorListControl:
@@ -280,7 +281,7 @@ func (d *themeEditor) controlKey(key, text string) (tea.Cmd, bool) {
 		d.stepKey(key)
 	case editorCancelControl, editorSaveControl:
 		if key == keymap.Enter {
-			return d.press(d.focus.at, 0)
+			return d.press(d.focus.At, 0)
 		}
 	default:
 		// Every control is listed above.
@@ -297,12 +298,12 @@ func (d *themeEditor) controlKey(key, text string) (tea.Cmd, bool) {
 //   - key: the key press.
 //   - text: the text the key types, or "".
 //   - edited: takes in a change of the text.
-func (d *themeEditor) fieldKey(field *textField, key, text string, edited func()) {
+func (d *themeEditor) fieldKey(field *form.Input, key, text string, edited func()) {
 	switch {
 	case key == keymap.Enter:
 		d.focusOn(editorListControl)
-	case field.cursorKey(key):
-	case field.edit(key, text):
+	case field.CursorKey(key):
+	case field.Edit(key, text):
 		edited()
 	default:
 		// The key changes nothing.
@@ -315,11 +316,11 @@ func (d *themeEditor) fieldKey(field *textField, key, text string, edited func()
 // Parameters:
 //   - control: the control's place in the focus order.
 func (d *themeEditor) focusOn(control int) {
-	if d.focus.at == editorHexControl && control != editorHexControl {
+	if d.focus.At == editorHexControl && control != editorHexControl {
 		d.syncHex()
 	}
 
-	d.focus.at = control
+	d.focus.At = control
 }
 
 // listKey handles a key press while the token list has focus: up and down move between the
@@ -373,7 +374,7 @@ func (d *themeEditor) modeKey(key string) {
 
 // renamed takes in a change of the name, which clears a refused save's status line.
 func (d *themeEditor) renamed() {
-	d.status = flowStatus{text: "", tone: toneNone}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
 	d.redraft()
 }
 
@@ -383,7 +384,7 @@ func (d *themeEditor) renamed() {
 // Parameters:
 //   - key: the key press.
 func (d *themeEditor) stepKey(key string) {
-	channel := d.focus.at - editorRedControl
+	channel := d.focus.At - editorRedControl
 
 	switch key {
 	case keymap.Left, "h":

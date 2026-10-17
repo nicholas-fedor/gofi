@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Copy of the Add YouTube dialog, from its boards and in their voice.
@@ -145,13 +146,13 @@ func (m *Model) landYouTube(msg *youtubeAddedMsg) tea.Cmd {
 //   - tools: what was found.
 //
 // Returns:
-//   - flowStatus: the status line, such as "yt-dlp 2026.08.19 · deno 2.9.7".
-func probeStatus(tools *ytdlp.Toolchain) flowStatus {
+//   - form.Status: the status line, such as "yt-dlp 2026.08.19 · deno 2.9.7".
+func probeStatus(tools *ytdlp.Toolchain) form.Status {
 	switch {
 	case tools.Ytdlp.Path == "":
-		return flowStatus{text: noYtdlpCopy + style.Separator + seeDoctorCopy, tone: toneFailed}
+		return form.Status{Text: noYtdlpCopy + style.Separator + seeDoctorCopy, Tone: form.ToneFailed}
 	case tools.Ytdlp.Err != nil:
-		return flowStatus{text: brokenYtdlpCopy + style.Separator + seeDoctorCopy, tone: toneFailed}
+		return form.Status{Text: brokenYtdlpCopy + style.Separator + seeDoctorCopy, Tone: form.ToneFailed}
 	default:
 	}
 
@@ -169,15 +170,18 @@ func probeStatus(tools *ytdlp.Toolchain) flowStatus {
 		}
 
 		if rt.TooNew() {
-			return flowStatus{
-				text: found + style.Separator + named + tooNewCopy + style.Separator + seeDoctorCopy, tone: toneWarn,
+			return form.Status{
+				Text: found + style.Separator + named + tooNewCopy + style.Separator + seeDoctorCopy,
+				Tone: form.ToneWarn,
 			}
 		}
 
-		return flowStatus{text: found + style.Separator + named, tone: toneDone}
+		return form.Status{Text: found + style.Separator + named, Tone: form.ToneDone}
 	}
 
-	return flowStatus{text: found + style.Separator + noRuntimeCopy + style.Separator + seeDoctorCopy, tone: toneWarn}
+	return form.Status{
+		Text: found + style.Separator + noRuntimeCopy + style.Separator + seeDoctorCopy, Tone: form.ToneWarn,
+	}
 }
 
 // youtubeFailedStatus returns the status line of a failed add or sign-in: the failures of yt-dlp,
@@ -188,8 +192,8 @@ func probeStatus(tools *ytdlp.Toolchain) flowStatus {
 //   - err: the failure.
 //
 // Returns:
-//   - flowStatus: the status line.
-func youtubeFailedStatus(err error) flowStatus {
+//   - form.Status: the status line.
+func youtubeFailedStatus(err error) form.Status {
 	var text string
 
 	switch {
@@ -211,5 +215,5 @@ func youtubeFailedStatus(err error) flowStatus {
 		return failedStatus(err)
 	}
 
-	return flowStatus{text: text, tone: toneFailed}
+	return form.Status{Text: text, Tone: form.ToneFailed}
 }

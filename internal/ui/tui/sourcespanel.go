@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // cardButton is one button a card shows, and where.
@@ -46,6 +47,8 @@ const (
 	// and space before the kind, the space after it, one cell of rule, and the space before
 	// the status, then the space, rule cell and corner after it.
 	cardTitleChrome = 12
+	// removeCopy is the action of the remove dialog and the start of its title.
+	removeCopy = "Remove"
 )
 
 // drawSourcesPanel draws the Sources panel: the number of sources and the add source button in
@@ -107,10 +110,11 @@ func drawSourcesPanel(cv *canvas.Canvas, area *layout.Rect, state *sourcesState,
 		return
 	}
 
-	drawConfirm(cv, area, &confirmDialog{
-		title:  removeCopy + " " + cards[at].name,
-		action: removeCopy,
-		lines: []style.Segment{
+	dialog.DrawConfirm(cv, area, &dialog.Confirm{
+		CancelTag: dialogButtonZone{confirm: false}, ActionTag: dialogButtonZone{confirm: true},
+		Title:  removeCopy + " " + cards[at].name,
+		Action: removeCopy,
+		Lines: []style.Segment{
 			{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: cards[at].details},
 			{Style: pal.Style(theme.TextDim, theme.Surface, false), Text: credentialsLine(&cards[at])},
 		},
@@ -146,7 +150,7 @@ func sourcesKeys() []string {
 
 // drawCard draws one source's card: its name, kind and status in the top border, its details
 // on the first row, and where its credentials are kept on the second, with its buttons at the
-// right, each on the input fill with dialogButtonGap cells between them. A name too long for the
+// right, each on the input fill with [dialog.ButtonGap] cells between them. A name too long for the
 // border is cut short.
 //
 // Parameters:
@@ -191,7 +195,7 @@ func drawCard(cv *canvas.Canvas, box *layout.Rect, card *sourceCard, pal *style.
 
 	for i, label := range slices.Backward(card.buttons) {
 		if i < len(card.buttons)-1 {
-			end -= dialogButtonGap - 1
+			end -= dialog.ButtonGap - 1
 		}
 
 		button := " " + label + " "

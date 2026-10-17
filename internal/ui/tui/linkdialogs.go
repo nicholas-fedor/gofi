@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // scrobbleUnlinkedMsg delivers the outcome of unlinking a scrobbling service.
@@ -56,17 +58,17 @@ const (
 //   - tail: the text after the page, or "".
 //   - pal: the styles to draw with.
 func drawLinkIntro(cv *canvas.Canvas, box *layout.Rect, lead, page, tail string, pal *style.Palette) {
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 	text := pal.Style(theme.Text, theme.Surface, false)
 
 	link := pal.Style(theme.Accent, theme.Surface, true)
 
 	link.Underline = true
 
-	at := col + cv.Text(col, box.Row+formTop, lead, text, width)
+	at := col + cv.Text(col, box.Row+form.Top, lead, text, width)
 
-	at += cv.Text(at, box.Row+formTop, page, link, max(col+width-at, 0))
-	cv.Text(at, box.Row+formTop, tail, text, max(col+width-at, 0))
+	at += cv.Text(at, box.Row+form.Top, page, link, max(col+width-at, 0))
+	cv.Text(at, box.Row+form.Top, tail, text, max(col+width-at, 0))
 }
 
 // drawLinkForm draws a link dialog's form below its intro line: its fields, the status line,
@@ -79,14 +81,14 @@ func drawLinkIntro(cv *canvas.Canvas, box *layout.Rect, lead, page, tail string,
 //   - status: the status line.
 //   - buttons: the buttons at the right.
 //   - pal: the styles to draw with.
-func drawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []formField, status *flowStatus, buttons []button,
+func drawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []form.Field, status *form.Status, buttons []form.Button,
 	pal *style.Palette,
 ) {
 	below := *box
 
 	below.Row += linkIntroRows
 
-	drawForm(cv, &below, fields, status, nil, buttons, pal)
+	form.Draw(cv, &below, fields, status, nil, buttons, pal)
 }
 
 // linkFormGaps returns the blank rows of a link dialog in the order a short area leaves them
@@ -99,14 +101,14 @@ func drawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []formField, statu
 // Returns:
 //   - []int: the rows, counted from the top border.
 func linkFormGaps(fields int) []int {
-	gaps := formGaps(fields)
+	gaps := form.Gaps(fields)
 	for i := range gaps {
 		if gaps[i] > 1 {
 			gaps[i] += linkIntroRows
 		}
 	}
 
-	return append(gaps, formTop+1)
+	return append(gaps, form.Top+1)
 }
 
 // linkFormHeight returns the height of a link dialog's form with fields fields.
@@ -117,7 +119,7 @@ func linkFormGaps(fields int) []int {
 // Returns:
 //   - int: the height, borders included.
 func linkFormHeight(fields int) int {
-	return formHeight(fields) + linkIntroRows
+	return form.Height(fields) + linkIntroRows
 }
 
 // scrobbleChanged returns the command that tells the Settings view a service was linked or

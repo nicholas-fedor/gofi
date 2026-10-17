@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Layout of the Add Jellyfin dialog, from its Quick Connect board.
@@ -27,7 +29,7 @@ const (
 	quickStatusRow = 11
 )
 
-// click focuses the control at a place in the focus order, and presses it when it is a button,
+// Click focuses the control at a place in the focus order, and presses it when it is a button,
 // as enter does. A click on the address focuses it without starting Quick Connect.
 //
 // Parameters:
@@ -36,12 +38,12 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *jellyfinDialog) click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= d.focus.count {
+func (d *jellyfinDialog) Click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= d.focus.Count {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if d.field() != nil {
 		return nil, false
 	}
@@ -49,16 +51,16 @@ func (d *jellyfinDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out. Both modes
+// Gaps returns the dialog's blank rows in the order a short area leaves them out. Both modes
 // leave the rows of the password mode's form blank, around its status line and buttons.
 //
 // Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *jellyfinDialog) gaps() []int {
-	return formGaps(jellyfinFields + d.lead())
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *jellyfinDialog) Gaps() []int {
+	return form.Gaps(jellyfinFields + d.lead())
 }
 
-// draw draws the dialog in the middle of area. The Quick Connect mode shows the address, then
+// Draw draws the dialog in the middle of area. The Quick Connect mode shows the address, then
 // the code in its box once the server gave one, the status line, and Use password and Cancel.
 // The password mode is the form of the Add Navidrome / Subsonic dialog, with Quick Connect in
 // place of Test. In both modes, a plain http address outside a private network gets a dim
@@ -69,13 +71,13 @@ func (d *jellyfinDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *jellyfinDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	width := jellyfinWidth
 	if d.editing != "" {
 		width = subsonicWidth
 	}
 
-	box := drawFlowDialog(cv, area, d.title, width, formHeight(jellyfinFields+d.lead()), pal)
+	box := dialog.DrawBox(cv, area, d.title, width, form.Height(jellyfinFields+d.lead()), pal)
 	at := d.at()
 
 	if d.withPassword {
@@ -85,7 +87,7 @@ func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.P
 	}
 
 	if at != jellyfinURLControl {
-		drawPlainWarningAt(cv, &box, &d.url, d.lead(), pal)
+		form.DrawPlainWarningAt(cv, &box, &d.url, d.lead(), pal)
 	}
 }
 
@@ -96,13 +98,13 @@ func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.P
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
 func (d *jellyfinDialog) drawName(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
-	cv.Text(col, box.Row+formTop, stationNameCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
-	cv.Mark(col, box.Row+formTop, width, 1, d.zone(jellyfinNameControl))
-	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + 1, Width: width, Height: 1}, &formField{
-		tag: d.zone(jellyfinNameControl), field: &d.name, label: stationNameCopy,
-		focused: d.at() == jellyfinNameControl,
+	cv.Text(col, box.Row+form.Top, stationNameCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
+	cv.Mark(col, box.Row+form.Top, width, 1, d.zone(jellyfinNameControl))
+	form.DrawField(cv, &layout.Rect{Col: col, Row: box.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
+		Tag: d.zone(jellyfinNameControl), Input: &d.name, Label: stationNameCopy,
+		Focused: d.at() == jellyfinNameControl,
 	}, pal)
 }
 
@@ -115,37 +117,40 @@ func (d *jellyfinDialog) drawName(cv *canvas.Canvas, box *layout.Rect, pal *styl
 //   - pal: the styles to draw with.
 func (d *jellyfinDialog) drawPassword(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	at := d.at()
-	fields := []formField{
-		{tag: d.zone(jellyfinURLControl), field: &d.url, label: serverURLCopy, focused: at == jellyfinURLControl},
-		{tag: d.zone(jellyfinUserControl), field: &d.user, label: usernameCopy, focused: at == jellyfinUserControl},
+	fields := []form.Field{
+		{Tag: d.zone(jellyfinURLControl), Input: &d.url, Label: serverURLCopy, Focused: at == jellyfinURLControl},
+		{Tag: d.zone(jellyfinUserControl), Input: &d.user, Label: usernameCopy, Focused: at == jellyfinUserControl},
 		{
-			tag: d.zone(jellyfinPasswordControl), field: &d.password, label: passwordCopy,
-			focused: at == jellyfinPasswordControl,
+			Tag: d.zone(jellyfinPasswordControl), Input: &d.password, Label: passwordCopy,
+			Focused: at == jellyfinPasswordControl,
 		},
 	}
 
 	if d.editing != "" {
-		fields = append([]formField{{
-			tag: d.zone(jellyfinNameControl), field: &d.name, label: stationNameCopy,
-			focused: at == jellyfinNameControl,
+		fields = append([]form.Field{{
+			Tag: d.zone(jellyfinNameControl), Input: &d.name, Label: stationNameCopy,
+			Focused: at == jellyfinNameControl,
 		}}, fields...)
 	}
 
-	drawForm(cv, box, fields, &d.status,
-		[]button{{
-			tag: d.zone(jellyfinQuickConnectControl), label: quickConnectCopy, kind: buttonSecondary,
-			focused: at == jellyfinQuickConnectControl,
+	form.Draw(cv, box, fields, &d.status,
+		[]form.Button{{
+			Tag: d.zone(jellyfinQuickConnectControl), Label: quickConnectCopy, Kind: form.ButtonSecondary,
+			Focused: at == jellyfinQuickConnectControl,
 		}},
-		[]button{
+		[]form.Button{
 			{
-				tag: d.zone(jellyfinCancelControl), label: cancelCopy, kind: buttonPlain,
-				focused: at == jellyfinCancelControl,
+				Tag: d.zone(jellyfinCancelControl), Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Focused: at == jellyfinCancelControl,
 			},
-			{tag: d.zone(jellyfinAddControl), label: d.action, kind: buttonPrimary, focused: at == jellyfinAddControl},
+			{
+				Tag: d.zone(jellyfinAddControl), Label: d.action, Kind: form.ButtonPrimary,
+				Focused: at == jellyfinAddControl,
+			},
 		}, pal)
 
-	if d.editing != "" && at != jellyfinPasswordControl && d.password.empty() {
-		drawUnchanged(cv, box, len(fields)-1, pal)
+	if d.editing != "" && at != jellyfinPasswordControl && d.password.Empty() {
+		form.DrawUnchanged(cv, box, len(fields)-1, pal)
 	}
 }
 
@@ -156,17 +161,19 @@ func (d *jellyfinDialog) drawPassword(cv *canvas.Canvas, box *layout.Rect, pal *
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
 func (d *jellyfinDialog) drawQuickConnect(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
-	at, shift := d.at(), d.lead()*fieldStride
+	at, shift := d.at(), d.lead()*form.Stride
 
 	if d.editing != "" {
 		d.drawName(cv, box, pal)
 	}
 
-	cv.Text(col, box.Row+formTop+shift, serverURLCopy, label, width)
-	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + shift + 1, Width: width, Height: 1}, &formField{
-		tag: d.zone(jellyfinURLControl), field: &d.url, label: serverURLCopy, focused: at == jellyfinURLControl,
+	cv.Text(col, box.Row+form.Top+shift, serverURLCopy, label, width)
+
+	fill := layout.Rect{Col: col, Row: box.Row + form.Top + shift + 1, Width: width, Height: 1}
+	form.DrawField(cv, &fill, &form.Field{
+		Tag: d.zone(jellyfinURLControl), Input: &d.url, Label: serverURLCopy, Focused: at == jellyfinURLControl,
 	}, pal)
 
 	if d.qc != nil {
@@ -174,24 +181,26 @@ func (d *jellyfinDialog) drawQuickConnect(cv *canvas.Canvas, box *layout.Rect, p
 		drawCodeBox(cv, box, box.Row+quickCodeRow+shift, d.qc.Code(), pal)
 	}
 
-	right := []button{{
-		tag: d.zone(jellyfinQuickCancelControl), label: cancelCopy, kind: buttonPlain,
-		focused: at == jellyfinQuickCancelControl,
+	right := []form.Button{{
+		Tag: d.zone(jellyfinQuickCancelControl), Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+		Focused: at == jellyfinQuickCancelControl,
 	}}
 
 	if d.editing != "" {
-		right = append(right, button{
-			tag: d.zone(jellyfinQuickSaveControl), label: saveCopy, kind: buttonPrimary,
-			focused: at == jellyfinQuickSaveControl,
+		right = append(right, form.Button{
+			Tag: d.zone(jellyfinQuickSaveControl), Label: saveCopy, Kind: form.ButtonPrimary,
+			Focused: at == jellyfinQuickSaveControl,
 		})
 	}
 
-	drawStatus(cv, col, box.Row+quickStatusRow+shift, width, &d.status, pal)
+	form.DrawStatus(cv, col, box.Row+quickStatusRow+shift, width, &d.status, pal)
 
-	buttons := layout.Rect{Col: col, Row: box.Row + quickStatusRow + shift + statusToButtons, Width: width, Height: 1}
-	drawButtonRow(cv, &buttons,
-		[]button{{
-			tag: d.zone(jellyfinUsePasswordControl), label: usePasswordCopy, kind: buttonSecondary,
-			focused: at == jellyfinUsePasswordControl,
+	buttons := layout.Rect{
+		Col: col, Row: box.Row + quickStatusRow + shift + form.StatusToButtons, Width: width, Height: 1,
+	}
+	form.DrawButtonRow(cv, &buttons,
+		[]form.Button{{
+			Tag: d.zone(jellyfinUsePasswordControl), Label: usePasswordCopy, Kind: form.ButtonSecondary,
+			Focused: at == jellyfinUsePasswordControl,
 		}}, right, pal)
 }

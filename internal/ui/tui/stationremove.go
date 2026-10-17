@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // stationRemoveDialog asks before a station is removed, drawn as the Sources view's remove
@@ -49,7 +50,7 @@ const (
 const toastRemoveTitle = "Could not remove station"
 
 // The remove dialog shows as the flow dialogs do.
-var _ flowDialog = (*stationRemoveDialog)(nil)
+var _ dialog.Dialog = (*stationRemoveDialog)(nil)
 
 // newStationRemoveDialog returns the dialog that asks before a station is removed.
 //
@@ -64,7 +65,7 @@ func newStationRemoveDialog(editor StationEditor, run runFunc, station *radioSta
 	return &stationRemoveDialog{editor: editor, run: run, station: *station}
 }
 
-// click presses Cancel or Remove.
+// Click presses Cancel or Remove.
 //
 // Parameters:
 //   - at: removeCancelControl or removeConfirmControl.
@@ -72,7 +73,7 @@ func newStationRemoveDialog(editor StationEditor, run runFunc, station *radioSta
 // Returns:
 //   - tea.Cmd: the removal, or nil.
 //   - bool: whether the dialog closed, which a press of either button closes.
-func (d *stationRemoveDialog) click(at int) (tea.Cmd, bool) {
+func (d *stationRemoveDialog) Click(at int) (tea.Cmd, bool) {
 	switch at {
 	case removeConfirmControl:
 		return d.remove(), true
@@ -83,19 +84,20 @@ func (d *stationRemoveDialog) click(at int) (tea.Cmd, bool) {
 	}
 }
 
-// draw draws the dialog in the middle of area. Its buttons take clicks.
+// Draw draws the dialog in the middle of area. Its buttons take clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *stationRemoveDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	before := len(cv.Zones())
 
-	drawConfirm(cv, area, &confirmDialog{
-		title:  removeCopy + " " + d.station.name,
-		action: removeCopy,
-		lines:  []style.Segment{{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: d.station.url}},
+	dialog.DrawConfirm(cv, area, &dialog.Confirm{
+		CancelTag: dialogButtonZone{confirm: false}, ActionTag: dialogButtonZone{confirm: true},
+		Title:  removeCopy + " " + d.station.name,
+		Action: removeCopy,
+		Lines:  []style.Segment{{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: d.station.url}},
 	}, pal)
 
 	// The buttons reach this dialog as the flow dialogs' controls do.
@@ -114,7 +116,7 @@ func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *st
 	}
 }
 
-// key handles a key press as the Sources view's remove dialog does: y or enter removes the
+// Key handles a key press as the Sources view's remove dialog does: y or enter removes the
 // station, and n or esc closes the dialog. Every other key waits for the dialog.
 //
 // Parameters:
@@ -124,7 +126,7 @@ func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *st
 // Returns:
 //   - tea.Cmd: the removal, or nil.
 //   - bool: whether the dialog closed.
-func (d *stationRemoveDialog) key(key, _ string) (tea.Cmd, bool) {
+func (d *stationRemoveDialog) Key(key, _ string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Confirm, keymap.Enter:
 		return d.remove(), true
@@ -135,7 +137,7 @@ func (d *stationRemoveDialog) key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in no outcome, since the dialog closes as its removal starts.
+// Land takes in no outcome, since the dialog closes as its removal starts.
 //
 // Parameters:
 //   - msg: the message.
@@ -146,23 +148,23 @@ func (d *stationRemoveDialog) key(key, _ string) (tea.Cmd, bool) {
 //   - bool: false, since no message is the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *stationRemoveDialog) land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *stationRemoveDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// paste ignores pasted text, since the dialog has no field.
+// Paste ignores pasted text, since the dialog has no field.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *stationRemoveDialog) paste(string) tea.Cmd {
+func (d *stationRemoveDialog) Paste(string) tea.Cmd {
 	return nil
 }
 
-// release drops nothing, since the dialog holds no secret.
-func (d *stationRemoveDialog) release() {}
+// Release drops nothing, since the dialog holds no secret.
+func (d *stationRemoveDialog) Release() {}
 
 // remove starts removing the station, outside the update loop.
 //

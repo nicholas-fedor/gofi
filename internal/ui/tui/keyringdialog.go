@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // keyringDialog is the No keyring available dialog. It shows when a flow needs the secrets
@@ -17,13 +18,13 @@ import (
 // A keyringDialog holds no lock, so only the update loop may use it.
 type keyringDialog struct {
 	// status is the first line: why the dialog shows, or why the secrets file did not open.
-	status flowStatus
+	status form.Status
 	// words are the OS's words for its keyring.
 	words keyringWords
 	// flow is the flow that opens once credentials have somewhere to go.
 	flow serverFlow
 	// focus is the control in focus. Moving it onto a choice picks the choice.
-	focus focusRing
+	focus form.Focus
 	// choice is the control of the choice picked.
 	choice int
 }
@@ -94,12 +95,12 @@ func newKeyringDialog(flow serverFlow, choice int, words keyringWords) *keyringD
 	choice = min(max(choice, 0), keyringChoices-1)
 
 	return &keyringDialog{
-		status: flowStatus{text: words.status, tone: toneFailed}, words: words, flow: flow,
-		focus: focusRing{at: choice, count: keyringControls}, choice: choice,
+		status: form.Status{Text: words.status, Tone: form.ToneFailed}, words: words, flow: flow,
+		focus: form.Focus{At: choice, Count: keyringControls}, choice: choice,
 	}
 }
 
-// key handles a key press: the focus keys, which pick a choice as the focus lands on it, enter
+// Key handles a key press: the focus keys, which pick a choice as the focus lands on it, enter
 // on the control in focus, and esc, which skips the flow.
 //
 // Parameters:
@@ -108,15 +109,15 @@ func newKeyringDialog(flow serverFlow, choice int, words keyringWords) *keyringD
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *keyringDialog) key(key, _ string) (tea.Cmd, bool) {
+func (d *keyringDialog) Key(key, _ string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
-		if d.focus.at < keyringChoices {
-			d.choice = d.focus.at
+	case d.focus.Move(key):
+		if d.focus.At < keyringChoices {
+			d.choice = d.focus.At
 		}
 
 		return nil, false
@@ -125,7 +126,7 @@ func (d *keyringDialog) key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in nothing, since the dialog makes no calls of its own.
+// Land takes in nothing, since the dialog makes no calls of its own.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -133,15 +134,18 @@ func (d *keyringDialog) key(key, _ string) (tea.Cmd, bool) {
 //   - bool: false, since no message is the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *keyringDialog) land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *keyringDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// paste ignores pasted text, since the dialog has no field.
+// Paste ignores pasted text, since the dialog has no field.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *keyringDialog) paste(string) tea.Cmd { return nil }
+func (d *keyringDialog) Paste(string) tea.Cmd { return nil }
+
+// Release drops nothing, since the dialog holds no credentials.
+func (d *keyringDialog) Release() {}
 
 // press presses the control in focus: gofi doctor copies the command that checks the keyring,
 // and a choice or Continue closes the dialog and asks the model to carry out the choice.
@@ -150,7 +154,7 @@ func (d *keyringDialog) paste(string) tea.Cmd { return nil }
 //   - tea.Cmd: the copy, or the command that delivers a keyringPickedMsg.
 //   - bool: whether the dialog closed.
 func (d *keyringDialog) press() (tea.Cmd, bool) {
-	if d.focus.at == keyringDoctorControl {
+	if d.focus.At == keyringDoctorControl {
 		return tea.SetClipboard(doctorCopy), false
 	}
 
@@ -158,6 +162,3 @@ func (d *keyringDialog) press() (tea.Cmd, bool) {
 
 	return func() tea.Msg { return keyringPickedMsg{flow: flow, choice: choice} }, true
 }
-
-// release drops nothing, since the dialog holds no credentials.
-func (d *keyringDialog) release() {}

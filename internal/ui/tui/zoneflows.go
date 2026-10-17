@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // formZone is a control of the open flow dialog, such as a field or a button of Add Navidrome /
@@ -41,7 +42,7 @@ func (z formZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	cmd, closed := model.view.dialog.click(z.index)
+	cmd, closed := model.view.dialog.Click(z.index)
 	if closed {
 		model.closeDialog()
 	}
@@ -89,7 +90,7 @@ func (vw *view) flowHolds(width, height int) bool {
 //   - bool: whether the click reaches the dialog on top.
 func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
-	case dialogZone:
+	case dialog.BoxZone:
 		return true
 	case formZone, themeEditorZone:
 		return vw.dialog != nil

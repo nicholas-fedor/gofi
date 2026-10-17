@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // browsePlace is where a filter picker shows on Browse's filter row.
@@ -36,7 +38,7 @@ const (
 	browseTableRow = 3
 	// browseHead is how many rows inside the panel hold no station: the search field, the
 	// filters, the blank row, the header and the rule.
-	browseHead = browseTableRow + headerRows
+	browseHead = browseTableRow + table.HeaderRows
 	// browseSearchWidth is the width of the search field's fill.
 	browseSearchWidth = 32
 	// browseSearchText is how far the search text starts inside the fill, after the slash.
@@ -102,11 +104,14 @@ func drawBrowse(
 
 	if inside.Height >= browseHead {
 		cols := browseLayout(&inside)
-		head := layout.Rect{Col: inside.Col, Row: inside.Row + browseTableRow, Width: inside.Width, Height: headerRows}
-		rows := layout.Rect{Col: inside.Col, Row: head.Row + headerRows, Width: inside.Width, Height: visible}
+		head := layout.Rect{
+			Col: inside.Col, Row: inside.Row + browseTableRow, Width: inside.Width, Height: table.HeaderRows,
+		}
+		rows := layout.Rect{Col: inside.Col, Row: head.Row + table.HeaderRows, Width: inside.Width, Height: visible}
 		playing, _ := radioCurrent(st)
 
-		drawTable(cv, &head, &table{columns: cols.all(), rows: nil, markerCol: inside.Col, cursor: 0, others: 1}, pal)
+		header := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
+		table.Draw(cv, &head, &header, pal)
 		drawBrowseRows(cv, &rows, bs, offset, &browseMarks{playing: &playing, streams: streams}, pal)
 	}
 
@@ -180,7 +185,7 @@ func drawBrowseSearch(cv *canvas.Canvas, inside *layout.Rect, bs *browseState, p
 	col, row := inside.Col+1, inside.Row
 	width := max(min(browseSearchWidth, inside.Width-style.BorderCells), 0)
 	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
-	room := max(width-browseSearchText-caretCells, 0)
+	room := max(width-browseSearchText-style.CaretCells, 0)
 	text := col + browseSearchText
 
 	cv.Fill(col, row, width, 1, fill)
@@ -188,19 +193,19 @@ func drawBrowseSearch(cv *canvas.Canvas, inside *layout.Rect, bs *browseState, p
 
 	switch {
 	case bs.typing:
-		before, after := bs.query.shown()
+		before, after := bs.query.Shown()
 		if canvas.Width(before)+canvas.Width(after) > room {
 			before, after = canvas.FitTail(before, room), ""
 		}
 
 		text += cv.Text(text, row, before, fill, -1)
 
-		cv.Text(text, row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), caretCells)
-		cv.Text(text+caretCells, row, after, fill, max(col+width-text-caretCells, 0))
-	case bs.query.empty():
+		cv.Text(text, row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), style.CaretCells)
+		cv.Text(text+style.CaretCells, row, after, fill, max(col+width-text-style.CaretCells, 0))
+	case bs.query.Empty():
 		cv.Text(text, row, canvas.Fit(browseSearchCopy, room), pal.Style(theme.TextDim, theme.SurfaceAlt, false), room)
 	default:
-		cv.Text(text, row, canvas.FitTail(bs.query.text(), room), fill, room)
+		cv.Text(text, row, canvas.FitTail(bs.query.Text(), room), fill, room)
 	}
 
 	cv.Mark(col, row, width, 1, browseSearchZone{})
@@ -280,29 +285,30 @@ func drawBrowseMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, bs *browse
 	plain := pal.Style(theme.Text, theme.Surface, false)
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
 	choices := bs.choices(bs.picker.kind)
-	rows := make([]menuRow, 0, len(choices))
+	rows := make([]menu.Row, 0, len(choices))
 
 	for _, choice := range choices {
-		shown := menuRow{
-			mark: "", name: choice.name, label: "", markStyle: plain, nameStyle: plain,
-			labelStyle: pal.Style(theme.TextMuted, theme.Surface, false),
+		shown := menu.Row{
+			Mark: "", Name: choice.name, Label: "", MarkStyle: plain, NameStyle: plain,
+			LabelStyle: pal.Style(theme.TextMuted, theme.Surface, false),
 		}
 
 		if choice.count > 0 {
-			shown.label = format.Thousands(choice.count)
+			shown.Label = format.Thousands(choice.count)
 		}
 
 		if choice.note {
-			shown.nameStyle = dim
+			shown.NameStyle = dim
 		}
 
 		rows = append(rows, shown)
 	}
 
-	geometry := menuLayout{
-		rows: rows, cursor: bs.picker.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0,
-		rule: 0,
+	geometry := menu.Layout{
+		BoxTag: menuBoxZone{}, ItemTag: menuItem,
+		Rows: rows, Cursor: bs.picker.cursor, Inset: menu.PlainInset, Chrome: menu.PlainChrome, End: 0, LabelCells: 0,
+		Rule: 0,
 	}
 
-	drawMenu(cv, hang, picker, &geometry, pal)
+	menu.Draw(cv, hang, picker, &geometry, pal)
 }

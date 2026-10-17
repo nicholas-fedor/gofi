@@ -30,8 +30,6 @@ type searchBox struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// caretCells is the width of the caret.
-	caretCells = 1
 	// shortPlaceholder is the hint in a search box too narrow for searchPlaceholder, such as the
 	// one a long breadcrumb pushes right.
 	shortPlaceholder = "Search…"
@@ -101,7 +99,7 @@ func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *style.P
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
 	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, searchScopeZone{})
 
-	query := canvas.FitTail(box.query, scopeCol-scopeGap-caretCells-textCol)
+	query := canvas.FitTail(box.query, scopeCol-scopeGap-style.CaretCells-textCol)
 	caretCol := textCol + cv.Text(textCol, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
 	caret := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
@@ -109,7 +107,7 @@ func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *style.P
 		caret = accent
 	}
 
-	cv.Text(caretCol, 0, style.GlyphCaret, caret, caretCells)
+	cv.Text(caretCol, 0, style.GlyphCaret, caret, style.CaretCells)
 }
 
 // placeholderFor returns the hint of an empty search box.

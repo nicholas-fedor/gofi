@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestFailedStatus covers the failures the flows name in their own words, the edits the
@@ -44,7 +45,7 @@ func TestFailedStatus(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, failedStatus(tt.err), "%v", tt.err)
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, failedStatus(tt.err), "%v", tt.err)
 	}
 
 	assert.Empty(t, capitalized(""))

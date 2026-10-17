@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
@@ -73,7 +74,7 @@ func TestBrowseSearchField(t *testing.T) {
 	assert.Contains(t, rows[0], "sort Popular ▾")
 	assert.Contains(t, rows[radioBoardHeight-1], "1–22 of 100+")
 
-	r.bs.query = newTextField("nts")
+	r.bs.query = form.NewInput("nts")
 	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
 	assert.Contains(t, rows[1], "/ nts ")
 
@@ -81,7 +82,7 @@ func TestBrowseSearchField(t *testing.T) {
 	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
 	assert.Contains(t, rows[1], "/ nts"+style.GlyphCaret)
 
-	r.bs.query = newTextField(strings.Repeat("x", 40))
+	r.bs.query = form.NewInput(strings.Repeat("x", 40))
 	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
 	assert.Contains(t, rows[1], "…"+strings.Repeat("x", browseSearchWidth-browseSearchText-2)+style.GlyphCaret)
 }

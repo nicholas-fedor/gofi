@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestListenBrainzDialogLinks covers linking ListenBrainz: the token, typed masked, leaves its
@@ -33,20 +34,20 @@ func TestListenBrainzDialogLinks(t *testing.T) {
 
 	dialog := newListenBrainzDialog(linker, testRun(t))
 	for _, r := range boardToken {
-		dialog.key(string(r), string(r))
+		dialog.Key(string(r), string(r))
 	}
 
-	before, after := dialog.token.shown()
-	assert.Equal(t, strings.Repeat(glyphMask, len(boardToken)), before+after, "the token shows masked")
+	before, after := dialog.token.Shown()
+	assert.Equal(t, strings.Repeat(style.GlyphMask, len(boardToken)), before+after, "the token shows masked")
 
-	cmd, closed := dialog.key(keymap.Enter, "")
+	cmd, closed := dialog.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.True(t, dialog.token.empty(), "the token left its field")
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, dialog.status)
+	assert.True(t, dialog.token.Empty(), "the token left its field")
+	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, dialog.status)
 	assert.Nil(t, dialog.link(), "one link at a time")
 
-	next, closed, ok := dialog.land(cmd())
+	next, closed, ok := dialog.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, scrobbleChangedMsg{}, next())
@@ -62,21 +63,21 @@ func TestListenBrainzDialogFails(t *testing.T) {
 
 	dialog := newListenBrainzDialog(linker, testRun(t))
 
-	cmd, _ := dialog.click(listenBrainzLinkControl)
+	cmd, _ := dialog.Click(listenBrainzLinkControl)
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the user token", tone: toneFailed}, dialog.status)
+	assert.Equal(t, form.Status{Text: "Enter the user token", Tone: form.ToneFailed}, dialog.status)
 
-	dialog.focus.at = listenBrainzTokenControl
-	dialog.paste("wrong-token")
-	assert.Equal(t, toneNone, dialog.status.tone, "a paste clears the status")
+	dialog.focus.At = listenBrainzTokenControl
+	dialog.Paste("wrong-token")
+	assert.Equal(t, form.ToneNone, dialog.status.Tone, "a paste clears the status")
 
 	cmd, _ = dialog.press()
 	require.NotNil(t, cmd)
 
-	_, closed, ok := dialog.land(cmd())
+	_, closed, ok := dialog.Land(cmd())
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, flowStatus{text: badTokenCopy, tone: toneFailed}, dialog.status)
+	assert.Equal(t, form.Status{Text: badTokenCopy, Tone: form.ToneFailed}, dialog.status)
 	assert.False(t, dialog.linking)
 }
 
@@ -87,40 +88,40 @@ func TestListenBrainzDialogControls(t *testing.T) {
 	t.Parallel()
 
 	dialog := newListenBrainzDialog(nil, testRun(t))
-	dialog.status = flowStatus{text: "x", tone: toneFailed}
+	dialog.status = form.Status{Text: "x", Tone: form.ToneFailed}
 
-	dialog.key("a", "a")
-	assert.Equal(t, toneNone, dialog.status.tone)
+	dialog.Key("a", "a")
+	assert.Equal(t, form.ToneNone, dialog.status.Tone)
 
-	_, closed := dialog.click(listenBrainzTokenControl)
+	_, closed := dialog.Click(listenBrainzTokenControl)
 	assert.False(t, closed, "a click on the field focuses it")
 
-	dialog.key(keymap.NextFocus, "")
-	dialog.paste("ignored")
-	assert.Len(t, dialog.token.runes, 1, "the paste reaches no button")
+	dialog.Key(keymap.NextFocus, "")
+	dialog.Paste("ignored")
+	assert.Equal(t, "a", dialog.token.Text(), "the paste reaches no button")
 
-	_, closed = dialog.key(keymap.Enter, "")
+	_, closed = dialog.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = dialog.key(keymap.Esc, "")
+	_, closed = dialog.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	_, closed = dialog.key("down", "")
+	_, closed = dialog.Key("down", "")
 	assert.False(t, closed)
 
-	_, closed = dialog.click(listenBrainzControls)
+	_, closed = dialog.Click(listenBrainzControls)
 	assert.False(t, closed)
 
 	dialog.gen = 3
-	_, closed, ok := dialog.land(listenBrainzLinkedMsg{err: nil, owner: dialog, gen: 2})
+	_, closed, ok := dialog.Land(listenBrainzLinkedMsg{err: nil, owner: dialog, gen: 2})
 	assert.True(t, ok)
 	assert.False(t, closed, "an old link is dropped")
 
-	_, _, ok = dialog.land(scrobbleChangedMsg{})
+	_, _, ok = dialog.Land(scrobbleChangedMsg{})
 	assert.False(t, ok)
 
-	dialog.release()
-	assert.True(t, dialog.token.empty())
+	dialog.Release()
+	assert.True(t, dialog.token.Empty())
 }
 
 // TestListenBrainzDialogDraw covers the dialog drawn as its board shows it: the title, the line
@@ -129,17 +130,17 @@ func TestListenBrainzDialogDraw(t *testing.T) {
 	t.Parallel()
 
 	dialog := newListenBrainzDialog(nil, testRun(t))
-	dialog.paste(boardToken)
+	dialog.Paste(boardToken)
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[8], "╭─ Link ListenBrainz ─")
 	assert.Contains(t, rows[10], "Copy your user token from listenbrainz.org/settings")
-	assert.Contains(t, rows[13], strings.Repeat(glyphMask, len(boardToken))+style.GlyphCaret)
+	assert.Contains(t, rows[13], strings.Repeat(style.GlyphMask, len(boardToken))+style.GlyphCaret)
 	assert.Contains(t, rows[18], "Cancel    Link")
 	assert.NotContains(t, cv.Plain(), boardToken, "the token never shows")
-	assert.Equal(t, linkFormGaps(1), dialog.gaps())
+	assert.Equal(t, linkFormGaps(1), dialog.Gaps())
 }

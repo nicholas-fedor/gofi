@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnSoundCloud draws the SoundCloud dialog over the area above the 120x36 player and returns
@@ -25,9 +27,9 @@ func drawnSoundCloud(t *testing.T, d *soundcloudDialog) (*canvas.Canvas, layout.
 
 	pal := gofiPalette(t)
 	cv := canvas.New(120, 30, pal.Base)
-	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
-	box, ok := dialogBox(cv)
+	box, ok := dialog.Box(cv)
 	require.True(t, ok)
 
 	return cv, box
@@ -50,18 +52,18 @@ func TestSoundCloudDialogDraw(t *testing.T) {
 	assert.Equal(t, soundcloudWidth, box.Width)
 	assert.Contains(t, rows[box.Row], "╭─ Add SoundCloud ─")
 	assert.Contains(t, rows[box.Row+2], soundcloudAppCopy)
-	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box.Col+dialogInset, box.Row+2))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box.Col+dialog.Inset, box.Row+2))
 	assert.Contains(t, rows[box.Row+3], "Redirect URI "+soundcloud.RedirectURI)
 	assert.Contains(t, rows[box.Row+6], soundcloudtest.ClientID)
-	assert.Contains(t, rows[box.Row+9], strings.Repeat(glyphMask, len(soundcloudtest.ClientSecret))+style.GlyphCaret)
+	assert.Contains(t, rows[box.Row+9], strings.Repeat(style.GlyphMask, len(soundcloudtest.ClientSecret))+style.GlyphCaret)
 	assert.Contains(t, rows[box.Row+12], "Cancel    Add source")
-	assert.Equal(t, []int{1, 4, 13}, d.gaps())
+	assert.Equal(t, []int{1, 4, 13}, d.Gaps())
 
 	for _, row := range rows {
 		assert.NotContains(t, row, soundcloudtest.ClientSecret)
 	}
 
-	d.status = flowStatus{text: wrongAppCopy, tone: toneFailed}
+	d.status = form.Status{Text: wrongAppCopy, Tone: form.ToneFailed}
 
 	cv, box = drawnSoundCloud(t, d)
 	rows = strings.Split(cv.Plain(), "\n")
@@ -69,7 +71,7 @@ func TestSoundCloudDialogDraw(t *testing.T) {
 	assert.Equal(t, 17, box.Height)
 	assert.Contains(t, rows[box.Row+11], style.GlyphFailed+" "+wrongAppCopy)
 	assert.Contains(t, rows[box.Row+14], "Add source")
-	assert.Equal(t, []int{1, 4, 15}, d.gaps())
+	assert.Equal(t, []int{1, 4, 15}, d.Gaps())
 }
 
 // TestSoundCloudWaitDraw covers the wait as its board draws it: 13 rows with the sign-in page in
@@ -90,26 +92,26 @@ func TestSoundCloudWaitDraw(t *testing.T) {
 	link := pal.Style(theme.Accent, theme.Surface, true)
 	link.Underline = true
 
-	assert.Equal(t, link, cv.StyleAt(box.Col+dialogInset+len("Open "), box.Row+2))
+	assert.Equal(t, link, cv.StyleAt(box.Col+dialog.Inset+len("Open "), box.Row+2))
 	assert.Contains(t, rows[box.Row+4], style.GlyphLoading+" "+plexWaitingCopy)
 	assert.Contains(t, rows[box.Row+6], pasteLabelCopy)
 	assert.Contains(t, rows[box.Row+7], style.GlyphCaret)
 	assert.Contains(t, rows[box.Row+10], "Copy link")
 	assert.Contains(t, rows[box.Row+10], "Cancel  │")
-	assert.Equal(t, []int{9, 1, 5, 11}, d.gaps())
+	assert.Equal(t, []int{9, 1, 5, 11}, d.Gaps())
 
-	cmd, closed := d.click(soundcloudCopyControl)
+	cmd, closed := d.Click(soundcloudCopyControl)
 	assert.NotNil(t, cmd, "a click on Copy link copies")
 	assert.False(t, closed)
 
-	cmd, closed = d.click(soundcloudAddressControl)
+	cmd, closed = d.Click(soundcloudAddressControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a click on the field focuses it")
-	assert.Equal(t, soundcloudAddressControl, d.focus.at)
+	assert.Equal(t, soundcloudAddressControl, d.focus.At)
 
-	_, closed = d.click(soundcloudWaitControls)
+	_, closed = d.Click(soundcloudWaitControls)
 	assert.False(t, closed, "a place past the controls does nothing")
 
-	_, closed = d.click(soundcloudWaitCancelControl)
+	_, closed = d.Click(soundcloudWaitCancelControl)
 	assert.True(t, closed)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Radio panel layout, from the 120x36 Radio board.
@@ -66,19 +67,20 @@ func drawRadio(cv *canvas.Canvas, area *layout.Rect, st *playback.State, rs *rad
 	drawRadioButtons(cv, area, &spec, pal)
 
 	cols := radioLayout(&inside)
-	tbl := table{
-		columns: []column{cols.station, cols.genre, cols.codec, cols.kbps, cols.country, cols.decoder},
-		rows:    nil, markerCol: inside.Col, cursor: 0, others: mutedFrom,
+	tbl := table.Table{
+		Columns: []table.Column{cols.station, cols.genre, cols.codec, cols.kbps, cols.country, cols.decoder},
+		Rows:    nil, MarkerCol: inside.Col, Cursor: 0, Others: table.MutedFrom,
 	}
 
-	// drawTable draws the header and the rule, and the rows below follow this board's colors.
-	drawTable(cv, &inside, &tbl, pal)
+	// [table.Draw] draws the header and the rule, and the rows below follow this board's colors.
+	table.Draw(cv, &inside, &tbl, pal)
 
 	playing, current := radioCurrent(st)
 	streaming := current && radioBlockFits(inside.Height)
 
 	rows := layout.Rect{
-		Col: inside.Col, Row: inside.Row + headerRows, Width: inside.Width, Height: inside.Height - headerRows,
+		Col: inside.Col, Row: inside.Row + table.HeaderRows, Width: inside.Width,
+		Height: inside.Height - table.HeaderRows,
 	}
 	if streaming {
 		rows.Height -= radioStreamGap + radioStreamRows
@@ -106,7 +108,7 @@ func drawRadio(cv *canvas.Canvas, area *layout.Rect, st *playback.State, rs *rad
 // Returns:
 //   - bool: whether the block fits. A panel too low for it shows only the list.
 func radioBlockFits(height int) bool {
-	return height >= headerRows+radioStreamGap+radioStreamRows
+	return height >= table.HeaderRows+radioStreamGap+radioStreamRows
 }
 
 // radioStationCount returns the panel title's count, such as 9 stations.
@@ -206,7 +208,7 @@ func drawRadioStations(
 			return 0
 		}
 
-		drawNote(cv, cols.station.col, rows.Row, failedRow(pal).note)
+		table.DrawNote(cv, cols.station.Col, rows.Row, table.FailedRow(pal).Note)
 
 		return 1
 	}
@@ -216,7 +218,7 @@ func drawRadioStations(
 			return 0
 		}
 
-		drawNote(cv, cols.station.col, rows.Row, emptyRow(noStationsCopy, pal).note)
+		table.DrawNote(cv, cols.station.Col, rows.Row, table.EmptyRow(noStationsCopy, pal).Note)
 
 		return 1
 	}
@@ -275,7 +277,7 @@ func radioButtonKey(button int) string {
 //   - styles: the row's styles.
 func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *radioStation, styles *radioRowStyles) {
 	cells := []struct {
-		col   column
+		col   table.Column
 		text  string
 		style canvas.Style
 	}{
@@ -288,14 +290,14 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 	}
 
 	for _, cell := range cells {
-		text := canvas.Fit(cell.text, cell.col.width)
+		text := canvas.Fit(cell.text, cell.col.Width)
 
-		start := cell.col.col
-		if cell.col.alignRight {
-			start += cell.col.width - canvas.Width(text)
+		start := cell.col.Col
+		if cell.col.AlignRight {
+			start += cell.col.Width - canvas.Width(text)
 		}
 
-		cv.Text(start, row, text, cell.style, cell.col.width)
+		cv.Text(start, row, text, cell.style, cell.col.Width)
 	}
 }
 

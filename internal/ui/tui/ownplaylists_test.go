@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // refChecker tells whether a playlist entry can still play by its ref: an entry whose ref starts
@@ -143,9 +144,9 @@ func TestOwnPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "source removed")
 
 	pal := &m.palette
-	assert.Equal(t, rowStyles{
-		primary: pal.Dim, secondary: pal.Dim, other: pal.Dim, marker: pal.Dim,
-		favorite: pal.Style(theme.Accent, theme.Background, false),
+	assert.Equal(t, table.Styles{
+		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
+		Favorite: pal.Style(theme.Accent, theme.Background, false),
 	},
 		detailTrackStyles(new(detailRow(detail, 1, "2", &playback.Item{})), pal), "an entry that cannot play is dim")
 }

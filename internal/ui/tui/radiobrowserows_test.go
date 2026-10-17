@@ -97,10 +97,10 @@ func TestBrowseRowLooks(t *testing.T) {
 	cols := browseLayout(&layout.Rect{Col: 1, Row: 0, Width: radioBoardWidth - style.BorderCells, Height: 1})
 
 	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "+found[0].Name[:10]), rows[0])
-	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.col, 0))
-	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(cols.station.col, 1))
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(cols.station.Col, 1))
 
-	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.col, 2))
-	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.col, 2))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.Col, 2))
+	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.Col, 2))
 	assert.Len(t, rows, r.bs.rows)
 }

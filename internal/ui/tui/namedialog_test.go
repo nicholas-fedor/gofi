@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // testNameDialog returns a New playlist dialog whose save answers with err and records the name it
@@ -36,8 +37,8 @@ func testNameDialog(t *testing.T, err error) (*nameDialog, *[]string) {
 			return nil
 		},
 		run:    testRun(t),
-		status: flowStatus{text: "", tone: toneNone}, title: newPlaylistTitle, action: createCopy, busy: creatingCopy,
-		name: newTextField(""), focus: focusRing{at: nameFieldControl, count: nameControls}, gen: 0,
+		status: form.Status{Text: "", Tone: form.ToneNone}, title: newPlaylistTitle, action: createCopy, busy: creatingCopy,
+		name: form.NewInput(""), focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 	}, &saved
 }
 
@@ -50,51 +51,51 @@ func TestNameDialogKeys(t *testing.T) {
 	dialog, saved := testNameDialog(t, nil)
 
 	for _, char := range "Trip" {
-		_, closed := dialog.key(string(char), string(char))
+		_, closed := dialog.Key(string(char), string(char))
 		assert.False(t, closed)
 	}
 
-	assert.Nil(t, dialog.paste(" Hop"))
-	assert.Equal(t, "Trip Hop", dialog.name.text())
+	assert.Nil(t, dialog.Paste(" Hop"))
+	assert.Equal(t, "Trip Hop", dialog.name.Text())
 
-	_, closed := dialog.key(keymap.NextFocus, "")
+	_, closed := dialog.Key(keymap.NextFocus, "")
 	assert.False(t, closed)
-	assert.Equal(t, nameCancelControl, dialog.focus.at)
+	assert.Equal(t, nameCancelControl, dialog.focus.At)
 
-	_, closed = dialog.key(keymap.NextFocus, "")
+	_, closed = dialog.Key(keymap.NextFocus, "")
 	assert.False(t, closed)
 
-	assert.Nil(t, dialog.paste("ignored"), "a paste with the field out of focus types nothing")
-	assert.Equal(t, "Trip Hop", dialog.name.text())
+	assert.Nil(t, dialog.Paste("ignored"), "a paste with the field out of focus types nothing")
+	assert.Equal(t, "Trip Hop", dialog.name.Text())
 
-	cmd, closed := dialog.key(keymap.Enter, "")
+	cmd, closed := dialog.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
-	assert.Equal(t, creatingCopy, dialog.status.text)
+	assert.Equal(t, creatingCopy, dialog.status.Text)
 
-	cmd, closed, ok := dialog.land(cmd())
+	cmd, closed, ok := dialog.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
 	assert.Nil(t, cmd)
 	assert.Equal(t, []string{"Trip Hop", "done Trip Hop"}, *saved)
 
-	_, closed = dialog.click(nameCancelControl)
+	_, closed = dialog.Click(nameCancelControl)
 	assert.True(t, closed)
 
-	_, closed = dialog.click(nameControls)
+	_, closed = dialog.Click(nameControls)
 	assert.False(t, closed)
 
-	cmd, closed = dialog.click(nameSaveControl)
+	cmd, closed = dialog.Click(nameSaveControl)
 	assert.NotNil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = dialog.key(keymap.Esc, "")
+	_, closed = dialog.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	dialog.release()
+	dialog.Release()
 	dialog.overPanel()
 	panelConfirm{settingsConfirm: nil}.overPanel()
-	assert.Equal(t, formGaps(1), dialog.gaps())
+	assert.Equal(t, form.Gaps(1), dialog.Gaps())
 }
 
 // TestNameDialogRefused covers a name the playlists refuse, which the status line names and the
@@ -104,24 +105,24 @@ func TestNameDialogRefused(t *testing.T) {
 	t.Parallel()
 
 	dialog, _ := testNameDialog(t, playlists.ErrExists)
-	dialog.name = newTextField("Late Night")
+	dialog.name = form.NewInput("Late Night")
 
 	cmd, _ := dialog.press()
 	msg := cmd()
 
-	_, closed, ok := dialog.land(msg)
+	_, closed, ok := dialog.Land(msg)
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, nameTakenCopy, dialog.status.text)
+	assert.Equal(t, nameTakenCopy, dialog.status.Text)
 
-	_, _, ok = dialog.land(msg)
+	_, _, ok = dialog.Land(msg)
 	assert.True(t, ok, "an old save is still the dialog's")
 
 	other, _ := testNameDialog(t, nil)
-	_, _, ok = other.land(msg)
+	_, _, ok = other.Land(msg)
 	assert.False(t, ok, "another dialog's save is not this one's")
 
-	_, _, ok = dialog.land(stateMsg{})
+	_, _, ok = dialog.Land(stateMsg{})
 	assert.False(t, ok)
 }
 
@@ -132,10 +133,10 @@ func TestNameDialogDraw(t *testing.T) {
 
 	pal := gofiPalette(t)
 	dialog, _ := testNameDialog(t, nil)
-	dialog.name = newTextField("Trip Hop")
+	dialog.name = form.NewInput("Trip Hop")
 
 	cv := canvas.New(96, 29, pal.Base)
-	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}, pal)
+	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}, pal)
 
 	frame := cv.Plain()
 	assert.Contains(t, frame, "╭─ New playlist ─")

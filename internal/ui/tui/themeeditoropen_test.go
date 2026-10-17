@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // editorRig returns a model in the full layout with the Settings view open on gofi Dark, which
@@ -65,7 +66,7 @@ func TestThemeEditorOpens(t *testing.T) {
 
 	editor := openedEditor(t, rig)
 	assert.Equal(t, newThemeTitle, editor.title)
-	assert.Equal(t, "gofi Dark copy", editor.name.text())
+	assert.Equal(t, "gofi Dark copy", editor.name.Text())
 	assert.Same(t, editor.draft, rig.model.palette.Theme, "the screen paints in the draft")
 
 	rig.send(t, keyRune(' '))
@@ -88,7 +89,7 @@ func TestThemeEditorOpens(t *testing.T) {
 	settings.list.Cursor = len(settings.choices) - 1
 	rig.send(t, keyRune('e'))
 	assert.Equal(t, editThemeTitle, openedEditor(t, rig).title)
-	assert.Equal(t, "Dusk", openedEditor(t, rig).name.text())
+	assert.Equal(t, "Dusk", openedEditor(t, rig).name.Text())
 	rig.model.closeDialog()
 
 	rig.model.opts.ThemeFiles = nil
@@ -127,8 +128,8 @@ func TestThemeEditorShrinks(t *testing.T) {
 	editor := openedEditor(t, rig)
 	editor.moveCursor(boardAccentRow)
 	editor.focusOn(editorHexControl)
-	editor.key(clearKey, "")
-	editor.paste(boardAccent)
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste(boardAccent)
 
 	send(rig.model, tea.WindowSizeMsg{Width: 80, Height: 24})
 	assert.Same(t, editor, rig.model.view.dialog)
@@ -136,12 +137,12 @@ func TestThemeEditorShrinks(t *testing.T) {
 	assert.False(t, rig.model.view.flowHolds(80, 24))
 
 	send(rig.model, keyRune('x'))
-	assert.Equal(t, boardAccent, editor.hex.text(), "the hidden editor takes no key")
+	assert.Equal(t, boardAccent, editor.hex.Text(), "the hidden editor takes no key")
 
 	send(rig.model, tea.WindowSizeMsg{Width: 120, Height: 36})
 	assert.Contains(t, rig.model.frame().Plain(), "╭─ New theme ─")
 
 	send(rig.model, keyRune('x'))
-	assert.Equal(t, boardAccent+"x", editor.hex.text())
+	assert.Equal(t, boardAccent+"x", editor.hex.Text())
 	assert.Equal(t, boardAccent, editor.values[theme.Accent], "the edits are kept")
 }

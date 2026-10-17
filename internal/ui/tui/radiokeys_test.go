@@ -40,7 +40,7 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	r.key(t, radioEditKey)
 	edit, ok := r.m.view.dialog.(*stationDialog)
 	require.True(t, ok)
-	assert.Equal(t, "Radio Paradise · Main Mix", edit.name.text(), "e edits the station under the cursor")
+	assert.Equal(t, "Radio Paradise · Main Mix", edit.name.Text(), "e edits the station under the cursor")
 
 	r.key(t, keymap.Esc)
 	r.key(t, radioImportKey)
@@ -111,7 +111,7 @@ func TestRadioEditAndRemove(t *testing.T) {
 	r := newRadioRig(t)
 
 	r.key(t, radioEditKey)
-	r.key(t, backspaceKey)
+	r.key(t, keymap.Backspace)
 	r.key(t, keymap.Enter)
 	r.key(t, keymap.Enter)
 	assert.Nil(t, r.m.view.dialog)
@@ -261,7 +261,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 	}
 
 	send(r.m, tea.PasteMsg{Content: "jazz"})
-	assert.Equal(t, "qn5? jazz", r.m.view.radio.browse.query.text())
+	assert.Equal(t, "qn5? jazz", r.m.view.radio.browse.query.Text())
 	assert.False(t, r.m.view.help.open)
 	assert.True(t, r.m.view.radio.browsing())
 

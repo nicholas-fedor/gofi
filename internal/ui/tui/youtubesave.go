@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // add starts adding the source through the checked rows, unless a call is in flight: with
@@ -70,9 +71,9 @@ func (d *youtubeDialog) add() tea.Cmd {
 //   - tea.Cmd: the save, which delivers a youtubeAddedMsg, the start, which delivers a
 //     youtubeStartedMsg, or nil.
 func (d *youtubeDialog) save() tea.Cmd {
-	name := strings.TrimSpace(d.name.text())
+	name := strings.TrimSpace(d.name.Text())
 	if name == "" {
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -132,9 +133,9 @@ func (d *youtubeDialog) signsIn() bool {
 		return false
 	}
 
-	newID := !d.clientID.empty() && d.clientID.text() != d.keptID.Reveal()
+	newID := !d.clientID.Empty() && d.clientID.Text() != d.keptID.Reveal()
 
-	return !d.kept || newID || !d.clientSecret.empty()
+	return !d.kept || newID || !d.clientSecret.Empty()
 }
 
 // chosenCookies returns the browser and profile of the checked Browser cookies row, or puts in

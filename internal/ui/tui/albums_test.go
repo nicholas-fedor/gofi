@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestAlbumText covers the year, track count, length and range text of the Albums panel,
@@ -91,12 +92,12 @@ func TestAlbumTableColumns(t *testing.T) {
 		{
 			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 101, "Trk": 107, "Length": 112},
-			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
+			albumWidth: table.AlbumMaxWidth, artistWidth: table.ArtistMaxWidth,
 		},
 		{
 			name: "a cell short of the genre", area: layout.Rect{Col: 25, Row: 2, Width: 133, Height: 41},
 			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 140, "Trk": 146, "Length": 151},
-			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
+			albumWidth: table.AlbumMaxWidth, artistWidth: table.ArtistMaxWidth,
 		},
 		{
 			name: "200 columns beside the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41},
@@ -122,9 +123,9 @@ func TestAlbumTableColumns(t *testing.T) {
 			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
 
 			cols, widths, last := map[string]int{}, map[string]int{}, 0
-			for _, col := range tbl.columns {
-				cols[col.title], widths[col.title] = col.col, col.width
-				last = max(last, col.col+col.width)
+			for _, col := range tbl.Columns {
+				cols[col.Title], widths[col.Title] = col.Col, col.Width
+				last = max(last, col.Col+col.Width)
 			}
 
 			assert.Equal(t, tt.cols, cols)
@@ -132,7 +133,7 @@ func TestAlbumTableColumns(t *testing.T) {
 			assert.Equal(t, tt.artistWidth, widths["Artist"])
 			assert.Equal(t, tt.genreWidth, widths["Genre"])
 			assert.Equal(t, tt.area.Col+tt.area.Width-1, last, "the last column ends one cell before the border")
-			assert.Len(t, tbl.rows, tt.area.Height-headerRows, "only the visible rows are built")
+			assert.Len(t, tbl.Rows, tt.area.Height-table.HeaderRows, "only the visible rows are built")
 		})
 	}
 }
@@ -222,14 +223,14 @@ func TestNoAlbumsRow(t *testing.T) {
 //
 // Returns:
 //   - string: the text.
-func rowText(row *tableRow) string {
+func rowText(row *table.Row) string {
 	var text strings.Builder
 
-	if len(row.cells) > 0 {
-		text.WriteString(row.cells[0])
+	if len(row.Cells) > 0 {
+		text.WriteString(row.Cells[0])
 	}
 
-	for _, seg := range row.note {
+	for _, seg := range row.Note {
 		text.WriteString(seg.Text)
 	}
 
@@ -248,8 +249,8 @@ func TestPlayingMarker(t *testing.T) {
 	copied := album
 	copied.Source = "navidrome:3"
 
-	assert.True(t, albumRow(&album, &playing, time.Time{}).playing, "the local Mezzanine plays")
-	assert.False(t, albumRow(&copied, &playing, time.Time{}).playing, "the Navidrome copy is not the one playing")
+	assert.True(t, albumRow(&album, &playing, time.Time{}).Playing, "the local Mezzanine plays")
+	assert.False(t, albumRow(&copied, &playing, time.Time{}).Playing, "the Navidrome copy is not the one playing")
 }
 
 // TestAlbumTableClock covers the table reading the clock once, for the added times of every row,
@@ -284,8 +285,8 @@ func TestAlbumTableClock(t *testing.T) {
 			assert.Equal(t, tt.reads, reads)
 
 			if tt.reads > 0 {
-				assert.Equal(t, "2 h ago", tbl.rows[0].cells[cellAdded])
-				assert.Equal(t, "Trip hop", tbl.rows[0].cells[cellAdded-1])
+				assert.Equal(t, "2 h ago", tbl.Rows[0].Cells[cellAdded])
+				assert.Equal(t, "Trip hop", tbl.Rows[0].Cells[cellAdded-1])
 			}
 		})
 	}

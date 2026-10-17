@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Playlists table, from the 120x36 Playlists boards.
@@ -48,8 +49,8 @@ const (
 // playlistColumns lays out the columns of the playlists table across the inside of a panel: the
 // playlist and its owner as the Albums table lays out the album and the artist, and the track or
 // video count and the length at the right edge, two cells apart, the length ending one cell
-// before the border. The playlist takes half the width left of the length, up to albumMaxWidth,
-// and the owner follows it, up to artistMaxWidth.
+// before the border. The playlist takes half the width left of the length, up to [table.AlbumMaxWidth],
+// and the owner follows it, up to [table.ArtistMaxWidth].
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -57,22 +58,22 @@ const (
 //     column: Videos for YouTube, and Tracks for any other.
 //
 // Returns:
-//   - []column: the columns, in the order of a row's cells.
-func playlistColumns(area *layout.Rect, key string) []column {
+//   - []table.Column: the columns, in the order of a row's cells.
+func playlistColumns(area *layout.Rect, key string) []table.Column {
 	right := area.Col + area.Width - 1
 	lengthCol := right - playlistLengthWidth
-	videosCol := lengthCol - lengthGap - videosWidth
+	videosCol := lengthCol - table.LengthGap - videosWidth
 
 	nameCol := area.Col + layout.Margin
-	nameWidth := max(min((lengthCol-nameCol)/layout.Halves, albumMaxWidth), 0)
+	nameWidth := max(min((lengthCol-nameCol)/layout.Halves, table.AlbumMaxWidth), 0)
 	ownerCol := nameCol + nameWidth + layout.Margin
-	ownerWidth := max(min(videosCol-layout.Margin-ownerCol, artistMaxWidth), 0)
+	ownerWidth := max(min(videosCol-layout.Margin-ownerCol, table.ArtistMaxWidth), 0)
 
-	return []column{
-		{title: "Playlist", col: nameCol, width: nameWidth, alignRight: false},
-		{title: "Owner", col: ownerCol, width: ownerWidth, alignRight: false},
-		{title: countTitle(key), col: videosCol, width: videosWidth, alignRight: true},
-		{title: lengthTitle, col: lengthCol, width: playlistLengthWidth, alignRight: true},
+	return []table.Column{
+		{Title: "Playlist", Col: nameCol, Width: nameWidth, AlignRight: false},
+		{Title: "Owner", Col: ownerCol, Width: ownerWidth, AlignRight: false},
+		{Title: countTitle(key), Col: videosCol, Width: videosWidth, AlignRight: true},
+		{Title: table.LengthTitle, Col: lengthCol, Width: playlistLengthWidth, AlignRight: true},
 	}
 }
 
@@ -84,16 +85,16 @@ func playlistColumns(area *layout.Rect, key string) []column {
 //   - playing: the current item, or the zero item.
 //
 // Returns:
-//   - tableRow: the row, marked when the current item plays from the playlist.
-func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
-	return tableRow{
-		cells: []string{
+//   - table.Row: the row, marked when the current item plays from the playlist.
+func playlistRow(playlist *sources.Album, playing *playback.Item) table.Row {
+	return table.Row{
+		Cells: []string{
 			playlist.Title, playlist.Artist, videosText(playlist.Tracks), trackLength(playlist.Duration),
 		},
-		note:     nil,
-		playing:  playsFromPlaylist(playing, playlist),
-		pending:  false,
-		favorite: false,
+		Note:     nil,
+		Playing:  playsFromPlaylist(playing, playlist),
+		Pending:  false,
+		Favorite: false,
 	}
 }
 
@@ -105,14 +106,14 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) tableRow {
 //   - playing: the current item, or the zero item.
 //
 // Returns:
-//   - tableRow: the row, marked when the current item plays from the playlist.
-func playlistCardRow(playlist *sources.Album, playing *playback.Item) tableRow {
-	return tableRow{
-		cells:    []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
-		note:     nil,
-		playing:  playsFromPlaylist(playing, playlist),
-		pending:  false,
-		favorite: false,
+//   - table.Row: the row, marked when the current item plays from the playlist.
+func playlistCardRow(playlist *sources.Album, playing *playback.Item) table.Row {
+	return table.Row{
+		Cells:    []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
+		Note:     nil,
+		Playing:  playsFromPlaylist(playing, playlist),
+		Pending:  false,
+		Favorite: false,
 	}
 }
 
@@ -128,10 +129,10 @@ func playlistCardRow(playlist *sources.Album, playing *playback.Item) tableRow {
 //   - rowBuilder: the row of a loaded card.
 func cardBuilder(sh *shelf, playing *playback.Item) rowBuilder {
 	if sh.playlists {
-		return func(playlist *sources.Album) tableRow { return playlistCardRow(playlist, playing) }
+		return func(playlist *sources.Album) table.Row { return playlistCardRow(playlist, playing) }
 	}
 
-	return func(album *sources.Album) tableRow { return albumRow(album, playing, time.Time{}) }
+	return func(album *sources.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 }
 
 // noRowsCopy returns the one row of an empty listing of a shelf.
@@ -254,15 +255,15 @@ func playlistLength(length time.Duration) string {
 //   - pal: the styles of the rows that hold no album.
 //
 // Returns:
-//   - []tableRow: the rows.
-func endRows(rows []tableRow, sh *shelf, last bool, pal *style.Palette) []tableRow {
+//   - []table.Row: the rows.
+func endRows(rows []table.Row, sh *shelf, last bool, pal *style.Palette) []table.Row {
 	length, _ := sh.albums.Length()
 
 	switch {
 	case sh.creates && last:
 		return append(rows, newPlaylistRow())
 	case length == 0:
-		return append(rows, emptyRow(noRowsCopy(sh), pal))
+		return append(rows, table.EmptyRow(noRowsCopy(sh), pal))
 	default:
 		return rows
 	}
@@ -272,7 +273,7 @@ func endRows(rows []tableRow, sh *shelf, last bool, pal *style.Palette) []tableR
 // in text-dim.
 //
 // Returns:
-//   - tableRow: the row.
-func newPlaylistRow() tableRow {
-	return tableRow{cells: []string{newPlaylistCopy}, note: nil, playing: false, pending: true, favorite: false}
+//   - table.Row: the row.
+func newPlaylistRow() table.Row {
+	return table.Row{Cells: []string{newPlaylistCopy}, Note: nil, Playing: false, Pending: true, Favorite: false}
 }

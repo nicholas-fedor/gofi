@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // fakeJellyfin is a Jellyfin adder whose sign-ins start against a fake Quick Connect server and
@@ -321,17 +322,17 @@ func jellyfinBoard(t *testing.T) *jellyfinDialog {
 	d := newJellyfinDialog(&jellyfinDeps{
 		parent: t.Context(), adder: adder, run: testRun(t), src: nil, details: serverDetails{url: "", user: ""},
 	})
-	d.url = newTextField(boardJellyfinURL)
-	d.focus.at = jellyfinUsePasswordControl
+	d.url = form.NewInput(boardJellyfinURL)
+	d.focus.At = jellyfinUsePasswordControl
 
 	start := d.start()
 	require.NotNil(t, start)
 
-	_, _, ok := d.land(start())
+	_, _, ok := d.Land(start())
 	require.True(t, ok)
 	require.NotNil(t, d.qc)
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }
@@ -346,13 +347,13 @@ func plexBoard(t *testing.T) *plexDialog {
 
 	d := newPlexDialog(t.Context(), linker, testRun(t), designNow, "")
 
-	_, _, ok := d.land(d.start()())
+	_, _, ok := d.Land(d.start()())
 	require.True(t, ok)
 	require.Equal(t, plexWaiting, d.phase)
 
 	d.expires = designNow().Add(boardPlexLeft)
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }

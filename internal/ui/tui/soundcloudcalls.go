@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Copy of the SoundCloud dialog. The boards show the title, the form's lines and the wait's;
@@ -80,7 +81,7 @@ func (d *soundcloudDialog) added(msg *soundcloudAddedMsg) bool {
 //
 // Parameters:
 //   - status: why the sign-in stopped.
-func (d *soundcloudDialog) fail(status flowStatus) {
+func (d *soundcloudDialog) fail(status form.Status) {
 	if d.source != nil {
 		d.status = status
 
@@ -97,8 +98,8 @@ func (d *soundcloudDialog) fail(status flowStatus) {
 
 	d.gen, d.pastes = d.gen+1, d.pastes+1
 	d.phase, d.waiting, d.pasting, d.status = soundcloudForm, false, false, status
-	d.focus = focusRing{at: soundcloudAddControl, count: soundcloudFormControls}
-	d.address.wipe()
+	d.focus = form.Focus{At: soundcloudAddControl, Count: soundcloudFormControls}
+	d.address.Wipe()
 }
 
 // pasteAddress checks the pasted address and trades its code, unless a paste is in flight, the
@@ -110,17 +111,17 @@ func (d *soundcloudDialog) pasteAddress() tea.Cmd {
 	switch {
 	case d.pasting, d.link == nil:
 		return nil
-	case d.address.empty():
-		d.status = flowStatus{text: pasteMissingCopy, tone: toneFailed}
+	case d.address.Empty():
+		d.status = form.Status{Text: pasteMissingCopy, Tone: form.ToneFailed}
 
 		return nil
 	default:
 	}
 
 	d.pasting, d.pastes = true, d.pastes+1
-	d.status = flowStatus{text: connectingCopy, tone: toneBusy}
+	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 
-	ctx, link, address, gen := d.ctx, d.link, d.address.text(), d.pastes
+	ctx, link, address, gen := d.ctx, d.link, d.address.Text(), d.pastes
 
 	return d.run(func(context.Context) tea.Msg {
 		return soundcloudPastedMsg{err: link.Paste(ctx, address), owner: d, gen: gen}
@@ -141,7 +142,7 @@ func (d *soundcloudDialog) pasted(msg *soundcloudPastedMsg) tea.Cmd {
 
 	switch {
 	case msg.err == nil:
-		d.status = flowStatus{text: addingCopy, tone: toneBusy}
+		d.status = form.Status{Text: addingCopy, Tone: form.ToneBusy}
 		if d.waiting {
 			return nil
 		}
@@ -166,17 +167,19 @@ func (d *soundcloudDialog) pasted(msg *soundcloudPastedMsg) tea.Cmd {
 // listen for the browser, which leaves the sign-in to a pasted address.
 //
 // Returns:
-//   - flowStatus: the status line.
-func (d *soundcloudDialog) restingStatus() flowStatus {
+//   - form.Status: the status line.
+func (d *soundcloudDialog) restingStatus() form.Status {
 	switch {
 	case d.phase != soundcloudAuthorize:
-		return flowStatus{text: "", tone: toneNone}
+		return form.Status{Text: "", Tone: form.ToneNone}
 	case d.link == nil:
-		return flowStatus{text: connectingCopy, tone: toneBusy}
+		return form.Status{Text: connectingCopy, Tone: form.ToneBusy}
 	case d.link.Listening() != nil:
-		return flowStatus{text: noListenLeadCopy + redirectHost(d.link.Redirect()) + noListenTailCopy, tone: toneWarn}
+		return form.Status{
+			Text: noListenLeadCopy + redirectHost(d.link.Redirect()) + noListenTailCopy, Tone: form.ToneWarn,
+		}
 	default:
-		return flowStatus{text: plexWaitingCopy, tone: toneBusy}
+		return form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}
 	}
 }
 
@@ -189,12 +192,12 @@ func (d *soundcloudDialog) start() tea.Cmd {
 	switch {
 	case d.starting:
 		return nil
-	case strings.TrimSpace(d.id.text()) == "":
-		d.status = flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}
+	case strings.TrimSpace(d.id.Text()) == "":
+		d.status = form.Status{Text: missingCopy + clientIDWhat, Tone: form.ToneFailed}
 
 		return nil
-	case strings.TrimSpace(d.secret.text()) == "":
-		d.status = flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}
+	case strings.TrimSpace(d.secret.Text()) == "":
+		d.status = form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}
 
 		return nil
 	default:
@@ -202,7 +205,7 @@ func (d *soundcloudDialog) start() tea.Cmd {
 
 	d.starting, d.gen = true, d.gen+1
 
-	ctx, adder, id, secret, gen := d.ctx, d.adder, d.id.secret(), d.secret.secret(), d.gen
+	ctx, adder, id, secret, gen := d.ctx, d.adder, d.id.Secret(), d.secret.Secret(), d.gen
 
 	return d.run(func(context.Context) tea.Msg {
 		link, err := adder.StartSoundCloud(ctx, id, secret)
@@ -246,7 +249,7 @@ func (d *soundcloudDialog) started(msg *soundcloudStartedMsg) tea.Cmd {
 	}
 
 	d.link, d.phase = msg.link, soundcloudAuthorize
-	d.focus = focusRing{at: soundcloudAddressControl, count: soundcloudWaitControls}
+	d.focus = form.Focus{At: soundcloudAddressControl, Count: soundcloudWaitControls}
 	d.status = d.restingStatus()
 
 	return d.waitAndAdd()
@@ -310,8 +313,8 @@ func redirectHost(redirect string) string {
 //   - err: the failure.
 //
 // Returns:
-//   - flowStatus: the status line.
-func soundcloudFailure(err error) flowStatus {
+//   - form.Status: the status line.
+func soundcloudFailure(err error) form.Status {
 	var text string
 
 	switch {
@@ -331,7 +334,7 @@ func soundcloudFailure(err error) flowStatus {
 		return failedStatus(err)
 	}
 
-	return flowStatus{text: text, tone: toneFailed}
+	return form.Status{Text: text, Tone: form.ToneFailed}
 }
 
 // startedOrClosed returns the outcome of a start, and stops listening for a sign-in that started

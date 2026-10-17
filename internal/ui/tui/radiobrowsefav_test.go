@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Browse's cells at 120 columns.
@@ -165,7 +166,7 @@ func TestBrowseFavorite(t *testing.T) {
 	assert.Equal(t, first.Name, kept.Name)
 	assert.True(t, r.isFavorite(t, first.Name))
 	assert.Equal(t, []string{toastFavoredTitle + " | " + first.Name}, toastTitles(r.m))
-	assert.Equal(t, glyphFavorite, r.mark(t, first.Name))
+	assert.Equal(t, style.GlyphFavorite, r.mark(t, first.Name))
 	assert.Len(t, r.m.view.radio.stations, 1, "the Radio list holds the station")
 
 	r.key(t, "*")
@@ -221,7 +222,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 
 	r.key(t, browseSearchKey)
 	r.key(t, "*")
-	assert.Equal(t, "*", r.m.view.radio.browse.query.text())
+	assert.Equal(t, "*", r.m.view.radio.browse.query.Text())
 
 	r.key(t, keymap.Esc)
 	r.key(t, browseFilterKey)

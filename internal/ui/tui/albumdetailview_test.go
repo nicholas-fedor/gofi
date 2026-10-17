@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // The album detail board and the panel the view draws in on it.
@@ -238,7 +239,7 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 		want  string
 	}{
 		{waiting, "loading", style.GlyphLoading + loadingTracksCopy + style.GlyphPending},
-		{failed, "failed", style.GlyphFailed + failedCopy + style.Separator + keymap.Refresh},
+		{failed, "failed", style.GlyphFailed + table.FailedCopy + style.Separator + keymap.Refresh},
 	}
 
 	for _, tt := range tests {

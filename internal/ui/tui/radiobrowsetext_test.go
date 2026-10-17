@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestBrowseLayout covers the columns of the 120x36 Browse board, and a panel too narrow for the
@@ -23,7 +24,7 @@ func TestBrowseLayout(t *testing.T) {
 
 	// tests lists each column's first cell and width on the board.
 	tests := []struct {
-		got  column
+		got  table.Column
 		col  int
 		size int
 	}{
@@ -36,15 +37,15 @@ func TestBrowseLayout(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, tt.col, tt.got.col, tt.got.title)
-		assert.Equal(t, tt.size, tt.got.width, tt.got.title)
+		assert.Equal(t, tt.col, tt.got.Col, tt.got.Title)
+		assert.Equal(t, tt.size, tt.got.Width, tt.got.Title)
 	}
 
 	assert.Len(t, cols.all(), len(tests))
 
 	narrow := browseLayout(&layout.Rect{Col: 0, Row: 0, Width: 30, Height: 1})
-	assert.Zero(t, narrow.station.width)
-	assert.Zero(t, narrow.tags.width)
+	assert.Zero(t, narrow.station.Width)
+	assert.Zero(t, narrow.tags.Width)
 }
 
 // TestBrowseCellTexts covers the codec, bitrate and tags as the list shows them: HLS for a stream

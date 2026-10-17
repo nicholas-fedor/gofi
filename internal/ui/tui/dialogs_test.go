@@ -16,7 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
+
+// offscreenRows is how tall the canvas is that TestDialogGapsAreBlank draws a dialog on, taller
+// than any dialog.
+const offscreenRows = 200
 
 // TestDialogArea covers where the dialogs show: over every row above the six rows of the full
 // layout's Now playing panel, and inside the compact layout's main panel, below the header and
@@ -29,43 +35,6 @@ func TestDialogArea(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialogArea(200, 27), "a compact layout's panel")
 }
 
-// TestKeptRows covers the rows a dialog keeps in a short area: every row while it fits, then all
-// but its gaps in their order, never its borders and each gap once, and then all but its lowest
-// rows above the bottom border.
-func TestKeptRows(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each dialog height, room and gaps with the rows kept.
-	tests := []struct {
-		// name names the case.
-		name string
-		// gaps are the dialog's gaps.
-		gaps []int
-		// want are the rows kept.
-		want []int
-		// height and room are the dialog's height and the rows that fit.
-		height, room int
-	}{
-		{name: "fits", height: 5, room: 6, gaps: []int{2}, want: []int{0, 1, 2, 3, 4}},
-		{name: "gaps in order", height: 10, room: 8, gaps: []int{5, 1, 3}, want: []int{0, 2, 3, 4, 6, 7, 8, 9}},
-		{
-			name: "borders and repeats", height: 10, room: 8, gaps: []int{0, 9, 5, 5, 4},
-			want: []int{0, 1, 2, 3, 6, 7, 8, 9},
-		},
-		{name: "cut above the bottom", height: 10, room: 6, gaps: []int{5}, want: []int{0, 1, 2, 3, 4, 9}},
-		{name: "one row", height: 10, room: 1, gaps: nil, want: []int{0}},
-		{name: "no room", height: 10, room: 0, gaps: nil, want: []int{}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, keptRows(tt.height, tt.room, tt.gaps))
-		})
-	}
-}
-
 // gapDialogs returns the dialogs that name their gaps, each in the states that draw different
 // rows: the fields and buttons in focus, a warning under the address, details read, both modes
 // of Add Jellyfin and both phases of Link Plex.
@@ -74,27 +43,27 @@ func TestKeptRows(t *testing.T) {
 //   - t: the test.
 //
 // Returns:
-//   - map[string]dialogDrawer: the dialogs by state.
-func gapDialogs(t *testing.T) map[string]dialogDrawer {
+//   - map[string]dialog.Drawer: the dialogs by state.
+func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	t.Helper()
 
 	twoFolders := welcomeBoard(t)
-	twoFolders.folders = append(twoFolders.folders, newTextField("/srv/music"))
+	twoFolders.folders = append(twoFolders.folders, form.NewInput("/srv/music"))
 
 	onSkip := welcomeBoard(t)
-	onSkip.focus.at = slices.Index(onSkip.controls(), welcomeSkip)
+	onSkip.focus.At = slices.Index(onSkip.controls(), welcomeSkip)
 
 	plain := subsonicBoard(t)
-	plain.url, plain.focus.at = newTextField("http://music.example.org"), subsonicUserControl
+	plain.url, plain.focus.At = form.NewInput("http://music.example.org"), subsonicUserControl
 
 	onURL := subsonicBoard(t)
-	onURL.focus.at = subsonicURLControl
+	onURL.focus.At = subsonicURLControl
 
 	password := jellyfinBoard(t)
 	password.withPassword = true
 
 	onContinue := keyringBoard()
-	onContinue.focus.at = keyringContinueControl
+	onContinue.focus.At = keyringContinueControl
 
 	choosing := plexBoard(t)
 	choosing.phase = plexChoosing
@@ -104,7 +73,7 @@ func gapDialogs(t *testing.T) map[string]dialogDrawer {
 	many.phase = plexChoosing
 	many.choices = []plex.Resource{{Name: "1"}, {Name: "2"}, {Name: "3"}, {Name: "4"}, {Name: "5"}, {Name: "6"}}
 
-	return map[string]dialogDrawer{
+	return map[string]dialog.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
 		"subsonic": subsonicBoard(t), "subsonic with a warning": plain, "subsonic on the address": onURL,
 		"station":       newStationDialog(newFakeSetup(), testRun(t)),
@@ -122,19 +91,19 @@ func TestDialogGapsAreBlank(t *testing.T) {
 
 	pal := gofiPalette(t)
 
-	for name, dialog := range gapDialogs(t) {
+	for name, shown := range gapDialogs(t) {
 		off := canvas.New(120, offscreenRows, pal.Base)
-		dialog.draw(off, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: offscreenRows}, pal)
+		shown.Draw(off, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: offscreenRows}, pal)
 
-		box, ok := dialogBox(off)
+		box, ok := dialog.Box(off)
 		require.True(t, ok, name)
 
-		lister, listed := dialog.(gapLister)
+		lister, listed := shown.(interface{ Gaps() []int })
 		require.True(t, listed, name)
 
 		rows := strings.Split(off.Plain(), "\n")
 
-		for _, gap := range lister.gaps() {
+		for _, gap := range lister.Gaps() {
 			require.Positive(t, gap, name)
 			require.Less(t, gap, box.Height-1, name)
 
@@ -170,11 +139,11 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	for name, want := range buttons {
 		vw := designView(t, "compact-albums")
 
-		switch dialog := dialogs[name].(type) {
+		switch shown := dialogs[name].(type) {
 		case *welcomeState:
-			vw.welcome = dialog
-		case flowDialog:
-			vw.dialog = dialog
+			vw.welcome = shown
+		case dialog.Dialog:
+			vw.dialog = shown
 		default:
 			if name == "remove" {
 				vw.tab, vw.sources = tabSources, boardSources(t)

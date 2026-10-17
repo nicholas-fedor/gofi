@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // fakeRadioLister serves stations from memory.
@@ -178,7 +179,7 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			rs := radioWith(t, &fakeRadioPlayer{}, headerRows+4)
+			rs := radioWith(t, &fakeRadioPlayer{}, table.HeaderRows+4)
 
 			for _, key := range tt.keys {
 				cmd, handled := radioPress(rs, key)

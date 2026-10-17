@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -18,6 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // fakeAdder is a server adder that records what it is asked and answers from memory. It keeps
@@ -261,10 +266,10 @@ func subsonicBoard(t *testing.T) *subsonicDialog {
 	adder := newFakeAdder()
 	d := newSubsonicDialog(adder, testRun(t))
 
-	d.url = newTextField("https://music.home.lan")
-	d.user = newTextField("nick")
-	d.password.insert(boardPassword)
-	d.focus.at = subsonicPasswordControl
+	d.url = form.NewInput("https://music.home.lan")
+	d.user = form.NewInput("nick")
+	d.password.Insert(boardPassword)
+	d.focus.At = subsonicPasswordControl
 	d.status = loginStatus(nil, &adder.login)
 
 	return d
@@ -283,4 +288,32 @@ func firstRunState() playback.State {
 // boardSecret returns the board's password as a secret, for the tests that check where it went.
 func boardSecret() secrets.Secret {
 	return secrets.New(boardPassword)
+}
+
+// warningRow draws a dialog of width over the rows above the player at 120x36, and returns the
+// row under its Server URL field and the style of the row's first cell inside the dialog.
+//
+// Parameters:
+//   - t: the test.
+//   - d: the dialog.
+//   - width: the dialog's width.
+//
+// Returns:
+//   - string: the row's text inside the dialog, trimmed.
+//   - canvas.Style: the style of its first cell.
+func warningRow(t *testing.T, d dialog.Drawer, width int) (string, canvas.Style) {
+	t.Helper()
+
+	pal := gofiPalette(t)
+	area := dialogArea(120, 36)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+
+	d.Draw(cv, &area, pal)
+
+	// Both dialogs are as tall as a form of three fields.
+	col := (area.Width-width)/layout.Halves + dialog.Inset
+	row := (area.Height-form.Height(subsonicFields))/layout.Halves + form.Top + 2
+	line := []rune(strings.Split(cv.Plain(), "\n")[row])
+
+	return strings.TrimSpace(string(line[col : col+width-dialog.Insets])), cv.StyleAt(col, row)
 }

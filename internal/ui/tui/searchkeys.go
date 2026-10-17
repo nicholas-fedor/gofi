@@ -7,13 +7,12 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Keys that open the Search view and change its scope.
@@ -47,7 +46,7 @@ func (m *Model) searchMsg(msg tea.Msg) (tea.Cmd, bool) {
 			return m.radioPaste(msg.Content), true
 		}
 
-		return m.view.search.insert(flatten(msg.Content)), true
+		return m.view.search.insert(form.OneLine(msg.Content)), true
 	case tea.KeyPressMsg:
 		if !m.view.searching {
 			return nil, false
@@ -250,24 +249,6 @@ func (s *searchState) atTop() bool {
 //   - bool: whether the search has a query.
 func (s *searchState) holds() bool {
 	return len(s.groups) > 0
-}
-
-// flatten turns the line breaks and other control characters of pasted text into spaces, so a
-// paste stays on the one line of the search input.
-//
-// Parameters:
-//   - text: the pasted text.
-//
-// Returns:
-//   - string: the text with each control character replaced by a space.
-func flatten(text string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-
-		return r
-	}, text)
 }
 
 // isTabKey reports whether a key opens a tab.

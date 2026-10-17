@@ -12,6 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
 // picker is one picker of the browser cookies, as drawPicker draws it.
@@ -25,7 +28,7 @@ type picker struct {
 }
 
 // The dialog draws the open picker menu over itself.
-var _ overDrawer = (*youtubeDialog)(nil)
+var _ dialog.OverDrawer = (*youtubeDialog)(nil)
 
 // drawCookies draws the browser and profile pickers under the browser cookies, each with its
 // chosen entry and the menu arrow, in the accent while its menu is open, and the line in the
@@ -58,7 +61,7 @@ func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *st
 	}
 }
 
-// drawOver draws the open picker menu over the dialog's box as it shows, in the add source
+// DrawOver draws the open picker menu over the dialog's box as it shows, in the add source
 // menu's style: 4 cells wider than its widest entry, its names lined up with the picker's text,
 // and the chosen entry under the cursor. It hangs below the picker, opens above it when the
 // dialog area has no room below, and keeps to the area when it has room on neither side. The
@@ -68,14 +71,14 @@ func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *st
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *youtubeDialog) drawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+func (d *youtubeDialog) DrawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	if !d.menu.open || d.showsCode() {
 		return
 	}
 
 	full := youtubeHeight + d.top()
 
-	kept := keptRows(full, box.Height, d.gaps())
+	kept := dialog.KeptRows(full, box.Height, d.Gaps())
 	shown := slices.Index(kept, youtubeCookiesRow+d.top()+choiceLabelsRow+1)
 
 	if shown < 0 {
@@ -92,7 +95,22 @@ func (d *youtubeDialog) drawOver(cv *canvas.Canvas, box *layout.Rect, pal *style
 	names, dimmed := d.menuEntries(d.menu.control)
 	area := dialogArea(cv.Width(), cv.Height())
 
-	drawPickerMenu(cv, &area, &fill, &pickerRows{names: names, dimmed: dimmed, cursor: d.menu.cursor}, pal)
+	menu.DrawPicker(cv, &area, &fill, &menu.Picker{
+		BoxTag: formZone{index: youtubeMenuControl}, ItemTag: youtubeMenuItem, Names: names, Dimmed: dimmed,
+		Cursor: d.menu.cursor,
+	}, pal)
+}
+
+// youtubeMenuItem returns the zone of an entry of the open picker menu: its place after
+// youtubeMenuItems in the focus order.
+//
+// Parameters:
+//   - index: the entry's place in the menu.
+//
+// Returns:
+//   - any: the entry's formZone.
+func youtubeMenuItem(index int) any {
+	return formZone{index: youtubeMenuItems + index}
 }
 
 // drawPicker draws one picker: its fill, its chosen entry and the menu arrow, and the focus line
@@ -114,9 +132,9 @@ func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choice
 		value, arrow = theme.Accent, theme.Accent
 	}
 
-	room := fill.Width - fieldTextInset - pickerArrowInset - 1
+	room := fill.Width - form.TextInset - pickerArrowInset - 1
 
-	cv.Text(fill.Col+fieldTextInset, fill.Row, canvas.Fit(each.value, room), pal.Style(value, theme.SurfaceAlt, false),
+	cv.Text(fill.Col+form.TextInset, fill.Row, canvas.Fit(each.value, room), pal.Style(value, theme.SurfaceAlt, false),
 		room)
 	cv.Text(fill.Col+fill.Width-pickerArrowInset, fill.Row, strings.TrimSpace(style.MenuArrow),
 		pal.Style(arrow, theme.SurfaceAlt, false), 1)
@@ -139,8 +157,8 @@ func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choice
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func choiceFields(box *layout.Rect, row int) (left, right layout.Rect) {
-	col := box.Col + dialogInset + choiceTextInset
-	room := box.Width - dialogInsets - choiceTextInset - fieldsGap
+	col := box.Col + dialog.Inset + choiceTextInset
+	room := box.Width - dialog.Insets - choiceTextInset - fieldsGap
 	wide := (room + 1) / layout.Halves
 
 	return layout.Rect{Col: col, Row: row, Width: wide, Height: 1},

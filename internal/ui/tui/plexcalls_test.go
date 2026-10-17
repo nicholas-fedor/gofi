@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestPlexLinks covers linking an account with one server: the code with its countdown, the
@@ -23,21 +24,21 @@ func TestPlexLinks(t *testing.T) {
 	d, clock, cmds := startedPlex(t, linker, "")
 
 	assert.Equal(t, plextest.LinkCode, d.link.Code())
-	assert.Equal(t, "Waiting for approval · expires in 15:00", d.waitingStatus().text)
+	assert.Equal(t, "Waiting for approval · expires in 15:00", d.waitingStatus().Text)
 
 	clock.now = clock.now.Add(28 * time.Second)
 
-	next, _, ok := d.land(plexTickMsg{owner: d, gen: d.gen})
+	next, _, ok := d.Land(plexTickMsg{owner: d, gen: d.gen})
 	require.True(t, ok)
 	assert.NotNil(t, next)
-	assert.Equal(t, "Waiting for approval · expires in 14:32", d.waitingStatus().text)
+	assert.Equal(t, "Waiting for approval · expires in 14:32", d.waitingStatus().Text)
 
-	add, _, ok := d.land(cmds[0]())
+	add, _, ok := d.Land(cmds[0]())
 	require.True(t, ok)
 	require.NotNil(t, add)
 	assert.Equal(t, plexAdding, d.phase)
 
-	_, closed, _ := d.land(add())
+	_, closed, _ := d.Land(add())
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start", "wait", "add " + plextest.ServerName}, linker.calls)
 }
@@ -51,35 +52,35 @@ func TestPlexStops(t *testing.T) {
 	d, clock, _ := startedPlex(t, newFakePlex(t), "")
 
 	clock.now = d.expires
-	next, _, _ := d.land(plexTickMsg{owner: d, gen: d.gen})
+	next, _, _ := d.Land(plexTickMsg{owner: d, gen: d.gen})
 	assert.Nil(t, next)
 	assert.Equal(t, plexFailed, d.phase)
-	assert.Equal(t, flowStatus{text: codeExpiredCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: codeExpiredCopy, Tone: form.ToneFailed}, d.status)
 
-	_, _, ok := d.land(plexTickMsg{owner: d, gen: d.gen})
+	_, _, ok := d.Land(plexTickMsg{owner: d, gen: d.gen})
 	assert.True(t, ok, "a tick after the code expired changes nothing")
 
 	empty := newFakePlex(t)
 	empty.choices = nil
 	none, _, cmds := startedPlex(t, empty, "")
-	none.land(cmds[0]())
-	assert.Equal(t, flowStatus{text: noPlexServerCopy, tone: toneFailed}, none.status)
+	none.Land(cmds[0]())
+	assert.Equal(t, form.Status{Text: noPlexServerCopy, Tone: form.ToneFailed}, none.status)
 
 	failing := newFakePlex(t)
 	failing.err = plex.ErrLinkExpired
 	failed, _, cmds := startedPlex(t, failing, "")
-	failed.land(cmds[0]())
+	failed.Land(cmds[0]())
 	assert.Equal(t, plexFailed, failed.phase)
 
 	held := newFakePlex(t)
 	held.hold = true
 	stopped, _, cmds := startedPlex(t, held, "")
-	stopped.release()
+	stopped.Release()
 
-	stopped.land(cmds[0]())
+	stopped.Land(cmds[0]())
 	assert.Equal(t, plexWaiting, stopped.phase, "the dialog's own stop says nothing")
 
-	_, _, ok = stopped.land(plexApprovedMsg{err: nil, owner: nil, choices: nil, gen: 0})
+	_, _, ok = stopped.Land(plexApprovedMsg{err: nil, owner: nil, choices: nil, gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not this one's")
 }
 
@@ -91,7 +92,7 @@ func TestPlexRelinks(t *testing.T) {
 	linker := newFakePlex(t)
 	d, _, cmds := startedPlex(t, linker, boardPlexKey)
 
-	add, _, _ := d.land(cmds[0]())
+	add, _, _ := d.Land(cmds[0]())
 	require.NotNil(t, add)
 
 	msg, ok := add().(serverAddedMsg)

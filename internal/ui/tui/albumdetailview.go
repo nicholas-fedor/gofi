@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // Album detail layout inside the panel, from the design board. Rows count from the first row
@@ -49,7 +50,7 @@ const (
 	detailTitleCol = detailNumberCol + detailNumberWidth + layout.Margin
 	// minDetailWidth is the narrowest inside of a panel the view draws in, which holds the
 	// number, a title cell and the length. A narrower panel stays empty.
-	minDetailWidth = detailTitleCol + 1 + layout.Margin + lengthWidth + 1
+	minDetailWidth = detailTitleCol + 1 + layout.Margin + table.LengthWidth + 1
 )
 
 // Album detail copy.
@@ -108,7 +109,7 @@ func drawAlbumDetail(
 	}, cover)
 	drawDetailHead(cv, &inner, detail, marks, pal)
 
-	if inner.Height <= detailHeadRows+headerRows {
+	if inner.Height <= detailHeadRows+table.HeaderRows {
 		return
 	}
 
@@ -127,7 +128,7 @@ func drawAlbumDetail(
 // Returns:
 //   - int: the number of track rows, or 0 when none fit.
 func detailTrackRows(height int) int {
-	return max(height-style.BorderCells-detailHeadRows-headerRows, 0)
+	return max(height-style.BorderCells-detailHeadRows-table.HeaderRows, 0)
 }
 
 // drawDetailHead draws the album's text right of the cover art: the title with the back hint at
@@ -197,12 +198,12 @@ func drawDetailTracks(
 
 	header := pal.Style(theme.TextMuted, theme.Background, true)
 
-	for _, col := range tbl.columns {
-		title := canvas.Fit(col.title, col.width)
+	for _, col := range tbl.Columns {
+		title := canvas.Fit(col.Title, col.Width)
 
-		start := col.col
-		if col.alignRight {
-			start += col.width - canvas.Width(title)
+		start := col.Col
+		if col.AlignRight {
+			start += col.Width - canvas.Width(title)
 		}
 
 		cv.Text(start, area.Row, title, header, -1)
@@ -211,16 +212,16 @@ func drawDetailTracks(
 	// The rule leaves the last inside cell free, as the design does.
 	style.DrawRule(cv, area.Col, area.Row+1, area.Width-1, pal.Border)
 
-	first := area.Row + headerRows
+	first := area.Row + table.HeaderRows
 
 	if note := detailNote(detail, pal); note != nil {
-		drawNote(cv, tbl.columns[1].col, first, note)
+		table.DrawNote(cv, tbl.Columns[1].Col, first, note)
 
 		return
 	}
 
 	playing := queued(st)
-	visible := area.Height - headerRows
+	visible := area.Height - table.HeaderRows
 	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, len(detail.tracks))
 
 	for i := range visible {
@@ -232,16 +233,16 @@ func drawDetailTracks(
 		row := first + i
 		data := detailRow(detail, at, numbers[at], &playing)
 
-		data.favorite = detail.marked(at, marks)
+		data.Favorite = detail.marked(at, marks)
 
 		styles := detailTrackStyles(&data, pal)
 		if at == detail.pos.Cursor {
 			styles = detailCursorStyles(pal)
-			cv.Fill(area.Col, row, area.Width-1, 1, styles.primary)
-			markCursor(cv, tbl.columns[1].col, row)
+			cv.Fill(area.Col, row, area.Width-1, 1, styles.Primary)
+			table.MarkCursor(cv, tbl.Columns[1].Col, row)
 		}
 
-		drawTableRow(cv, row, &tbl, &data, &styles)
+		table.DrawRow(cv, row, &tbl, &data, &styles)
 		cv.Mark(area.Col, row, area.Width-1, 1, detailRowZone{index: at})
 	}
 }
@@ -258,14 +259,14 @@ func drawDetailTracks(
 func detailNote(detail *albumDetailState, pal *style.Palette) []style.Segment {
 	switch {
 	case detail.err != nil:
-		return failedRow(pal).note
+		return table.FailedRow(pal).Note
 	case !detail.loaded:
 		return []style.Segment{
 			{Style: pal.Accent, Text: style.GlyphLoading},
 			{Style: pal.Muted, Text: detailLoadingCopy(detail) + style.GlyphPending},
 		}
 	case len(detail.tracks) == 0 && detail.builtin() != "":
-		return emptyRow(builtinEmptyCopy(detail), pal).note
+		return table.EmptyRow(builtinEmptyCopy(detail), pal).Note
 	default:
 		return nil
 	}
@@ -282,8 +283,8 @@ func detailNote(detail *albumDetailState, pal *style.Palette) []style.Segment {
 //   - numbers: the numbers the tracks show, in album order.
 //
 // Returns:
-//   - table: the columns and the marker column, with no rows.
-func detailTrackTable(area *layout.Rect, numbers []string) table {
+//   - table.Table: the columns and the marker column, with no rows.
+func detailTrackTable(area *layout.Rect, numbers []string) table.Table {
 	width := detailNumberWidth
 	for _, number := range numbers {
 		width = max(width, canvas.Width(number))
@@ -294,19 +295,19 @@ func detailTrackTable(area *layout.Rect, numbers []string) table {
 		numberCol++
 	}
 
-	lengthCol := area.Col + area.Width - 1 - lengthWidth
+	lengthCol := area.Col + area.Width - 1 - table.LengthWidth
 	titleCol := numberCol + width + layout.Margin
 
-	return table{
-		columns: []column{
-			{title: "#", col: numberCol, width: width, alignRight: true},
-			{title: "Title", col: titleCol, width: lengthCol - layout.Margin - titleCol, alignRight: false},
-			{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
+	return table.Table{
+		Columns: []table.Column{
+			{Title: "#", Col: numberCol, Width: width, AlignRight: true},
+			{Title: "Title", Col: titleCol, Width: lengthCol - layout.Margin - titleCol, AlignRight: false},
+			{Title: table.LengthTitle, Col: lengthCol, Width: table.LengthWidth, AlignRight: true},
 		},
-		rows:      nil,
-		markerCol: area.Col,
-		cursor:    0,
-		others:    mutedFrom,
+		Rows:      nil,
+		MarkerCol: area.Col,
+		Cursor:    0,
+		Others:    table.MutedFrom,
 	}
 }
 
@@ -318,14 +319,14 @@ func detailTrackTable(area *layout.Rect, numbers []string) table {
 //   - playing: the current item, or the zero item.
 //
 // Returns:
-//   - tableRow: the number, title and length, marked when the item plays the track.
-func detailTrackRow(number string, track *sources.Track, playing *playback.Item) tableRow {
-	return tableRow{
-		cells:    []string{number, track.Title, trackLength(track.Duration)},
-		note:     nil,
-		playing:  detailPlays(playing, track),
-		pending:  false,
-		favorite: false,
+//   - table.Row: the number, title and length, marked when the item plays the track.
+func detailTrackRow(number string, track *sources.Track, playing *playback.Item) table.Row {
+	return table.Row{
+		Cells:    []string{number, track.Title, trackLength(track.Duration)},
+		Note:     nil,
+		Playing:  detailPlays(playing, track),
+		Pending:  false,
+		Favorite: false,
 	}
 }
 
@@ -351,25 +352,25 @@ func detailPlays(item *playback.Item, track *sources.Track) bool {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - rowStyles: the row's styles, by column.
-func detailTrackStyles(data *tableRow, pal *style.Palette) rowStyles {
+//   - table.Styles: the row's styles, by column.
+func detailTrackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	title := pal.Text
-	if data.playing {
+	if data.Playing {
 		title = pal.Style(theme.Playing, theme.Background, true)
 	}
 
 	favorite := pal.Style(theme.Accent, theme.Background, false)
 
-	if data.pending {
-		return rowStyles{primary: pal.Dim, secondary: pal.Dim, other: pal.Dim, marker: pal.Dim, favorite: favorite}
+	if data.Pending {
+		return table.Styles{Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim, Favorite: favorite}
 	}
 
-	return rowStyles{
-		primary:   pal.Dim,
-		secondary: title,
-		other:     pal.Muted,
-		marker:    pal.Style(theme.Playing, theme.Background, false),
-		favorite:  favorite,
+	return table.Styles{
+		Primary:   pal.Dim,
+		Secondary: title,
+		Other:     pal.Muted,
+		Marker:    pal.Style(theme.Playing, theme.Background, false),
+		Favorite:  favorite,
 	}
 }
 
@@ -379,9 +380,9 @@ func detailTrackStyles(data *tableRow, pal *style.Palette) rowStyles {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - rowStyles: the row's styles, by column.
-func detailCursorStyles(pal *style.Palette) rowStyles {
-	return rowStyles{
-		primary: pal.Cursor, secondary: pal.CursorBold, other: pal.Cursor, marker: pal.Cursor, favorite: pal.Cursor,
+//   - table.Styles: the row's styles, by column.
+func detailCursorStyles(pal *style.Palette) table.Styles {
+	return table.Styles{
+		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Marker: pal.Cursor, Favorite: pal.Cursor,
 	}
 }

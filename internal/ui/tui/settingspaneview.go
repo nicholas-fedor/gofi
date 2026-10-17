@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // paneLook is where the cursor of a section's pane is, as it is drawn.
@@ -226,7 +227,7 @@ func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *pan
 
 	width := paneButtonGap * max(len(segments)-1, 0)
 	for _, seg := range segments {
-		width += buttonWidth(seg.Text)
+		width += form.ButtonWidth(seg.Text)
 	}
 
 	col := end - width

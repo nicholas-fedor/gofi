@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // heldEditor returns the editor rig's theme editor with the board's accent typed in, hidden by a
@@ -31,8 +32,8 @@ func heldEditor(t *testing.T) (*flowRig, *themeEditor) {
 	editor := openedEditor(t, rig)
 	editor.moveCursor(boardAccentRow)
 	editor.focusOn(editorHexControl)
-	editor.key(clearKey, "")
-	editor.paste(boardAccent)
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste(boardAccent)
 	require.True(t, editor.changed())
 
 	send(rig.model, tea.WindowSizeMsg{Width: 80, Height: 24})

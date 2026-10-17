@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // approveGoogle runs a Google sign-in a press started to its end: it hands the dialog the code,
@@ -56,7 +57,7 @@ func TestYouTubeAddWithoutAccount(t *testing.T) {
 	add, closed := d.press()
 	require.False(t, closed)
 	require.NotNil(t, add)
-	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: addingCopy, Tone: form.ToneBusy}, d.status)
 	assert.Nil(t, d.add(), "one add at a time")
 
 	_, closed = ytLanded(t, d, add)
@@ -76,7 +77,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	d.browsers[d.browser].profiles = []string{"-work", "work"}
 	d.profile = 1
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
 
 	d.profile = 2
 	adder.err = ytdlp.ErrNoYtdlp
@@ -84,7 +85,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	_, closed := ytLanded(t, d, d.add())
 	assert.False(t, closed)
 	assert.Equal(t, youtubeChoosing, d.phase)
-	assert.Equal(t, flowStatus{text: "yt-dlp not found · see gofi doctor", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "cookies firefox:work", adder.called())
 }
 
@@ -98,16 +99,16 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeGoogle)
 
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: "Enter the client ID", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
 
-	d.clientID = newTextField(boardClientID)
+	d.clientID = form.NewInput(boardClientID)
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: "Enter the client secret", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the client secret", Tone: form.ToneFailed}, d.status)
 
-	d.clientSecret.insert(boardClientSecret)
+	d.clientSecret.Insert(boardClientSecret)
 
 	start := d.add()
-	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, d.status)
 
 	wait, closed := ytLanded(t, d, start)
 	require.False(t, closed)
@@ -136,12 +137,12 @@ func TestYouTubeAddBoth(t *testing.T) {
 	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeBoth)
 	landOpen(t, d)
 
-	d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 	d.browsers[d.browser].profiles = []string{"-work"}
 	d.profile = 1
 
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "probe", adder.called(), "Google is not asked for a code")
 
 	d.profile = lastUsed
@@ -159,15 +160,15 @@ func TestYouTubeEditSave(t *testing.T) {
 	adder := newFakeYouTube(t)
 	d := youtubeEdit(t, adder, boardCookiesLogin())
 
-	d.name = newTextField(" ")
+	d.name = form.NewInput(" ")
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: "Enter the name", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name = newTextField("Tubes")
+	d.name = form.NewInput("Tubes")
 	d.browsers[d.browser].profiles = []string{"-work"}
 	d.profile = 1
 	assert.Nil(t, d.add())
-	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
 
 	d.profile = lastUsed
 	_, closed := ytLanded(t, d, d.add())
@@ -205,9 +206,9 @@ func TestYouTubeEditGoogleOn(t *testing.T) {
 			d.cookies = tt.cookies
 			d.check(youtubeGoogleControl)
 			assert.Nil(t, d.add())
-			assert.Equal(t, flowStatus{text: "Enter the client ID", tone: toneFailed}, d.status)
+			assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, d.status)
 
-			d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+			d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 
 			assert.True(t, approveGoogle(t, d, d.add()))
 			assert.Equal(t, "probe\nstart "+boardClientID+" "+boardClientSecret+"\n"+
@@ -244,14 +245,14 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 
 	again := newFakeYouTube(t)
 	client := youtubeEdit(t, again, both)
-	assert.Equal(t, boardClientID, client.clientID.text(), "the kept client ID shows")
+	assert.Equal(t, boardClientID, client.clientID.Text(), "the kept client ID shows")
 
-	client.clientID.wipe()
-	client.clientSecret = newTextField(boardClientSecret)
+	client.clientID.Wipe()
+	client.clientSecret = form.NewInput(boardClientSecret)
 	assert.Nil(t, client.add())
-	assert.Equal(t, flowStatus{text: "Enter the client ID", tone: toneFailed}, client.status)
+	assert.Equal(t, form.Status{Text: "Enter the client ID", Tone: form.ToneFailed}, client.status)
 
-	client.clientID = newTextField(boardClientID)
+	client.clientID = form.NewInput(boardClientID)
 
 	assert.True(t, approveGoogle(t, client, client.add()))
 	assert.Equal(t, "probe\nclient "+boardYouTubeKey+"\nstart "+boardClientID+" "+boardClientSecret+"\n"+

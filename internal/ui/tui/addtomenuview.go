@@ -12,12 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
-
-// cursorZone marks where the row under the cursor shows its title, so a menu that acts on the row,
-// such as the Add to playlist menu, hangs under it. A click on it does nothing, since the row's
-// own zone, marked after it, takes the click.
-type cursorZone struct{}
 
 // Add to playlist menu layout, from the album detail board.
 const (
@@ -35,16 +32,6 @@ const (
 	addToFixedRows = 4
 )
 
-// markCursor marks where the row under the cursor shows its title, for drawAddToMenu.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - col: the title's column.
-//   - row: the row's canvas row.
-func markCursor(cv *canvas.Canvas, col, row int) {
-	cv.Mark(col, row, 1, 1, cursorZone{})
-}
-
 // drawAddToMenu draws the open Add to playlist menu under the row under the cursor, its rows
 // from the row's title, or over the row when the panel holds no room under it: the playlists, a
 // rule, and the row that creates a playlist, in text-dim. The menu hides the cells under it, and
@@ -54,21 +41,21 @@ func markCursor(cv *canvas.Canvas, col, row int) {
 // Parameters:
 //   - cv: the canvas to draw on, which the open view has drawn and marked.
 //   - panel: the main panel, including its border.
-//   - menu: the menu.
+//   - addTo: the menu.
 //   - pal: the styles to draw with.
-func drawAddToMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addToMenu, pal *style.Palette) {
+func drawAddToMenu(cv *canvas.Canvas, panel *layout.Rect, addTo *addToMenu, pal *style.Palette) {
 	anchor, ok := cursorAnchor(cv, panel)
 	if !ok {
 		return
 	}
 
-	shown := min(len(menu.names), panel.Height-style.BorderCells-addToFixedRows)
+	shown := min(len(addTo.names), panel.Height-style.BorderCells-addToFixedRows)
 	if shown < 0 {
 		return
 	}
 
 	content := canvas.Width(addToTitle) + addToTitleChrome - addToRowChrome
-	for _, name := range append([]string{newPlaylistCopy}, menu.names...) {
+	for _, name := range append([]string{newPlaylistCopy}, addTo.names...) {
 		content = max(content, canvas.Width(name))
 	}
 
@@ -93,15 +80,15 @@ func drawAddToMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addToMenu, pal *
 	cv.Text(box.Col+layout.Margin, box.Row, " ", fill, 1)
 	cv.Text(box.Col+layout.Margin+1+canvas.Width(title), box.Row, " ", fill, 1)
 
-	first := paging.Scrolled(0, min(menu.cursor, len(menu.names)-1), shown, len(menu.names))
+	first := paging.Scrolled(0, min(addTo.cursor, len(addTo.names)-1), shown, len(addTo.names))
 	for i := range shown {
-		drawAddToRow(cv, &box, box.Row+1+i, first+i, menu, pal)
+		drawAddToRow(cv, &box, box.Row+1+i, first+i, addTo, pal)
 	}
 
 	rule := box.Row + 1 + shown
 	cv.Text(box.Col+1, rule, strings.Repeat(style.GlyphRule, box.Width-style.BorderCells),
 		pal.Style(theme.Border, theme.Surface, false), -1)
-	drawAddToRow(cv, &box, rule+1, len(menu.names), menu, pal)
+	drawAddToRow(cv, &box, rule+1, len(addTo.names), addTo, pal)
 }
 
 // drawAddToRow draws one row of the Add to playlist menu: a playlist's name, or the row that
@@ -111,26 +98,26 @@ func drawAddToMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addToMenu, pal *
 //   - cv: the canvas to draw on.
 //   - box: the menu, including its border.
 //   - line: the row's canvas row.
-//   - index: the row's place among the playlists, len(menu.names) for the row that creates one.
-//   - menu: the menu.
+//   - index: the row's place among the playlists, len(addTo.names) for the row that creates one.
+//   - addTo: the menu.
 //   - pal: the styles to draw with.
-func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, menu *addToMenu, pal *style.Palette) {
+func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, addTo *addToMenu, pal *style.Palette) {
 	name, tone := newPlaylistCopy, theme.TextDim
-	if index < len(menu.names) {
-		name, tone = menu.names[index], theme.Text
+	if index < len(addTo.names) {
+		name, tone = addTo.names[index], theme.Text
 	}
 
-	shown := menuRow{
-		mark: "", name: name, label: "", markStyle: pal.Style(tone, theme.Surface, false),
-		nameStyle: pal.Style(tone, theme.Surface, false), labelStyle: pal.Style(tone, theme.Surface, false),
+	shown := menu.Row{
+		Mark: "", Name: name, Label: "", MarkStyle: pal.Style(tone, theme.Surface, false),
+		NameStyle: pal.Style(tone, theme.Surface, false), LabelStyle: pal.Style(tone, theme.Surface, false),
 	}
 
-	if index == menu.cursor {
-		shown.highlight(pal)
+	if index == addTo.cursor {
+		shown.Highlight(pal)
 		cv.Fill(box.Col+1, line, box.Width-style.BorderCells, 1, pal.Style(theme.SelectionFg, theme.SelectionBg, false))
 	}
 
-	drawMenuRow(cv, box, line, &shown, addToInset)
+	menu.DrawRow(cv, box, line, &shown, addToInset)
 	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, menuItemZone{index: index})
 }
 
@@ -151,7 +138,7 @@ func cursorAnchor(cv *canvas.Canvas, panel *layout.Rect) (layout.Rect, bool) {
 
 	zones := cv.Zones()
 	for _, zone := range slices.Backward(zones) {
-		if _, ok := zone.Tag.(cursorZone); ok {
+		if _, ok := zone.Tag.(table.CursorZone); ok {
 			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: 1, Height: 1}, true
 		}
 	}

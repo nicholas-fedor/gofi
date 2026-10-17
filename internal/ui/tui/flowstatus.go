@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Status lines the flows write in their own words.
@@ -51,11 +52,11 @@ const (
 //   - err: the failure.
 //
 // Returns:
-//   - flowStatus: the status line.
-func failedStatus(err error) flowStatus {
+//   - form.Status: the status line.
+func failedStatus(err error) form.Status {
 	text := capitalized(err.Error())
 	if edit, ok := editFailure(err); ok {
-		return flowStatus{text: edit, tone: toneFailed}
+		return form.Status{Text: edit, Tone: form.ToneFailed}
 	}
 
 	switch {
@@ -77,7 +78,7 @@ func failedStatus(err error) flowStatus {
 		// The error says what failed.
 	}
 
-	return flowStatus{text: text, tone: toneFailed}
+	return form.Status{Text: text, Tone: form.ToneFailed}
 }
 
 // signInDialogTitle returns the title of a dialog that signs in to a server again.

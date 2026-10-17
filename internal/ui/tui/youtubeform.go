@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // youtubeForm is what the Add YouTube dialog's form held as it handed over to the flow that
@@ -29,7 +30,7 @@ type youtubeForm struct {
 //   - *youtubeForm: the form.
 func (d *youtubeDialog) form() *youtubeForm {
 	return &youtubeForm{
-		clientID: d.clientID.secret(),
+		clientID: d.clientID.Secret(),
 		choice:   browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()},
 		cookies:  d.cookies,
 	}
@@ -41,30 +42,30 @@ func (d *youtubeDialog) form() *youtubeForm {
 // focus.
 //
 // Parameters:
-//   - form: what the form held.
-func (d *youtubeDialog) restore(form *youtubeForm) {
-	d.cookies = form.cookies
-	d.keepCookies(form.choice)
+//   - held: what the form held.
+func (d *youtubeDialog) restore(held *youtubeForm) {
+	d.cookies = held.cookies
+	d.keepCookies(held.choice)
 
 	d.picked = true
-	d.clientID = newTextField(form.clientID.Reveal())
+	d.clientID = form.NewInput(held.clientID.Reveal())
 	d.focus = youtubeSecretControl
-	d.status = flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}
+	d.status = form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}
 }
 
 // openYouTubeAgain opens the Add YouTube dialog with the Google account row checked once the
 // secrets store opened for it, with what its form held before, when the flow carries that.
 //
 // Parameters:
-//   - form: what the form held, or nil for an empty form.
+//   - held: what the form held, or nil for an empty form.
 //
 // Returns:
 //   - tea.Cmd: the command the dialog starts as it opens, or nil.
-func (m *Model) openYouTubeAgain(form *youtubeForm) tea.Cmd {
+func (m *Model) openYouTubeAgain(held *youtubeForm) tea.Cmd {
 	cmd := m.openYouTube(youtube.ModeGoogle)
 
-	if dialog, open := m.view.dialog.(*youtubeDialog); open && form != nil {
-		dialog.restore(form)
+	if dialog, open := m.view.dialog.(*youtubeDialog); open && held != nil {
+		dialog.restore(held)
 	}
 
 	return cmd

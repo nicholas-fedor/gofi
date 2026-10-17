@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // readBoardPlaylist returns the Import dialog over the Radio board's stations with the board's
@@ -31,11 +32,11 @@ func readBoardPlaylist(t *testing.T) (*importDialog, *fakeEditor) {
 	d := newImportDialog(editor, testRun(t), radioBoardStations())
 	typeKeys(d, importBoardPath)
 
-	cmd, _ := d.key(keymap.Enter, "")
+	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
-	assert.Equal(t, flowStatus{text: readingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: readingCopy, Tone: form.ToneBusy}, d.status)
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	require.True(t, ok)
 	require.False(t, closed)
 
@@ -51,8 +52,8 @@ func TestImportRead(t *testing.T) {
 	d, editor := readBoardPlaylist(t)
 
 	assert.Equal(t, []string{importBoardPath}, editor.reads)
-	assert.Equal(t, flowStatus{text: "6 stations · 2 already added", tone: toneDone}, d.status)
-	assert.Equal(t, importListControl, d.focus.at)
+	assert.Equal(t, form.Status{Text: "6 stations · 2 already added", Tone: form.ToneDone}, d.status)
+	assert.Equal(t, importListControl, d.focus.At)
 	require.Len(t, d.entries, 6)
 
 	for i, want := range []bool{true, true, true, true, false, false} {
@@ -68,24 +69,24 @@ func TestImportToggles(t *testing.T) {
 
 	d, _ := readBoardPlaylist(t)
 
-	d.key(keymap.Space, " ")
+	d.Key(keymap.Space, " ")
 	assert.False(t, d.entries[0].checked)
 
-	d.key(keymap.Space, " ")
+	d.Key(keymap.Space, " ")
 	assert.True(t, d.entries[0].checked)
 
-	d.key("G", "G")
-	d.key(keymap.Space, " ")
+	d.Key("G", "G")
+	d.Key(keymap.Space, " ")
 	assert.False(t, d.entries[5].checked, "a station listed already stays unchecked")
 
-	d.key(toggleAllKey, "a")
+	d.Key(toggleAllKey, "a")
 	assert.Empty(t, d.checked(), "a unchecks every station once they are all checked")
 
-	d.key(toggleAllKey, "a")
+	d.Key(toggleAllKey, "a")
 	assert.Len(t, d.checked(), 4)
 
-	d.key(keymap.NextFocus, "")
-	assert.Equal(t, importCancelControl, d.focus.at)
+	d.Key(keymap.NextFocus, "")
+	assert.Equal(t, importCancelControl, d.focus.At)
 }
 
 // TestImportImports covers enter on the stations importing the checked ones, the dialog closing
@@ -95,23 +96,23 @@ func TestImportImports(t *testing.T) {
 
 	d, editor := readBoardPlaylist(t)
 
-	d.key(keymap.Down, "")
-	d.key(keymap.Space, " ")
+	d.Key(keymap.Down, "")
+	d.Key(keymap.Space, " ")
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, flowStatus{text: importingCopy, tone: toneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: importingCopy, Tone: form.ToneBusy}, d.status)
 
-	again, _ := d.key(keymap.Enter, "")
+	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an import in flight is not started twice")
 
 	msg := cmd()
 
-	_, _, ok := d.land(stationsImportedMsg{err: nil, owner: d, tally: stations.Tally{}, gen: d.gen - 1})
+	_, _, ok := d.Land(stationsImportedMsg{err: nil, owner: d, tally: stations.Tally{}, gen: d.gen - 1})
 	assert.True(t, ok, "an older import's outcome is the dialog's")
 
-	_, closed, ok = d.land(msg)
+	_, closed, ok = d.Land(msg)
 	require.True(t, ok)
 	assert.True(t, closed)
 
@@ -128,24 +129,24 @@ func TestImportFailures(t *testing.T) {
 	editor := newFakeEditor()
 	d := newImportDialog(editor, testRun(t), nil)
 
-	cmd, _ := d.key(keymap.Enter, "")
+	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the file", tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, d.status)
 
 	d, editor = readBoardPlaylist(t)
-	d.key(toggleAllKey, "a")
+	d.Key(toggleAllKey, "a")
 
-	cmd, _ = d.key(keymap.Enter, "")
+	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: noneCheckedCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}, d.status)
 
-	d.key(toggleAllKey, "a")
+	d.Key(toggleAllKey, "a")
 
 	editor.importErr = stations.ErrBadURL
-	cmd, _ = d.key(keymap.Enter, "")
-	_, closed, _ := d.land(cmd())
+	cmd, _ = d.Key(keymap.Enter, "")
+	_, closed, _ := d.Land(cmd())
 	assert.False(t, closed)
-	assert.Equal(t, toneFailed, d.status.tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 }
 
 // TestImportFieldKeys covers the File field: typing and pasting the path, editing clearing the
@@ -156,28 +157,28 @@ func TestImportFieldKeys(t *testing.T) {
 	d := newImportDialog(newFakeEditor(), testRun(t), nil)
 
 	typeKeys(d, "~/radio")
-	d.paste(".m3u")
-	assert.Equal(t, "~/radio.m3u", d.path.text())
+	d.Paste(".m3u")
+	assert.Equal(t, "~/radio.m3u", d.path.Text())
 
-	d.status = flowStatus{text: noneCheckedCopy, tone: toneFailed}
-	d.key(backspaceKey, "")
-	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
+	d.status = form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}
+	d.Key(keymap.Backspace, "")
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 
-	d.key(keymap.Down, "")
-	assert.Equal(t, importListControl, d.focus.at)
-	assert.Nil(t, d.paste("x"), "a paste off the field lands nowhere")
-	assert.Equal(t, "~/radio.m3", d.path.text())
+	d.Key(keymap.Down, "")
+	assert.Equal(t, importListControl, d.focus.At)
+	assert.Nil(t, d.Paste("x"), "a paste off the field lands nowhere")
+	assert.Equal(t, "~/radio.m3", d.path.Text())
 
-	d.key(keymap.NextFocus, "")
-	d.key("x", "x")
-	assert.Equal(t, importCancelControl, d.focus.at, "a key no control takes does nothing")
+	d.Key(keymap.NextFocus, "")
+	d.Key("x", "x")
+	assert.Equal(t, importCancelControl, d.focus.At, "a key no control takes does nothing")
 
-	_, closed := d.key(keymap.Enter, "")
+	_, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(keymap.Esc, "")
+	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed)
-	d.release()
+	d.Release()
 }
 
 // TestImportClicks covers a click on a station checking or unchecking it, one on the field
@@ -187,22 +188,22 @@ func TestImportClicks(t *testing.T) {
 
 	d, _ := readBoardPlaylist(t)
 
-	_, closed := d.click(importControls + 2)
+	_, closed := d.Click(importControls + 2)
 	assert.False(t, closed)
 	assert.Equal(t, 2, d.pos.Cursor)
 	assert.False(t, d.entries[2].checked)
 
-	d.click(importFileControl)
-	assert.Equal(t, importFileControl, d.focus.at)
+	d.Click(importFileControl)
+	assert.Equal(t, importFileControl, d.focus.At)
 
-	cmd, closed := d.click(importConfirmControl)
+	cmd, closed := d.Click(importConfirmControl)
 	assert.False(t, closed)
 	assert.NotNil(t, cmd)
 
-	cmd, closed = d.click(importControls + len(d.entries))
+	cmd, closed = d.Click(importControls + len(d.entries))
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = d.click(importCancelControl)
+	_, closed = d.Click(importCancelControl)
 	assert.True(t, closed)
 }

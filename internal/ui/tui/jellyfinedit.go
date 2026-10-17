@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // jellyfinEditDeps is what [newJellyfinEdit] builds the Edit dialog of a Jellyfin server from.
@@ -41,8 +43,8 @@ func newJellyfinEdit(deps *jellyfinEditDeps) *jellyfinDialog {
 
 	dialog.editor, dialog.editing = deps.editor, deps.src.Key
 	dialog.title, dialog.action = editTitleCopy+deps.src.Name, saveCopy
-	dialog.name, dialog.url = newTextField(deps.src.Name), newTextField(deps.details.url)
-	dialog.user, dialog.signedIn = newTextField(deps.details.user), deps.details.user
+	dialog.name, dialog.url = form.NewInput(deps.src.Name), form.NewInput(deps.details.url)
+	dialog.user, dialog.signedIn = form.NewInput(deps.details.user), deps.details.user
 	dialog.focus = dialog.ring(jellyfinNameControl)
 
 	return dialog
@@ -54,7 +56,7 @@ func newJellyfinEdit(deps *jellyfinEditDeps) *jellyfinDialog {
 // Returns:
 //   - int: the control, jellyfinNameControl for the Name of an edit.
 func (d *jellyfinDialog) at() int {
-	return d.focus.at - d.lead()
+	return d.focus.At - d.lead()
 }
 
 // editName returns the name an edit saves, or puts in the status line that it is empty.
@@ -67,9 +69,9 @@ func (d *jellyfinDialog) editName() (string, bool) {
 		return "", true
 	}
 
-	name := strings.TrimSpace(d.name.text())
+	name := strings.TrimSpace(d.name.Text())
 	if name == "" {
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
 
 		return "", false
 	}
@@ -97,8 +99,8 @@ func (d *jellyfinDialog) lead() int {
 //   - control: the control in focus, as the Add Jellyfin dialog counts it.
 //
 // Returns:
-//   - focusRing: the focus.
-func (d *jellyfinDialog) ring(control int) focusRing {
+//   - form.Focus: the focus.
+func (d *jellyfinDialog) ring(control int) form.Focus {
 	count := jellyfinQuickControls
 
 	switch {
@@ -110,7 +112,7 @@ func (d *jellyfinDialog) ring(control int) focusRing {
 		// The Add Jellyfin dialog's Quick Connect mode has no Save.
 	}
 
-	return focusRing{at: control + d.lead(), count: count + d.lead()}
+	return form.Focus{At: control + d.lead(), Count: count + d.lead()}
 }
 
 // save saves an edit's name and address, keeping the token, unless the name or the address is
@@ -120,14 +122,14 @@ func (d *jellyfinDialog) ring(control int) focusRing {
 // Returns:
 //   - tea.Cmd: the edit, which delivers a sourceEditedMsg, or nil.
 func (d *jellyfinDialog) save() tea.Cmd {
-	if d.url.empty() {
-		d.status = flowStatus{text: missingCopy + "server URL", tone: toneFailed}
+	if d.url.Empty() {
+		d.status = form.Status{Text: missingCopy + "server URL", Tone: form.ToneFailed}
 
 		return nil
 	}
 
-	if d.user.text() != d.signedIn {
-		d.status = flowStatus{text: newUserSignsInCopy, tone: toneFailed}
+	if d.user.Text() != d.signedIn {
+		d.status = form.Status{Text: newUserSignsInCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -140,9 +142,9 @@ func (d *jellyfinDialog) save() tea.Cmd {
 	d.stopWait()
 
 	d.busy, d.gen = true, d.gen+1
-	d.status = flowStatus{text: savingCopy, tone: toneBusy}
+	d.status = form.Status{Text: savingCopy, Tone: form.ToneBusy}
 
-	editor, gen, key, rawURL := d.editor, d.gen, d.editing, d.url.text()
+	editor, gen, key, rawURL := d.editor, d.gen, d.editing, d.url.Text()
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		conn, err := editor.EditJellyfin(ctx, key, name, rawURL)

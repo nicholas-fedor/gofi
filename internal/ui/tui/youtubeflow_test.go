@@ -21,6 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and
@@ -36,39 +38,39 @@ func TestProbeStatus(t *testing.T) {
 	tests := []struct {
 		name  string
 		tools ytdlp.Toolchain
-		want  flowStatus
+		want  form.Status
 	}{
 		{
 			name: "deno", tools: boardToolchain(),
-			want: flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone},
+			want: form.Status{Text: "yt-dlp 2026.08.19 · deno 2.9.7", Tone: form.ToneDone},
 		},
 		{
 			name: "after one too old", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{
 				broken, old, {Name: "quickjs", Path: "/usr/bin/qjs", Min: "2023.12.9"},
 			}},
-			want: flowStatus{text: "yt-dlp 2026.08.19 · quickjs", tone: toneDone},
+			want: form.Status{Text: "yt-dlp 2026.08.19 · quickjs", Tone: form.ToneDone},
 		},
 		{
 			name: "too new", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{
 				{Name: "bun", Path: "/usr/bin/bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"},
 			}},
-			want: flowStatus{text: "yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor", tone: toneWarn},
+			want: form.Status{Text: "yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
 			name: "none", tools: ytdlp.Toolchain{Ytdlp: found},
-			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
+			want: form.Status{Text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
 			name: "none supported", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{old}},
-			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
+			want: form.Status{Text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", Tone: form.ToneWarn},
 		},
 		{
 			name: "missing", tools: ytdlp.Toolchain{Ytdlp: ytdlp.Tool{Err: ytdlp.ErrNoYtdlp}},
-			want: flowStatus{text: "yt-dlp not found · see gofi doctor", tone: toneFailed},
+			want: form.Status{Text: "yt-dlp not found · see gofi doctor", Tone: form.ToneFailed},
 		},
 		{
 			name: "broken", tools: ytdlp.Toolchain{Ytdlp: ytdlp.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
-			want: flowStatus{text: "yt-dlp does not run · see gofi doctor", tone: toneFailed},
+			want: form.Status{Text: "yt-dlp does not run · see gofi doctor", Tone: form.ToneFailed},
 		},
 	}
 
@@ -98,11 +100,11 @@ func TestYouTubeFailedStatus(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, youtubeFailedStatus(tt.err), "%v", tt.err)
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, youtubeFailedStatus(tt.err), "%v", tt.err)
 	}
 
 	for _, text := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
-		assert.LessOrEqual(t, len([]rune(text)), youtubeWidth-dialogInsets-style.BorderCells, "%q fits the line", text)
+		assert.LessOrEqual(t, len([]rune(text)), youtubeWidth-dialog.Insets-style.BorderCells, "%q fits the line", text)
 	}
 }
 
@@ -145,7 +147,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
-	assert.Equal(t, toneDone, dialog.probe.tone, "the check landed")
+	assert.Equal(t, form.ToneDone, dialog.probe.Tone, "the check landed")
 
 	dialog.focus = youtubeAddControl
 	rig.send(t, keyCode(tea.KeyEnter))
@@ -218,7 +220,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	profile := dialog.browsers[zen].profiles[0]
 	dialog.browser, dialog.profile, dialog.picked = zen, 1, true
-	dialog.clientID, dialog.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
+	dialog.clientID, dialog.clientSecret = form.NewInput(boardClientID), form.NewInput(boardClientSecret)
 	dialog.focus = youtubeAddControl
 
 	rig.send(t, keyCode(tea.KeyEnter))
@@ -226,7 +228,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	keyring, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok, "the keyring dialog takes the dialog's place")
 	assert.Equal(t, flowYouTubeGoogle, keyring.flow.kind)
-	assert.True(t, dialog.clientSecret.empty(), "the closed dialog wiped the secret")
+	assert.True(t, dialog.clientSecret.Empty(), "the closed dialog wiped the secret")
 	require.NotNil(t, keyring.flow.form)
 	assert.NotContains(t, fmt.Sprintf("%v %+v %#v", keyring.flow.form, *keyring.flow.form, keyring.flow.form),
 		boardClientSecret, "the flow keeps no client secret")
@@ -238,10 +240,10 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	assert.Equal(t, youtube.ModeBoth, checks(again))
 	assert.Equal(t, "zen", again.browserName())
 	assert.Equal(t, profile, again.profileName(), "the profile stays once the browsers are found")
-	assert.Equal(t, boardClientID, again.clientID.text())
-	assert.True(t, again.clientSecret.empty())
+	assert.Equal(t, boardClientID, again.clientID.Text())
+	assert.True(t, again.clientSecret.Empty())
 	assert.Equal(t, youtubeSecretControl, again.focus)
-	assert.Equal(t, flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}, again.status)
+	assert.Equal(t, form.Status{Text: missingCopy + clientSecretWhat, Tone: form.ToneFailed}, again.status)
 }
 
 // TestLandYouTube covers the outcomes the model takes in whatever dialog shows: a failed add is

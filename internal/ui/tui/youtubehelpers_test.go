@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // fakeYouTube is a YouTube adder whose Google sign-ins start against the fake Google and whose
@@ -257,11 +258,11 @@ func youtubeFormBoard(t *testing.T) *youtubeDialog {
 
 	landOpen(t, d)
 
-	d.clientID, d.clientSecret = newTextField(boardClientID), newMaskedField()
-	d.clientSecret.insert(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewMaskedInput()
+	d.clientSecret.Insert(boardClientSecret)
 	d.focus = youtubeSecretControl
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }
@@ -281,19 +282,19 @@ func youtubeCodeBoard(t *testing.T) *youtubeDialog {
 	adder.hold = true
 
 	d := newYouTubeDialog(t.Context(), adder, testRun(t), designNow, youtube.ModeGoogle)
-	d.clientID, d.clientSecret = newTextField(boardClientID), newMaskedField()
-	d.clientSecret.insert(boardClientSecret)
+	d.clientID, d.clientSecret = form.NewInput(boardClientID), form.NewMaskedInput()
+	d.clientSecret.Insert(boardClientSecret)
 
 	start := d.add()
 	require.NotNil(t, start)
 
-	_, _, ok := d.land(start())
+	_, _, ok := d.Land(start())
 	require.True(t, ok)
 	require.Equal(t, youtubeWaiting, d.phase)
 
 	d.expires = designNow().Add(boardGoogleLeft)
 
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
 	return d
 }

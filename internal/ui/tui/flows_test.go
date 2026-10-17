@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // flowRig is a model wired to fake adders, at the full layout's size.
@@ -145,12 +146,12 @@ func TestAddSourceFlowFails(t *testing.T) {
 	d, ok := rig.model.view.dialog.(*subsonicDialog)
 	require.True(t, ok)
 
-	d.url, d.user = newTextField("https://music.home.lan"), newTextField("nick")
-	d.password.insert(boardPassword)
-	d.focus.at = subsonicAddControl
+	d.url, d.user = form.NewInput("https://music.home.lan"), form.NewInput("nick")
+	d.password.Insert(boardPassword)
+	d.focus.At = subsonicAddControl
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	assert.Equal(t, flowStatus{text: wrongLoginCopy, tone: toneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: wrongLoginCopy, Tone: form.ToneFailed}, d.status)
 	assert.Len(t, rig.model.lineup.all(), 2)
 	assert.Contains(t, rig.log.String(), "could not add the server")
 	assert.NotContains(t, rig.log.String(), boardPassword)
@@ -190,7 +191,7 @@ func TestFlowDialogKeys(t *testing.T) {
 	rig.send(t, keyRune('x'))
 
 	d, _ := rig.model.view.dialog.(*subsonicDialog)
-	assert.Equal(t, "x", d.url.text())
+	assert.Equal(t, "x", d.url.Text())
 }
 
 // TestOpenAddSourceWithoutAdder covers a model without an adder opening no dialog.

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // boardThemeFile is the file the Import theme board names.
@@ -143,7 +144,7 @@ func themeImportBoard(t *testing.T) *themeImportDialog {
 	t.Helper()
 
 	d := newThemeImportDialog(&fakeThemeKeeper{imported: boardImport(t)}, testRun(t), builtinThemes(t))
-	d.file = newTextField(boardThemeFile)
+	d.file = form.NewInput(boardThemeFile)
 	d.imported = boardImport(t)
 
 	return d
@@ -158,38 +159,38 @@ func TestThemeImportReads(t *testing.T) {
 	keeper := &fakeThemeKeeper{imported: boardImport(t)}
 	d := newThemeImportDialog(keeper, testRun(t), nil)
 
-	cmd, closed := d.key("a", "a")
+	cmd, closed := d.Key("a", "a")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 
 	stale := themeTickMsg{owner: d, gen: d.gen}
-	d.key("b", "b")
+	d.Key("b", "b")
 
-	_, _, ok := d.land(stale)
+	_, _, ok := d.Land(stale)
 	assert.True(t, ok, "a stale pause is the dialog's, and dropped")
 	assert.Empty(t, keeper.reads)
 
-	read, _, _ := d.land(themeTickMsg{owner: d, gen: d.gen})
+	read, _, _ := d.Land(themeTickMsg{owner: d, gen: d.gen})
 	require.NotNil(t, read)
-	d.land(read())
+	d.Land(read())
 	assert.Equal(t, []string{"ab"}, keeper.reads)
 	require.NotNil(t, d.imported)
 
-	assert.NotNil(t, d.paste("c"))
+	assert.NotNil(t, d.Paste("c"))
 	assert.Nil(t, d.imported, "a change drops the file read")
 
-	read, _ = d.key(keymap.Enter, "")
-	d.land(read())
+	read, _ = d.Key(keymap.Enter, "")
+	d.Land(read())
 	assert.Equal(t, []string{"ab", "abc"}, keeper.reads)
 
 	keeper.readErr = theme.ErrUnknownFormat
-	read, _ = d.key(keymap.Enter, "")
-	d.land(read())
+	read, _ = d.Key(keymap.Enter, "")
+	d.Land(read())
 	assert.Nil(t, d.imported)
-	assert.Equal(t, toneFailed, d.status.tone)
+	assert.Equal(t, form.ToneFailed, d.status.Tone)
 
 	empty := newThemeImportDialog(keeper, testRun(t), nil)
-	cmd, _ = empty.key(keymap.Enter, "")
+	cmd, _ = empty.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "an empty path reads nothing")
 }
 
@@ -203,15 +204,15 @@ func TestThemeImportKeeps(t *testing.T) {
 	d := themeImportBoard(t)
 	d.keeper = keeper
 
-	d.focus.at = themeImportControl
-	cmd, closed := d.key(keymap.Enter, "")
+	d.focus.At = themeImportControl
+	cmd, closed := d.Key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 
 	again, _ := d.press()
 	assert.Nil(t, again, "a keep in flight is not started twice")
 
-	_, closed, ok := d.land(cmd())
+	_, closed, ok := d.Land(cmd())
 	assert.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []*theme.Theme{d.imported.Adjusted}, keeper.kept)
@@ -219,27 +220,27 @@ func TestThemeImportKeeps(t *testing.T) {
 	original := themeImportBoard(t)
 	original.keeper = keeper
 	original.imported.Original = builtinThemes(t)[0]
-	original.focus.at = themeOriginalControl
+	original.focus.At = themeOriginalControl
 
 	cmd, _ = original.press()
-	original.land(cmd())
+	original.Land(cmd())
 	assert.Same(t, original.imported.Original, keeper.kept[1])
 
 	failing := themeImportBoard(t)
 	failing.keeper = &fakeThemeKeeper{keepErr: theme.ErrThemeTaken}
-	failing.focus.at = themeImportControl
+	failing.focus.At = themeImportControl
 
 	cmd, _ = failing.press()
-	_, closed, _ = failing.land(cmd())
+	_, closed, _ = failing.Land(cmd())
 	assert.False(t, closed)
-	assert.Equal(t, toneFailed, failing.status.tone)
+	assert.Equal(t, form.ToneFailed, failing.status.Tone)
 
 	unread := newThemeImportDialog(keeper, testRun(t), nil)
-	unread.focus.at = themeImportControl
+	unread.focus.At = themeImportControl
 
 	cmd, _ = unread.press()
 	assert.Nil(t, cmd)
-	assert.Equal(t, flowStatus{text: "Enter the file", tone: toneFailed}, unread.status)
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, unread.status)
 }
 
 // TestThemeImportKeys covers esc and Cancel closing the dialog, keys that edit nothing while a
@@ -249,23 +250,23 @@ func TestThemeImportKeys(t *testing.T) {
 
 	d := themeImportBoard(t)
 
-	_, closed := d.key(keymap.Esc, "")
+	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.focus.at = themeCancelControl
-	_, closed = d.key(keymap.Enter, "")
+	d.focus.At = themeCancelControl
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
-	cmd, closed := d.key("x", "x")
+	cmd, closed := d.Key("x", "x")
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
-	assert.Nil(t, d.paste("x"))
-	assert.Equal(t, boardThemeFile, d.file.text())
+	assert.Nil(t, d.Paste("x"))
+	assert.Equal(t, boardThemeFile, d.file.Text())
 
-	_, _, ok := d.land(tea.KeyPressMsg{})
+	_, _, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
 
-	d.release()
+	d.Release()
 }
 
 // TestReadStatus covers the status line of a theme that reads well as it is, one with a color
@@ -274,14 +275,14 @@ func TestReadStatus(t *testing.T) {
 	t.Parallel()
 
 	imported := boardImport(t)
-	assert.Equal(t, flowStatus{text: "Readable · 2 colours adjusted for contrast", tone: toneDone}, readStatus(imported)) //nolint:misspell // The board spells it so.
+	assert.Equal(t, form.Status{Text: "Readable · 2 colours adjusted for contrast", Tone: form.ToneDone}, readStatus(imported)) //nolint:misspell // The board spells it so.
 
 	imported.Adjustments = imported.Adjustments[:1]
-	assert.Equal(t, flowStatus{text: "Readable · 1 colour adjusted for contrast", tone: toneDone}, readStatus(imported)) //nolint:misspell // The board spells it so.
+	assert.Equal(t, form.Status{Text: "Readable · 1 colour adjusted for contrast", Tone: form.ToneDone}, readStatus(imported)) //nolint:misspell // The board spells it so.
 
 	imported.Adjustments = nil
-	assert.Equal(t, flowStatus{text: readableCopy, tone: toneDone}, readStatus(imported))
+	assert.Equal(t, form.Status{Text: readableCopy, Tone: form.ToneDone}, readStatus(imported))
 
 	imported.Unmet = []theme.Rule{{FG: theme.Text, BG: theme.Background, Min: 7}}
-	assert.Equal(t, flowStatus{text: "Hard to read · 1 pair below the contrast policy", tone: toneFailed}, readStatus(imported))
+	assert.Equal(t, form.Status{Text: "Hard to read · 1 pair below the contrast policy", Tone: form.ToneFailed}, readStatus(imported))
 }

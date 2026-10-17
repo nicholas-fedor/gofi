@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // youtubeSourcesBoard returns the Sources view the YouTube card board shows: the Sources board
@@ -204,7 +205,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	test, _ := rig.cellIn(t, " "+testCopy+" ", row, 0)
 	assert.Equal(t, cardButtonZone{label: signInButtonCopy, index: at}, rig.tagAt(signIn, row))
 	assert.Equal(t, cardButtonZone{label: testCopy, index: at}, rig.tagAt(test, row))
-	assert.Equal(t, signIn-dialogButtonGap-canvas.Width(" "+testCopy+" "), test, "the buttons are two cells apart")
+	assert.Equal(t, signIn-dialog.ButtonGap-canvas.Width(" "+testCopy+" "), test, "the buttons are two cells apart")
 
 	sources.cursor = 0
 

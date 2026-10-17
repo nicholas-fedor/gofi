@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // plexClock is a clock the tests move by hand.
@@ -40,9 +41,9 @@ func startedPlex(t *testing.T, linker *fakePlex, relink string) (*plexDialog, *p
 
 	clock := &plexClock{now: designNow()}
 	d := newPlexDialog(t.Context(), linker, testRun(t), clock.read, relink)
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
-	cmd, _, ok := d.land(d.start()())
+	cmd, _, ok := d.Land(d.start()())
 	require.True(t, ok)
 	require.Equal(t, plexWaiting, d.phase)
 
@@ -61,27 +62,27 @@ func TestPlexChooses(t *testing.T) {
 	linker.choices = []plex.Resource{{Name: "Den"}, {Name: "Attic"}}
 	d, _, cmds := startedPlex(t, linker, "")
 
-	add, _, _ := d.land(cmds[0]())
+	add, _, _ := d.Land(cmds[0]())
 	assert.Nil(t, add)
 	require.Equal(t, plexChoosing, d.phase)
 
-	d.key(keymap.Down, "")
+	d.Key(keymap.Down, "")
 	assert.Equal(t, 1, d.choice)
 
-	d.key(keymap.Down, "")
-	d.key(keymap.Down, "")
-	add, _ = d.key(keymap.Enter, "")
+	d.Key(keymap.Down, "")
+	d.Key(keymap.Down, "")
+	add, _ = d.Key(keymap.Enter, "")
 	require.NotNil(t, add, "Add source adds the server chosen")
 
-	d.land(add())
+	d.Land(add())
 	assert.Contains(t, linker.calls, "add Attic")
 
-	d.phase, d.focus = plexChoosing, focusRing{at: 2, count: 4}
-	_, closed := d.key(keymap.Enter, "")
+	d.phase, d.focus = plexChoosing, form.Focus{At: 2, Count: 4}
+	_, closed := d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
-	d.focus.at = 0
-	add, _ = d.key(keymap.Enter, "")
+	d.focus.At = 0
+	add, _ = d.Key(keymap.Enter, "")
 	require.NotNil(t, add, "enter on a server adds it")
 }
 
@@ -92,30 +93,30 @@ func TestPlexKeys(t *testing.T) {
 
 	d, _, _ := startedPlex(t, newFakePlex(t), "")
 
-	cmd, closed := d.key(keymap.Enter, "")
+	cmd, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.Contains(t, strings.ToLower(typeName(cmd())), "clipboard")
 
-	d.paste("x")
+	d.Paste("x")
 
-	_, closed = d.key(keymap.Esc, "")
+	_, closed = d.Key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.key(keymap.NextFocus, "")
-	_, closed = d.key(keymap.Enter, "")
+	d.Key(keymap.NextFocus, "")
+	_, closed = d.Key(keymap.Enter, "")
 	assert.True(t, closed)
 
-	_, closed = d.click(plexCodeControls)
+	_, closed = d.Click(plexCodeControls)
 	assert.False(t, closed)
 
-	_, closed = d.click(plexCancelControl)
+	_, closed = d.Click(plexCancelControl)
 	assert.True(t, closed)
 
-	_, _, ok := d.land(tea.KeyPressMsg{})
+	_, _, ok := d.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
 
 	broken := newPlexDialog(t.Context(), newFakePlex(t), testRun(t), designNow, "")
-	broken.land(plexStartedMsg{err: errFake, link: nil, owner: broken, gen: 0})
+	broken.Land(plexStartedMsg{err: errFake, link: nil, owner: broken, gen: 0})
 	assert.Equal(t, plexFailed, broken.phase)
 }

@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // submit starts adding or saving the station, unless a call is in flight or a field it needs is
@@ -18,11 +19,11 @@ import (
 //   - tea.Cmd: the call, which delivers a stationAddedMsg or a stationSavedMsg, or nil.
 func (d *stationDialog) submit() tea.Cmd {
 	for _, each := range []struct {
-		field *textField
+		field *form.Input
 		what  string
 	}{{&d.name, "station name"}, {&d.url, "stream URL"}} {
-		if each.field.empty() {
-			d.status = flowStatus{text: missingCopy + each.what, tone: toneFailed}
+		if each.field.Empty() {
+			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
 
 			return nil
 		}
@@ -34,11 +35,11 @@ func (d *stationDialog) submit() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	name, rawURL, gen := d.name.text(), d.url.text(), d.gen
-	genre, country := d.genre.text(), d.country.text()
+	name, rawURL, gen := d.name.Text(), d.url.Text(), d.gen
+	genre, country := d.genre.Text(), d.country.Text()
 
 	if d.editor != nil {
-		d.status = flowStatus{text: savingCopy, tone: toneBusy}
+		d.status = form.Status{Text: savingCopy, Tone: form.ToneBusy}
 
 		editor, was := d.editor, d.station.name
 		change := stations.Change{Name: name, URL: rawURL, Genre: genre, Country: country}
@@ -48,7 +49,7 @@ func (d *stationDialog) submit() tea.Cmd {
 		})
 	}
 
-	d.status = flowStatus{text: addingCopy, tone: toneBusy}
+	d.status = form.Status{Text: addingCopy, Tone: form.ToneBusy}
 
 	adder := d.adder
 	details := stations.Details{

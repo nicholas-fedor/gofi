@@ -63,8 +63,8 @@ func TestOpenSignIn(t *testing.T) {
 	subsonicDlg, ok := rig.model.view.dialog.(*subsonicDialog)
 	require.True(t, ok)
 	assert.Equal(t, "Sign in to "+boardServerName, subsonicDlg.title)
-	assert.Equal(t, "nick", subsonicDlg.user.text())
-	assert.Equal(t, subsonicPasswordControl, subsonicDlg.focus.at)
+	assert.Equal(t, "nick", subsonicDlg.user.Text())
+	assert.Equal(t, subsonicPasswordControl, subsonicDlg.focus.At)
 
 	rig.model.closeDialog()
 	rig.send(t, signInMsg{key: sources.LocalKey})

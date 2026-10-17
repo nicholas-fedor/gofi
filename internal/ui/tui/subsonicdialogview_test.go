@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestSubsonicDialogDraw covers the dialog drawn alone in the middle of the rows above the
@@ -24,9 +27,9 @@ func TestSubsonicDialogDraw(t *testing.T) {
 	pal := gofiPalette(t)
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
-	box := layout.Rect{Col: 28, Row: 6, Width: subsonicWidth, Height: formHeight(subsonicFields)}
+	box := layout.Rect{Col: 28, Row: 6, Width: subsonicWidth, Height: form.Height(subsonicFields)}
 
-	subsonicBoard(t).draw(cv, &area, pal)
+	subsonicBoard(t).Draw(cv, &area, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	got := make([]string, 0, box.Height)
@@ -49,11 +52,45 @@ func TestLoginStatus(t *testing.T) {
 	t.Parallel()
 
 	one := subsonic.Login{Software: subsonic.Software{Type: "gonic"}, Albums: 1}
-	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).text)
+	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).Text)
 
 	unknown := subsonic.Login{Software: subsonic.Software{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
-	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).text)
+	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).Text)
 
 	failed := loginStatus(subsonic.ErrBadURL, &one)
-	assert.Equal(t, flowStatus{text: badURLCopy, tone: toneFailed}, failed)
+	assert.Equal(t, form.Status{Text: badURLCopy, Tone: form.ToneFailed}, failed)
+}
+
+// TestSubsonicPlainWarning covers the dim warning under the Server URL field of the Add
+// Navidrome / Subsonic dialog: shown for plain http to a public name or address once the field
+// loses focus, the field's line in its place while it has focus, and nothing for https, a
+// private address or a local name.
+func TestSubsonicPlainWarning(t *testing.T) {
+	t.Parallel()
+
+	dim := gofiPalette(t).Style(theme.TextDim, theme.Surface, false)
+
+	for address, want := range map[string]string{
+		"http://music.example.com:4533": form.PlainWarningCopy,
+		"http://203.0.113.7":            form.PlainWarningCopy,
+		"https://music.example.com":     "",
+		"http://192.168.1.5:4533":       "",
+		"http://music.home.lan":         "",
+	} {
+		d := subsonicBoard(t)
+		d.url = form.NewInput(address)
+
+		text, paint := warningRow(t, d, subsonicWidth)
+		assert.Equal(t, want, text, address)
+
+		if want != "" {
+			assert.Equal(t, dim, paint, "the warning is dim")
+		}
+
+		d.focus.At = subsonicURLControl
+
+		text, _ = warningRow(t, d, subsonicWidth)
+		assert.Equal(t, strings.Repeat(style.GlyphUnderline, subsonicWidth-dialog.Insets), text,
+			"the field's line holds the row while it has focus, %s", address)
+	}
 }

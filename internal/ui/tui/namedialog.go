@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // nameDialog is a dialog with one Name field, which names one of gofi's own playlists: the New
@@ -30,7 +32,7 @@ type nameDialog struct {
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// title is the dialog's title, such as New playlist.
 	title string
 	// action names the button that saves, such as Create.
@@ -38,9 +40,9 @@ type nameDialog struct {
 	// busy is the status line while the save runs, such as Creating….
 	busy string
 	// name is the field.
-	name textField
+	name form.Input
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the saves, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
 }
@@ -97,10 +99,10 @@ const (
 // The name dialogs are flow dialogs, and their saves are outcomes of their own. Both they and the
 // confirm dialog of a delete show over the main panel.
 var (
-	_ flowDialog  = (*nameDialog)(nil)
-	_ outcome     = nameSavedMsg{}
-	_ panelDialog = (*nameDialog)(nil)
-	_ panelDialog = panelConfirm{settingsConfirm: nil}
+	_ dialog.Dialog = (*nameDialog)(nil)
+	_ outcome       = nameSavedMsg{}
+	_ panelDialog   = (*nameDialog)(nil)
+	_ panelDialog   = panelConfirm{settingsConfirm: nil}
 )
 
 // call returns the dialog that asked for the save, and the save's number.
@@ -112,7 +114,7 @@ func (m nameSavedMsg) call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place.
@@ -120,73 +122,51 @@ func (m nameSavedMsg) call() (any, uint64) {
 // Returns:
 //   - tea.Cmd: the save, or nil.
 //   - bool: whether the dialog closed.
-func (d *nameDialog) click(at int) (tea.Cmd, bool) {
+func (d *nameDialog) Click(at int) (tea.Cmd, bool) {
 	if at < 0 || at >= nameControls {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 
 	return d.press()
 }
 
-// draw draws the dialog in the middle of area: the Name field, the status line, and Cancel and
+// Draw draws the dialog in the middle of area: the Name field, the status line, and Cancel and
 // the save at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *nameDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(1), pal)
-	at := d.focus.at
+func (d *nameDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, subsonicWidth, form.Height(1), pal)
+	at := d.focus.At
 
-	drawForm(cv, &box, []formField{{
-		tag: formZone{index: nameFieldControl}, field: &d.name, label: stationNameCopy,
-		focused: at == nameFieldControl,
-	}}, &d.status, nil, []button{
+	form.Draw(cv, &box, []form.Field{{
+		Tag: formZone{index: nameFieldControl}, Input: &d.name, Label: stationNameCopy,
+		Focused: at == nameFieldControl,
+	}}, &d.status, nil, []form.Button{
 		{
-			tag: formZone{index: nameCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == nameCancelControl,
+			Tag: formZone{index: nameCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == nameCancelControl,
 		},
 		{
-			tag: formZone{index: nameSaveControl}, label: d.action, kind: buttonPrimary,
-			focused: at == nameSaveControl,
+			Tag: formZone{index: nameSaveControl}, Label: d.action, Kind: form.ButtonPrimary,
+			Focused: at == nameSaveControl,
 		},
 	}, pal)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as formGaps gives them.
-func (d *nameDialog) gaps() []int {
-	return formGaps(1)
+//   - []int: the rows, as [form.Gaps] gives them.
+func (d *nameDialog) Gaps() []int {
+	return form.Gaps(1)
 }
 
-// keep saves the name outside the update loop, unless it is empty.
-//
-// Returns:
-//   - tea.Cmd: the save, which delivers a nameSavedMsg, or nil.
-func (d *nameDialog) keep() tea.Cmd {
-	if d.name.empty() {
-		d.status = flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}
-
-		return nil
-	}
-
-	d.gen++
-
-	d.status = flowStatus{text: d.busy, tone: toneBusy}
-
-	name, gen, save := d.name.text(), d.gen, d.save
-
-	return d.run(func(ctx context.Context) tea.Msg {
-		return nameSavedMsg{err: save(ctx, name), owner: d, name: name, gen: gen}
-	})
-}
-
-// key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter in
 // the field or on the save saves the name, enter on Cancel and esc close the dialog, and every
 // other key edits the name.
 //
@@ -197,17 +177,17 @@ func (d *nameDialog) keep() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the save, or nil.
 //   - bool: whether the dialog closed.
-func (d *nameDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *nameDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
-	case d.focus.at == nameFieldControl:
-		if !d.name.cursorKey(key) && d.name.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+	case d.focus.At == nameFieldControl:
+		if !d.name.CursorKey(key) && d.name.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
@@ -216,7 +196,7 @@ func (d *nameDialog) key(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// land takes in the save: a name kept closes the dialog and starts what follows it, and a name
+// Land takes in the save: a name kept closes the dialog and starts what follows it, and a name
 // refused says why.
 //
 // Parameters:
@@ -228,7 +208,7 @@ func (d *nameDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *nameDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *nameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -248,25 +228,50 @@ func (d *nameDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return d.done(saved.name), true, true
 }
 
-// overPanel marks the dialog as one that shows over the main panel.
-func (d *nameDialog) overPanel() {}
-
-// paste puts pasted text into the name while it has focus.
+// Paste puts pasted text into the name while it has focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *nameDialog) paste(text string) tea.Cmd {
-	if d.focus.at == nameFieldControl {
-		d.name.insert(text)
+func (d *nameDialog) Paste(text string) tea.Cmd {
+	if d.focus.At == nameFieldControl {
+		d.name.Insert(text)
 
-		d.status = flowStatus{text: "", tone: toneNone}
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
 	}
 
 	return nil
 }
+
+// Release drops nothing, since a name is no secret.
+func (d *nameDialog) Release() {}
+
+// keep saves the name outside the update loop, unless it is empty.
+//
+// Returns:
+//   - tea.Cmd: the save, which delivers a nameSavedMsg, or nil.
+func (d *nameDialog) keep() tea.Cmd {
+	if d.name.Empty() {
+		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
+
+		return nil
+	}
+
+	d.gen++
+
+	d.status = form.Status{Text: d.busy, Tone: form.ToneBusy}
+
+	name, gen, save := d.name.Text(), d.gen, d.save
+
+	return d.run(func(ctx context.Context) tea.Msg {
+		return nameSavedMsg{err: save(ctx, name), owner: d, name: name, gen: gen}
+	})
+}
+
+// overPanel marks the dialog as one that shows over the main panel.
+func (d *nameDialog) overPanel() {}
 
 // press presses the control in focus: the field and the save save the name, and Cancel closes
 // the dialog.
@@ -275,15 +280,12 @@ func (d *nameDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the save, or nil.
 //   - bool: whether the dialog closed.
 func (d *nameDialog) press() (tea.Cmd, bool) {
-	if d.focus.at == nameCancelControl {
+	if d.focus.At == nameCancelControl {
 		return nil, true
 	}
 
 	return d.keep(), false
 }
-
-// release drops nothing, since a name is no secret.
-func (d *nameDialog) release() {}
 
 // overPanel marks the dialog as one that shows over the main panel.
 func (panelConfirm) overPanel() {}
@@ -295,13 +297,13 @@ func (panelConfirm) overPanel() {}
 //   - err: why the name was not kept.
 //
 // Returns:
-//   - flowStatus: the status line.
-func nameStatus(err error) flowStatus {
+//   - form.Status: the status line.
+func nameStatus(err error) form.Status {
 	switch {
 	case errors.Is(err, playlists.ErrExists):
-		return flowStatus{text: nameTakenCopy, tone: toneFailed}
+		return form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
 	case errors.Is(err, playlists.ErrBadName):
-		return flowStatus{text: nameBadCopy, tone: toneFailed}
+		return form.Status{Text: nameBadCopy, Tone: form.ToneFailed}
 	default:
 		return failedStatus(err)
 	}

@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Welcome dialog layout and copy, from the first run board.
@@ -83,7 +85,7 @@ func (w *welcomeState) click(at int) (tea.Cmd, welcomeAction) {
 		return nil, welcomeStays
 	}
 
-	w.focus.at = at
+	w.focus.At = at
 	if w.folder() != nil {
 		return nil, welcomeStays
 	}
@@ -91,24 +93,24 @@ func (w *welcomeState) click(at int) (tea.Cmd, welcomeAction) {
 	return w.press()
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
+// Gaps returns the dialog's blank rows in the order a short area leaves them out: one of the two
 // above Skip and Start, the one below the top border, the ones after the intro, the count and
 // the server buttons, the other above Skip and Start, and the one below them.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (w *welcomeState) gaps() []int {
+func (w *welcomeState) Gaps() []int {
 	// The rows of the count, the server buttons, the theme row and Skip and Start, as draw lays
 	// them out below the folders.
 	count := foldersRow + 1 + folderStride*len(w.folders)
 	servers := count + stepGap + 1
 	themes := servers + stepGap + 1
-	buttons := welcomeChrome + folderStride*len(w.folders) - 1 - dialogButtonsUp
+	buttons := welcomeChrome + folderStride*len(w.folders) - 1 - dialog.ButtonsUp
 
 	return []int{buttons - 1, 1, introRow + 1, count + 1, servers + 1, themes + 1, buttons + 1}
 }
 
-// draw draws the Welcome dialog in the middle of area: the intro, the music folders with the
+// Draw draws the Welcome dialog in the middle of area: the intro, the music folders with the
 // count of their audio files, the server buttons, the theme picker with its appearances, and
 // Skip and Start at the bottom right. A click on a folder focuses it, and a click on another
 // control presses it.
@@ -117,21 +119,21 @@ func (w *welcomeState) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (w *welcomeState) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, welcomeTitle, welcomeWidth, welcomeChrome+folderStride*len(w.folders), pal)
+func (w *welcomeState) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, welcomeTitle, welcomeWidth, welcomeChrome+folderStride*len(w.folders), pal)
 	col := box.Col + welcomeIndent
 	focus := w.control()
 
-	cv.Text(box.Col+dialogInset, box.Row+introRow, welcomeIntro, pal.Style(theme.Text, theme.Surface, false),
-		box.Width-dialogInsets)
+	cv.Text(box.Col+dialog.Inset, box.Row+introRow, welcomeIntro, pal.Style(theme.Text, theme.Surface, false),
+		box.Width-dialog.Insets)
 
 	row := box.Row + foldersRow
-	drawStep(cv, box.Col+dialogInset, row, 1, foldersStep, pal)
+	drawStep(cv, box.Col+dialog.Inset, row, 1, foldersStep, pal)
 
 	for i := range w.folders {
 		place := layout.Rect{Col: col, Row: row + 1 + i*folderStride, Width: folderWidth, Height: 1}
-		drawFormField(cv, &place, &formField{
-			tag: welcomeZone{index: i}, field: &w.folders[i], label: "", focused: w.focus.at == i,
+		form.DrawField(cv, &place, &form.Field{
+			Tag: welcomeZone{index: i}, Input: &w.folders[i], Label: "", Focused: w.focus.At == i,
 		}, pal)
 	}
 
@@ -146,37 +148,37 @@ func (w *welcomeState) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 	cv.Text(col, row, w.count.countText(), pal.Style(theme.TextMuted, theme.Surface, false), -1)
 
 	row += stepGap
-	drawStep(cv, box.Col+dialogInset, row, stepServers, serversStep, pal)
-	drawButtons(cv, col, row+1, welcomeButtonGap, []button{
+	drawStep(cv, box.Col+dialog.Inset, row, stepServers, serversStep, pal)
+	form.DrawButtons(cv, col, row+1, welcomeButtonGap, []form.Button{
 		{
-			tag: w.zoneOf(welcomeJellyfin), label: style.GlyphAdd + " " + jellyfinSourceName, kind: buttonSecondary,
-			focused: focus == welcomeJellyfin,
+			Tag: w.zoneOf(welcomeJellyfin), Label: style.GlyphAdd + " " + jellyfinSourceName,
+			Kind: form.ButtonSecondary, Focused: focus == welcomeJellyfin,
 		},
 		{
-			tag: w.zoneOf(welcomeNavidrome), label: style.GlyphAdd + " " + navidromeName, kind: buttonSecondary,
-			focused: focus == welcomeNavidrome,
+			Tag: w.zoneOf(welcomeNavidrome), Label: style.GlyphAdd + " " + navidromeName, Kind: form.ButtonSecondary,
+			Focused: focus == welcomeNavidrome,
 		},
 		{
-			tag: w.zoneOf(welcomePlex), label: style.GlyphAdd + " " + plexSourceName, kind: buttonSecondary,
-			focused: focus == welcomePlex,
+			Tag: w.zoneOf(welcomePlex), Label: style.GlyphAdd + " " + plexSourceName, Kind: form.ButtonSecondary,
+			Focused: focus == welcomePlex,
 		},
 		{
-			tag: w.zoneOf(welcomeRadio), label: style.GlyphAdd + " " + tabRadio.title(), kind: buttonSecondary,
-			focused: focus == welcomeRadio,
+			Tag: w.zoneOf(welcomeRadio), Label: style.GlyphAdd + " " + tabRadio.title(), Kind: form.ButtonSecondary,
+			Focused: focus == welcomeRadio,
 		},
 	}, pal)
 
 	row += 1 + stepGap
-	drawStep(cv, box.Col+dialogInset, row, stepTheme, themeTitle, pal)
+	drawStep(cv, box.Col+dialog.Inset, row, stepTheme, themeTitle, pal)
 	w.drawTheme(cv, col, row+1, focus, pal)
 
 	end := box.Col + box.Width - welcomeButtonsInset
-	start := end - buttonWidth(startCopy)
-	skip := start - dialogButtonGap - buttonWidth(skipCopy)
+	start := end - form.ButtonWidth(startCopy)
+	skip := start - dialog.ButtonGap - form.ButtonWidth(skipCopy)
 
-	drawButtons(cv, skip, box.Row+box.Height-1-dialogButtonsUp, dialogButtonGap, []button{
-		{tag: w.zoneOf(welcomeSkip), label: skipCopy, kind: buttonPlain, focused: focus == welcomeSkip},
-		{tag: w.zoneOf(welcomeStart), label: startCopy, kind: buttonPrimary, focused: focus == welcomeStart},
+	form.DrawButtons(cv, skip, box.Row+box.Height-1-dialog.ButtonsUp, dialog.ButtonGap, []form.Button{
+		{Tag: w.zoneOf(welcomeSkip), Label: skipCopy, Kind: form.ButtonPlain, Focused: focus == welcomeSkip},
+		{Tag: w.zoneOf(welcomeStart), Label: startCopy, Kind: form.ButtonPrimary, Focused: focus == welcomeStart},
 	}, pal)
 }
 
@@ -204,22 +206,22 @@ func (w *welcomeState) drawTheme(cv *canvas.Canvas, col, row int, focus welcomeC
 
 	col += picker + pickerGap
 
-	segments := make([]button, 0, len(appearanceModes()))
+	segments := make([]form.Button, 0, len(appearanceModes()))
 
 	for i, mode := range appearanceModes() {
-		kind := buttonSecondary
+		kind := form.ButtonSecondary
 		if mode == w.pick.mode {
-			kind = buttonPrimary
+			kind = form.ButtonPrimary
 		}
 
 		control := welcomeAuto + welcomeControl(i)
 
-		segments = append(segments, button{
-			tag: w.zoneOf(control), label: appearanceLabel(mode), kind: kind, focused: focus == control,
+		segments = append(segments, form.Button{
+			Tag: w.zoneOf(control), Label: appearanceLabel(mode), Kind: kind, Focused: focus == control,
 		})
 	}
 
-	drawButtons(cv, col, row, welcomeButtonGap, segments, pal)
+	form.DrawButtons(cv, col, row, welcomeButtonGap, segments, pal)
 }
 
 // zoneOf returns the zone of a control that is not a folder.

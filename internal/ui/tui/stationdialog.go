@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // stationDialog is the Add station dialog, which the Radio view's n and the first run's Radio
@@ -24,20 +25,20 @@ type stationDialog struct {
 	// run turns work into a command that runs outside the update loop.
 	run runFunc
 	// status is the status line.
-	status flowStatus
+	status form.Status
 	// name is the station's name.
-	name textField
+	name form.Input
 	// url is the stream address.
-	url textField
+	url form.Input
 	// genre is the station's genre.
-	genre textField
+	genre form.Input
 	// country is the station's country code.
-	country textField
+	country form.Input
 	// station is the station the Edit station dialog edits, as it was when the dialog opened, or
 	// the zero station in the Add station dialog.
 	station radioStation
 	// focus is the control in focus.
-	focus focusRing
+	focus form.Focus
 	// gen numbers the calls, so the outcome of a call older than the last one is dropped.
 	gen uint64
 	// busy reports whether an add or a save is in flight.
@@ -132,12 +133,12 @@ const (
 //   - *stationDialog: the dialog.
 func newStationDialog(adder stationAdder, run runFunc) *stationDialog {
 	dialog := &stationDialog{
-		adder: adder, editor: nil, run: run, station: noStation(), status: flowStatus{text: "", tone: toneNone},
-		name: newTextField(""), url: newTextField(""), genre: newTextField(""), country: newTextField(""),
-		focus: focusRing{at: stationNameControl, count: 0}, gen: 0, busy: false,
+		adder: adder, editor: nil, run: run, station: noStation(), status: form.Status{Text: "", Tone: form.ToneNone},
+		name: form.NewInput(""), url: form.NewInput(""), genre: form.NewInput(""), country: form.NewInput(""),
+		focus: form.Focus{At: stationNameControl, Count: 0}, gen: 0, busy: false,
 	}
 
-	dialog.focus.count = stationFields + len(dialog.buttons())
+	dialog.focus.Count = stationFields + len(dialog.buttons())
 
 	return dialog
 }
@@ -156,27 +157,14 @@ func newEditStationDialog(editor StationEditor, run runFunc, station *radioStati
 	dialog := newStationDialog(editor, run)
 
 	dialog.editor, dialog.station = editor, *station
-	dialog.name, dialog.url = newTextField(station.name), newTextField(station.url)
-	dialog.genre, dialog.country = newTextField(station.genre), newTextField(station.country)
-	dialog.focus.count = stationFields + len(dialog.buttons())
+	dialog.name, dialog.url = form.NewInput(station.name), form.NewInput(station.url)
+	dialog.genre, dialog.country = form.NewInput(station.genre), form.NewInput(station.country)
+	dialog.focus.Count = stationFields + len(dialog.buttons())
 
 	return dialog
 }
 
-// buttons returns the dialog's buttons in focus order: Cancel and Add station, or Remove, Cancel
-// and Save in the Edit station dialog.
-//
-// Returns:
-//   - []stationButton: the buttons.
-func (d *stationDialog) buttons() []stationButton {
-	if d.editor != nil {
-		return []stationButton{stationRemove, stationCancel, stationConfirm}
-	}
-
-	return []stationButton{stationCancel, stationConfirm}
-}
-
-// click focuses the control at a place in the focus order, and presses it when it is a button,
+// Click focuses the control at a place in the focus order, and presses it when it is a button,
 // as enter does.
 //
 // Parameters:
@@ -185,12 +173,12 @@ func (d *stationDialog) buttons() []stationButton {
 // Returns:
 //   - tea.Cmd: the call the button starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *stationDialog) click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= d.focus.count {
+func (d *stationDialog) Click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= d.focus.Count {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if d.field() != nil {
 		return nil, false
 	}
@@ -198,34 +186,15 @@ func (d *stationDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// field returns the field in focus.
+// Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - *textField: the field, or nil while a button has focus.
-func (d *stationDialog) field() *textField {
-	switch d.focus.at {
-	case stationNameControl:
-		return &d.name
-	case stationURLControl:
-		return &d.url
-	case stationGenreControl:
-		return &d.genre
-	case stationCountryControl:
-		return &d.country
-	default:
-		return nil
-	}
+//   - []int: the rows, as [form.Gaps] gives them for its three rows of fields.
+func (d *stationDialog) Gaps() []int {
+	return form.Gaps(stationFieldRows)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out.
-//
-// Returns:
-//   - []int: the rows, as formGaps gives them for its three rows of fields.
-func (d *stationDialog) gaps() []int {
-	return formGaps(stationFieldRows)
-}
-
-// key handles a key press as the Add Navidrome / Subsonic dialog does: the focus keys, enter on
+// Key handles a key press as the Add Navidrome / Subsonic dialog does: the focus keys, enter on
 // the control in focus, and esc to close. Enter in the Name field moves on to the Stream URL,
 // and enter in a later field adds or saves the station, as its button does.
 //
@@ -236,25 +205,25 @@ func (d *stationDialog) gaps() []int {
 // Returns:
 //   - tea.Cmd: the call the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *stationDialog) key(key, text string) (tea.Cmd, bool) {
+func (d *stationDialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
 	case key == keymap.Enter:
 		return d.press()
-	case d.focus.move(key):
+	case d.focus.Move(key):
 		return nil, false
 	default:
 		field := d.field()
-		if field != nil && !field.cursorKey(key) && field.edit(key, text) {
-			d.status = flowStatus{text: "", tone: toneNone}
+		if field != nil && !field.CursorKey(key) && field.Edit(key, text) {
+			d.status = form.Status{Text: "", Tone: form.ToneNone}
 		}
 
 		return nil, false
 	}
 }
 
-// land takes in the outcome of the dialog's add or save.
+// Land takes in the outcome of the dialog's add or save.
 //
 // Parameters:
 //   - msg: the message.
@@ -265,7 +234,7 @@ func (d *stationDialog) key(key, text string) (tea.Cmd, bool) {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *stationDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *stationDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
@@ -293,20 +262,55 @@ func (d *stationDialog) land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, true
 }
 
-// paste puts pasted text into the field in focus.
+// Paste puts pasted text into the field in focus.
 //
 // Parameters:
 //   - text: the text.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *stationDialog) paste(text string) tea.Cmd {
+func (d *stationDialog) Paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
-		field.insert(text)
+		field.Insert(text)
 	}
 
 	return nil
+}
+
+// Release drops nothing, since the dialog holds no secret.
+func (d *stationDialog) Release() {}
+
+// buttons returns the dialog's buttons in focus order: Cancel and Add station, or Remove, Cancel
+// and Save in the Edit station dialog.
+//
+// Returns:
+//   - []stationButton: the buttons.
+func (d *stationDialog) buttons() []stationButton {
+	if d.editor != nil {
+		return []stationButton{stationRemove, stationCancel, stationConfirm}
+	}
+
+	return []stationButton{stationCancel, stationConfirm}
+}
+
+// field returns the field in focus.
+//
+// Returns:
+//   - *form.Input: the field, or nil while a button has focus.
+func (d *stationDialog) field() *form.Input {
+	switch d.focus.At {
+	case stationNameControl:
+		return &d.name
+	case stationURLControl:
+		return &d.url
+	case stationGenreControl:
+		return &d.genre
+	case stationCountryControl:
+		return &d.country
+	default:
+		return nil
+	}
 }
 
 // press presses the control in focus: enter in the Name field moves on to the Stream URL, enter
@@ -317,8 +321,8 @@ func (d *stationDialog) paste(text string) tea.Cmd {
 //   - tea.Cmd: the call the control starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *stationDialog) press() (tea.Cmd, bool) {
-	if d.focus.at == stationNameControl {
-		d.focus.next()
+	if d.focus.At == stationNameControl {
+		d.focus.Next()
 
 		return nil, false
 	}
@@ -327,7 +331,7 @@ func (d *stationDialog) press() (tea.Cmd, bool) {
 		return d.submit(), false
 	}
 
-	switch d.buttons()[d.focus.at-stationFields] {
+	switch d.buttons()[d.focus.At-stationFields] {
 	case stationConfirm:
 		return d.submit(), false
 	case stationCancel:
@@ -340,6 +344,3 @@ func (d *stationDialog) press() (tea.Cmd, bool) {
 		return nil, false
 	}
 }
-
-// release drops nothing, since the dialog holds no secret.
-func (d *stationDialog) release() {}

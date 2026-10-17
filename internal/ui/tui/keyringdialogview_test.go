@@ -30,7 +30,7 @@ func drawnKeyring(t *testing.T, d *keyringDialog) (*canvas.Canvas, []string) {
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
 
-	d.draw(cv, &area, gofiPalette(t))
+	d.Draw(cv, &area, gofiPalette(t))
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -62,7 +62,7 @@ func TestKeyringDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 15), "a note not picked")
 	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(33, 14), "a name not picked")
 
-	d.key(keymap.Down, "")
+	d.Key(keymap.Down, "")
 
 	cv, rows = drawnKeyring(t, d)
 	assert.Contains(t, rows[14], "● Unlock a keyring, then retry")
@@ -76,12 +76,12 @@ func TestKeyringClick(t *testing.T) {
 
 	d := keyringBoard()
 
-	cmd, closed := d.click(keyringSkipControl)
+	cmd, closed := d.Click(keyringSkipControl)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Equal(t, keyringSkipControl, d.choice)
 
-	cmd, closed = d.click(keyringContinueControl)
+	cmd, closed = d.Click(keyringContinueControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 
@@ -89,7 +89,7 @@ func TestKeyringClick(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, keyringSkipControl, picked.choice)
 
-	cmd, closed = d.click(keyringControls)
+	cmd, closed = d.Click(keyringControls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 }

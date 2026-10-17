@@ -26,8 +26,8 @@ func TestUnavailableRows(t *testing.T) {
 	detail := m.view.lists.shelf.detail
 
 	row := detailRow(detail, 1, "2", &playback.Item{})
-	assert.True(t, row.pending, "the row dims")
-	assert.Equal(t, unavailableCopy, row.cells[2])
+	assert.True(t, row.Pending, "the row dims")
+	assert.Equal(t, unavailableCopy, row.Cells[2])
 	assert.Contains(t, plainFrame(m), unavailableCopy)
 
 	lister.reset()

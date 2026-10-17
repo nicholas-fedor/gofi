@@ -79,13 +79,13 @@ func (s *browseState) typeKey(key, text string) tea.Cmd {
 	case keymap.Enter:
 		s.typing = false
 
-		if s.query.text() == s.asked {
+		if s.query.Text() == s.asked {
 			return nil
 		}
 
 		return s.restart()
 	default:
-		if s.query.cursorKey(key) || !s.query.edit(key, text) {
+		if s.query.CursorKey(key) || !s.query.Edit(key, text) {
 			return nil
 		}
 
@@ -105,7 +105,7 @@ func (s *browseState) paste(text string) tea.Cmd {
 		return nil
 	}
 
-	s.query.insert(text)
+	s.query.Insert(text)
 
 	return s.pause()
 }

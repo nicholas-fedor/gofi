@@ -110,7 +110,7 @@ func landOpen(t *testing.T, d *youtubeDialog) {
 	}
 
 	for _, msg := range msgs {
-		_, _, ok := d.land(msg)
+		_, _, ok := d.Land(msg)
 		require.True(t, ok)
 	}
 }

@@ -11,6 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // settingsConfirm is a confirm dialog the Settings view opens as a flow dialog, such as the one
@@ -26,7 +28,7 @@ type settingsConfirm struct {
 	// lines are the rows of text.
 	lines []confirmLine
 	// focus is the button in focus: Cancel, then the action.
-	focus focusRing
+	focus form.Focus
 }
 
 // confirmLine is one row of text of a confirm dialog.
@@ -48,7 +50,7 @@ const (
 )
 
 // The Settings view's confirm dialogs are flow dialogs.
-var _ flowDialog = (*settingsConfirm)(nil)
+var _ dialog.Dialog = (*settingsConfirm)(nil)
 
 // newSettingsConfirm returns a confirm dialog with the focus on its action.
 //
@@ -63,11 +65,11 @@ var _ flowDialog = (*settingsConfirm)(nil)
 func newSettingsConfirm(title, action string, lines []confirmLine, confirm func() tea.Cmd) *settingsConfirm {
 	return &settingsConfirm{
 		confirm: confirm, title: title, action: action, lines: lines,
-		focus: focusRing{at: confirmActionControl, count: confirmControls},
+		focus: form.Focus{At: confirmActionControl, Count: confirmControls},
 	}
 }
 
-// click presses the button at a place in the focus order.
+// Click presses the button at a place in the focus order.
 //
 // Parameters:
 //   - at: the button's place.
@@ -75,7 +77,7 @@ func newSettingsConfirm(title, action string, lines []confirmLine, confirm func(
 // Returns:
 //   - tea.Cmd: the action, or nil.
 //   - bool: whether the dialog closed.
-func (d *settingsConfirm) click(at int) (tea.Cmd, bool) {
+func (d *settingsConfirm) Click(at int) (tea.Cmd, bool) {
 	switch at {
 	case confirmActionControl:
 		return d.confirm(), true
@@ -86,45 +88,45 @@ func (d *settingsConfirm) click(at int) (tea.Cmd, bool) {
 	}
 }
 
-// draw draws the dialog in the middle of area: its frame and lines as drawConfirm draws them,
+// Draw draws the dialog in the middle of area: its frame and lines as [dialog.DrawConfirm] draws them,
 // and Cancel and the action, each taking clicks, the one in focus underlined.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *settingsConfirm) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	buttons := buttonWidth(cancelCopy) + dialogButtonGap + buttonWidth(d.action)
+func (d *settingsConfirm) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	buttons := form.ButtonWidth(dialog.CancelCopy) + dialog.ButtonGap + form.ButtonWidth(d.action)
 	content := max(canvas.Width(d.title)+style.BorderCells, buttons)
 
 	for _, line := range d.lines {
 		content = max(content, canvas.Width(line.text))
 	}
 
-	width := max(content+dialogInsets, dialogMinWidth)
-	box := drawFlowDialog(cv, area, d.title, width, len(d.lines)+dialogChrome, pal)
-	textWidth := box.Width - dialogInsets
+	width := max(content+dialog.Insets, dialog.MinWidth)
+	box := dialog.DrawBox(cv, area, d.title, width, len(d.lines)+dialog.Chrome, pal)
+	textWidth := box.Width - dialog.Insets
 
 	for i, line := range d.lines {
-		cv.Text(box.Col+dialogInset, box.Row+dialogTextRow+i, canvas.Fit(line.text, textWidth),
+		cv.Text(box.Col+dialog.Inset, box.Row+dialog.TextRow+i, canvas.Fit(line.text, textWidth),
 			pal.Style(line.tone, theme.Surface, false), textWidth)
 	}
 
-	drawButtonRow(cv, &layout.Rect{
-		Col: box.Col + dialogInset, Row: box.Row + box.Height - 1 - dialogButtonsUp, Width: textWidth, Height: 1,
-	}, nil, []button{
+	form.DrawButtonRow(cv, &layout.Rect{
+		Col: box.Col + dialog.Inset, Row: box.Row + box.Height - 1 - dialog.ButtonsUp, Width: textWidth, Height: 1,
+	}, nil, []form.Button{
 		{
-			tag: formZone{index: confirmCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: d.focus.at == confirmCancelControl,
+			Tag: formZone{index: confirmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus.At == confirmCancelControl,
 		},
 		{
-			tag: formZone{index: confirmActionControl}, label: d.action, kind: buttonPrimary,
-			focused: d.focus.at == confirmActionControl,
+			Tag: formZone{index: confirmActionControl}, Label: d.action, Kind: form.ButtonPrimary,
+			Focused: d.focus.At == confirmActionControl,
 		},
 	}, pal)
 }
 
-// key handles a key press: y takes the action and n cancels, as in the Sources view's remove
+// Key handles a key press: y takes the action and n cancels, as in the Sources view's remove
 // dialog, enter presses the button in focus, tab and the arrows move the focus, and esc closes
 // the dialog.
 //
@@ -135,26 +137,26 @@ func (d *settingsConfirm) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.
 // Returns:
 //   - tea.Cmd: the action, or nil.
 //   - bool: whether the dialog closed.
-func (d *settingsConfirm) key(key, _ string) (tea.Cmd, bool) {
+func (d *settingsConfirm) Key(key, _ string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Confirm:
-		return d.click(confirmActionControl)
+		return d.Click(confirmActionControl)
 	case keymap.Cancel, keymap.Esc:
 		return nil, true
 	case keymap.Enter:
-		return d.click(d.focus.at)
+		return d.Click(d.focus.At)
 	case keymap.Left, keymap.Right:
-		d.focus.next()
+		d.focus.Next()
 
 		return nil, false
 	default:
-		d.focus.move(key)
+		d.focus.Move(key)
 
 		return nil, false
 	}
 }
 
-// land takes in no outcome, since the dialog makes no call of its own.
+// Land takes in no outcome, since the dialog makes no call of its own.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -162,15 +164,15 @@ func (d *settingsConfirm) key(key, _ string) (tea.Cmd, bool) {
 //   - bool: false.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *settingsConfirm) land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *settingsConfirm) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// paste ignores pasted text, since the dialog has no field.
+// Paste ignores pasted text, since the dialog has no field.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *settingsConfirm) paste(string) tea.Cmd { return nil }
+func (d *settingsConfirm) Paste(string) tea.Cmd { return nil }
 
-// release drops nothing, since the dialog holds nothing that must not outlive it.
-func (d *settingsConfirm) release() {}
+// Release drops nothing, since the dialog holds nothing that must not outlive it.
+func (d *settingsConfirm) Release() {}

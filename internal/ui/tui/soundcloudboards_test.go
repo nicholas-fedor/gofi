@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // The SoundCloud source of the SoundCloud boards, whose sample data no fake SoundCloud's catalog
@@ -133,8 +134,8 @@ func soundcloudSourcesBoard(t *testing.T) *sourcesState {
 //   - board: the board's name.
 //
 // Returns:
-//   - flowDialog: the dialog.
-func soundcloudFlowBoard(t *testing.T, board string) flowDialog {
+//   - dialog.Dialog: the dialog.
+func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	if board == "flow-add-soundcloud-120x36-authorize" {
@@ -144,11 +145,11 @@ func soundcloudFlowBoard(t *testing.T, board string) flowDialog {
 	}
 
 	d := newSoundCloudDialog(t.Context(), newFakeSoundCloud(t), testRun(t))
-	t.Cleanup(d.release)
+	t.Cleanup(d.Release)
 
-	d.paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")
-	d.key("tab", "")
-	d.paste("Rk2xV9mPq4LtW7nB0cZs3HyD8fJu6EaG")
+	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")
+	d.Key("tab", "")
+	d.Paste("Rk2xV9mPq4LtW7nB0cZs3HyD8fJu6EaG")
 
 	return d
 }

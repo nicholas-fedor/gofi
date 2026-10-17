@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // fakeQueueControls records the controller calls of the Queue view and fails them with err.
@@ -138,7 +139,7 @@ func newTestQueue(t *testing.T) (*queueState, *fakeQueueControls) {
 			return nil
 		}
 	})
-	state.resize(6 + style.BorderCells + headerRows)
+	state.resize(6 + style.BorderCells + table.HeaderRows)
 
 	return state, ctrl
 }

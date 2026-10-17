@@ -3,22 +3,26 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+import (
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
 
 // radioColumns are the columns of the station list, left to right.
 type radioColumns struct {
 	// station is the station's name.
-	station column
+	station table.Column
 	// genre is the station's genre.
-	genre column
+	genre table.Column
 	// codec is the stream's codec.
-	codec column
+	codec table.Column
 	// kbps is the stream's bitrate, right-aligned.
-	kbps column
+	kbps table.Column
 	// country is the station's country code.
-	country column
+	country table.Column
 	// decoder is what decodes the stream.
-	decoder column
+	decoder table.Column
 }
 
 // Station list columns, from the 120x36 Radio board. The columns right of the genre keep to the
@@ -64,11 +68,11 @@ func radioLayout(inside *layout.Rect) radioColumns {
 	genreCol := codecCol - radioColumnGap - genreWidth
 
 	return radioColumns{
-		station: column{title: "Station", col: stationCol, width: stationWidth, alignRight: false},
-		genre:   column{title: "Genre", col: genreCol, width: genreWidth, alignRight: false},
-		codec:   column{title: "Codec", col: codecCol, width: radioCodecWidth, alignRight: false},
-		kbps:    column{title: "kbps", col: kbpsCol, width: radioKbpsWidth, alignRight: true},
-		country: column{title: "Ctry", col: countryCol, width: radioCountryWidth, alignRight: false},
-		decoder: column{title: "Decoder", col: decoderCol, width: radioDecoderWidth, alignRight: false},
+		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},
+		genre:   table.Column{Title: "Genre", Col: genreCol, Width: genreWidth, AlignRight: false},
+		codec:   table.Column{Title: "Codec", Col: codecCol, Width: radioCodecWidth, AlignRight: false},
+		kbps:    table.Column{Title: "kbps", Col: kbpsCol, Width: radioKbpsWidth, AlignRight: true},
+		country: table.Column{Title: "Ctry", Col: countryCol, Width: radioCountryWidth, AlignRight: false},
+		decoder: table.Column{Title: "Decoder", Col: decoderCol, Width: radioDecoderWidth, AlignRight: false},
 	}
 }

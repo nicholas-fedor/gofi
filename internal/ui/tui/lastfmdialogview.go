@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Layout of the Link Last.fm dialog's steps after the form, from their boards.
@@ -27,7 +29,7 @@ const (
 	lastfmDoneButtonRow = 4
 )
 
-// click focuses the control at a place in the focus order, and presses it when it is a button.
+// Click focuses the control at a place in the focus order, and presses it when it is a button.
 //
 // Parameters:
 //   - at: the control's place.
@@ -35,12 +37,12 @@ const (
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *lastfmDialog) click(at int) (tea.Cmd, bool) {
-	if at < 0 || at >= d.focus.count {
+func (d *lastfmDialog) Click(at int) (tea.Cmd, bool) {
+	if at < 0 || at >= d.focus.Count {
 		return nil, false
 	}
 
-	d.focus.at = at
+	d.focus.At = at
 	if d.field() != nil {
 		return nil, false
 	}
@@ -48,24 +50,26 @@ func (d *lastfmDialog) click(at int) (tea.Cmd, bool) {
 	return d.press()
 }
 
-// draw draws the dialog's step in the middle of area: the form, the page where the user allows
+// Draw draws the dialog's step in the middle of area: the form, the page where the user allows
 // gofi while the sign-in waits, or the account linked.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *lastfmDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *lastfmDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	switch d.phase {
 	case lastfmWaiting:
 		d.drawWaiting(cv, area, pal)
 	case lastfmDone:
-		box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, lastfmDoneHeight, pal)
-		col, width := box.Col+dialogInset, box.Width-dialogInsets
+		box := dialog.DrawBox(cv, area, lastfmTitle, linkWidth, lastfmDoneHeight, pal)
+		col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
-		drawStatus(cv, col, box.Row+formTop, width, &d.status, pal)
-		drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmDoneButtonRow, Width: width, Height: 1}, nil,
-			[]button{{tag: formZone{index: 0}, label: doneCopy, kind: buttonPrimary, focused: d.focus.at == 0}}, pal)
+		form.DrawStatus(cv, col, box.Row+form.Top, width, &d.status, pal)
+		form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmDoneButtonRow, Width: width, Height: 1}, nil,
+			[]form.Button{{
+				Tag: formZone{index: 0}, Label: doneCopy, Kind: form.ButtonPrimary, Focused: d.focus.At == 0,
+			}}, pal)
 	case lastfmForm:
 		d.drawForm(cv, area, pal)
 	default:
@@ -81,24 +85,24 @@ func (d *lastfmDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, linkFormHeight(lastfmFormFields), pal)
-	at := d.focus.at
+	box := dialog.DrawBox(cv, area, lastfmTitle, linkWidth, linkFormHeight(lastfmFormFields), pal)
+	at := d.focus.At
 
 	drawLinkIntro(cv, &box, lastfmAccountLeadCopy, lastfmAccountPageCopy, "", pal)
-	drawLinkForm(cv, &box, []formField{
-		{tag: formZone{index: lastfmKeyControl}, field: &d.apiKey, label: apiKeyCopy, focused: at == lastfmKeyControl},
+	drawLinkForm(cv, &box, []form.Field{
+		{Tag: formZone{index: lastfmKeyControl}, Input: &d.apiKey, Label: apiKeyCopy, Focused: at == lastfmKeyControl},
 		{
-			tag: formZone{index: lastfmSecretControl}, field: &d.secret, label: sharedSecretCopy,
-			focused: at == lastfmSecretControl,
+			Tag: formZone{index: lastfmSecretControl}, Input: &d.secret, Label: sharedSecretCopy,
+			Focused: at == lastfmSecretControl,
 		},
-	}, &d.status, []button{
+	}, &d.status, []form.Button{
 		{
-			tag: formZone{index: lastfmCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: at == lastfmCancelControl,
+			Tag: formZone{index: lastfmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: at == lastfmCancelControl,
 		},
 		{
-			tag: formZone{index: lastfmContinueControl}, label: continueCopy, kind: buttonPrimary,
-			focused: at == lastfmContinueControl,
+			Tag: formZone{index: lastfmContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
+			Focused: at == lastfmContinueControl,
 		},
 	}, pal)
 }
@@ -111,31 +115,31 @@ func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *lastfmDialog) drawWaiting(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, lastfmWaitHeight, pal)
-	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	box := dialog.DrawBox(cv, area, lastfmTitle, linkWidth, lastfmWaitHeight, pal)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	drawLinkIntro(cv, &box, plexOpenCopy, lastfmAuthPageCopy, lastfmAllowCopy, pal)
-	drawStatus(cv, col, box.Row+lastfmWaitStatusRow, width, &d.status, pal)
-	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmWaitButtonsRow, Width: width, Height: 1},
-		[]button{{
-			tag: formZone{index: lastfmCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
-			focused: d.focus.at == lastfmCopyControl,
+	form.DrawStatus(cv, col, box.Row+lastfmWaitStatusRow, width, &d.status, pal)
+	form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmWaitButtonsRow, Width: width, Height: 1},
+		[]form.Button{{
+			Tag: formZone{index: lastfmCopyControl}, Label: copyLinkCopy, Kind: form.ButtonSecondary,
+			Focused: d.focus.At == lastfmCopyControl,
 		}},
-		[]button{{
-			tag: formZone{index: lastfmWaitCancelControl}, label: cancelCopy, kind: buttonPlain,
-			focused: d.focus.at == lastfmWaitCancelControl,
+		[]form.Button{{
+			Tag: formZone{index: lastfmWaitCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Focused: d.focus.At == lastfmWaitCancelControl,
 		}}, pal)
 }
 
-// gaps returns the dialog's blank rows in the order a short area leaves them out, for the step
+// Gaps returns the dialog's blank rows in the order a short area leaves them out, for the step
 // it shows.
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *lastfmDialog) gaps() []int {
+func (d *lastfmDialog) Gaps() []int {
 	switch d.phase {
 	case lastfmWaiting:
-		return []int{lastfmWaitButtonsRow - 1, 1, formTop + 1, lastfmWaitButtonsRow + 1}
+		return []int{lastfmWaitButtonsRow - 1, 1, form.Top + 1, lastfmWaitButtonsRow + 1}
 	case lastfmDone:
 		return []int{lastfmDoneButtonRow - 1, 1, lastfmDoneButtonRow + 1}
 	case lastfmForm:

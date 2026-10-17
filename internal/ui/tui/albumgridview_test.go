@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // gridBoard is the frame of the 120x36 grid board.
@@ -268,7 +269,7 @@ func TestAlbumCardCell(t *testing.T) {
 	playing := playback.Item{}
 	album := designAlbums()[1]
 	row := albumRow(&album, &playing, time.Time{})
-	short := tableRow{cells: []string{style.GlyphPending}, note: nil, playing: false, pending: true}
+	short := table.Row{Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true}
 
 	assert.Equal(t, "Dummy", albumCardCell(&row, cellTitle))
 	assert.Equal(t, "Portishead", albumCardCell(&row, cellArtist))

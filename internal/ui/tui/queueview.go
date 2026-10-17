@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // queueColumns are the columns of the Queue list inside a panel.
@@ -118,7 +119,7 @@ func queueLayout(inside *layout.Rect, count int) queueColumns {
 	title := indexEnd + layout.Margin
 	lengthEnd := inside.Col + inside.Width - 1
 
-	room := max(lengthEnd-lengthWidth-title, 0)
+	room := max(lengthEnd-table.LengthWidth-title, 0)
 	titleRoom := room * queueTitleShare / queueTitleParts
 	artistRoom := (room - titleRoom) / layout.Halves
 	albumRoom := room - titleRoom - artistRoom
@@ -237,7 +238,7 @@ func drawQueueHeader(cv *canvas.Canvas, inside *layout.Rect, cols *queueColumns,
 	cv.Text(cols.title, row, "Title", header, cols.titleWidth)
 	cv.Text(cols.artist, row, "Artist", header, cols.artistWidth)
 	cv.Text(cols.album, row, "Album", header, cols.albumWidth)
-	cv.Text(cols.lengthEnd-lengthWidth, row, lengthTitle, header, lengthWidth)
+	cv.Text(cols.lengthEnd-table.LengthWidth, row, table.LengthTitle, header, table.LengthWidth)
 
 	// The rule leaves the last inside cell free, as the design does.
 	style.DrawRule(cv, inside.Col, row+1, inside.Width-1, pal.Border)
@@ -261,14 +262,14 @@ func drawQueueList(
 ) {
 	entries, playing := st.Queue, st.Index()
 	cols := queueLayout(inside, len(entries))
-	visible := inside.Height - headerRows
+	visible := inside.Height - table.HeaderRows
 	cursor := state.position(st)
 	first := state.top(st, visible)
 
 	drawQueueHeader(cv, inside, &cols, pal)
 
 	for at := first; at < first+visible && at < len(entries); at++ {
-		row, item := inside.Row+headerRows+at-first, &entries[at].Item
+		row, item := inside.Row+table.HeaderRows+at-first, &entries[at].Item
 		length := queueLength(item)
 
 		styles := queueRowStyles(queueRoleOf(at, playing), pal)
@@ -279,14 +280,14 @@ func drawQueueList(
 		if at == cursor {
 			styles = queueCursorStyles(pal)
 			cv.Fill(inside.Col, row, inside.Width-1, 1, styles.other)
-			markCursor(cv, cols.title, row)
+			table.MarkCursor(cv, cols.title, row)
 		}
 
 		switch {
 		case at == playing:
 			cv.Text(cols.marker, row, style.GlyphPlaying, styles.marker, 1)
 		case queueFavorite(item, marks):
-			cv.Text(cols.marker, row, glyphFavorite, styles.favorite, 1)
+			cv.Text(cols.marker, row, style.GlyphFavorite, styles.favorite, 1)
 		default:
 			// The marker cell stays blank.
 		}
