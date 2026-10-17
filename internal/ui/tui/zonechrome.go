@@ -31,9 +31,6 @@ type settingsZone struct{}
 // searchBoxZone is the search box in the header, which opens the Search view.
 type searchBoxZone struct{}
 
-// searchScopeZone is the scope at the right of the open search box.
-type searchScopeZone struct{}
-
 // helpZone is the help hint in the header, which opens the help overlay.
 type helpZone struct{}
 
@@ -47,7 +44,6 @@ var (
 	_ clicker = addSourceZone{}
 	_ clicker = settingsZone{}
 	_ clicker = searchBoxZone{}
-	_ clicker = searchScopeZone{}
 	_ clicker = helpZone{}
 	_ clicker = helpCloseZone{}
 )
@@ -113,25 +109,14 @@ func (settingsZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (searchBoxZone) click(model *Model) tea.Cmd {
-	if !model.view.searching {
+	if !model.view.search.Showing() {
 		model.closeCovers()
 		model.openSearch()
 	}
 
-	model.view.typing = true
+	model.view.search.FocusInput()
 
 	return nil
-}
-
-// click searches the next scope, as ] does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command that starts the search in the new scope, or nil.
-func (searchScopeZone) click(model *Model) tea.Cmd {
-	return model.view.search.cycleScope(1)
 }
 
 // click opens the help overlay.
@@ -211,7 +196,7 @@ func (m *Model) goTo(next tab) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the albums the tab under it may now show, or nil.
 func (m *Model) leaveSearch() tea.Cmd {
-	if !m.view.searching {
+	if !m.view.search.Showing() {
 		return nil
 	}
 

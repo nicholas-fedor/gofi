@@ -9,6 +9,8 @@ import (
 	"time"
 
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 
 	"github.com/stretchr/testify/require"
 
@@ -69,7 +71,6 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		vw.lists.shelf.albumList.Cursor = 2
 	case "search-120x36-soundcloud":
 		vw.search = soundcloudSearchState(t, searchRows(36))
-		vw.searching = true
 	default:
 		return false
 	}
@@ -77,7 +78,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 	vw.lineup = soundcloudLineup()
 	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
 
-	if vw.searching {
+	if vw.search.Showing() {
 		// The search counts albums, which SoundCloud lists none of.
 		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 		markSoundCloudSearch(vw)
@@ -235,38 +236,35 @@ func soundcloudBoardPlayback() playback.State {
 //   - rows: the lines inside the panel.
 //
 // Returns:
-//   - *searchState: the search.
-func soundcloudSearchState(t *testing.T, rows int) *searchState {
+//   - *searchview.State: the search.
+func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	members := append(idleMembers(t), search.Participant{
-		Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: boardSoundCloudKey,
-		Name: soundcloud.Name, InSearch: true,
+	members := append(designtest.IdleSearchMembers(t), search.Participant{
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
+		Key:      boardSoundCloudKey, Name: soundcloud.Name, InSearch: true,
 	})
-
-	s := newSearchState(t.Context(), members)
-	s.gone = boardAvailability
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("teardrop"))
-	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 4)
 
 	teardrop := sources.Results{Tracks: []sources.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
 
-	for _, msg := range []searchAnswerMsg{
-		{key: sources.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
-		{
-			key: boardSoundCloudKey, gen: s.gen,
-			answer: search.Answer{Results: soundcloudResults(), Took: 1400 * time.Millisecond},
+	s := boardSearch(t, &searchBoard{
+		members: members, query: "teardrop", rows: rows, gone: boardAvailability,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{
+				sources.LocalKey:   {Results: teardrop, Took: 18 * time.Millisecond},
+				navidromeKey:       {Err: search.ErrTimedOut, Took: 5 * time.Second},
+				boardSoundCloudKey: {Results: soundcloudResults(), Took: 1400 * time.Millisecond},
+			},
+			Pending: []string{jellyfinKey},
 		},
-	} {
-		s.answer(&msg)
-	}
+	})
 
-	s.cursor = searchPick{key: boardSoundCloudKey, kind: kindTrack, index: 0}
+	// The results take the focus, and the cursor moves on from Local's track to SoundCloud's first.
+	s.Key(keymap.Down, "")
+	s.Key(keymap.NextFocus, "")
 
 	return s
 }

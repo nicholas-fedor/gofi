@@ -23,9 +23,9 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 	r := newMouseRig(t, 120, 36)
 
 	r.clickText(t, "Search artists", 0)
-	require.True(t, r.m.view.searching)
+	require.True(t, r.m.view.search.Showing())
 	r.clickText(t, "≡ Queue", 0)
-	assert.False(t, r.m.view.searching, "the search stops")
+	assert.False(t, r.m.view.search.Showing(), "the search stops")
 	assert.Equal(t, tabQueue, r.m.view.tab)
 
 	r.clickText(t, "Dissolved Girl", 36-nowPlayingRows)
@@ -77,7 +77,7 @@ func TestSettingsZone(t *testing.T) {
 
 	r.clickText(t, "Search artists", 0)
 	r.clickText(t, "⚙ Settings", 0)
-	assert.False(t, r.m.view.searching)
+	assert.False(t, r.m.view.search.Showing())
 	require.NotNil(t, r.m.view.settings)
 
 	r.clickText(t, "⚙ Settings", 0)
@@ -100,16 +100,16 @@ func TestSearchBoxZone(t *testing.T) {
 	r.clickText(t, "Dissolved Girl", 0)
 	r.clickText(t, "Search artists", 0)
 	assert.False(t, r.m.view.nowPlaying.Open)
-	require.True(t, r.m.view.searching)
+	require.True(t, r.m.view.search.Showing())
 
-	r.m.view.typing = false
+	r.m.view.search.Resume(searchRows(36))
 	r.m.keepZones()
 
 	r.clickText(t, "/", 0)
-	assert.True(t, r.m.view.typing)
+	assert.True(t, r.m.view.search.Typing())
 
-	r.clickText(t, allSources, 0)
-	assert.Equal(t, r.m.lineup.all()[0].Key, r.m.view.search.scope, "the scope moves to the first source")
+	r.clickText(t, "all sources", 0)
+	assert.Contains(t, headerRow(r.m), r.m.lineup.all()[0].Name+" ▾", "the scope moves to the first source")
 }
 
 // TestSourceZones covers the sources of the sidebar: a click on a source makes it active and

@@ -35,7 +35,7 @@ const (
 //   - pal: the styles to draw with.
 func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	box := boxOf(vw)
+	box := vw.search.Box()
 	place := compactBoxPlace(width)
 
 	active := vw.tab

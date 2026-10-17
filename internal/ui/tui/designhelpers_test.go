@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
@@ -46,20 +46,18 @@ func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
-		shelf:     shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: localName},
-		lists:     newPlaylistsState(t.Context()),
-		now:       designNow,
-		search:    nil,
-		queue:     queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil}),
-		artist:    artistFilter{ref: "", name: ""},
-		lineup:    designMenu(),
-		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
-		sort:      newSortMenu(),
-		tab:       tabAlbums,
-		active:    0,
-		cursor:    0,
-		searching: false,
-		typing:    false,
+		shelf:  shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: localName},
+		lists:  newPlaylistsState(t.Context()),
+		now:    designNow,
+		search: nil,
+		queue:  queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil}),
+		artist: artistFilter{ref: "", name: ""},
+		lineup: designMenu(),
+		menu:   sourceMenu{entries: nil, cursor: 0, open: false},
+		sort:   newSortMenu(),
+		tab:    tabAlbums,
+		active: 0,
+		cursor: 0,
 	}
 
 	vw.sort.offer(local.AlbumSorts())
@@ -110,11 +108,11 @@ func designView(t *testing.T, file string) view {
 		// The board highlights Geogaddi, the third album.
 		vw.shelf.albumList.Cursor = 2
 	case "search-80x24":
-		vw.search = boardState(t, searchRows(layout.CompactMinHeight))
+		vw.search = compactSearchState(t, searchRows(layout.CompactMinHeight))
 		// The board highlights the first album, one row below the artist, with the results in
 		// focus.
-		vw.search.move("down")
-		vw.searching = true
+		vw.search.Key(keymap.Down, "")
+		vw.search.Key(keymap.Down, "")
 	case "queue-120x36":
 		st := designtest.QueueState()
 		vw.tab = tabQueue
@@ -145,8 +143,8 @@ func designView(t *testing.T, file string) view {
 		}
 
 		// The boards highlight the first album, one row below the artist.
-		vw.search.move("down")
-		vw.searching = true
+		vw.search.Key(keymap.Down, "")
+		vw.search.Key(keymap.Down, "")
 
 		if board == "search-120x36" {
 			markSearchBoard(&vw)
@@ -240,6 +238,30 @@ func designMenu() []menuEntry {
 	}
 }
 
+// compactSearchState returns the search the 80x24 board shows for "boards": Local answered in
+// 18 ms, Jellyfin failed with HTTP 500, Navidrome is still searching and Plex is out of search.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the lines inside the panel.
+//
+// Returns:
+//   - *searchview.State: the search, with the input in focus.
+func compactSearchState(t *testing.T, rows int) *searchview.State {
+	t.Helper()
+
+	return boardSearch(t, &searchBoard{
+		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{
+				sources.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
+				jellyfinKey:      {Err: designtest.ErrHTTP500, Took: 30 * time.Millisecond},
+			},
+			Pending: []string{navidromeKey},
+		},
+	})
+}
+
 // wideSearchState returns the search the 120x36 board shows for "boards": Local answered in
 // 18 ms, Jellyfin is still searching, Navidrome timed out and Plex is out of search.
 //
@@ -248,23 +270,20 @@ func designMenu() []menuEntry {
 //   - rows: the lines inside the panel.
 //
 // Returns:
-//   - *searchState: the search.
-func wideSearchState(t *testing.T, rows int) *searchState {
+//   - *searchview.State: the search, with the input in focus.
+func wideSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	s := newSearchState(t.Context(), idleMembers(t))
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("boards"))
-	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 3)
-
-	for _, msg := range []searchAnswerMsg{
-		{key: "local", answer: search.Answer{Results: boardResults(), Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
-	} {
-		s.answer(&msg)
-	}
-
-	return s
+	return boardSearch(t, &searchBoard{
+		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{
+				sources.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
+				navidromeKey:     {Err: search.ErrTimedOut, Took: 5 * time.Second},
+			},
+			Pending: []string{jellyfinKey},
+		},
+	})
 }
 
 // markSearchBoard marks the favorites of the 120x36 Search board: the albums Music Has the
@@ -273,19 +292,15 @@ func wideSearchState(t *testing.T, rows int) *searchState {
 // Parameters:
 //   - vw: the state to set up, which shows the board's search.
 func markSearchBoard(vw *view) {
-	for i := range vw.search.groups {
-		results := &vw.search.groups[i].results
-
-		for j := range results.Albums {
-			if slices.Contains([]string{"Music Has the Right to Children", "Tomorrow’s Harvest"}, results.Albums[j].Title) {
-				vw.marks.set(albumMark(&results.Albums[j]), true)
-			}
+	for album := range vw.search.Albums() {
+		if slices.Contains([]string{"Music Has the Right to Children", "Tomorrow’s Harvest"}, album.Title) {
+			vw.marks.set(albumMark(&album), true)
 		}
+	}
 
-		for j := range results.Tracks {
-			if slices.Contains([]string{"Roygbiv", "Music Is Math"}, results.Tracks[j].Title) {
-				vw.marks.set(trackMark(results.Tracks[j].Source, results.Tracks[j].Ref), true)
-			}
+	for track := range vw.search.Tracks() {
+		if slices.Contains([]string{"Roygbiv", "Music Is Math"}, track.Title) {
+			vw.marks.set(trackMark(track.Source, track.Ref), true)
 		}
 	}
 }
@@ -293,10 +308,10 @@ func markSearchBoard(vw *view) {
 // scopedBoardState returns the search the 120x36 single-source board shows for "boards", scoped
 // to Navidrome, which answered in 41 ms with one artist, nine albums and 50 tracks, the most a
 // search of one source asks it for. The panel is rows lines tall inside.
-func scopedBoardState(t *testing.T, rows int) *searchState {
+func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	board := boardResults()
+	board := designtest.SearchResults()
 	found := sources.Results{
 		Artists: []sources.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums),
@@ -315,19 +330,14 @@ func scopedBoardState(t *testing.T, rows int) *searchState {
 		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})
 
-	for len(found.Tracks) < searchLimitOne {
+	for len(found.Tracks) < scopeLimit {
 		found.Tracks = append(found.Tracks, board.Tracks[len(found.Tracks)%len(board.Tracks)])
 	}
 
-	s := newSearchState(t.Context(), idleMembers(t))
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("boards"))
-
-	answers := answersOf(t, s.tick(tickOf(t, s.setScope("navidrome:1"))))
-	require.Len(t, answers, 1)
-
-	answers[0].answer = search.Answer{Results: found, Took: 41 * time.Millisecond}
-	s.answer(&answers[0])
-
-	return s
+	return boardSearch(t, &searchBoard{
+		members: designtest.IdleSearchMembers(t), query: "boards", scope: navidromeKey, rows: rows,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{navidromeKey: {Results: found, Took: 41 * time.Millisecond}},
+		},
+	})
 }

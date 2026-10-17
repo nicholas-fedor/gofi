@@ -189,11 +189,11 @@ func TestAddMenuOpens(t *testing.T) {
 	rig.m.opts.Adder = designtest.NewSubsonic()
 
 	pressAndLoad(t, rig.m, keyRune('/'))
-	require.True(t, rig.m.view.searching)
+	require.True(t, rig.m.view.search.Showing())
 
 	rig.clickText(t, "+ "+signin.AddSourceCopy, fullTop)
 	assert.Equal(t, tabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
-	assert.False(t, rig.m.view.searching, "the search closes")
+	assert.False(t, rig.m.view.search.Showing(), "the search closes")
 	assert.True(t, rig.m.view.sources.MenuOpen())
 
 	focused := rig.m.view.sources.Cursor()

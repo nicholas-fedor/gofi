@@ -156,7 +156,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 // Returns:
 //   - bool: whether the open tab is hidden.
 func tabHidden(vw *view) bool {
-	return vw.searching || vw.nowPlaying.Open || vw.settings != nil || vw.welcome != nil
+	return vw.search.Showing() || vw.nowPlaying.Open || vw.settings != nil || vw.welcome != nil
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the

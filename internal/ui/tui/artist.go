@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -44,7 +45,8 @@ func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
 		return nil
 	}
 
-	m.view.searching, m.view.typing = false, false
+	m.view.search.Hide()
+
 	m.view.tab = tabAlbums
 	m.view.shelf.detail = nil
 	m.view.artist = artistFilter{ref: artist.Ref, name: artist.Name}
@@ -65,9 +67,8 @@ func (m *Model) leaveArtist() tea.Cmd {
 	m.lineup.bump()
 	m.showSource()
 
-	if m.view.search.holds() {
-		m.view.searching, m.view.typing = true, false
-		m.view.search.resize(searchRows(m.height))
+	if m.view.search.Holds() {
+		m.view.search.Resume(searchRows(m.height))
 
 		return nil
 	}
@@ -126,8 +127,8 @@ func coverCrumbs(vw *view) ([]string, bool) {
 	switch {
 	case vw.welcome != nil:
 		return []string{welcomedialog.Crumb}, true
-	case vw.searching:
-		return []string{searchTitle}, true
+	case vw.search.Showing():
+		return []string{searchview.Title}, true
 	case vw.nowPlaying.Open:
 		return []string{nowplaying.Title}, true
 	case vw.settings != nil:

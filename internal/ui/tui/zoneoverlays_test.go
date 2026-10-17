@@ -5,14 +5,11 @@ package tui
 
 import (
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -54,63 +51,4 @@ func TestToastZones(t *testing.T) {
 
 	r.clickText(t, "the second body", 0)
 	assert.Empty(t, r.m.view.toasts.Shown())
-}
-
-// searchRig builds the model of searchModel with the mouse on and the search for "boards"
-// landed, where Navidrome finds an artist, an album and two tracks.
-func searchRig(t *testing.T) (*mouseRig, searchFakes) {
-	t.Helper()
-
-	m, ctrl, fakes := searchModel(t)
-	fakes.searchers[navidromeKey].reply = answerWith(0, navidromeResults(), nil)
-
-	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}
-	m.opts.Mouse = true
-	m.pointer.clock = clock.read
-
-	searched(t, m, "boards")
-
-	return &mouseRig{m: m, ctrl: ctrl, local: nil, server: nil, tested: nil, admin: nil, clock: clock}, fakes
-}
-
-// TestSearchZones covers the Search view's results: a click moves the focus to the results and
-// selects a row, the wheel moves across them, and a double-click on a track plays it.
-func TestSearchZones(t *testing.T) {
-	t.Parallel()
-
-	r, _ := searchRig(t)
-	require.True(t, r.m.view.typing)
-
-	r.clickText(t, "Geogaddi", 2)
-	assert.False(t, r.m.view.typing, "the click moves the focus to the results")
-	assert.Equal(t, searchPick{key: navidromeKey, kind: kindAlbum, index: 0}, r.m.view.search.cursor)
-
-	col, row := r.cellOf(t, "Geogaddi", 2)
-	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, searchPick{key: navidromeKey, kind: kindTrack, index: 0}, r.m.view.search.cursor)
-
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
-		return len(items) == 1 && items[0].Title == "Dawn Chorus"
-	}), 0).Return(nil).Once()
-
-	col, row = r.cellOf(t, "Dawn Chorus", 2)
-	r.doubleClick(t, col, row)
-	assert.Equal(t, searchPick{key: navidromeKey, kind: kindTrack, index: 1}, r.m.view.search.cursor)
-}
-
-// TestSearchGroupZones covers a group's header: a click searches its source alone, and a click on
-// the header while one source is searched searches every source again.
-func TestSearchGroupZones(t *testing.T) {
-	t.Parallel()
-
-	r, fakes := searchRig(t)
-
-	r.clickText(t, "Navidrome 4", 2)
-	assert.Equal(t, navidromeKey, r.m.view.search.scope)
-
-	_, limits := fakes.searchers[navidromeKey].asked()
-	assert.Equal(t, []int{searchLimitAll, searchLimitOne}, limits)
-
-	r.clickText(t, "Navidrome 4", 2)
-	assert.Empty(t, r.m.view.search.scope)
 }

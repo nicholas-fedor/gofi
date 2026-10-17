@@ -143,7 +143,7 @@ func (b *ArtistsBrowser) Artists(ctx context.Context, query sources.ListQuery) (
 func ArtistsBoard() *ArtistsBrowser {
 	// names lists the artists the board shows, in order.
 	names := []string{
-		boardAir, "Aphex Twin", "A Tribe Called Quest", "The Avalanches", "Björk", "Boards of Canada", "Brian Eno",
+		boardAir, "Aphex Twin", "A Tribe Called Quest", "The Avalanches", "Björk", SearchArtist, "Brian Eno",
 		"Burial", "Cocteau Twins", "Daft Punk", "DJ Shadow", "Goldfrapp", "J Dilla", "Kate Bush", boardArtist,
 		"MF DOOM", "My Bloody Valentine", "Nick Drake", boardPortishead, "Radiohead", "Sigur Rós", "Stereolab",
 		"Tricky", "Zero 7",

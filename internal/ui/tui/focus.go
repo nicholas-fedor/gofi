@@ -120,7 +120,7 @@ func (m *Model) moveFocus(step int) {
 // that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
-	over := vw.searching || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing()
+	over := vw.search.Showing() || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing()
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {
 		vw.focus = focusMain

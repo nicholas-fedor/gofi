@@ -265,7 +265,7 @@ func runBoardZones(t *testing.T, width, height int, zones []boardZone) {
 // commonZones returns the zones both layouts draw, the player's from its first row on.
 func commonZones(player int) []boardZone {
 	return []boardZone{
-		{name: "search", text: "Search artists", check: func(r *mouseRig) bool { return r.m.view.searching && r.m.view.typing }},
+		{name: "search", text: "Search artists", check: func(r *mouseRig) bool { return r.m.view.search.Showing() && r.m.view.search.Typing() }},
 		{name: "help", text: "help", check: func(r *mouseRig) bool { return r.m.view.help.Open }},
 		{name: "grid", text: "▦ Grid", check: func(r *mouseRig) bool { return r.m.view.shelf.grid.on }},
 		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.shelf.grid.on }},

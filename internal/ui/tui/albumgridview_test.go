@@ -67,7 +67,7 @@ func smallView(albums *paging.Window[sources.Album], cursor int) view {
 		shelf:  shelf{albums: albums, source: localName, albumList: paging.Position{Cursor: cursor, Offset: 0}},
 		search: nil, artist: artistFilter{ref: "", name: ""}, lineup: nil,
 		menu: sourceMenu{entries: nil, cursor: 0, open: false},
-		tab:  tabAlbums, active: 0, cursor: 0, searching: false, typing: false,
+		tab:  tabAlbums, active: 0, cursor: 0,
 	}
 }
 

@@ -57,11 +57,11 @@ func TestActionRow(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
 
-	r.m.view.searching = true
+	r.m.openSearch()
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "the Search view acts on no row")
 
-	r.m.view.searching = false
+	r.m.view.search.Hide()
 	r.m.view.nowPlaying.Open = true
 
 	_, ok = r.m.actionRow()

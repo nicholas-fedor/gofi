@@ -84,8 +84,8 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 			Title: sidebarTitle, Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
 			CountCells: 0, Dashes: 0, Focused: false,
 		}, pal)
-	case vw.searching:
-		drawSearch(cv, area, vw.search, &vw.marks, pal)
+	case vw.search.Showing():
+		drawSearchTab(cv, area, vw, pal)
 	case vw.nowPlaying.Open:
 		drawNowPlayingTab(cv, area, st, vw, pal)
 	default:

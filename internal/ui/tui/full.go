@@ -39,7 +39,7 @@ const (
 //   - pal: the styles to draw with.
 func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	box := boxOf(vw)
+	box := vw.search.Box()
 	place := layout.Rect{Col: (width - fullBoxWidth) / layout.Halves, Row: 0, Width: fullBoxWidth, Height: 1}
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))

@@ -32,7 +32,7 @@ func detailMeta(detail *albumDetailState) string {
 	case detail.builtin() != "":
 		return builtinMeta(detail)
 	case detail.playlist:
-		parts = []string{playlistCount(detail.album.Source, count), playlistLength(length)}
+		parts = []string{format.PlaylistCount(detail.album.Source, count), playlistLength(length)}
 	default:
 		parts = []string{format.Year(detail.album.Year), detail.album.Genre, detailCount(count), detailMinutes(length)}
 	}

@@ -68,7 +68,7 @@ func (m *Model) panelArt() []artwork.Want {
 	vw := &m.view
 
 	switch {
-	case vw.welcome != nil, vw.searching:
+	case vw.welcome != nil, vw.search.Showing():
 		return nil
 	case vw.nowPlaying.Open:
 		item, playing := m.state.NowPlaying()

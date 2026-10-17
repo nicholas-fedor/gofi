@@ -134,7 +134,7 @@ func TestCountKind(t *testing.T) {
 		{name: "queue", open: tabQueue, expected: kindAlbums},
 		{name: "radio", open: tabRadio, expected: kindAlbums},
 		{name: "sources", open: tabSources, expected: kindAlbums},
-		{name: "search", open: tabArtists, covered: func(vw *view) { vw.searching = true }, expected: kindAlbums},
+		{name: "search", open: tabArtists, covered: func(vw *view) { vw.search = shownSearch(t) }, expected: kindAlbums},
 		{name: "now playing", open: tabTracks, covered: func(vw *view) { vw.nowPlaying.Open = true }, expected: kindAlbums},
 	}
 

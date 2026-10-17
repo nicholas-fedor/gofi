@@ -129,11 +129,6 @@ func TestPlaylistsCopy(t *testing.T) {
 	assert.Equal(t, noAlbumsCopy, noRowsCopy(&shelf{}))
 	assert.Equal(t, loadingCopy, loadingLead(&shelf{}))
 
-	assert.Equal(t, "1 video", playlistCount(boardYouTubeKey, 1))
-	assert.Equal(t, "1,287 videos", playlistCount(boardYouTubeKey, 1287))
-	assert.Equal(t, "1 track", playlistCount(designtest.ServerKey, 1))
-	assert.Equal(t, "42 tracks", playlistCount("gofi", 42))
-	assert.Empty(t, playlistCount(boardYouTubeKey, 0))
 	assert.Empty(t, videosText(0))
 	assert.Equal(t, videosTitle, countTitle(boardYouTubeKey))
 	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey))

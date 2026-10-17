@@ -5,13 +5,8 @@ package tui
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"slices"
 	"strings"
-	"sync"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -20,249 +15,212 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
-
-// fakeSearcher is a scripted source that records the searches it is asked.
-type fakeSearcher struct {
-	// reply answers a search.
-	reply func(ctx context.Context) (sources.Results, error)
-	// queries are the queries of the searches so far.
-	queries []string
-	// limits are the limits of the searches so far.
-	limits []int
-	// mu guards queries and limits.
-	mu sync.Mutex
-}
 
 // searchFakes holds the browser and the searcher of each source a search model lists, by key.
 type searchFakes struct {
 	// browsers are the sources' browsers.
 	browsers map[string]*fakeBrowser
 	// searchers are the sources' searchers.
-	searchers map[string]*fakeSearcher
+	searchers map[string]*designtest.Searcher
+}
+
+// memberLineup is a source set that holds a fixed list of search participants and keeps no
+// statuses.
+type memberLineup struct {
+	// ctx is the context of its one generation.
+	ctx context.Context //nolint:containedctx // The fake hands out the test's context.
+	// members are the participants.
+	members []search.Participant
+}
+
+// searchBoard is a search a design board shows: its sources, the answers they give and the ones
+// still searching, the find or the one source it is scoped to, and its query.
+type searchBoard struct {
+	// gone reports the tracks that do not play in full, or is nil.
+	gone func(key, ref string) sources.Availability
+	// asker scripts the answers. Every source the search asks has a scripted answer or time, or
+	// is pending.
+	asker designtest.SearchAsker
+	// query is the search text.
+	query string
+	// scope is the Key of the one source the search is scoped to after the query is typed, or ""
+	// for every source in search.
+	scope string
+	// findScope is the Key of the source a find asks before the query is typed, or "" for no
+	// find.
+	findScope string
+	// members are the sources a search can ask.
+	members []search.Participant
+	// rows is how many lines fit inside the panel.
+	rows int
+	// findKind is the kind of match the find asks for.
+	findKind search.Kind
 }
 
 // Keys of the servers the search model lists, as the search boards name them.
 const (
 	// jellyfinKey is the key of the Jellyfin server.
-	jellyfinKey = "jellyfin:2"
+	jellyfinKey = designtest.JellyfinKey
 	// navidromeKey is the key of the Navidrome server.
-	navidromeKey = "navidrome:1"
+	navidromeKey = designtest.SearchNavidromeKey
 	// plexKey is the key of the Plex server, which is out of search.
-	plexKey = "plex:3"
+	plexKey = designtest.SearchPlexKey
 )
 
-// Errors the scripted sources fail with.
-var (
-	// errHTTP500 stands in for a server that fails the search.
-	errHTTP500 = errors.New("HTTP 500")
+// Limits of the matches of each kind a search asks each source for, as the Search view asks them.
+const (
+	// allLimit is the most a search of every source asks.
+	allLimit = 10
+	// scopeLimit is the most a search of one source asks.
+	scopeLimit = 50
 )
 
-var _ search.Searcher = (*fakeSearcher)(nil)
+// The fixed source set serves the Search view.
+var _ searchview.Lineup = memberLineup{ctx: nil, members: nil}
 
-// Search records the search and answers it with the scripted reply.
-func (f *fakeSearcher) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
-	f.mu.Lock()
-	f.queries = append(f.queries, query)
-	f.limits = append(f.limits, limit)
-	f.mu.Unlock()
-
-	return f.reply(ctx)
+// Generation returns the one generation, which the reports carry.
+//
+// Returns:
+//   - context.Context: the test's context.
+//   - uint64: 0.
+func (l memberLineup) Generation() (context.Context, uint64) {
+	return l.ctx, 0
 }
 
-// asked returns the queries and the limits of the searches so far.
-func (f *fakeSearcher) asked() ([]string, []int) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return slices.Clone(f.queries), slices.Clone(f.limits)
+// Participants returns the fixed participants.
+//
+// Returns:
+//   - []search.Participant: the participants.
+func (l memberLineup) Participants() []search.Participant {
+	return l.members
 }
 
-// answerWith returns a reply that answers with found, or fails with err, after delay, or fails
-// with the context's error when the context ends first.
-func answerWith(delay time.Duration, found sources.Results, err error) func(context.Context) (sources.Results, error) {
-	return func(ctx context.Context) (sources.Results, error) {
-		select {
-		case <-time.After(delay):
-			return found, err
-		case <-ctx.Done():
-			return sources.Results{}, fmt.Errorf("fake: %w", ctx.Err())
-		}
-	}
-}
+// Report drops the outcome of a search, as a fixed source set keeps no statuses.
+func (memberLineup) Report(uint64, string, error) {}
 
-// hangs is a reply that waits for its context to end, as a server that never answers does.
-func hangs(ctx context.Context) (sources.Results, error) {
-	<-ctx.Done()
-
-	return sources.Results{}, fmt.Errorf("fake: %w", ctx.Err())
-}
-
-// boardMembers returns the sources the search boards show, out of order: Local, Jellyfin and
-// Navidrome in search, and Plex out of it.
-func boardMembers(localSrc, jellyfin, navidrome, plex search.Searcher) []search.Participant {
-	return []search.Participant{
-		{Searcher: plex, Key: "plex:3", Name: "Plex", InSearch: false},
-		{Searcher: navidrome, Key: "navidrome:1", Name: "Navidrome", InSearch: true},
-		{Searcher: localSrc, Key: "local", Name: "Local", InSearch: true},
-		{Searcher: jellyfin, Key: "jellyfin:2", Name: "Jellyfin", InSearch: true},
-	}
-}
-
-// idleMembers returns the board's sources with fakes that find nothing, and Plex as a mock that
-// fails the test if it is asked.
-func idleMembers(t *testing.T) []search.Participant {
+// boardSearch returns the Search view showing a board's search with the input in focus: it
+// starts the board's find, types the query, scopes the search to the board's source, and lands
+// every answer but the pending ones, after the debounce or at once for a scope.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the search.
+//
+// Returns:
+//   - *searchview.State: the view.
+func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 	t.Helper()
 
-	nothing := func() *fakeSearcher {
-		return &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}
+	s := newBoardSearch(t, board.members, board.asker, board.gone)
+
+	if board.findScope != "" {
+		s.Find(board.findScope, board.findKind)
 	}
 
-	return boardMembers(nothing(), nothing(), nothing(), mocks.NewMockSearcher(t))
-}
+	s.Open(board.rows)
 
-// boardResults returns the matches the Local group of the search boards shows for "boards".
-func boardResults() sources.Results {
-	albums := []struct {
-		title string
-		year  int
-	}{
-		{"Music Has the Right to Children", 1998},
-		{"Geogaddi", 2002},
-		{"Tomorrow’s Harvest", 2013},
-		{"The Campfire Headphase", 2005},
-		{"Trans Canada Highway", 2006},
-		{"In a Beautiful Place Out in the Country", 2000},
+	start, ok := s.Paste(board.query)
+	require.True(t, ok, "the input takes the query")
+
+	if board.scope != "" {
+		start, ok = s.Click(searchview.GroupZone{Key: board.scope})
+		require.True(t, ok)
 	}
 
-	tracks := []struct {
-		title, album string
-		length       time.Duration
-	}{
-		{"Roygbiv", albums[0].title, designtest.MinSec(2, 31)},
-		{"Dayvan Cowboy", albums[4].title, designtest.MinSec(5, 0)},
-		{"Olson", albums[0].title, designtest.MinSec(1, 31)},
-		{"Reach for the Dead", albums[2].title, designtest.MinSec(4, 48)},
-		{"Kid for Today", albums[5].title, designtest.MinSec(6, 44)},
-		{"Telephasic Workshop", albums[0].title, designtest.MinSec(6, 35)},
-		{"Music Is Math", albums[1].title, designtest.MinSec(5, 21)},
-		{"Dawn Chorus", albums[1].title, designtest.MinSec(3, 55)},
-		{"Chromakey Dreamcoat", albums[3].title, designtest.MinSec(5, 57)},
-		{"Aquarius", albums[0].title, designtest.MinSec(5, 58)},
-	}
-
-	found := sources.Results{
-		Artists: []sources.Artist{{Source: "local", Ref: "Boards of Canada", Name: "Boards of Canada", Albums: 6}},
-	}
-
-	for _, album := range albums {
-		found.Albums = append(found.Albums, sources.Album{
-			Source: "local", Ref: "Boards of Canada\x1f" + album.title, Title: album.title,
-			Artist: "Boards of Canada", Year: album.year,
-		})
-	}
-
-	for i := range 36 {
-		track := sources.Track{
-			Source: "local", Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1), Title: fmt.Sprintf("Track %d", i+1),
-			Artist: "Boards of Canada", Album: albums[0].title, Duration: designtest.MinSec(4, 0),
-		}
-
-		if i < len(tracks) {
-			track.Title, track.Album, track.Duration = tracks[i].title, tracks[i].album, tracks[i].length
-		}
-
-		found.Tracks = append(found.Tracks, track)
-	}
-
-	return found
-}
-
-// boardState returns the search the 80x24 board shows for "boards": Local answered in 18 ms,
-// Jellyfin failed with HTTP 500, Navidrome is still searching and Plex is out of search. The
-// panel is rows lines tall inside, or has no limit for 0.
-func boardState(t *testing.T, rows int) *searchState {
-	t.Helper()
-
-	s := newSearchState(t.Context(), idleMembers(t))
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("boards"))
-	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 3)
-
-	for _, msg := range []searchAnswerMsg{
-		{key: "local", answer: search.Answer{Results: boardResults(), Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: "jellyfin:2", answer: search.Answer{Err: errHTTP500, Took: 30 * time.Millisecond}, gen: s.gen},
-	} {
-		s.answer(&msg)
-	}
+	landSearch(t, s, start, len(board.asker.Answers)+len(board.asker.Took))
 
 	return s
 }
 
-// singleState returns a search scoped to Navidrome, which answered in 41 ms with one artist,
-// three albums and twelve tracks. The panel is rows lines tall inside.
-func singleState(t *testing.T, rows int) *searchState {
+// newBoardSearch returns a closed Search view over fixed sources, with scripted answers.
+//
+// Parameters:
+//   - t: the test.
+//   - members: the sources a search can ask.
+//   - asker: scripts the answers.
+//   - gone: reports the tracks that do not play in full, or is nil.
+//
+// Returns:
+//   - *searchview.State: the view.
+func newBoardSearch(
+	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) sources.Availability,
+) *searchview.State {
 	t.Helper()
 
-	board := boardResults()
-	found := sources.Results{
-		Artists: []sources.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
-		Albums:  slices.Clone(board.Albums[:3]),
-		Tracks:  slices.Clone(board.Tracks[:12]),
-	}
+	nop := zerolog.Nop()
 
-	s := newSearchState(t.Context(), idleMembers(t))
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("boards"))
+	return searchview.New(t.Context(), searchview.Deps{
+		Lineup: memberLineup{ctx: t.Context(), members: members}, Asker: asker, Ctrl: nil, Gone: gone, Call: nil,
+		Log: &nop,
+	})
+}
 
-	answers := answersOf(t, s.tick(tickOf(t, s.setScope("navidrome:1"))))
-	require.Len(t, answers, 1)
+// shownSearch returns a Search view that shows with its input in focus, over sources that find
+// nothing, and holds no query.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *searchview.State: the view.
+func shownSearch(t *testing.T) *searchview.State {
+	t.Helper()
 
-	answers[0].answer = search.Answer{Results: found, Took: 41 * time.Millisecond}
-	s.answer(&answers[0])
+	s := newBoardSearch(t, nil, designtest.SearchAsker{}, nil)
+	s.Open(0)
 
 	return s
 }
 
-// tickOf runs a command that delivers a searchTickMsg and returns the tick.
-func tickOf(t *testing.T, cmd tea.Cmd) searchTickMsg {
+// landSearch runs the command that starts a search and lands the first want answers. The asks
+// run at once, each on its own goroutine, so a pending source's ask waits for its context to end
+// without holding up the rest.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the Search view.
+//   - start: the debounce of the query or the start of a scope.
+//   - want: how many answers to land.
+func landSearch(t *testing.T, s *searchview.State, start tea.Cmd, want int) {
 	t.Helper()
-	require.NotNil(t, cmd)
+	require.NotNil(t, start)
 
-	msg, ok := cmd().(searchTickMsg)
-	require.True(t, ok, "the command delivers a tick")
+	asks, ok := s.Update(start())
+	require.True(t, ok, "the command starts the search")
+	require.NotNil(t, asks)
 
-	return msg
-}
+	// The buffer holds an answer for every source of the boards, so a pending ask that ends with
+	// the test never blocks.
+	answers := make(chan tea.Msg, 8)
 
-// answersOf runs commands that each deliver a searchAnswerMsg and returns the answers.
-func answersOf(t *testing.T, cmds []tea.Cmd) []searchAnswerMsg {
-	t.Helper()
+	var run func(cmd tea.Cmd)
 
-	msgs := make([]searchAnswerMsg, 0, len(cmds))
+	run = func(cmd tea.Cmd) {
+		go func() {
+			msg := cmd()
+			if batch, isBatch := msg.(tea.BatchMsg); isBatch {
+				for _, each := range batch {
+					run(each)
+				}
 
-	for _, cmd := range cmds {
-		msg, ok := cmd().(searchAnswerMsg)
-		require.True(t, ok, "the command delivers an answer")
+				return
+			}
 
-		msgs = append(msgs, msg)
+			answers <- msg
+		}()
 	}
 
-	return msgs
-}
+	run(asks)
 
-// statuses returns the name and status of each group.
-func statuses(s *searchState) map[string]searchStatus {
-	out := make(map[string]searchStatus, len(s.groups))
-	for _, group := range s.groups {
-		out[group.source.Name] = group.status
+	for range want {
+		_, ok := s.Update(<-answers)
+		require.True(t, ok, "the view takes the answer")
 	}
-
-	return out
 }
 
 // searchModel builds an 80x24 model over the sources of the search boards, in display order:
@@ -290,12 +248,12 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		{plexKey, "Plex", false},
 	}
 
-	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*fakeSearcher{}}
+	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*designtest.Searcher{}}
 	lineup := make([]Source, 0, len(entries))
 
 	for _, entry := range entries {
 		browser := listingBrowser(entry.key, 30, 30)
-		searcher := &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}
+		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, Source{
@@ -314,20 +272,52 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	return m, ctrl, fakes
 }
 
-// navidromeResults returns what the Navidrome server finds for "boards": the artist, one album
-// and two tracks.
-func navidromeResults() sources.Results {
-	return sources.Results{
-		Artists: []sources.Artist{{Source: navidromeKey, Ref: "ar-1", Name: boardArtist, Albums: 9}},
-		Albums: []sources.Album{{
-			Source: navidromeKey, Ref: "al-1", Title: "Geogaddi", Artist: boardArtist, Year: 2002, Tracks: 2,
-			Duration: designtest.MinSec(9, 16),
-		}},
-		Tracks: []sources.Track{
-			{Source: navidromeKey, Ref: "tr-1", Title: "Music Is Math", Artist: boardArtist, Album: "Geogaddi"},
-			{Source: navidromeKey, Ref: "tr-2", Title: "Dawn Chorus", Artist: boardArtist, Album: "Geogaddi"},
-		},
+// pressAsk sends a key whose command asks the model for something, hands the model what it asks,
+// and runs the command the ask starts.
+//
+// Parameters:
+//   - t: the test.
+//   - m: the model.
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Msg: the message of the command the ask starts, or nil.
+func pressAsk(t *testing.T, m *Model, key tea.KeyPressMsg) tea.Msg {
+	t.Helper()
+
+	asked := press(t, m, key)
+	require.NotNil(t, asked, "the key asks the model")
+
+	cmd := send(m, asked)
+	if cmd == nil {
+		return nil
 	}
+
+	return cmd()
+}
+
+// focusedTitle returns the name or title of the match under the Search view's cursor: an artist,
+// an album or a track.
+//
+// Parameters:
+//   - s: the Search view.
+//
+// Returns:
+//   - string: the name or title, or "" for no such match.
+func focusedTitle(s *searchview.State) string {
+	if artist, ok := s.FocusedArtist(); ok {
+		return artist.Name
+	}
+
+	if album, ok := s.FocusedAlbum(); ok {
+		return album.Title
+	}
+
+	if track, ok := s.FocusedTrack(); ok {
+		return track.Title
+	}
+
+	return ""
 }
 
 // send hands m one message and returns the command it starts, without running it.
@@ -354,14 +344,13 @@ func keyCode(code rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: code}
 }
 
-// searched opens the Search view, types query and lands every source's answer. A tick of the
-// current generation stands in for the debounce, so the test does not wait for it.
+// searched opens the Search view, types query, waits out the debounce of the last key and lands
+// every source's answer.
 func searched(t *testing.T, m *Model, query string) {
 	t.Helper()
 
 	send(m, keyRune('/'))
-	typed(m, query)
-	drain(t, m, send(m, searchTickMsg{gen: m.view.search.gen}))
+	drain(t, m, typed(m, query))
 }
 
 // statusOfSource returns the status of the source with key.

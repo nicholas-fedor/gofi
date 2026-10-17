@@ -218,7 +218,7 @@ func TestSourcesViewInModel(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('i'))
 	assert.Equal(t, []string{designtest.ServerKey + "=false"}, admin.Searched)
-	assert.False(t, m.view.search.members[1].InSearch, "the search leaves the server out")
+	assert.False(t, m.lineup.participants()[1].InSearch, "the search leaves the server out")
 
 	pressAndLoad(t, m, keyRune('x'))
 	assert.Contains(t, plainFrame(m), "Remove "+boardServerName)
@@ -227,7 +227,7 @@ func TestSourcesViewInModel(t *testing.T) {
 	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
 	assert.Equal(t, localName, m.view.shelf.source, "the local files take the removed server's place")
 	assert.Contains(t, plainFrame(m), "Sources 1 configured")
-	assert.Len(t, m.view.search.members, 1)
+	assert.Len(t, m.lineup.participants(), 1, "the search asks the one source left")
 }
 
 // TestHelpOverlayInModel covers the help overlay in the model: ? opens it over the full layout,
@@ -265,7 +265,7 @@ func TestHelpOverlayInModel(t *testing.T) {
 	press(t, m, keyRune('/'))
 	press(t, m, keyRune('?'))
 	assert.False(t, m.view.help.Open, "the search input takes ?")
-	assert.Equal(t, "?", m.view.search.query)
+	assert.Contains(t, headerRow(m), "▎/ ?▏")
 	press(t, m, keyCode(tea.KeyEscape))
 
 	press(t, m, keyRune('?'))

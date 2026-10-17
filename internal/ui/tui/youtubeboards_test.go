@@ -14,7 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // The YouTube source of the YouTube boards.
@@ -58,7 +60,8 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		vw.lists.shelf.detail = likedMusicDetail(t)
 	case "search-120x36-youtube":
 		vw.search = youtubeSearchState(t, searchRows(36))
-		vw.searching = true
+		// The board shows the results in focus.
+		vw.search.Key(keymap.Down, "")
 	default:
 		return false
 	}
@@ -66,7 +69,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
 
-	if vw.searching {
+	if vw.search.Showing() {
 		// The search counts albums, which YouTube lists none of.
 		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 	}
@@ -239,91 +242,30 @@ func youtubeBoardPlayback() playback.State {
 // answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed out,
 // Plex is out of search, and YouTube answered in 2.8 s with ten videos and ten playlists. The
 // panel is rows lines tall inside.
-func youtubeSearchState(t *testing.T, rows int) *searchState {
+func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	members := append(idleMembers(t), search.Participant{
-		Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: boardYouTubeKey,
+	members := append(designtest.IdleSearchMembers(t), search.Participant{
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: boardYouTubeKey,
 		Name: youtubeDisplay, InSearch: true,
 	})
-
-	s := newSearchState(t.Context(), members)
-	s.resize(rows)
-	require.NotNil(t, s.setQuery("teardrop"))
-	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 4)
 
 	teardrop := sources.Results{Tracks: []sources.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
 
-	for _, msg := range []searchAnswerMsg{
-		{key: sources.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
-		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
-		{key: boardYouTubeKey, answer: search.Answer{Results: youtubeResults(), Took: 2800 * time.Millisecond}, gen: s.gen},
-	} {
-		s.answer(&msg)
-	}
-
-	return s
-}
-
-// youtubeResults returns what YouTube finds for "teardrop" on the search board: ten videos, by
-// their channels, and ten playlists, of which the board shows the first five.
-func youtubeResults() sources.Results {
-	// videos lists the videos in YouTube's order.
-	videos := []struct {
-		title, channel string
-		length         time.Duration
-	}{
-		{"Massive Attack - Teardrop", "Massive Attack", designtest.MinSec(5, 31)},
-		{"Teardrop", "Massive Attack - Topic", designtest.MinSec(5, 30)},
-		{"José González - Teardrop", "José González", designtest.MinSec(3, 21)},
-		{"Newton Faulkner - Teardrop", "Newton Faulkner", designtest.MinSec(4, 12)},
-		{"Teardrop (Scream Team Remix)", "Massive Attack - Topic", designtest.MinSec(7, 23)},
-		{"Taylor Swift - Teardrops On My Guitar", "Taylor Swift", designtest.MinSec(3, 35)},
-		{"Womack & Womack - Teardrops", "Womack & Womack", designtest.MinSec(4, 46)},
-		{"The Teardrop Explodes - Reward", "The Teardrop Explodes", designtest.MinSec(2, 42)},
-		{"Massive Attack - Teardrop (Lyrics)", "Lyrics Vault", designtest.MinSec(5, 30)},
-		{"Teardrop (Piano Cover)", "Keys & Covers", designtest.MinSec(4, 58)},
-	}
-
-	// playlists lists the playlists in YouTube's order, with their video counts.
-	playlists := []struct {
-		title, owner string
-		videos       int
-	}{
-		{"Massive Attack - Mezzanine", "Massive Attack", 11},
-		{"Teardrop (Remixes)", "Massive Attack", 6},
-		{"Songs Like Teardrop", "Chill Nation", 50},
-		{"Teardrop Covers", "Covers Collective", 24},
-		{"Trip Hop Classics", "Trip Hop Nation", 120},
-		{"Trip Hop Essentials", "Chill Nation", 80},
-		{"90s Trip Hop", "Trip Hop Nation", 64},
-		{"Massive Attack Live", "Massive Attack", 18},
-		{"Teardrop Acoustic", "Covers Collective", 12},
-		{"Bristol Sound", "Trip Hop Nation", 45},
-	}
-
-	found := sources.Results{}
-
-	for i, each := range videos {
-		ref := fmt.Sprintf("vsearch%04d", i)
-
-		found.Tracks = append(found.Tracks, sources.Track{
-			Source: boardYouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, AlbumRef: ref,
-			Duration: each.length,
-		})
-	}
-
-	for i, each := range playlists {
-		found.Playlists = append(found.Playlists, sources.Playlist{
-			Source: boardYouTubeKey, Ref: fmt.Sprintf("PLsearch%02d", i), Title: each.title, Owner: each.owner,
-			Count: each.videos,
-		})
-	}
-
-	return found
+	return boardSearch(t, &searchBoard{
+		members: members, query: "teardrop", rows: rows,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{
+				sources.LocalKey: {Results: teardrop, Took: 18 * time.Millisecond},
+				navidromeKey:     {Err: search.ErrTimedOut, Took: 5 * time.Second},
+				boardYouTubeKey:  {Results: designtest.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
+			},
+			Pending: []string{jellyfinKey},
+		},
+	})
 }
 
 // hms returns the duration of h hours, m minutes and s seconds.

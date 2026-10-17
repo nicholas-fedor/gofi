@@ -70,14 +70,14 @@ func TestLocalSearchInModel(t *testing.T) {
 	src, ok := m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 	assert.False(t, src.InSearch)
-	assert.False(t, m.view.search.members[0].InSearch, "the search leaves the music folders out")
-	assert.True(t, m.view.search.members[1].InSearch, "the server stays in search")
+	assert.False(t, m.lineup.participants()[0].InSearch, "the search leaves the music folders out")
+	assert.True(t, m.lineup.participants()[1].InSearch, "the server stays in search")
 	assert.Contains(t, plainFrame(m), notInSearchWord, "the Local card says so")
 
 	m.Update(localSearchMsg{on: false})
-	assert.False(t, m.view.search.members[0].InSearch, "the same value changes nothing")
+	assert.False(t, m.lineup.participants()[0].InSearch, "the same value changes nothing")
 
 	m.Update(localSearchMsg{on: true})
-	assert.True(t, m.view.search.members[0].InSearch, "the music folders join search again")
+	assert.True(t, m.lineup.participants()[0].InSearch, "the music folders join search again")
 	assert.NotContains(t, plainFrame(m), notInSearchWord)
 }

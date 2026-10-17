@@ -20,17 +20,16 @@ func TestNewView(t *testing.T) {
 	t.Parallel()
 
 	output := audio.Device{Backend: "null", Format: "float32", SampleRate: 44100}
-	vw := newView(t.Context(), &Options{Output: output}, newSourceSet(t.Context(), nil))
+	vw := newView(t.Context(), &Options{Output: output})
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Equal(t, newSortMenu(), vw.sort)
 	assert.Equal(t, nowplaying.State{Output: output, Open: false}, vw.nowPlaying)
 	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
-	assert.False(t, vw.searching)
 	assert.Nil(t, vw.queue)
 	assert.Nil(t, vw.artists)
 	assert.Nil(t, vw.tracks)
 	assert.Nil(t, vw.shelf.detail)
-	assert.NotNil(t, vw.search)
+	assert.Nil(t, vw.search)
 	assert.NotNil(t, vw.shelf.albums)
 }

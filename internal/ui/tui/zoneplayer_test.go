@@ -28,7 +28,7 @@ func TestNowViewZone(t *testing.T) {
 
 	r.clickText(t, "Search artists", 0)
 	r.clickText(t, "Mezzanine · 1998", top)
-	assert.False(t, r.m.view.searching)
+	assert.False(t, r.m.view.search.Showing())
 	require.True(t, r.m.view.nowPlaying.Open)
 
 	r.clickText(t, "Massive Attack", top)

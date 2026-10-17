@@ -97,10 +97,10 @@ func TestArtistViewBack(t *testing.T) {
 	m, files, _ := artistModel(t, 6)
 
 	send(m, keyRune('/'))
-	require.True(t, m.view.searching)
+	require.True(t, m.view.search.Showing())
 
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
-	assert.False(t, m.view.searching)
+	assert.False(t, m.view.search.Showing())
 	assert.True(t, m.view.artist.set(), "esc in the search goes back to the artist's albums")
 	assert.Contains(t, headerRow(m), "gofi › Albums › Boards of Canada")
 
@@ -110,7 +110,7 @@ func TestArtistViewBack(t *testing.T) {
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
 	assert.False(t, m.view.artist.set())
-	assert.False(t, m.view.searching)
+	assert.False(t, m.view.search.Showing())
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen+1, after, "leaving the artist starts a new generation")
@@ -181,7 +181,7 @@ func TestCrumbsOf(t *testing.T) {
 		// want is the breadcrumb after the app name.
 		want []string
 	}{
-		{name: "search", vw: view{searching: true, tab: tabAlbums, artist: artist}, want: []string{"Search"}},
+		{name: "search", vw: view{search: shownSearch(t), tab: tabAlbums, artist: artist}, want: []string{"Search"}},
 		{name: "artist", vw: view{tab: tabAlbums, artist: artist}, want: []string{"Albums", boardArtist}},
 		{name: "other tab", vw: view{tab: tabTracks, artist: artist}, want: []string{"Tracks"}},
 		{name: "albums", vw: view{tab: tabAlbums}, want: []string{"Albums"}},
@@ -205,7 +205,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[navidromeKey].reply = answerWith(0, navidromeResults(), nil)
+	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
 	navidrome.byArtist = map[string][]sources.Album{"ar-1": boardListing(navidromeKey, 9, 0, nil)}
@@ -217,10 +217,10 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	drain(t, m, send(m, keyCode(tea.KeyEnter)))
 
-	assert.False(t, m.view.searching)
+	assert.False(t, m.view.search.Showing())
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.Equal(t, artistFilter{ref: "ar-1", name: boardArtist}, m.view.artist)
-	assert.True(t, m.view.search.holds(), "the search keeps its results")
+	assert.True(t, m.view.search.Holds(), "the search keeps its results")
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
@@ -242,18 +242,18 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	send(m, keyCode(tea.KeyEscape))
 
-	assert.True(t, m.view.searching)
-	assert.False(t, m.view.typing)
+	assert.True(t, m.view.search.Showing())
+	assert.False(t, m.view.search.Typing())
 	assert.False(t, m.view.artist.set())
 
-	artist, ok := m.view.search.selectedArtist()
+	artist, ok := m.view.search.FocusedArtist()
 	require.True(t, ok)
 	assert.Equal(t, "ar-1", artist.Ref)
 
 	send(m, keyCode(tea.KeyEscape))
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
-	assert.False(t, m.view.searching)
+	assert.False(t, m.view.search.Showing())
 	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}, navidrome.queries[1])
 	assert.Contains(t, plainFrame(m), "Navidrome ▾ · Recently added ▾")
 }

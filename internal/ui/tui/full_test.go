@@ -292,18 +292,17 @@ func TestFullSearch(t *testing.T) {
 
 	rows := strings.Split(plainFrame(m), "\n")
 
-	assert.True(t, m.view.searching)
+	assert.True(t, m.view.search.Showing())
 	assert.Contains(t, rows[0], "gofi › Search")
 	assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
 	assert.Contains(t, rows[fullTop], "╮╭─ Search ")
 	assert.Equal(t, "│  ◉ Albums          2 │", string([]rune(rows[3])[:sidebarWidth]))
-	assert.Equal(t, searchRows(36), m.view.search.rows, "the results fit the full layout's panel")
 
 	send(m, keyCode(tea.KeyEscape))
 
 	rows = strings.Split(plainFrame(m), "\n")
 
-	assert.False(t, m.view.searching)
+	assert.False(t, m.view.search.Showing())
 	assert.Contains(t, rows[fullTop], "╮╭─ Albums ")
 	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:sidebarWidth]))
 }

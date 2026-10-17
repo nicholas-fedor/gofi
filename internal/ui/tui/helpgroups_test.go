@@ -120,10 +120,11 @@ func TestViewHelp(t *testing.T) {
 	assert.Equal(t, []string{"n add", "e edit", "t test", "i in search", "x remove"}, keys,
 		"the help names the keys the key line names")
 
-	vw.searching = true
+	vw.search = shownSearch(t)
 	assert.Empty(t, viewHelp(&vw))
 
-	vw.searching, vw.tab = false, tabAlbums
+	vw.search.Hide()
+	vw.tab = tabAlbums
 	assert.Empty(t, viewHelp(&vw))
 
 	vw.tab = tabSources

@@ -81,7 +81,7 @@ func TestSidebarSelection(t *testing.T) {
 		},
 		{
 			name:   "the Search view selects no view",
-			change: func(vw *view) { vw.searching = true },
+			change: func(vw *view) { vw.search = shownSearch(t) },
 			wants:  map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
 		},
 		{

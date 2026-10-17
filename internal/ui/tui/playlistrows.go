@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -34,8 +35,6 @@ const (
 	// playlistLengthWidth is the width of a playlist's length in hours, minutes and seconds, such
 	// as 98:41:12, with a cell to spare for a hundred hours.
 	playlistLengthWidth = 9
-	// videoNoun counts a playlist's videos, as in 412 videos.
-	videoNoun = "video"
 	// trackNoun counts a playlist's tracks, as in 18 tracks.
 	trackNoun = "track"
 	// loadingPlaylistsCopy follows style.GlyphLoading while the first playlists load, before the name
@@ -111,7 +110,7 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) table.Row {
 //   - table.Row: the row, marked when the current item plays from the playlist.
 func playlistCardRow(playlist *sources.Album, playing *playback.Item) table.Row {
 	return table.Row{
-		Cells:    []string{playlist.Title, playlist.Artist, playlistCount(playlist.Source, playlist.Tracks)},
+		Cells:    []string{playlist.Title, playlist.Artist, format.PlaylistCount(playlist.Source, playlist.Tracks)},
 		Note:     nil,
 		Playing:  playsFromPlaylist(playing, playlist),
 		Pending:  false,
@@ -176,7 +175,7 @@ func loadingLead(sh *shelf) string {
 // Returns:
 //   - string: videosTitle for YouTube, or tracksTitle.
 func countTitle(key string) string {
-	if videoSource(key) {
+	if accounts.PlaysVideos(key) {
 		return videosTitle
 	}
 
@@ -197,27 +196,6 @@ func videosText(count int) string {
 	}
 
 	return format.Thousands(count)
-}
-
-// playlistCount describes how many tracks or videos a playlist holds, such as 1 video or 412
-// videos for a YouTube playlist, or 42 tracks for any other.
-//
-// Parameters:
-//   - key: the key of the playlist's source.
-//   - count: the number of tracks or videos, or 0 or less when unknown.
-//
-// Returns:
-//   - string: the count with its noun, or "" when the count is unknown.
-func playlistCount(key string, count int) string {
-	if count <= 0 {
-		return ""
-	}
-
-	if videoSource(key) {
-		return format.Plural(count, videoNoun)
-	}
-
-	return format.Plural(count, trackNoun)
 }
 
 // playlistLength formats a playlist's length in hours and minutes, as the playlist detail shows

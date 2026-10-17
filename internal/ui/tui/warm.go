@@ -260,8 +260,8 @@ func (m *Model) cursorItem() warmTarget {
 	switch {
 	case vw.dialog != nil, vw.welcome != nil, vw.settings != nil, vw.nowPlaying.Open:
 		return none
-	case vw.searching:
-		if track, ok := vw.search.selectedTrack(); ok {
+	case vw.search.Showing():
+		if track, ok := vw.search.FocusedTrack(); ok {
 			return warmTarget{key: track.Source, ref: track.Ref}
 		}
 

@@ -29,32 +29,3 @@ func youtubeName(name string) string {
 
 	return name
 }
-
-// videoSource reports whether a source's tracks are videos, as a YouTube source's are, by the
-// kind its key starts with, as [accounts.Account.Key] makes it.
-//
-// Parameters:
-//   - key: the source's key, such as youtube:4.
-//
-// Returns:
-//   - bool: whether the source plays videos.
-func videoSource(key string) bool {
-	kind, _, _ := strings.Cut(key, ":")
-
-	return kind == accounts.KindYouTube
-}
-
-// postedSource reports whether a source's tracks are posted by its users, as YouTube's videos and
-// SoundCloud's tracks are, by the kind its key starts with, so a search's row names the user who
-// posted a track, which the track holds as its artist, where another source's names its album.
-//
-// Parameters:
-//   - key: the source's key, such as soundcloud:4.
-//
-// Returns:
-//   - bool: whether users post the source's tracks.
-func postedSource(key string) bool {
-	kind, _, _ := strings.Cut(key, ":")
-
-	return kind == accounts.KindYouTube || kind == accounts.KindSoundCloud
-}

@@ -57,5 +57,4 @@ func (m *Model) followLocalSearch(msg *localSearchMsg) {
 	}
 
 	m.lineup.markInSearch(sources.LocalKey, msg.on)
-	m.view.search.setMembers(m.lineup.participants())
 }

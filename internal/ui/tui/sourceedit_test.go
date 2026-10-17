@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -145,27 +144,6 @@ func TestSourceSetMarkInSearch(t *testing.T) {
 	}
 
 	assert.Equal(t, []bool{true, false}, inSearch)
-}
-
-// TestSearchStateSetMembers covers replacing the sources a search asks, kept in the search's
-// order: the local files first, then the rest by name.
-func TestSearchStateSetMembers(t *testing.T) {
-	t.Parallel()
-
-	s := newSearchState(t.Context(), nil)
-
-	s.setMembers([]search.Participant{
-		{Searcher: nil, Key: "plex:4", Name: "Plex", InSearch: false},
-		{Searcher: nil, Key: "jellyfin:2", Name: "Jellyfin", InSearch: true},
-		{Searcher: nil, Key: "local", Name: localName, InSearch: true},
-	})
-
-	keys := make([]string, 0, len(s.members))
-	for _, member := range s.members {
-		keys = append(keys, member.Key)
-	}
-
-	assert.Equal(t, []string{"local", "jellyfin:2", "plex:4"}, keys)
 }
 
 // TestSourceSetReplaceRenamed covers a server renamed in an edit moving among the other servers

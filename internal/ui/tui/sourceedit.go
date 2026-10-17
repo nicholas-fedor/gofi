@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // add puts a server the user added into the set, after the local files and among the other
@@ -120,17 +119,4 @@ func (s *sourceSet) markInSearch(key string, on bool) {
 	if index >= 0 {
 		s.list[index].InSearch = on
 	}
-}
-
-// setMembers replaces the sources a search can ask, such as after a source joined or left
-// search or was removed. The next query asks the new members. The results of the current one
-// stay as they are.
-//
-// Parameters:
-//   - all: the sources, in any order.
-func (s *searchState) setMembers(all []search.Participant) {
-	members := slices.Clone(all)
-	slices.SortStableFunc(members, compareParticipants)
-
-	s.members = members
 }

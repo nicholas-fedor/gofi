@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -35,23 +36,22 @@ func favSearchRig(t *testing.T) (*listsRig, sources.Results) {
 	t.Helper()
 
 	r := newListsRig(t)
-	found := boardResults()
+	found := designtest.SearchResults()
 
 	src, ok := r.m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 
-	searcher, ok := src.Searcher.(*fakeSearcher)
+	searcher, ok := src.Searcher.(*designtest.Searcher)
 	require.True(t, ok)
 
-	searcher.reply = answerWith(0, found, nil)
+	searcher.Reply = designtest.AnswerWith(0, found, nil)
 
 	searched(t, r.m, "boards")
 	r.key(t, keymap.Down)
-	require.False(t, r.m.view.typing)
+	require.False(t, r.m.view.search.Typing())
 
-	line, ok := r.m.view.search.selected()
+	_, ok = r.m.view.search.FocusedArtist()
 	require.True(t, ok)
-	require.Equal(t, kindArtist, line.kind)
 
 	return r, found
 }
@@ -104,11 +104,8 @@ func TestSearchFavorite(t *testing.T) {
 		r.key(t, keymap.Down)
 	}
 
-	line, ok := r.m.view.search.selected()
+	track, ok := r.m.view.search.FocusedTrack()
 	require.True(t, ok)
-	require.Equal(t, kindTrack, line.kind)
-
-	track := found.Tracks[line.index]
 
 	r.key(t, "*")
 	assert.True(t, r.m.view.marks.track(&track))
@@ -131,12 +128,12 @@ func TestSearchFavoriteTyping(t *testing.T) {
 	r, _ := favSearchRig(t)
 
 	r.key(t, keymap.Esc)
-	require.True(t, r.m.view.typing)
+	require.True(t, r.m.view.search.Typing())
 
 	r.key(t, "*")
 	r.key(t, keymap.AddTo)
 
-	assert.Equal(t, "boards*P", r.m.view.search.query)
+	assert.Contains(t, headerRow(r.m), "▎/ boards*P▏")
 	assert.False(t, r.m.view.addTo.open)
 	assert.Empty(t, toastTitles(r.m))
 }
@@ -163,15 +160,15 @@ func TestSearchAddTo(t *testing.T) {
 	assert.Equal(t, found.Albums[0].Title, r.m.view.addTo.request.title)
 	assert.Contains(t, plainFrame(r.m), addToTitle, "the menu shows over the results")
 
-	before := r.m.view.search.cursor
+	before := focusedTitle(r.m.view.search)
 
 	r.key(t, "j")
 	assert.Equal(t, 1, r.m.view.addTo.cursor, "the menu takes the keys")
-	assert.Equal(t, before, r.m.view.search.cursor)
+	assert.Equal(t, before, focusedTitle(r.m.view.search))
 
 	r.key(t, keymap.Esc)
 	require.False(t, r.m.view.addTo.open)
-	assert.False(t, r.m.view.typing, "esc closes the menu alone")
+	assert.False(t, r.m.view.search.Typing(), "esc closes the menu alone")
 
 	// The board's frame shows five of the six albums, so five rows lead to the first track.
 	for range len(found.Albums) - 1 {
@@ -189,19 +186,17 @@ func TestSearchAddTo(t *testing.T) {
 func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
-	s := &searchState{
-		groups: []searchGroup{{
-			source: search.Participant{Key: "youtube", Name: "YouTube"}, status: searchDone,
-			results: sources.Results{Playlists: []sources.Playlist{{Source: "youtube", Ref: "PL1", Title: "Bristol"}}},
-		}},
-		cursor: searchPick{key: "youtube", kind: kindPlaylist, index: 0},
-	}
+	found := sources.Results{Playlists: []sources.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
+	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubeDisplay, InSearch: true}}
 
-	_, ok := s.actionRow()
+	s := boardSearch(t, &searchBoard{
+		members: members, query: "bristol", rows: 0,
+		asker: designtest.SearchAsker{Answers: map[string]search.Answer{boardYouTubeKey: {Results: found}}},
+	})
+	s.Key(keymap.Down, "")
+
+	_, ok := searchRow(s)
 	assert.False(t, ok)
-
-	line := searchLine{group: 0, index: 0, what: lineItem, kind: kindPlaylist}
-	assert.False(t, searchFavorite(s, &line, &favoriteMarks{}))
 }
 
 // TestSearchKeys covers the keys the Search view asks about while it shows: its albums and
@@ -209,12 +204,19 @@ func TestSearchPlaylistRow(t *testing.T) {
 func TestSearchKeys(t *testing.T) {
 	t.Parallel()
 
-	found := boardResults()
-	vw := view{search: &searchState{groups: []searchGroup{{results: found, status: searchDone}}}}
+	found := designtest.SearchResults()
+	vw := view{search: boardSearch(t, &searchBoard{
+		members: designtest.IdleSearchMembers(t), query: "boards", rows: 0,
+		asker: designtest.SearchAsker{
+			Answers: map[string]search.Answer{sources.LocalKey: {Results: found}},
+			Pending: []string{jellyfinKey, navidromeKey},
+		},
+	})}
 
+	vw.search.Hide()
 	assert.Empty(t, vw.searchKeys(nil))
 
-	vw.searching = true
+	vw.search.Resume(0)
 	keys := vw.searchKeys(nil)
 
 	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
@@ -251,7 +253,7 @@ func TestSearchMarksLoad(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	found := boardResults()
+	found := designtest.SearchResults()
 
 	r.favor(t, favorites.FromAlbum(&found.Albums[2]))
 
@@ -264,10 +266,10 @@ func TestSearchMarksLoad(t *testing.T) {
 	src, ok := r.m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 
-	searcher, ok := src.Searcher.(*fakeSearcher)
+	searcher, ok := src.Searcher.(*designtest.Searcher)
 	require.True(t, ok)
 
-	searcher.reply = answerWith(0, found, nil)
+	searcher.Reply = designtest.AnswerWith(0, found, nil)
 	searched(t, r.m, "boards")
 
 	assert.Equal(t, style.GlyphFavorite, searchMark(t, r.m, found.Albums[2].Title))

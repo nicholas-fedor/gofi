@@ -25,29 +25,12 @@ type toastZone struct {
 	index int
 }
 
-// searchRowZone is a result row of the Search view.
-type searchRowZone struct {
-	// pick is the result the row shows.
-	pick searchPick
-}
-
-// searchGroupZone is a group's header in the Search view.
-type searchGroupZone struct {
-	// key is the Key of the group's source.
-	key string
-}
-
-// The menus', the toasts', the dialogs' and the Search view's zones take clicks, and their lists
-// take double-clicks and the wheel.
+// The menus' and the toasts' zones take clicks, and the menus' lists take the wheel.
 var (
 	_ clicker  = menuItemZone{index: 0}
 	_ scroller = menuItemZone{index: 0}
 	_ scroller = menuBoxZone{}
 	_ clicker  = toastZone{index: 0}
-	_ clicker  = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
-	_ opener   = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
-	_ scroller = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
-	_ clicker  = searchGroupZone{key: ""}
 )
 
 // menuItem returns the zone of a menu's entry, for the menus to mark their entries with.
@@ -141,65 +124,4 @@ func (z toastZone) click(model *Model) tea.Cmd {
 	model.view.toasts.Dismiss(z.index)
 
 	return nil
-}
-
-// click moves the focus to the results and selects the row.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z searchRowZone) click(model *Model) tea.Cmd {
-	model.view.search.cursor = z.pick
-	model.view.search.follow()
-
-	model.view.typing = false
-
-	return nil
-}
-
-// open plays or opens the result, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command enter starts on the result, or nil.
-func (z searchRowZone) open(model *Model) tea.Cmd {
-	z.click(model)
-
-	return model.searchEnter()
-}
-
-// scroll moves the focus to the results and the cursor across them, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (searchRowZone) scroll(model *Model, key string) tea.Cmd {
-	model.view.typing = false
-	model.view.search.move(key)
-
-	return nil
-}
-
-// click searches the group's source alone, as its see all does, or every source again while
-// one source is searched.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command that starts the search in the new scope, or nil.
-func (z searchGroupZone) click(model *Model) tea.Cmd {
-	search := model.view.search
-	if search.scope != "" {
-		return search.setScope("")
-	}
-
-	return search.setScope(z.key)
 }

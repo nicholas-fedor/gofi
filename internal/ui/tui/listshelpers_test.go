@@ -150,7 +150,7 @@ func newListsRig(t *testing.T) *listsRig {
 	plays := history.NewLog(db)
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{{
-			Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
+			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
 			Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		}},
 		Playlists: own, Favorites: favs, History: plays, Store: db, Themes: themes, Theme: "gofi",

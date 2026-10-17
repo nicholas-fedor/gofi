@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
@@ -42,7 +41,6 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.shelf.albumList.Cursor = 2
 		vw.search = findBoardState(t, searchRows(36))
-		vw.searching, vw.typing = true, true
 	case "albums-120x36-sidebar-focus":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
@@ -63,7 +61,7 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 // findBoardState returns the find the filter board shows: "blue" in the Local albums. Local
 // answers with an artist, two albums and a track, of which the find keeps the albums, Blue Lines
 // and Kind of Blue, and the answer counts the board's 18 ms. The panel is rows lines tall inside.
-func findBoardState(t *testing.T, rows int) *searchState {
+func findBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	found := sources.Results{
@@ -75,23 +73,15 @@ func findBoardState(t *testing.T, rows int) *searchState {
 		Tracks: []sources.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
 	}
 
-	members := idleMembers(t)
+	members := designtest.IdleSearchMembers(t)
 	for i := range members {
 		if members[i].Key == sources.LocalKey {
-			members[i].Searcher = &fakeSearcher{reply: answerWith(0, found, nil)}
+			members[i].Searcher = &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}
 		}
 	}
 
-	s := newSearchState(t.Context(), members)
-	s.resize(rows)
-	s.find(sources.LocalKey, search.KindAlbums)
-	require.NotNil(t, s.setQuery("blue"))
-
-	answers := answersOf(t, s.tick(searchTickMsg{gen: s.gen}))
-	require.Len(t, answers, 1)
-
-	answers[0].answer.Took = 18 * time.Millisecond
-	s.answer(&answers[0])
-
-	return s
+	return boardSearch(t, &searchBoard{
+		members: members, query: "blue", findScope: sources.LocalKey, findKind: search.KindAlbums, rows: rows,
+		asker: designtest.SearchAsker{Took: map[string]time.Duration{sources.LocalKey: 18 * time.Millisecond}},
+	})
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -123,7 +124,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 	files.listing = designAlbums()
 
 	srcs := append([]Source{{
-		Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
+		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
 		Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 	}}, more...)
 
@@ -146,7 +147,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 //   - Source: the source.
 func youtubeLister(lister *fakePlaylists) Source {
 	return Source{
-		Browser: lister, Lists: lister, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube,
 		Sorts: []sources.AlbumSort{sources.SortAdded}, Status: StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
@@ -164,7 +165,7 @@ func youtubeLister(lister *fakePlaylists) Source {
 //   - Source: the source.
 func playlistServer(key, name string, lister *fakePlaylists) Source {
 	return Source{
-		Browser: lister, Lists: lister, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: StatusConnected, InSearch: true,
 	}
 }

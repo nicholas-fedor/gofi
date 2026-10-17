@@ -121,7 +121,7 @@ func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
 	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && !vw.sources.Removing() &&
-		(!vw.searching || !vw.typing) && !m.radioTyping()
+		!vw.search.Typing() && !m.radioTyping()
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then
@@ -317,8 +317,6 @@ func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the new active source's first pages, or nil.
 func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
-	m.view.search.setMembers(m.lineup.participants())
-
 	if !msg.Switched {
 		return nil
 	}

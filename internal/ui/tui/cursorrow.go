@@ -50,8 +50,8 @@ func (m *Model) actionRow() (actionRow, bool) {
 		return playingRow(&m.state)
 	case vw.settings != nil, vw.welcome != nil:
 		return actionRow{}, false
-	case vw.searching:
-		return vw.search.actionRow()
+	case vw.search.Showing():
+		return searchRow(vw.search)
 	case vw.tab == tabQueue:
 		return queueRow(&m.state, vw.queue)
 	default:

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -44,18 +45,14 @@ const (
 	helpOffset = 8
 	// tabsCol is the first column of the tab strip.
 	tabsCol = 2
-	// searchTextCol is where the placeholder starts within the search box, after the slash.
-	searchTextCol = 3
-	// searchPadding is the search box width not available to the placeholder.
-	searchPadding = 4
 	// helpTextGap is the space from the question mark to the help label.
 	helpTextGap = 2
 	// tabGap is the space between tabs, none, so the seven tabs fit in 80 columns.
 	tabGap = 0
 	// crumbSeparator separates the parts of the header breadcrumb.
 	crumbSeparator = " › "
-	// searchPlaceholder is the hint in the empty search box.
-	searchPlaceholder = "Search artists, albums, tracks…"
+	// crumbGap is the space between the breadcrumb and a search box it pushes right.
+	crumbGap = 2
 	// helpCopy follows the help key in the header.
 	helpCopy = "help"
 )
@@ -137,17 +134,18 @@ func tabs() []tab {
 //   - box: what the search box shows.
 //   - place: where the search box goes on the top row.
 //   - pal: the styles to draw with.
-func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *layout.Rect, pal *style.Palette) {
+func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchview.Box, place *layout.Rect, pal *style.Palette) {
 	width := cv.Width()
 	boxEnd := place.Col + place.Width
 
 	cv.Fill(0, 0, width, 1, pal.Style(theme.Text, theme.Surface, false))
 
-	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-searchPadding-canvas.Width(shortPlaceholder)-crumbGap, pal)
+	narrowest := searchview.Padding + canvas.Width(searchview.ShortPlaceholder)
+	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-narrowest-crumbGap, pal)
 	boxCol := max(place.Col, crumbsEnd+crumbGap)
 
 	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, searchBoxZone{})
-	drawSearchBox(cv, boxCol, boxEnd, box, pal)
+	searchview.DrawBox(cv, boxCol, boxEnd, box, pal)
 
 	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)

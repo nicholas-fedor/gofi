@@ -102,7 +102,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		opts:     *opts,
 		palette:  style.Palette{},
 		state:    playback.State{},
-		view:     newView(ctx, opts, lineup),
+		view:     newView(ctx, opts),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
@@ -114,7 +114,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	model.view.queue = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: model.unavailable})
 	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil})
-	model.view.search.gone = model.unavailable
+	model.view.search = newSearchView(ctx, model)
 
 	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
 
@@ -323,12 +323,12 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.help.Open = false
 		m.closeCovers()
 
-		if m.view.searching {
-			m.endSearch()
+		if m.view.search.Showing() {
+			m.view.search.Close()
 		}
 	}
 
-	m.view.search.resize(searchRows(height))
+	m.view.search.Resize(searchRows(height))
 	m.view.queue.Resize(panelHeight(height))
 
 	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)

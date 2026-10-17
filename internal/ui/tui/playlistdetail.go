@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -80,7 +81,7 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 	}
 
 	artistTitle := trackSortLabel
-	if videoSource(detail.album.Source) {
+	if accounts.PlaysVideos(detail.album.Source) {
 		artistTitle = "Channel"
 	}
 
@@ -178,7 +179,7 @@ func detailOrigin(detail *albumDetailState, at int) string {
 // Returns:
 //   - string: loadingVideosCopy for a YouTube playlist, or table.LoadingTracks.
 func detailLoadingCopy(detail *albumDetailState) string {
-	if detail.playlist && videoSource(detail.album.Source) {
+	if detail.playlist && accounts.PlaysVideos(detail.album.Source) {
 		return loadingVideosCopy
 	}
 

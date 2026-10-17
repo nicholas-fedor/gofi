@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
@@ -61,7 +62,7 @@ type view struct {
 	now func() time.Time
 	// search is the state of the Search view. It keeps its query and results while an artist
 	// opened from them shows, so esc can go back to them.
-	search *searchState
+	search *searchview.State
 	// queue is the cursor and scroll position of the Queue view.
 	queue *queue.State
 	// radio is the state of the Radio view: its stations, cursor and stream title age.
@@ -133,29 +134,24 @@ type view struct {
 	sidebar int
 	// help is the state of the help overlay, which shows over the compact and full layouts.
 	help help.State
-	// searching reports whether the Search view shows in place of the open tab.
-	searching bool
-	// typing reports whether the search input has focus, rather than the results.
-	typing bool
 	// refused reports whether a flow dialog was refused since the last update, which a toast
 	// says.
 	refused bool
 }
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
-// place, the search empty, the session's sort orders at their defaults, and the Up next panel
-// following the current entry, and the main panel in focus. The views that drive the model, such
-// as the Queue and Artists views and the Up next panel's cursor, and the album covers, which log
-// through the model, are left nil for [NewModel] to make.
+// place, the session's sort orders at their defaults, and the Up next panel following the current
+// entry, and the main panel in focus. The views that drive the model, such as the Search, Queue
+// and Artists views and the Up next panel's cursor, and the album covers, which log through the
+// model, are left nil for [NewModel] to make.
 //
 // Parameters:
-//   - ctx: the root context, which the search works under.
+//   - ctx: the root context, which the Playlists view works under.
 //   - opts: the audio output the Now playing view names.
-//   - lineup: the sources, which the search asks.
 //
 // Returns:
 //   - view: the state.
-func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
+func newView(ctx context.Context, opts *Options) view {
 	return view{
 		shelf: shelf{
 			albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), detail: nil, source: "", held: "",
@@ -164,7 +160,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		},
 		lists:      newPlaylistsState(ctx),
 		now:        time.Now,
-		search:     newSearchState(ctx, lineup.participants()),
+		search:     nil,
 		queue:      nil,
 		radio:      nil,
 		browse:     nil,
@@ -188,15 +184,13 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		addTo: addToMenu{
 			request: addRequest{load: nil, title: "", artist: "", album: false}, names: nil, cursor: 0, open: false,
 		},
-		tab:       tabAlbums,
-		active:    0,
-		cursor:    0,
-		upNext:    player.UpNextScroll{},
-		nextList:  nil,
-		focus:     focusMain,
-		sidebar:   0,
-		searching: false,
-		typing:    false,
-		refused:   false,
+		tab:      tabAlbums,
+		active:   0,
+		cursor:   0,
+		upNext:   player.UpNextScroll{},
+		nextList: nil,
+		focus:    focusMain,
+		sidebar:  0,
+		refused:  false,
 	}
 }

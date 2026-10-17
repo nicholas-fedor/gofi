@@ -95,7 +95,7 @@ func lateNightDialogs(vw *view, board string) {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, detail.album.Title)
 	case "playlist-detail-120x36-delete":
-		line := format.Join(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
+		line := format.Join(format.PlaylistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
 		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+detail.album.Title, deleteCopy,
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:

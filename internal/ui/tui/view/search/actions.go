@@ -1,0 +1,171 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package search
+
+import (
+	"context"
+	"fmt"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// trackAction is what a key does with the track under the cursor, such as playItems.
+type trackAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
+
+// add appends the track under the cursor to the queue, unless its source found it cannot play,
+// or asks the caller to add the tracks of the album or the videos of the playlist under it.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when the cursor is on none of them.
+func (s *State) add() tea.Cmd {
+	if track, ok := s.FocusedTrack(); ok {
+		return s.withTrack(&track, addItems)
+	}
+
+	if album, ok := s.FocusedAlbum(); ok {
+		return ask(AlbumAskMsg{Album: album, Action: ActionQueue})
+	}
+
+	if playlist, ok := s.focusedPlaylist(); ok {
+		return ask(PlaylistAskMsg{Playlist: playlist, Action: ActionQueue})
+	}
+
+	return nil
+}
+
+// allSources scopes a search of one source back to every source in search.
+//
+// Returns:
+//   - tea.Cmd: the command that starts the search, or nil when every source is in scope already.
+func (s *State) allSources() tea.Cmd {
+	if s.scope == "" {
+		return nil
+	}
+
+	return s.setScope("")
+}
+
+// enter plays the track under the cursor, unless its source found it cannot play, or asks the
+// caller to play the album or the playlist under it, or to open the albums of the artist under
+// it.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil when the cursor is on no result.
+func (s *State) enter() tea.Cmd {
+	if track, ok := s.FocusedTrack(); ok {
+		return s.withTrack(&track, playItems)
+	}
+
+	if album, ok := s.FocusedAlbum(); ok {
+		return ask(AlbumAskMsg{Album: album, Action: ActionPlay})
+	}
+
+	if playlist, ok := s.focusedPlaylist(); ok {
+		return ask(PlaylistAskMsg{Playlist: playlist, Action: ActionPlay})
+	}
+
+	if artist, ok := s.FocusedArtist(); ok {
+		return ask(ArtistAskMsg{Artist: artist})
+	}
+
+	return nil
+}
+
+// scopeKey handles the keys of the results that change the scope: [ and ] cycle it, seeAllKey
+// scopes the search to the source of the group under the cursor, and allSourcesKey scopes it to
+// every source in search.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command that starts the search in its new scope, or nil when the scope stays.
+func (s *State) scopeKey(key string) tea.Cmd {
+	switch key {
+	case "[":
+		return s.cycleScope(-1)
+	case "]":
+		return s.cycleScope(1)
+	case seeAllKey:
+		return s.seeAll()
+	case allSourcesKey:
+		return s.allSources()
+	default:
+		return nil
+	}
+}
+
+// seeAll scopes a search of every source to the source of the group under the cursor, which
+// asks it for up to 50 matches of each kind.
+//
+// Returns:
+//   - tea.Cmd: the command that starts the search, or nil when one source is in scope already or
+//     the cursor is on no result.
+func (s *State) seeAll() tea.Cmd {
+	line, ok := s.selected()
+	if s.scope != "" || !ok {
+		return nil
+	}
+
+	return s.setScope(s.groups[line.group].source.Key)
+}
+
+// withTrack hands a track to fn as a queue item through the controller, outside the update loop,
+// unless its source found it cannot play.
+//
+// Parameters:
+//   - track: the track.
+//   - fn: what to do with the track.
+//
+// Returns:
+//   - tea.Cmd: the command, which reports fn's failure, or nil for a track that does not play in
+//     full.
+func (s *State) withTrack(track *sources.Track, fn trackAction) tea.Cmd {
+	if s.gone(track) {
+		return nil
+	}
+
+	items, ctrl := []playback.Item{track.Item()}, s.deps.Ctrl
+
+	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, items) })
+}
+
+// playItems replaces the queue with items and plays the first.
+//
+// Parameters:
+//   - ctx: bounds the controller call.
+//   - ctrl: the controller.
+//   - items: the items to play.
+//
+// Returns:
+//   - error: the controller's refusal.
+func playItems(ctx context.Context, ctrl Controls, items []playback.Item) error {
+	err := ctrl.Play(ctx, items, 0)
+	if err != nil {
+		return fmt.Errorf("play: %w", err)
+	}
+
+	return nil
+}
+
+// addItems appends items to the queue.
+//
+// Parameters:
+//   - ctx: bounds the controller call.
+//   - ctrl: the controller.
+//   - items: the items to add.
+//
+// Returns:
+//   - error: the controller's refusal.
+func addItems(ctx context.Context, ctrl Controls, items []playback.Item) error {
+	err := ctrl.Add(ctx, items)
+	if err != nil {
+		return fmt.Errorf("add: %w", err)
+	}
+
+	return nil
+}

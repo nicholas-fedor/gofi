@@ -1,0 +1,175 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package search
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
+)
+
+// answer stores one source's answer to the current query. Answers to an older query, and a
+// second answer from the same source, are dropped.
+//
+// Parameters:
+//   - msg: the answer.
+func (s *State) answer(msg *answerMsg) {
+	if msg.gen != s.gen {
+		return
+	}
+
+	at := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == msg.key })
+	if at < 0 || s.groups[at].status != statusSearching {
+		return
+	}
+
+	s.groups[at] = answered(s.groups[at].source, &msg.answer)
+
+	s.pending--
+	if s.pending == 0 {
+		s.halt()
+	}
+
+	s.follow()
+}
+
+// halt ends the requests of the generation in flight, if any.
+func (s *State) halt() {
+	if s.cancel != nil {
+		s.cancel()
+
+		s.cancel = nil
+	}
+
+	s.pending = 0
+}
+
+// restart starts a new generation for the current query and scope: it cancels the last one,
+// gives every source its slot and puts the cursor on the first result.
+func (s *State) restart() {
+	s.gen++
+	s.halt()
+
+	s.cursor = rowKey{key: "", kind: 0, index: 0}
+	s.offset = 0
+	s.groups = nil
+
+	if strings.TrimSpace(s.query) == "" {
+		return
+	}
+
+	members := s.members()
+	asked := search.Targets(members, s.scope)
+
+	if s.scope != "" {
+		members = asked
+	}
+
+	s.groups = make([]sourceGroup, 0, len(members))
+	for _, member := range members {
+		status := statusOut
+		if slices.ContainsFunc(asked, func(target search.Participant) bool { return target.Key == member.Key }) {
+			status = statusSearching
+		}
+
+		s.groups = append(s.groups, sourceGroup{
+			err: nil, source: member, results: sources.Results{}, took: 0, status: status,
+		})
+	}
+}
+
+// tick starts the search of the current generation, once its debounce has passed. Each source
+// in scope gets its own request through the asker, which a find narrows to its kind, and the
+// requests share one context that the next generation cancels.
+//
+// Parameters:
+//   - msg: the tick.
+//
+// Returns:
+//   - []tea.Cmd: one command per source to ask, in the order of the members, each delivering an
+//     answerMsg, or nil when the tick belongs to an older generation.
+func (s *State) tick(msg tickMsg) []tea.Cmd {
+	if msg.gen != s.gen || s.cancel != nil {
+		return nil
+	}
+
+	targets := search.Targets(s.members(), s.scope)
+	if len(targets) == 0 || len(s.groups) == 0 {
+		return nil
+	}
+
+	ctx, cancel := s.derive()
+
+	s.cancel = cancel
+	s.pending = len(targets)
+
+	limit := limitAll
+	if s.scope != "" {
+		limit = limitOne
+	}
+
+	cmds := make([]tea.Cmd, 0, len(targets))
+	for _, target := range targets {
+		target.Searcher = search.Narrow(target.Searcher, s.kind)
+		cmds = append(cmds, askSource(ctx, s.deps.Asker, target, s.query, limit, s.gen))
+	}
+
+	return cmds
+}
+
+// askSource returns a command that asks one source and delivers its answer. The command holds
+// copies of everything it needs, so it can run on any goroutine.
+//
+// Parameters:
+//   - ctx: the context of the generation.
+//   - asker: asks the source.
+//   - target: the source to ask.
+//   - query: the search text.
+//   - limit: the most matches of each kind.
+//   - gen: the generation the answer belongs to.
+//
+// Returns:
+//   - tea.Cmd: the command, which delivers an answerMsg.
+func askSource(
+	ctx context.Context, asker Asker, target search.Participant, query string, limit int, gen uint64,
+) tea.Cmd {
+	return func() tea.Msg {
+		return answerMsg{key: target.Key, answer: asker.Ask(ctx, target, query, limit), gen: gen}
+	}
+}
+
+// answered returns the group that shows a source's answer.
+//
+// Parameters:
+//   - source: the source that answered.
+//   - answer: its answer.
+//
+// Returns:
+//   - sourceGroup: the group, holding a copy of the matches.
+func answered(source search.Participant, answer *search.Answer) sourceGroup {
+	group := sourceGroup{err: answer.Err, source: source, results: sources.Results{}, took: answer.Took, status: 0}
+
+	switch {
+	case answer.Err == nil:
+		group.status = statusDone
+		group.results = sources.Results{
+			Artists:   slices.Clone(answer.Results.Artists),
+			Albums:    slices.Clone(answer.Results.Albums),
+			Tracks:    slices.Clone(answer.Results.Tracks),
+			Playlists: slices.Clone(answer.Results.Playlists),
+		}
+	case errors.Is(answer.Err, search.ErrTimedOut):
+		group.status = statusTimedOut
+	default:
+		group.status = statusFailed
+	}
+
+	return group
+}

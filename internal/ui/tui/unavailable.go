@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // goneFunc reports how much of a track its source lets gofi play: [sources.Unavailable] for one
@@ -160,6 +161,6 @@ func availableQueue(
 // Returns:
 //   - bool: whether enter plays nothing.
 func (s *albumDetailState) heldBack() bool {
-	return s.playlist && !videoSource(s.album.Source) && s.pos.Cursor < len(s.tracks) &&
+	return s.playlist && !accounts.PlaysVideos(s.album.Source) && s.pos.Cursor < len(s.tracks) &&
 		isGone(s.gone, &s.tracks[s.pos.Cursor])
 }
