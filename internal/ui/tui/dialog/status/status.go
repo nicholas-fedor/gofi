@@ -35,6 +35,8 @@ const (
 	CodeExpiredCopy = "The code expired"
 	// NameTakenCopy is the status line of a name another source, playlist or theme has.
 	NameTakenCopy = "That name is taken"
+	// FolderMissingCopy is the status line of a path that names no folder that is there.
+	FolderMissingCopy = "Folder not found"
 )
 
 // Status lines of the failures gofi names in its own words.

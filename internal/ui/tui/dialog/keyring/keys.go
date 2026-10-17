@@ -1,0 +1,58 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package keyring
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
+
+// Key handles a key press: the focus keys, which pick a choice as the focus lands on it, enter
+// on the control in focus, and esc, which skips the flow.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog[F]) Key(key, _ string) (tea.Cmd, bool) {
+	switch {
+	case key == keymap.Esc:
+		return nil, true
+	case key == keymap.Enter:
+		return d.press()
+	case d.focus.Move(key):
+		if d.focus.At < choices {
+			d.choice = d.focus.At
+		}
+
+		return nil, false
+	default:
+		return nil, false
+	}
+}
+
+// Paste ignores pasted text, since the dialog has no field.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *Dialog[F]) Paste(string) tea.Cmd { return nil }
+
+// press presses the control in focus: gofi doctor copies the command that checks the keyring,
+// and a choice or Continue closes the dialog and asks the TUI to carry out the choice.
+//
+// Returns:
+//   - tea.Cmd: the copy, or the command that delivers a [PickedMsg].
+//   - bool: whether the dialog closed.
+func (d *Dialog[F]) press() (tea.Cmd, bool) {
+	if d.focus.At == doctorControl {
+		return tea.SetClipboard(doctorCopy), false
+	}
+
+	flow, choice := d.flow, d.choice
+
+	return func() tea.Msg { return PickedMsg[F]{Flow: flow, Choice: choice} }, true
+}

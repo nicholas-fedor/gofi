@@ -10,12 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,8 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -139,15 +139,15 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientSecret})
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	keyring, ok := rig.model.view.dialog.(*keyringDialog)
+	keyring, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the keyring dialog takes the dialog's place")
-	assert.Equal(t, flowYouTubeGoogle, keyring.flow.kind)
-	assert.Equal(t, keyringFileControl, keyring.focus.At, "the secrets file is chosen")
-	require.NotNil(t, keyring.flow.form)
-	assert.NotContains(t, fmt.Sprintf("%v %+v %#v", keyring.flow.form, *keyring.flow.form, keyring.flow.form),
+	assert.Equal(t, flowYouTubeGoogle, keyring.Flow().kind)
+	assert.Equal(t, keyringdialog.FileControl, keyring.Choice(), "the secrets file is chosen")
+	require.NotNil(t, keyring.Flow().form)
+	assert.NotContains(t, fmt.Sprintf("%v %+v %#v", keyring.Flow().form, *keyring.Flow().form, keyring.Flow().form),
 		designtest.BoardClientSecret, "the flow keeps no client secret")
 
-	drain(t, rig.model, rig.model.openServerFlow(keyring.flow))
+	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
 
 	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
 	require.True(t, ok)

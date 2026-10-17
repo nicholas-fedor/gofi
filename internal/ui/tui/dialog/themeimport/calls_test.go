@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeimport
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// TestDialogReads covers typing a path, which drops the file read before and reads the new
+// one after a pause, a pause the dialog no longer waits for dropped, enter in the field reading
+// at once, a paste reading after a pause, and a file that is not a theme saying why.
+func TestDialogReads(t *testing.T) {
+	t.Parallel()
+
+	keeper := designtest.NewThemeKeeper(designtest.ThemeImport(t))
+	d := New(deps(t, keeper), nil)
+
+	cmd, closed := d.Key("a", "a")
+	assert.False(t, closed)
+	require.NotNil(t, cmd)
+
+	stale := tickMsg{owner: d, gen: d.gen}
+	d.Key("b", "b")
+
+	_, _, ok := d.Land(stale)
+	assert.True(t, ok, "a stale pause is the dialog's, and dropped")
+	assert.Empty(t, keeper.Reads)
+
+	read, _, _ := d.Land(tickMsg{owner: d, gen: d.gen})
+	require.NotNil(t, read)
+	d.Land(read())
+	assert.Equal(t, []string{"ab"}, keeper.Reads)
+	require.NotNil(t, d.imported)
+
+	assert.NotNil(t, d.Paste("c"))
+	assert.Nil(t, d.imported, "a change drops the file read")
+
+	read, _ = d.Key(keymap.Enter, "")
+	d.Land(read())
+	assert.Equal(t, []string{"ab", "abc"}, keeper.Reads)
+
+	keeper.ReadErr = theme.ErrUnknownFormat
+	read, _ = d.Key(keymap.Enter, "")
+	d.Land(read())
+	assert.Nil(t, d.imported)
+	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+
+	empty := New(deps(t, keeper), nil)
+	cmd, _ = empty.Key(keymap.Enter, "")
+	assert.Nil(t, cmd, "an empty path reads nothing")
+}
+
+// TestDialogKeeps covers Import & apply keeping the adjusted theme and Keep original the
+// file's colors, each closing the dialog once kept, a failed keep saying why, and the buttons
+// asking for the file before one is read.
+func TestDialogKeeps(t *testing.T) {
+	t.Parallel()
+
+	keeper := designtest.NewThemeKeeper(designtest.ThemeImport(t))
+	d := board(t)
+	d.deps.Keeper = keeper
+
+	d.focus.At = ImportControl
+	cmd, closed := d.Key(keymap.Enter, "")
+	assert.False(t, closed)
+	require.NotNil(t, cmd)
+
+	again, _ := d.press()
+	assert.Nil(t, again, "a keep in flight is not started twice")
+
+	_, closed, ok := d.Land(cmd())
+	assert.True(t, ok)
+	assert.True(t, closed)
+	assert.Equal(t, []*theme.Theme{d.imported.Adjusted}, keeper.Kept)
+
+	original := board(t)
+	original.deps.Keeper = keeper
+	original.imported.Original = designtest.BuiltinThemes(t)[0]
+	original.focus.At = OriginalControl
+
+	cmd, _ = original.press()
+	original.Land(cmd())
+	assert.Same(t, original.imported.Original, keeper.Kept[1])
+
+	failing := board(t)
+	failing.deps.Keeper = &designtest.ThemeKeeper{KeepErr: theme.ErrThemeTaken}
+	failing.focus.At = ImportControl
+
+	cmd, _ = failing.press()
+	_, closed, _ = failing.Land(cmd())
+	assert.False(t, closed)
+	assert.Equal(t, form.ToneFailed, failing.Status().Tone)
+
+	unread := New(deps(t, keeper), nil)
+	unread.focus.At = ImportControl
+
+	cmd, _ = unread.press()
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, unread.Status())
+}

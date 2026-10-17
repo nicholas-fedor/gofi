@@ -100,48 +100,48 @@ func TestYouTubeCards(t *testing.T) {
 		{
 			name: "google", known: true, kept: true, login: youtube.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
-			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtube.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "both", known: true, kept: true, login: youtube.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
+			stored:  keyringCopy, buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google kept off with cookies", known: true, kept: true, login: youtube.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			stored:  keyringCopy, buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google kept off alone", known: true, kept: true, backend: fileBackend, login: youtube.Login{},
 			details: "youtube.com · Google account off · in search", stored: encryptedFileCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google forgotten with cookies", known: true, kept: false, login: youtube.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "cookies", known: true,
 			login:   youtube.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "no account", known: true, login: youtube.Login{},
 			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 	}
 

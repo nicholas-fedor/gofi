@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // summarizer checks a SoundCloud account and says what its card shows, as
@@ -62,6 +63,6 @@ func (s *sourcesState) soundcloudCard(src *Source) sourceCard {
 	return sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind),
 		details: format.Join(append(parts, searchWord(src))...), stored: stored,
-		buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy}, focused: false,
+		buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}, focused: false,
 	}
 }

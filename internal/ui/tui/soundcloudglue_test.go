@@ -9,9 +9,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 )
 
 // soundcloudRig returns the flow rig with a fake SoundCloud adder, on the Sources view.
@@ -140,9 +140,9 @@ func TestAddSoundCloudGate(t *testing.T) {
 	locked.model.opts.SoundCloud = designtest.NewSoundCloud(t, boardSoundCloudSource())
 	locked.send(t, locked.model.withSecrets(flow)())
 
-	keyring, ok := locked.model.view.dialog.(*keyringDialog)
+	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the keyring dialog opens in the dialog's place")
-	assert.Equal(t, flow, keyring.flow)
+	assert.Equal(t, flow, keyring.Flow())
 
 	none := newFlowRig(t, false)
 	none.model.withSecrets(flow)

@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -62,7 +64,9 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.Equal(t, editorHeldTitle, shown[0].Title)
 	assert.Equal(t, editorHeldBody, shown[0].Body)
 
-	assert.False(t, rig.model.openDialog(newStationDialog(newFakeEditor(), testRun(t))))
+	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
+		Adder: newFakeEditor(), Editor: nil, Remover: nil, Run: testRun(t),
+	})))
 	assert.Nil(t, rig.model.withSecrets(serverFlow{form: nil, key: "", kind: flowNavidrome}),
 		"the secrets store is not asked for a flow that cannot open")
 	assert.Same(t, editor, rig.model.view.dialog)
@@ -88,7 +92,7 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 
 	send(rig.model, importThemeMsg{})
 
-	_, ok := rig.model.view.dialog.(*themeImportDialog)
+	_, ok := rig.model.view.dialog.(*themeimportdialog.Dialog)
 	assert.True(t, ok, "the Import theme dialog takes the editor's place")
 	assert.Nil(t, rig.model.refusedToast())
 }

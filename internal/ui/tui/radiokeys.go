@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -104,15 +103,15 @@ func (m *Model) radioDialog(key string) bool {
 	switch key {
 	case radioNewKey:
 		if editor != nil {
-			m.openDialog(newStationDialog(editor, m.run))
+			m.openAddStation(editor)
 		}
 	case radioEditKey:
 		if editor != nil && radio.pos.Cursor < len(radio.stations) {
-			m.openDialog(newEditStationDialog(editor, m.run, &radio.stations[radio.pos.Cursor]))
+			m.openEditStation(&radio.stations[radio.pos.Cursor])
 		}
 	case radioImportKey:
 		if editor != nil {
-			m.openDialog(newImportDialog(editor, m.run, radio.stations))
+			m.openStationImport(radio.stations)
 		}
 	default:
 		return false
@@ -193,71 +192,6 @@ func radioCrumbs(vw *view) []string {
 	}
 
 	return []string{browseTitle}
-}
-
-// radioOutcome takes in the outcomes of the Radio view's dialogs that change the stations
-// whether the dialog still shows or not: a save, a removal and an import, which list the
-// stations again, and the Edit station dialog's ask to remove its station, which opens the
-// dialog that confirms it. A removal that failed is logged and toasted.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the outcome starts, or nil.
-//   - bool: whether the message was such an outcome.
-func (m *Model) radioOutcome(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case stationSavedMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not save the station")
-
-			return nil, true
-		}
-
-		return m.view.radio.load(), true
-	case stationRemoveAskMsg:
-		if m.opts.Radio.Stations != nil {
-			m.openDialog(newStationRemoveDialog(m.opts.Radio.Stations, m.run, &msg.station))
-		}
-
-		return nil, true
-	case stationRemovedMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not remove the station")
-
-			return tea.Batch(m.view.toasts.Fail(msg.err, toastRemoveTitle), m.view.radio.load()), true
-		}
-
-		return m.view.radio.load(), true
-	case stationsImportedMsg:
-		return m.landImport(&msg), true
-	default:
-		return nil, false
-	}
-}
-
-// landImport takes in the outcome of the Import dialog's import: the stations it added show in
-// the Radio view, and a toast counts them. A failure is logged, and the dialog says why.
-//
-// Parameters:
-//   - msg: the outcome.
-//
-// Returns:
-//   - tea.Cmd: the commands that list the stations and time the toast, or nil.
-func (m *Model) landImport(msg *stationsImportedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not import the stations")
-	}
-
-	if msg.tally.Added == 0 {
-		return nil
-	}
-
-	return tea.Batch(
-		m.view.radio.load(),
-		m.view.toasts.Push(toast.Info, toastImportedTitle, format.Plural(msg.tally.Added, "station")+importedCopy),
-	)
 }
 
 // landBrowseAdd takes in the outcome of adding a station Browse found: the station shows in the

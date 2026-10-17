@@ -157,7 +157,7 @@ func TestRemoveDialogZones(t *testing.T) {
 	drain(t, r.m, send(r.m, keyRune('x')))
 
 	_, buttons := r.cellOf(t, " "+dialog.CancelCopy+" ", 0)
-	col, row = r.cellIn(t, " "+removeCopy+" ", buttons, 0)
+	col, row = r.cellIn(t, " "+dialog.RemoveCopy+" ", buttons, 0)
 	r.click(t, col, row)
 	assert.Equal(t, []string{"server:1"}, r.admin.removed)
 }

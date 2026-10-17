@@ -7,13 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,7 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 )
 
 // TestWelcomeShows covers the first run showing in place of the open tab: the breadcrumb names
@@ -79,7 +77,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 
 	focusWelcome(t, w, welcomeRadio)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &stationDialog{}, rig.model.view.dialog)
+	require.IsType(t, &stationdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.send(t, tea.PasteMsg{Content: "FIP"})
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -90,7 +88,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.setup.stations)
 	assert.True(t, rig.model.view.radio.loaded, "the stations were listed again")
 
-	rig.send(t, stationAddedMsg{err: errFake, gen: 0})
+	rig.send(t, stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not add the station")
 }
 

@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
@@ -64,7 +65,7 @@ func (m *Model) landYouTubeSecrets(msg *youtubedialog.SecretsMsg) tea.Cmd {
 		flow.form = msg.Form
 	}
 
-	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringFileControl})
+	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringdialog.FileControl})
 }
 
 // openYouTube opens the Add YouTube dialog with the rows mode names checked, which checks yt-dlp

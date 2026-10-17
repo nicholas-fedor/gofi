@@ -15,9 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 )
 
 // The sample data of the boards of gofi's own lists.
@@ -54,11 +53,8 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 	case "playlists-120x36-gofi":
 		// The board lists gofi's own lists alone.
 	case "playlists-120x36-new-playlist":
-		dialog := &nameDialog{
-			save: nil, done: nil, run: nil, status: form.Status{Text: "", Tone: form.ToneNone}, title: newPlaylistTitle,
-			action: createCopy, busy: creatingCopy, name: form.NewInput("Trip Hop"),
-			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
-		}
+		dialog := playlistname.NewCreate(playlistname.Deps{Save: nil, Done: nil, Run: nil})
+		dialog.Paste("Trip Hop")
 		vw.dialog = dialog
 	case "playlist-detail-120x36-favorites":
 		vw.lists.shelf.detail = boardFavoritesDetail(t)
@@ -97,15 +93,11 @@ func lateNightDialogs(vw *view, board string) {
 
 	switch board {
 	case "playlist-detail-120x36-rename":
-		vw.dialog = &nameDialog{
-			save: nil, done: nil, run: nil, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle,
-			action: dialog.SaveCopy, busy: status.SavingCopy, name: form.NewInput(detail.album.Title),
-			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
-		}
+		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, detail.album.Title)
 	case "playlist-detail-120x36-delete":
 		line := format.Join(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
-		vw.dialog = panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+detail.album.Title, deleteCopy,
-			[]confirmLine{{text: line, tone: theme.TextMuted}}, nil)}
+		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+detail.album.Title, deleteCopy,
+			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:
 		// The gofi playlist board shows no dialog.
 	}

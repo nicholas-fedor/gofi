@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // Settings, copy and layout of the Library section, from its board.
@@ -115,7 +116,7 @@ func (s *settingsState) libraryLines() []paneLine {
 	for _, folder := range folders {
 		pane.item(homeShort(folder), []paneCell{
 			{text: s.folderStatus(folder), at: folderStatusInset, tone: theme.TextMuted},
-		}, cursorButtonValue(removeCopy), pressAct(func(int) tea.Cmd {
+		}, cursorButtonValue(dialog.RemoveCopy), pressAct(func(int) tea.Cmd {
 			return settingsAction(actionRemoveFolder, folder)
 		}))
 	}

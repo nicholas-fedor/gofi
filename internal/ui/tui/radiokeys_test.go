@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -29,9 +31,9 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	r := newRadioRig(t)
 
 	r.key(t, radioNewKey)
-	add, ok := r.m.view.dialog.(*stationDialog)
+	add, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, addStationCopy, add.title())
+	assert.Equal(t, "Add station", add.Title())
 	assert.Contains(t, r.screen(), "╭─ Add station ─")
 
 	r.key(t, keymap.Esc)
@@ -39,15 +41,15 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 
 	r.key(t, keymap.Down)
 	r.key(t, radioEditKey)
-	edit, ok := r.m.view.dialog.(*stationDialog)
+	edit, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Radio Paradise · Main Mix", edit.name.Text(), "e edits the station under the cursor")
+	assert.Equal(t, "Radio Paradise · Main Mix", edit.Name(), "e edits the station under the cursor")
 
 	r.key(t, keymap.Esc)
 	r.key(t, radioImportKey)
-	imported, ok := r.m.view.dialog.(*importDialog)
+	imported, ok := r.m.view.dialog.(*stationimport.Dialog)
 	require.True(t, ok)
-	assert.True(t, imported.known["KEXP 90.3"], "the stations listed are known to the import")
+	assert.True(t, imported.Known("KEXP 90.3"), "the stations listed are known to the import")
 }
 
 // TestRadioKeysWithoutEditor covers a model with no station editor and no directory: n, e and i
@@ -121,67 +123,19 @@ func TestRadioEditAndRemove(t *testing.T) {
 	assert.Equal(t, "SomaFM · Groove Sala", r.editor.updates[0].change.Name)
 
 	r.key(t, radioEditKey)
-	d, ok := r.m.view.dialog.(*stationDialog)
+	d, ok := r.m.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
 
-	click, _ := r.m.dialogClick(dialog.ControlZone{Index: stationFields})
+	click, _ := r.m.dialogClick(dialog.ControlZone{Index: stationdialog.Fields})
 	drain(t, r.m, click)
-	confirm, ok := r.m.view.dialog.(*stationRemoveDialog)
+	confirm, ok := r.m.view.dialog.(*stationdialog.RemoveDialog)
 	require.True(t, ok, "Remove asks first")
-	assert.Equal(t, d.station, confirm.station)
+	assert.Equal(t, d.Station(), confirm.Station())
 	assert.Contains(t, r.screen(), "Remove SomaFM · Groove Salad")
 
 	r.key(t, "y")
 	assert.Nil(t, r.m.view.dialog)
 	assert.Equal(t, []string{"SomaFM · Groove Salad"}, r.editor.removed)
-}
-
-// TestRadioRemoveFailure covers a removal the editor refuses: the error toast names the failure
-// and the stations load again.
-func TestRadioRemoveFailure(t *testing.T) {
-	t.Parallel()
-
-	r := newRadioRig(t)
-	r.editor.removeErr = errEditor
-
-	cmd, ok := r.m.radioOutcome(stationRemovedMsg{err: errEditor, name: "FIP"})
-	require.True(t, ok)
-	assert.NotNil(t, cmd)
-
-	// The toast's timer is left unrun, so the toast stays.
-	require.NotEmpty(t, r.m.view.toasts.Shown())
-	assert.Equal(t, toastRemoveTitle, r.m.view.toasts.Shown()[0].Title)
-}
-
-// TestRadioOutcomes covers the outcomes the Radio view takes whatever dialog shows: a failed
-// save, logged and changing nothing, a save and an import, which load the stations again, an
-// import that added nothing, and a message that is none of them.
-func TestRadioOutcomes(t *testing.T) {
-	t.Parallel()
-
-	r := newRadioRig(t)
-
-	cmd, ok := r.m.radioOutcome(stationSavedMsg{err: errEditor, owner: nil, gen: 0})
-	assert.True(t, ok)
-	assert.Nil(t, cmd)
-
-	cmd, ok = r.m.radioOutcome(stationSavedMsg{err: nil, owner: nil, gen: 0})
-	assert.True(t, ok)
-	assert.NotNil(t, cmd)
-
-	cmd, ok = r.m.radioOutcome(stationsImportedMsg{err: nil, owner: nil, tally: stations.Tally{Added: 4}, gen: 0})
-	assert.True(t, ok)
-	assert.NotNil(t, cmd)
-	require.NotEmpty(t, r.m.view.toasts.Shown())
-	assert.Equal(t, toastImportedTitle, r.m.view.toasts.Shown()[len(r.m.view.toasts.Shown())-1].Title)
-	assert.Equal(t, "4 stations added", r.m.view.toasts.Shown()[len(r.m.view.toasts.Shown())-1].Body)
-
-	cmd, ok = r.m.radioOutcome(stationsImportedMsg{err: errEditor, owner: nil, tally: stations.Tally{}, gen: 0})
-	assert.True(t, ok)
-	assert.Nil(t, cmd, "an import that added nothing lists nothing again")
-
-	_, ok = r.m.radioOutcome(stateMsg{})
-	assert.False(t, ok)
 }
 
 // TestRadioBrowseAdded covers the outcome of Browse's add: a station added loads the stations

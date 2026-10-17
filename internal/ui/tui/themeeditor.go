@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -36,7 +37,7 @@ type themeEditor struct {
 	// draft is the theme as edited.
 	draft *theme.Theme
 	// confirm is the Discard changes dialog over the editor, or nil.
-	confirm *settingsConfirm
+	confirm *confirmdialog.Dialog
 	// start holds each token's color as the editor opened, as a theme file gives it.
 	start map[theme.Token]string
 	// values holds each token's color as edited, as a theme file gives it.

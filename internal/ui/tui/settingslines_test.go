@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // kinds returns what each line holds, top down.
@@ -101,7 +102,7 @@ func TestPaneValues(t *testing.T) {
 	assert.Equal(t, valueText, text.kind)
 
 	assert.Equal(t, valueStepper, stepperValue("0.0 dB").kind)
-	assert.Equal(t, valueCursorButton, cursorButtonValue(removeCopy).kind)
+	assert.Equal(t, valueCursorButton, cursorButtonValue(dialog.RemoveCopy).kind)
 	assert.Equal(t, actFlip, flipAct(nil).kind)
 	assert.Equal(t, actStepper, stepAct(preampKey, gainStep, -1, 1).kind)
 }

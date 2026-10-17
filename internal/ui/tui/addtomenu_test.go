@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -105,7 +106,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 	assert.True(t, r.m.view.addTo.open, "other keys wait for the menu to close")
 
 	r.key(t, keymap.Enter)
-	require.IsType(t, &nameDialog{}, r.m.view.dialog)
+	require.IsType(t, &playlistname.Dialog{}, r.m.view.dialog)
 	typeText(t, r, "Trip Hop")
 	r.key(t, keymap.Enter)
 

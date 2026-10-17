@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -23,7 +24,7 @@ func TestThemeEditorContrast(t *testing.T) {
 	t.Parallel()
 
 	line, pairs := editorBoard(t, boardAccent).contrastStatus()
-	assert.Equal(t, form.Status{Text: readableCopy, Tone: form.ToneDone}, line)
+	assert.Equal(t, form.Status{Text: status.ReadableCopy, Tone: form.ToneDone}, line)
 	assert.Empty(t, pairs)
 
 	hard := editorBoard(t, boardHardAccent)
@@ -169,4 +170,57 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste("Dusk")
 	assert.Nil(t, editor.save(), "a save in flight starts no other")
+}
+
+// TestThemeEditorCancel covers esc closing an editor with no changes at once, and asking first
+// with Discard changes once a color changed: its line names the theme and the colors changed,
+// its focus starts on Discard, n and esc go back to the editor with the edits, and y, enter on
+// Discard or a click on it close the editor.
+func TestThemeEditorCancel(t *testing.T) {
+	t.Parallel()
+
+	_, closed := newBoardEditor(t, "gofi-dark").Key(keymap.Esc, "")
+	assert.True(t, closed, "nothing changed, so esc closes at once")
+
+	for _, back := range []string{keymap.Cancel, keymap.Esc} {
+		editor := editorBoard(t, boardAccent)
+
+		_, closed = editor.Key(keymap.Esc, "")
+		assert.False(t, closed)
+		require.NotNil(t, editor.confirm)
+		assert.Equal(t, discardTitle, editor.confirm.Title())
+		assert.Equal(t, "gofi Dark copy · 1 colour changed", editor.confirm.Lines()[0].Text) //nolint:misspell // The board spells it so.
+		assert.Equal(t, confirmdialog.ActionControl, editor.confirm.Focus(), "the focus starts on Discard")
+
+		_, closed = editor.Key(back, "")
+		assert.False(t, closed, "%s goes back", back)
+		assert.Nil(t, editor.confirm)
+		assert.Equal(t, boardAccent, editor.values[theme.Accent], "going back keeps the edits")
+	}
+
+	for name, discard := range map[string]func(*themeEditor) bool{
+		"y": func(editor *themeEditor) bool {
+			_, shut := editor.Key(keymap.Confirm, "y")
+
+			return shut
+		},
+		"enter": func(editor *themeEditor) bool {
+			_, shut := editor.Key(keymap.Enter, "")
+
+			return shut
+		},
+		"click": func(editor *themeEditor) bool {
+			_, shut := editor.Click(confirmdialog.ActionControl)
+
+			return shut
+		},
+	} {
+		editor := editorBoard(t, boardAccent)
+		editor.Key(keymap.Esc, "")
+		assert.True(t, discard(editor), "%s discards", name)
+	}
+
+	editor := editorBoard(t, boardAccent)
+	_, closed = editor.Click(confirmdialog.ActionControl)
+	assert.False(t, closed, "a click on the confirm's place does nothing while it is closed")
 }

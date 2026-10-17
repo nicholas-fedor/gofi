@@ -8,16 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
-
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
-
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,7 +17,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -229,9 +225,9 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	rig.send(t, keyRune('n'))
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*keyringDialog)
+	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok, "the check opens the keyring dialog in the flow's place")
-	assert.Equal(t, serverFlow{key: "", kind: flowJellyfin}, dialog.flow)
+	assert.Equal(t, serverFlow{key: "", kind: flowJellyfin}, dialog.Flow())
 }
 
 // TestAddMenuYouTubeSkipsGate covers YouTube in the add source menu while no keyring answers: its

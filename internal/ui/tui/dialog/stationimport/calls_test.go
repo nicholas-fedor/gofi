@@ -1,0 +1,136 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package stationimport
+
+import (
+	"fmt"
+	"io/fs"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// TestImportStatus covers the status line of a playlist that could not be read: a file that is
+// not there in the dialog's words, and the reason of any other failure.
+func TestImportStatus(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed},
+		importStatus(fmt.Errorf("open the playlist: %w", fs.ErrNotExist)))
+	assert.Equal(t, form.Status{Text: "The playlist holds no stream URLs", Tone: form.ToneFailed},
+		importStatus(stations.ErrNoEntries))
+}
+
+// TestReadCmdFails covers a read the editor fails keeping the dialog on the File field with
+// the reason, Import before a read reading the playlist, and a read in flight not started twice.
+func TestReadCmdFails(t *testing.T) {
+	t.Parallel()
+
+	editor := designtest.NewStations()
+	editor.ReadErr = fs.ErrNotExist
+
+	d := New(deps(t, editor), nil)
+	d.path = form.NewInput("~/missing.m3u")
+
+	cmd, _ := d.Click(ImportControl)
+	assert.NotNil(t, cmd, "Import before a read reads the playlist")
+
+	again, _ := d.Click(ImportControl)
+	assert.Nil(t, again, "a read in flight is not started twice")
+
+	_, closed, ok := d.Land(cmd())
+	assert.True(t, ok)
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}, d.Status())
+	assert.Nil(t, d.entries)
+
+	_, _, ok = d.Land(tea.KeyPressMsg{})
+	assert.False(t, ok)
+}
+
+// TestReadCmd covers reading the playlist the File field names: the path as typed, the
+// stations listed with the ones the Radio view lists marked and unchecked, the status line
+// counting them, and the focus moving to the stations.
+func TestReadCmd(t *testing.T) {
+	t.Parallel()
+
+	d, editor := readBoardPlaylist(t)
+
+	assert.Equal(t, []string{designtest.ImportPath}, editor.Reads)
+	assert.Equal(t, form.Status{Text: "6 stations · 2 already added", Tone: form.ToneDone}, d.Status())
+	assert.Equal(t, ListControl, d.focus.At)
+	require.Len(t, d.entries, 6)
+
+	for i, want := range []bool{true, true, true, true, false, false} {
+		assert.Equal(t, want, d.entries[i].checked, d.entries[i].entry.Name)
+		assert.Equal(t, !want, d.entries[i].added, d.entries[i].entry.Name)
+	}
+}
+
+// TestImportCmd covers enter on the stations importing the checked ones, the dialog closing
+// once they are added, and the outcome of an older import being dropped.
+func TestImportCmd(t *testing.T) {
+	t.Parallel()
+
+	d, editor := readBoardPlaylist(t)
+
+	d.Key(keymap.Down, "")
+	d.Key(keymap.Space, " ")
+
+	cmd, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+	require.NotNil(t, cmd)
+	assert.Equal(t, form.Status{Text: importingCopy, Tone: form.ToneBusy}, d.Status())
+
+	again, _ := d.Key(keymap.Enter, "")
+	assert.Nil(t, again, "an import in flight is not started twice")
+
+	msg := cmd()
+
+	_, _, ok := d.Land(ImportedMsg{Err: nil, Owner: d, Tally: stations.Tally{Added: 0, Skipped: 0}, Gen: d.gen - 1})
+	assert.True(t, ok, "an older import's outcome is the dialog's")
+
+	_, closed, ok = d.Land(msg)
+	require.True(t, ok)
+	assert.True(t, closed)
+
+	require.Len(t, editor.Imported, 1)
+	assert.Len(t, editor.Imported[0], 3, "the unchecked station is left out")
+	assert.Equal(t, "SomaFM · Secret Agent", editor.Imported[0][0].Name)
+}
+
+// TestImportCmdFails covers an empty path, an import with nothing checked, and an import the
+// editor refuses, which keeps the dialog open with the reason.
+func TestImportCmdFails(t *testing.T) {
+	t.Parallel()
+
+	editor := designtest.NewStations()
+	d := New(deps(t, editor), nil)
+
+	cmd, _ := d.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, d.Status())
+
+	d, editor = readBoardPlaylist(t)
+	d.Key(toggleAllKey, "a")
+
+	cmd, _ = d.Key(keymap.Enter, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: noneCheckedCopy, Tone: form.ToneFailed}, d.Status())
+
+	d.Key(toggleAllKey, "a")
+
+	editor.ImportErr = stations.ErrBadURL
+	cmd, _ = d.Key(keymap.Enter, "")
+	_, closed, _ := d.Land(cmd())
+	assert.False(t, closed)
+	assert.Equal(t, form.ToneFailed, d.Status().Tone)
+}

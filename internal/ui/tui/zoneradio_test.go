@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -64,11 +66,11 @@ func TestRadioButtonClicks(t *testing.T) {
 	r := newRadioRig(t)
 
 	clickRadio(t, r, radioButtonZone{key: radioNewKey})
-	assert.IsType(t, &stationDialog{}, r.m.view.dialog)
+	assert.IsType(t, &stationdialog.Dialog{}, r.m.view.dialog)
 	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, radioButtonZone{key: radioImportKey})
-	assert.IsType(t, &importDialog{}, r.m.view.dialog)
+	assert.IsType(t, &stationimport.Dialog{}, r.m.view.dialog)
 	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, radioButtonZone{key: radioBrowseKey})

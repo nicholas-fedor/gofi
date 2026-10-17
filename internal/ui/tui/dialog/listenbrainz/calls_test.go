@@ -1,0 +1,90 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package listenbrainz
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// deps returns the dialog's dependencies over linker, with its calls run at once.
+func deps(t *testing.T, linker Linker) Deps {
+	t.Helper()
+
+	return Deps{Linker: linker, Run: designtest.Run(t)}
+}
+
+// TestLink covers linking ListenBrainz: the token, typed masked, leaves its field for the link,
+// which the linker checks and stores, and the linked service closes the dialog and tells the
+// Settings view.
+func TestLink(t *testing.T) {
+	t.Parallel()
+
+	linker := mocks.NewMockLinker(t)
+	linker.EXPECT().LinkListenBrainz(mock.Anything, mock.MatchedBy(func(token secrets.Secret) bool {
+		return token.Reveal() == designtest.BoardToken
+	})).Return(designtest.BoardUser, nil).Once()
+
+	d := New(deps(t, linker))
+	for _, r := range designtest.BoardToken {
+		d.Key(string(r), string(r))
+	}
+
+	before, after := d.token.Shown()
+	assert.Equal(t, strings.Repeat(style.GlyphMask, len(designtest.BoardToken)), before+after, "the token shows masked")
+
+	cmd, closed := d.Key(keymap.Enter, "")
+	require.False(t, closed)
+	require.NotNil(t, cmd)
+	assert.True(t, d.token.Empty(), "the token left its field")
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.Status())
+	assert.Nil(t, d.link(), "one link at a time")
+
+	next, closed, ok := d.Land(cmd())
+	assert.True(t, ok)
+	assert.True(t, closed)
+	assert.Equal(t, signin.LinkedMsg{}, next())
+}
+
+// TestLinkFails covers an empty token, which the dialog refuses, and a token ListenBrainz
+// refuses, which says why and leaves the dialog open with the field empty.
+func TestLinkFails(t *testing.T) {
+	t.Parallel()
+
+	linker := mocks.NewMockLinker(t)
+	linker.EXPECT().LinkListenBrainz(mock.Anything, mock.Anything).Return("", listenbrainz.ErrBadToken).Once()
+
+	d := New(deps(t, linker))
+
+	cmd, _ := d.Click(LinkControl)
+	assert.Nil(t, cmd)
+	assert.Equal(t, form.Status{Text: "Enter the user token", Tone: form.ToneFailed}, d.Status())
+
+	d.focus.At = TokenControl
+	d.Paste("wrong-token")
+	assert.Equal(t, form.ToneNone, d.Status().Tone, "a paste clears the status")
+
+	cmd, _ = d.press()
+	require.NotNil(t, cmd)
+
+	_, closed, ok := d.Land(cmd())
+	assert.True(t, ok)
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: badTokenCopy, Tone: form.ToneFailed}, d.Status())
+	assert.False(t, d.linking)
+}

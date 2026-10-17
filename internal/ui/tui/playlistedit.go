@@ -13,11 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // playlistEditedMsg reports how a change the TUI made to gofi's own playlists went.
@@ -42,16 +41,8 @@ const (
 	deletePlaylistKey = "X"
 	// deletePlaylistShiftKey is deletePlaylistKey as a terminal reports it without its text.
 	deletePlaylistShiftKey = "shift+x"
-	// newPlaylistTitle titles the New playlist dialog.
-	newPlaylistTitle = "New playlist"
-	// renamePlaylistTitle titles the Rename playlist dialog.
-	renamePlaylistTitle = "Rename playlist"
-	// createCopy is the New playlist dialog's button.
-	createCopy = "Create"
 	// deleteCopy starts the delete dialog's title, before the playlist's name, and is its button.
 	deleteCopy = "Delete"
-	// creatingCopy is the New playlist dialog's status line while it creates. No board shows it.
-	creatingCopy = "Creating…"
 	// toastEditFailedTitle reports a change to a playlist that did not go through. No board shows
 	// it.
 	toastEditFailedTitle = "Could not change playlist"
@@ -76,16 +67,14 @@ func (m *Model) openNewPlaylist(request *addRequest) {
 		done = func(name string) tea.Cmd { return m.addTo(name, pending) }
 	}
 
-	m.openDialog(&nameDialog{
-		save: func(ctx context.Context, name string) error {
+	m.openDialog(playlistname.NewCreate(playlistname.Deps{
+		Save: func(ctx context.Context, name string) error {
 			_, err := lib.Create(ctx, name)
 
 			return wrapped("create playlist", err)
 		},
-		done: done, run: m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: newPlaylistTitle,
-		action: createCopy, busy: creatingCopy, name: form.NewInput(""),
-		focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
-	})
+		Done: done, Run: m.run,
+	}))
 }
 
 // openRename opens the Rename playlist dialog of one of gofi's own playlists, with its name in
@@ -99,17 +88,15 @@ func (m *Model) openRename(name string) {
 		return
 	}
 
-	m.openDialog(&nameDialog{
-		save: func(ctx context.Context, newName string) error {
+	m.openDialog(playlistname.NewRename(playlistname.Deps{
+		Save: func(ctx context.Context, newName string) error {
 			_, err := lib.Rename(ctx, name, newName)
 
 			return wrapped("rename playlist", err)
 		},
-		done: func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } },
-		run:  m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle,
-		action: dialog.SaveCopy, busy: status.SavingCopy, name: form.NewInput(name),
-		focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
-	})
+		Done: func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } },
+		Run:  m.run,
+	}, name))
 }
 
 // openDelete opens the dialog that asks before one of gofi's own playlists is deleted, which
@@ -126,8 +113,8 @@ func (m *Model) openDelete(playlist *sources.Album) {
 	name := playlist.Title
 	line := format.Join(format.Plural(playlist.Tracks, trackNoun), playlistLength(playlist.Duration))
 
-	m.openDialog(panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+name, deleteCopy, []confirmLine{
-		{text: line, tone: theme.TextMuted},
+	m.openDialog(confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+name, deleteCopy, []confirmdialog.Line{
+		{Text: line, Tone: theme.TextMuted},
 	}, func() tea.Cmd {
 		return m.editPlaylists(func(ctx context.Context) error {
 			_, err := lib.Delete(ctx, name)

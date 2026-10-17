@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
@@ -30,8 +32,8 @@ type StationEditor interface {
 	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
 }
 
-// stationAdder adds a station, as the Add station dialog asks: the first run's setup or the
-// Radio view's editor.
+// stationAdder adds the stations the Radio view's Browse finds, through the Radio view's
+// editor.
 type stationAdder interface {
 	// AddStation adds a station with the details known of it.
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
@@ -40,11 +42,16 @@ type stationAdder interface {
 // maxPlaylist is the most bytes read of a playlist file, far more than a list of stations takes.
 const maxPlaylist = 1 << 20
 
-// The library admin keeps the stations the Radio view changes.
+// The library admin keeps the stations the Radio view changes. The first run's setup adds the
+// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
 var (
-	_ StationEditor = (*libraryAdmin)(nil)
-	_ stationAdder  = LibrarySetup(nil)
-	_ stationAdder  = StationEditor(nil)
+	_ StationEditor          = (*libraryAdmin)(nil)
+	_ stationAdder           = StationEditor(nil)
+	_ stationdialog.Adder    = LibrarySetup(nil)
+	_ stationdialog.Adder    = StationEditor(nil)
+	_ stationdialog.Editor   = StationEditor(nil)
+	_ stationdialog.Remover  = StationEditor(nil)
+	_ stationimport.Importer = StationEditor(nil)
 )
 
 // UpdateStation changes a station through [stations.Update].

@@ -8,9 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,6 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -63,8 +64,7 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	password := jellyfinBoard(t)
 	password.Key(keymap.Enter, "")
 
-	onContinue := keyringBoard()
-	onContinue.focus.At = keyringContinueControl
+	onContinue := keyringOnContinue()
 
 	choosing := plexChoices(t, "Den", "Attic")
 	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
@@ -72,10 +72,10 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	return map[string]dialog.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
 		"subsonic": subsonicBoard(t), "subsonic with a warning": plain, "subsonic on the address": onURL,
-		"station":       newStationDialog(newFakeSetup(), testRun(t)),
+		"station":       stationdialog.New(stationdialog.Deps{Adder: newFakeSetup(), Editor: nil, Remover: nil, Run: testRun(t)}),
 		"quick connect": jellyfinBoard(t), "jellyfin password": password,
 		"keyring": keyringBoard(), "keyring on continue": onContinue,
-		"theme read": themeImportBoard(t), "theme unread": newThemeImportDialog(&fakeThemeKeeper{}, testRun(t), nil),
+		"theme read": themeImportBoard(t), "theme unread": themeimportdialog.New(themeimportdialog.Deps{Keeper: &fakeThemeKeeper{}, Run: testRun(t)}, nil),
 		"plex code": plexBoard(t), "plex servers": choosing, "plex many servers": many,
 	}
 }
@@ -123,11 +123,11 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	buttons := map[string]string{
 		"welcome": startCopy, "welcome with two folders": startCopy, "welcome on skip": startCopy,
 		"subsonic": "Add source", "subsonic with a warning": "Add source", "subsonic on the address": "Add source",
-		"station": addStationCopy, "quick connect": "Use password", "jellyfin password": "Quick Connect",
-		"keyring": continueCopy, "keyring on continue": continueCopy,
-		"theme read": importApplyCopy, "theme unread": importApplyCopy,
+		"station": "Add station", "quick connect": "Use password", "jellyfin password": "Quick Connect",
+		"keyring": dialog.ContinueCopy, "keyring on continue": dialog.ContinueCopy,
+		"theme read": "Import & apply", "theme unread": "Import & apply",
 		"plex code": signin.CopyLinkCopy, "plex servers": signin.AddSourceCopy, "plex many servers": signin.AddSourceCopy,
-		"help": "esc close", "remove": " " + removeCopy + " ",
+		"help": "esc close", "remove": " " + dialog.RemoveCopy + " ",
 	}
 
 	dialogs := gapDialogs(t)

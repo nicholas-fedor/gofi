@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // landDetails takes in the details the cards show. Details that could not be read are logged,
@@ -140,7 +141,7 @@ func (s *sourcesState) pressButton(label string) tea.Cmd {
 		return nil
 	case label == signin.SignInCopy:
 		return func() tea.Msg { return signin.AgainMsg{Key: key} }
-	case label == removeCopy:
+	case label == dialog.RemoveCopy:
 		s.ask()
 
 		return nil

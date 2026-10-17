@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // drawnSettingsBoard draws the Settings view of a settings section board into a canvas the
@@ -194,7 +195,7 @@ func TestDrawPaneValueNone(t *testing.T) {
 	pal := designtest.Palette(t)
 	line := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}
 
-	for _, value := range []paneValue{noValue(), cursorButtonValue(removeCopy), {kind: valueKind(99)}} {
+	for _, value := range []paneValue{noValue(), cursorButtonValue(dialog.RemoveCopy), {kind: valueKind(99)}} {
 		cv := canvas.New(20, 1, pal.Base)
 		assert.Equal(t, 20, drawPaneValue(cv, &line, &value, &paneSpot{stop: 0, button: 0, cursor: false}, pal))
 		assert.Empty(t, strings.TrimSpace(cv.Plain()))

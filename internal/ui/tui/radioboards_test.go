@@ -10,11 +10,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // The Radio boards' samples, from the 120x36 frames.
@@ -67,21 +69,26 @@ func radioBoard(t *testing.T, vw *view, board string) bool {
 	return true
 }
 
-// addStationBoard returns the Add station dialog the board shows: NTS Radio 2 typed in, with
-// its stream, the genre and the country, and the focus in the Country field.
+// addStationBoard returns the Add station dialog the board shows, through the keys a user
+// would give it: NTS Radio 2 typed in, with its stream, the genre and the country, and the focus
+// in the Country field.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - *stationDialog: the dialog.
-func addStationBoard(t *testing.T) *stationDialog {
+//   - *stationdialog.Dialog: the dialog.
+func addStationBoard(t *testing.T) *stationdialog.Dialog {
 	t.Helper()
 
-	d := newStationDialog(newFakeEditor(), testRun(t))
-	d.name, d.url = form.NewInput("NTS Radio 2"), form.NewInput("https://stream-relay-geo.ntslive.net/stream2")
-	d.genre, d.country = form.NewInput("Eclectic"), form.NewInput("GB")
-	d.focus.At = stationCountryControl
+	d := stationdialog.New(stationdialog.Deps{Adder: newFakeEditor(), Editor: nil, Remover: nil, Run: testRun(t)})
+	d.Paste("NTS Radio 2")
+	d.Key(keymap.Enter, "")
+	d.Paste("https://stream-relay-geo.ntslive.net/stream2")
+	d.Key(keymap.NextFocus, "")
+	d.Paste("Eclectic")
+	d.Key(keymap.NextFocus, "")
+	d.Paste("GB")
 
 	return d
 }
@@ -93,14 +100,17 @@ func addStationBoard(t *testing.T) *stationDialog {
 //   - t: the test.
 //
 // Returns:
-//   - *stationDialog: the dialog.
-func editStationBoard(t *testing.T) *stationDialog {
+//   - *stationdialog.Dialog: the dialog.
+func editStationBoard(t *testing.T) *stationdialog.Dialog {
 	t.Helper()
 
-	station := radioBoardStations()[radioBoardCursor]
-	station.url = "https://stream-relay-geo.ntslive.net/stream"
+	listed := radioBoardStations()[radioBoardCursor]
+	listed.url = "https://stream-relay-geo.ntslive.net/stream"
+	station := editedStation(&listed)
+	editor := newFakeEditor()
 
-	return newEditStationDialog(newFakeEditor(), testRun(t), &station)
+	return stationdialog.NewEdit(stationdialog.Deps{Adder: nil, Editor: editor, Remover: editor, Run: testRun(t)},
+		&station)
 }
 
 // importBoard returns the Import dialog the board shows: the playlist read, its six stations
@@ -111,15 +121,20 @@ func editStationBoard(t *testing.T) *stationDialog {
 //   - listed: the stations the Radio view lists.
 //
 // Returns:
-//   - *importDialog: the dialog.
-func importBoard(t *testing.T, listed []radioStation) *importDialog {
+//   - *stationimport.Dialog: the dialog.
+func importBoard(t *testing.T, listed []radioStation) *stationimport.Dialog {
 	t.Helper()
 
 	editor := newFakeEditor()
 	editor.playlist = importBoardPlaylist()
 
-	d := newImportDialog(editor, testRun(t), listed)
-	typeKeys(d, importBoardPath)
+	known := make([]stations.Entry, 0, len(listed))
+	for i := range listed {
+		known = append(known, stations.Entry{Name: listed[i].name, URL: listed[i].url})
+	}
+
+	d := stationimport.New(stationimport.Deps{Importer: editor, Run: testRun(t)}, known)
+	d.Paste(importBoardPath)
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)

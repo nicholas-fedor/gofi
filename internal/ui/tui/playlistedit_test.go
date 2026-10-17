@@ -5,17 +5,17 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // ownNames returns the names of gofi's own playlists, in their order.
@@ -53,16 +53,16 @@ func TestNewPlaylist(t *testing.T) {
 	r.openOwnLists(t)
 
 	r.key(t, newPlaylistKey)
-	dialog, ok := r.m.view.dialog.(*nameDialog)
+	dialog, ok := r.m.view.dialog.(*playlistname.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, newPlaylistTitle, dialog.title)
+	assert.Equal(t, playlistname.NewTitle, dialog.Title())
 
 	r.key(t, keymap.Enter)
-	assert.Equal(t, status.MissingCopy+status.NameWhatCopy, dialog.status.Text)
+	assert.Equal(t, status.MissingCopy+status.NameWhatCopy, dialog.Status().Text)
 
 	typeText(t, r, "late night")
 	r.key(t, keymap.Enter)
-	assert.Equal(t, status.NameTakenCopy, dialog.status.Text, "a name another playlist has in any case is taken")
+	assert.Equal(t, status.NameTakenCopy, dialog.Status().Text, "a name another playlist has in any case is taken")
 
 	r.key(t, keymap.Esc)
 	assert.Nil(t, r.m.view.dialog)
@@ -98,9 +98,9 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	r.m.view.lists.shelf.albumList.Cursor = 2
 	r.key(t, renamePlaylistKey)
 
-	dialog, ok := r.m.view.dialog.(*nameDialog)
+	dialog, ok := r.m.view.dialog.(*playlistname.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Late Night", dialog.name.Text())
+	assert.Equal(t, "Late Night", dialog.Name())
 
 	typeText(t, r, " 2")
 	r.key(t, keymap.Enter)
@@ -108,10 +108,10 @@ func TestRenameDeletePlaylist(t *testing.T) {
 
 	r.key(t, removeKey)
 
-	confirm, ok := r.m.view.dialog.(panelConfirm)
+	confirm, ok := r.m.view.dialog.(confirmdialog.Panel)
 	require.True(t, ok)
-	assert.Equal(t, deleteCopy+" Late Night 2", confirm.title)
-	assert.Equal(t, "1 track · 5 min", confirm.lines[0].text)
+	assert.Equal(t, deleteCopy+" Late Night 2", confirm.Title())
+	assert.Equal(t, "1 track · 5 min", confirm.Lines()[0].Text)
 
 	r.key(t, keymap.Confirm)
 	assert.Empty(t, ownNames(t, r))
@@ -151,11 +151,11 @@ func TestEditOwnPlaylist(t *testing.T) {
 	assert.Equal(t, "Teardrop", r.m.view.lists.shelf.detail.tracks[0].Title)
 
 	r.key(t, renamePlaylistKey)
-	require.IsType(t, &nameDialog{}, r.m.view.dialog)
+	require.IsType(t, &playlistname.Dialog{}, r.m.view.dialog)
 	r.key(t, keymap.Esc)
 
 	r.key(t, deletePlaylistKey)
-	require.IsType(t, panelConfirm{}, r.m.view.dialog)
+	require.IsType(t, confirmdialog.Panel{}, r.m.view.dialog)
 	r.key(t, keymap.Confirm)
 
 	assert.Nil(t, r.m.view.lists.shelf.detail, "a deleted playlist's detail closes")
@@ -175,6 +175,4 @@ func TestEditFails(t *testing.T) {
 
 	require.NoError(t, wrapped("rename playlist", nil))
 	require.ErrorIs(t, wrapped("rename playlist", playlists.ErrExists), playlists.ErrExists)
-	assert.Equal(t, nameBadCopy, nameStatus(playlists.ErrBadName).Text)
-	assert.Equal(t, form.ToneFailed, nameStatus(errors.New("disk full")).Tone)
 }

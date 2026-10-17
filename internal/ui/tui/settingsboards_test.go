@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/require"
 
@@ -16,10 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Sample data of the settings section boards.
@@ -28,10 +30,6 @@ const (
 	boardNASFolder = "/mnt/nas/music"
 	// boardDesktop is what the desktop check reports on the Notifications board.
 	boardDesktop = "session bus, notifications by dunst 1.12.2"
-	// boardUser is the account the Scrobbling boards link.
-	boardUser = "nick"
-	// boardToken is a ListenBrainz user token as long as the one the link board masks.
-	boardToken = "0123456789abcdef0123456789abcdef0123"
 	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
 	boardAPIKey = "0123456789abcdef0123456789abcdef"
 )
@@ -102,7 +100,7 @@ func settingsBoardState(t *testing.T, board string) *settingsState {
 	}
 
 	state.links = []scrobble.Status{
-		{Service: scrobble.ListenBrainz, User: boardUser, Queued: 0, Linked: true},
+		{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 0, Linked: true},
 		{Service: scrobble.Lastfm, User: "", Queued: 0, Linked: false},
 	}
 
@@ -172,29 +170,55 @@ func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 
 	switch board {
 	case "settings-scrobbling-120x36-link-listenbrainz":
-		dialog := newListenBrainzDialog(nil, testRun(t))
-		dialog.Paste(boardToken)
+		dialog := listenbrainzdialog.New(listenbrainzdialog.Deps{Linker: nil, Run: testRun(t)})
+		dialog.Paste(designtest.BoardToken)
 
 		return dialog
 	case "settings-scrobbling-120x36-link-lastfm":
-		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
+		dialog := lastfmdialog.New(lastfmdialog.Deps{Parent: t.Context(), Linker: nil, Run: testRun(t)})
 		dialog.Paste(boardAPIKey)
 		dialog.Key(keymap.NextFocus, "")
 		dialog.Paste(boardAPIKey)
 
 		return dialog
 	case "settings-scrobbling-120x36-lastfm-authorize":
-		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-		dialog.phase, dialog.status = lastfmWaiting, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
-		dialog.focus = form.Focus{At: lastfmCopyControl, Count: lastfmWaitControls}
+		dialog, _ := lastfmBoard(t)
 
 		return dialog
 	case "settings-scrobbling-120x36-lastfm-linked":
-		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-		dialog.linked(&lastfmLinkedMsg{err: nil, owner: dialog, user: boardUser, gen: 0})
+		dialog, wait := lastfmBoard(t)
+		dialog.Land(wait())
 
 		return dialog
 	default:
 		return nil
 	}
+}
+
+// lastfmBoard returns the Link Last.fm dialog as the board of its wait shows it, through the
+// keys a user would give it: the API account typed and the sign-in started, which waits for the
+// user to allow gofi.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *lastfmdialog.Dialog: the dialog.
+//   - tea.Cmd: the wait, which links the board's account.
+func lastfmBoard(t *testing.T) (*lastfmdialog.Dialog, tea.Cmd) {
+	t.Helper()
+
+	dialog := lastfmdialog.New(lastfmdialog.Deps{Parent: t.Context(), Linker: designtest.NewLastfm(), Run: testRun(t)})
+	dialog.Paste(boardAPIKey)
+	dialog.Key(keymap.NextFocus, "")
+	dialog.Paste(boardAPIKey)
+
+	start, _ := dialog.Key(keymap.Enter, "")
+	require.NotNil(t, start)
+
+	wait, _, ok := dialog.Land(start())
+	require.True(t, ok)
+	require.NotNil(t, wait)
+
+	return dialog, wait
 }

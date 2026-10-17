@@ -107,8 +107,6 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case stationAddedMsg:
-		return m.landStation(&msg), true
 	case libraryScannedMsg:
 		return m.landScan(&msg), true
 	case welcomeDismissedMsg:
@@ -118,7 +116,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	default:
-		if cmd, ok := m.radioOutcome(msg); ok {
+		if cmd, ok := m.stationOutcome(msg); ok {
 			return cmd, true
 		}
 

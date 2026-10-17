@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 )
 
 // countState is where the count of the Welcome dialog's folders stands.
@@ -66,8 +67,6 @@ const (
 	fileFoundCopy = " audio file found"
 	// countingCopy shows while the count runs.
 	countingCopy = "Counting audio files…"
-	// folderMissingCopy shows when no folder could be opened.
-	folderMissingCopy = "Folder not found"
 )
 
 // countNow starts counting the folders under a context of their own, which the next change of
@@ -155,7 +154,7 @@ func (c *folderCount) countText() string {
 	case countRunning:
 		return countingCopy
 	case countMissing:
-		return folderMissingCopy
+		return status.FolderMissingCopy
 	case countDone:
 		if c.files == 1 {
 			return format.Thousands(c.files) + fileFoundCopy

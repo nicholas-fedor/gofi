@@ -6,15 +6,13 @@ package tui
 import (
 	"context"
 	"errors"
-	"runtime"
-
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
 
 // SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in, and keeps
@@ -110,26 +108,6 @@ func (m *Model) keepSecretsFile(flow serverFlow, picked bool) tea.Cmd {
 	})
 }
 
-// landKeyringPick carries out the No keyring available dialog's choice: the secrets file asks
-// for its passphrase on the terminal, a retry checks the keyring again, and a skip opens
-// nothing, so the server stays disconnected.
-//
-// Parameters:
-//   - msg: the choice.
-//
-// Returns:
-//   - tea.Cmd: the prompt or the check, or nil.
-func (m *Model) landKeyringPick(msg *keyringPickedMsg) tea.Cmd {
-	switch msg.choice {
-	case keyringFileControl:
-		return m.keepSecretsFile(msg.flow, true)
-	case keyringRetryControl:
-		return m.withSecretsChoosing(msg.flow, keyringRetryControl)
-	default:
-		return nil
-	}
-}
-
 // landSecretsChecked opens the flow that waited for the secrets store. A keyring that cannot be
 // reached opens the No keyring available dialog in its place, and a secrets file that is
 // locked, or not there yet, asks for its passphrase on the terminal first. Any other failure is
@@ -145,7 +123,7 @@ func (m *Model) landSecretsChecked(msg *secretsCheckedMsg) tea.Cmd {
 	case msg.err == nil:
 		return m.openServerFlow(msg.flow)
 	case errors.Is(msg.err, secrets.ErrUnavailable):
-		m.openDialog(newKeyringDialog(msg.flow, msg.choice, keyringWordsFor(runtime.GOOS)))
+		m.openKeyring(msg.flow, msg.choice)
 
 		return nil
 	case errors.Is(msg.err, secrets.ErrLocked), errors.Is(msg.err, secrets.ErrNoFile):
@@ -175,11 +153,7 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 	m.log.Warn().Err(msg.err).Msg("could not keep credentials in the secrets file")
 
 	if msg.picked {
-		ask := newKeyringDialog(msg.flow, keyringFileControl, keyringWordsFor(runtime.GOOS))
-
-		ask.status = status.Failed(msg.err)
-
-		m.openDialog(ask)
+		m.openKeyringFailed(msg.flow, msg.err)
 
 		return nil
 	}
@@ -269,7 +243,7 @@ func (m *Model) secretsOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		return m.landSecretsChecked(&msg), true
 	case secretsKeptMsg:
 		return m.landSecretsKept(&msg), true
-	case keyringPickedMsg:
+	case keyringdialog.PickedMsg[serverFlow]:
 		return m.landKeyringPick(&msg), true
 	default:
 		return m.themeOutcome(msg)
@@ -286,7 +260,7 @@ func (m *Model) secretsOutcome(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the check, which delivers a secretsCheckedMsg, or the command the flow starts.
 func (m *Model) withSecrets(flow serverFlow) tea.Cmd {
-	return m.withSecretsChoosing(flow, keyringFileControl)
+	return m.withSecretsChoosing(flow, keyringdialog.FileControl)
 }
 
 // withSecretsChoosing opens a flow once the secrets store is open, as withSecrets does, with the

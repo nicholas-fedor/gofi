@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // settingsAct names what a section asks of the model, beyond a change of a setting.
@@ -161,7 +162,7 @@ func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 		if state != nil && msg.err == nil {
 			state.links = msg.statuses
 		}
-	case scrobbleChangedMsg:
+	case scrobbleChangedMsg, signin.LinkedMsg:
 		if state != nil {
 			return state.loadLinks(), true
 		}

@@ -80,24 +80,6 @@ func (m *Model) landScan(msg *libraryScannedMsg) tea.Cmd {
 	return tea.Batch(m.countLocal(), m.relistLocal())
 }
 
-// landStation takes in the outcome of adding a station. An added station shows in the Radio
-// view, which lists the stations again. A failed add is logged, and its dialog says why.
-//
-// Parameters:
-//   - msg: the outcome.
-//
-// Returns:
-//   - tea.Cmd: the command that lists the stations again, or nil.
-func (m *Model) landStation(msg *stationAddedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not add the station")
-
-		return nil
-	}
-
-	return m.view.radio.load()
-}
-
 // openWelcome opens the first run's Welcome dialog when the options ask for it and the model
 // can keep what it picks, with the folder the options offer and the theme the screen shows.
 //
@@ -151,7 +133,7 @@ func (m *Model) welcomeAct(cmd tea.Cmd, action welcomeAction) tea.Cmd {
 	case welcomeOpensPlex:
 		return tea.Batch(cmd, m.withSecrets(serverFlow{form: nil, key: "", kind: flowPlex}))
 	case welcomeOpensStation:
-		m.openDialog(newStationDialog(m.opts.Setup, m.run))
+		m.openAddStation(m.opts.Setup)
 	case welcomeCloses:
 		m.view.welcome = nil
 	case welcomeStays:

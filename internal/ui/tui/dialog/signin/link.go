@@ -12,6 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
+// Layout of the scrobbling link dialogs, from their boards.
+const (
+	// LinkWidth is the width of a link dialog, borders included.
+	LinkWidth = 64
+	// linkIntroRows is how far a link dialog's form sits below where a form starts: the line
+	// that names the page to visit, and a blank row.
+	linkIntroRows = 2
+)
+
 // DrawLinkIntro draws the line of a dialog that names the page to visit, with the page in the
 // accent, bold and underlined, as the Link Plex dialog draws its page.
 //
@@ -34,4 +43,55 @@ func DrawLinkIntro(cv *canvas.Canvas, box *layout.Rect, lead, page, tail string,
 
 	at += cv.Text(at, box.Row+form.Top, page, link, max(col+width-at, 0))
 	cv.Text(at, box.Row+form.Top, tail, text, max(col+width-at, 0))
+}
+
+// DrawLinkForm draws a link dialog's form below its intro line: its fields, the status line,
+// and the buttons at the right.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box, including its border.
+//   - fields: the fields, top down.
+//   - status: the status line.
+//   - buttons: the buttons at the right.
+//   - pal: the styles to draw with.
+func DrawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []form.Field, status *form.Status, buttons []form.Button,
+	pal *style.Palette,
+) {
+	below := *box
+
+	below.Row += linkIntroRows
+
+	form.Draw(cv, &below, fields, status, nil, buttons, pal)
+}
+
+// LinkFormGaps returns the blank rows of a link dialog in the order a short area leaves them
+// out: the form's own, the one below the top border among them and the others below the intro
+// line, and then the row below the intro line.
+//
+// Parameters:
+//   - fields: the number of fields.
+//
+// Returns:
+//   - []int: the rows, counted from the top border.
+func LinkFormGaps(fields int) []int {
+	gaps := form.Gaps(fields)
+	for i := range gaps {
+		if gaps[i] > 1 {
+			gaps[i] += linkIntroRows
+		}
+	}
+
+	return append(gaps, form.Top+1)
+}
+
+// LinkFormHeight returns the height of a link dialog's form with fields fields.
+//
+// Parameters:
+//   - fields: the number of fields.
+//
+// Returns:
+//   - int: the height, borders included.
+func LinkFormHeight(fields int) int {
+	return form.Height(fields) + linkIntroRows
 }

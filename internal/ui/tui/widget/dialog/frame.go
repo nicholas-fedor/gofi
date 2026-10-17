@@ -38,6 +38,10 @@ const (
 	CancelCopy = "Cancel"
 	// SaveCopy is the button that saves what a dialog edits.
 	SaveCopy = "Save"
+	// RemoveCopy is the button that removes what a dialog asks about, and starts its title.
+	RemoveCopy = "Remove"
+	// ContinueCopy is the button that carries out a dialog's choice or moves on to its next step.
+	ContinueCopy = "Continue"
 )
 
 // DrawBox draws the box of a dialog in the middle of area, cut to it: the border in the focus

@@ -5,6 +5,7 @@ package tui
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,7 +15,100 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
+
+// fakeThemeKeeper reads every file as imported and records the themes kept, saved and exported.
+type fakeThemeKeeper struct {
+	// readErr is what every read returns.
+	readErr error
+	// saveErr is what every save of the theme editor returns.
+	saveErr error
+	// keepErr is what every keep returns.
+	keepErr error
+	// exportErr is what every export returns.
+	exportErr error
+	// loadErr is what every load of the themes directory returns.
+	loadErr error
+	// imported is what every read gives.
+	imported *theme.Imported
+	// exportPath is the path every export gives.
+	exportPath string
+	// savePath is the path every save of the theme editor gives.
+	savePath string
+	// created are the themes the theme editor saved as new.
+	created []*theme.Theme
+	// replaced are the themes the theme editor saved over their own files.
+	replaced []*theme.Theme
+	// reads are the paths read.
+	reads []string
+	// kept are the themes kept.
+	kept []*theme.Theme
+	// exported are the themes exported.
+	exported []*theme.Theme
+	// loaded is what every load of the themes directory gives.
+	loaded []*theme.Theme
+	// loads is how many times the themes directory was loaded.
+	loads int
+}
+
+// CreateTheme records the theme and returns savePath, or saveErr.
+func (f *fakeThemeKeeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.created = append(f.created, th)
+
+	if f.saveErr != nil {
+		return "", f.saveErr
+	}
+
+	return f.savePath, nil
+}
+
+// ReplaceTheme records the theme and returns savePath, or saveErr.
+func (f *fakeThemeKeeper) ReplaceTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.replaced = append(f.replaced, th)
+
+	if f.saveErr != nil {
+		return "", f.saveErr
+	}
+
+	return f.savePath, nil
+}
+
+// ExportTheme records the theme and returns exportPath, or exportErr.
+func (f *fakeThemeKeeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) {
+	f.exported = append(f.exported, th)
+
+	if f.exportErr != nil {
+		return "", f.exportErr
+	}
+
+	return f.exportPath, nil
+}
+
+// KeepTheme records the theme and returns keepErr.
+func (f *fakeThemeKeeper) KeepTheme(_ context.Context, th *theme.Theme) error {
+	f.kept = append(f.kept, th)
+
+	return f.keepErr
+}
+
+// LoadThemes counts the load and returns loaded, with loadErr.
+func (f *fakeThemeKeeper) LoadThemes(context.Context) ([]*theme.Theme, error) {
+	f.loads++
+
+	return f.loaded, f.loadErr
+}
+
+// ReadTheme records the path and returns imported, or readErr.
+func (f *fakeThemeKeeper) ReadTheme(_ context.Context, path string, _ []*theme.Theme) (*theme.Imported, error) {
+	f.reads = append(f.reads, path)
+
+	if f.readErr != nil {
+		return nil, f.readErr
+	}
+
+	return f.imported, nil
+}
 
 // TestThemeFiles covers reading a theme file named from the home directory, keeping the theme it
 // imports in the themes directory under an ASCII ID, reading the directory back, keeping it twice
@@ -29,7 +123,7 @@ func TestThemeFiles(t *testing.T) {
 	require.NoError(t, os.MkdirAll(dir, 0o700))
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 
-	themes := builtinThemes(t)
+	themes := designtest.BuiltinThemes(t)
 	rose, err := theme.Resolve(themes, "rose-pine-moon", theme.Dark)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "mine.toml"), rose.Encode(), 0o600))
@@ -96,7 +190,7 @@ func TestThemeFilesSave(t *testing.T) {
 func TestThemeFilesExport(t *testing.T) {
 	t.Parallel()
 
-	themes := builtinThemes(t)
+	themes := designtest.BuiltinThemes(t)
 	mocha, err := theme.Resolve(themes, "catppuccin-mocha", theme.Dark)
 	require.NoError(t, err)
 

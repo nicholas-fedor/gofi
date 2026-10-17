@@ -45,6 +45,10 @@ type AgainMsg struct {
 	Key string
 }
 
+// LinkedMsg tells the TUI that a scrobbling service was linked, so the Settings view reads the
+// links again.
+type LinkedMsg struct{}
+
 // The outcomes name the dialog that asked.
 var (
 	_ dialog.Outcome = (*ServerAddedMsg)(nil)

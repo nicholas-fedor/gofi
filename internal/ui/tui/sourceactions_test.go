@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // Failures of the admin and the servers in the tests.
@@ -301,14 +302,14 @@ func TestSourcesButtons(t *testing.T) {
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, editSourceMsg{key: sources.LocalKey}, cmd(), "the local files' Edit")
-	assert.Nil(t, s.pressButton(removeCopy), "the local files cannot be removed")
+	assert.Nil(t, s.pressButton(dialog.RemoveCopy), "the local files cannot be removed")
 
 	s.cursor = 2
 	cmd = s.pressButton(editButtonCopy)
 	require.NotNil(t, cmd)
 	assert.Equal(t, editSourceMsg{key: designtest.ServerKey}, cmd())
 
-	assert.Nil(t, s.pressButton(removeCopy))
+	assert.Nil(t, s.pressButton(dialog.RemoveCopy))
 	assert.Equal(t, designtest.ServerKey, s.removing)
 
 	s.removing = ""

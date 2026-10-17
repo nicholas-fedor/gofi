@@ -1,0 +1,10 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package station holds the dialogs of an internet radio station: Add station, Edit station and
+// the dialog that asks before a station is removed. Their calls run outside the update loop
+// through the adder, the editor and the remover the TUI hands them. The station added, saved or
+// removed comes back as an [AddedMsg], a [SavedMsg] or a [RemovedMsg], which the TUI takes in
+// whether the dialog still shows or not, and Edit station's Remove asks for the remove dialog
+// with a [RemoveAskMsg].
+package station

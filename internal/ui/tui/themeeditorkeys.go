@@ -8,10 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -211,33 +209,6 @@ func (d *themeEditor) press(control, item int) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// cancel closes the editor, or asks first with Discard changes when anything changed.
-//
-// Returns:
-//   - tea.Cmd: nil.
-//   - bool: whether the editor closed.
-func (d *themeEditor) cancel() (tea.Cmd, bool) {
-	if !d.changed() {
-		return nil, true
-	}
-
-	name := d.name.Text()
-	if name == "" {
-		name = d.startName
-	}
-
-	line := name + style.Separator + format.Count(d.changes(), colourCopy, coloursCopy) + changedCopy
-
-	d.confirm = newSettingsConfirm(discardTitle, discardCopy, []confirmLine{{text: line, tone: theme.TextMuted}},
-		func() tea.Cmd {
-			d.discarded = true
-
-			return nil
-		})
-
-	return nil, false
-}
-
 // choose picks an appearance by its place in the choice.
 //
 // Parameters:
@@ -246,17 +217,6 @@ func (d *themeEditor) choose(at int) {
 	d.appearance = d.modes[min(max(at, 0), len(d.modes)-1)]
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 	d.redraft()
-}
-
-// closeConfirm takes in Discard changes closing: Discard closes the editor too, and Cancel goes
-// back to it.
-//
-// Returns:
-//   - bool: whether the editor closed.
-func (d *themeEditor) closeConfirm() bool {
-	d.confirm = nil
-
-	return d.discarded
 }
 
 // controlKey handles a key press for the control in focus.

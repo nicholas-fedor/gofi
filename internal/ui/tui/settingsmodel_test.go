@@ -17,6 +17,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -68,10 +72,10 @@ func TestSettingsRemoveFolder(t *testing.T) {
 
 	update(m, settingsActionMsg{arg: boardNASFolder, act: actionRemoveFolder})
 
-	dialog, ok := m.view.dialog.(*settingsConfirm)
+	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Remove "+boardNASFolder, dialog.title)
-	assert.Equal(t, droppedTracksCopy, dialog.lines[1].text)
+	assert.Equal(t, "Remove "+boardNASFolder, dialog.Title())
+	assert.Equal(t, droppedTracksCopy, dialog.Lines()[1].Text)
 
 	update(m, keyRune('n'))
 	assert.Nil(t, m.view.dialog)
@@ -86,9 +90,9 @@ func TestSettingsRemoveFolder(t *testing.T) {
 
 	update(m, settingsActionMsg{arg: music, act: actionRemoveFolder})
 
-	dialog, ok = m.view.dialog.(*settingsConfirm)
+	dialog, ok = m.view.dialog.(*confirmdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, keptTracksCopy, dialog.lines[1].text, "the last folder's tracks stay")
+	assert.Equal(t, keptTracksCopy, dialog.Lines()[1].Text, "the last folder's tracks stay")
 }
 
 // TestSettingsRescan covers Rescan now going through the running gofi's scanner, a model
@@ -127,10 +131,10 @@ func TestSettingsLinkDialogs(t *testing.T) {
 	m.opts.Hooks.Scrobble = mocks.NewMockScrobbleLinker(t)
 
 	update(m, settingsActionMsg{arg: scrobble.ListenBrainz, act: actionLink})
-	assert.IsType(t, &listenBrainzDialog{}, m.view.dialog)
+	assert.IsType(t, &listenbrainzdialog.Dialog{}, m.view.dialog)
 
 	update(m, settingsActionMsg{arg: scrobble.Lastfm, act: actionLink})
-	assert.IsType(t, &lastfmDialog{}, m.view.dialog)
+	assert.IsType(t, &lastfmdialog.Dialog{}, m.view.dialog)
 
 	m.closeDialog()
 	m.openScrobbleLink("spotify")
@@ -145,19 +149,19 @@ func TestSettingsUnlink(t *testing.T) {
 	linker := mocks.NewMockScrobbleLinker(t)
 	m, _ := settingsModel(t, func(opts *Options) { opts.Hooks.Scrobble = linker })
 
-	linked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: boardUser, Queued: 3, Linked: true}}
+	linked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 3, Linked: true}}
 	linker.EXPECT().ScrobbleStatuses(mock.Anything).Return(linked, nil).Once()
 	update(m, scrobbleChangedMsg{})
 	require.Equal(t, linked, m.view.settings.links)
 
 	update(m, settingsActionMsg{arg: scrobble.ListenBrainz, act: actionUnlink})
 
-	dialog, ok := m.view.dialog.(*settingsConfirm)
+	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Unlink ListenBrainz", dialog.title)
-	assert.Equal(t, []confirmLine{
-		{text: "linked as nick", tone: dialog.lines[0].tone}, {text: "Drops 3 queued plays", tone: dialog.lines[1].tone},
-	}, dialog.lines)
+	assert.Equal(t, "Unlink ListenBrainz", dialog.Title())
+	assert.Equal(t, []confirmdialog.Line{
+		{Text: "linked as nick", Tone: dialog.Lines()[0].Tone}, {Text: "Drops 3 queued plays", Tone: dialog.Lines()[1].Tone},
+	}, dialog.Lines())
 
 	unlinked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}}
 
@@ -190,10 +194,10 @@ func TestUnlinkDrops(t *testing.T) {
 
 			m.openScrobbleUnlink(scrobble.Lastfm)
 
-			dialog, ok := m.view.dialog.(*settingsConfirm)
+			dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
 			require.True(t, ok)
-			require.Len(t, dialog.lines, 1, "no account to name")
-			assert.Equal(t, tt.want, dialog.lines[0].text)
+			require.Len(t, dialog.Lines(), 1, "no account to name")
+			assert.Equal(t, tt.want, dialog.Lines()[0].Text)
 		})
 	}
 }

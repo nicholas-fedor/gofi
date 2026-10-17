@@ -10,19 +10,17 @@ import (
 	"strings"
 	"testing"
 
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -119,10 +117,10 @@ func TestWithSecretsFails(t *testing.T) {
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	rig.send(t, rig.model.withSecrets(jellyfin)())
 
-	dialog, ok := rig.model.view.dialog.(*keyringDialog)
+	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok)
-	assert.Equal(t, jellyfin, dialog.flow)
-	assert.Equal(t, form.Status{Text: keyringWordsFor(runtime.GOOS).status, Tone: form.ToneFailed}, dialog.status)
+	assert.Equal(t, jellyfin, dialog.Flow())
+	assert.Equal(t, form.Status{Text: keyringdialog.WordsFor(runtime.GOOS).Status, Tone: form.ToneFailed}, dialog.Status())
 
 	for _, err := range []error{secrets.ErrLocked, secrets.ErrNoFile} {
 		rig = gateRig(t, err)
@@ -135,33 +133,6 @@ func TestWithSecretsFails(t *testing.T) {
 	rig.send(t, rig.model.withSecrets(jellyfin)())
 	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 	assert.Contains(t, rig.log.String(), "the secrets store did not open")
-}
-
-// TestKeyringPicks covers the No keyring available dialog's choices: the secrets file asks for
-// its passphrase on the terminal, a retry checks the keyring again and opens the dialog again
-// with the retry picked while the keyring stays out of reach, and a skip opens nothing.
-func TestKeyringPicks(t *testing.T) {
-	t.Parallel()
-
-	jellyfin := serverFlow{key: "", kind: flowJellyfin}
-	rig := gateRig(t, secrets.ErrUnavailable)
-
-	cmd, ok := rig.model.secretsOutcome(keyringPickedMsg{flow: jellyfin, choice: keyringFileControl})
-	require.True(t, ok)
-	assert.True(t, isExec(t, cmd))
-
-	rig.send(t, keyringPickedMsg{flow: jellyfin, choice: keyringRetryControl})
-
-	dialog, isKeyring := rig.model.view.dialog.(*keyringDialog)
-	require.True(t, isKeyring)
-	assert.Equal(t, keyringRetryControl, dialog.choice)
-
-	rig.model.closeDialog()
-	rig.send(t, keyringPickedMsg{flow: jellyfin, choice: keyringSkipControl})
-	assert.Nil(t, rig.model.view.dialog)
-
-	_, ok = rig.model.secretsOutcome(tea.KeyPressMsg{})
-	assert.False(t, ok)
 }
 
 // TestSecretsKept covers the secrets file opening the flow that waited for it, a file the user
@@ -182,10 +153,10 @@ func TestSecretsKept(t *testing.T) {
 		picked: true,
 	})
 
-	dialog, ok := rig.model.view.dialog.(*keyringDialog)
+	dialog, ok := rig.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
 	require.True(t, ok)
-	assert.Equal(t, form.Status{Text: "The passphrases do not match", Tone: form.ToneFailed}, dialog.status)
-	assert.Equal(t, keyringFileControl, dialog.choice)
+	assert.Equal(t, form.Status{Text: "The passphrases do not match", Tone: form.ToneFailed}, dialog.Status())
+	assert.Equal(t, keyringdialog.FileControl, dialog.Choice())
 	assert.Contains(t, rig.log.String(), "could not keep credentials in the secrets file")
 
 	rig = gateRig(t, nil)

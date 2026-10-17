@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // sourceCard is one card of the Sources view as it is drawn.
@@ -231,7 +232,7 @@ func (s *sourcesState) serverCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind), details: details, stored: stored,
-		buttons: []string{button, editButtonCopy, removeCopy}, focused: false,
+		buttons: []string{button, editButtonCopy, dialog.RemoveCopy}, focused: false,
 	}
 }
 

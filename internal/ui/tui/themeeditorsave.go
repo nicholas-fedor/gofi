@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -55,6 +56,44 @@ func (m themeSavedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
+// cancel closes the editor, or asks first with Discard changes when anything changed.
+//
+// Returns:
+//   - tea.Cmd: nil.
+//   - bool: whether the editor closed.
+func (d *themeEditor) cancel() (tea.Cmd, bool) {
+	if !d.changed() {
+		return nil, true
+	}
+
+	name := d.name.Text()
+	if name == "" {
+		name = d.startName
+	}
+
+	line := name + style.Separator + format.Count(d.changes(), colourCopy, coloursCopy) + changedCopy
+
+	d.confirm = confirmdialog.New(discardTitle, discardCopy, []confirmdialog.Line{{Text: line, Tone: theme.TextMuted}},
+		func() tea.Cmd {
+			d.discarded = true
+
+			return nil
+		})
+
+	return nil, false
+}
+
+// closeConfirm takes in Discard changes closing: Discard closes the editor too, and Cancel goes
+// back to it.
+//
+// Returns:
+//   - bool: whether the editor closed.
+func (d *themeEditor) closeConfirm() bool {
+	d.confirm = nil
+
+	return d.discarded
+}
+
 // contrastStatus returns the status line of the contrast check, and the pairs below the
 // contrast policy for the line below it, joined by a dot: readable, or hard to read with how
 // many pairs fall short. A refused or failed save shows its own status line, with no pairs,
@@ -70,7 +109,7 @@ func (d *themeEditor) contrastStatus() (form.Status, string) {
 
 	unmet := theme.Unmet(d.draft)
 	if len(unmet) == 0 {
-		return form.Status{Text: readableCopy, Tone: form.ToneDone}, ""
+		return form.Status{Text: status.ReadableCopy, Tone: form.ToneDone}, ""
 	}
 
 	pairs := make([]string, 0, len(unmet))
@@ -78,9 +117,7 @@ func (d *themeEditor) contrastStatus() (form.Status, string) {
 		pairs = append(pairs, theme.Shortfall(d.draft, rule))
 	}
 
-	text := hardToReadCopy + style.Separator + format.Count(len(unmet), "pair", "pairs") + belowPolicyCopy
-
-	return form.Status{Text: text, Tone: form.ToneFailed}, strings.Join(pairs, style.Separator)
+	return status.HardToRead(len(unmet)), strings.Join(pairs, style.Separator)
 }
 
 // failing reports whether a token is drawn on another in a pair below the contrast policy.

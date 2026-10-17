@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // TestServerCard covers what a server's card shows in each status: the address, user, albums
@@ -113,7 +114,7 @@ func TestServerCard(t *testing.T) {
 
 			assert.Equal(t, sourceCard{
 				status: tt.status, name: boardServerName, kind: kindCopy(tt.kind), details: tt.details,
-				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, removeCopy}, focused: false,
+				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, dialog.RemoveCopy}, focused: false,
 			}, s.serverCard(&src))
 		})
 	}

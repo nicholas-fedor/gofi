@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -70,7 +71,7 @@ func TestWelcomeCountOutcomes(t *testing.T) {
 
 	rig.setup.found = local.FileCount{Missing: []string{"~/Music"}, Files: 0}
 	w.land(w.countNow()())
-	assert.Equal(t, folderMissingCopy, w.count.countText())
+	assert.Equal(t, status.FolderMissingCopy, w.count.countText())
 
 	rig.setup.countErr = context.DeadlineExceeded
 	w.land(w.countNow()())

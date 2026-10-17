@@ -6,15 +6,14 @@ package tui
 import (
 	"testing"
 
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // mouseFlowRig returns the flow rig with the mouse on and the zones of its first frame kept.
@@ -146,17 +145,21 @@ func TestStationDialogClicks(t *testing.T) {
 	t.Parallel()
 
 	rig := mouseFlowRig(t, false)
-	rig.model.openDialog(newStationDialog(rig.setup, rig.model.run))
+	rig.model.openDialog(stationdialog.New(stationdialog.Deps{
+		Adder: rig.setup, Editor: nil, Remover: nil, Run: rig.model.run,
+	}))
 	rig.model.keepZones()
 
-	d, ok := rig.model.view.dialog.(*stationDialog)
+	d, ok := rig.model.view.dialog.(*stationdialog.Dialog)
 	require.True(t, ok)
 
-	rig.clickZone(t, dialog.ControlZone{Index: stationURLControl})
-	assert.Equal(t, stationURLControl, d.focus.At)
+	rig.clickZone(t, dialog.ControlZone{Index: stationdialog.URLControl})
+	assert.Equal(t, stationdialog.URLControl, d.Focus())
 
-	d.name, d.url = form.NewInput("FIP"), form.NewInput("https://icecast.radiofrance.fr/fip-hifi.aac")
-	rig.clickZone(t, dialog.ControlZone{Index: stationFields + 1})
+	d.Paste("https://icecast.radiofrance.fr/fip-hifi.aac")
+	rig.clickZone(t, dialog.ControlZone{Index: stationdialog.NameControl})
+	d.Paste("FIP")
+	rig.clickZone(t, dialog.ControlZone{Index: stationdialog.Fields + 1})
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Len(t, rig.setup.stations, 1)
@@ -223,7 +226,7 @@ func TestFlowHolds(t *testing.T) {
 	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
 	assert.False(t, vw.flowTakes(nil))
 
-	vw.dialog = &stationDialog{}
+	vw.dialog = &stationdialog.Dialog{}
 	assert.False(t, vw.flowTakes(welcomeZone{index: 0}))
 	assert.True(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 }

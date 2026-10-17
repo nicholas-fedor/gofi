@@ -48,8 +48,6 @@ const (
 	// and space before the kind, the space after it, one cell of rule, and the space before
 	// the status, then the space, rule cell and corner after it.
 	cardTitleChrome = 12
-	// removeCopy is the action of the remove dialog and the start of its title.
-	removeCopy = "Remove"
 )
 
 // drawSourcesPanel draws the Sources panel: the number of sources and the add source button in
@@ -113,8 +111,8 @@ func drawSourcesPanel(cv *canvas.Canvas, area *layout.Rect, state *sourcesState,
 
 	dialog.DrawConfirm(cv, area, &dialog.Confirm{
 		CancelTag: dialogButtonZone{confirm: false}, ActionTag: dialogButtonZone{confirm: true},
-		Title:  removeCopy + " " + cards[at].name,
-		Action: removeCopy,
+		Title:  dialog.RemoveCopy + " " + cards[at].name,
+		Action: dialog.RemoveCopy,
 		Lines: []style.Segment{
 			{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: cards[at].details},
 			{Style: pal.Style(theme.TextDim, theme.Surface, false), Text: credentialsLine(&cards[at])},

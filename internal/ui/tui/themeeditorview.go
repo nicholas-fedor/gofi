@@ -191,10 +191,10 @@ func (d *themeEditor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *s
 	row := inside.Row + editorNameRow
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
-	cv.Text(inside.Col, row, nameLabel, label, -1)
+	cv.Text(inside.Col, row, form.NameCopy, label, -1)
 	form.DrawField(cv, &layout.Rect{Col: inside.Col + editorNameField, Row: row, Width: editorNameCells, Height: 1},
 		&form.Field{
-			Tag: themeEditorZone{control: editorNameControl, item: 0}, Input: &d.name, Label: nameLabel,
+			Tag: themeEditorZone{control: editorNameControl, item: 0}, Input: &d.name, Label: form.NameCopy,
 			Focused: d.focus.At == editorNameControl,
 		}, pal)
 

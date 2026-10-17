@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // scrobbleToken is the ListenBrainz token the admin tests link, distinctive so they can look
@@ -31,8 +32,8 @@ func scrobbleAdmin(t *testing.T, creds secrets.Store) (*accountAdmin, *lastfmtes
 	t.Helper()
 
 	db, cfg := settingsDB(t)
-	lb := listenbrainztest.New(t, scrobbleToken, boardUser)
-	fm := lastfmtest.New(t, lastfmAccount)
+	lb := listenbrainztest.New(t, scrobbleToken, designtest.BoardUser)
+	fm := lastfmtest.New(t, designtest.LastfmAccount())
 
 	return newAccountAdmin(&adminDeps{
 		creds: creds, open: nil, registry: nil, connector: testConnector(), http: http.DefaultClient, queue: nil, db: db, cfg: cfg,
@@ -56,12 +57,12 @@ func TestScrobbleAdminListenBrainz(t *testing.T) {
 
 	user, err := admin.LinkListenBrainz(t.Context(), secrets.New(scrobbleToken))
 	require.NoError(t, err)
-	assert.Equal(t, boardUser, user)
+	assert.Equal(t, designtest.BoardUser, user)
 	assert.Len(t, creds.Items(), 1)
 
 	statuses, err := admin.ScrobbleStatuses(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, scrobble.Status{Service: scrobble.ListenBrainz, User: boardUser, Queued: 0, Linked: true},
+	assert.Equal(t, scrobble.Status{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 0, Linked: true},
 		statuses[0])
 
 	require.NoError(t, admin.UnlinkScrobble(t.Context(), scrobble.ListenBrainz))
@@ -81,7 +82,7 @@ func TestScrobbleAdminLastfm(t *testing.T) {
 	creds := secretstest.NewMemory()
 	admin, fm := scrobbleAdmin(t, creds)
 
-	link, err := admin.StartLastfm(t.Context(), secrets.New(lastfmAccount.Key), secrets.New(lastfmAccount.Secret))
+	link, err := admin.StartLastfm(t.Context(), secrets.New(designtest.LastfmAccount().Key), secrets.New(designtest.LastfmAccount().Secret))
 	require.NoError(t, err)
 
 	go func() {
@@ -91,12 +92,12 @@ func TestScrobbleAdminLastfm(t *testing.T) {
 
 	user, err := admin.WaitLastfm(t.Context(), link)
 	require.NoError(t, err)
-	assert.Equal(t, boardUser, user)
+	assert.Equal(t, designtest.BoardUser, user)
 	assert.Len(t, creds.Items(), 3, "the API key, the shared secret and the session key")
 
 	statuses, err := admin.ScrobbleStatuses(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, scrobble.Status{Service: scrobble.Lastfm, User: boardUser, Queued: 0, Linked: true}, statuses[1])
+	assert.Equal(t, scrobble.Status{Service: scrobble.Lastfm, User: designtest.BoardUser, Queued: 0, Linked: true}, statuses[1])
 }
 
 // TestScrobbleAdminFailures covers the link flows without a secrets store, which store
@@ -110,10 +111,10 @@ func TestScrobbleAdminFailures(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 	require.ErrorIs(t, admin.UnlinkScrobble(t.Context(), scrobble.Lastfm), secrets.ErrNotOpen)
 
-	_, err = admin.StartLastfm(t.Context(), secrets.New("wrong-key-SECRET"), secrets.New(lastfmAccount.Secret))
+	_, err = admin.StartLastfm(t.Context(), secrets.New("wrong-key-SECRET"), secrets.New(designtest.LastfmAccount().Secret))
 	require.Error(t, err)
 
-	link, err := admin.StartLastfm(t.Context(), secrets.New(lastfmAccount.Key), secrets.New(lastfmAccount.Secret))
+	link, err := admin.StartLastfm(t.Context(), secrets.New(designtest.LastfmAccount().Key), secrets.New(designtest.LastfmAccount().Secret))
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
