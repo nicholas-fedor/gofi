@@ -15,7 +15,7 @@ import (
 // Paths the tests read, relative to this package directory.
 const (
 	// tokensPath is the design tokens file exported from Penpot.
-	tokensPath = "../../../../../docs/design/tokens.json"
+	tokensPath = "../../../../../design/tokens.json"
 	// builtinPath is the directory of committed built-in theme files.
 	builtinPath = "../../builtin"
 )

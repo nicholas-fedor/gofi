@@ -74,7 +74,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task install`          | Installs gofi to `$GOBIN`                                              |
 | `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`    |
 | `task mocks`            | Regenerates the mockery mocks                                          |
-| `task generate`         | Regenerates the built-in themes from `docs/design/tokens.json`         |
+| `task generate`         | Regenerates the built-in themes from `design/tokens.json`              |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures |
 | `task bench`            | Runs the benchmarks                                                    |
 | `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                    |
@@ -83,7 +83,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 
 Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
 
-The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`. `docs/design/` is not part of the site.
+The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`.
 
 ## Architecture rules
 
@@ -130,17 +130,17 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 
 ## Design changes
 
-The TUI implements a locked design in the Penpot file **tui**. `docs/design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
+The TUI implements a locked design in the Penpot file **tui**. `design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
 
 A change to the layout, copy, keys or colours goes in this order:
 
 1. Change the board in Penpot, and log the change on its **99 Changelog** page.
-2. Re-export `docs/design/`.
+2. Re-export `design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
 `task generate` builds the built-in themes from `tokens.json`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
 
-Code follows the design, never the other way round. [docs/design/README.md](docs/design/README.md) describes the cell grid, the breakpoints and the tokens.
+Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 
 ## Commit messages
 

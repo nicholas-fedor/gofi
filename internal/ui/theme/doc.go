@@ -6,7 +6,7 @@
 //
 // A token's color is a fixed RGB color, one of the terminal's 16 ANSI colors, or the terminal's
 // default foreground or background. Built-in themes are generated from the locked design tokens
-// in docs/design/tokens.json and use fixed colors. The Terminal (ANSI) theme is defined in code
+// in design/tokens.json and use fixed colors. The Terminal (ANSI) theme is defined in code
 // and uses only the terminal's own colors, so gofi takes on the terminal's color scheme.
 //
 // # Contrast

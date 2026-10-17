@@ -332,7 +332,7 @@ The full user guide is at **[gofi.nickfedor.com](https://gofi.nickfedor.com/)**:
 - [Themes](https://gofi.nickfedor.com/themes/): the built-in themes, the colour tokens and importing.
 - [Security](SECURITY.md): what gofi stores, and how to report a vulnerability.
 - [Contributing](CONTRIBUTING.md): the development workflow and checks.
-- [TUI design](docs/design/README.md): the layout rules and tokens the interface is built to.
+- [TUI design](design/README.md): the layout rules and tokens the interface is built to.
 
 ## License
 

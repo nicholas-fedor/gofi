@@ -13,7 +13,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 | Need                   | See                                                        |
 |------------------------|------------------------------------------------------------|
-| UI design and tokens   | `docs/design/README.md`                                    |
+| UI design and tokens   | `design/README.md`                                         |
 | Go house style         | the Code Style section                                     |
 | Uber style guide       | `https://github.com/uber-go/guide/blob/master/style.md`    |
 | AdGuard Go rules       | `https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md` |
@@ -114,9 +114,9 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 
 ### 13. UI Follows the Locked Design
 
-- The TUI implements the Penpot design in `docs/design/`. Layout, breakpoints and copy match the boards.
+- The TUI implements the Penpot design in `design/`. Layout, breakpoints and copy match the boards.
 - Colours come only from the semantic theme tokens. Hard-coded colours are forbidden.
-- A design change starts in Penpot (and its changelog page), then `docs/design/` is re-exported, then code changes.
+- A design change starts in Penpot (and its changelog page), then `design/` is re-exported, then code changes.
 - No em-dashes in UI copy, docs or messages.
 
 ### 14. Entry Points
@@ -162,7 +162,7 @@ gofi follows its Go house style, which wins over the table below where they diff
 - **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
 - Packages that resolve real paths isolate `HOME` and the XDG variables in a `TestMain`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
-- TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `docs/design/`.
+- TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `design/`.
 - Benchmarks for hot paths (decode, resample, queue streamer).
 - Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).
 

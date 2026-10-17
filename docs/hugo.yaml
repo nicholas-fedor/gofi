@@ -13,9 +13,6 @@ ignoreLogs: ["warning-goldmark-raw-html"]
 # https://gohugo.io/configuration/all/#disablekinds
 disableKinds: ["taxonomy", "term"]
 
-# Hugo builds the site from content, layouts, i18n and the mounts below, so docs/design, which
-# holds the exported design boards and tokens the TUI is built to, stays out of it.
-
 # Code blocks carry Chroma's classes rather than inline colours, so the theme's stylesheet
 # colours them from the gofi tokens.
 # https://gohugo.io/configuration/markup/#highlight

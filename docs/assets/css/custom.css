@@ -3,7 +3,7 @@
  *
  * Light mode uses gofi Light and dark mode uses gofi Dark, the two variants of gofi's default
  * theme. The --gofi-* values are the semantic tokens of themes.gofi-light and themes.gofi-dark
- * in docs/design/tokens.json, and the wordmark beside the logo takes its colour from the brand
+ * in design/tokens.json, and the wordmark beside the logo takes its colour from the brand
  * palette there. Hextra loads this file after its own stylesheet, as its customization guide
  * describes.
  */

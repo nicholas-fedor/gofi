@@ -1,4 +1,4 @@
-# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.
+# Code generated from design/tokens.json by internal/gen. DO NOT EDIT.
 
 name = "gofi Light"
 appearance = "light"

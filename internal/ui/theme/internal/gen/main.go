@@ -46,7 +46,7 @@ type tokenValue struct {
 
 const (
 	// header marks generated files.
-	header = "# Code generated from docs/design/tokens.json by internal/gen. DO NOT EDIT.\n\n"
+	header = "# Code generated from design/tokens.json by internal/gen. DO NOT EDIT.\n\n"
 	// fileMode is the mode of generated files.
 	fileMode = 0o644
 	// argCount is the number of command-line arguments.

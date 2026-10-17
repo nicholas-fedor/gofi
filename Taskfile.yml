@@ -78,7 +78,7 @@ tasks:
       - go run ./tools/docgen -out ./docs/content/cli-reference
 
   generate:
-    desc: "Regenerate the built-in themes from docs/design/tokens.json"
+    desc: "Regenerate the built-in themes from design/tokens.json"
     cmds:
       - go generate ./...
 
