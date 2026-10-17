@@ -18,9 +18,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// listing is one of the paged listings, called through its method expression so that one test
+// pagedCall is one of the paged listings, called through its method expression so that one test
 // covers both.
-type listing struct {
+type pagedCall struct {
 	// call lists one page.
 	call func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error)
 	// name names the listing, and is how its errors start.
@@ -32,9 +32,9 @@ type listing struct {
 // listings returns the paged listings, each with a library of five items.
 //
 // Returns:
-//   - []listing: the album artist and track listings.
-func listings() []listing {
-	return []listing{
+//   - []pagedCall: the album artist and track listings.
+func listings() []pagedCall {
+	return []pagedCall{
 		{
 			call: (*Client).AlbumArtists, name: "album artists",
 			library: []Item{{ID: "ar1"}, {ID: "ar2"}, {ID: "ar3"}, {ID: "ar4"}, {ID: "ar5"}},

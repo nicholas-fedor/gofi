@@ -1,12 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -17,14 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
-// jellyfinServer is a Jellyfin server, seen as one user.
-type jellyfinServer struct {
+// server is a Jellyfin server, seen as one user.
+type server struct {
 	// client calls the server.
-	client *jellyfin.Client
+	client *Client
 	// userID is the user whose library is browsed, searched and played.
 	userID string
 	// key is the source key the server's artists, albums and tracks carry.
@@ -33,25 +31,22 @@ type jellyfinServer struct {
 
 // Jellyfin source details.
 const (
-	// FieldJellyfinToken is the credential field holding the access token.
-	FieldJellyfinToken = "token"
-	// ExtraJellyfinUser is the extra detail holding the user's ID.
-	ExtraJellyfinUser = "userId"
-	// ExtraJellyfinDevice is the extra detail holding gofi's device ID on the server.
-	ExtraJellyfinDevice = "deviceId"
+	// FieldToken is the credential field holding the access token.
+	FieldToken = "token"
+	// ExtraUser is the extra detail holding the user's ID.
+	ExtraUser = "userId"
+	// ExtraDevice is the extra detail holding gofi's device ID on the server.
+	ExtraDevice = "deviceId"
 )
-
-// ErrMissingDetails is returned for a source whose stored details are incomplete.
-var ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
 
 var (
-	_ sources.Server        = (*jellyfinServer)(nil)
-	_ search.KindSearcher   = (*jellyfinServer)(nil)
-	_ sources.ArtistBrowser = (*jellyfinServer)(nil)
-	_ sources.TrackBrowser  = (*jellyfinServer)(nil)
+	_ sources.Server        = (*server)(nil)
+	_ search.KindSearcher   = (*server)(nil)
+	_ sources.ArtistBrowser = (*server)(nil)
+	_ sources.TrackBrowser  = (*server)(nil)
 )
 
-// newJellyfinServer builds a Jellyfin server from an account's token and details.
+// Open builds a Jellyfin server from an account's token and details.
 //
 // Parameters:
 //   - acct: the account.
@@ -59,24 +54,24 @@ var (
 //   - client: the HTTP client.
 //
 // Returns:
-//   - *jellyfinServer: the server.
-//   - error: [ErrMissingDetails], or a bad URL.
-func newJellyfinServer(
+//   - *server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad URL.
+func Open(
 	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client,
-) (*jellyfinServer, error) {
-	token := fields[FieldJellyfinToken]
-	userID, deviceID := acct.Extra[ExtraJellyfinUser], acct.Extra[ExtraJellyfinDevice]
+) (*server, error) {
+	token := fields[FieldToken]
+	userID, deviceID := acct.Extra[ExtraUser], acct.Extra[ExtraDevice]
 
 	if token.Empty() || userID == "" || deviceID == "" {
-		return nil, fmt.Errorf("%s: %w", acct.Name, ErrMissingDetails)
+		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
 	}
 
-	jf, err := jellyfin.New(acct.URL, deviceID, token, client)
+	jf, err := New(acct.URL, deviceID, token, client)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &jellyfinServer{client: jf, userID: userID, key: acct.Key()}, nil
+	return &server{client: jf, userID: userID, key: acct.Key()}, nil
 }
 
 // AlbumTracks returns an album's tracks, by disc and then by track. Each track's Ref is its
@@ -88,15 +83,15 @@ func newJellyfinServer(
 //
 // Returns:
 //   - []sources.Track: the tracks.
-//   - error: [jellyfin.ErrNotFound] for an empty album ID, which sends no request, or the call
+//   - error: [ErrNotFound] for an empty album ID, which sends no request, or the call
 //     failure.
-func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	items, err := s.client.AlbumTracks(ctx, s.userID, album)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
+		return nil, err
 	}
 
 	return listing.Playable(items, s.track), nil
@@ -116,7 +111,7 @@ func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 //     holds.
 //   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call, or the call
 //     failure.
-func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (s *server) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
@@ -131,7 +126,7 @@ func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (
 
 	items, total, err := s.client.Albums(ctx, s.userID, query)
 	if err != nil {
-		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Album]{}, err
 	}
 
 	if query.Sort == sources.SortRandom {
@@ -149,13 +144,13 @@ func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (
 // Returns:
 //   - string: "jellyfin".
 //   - error: the call failure, such as a revoked token.
-func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
+func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	_, err := s.client.Info(ctx)
 	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
+		return "", err
 	}
 
 	return accounts.KindJellyfin, nil
@@ -165,8 +160,8 @@ func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *jellyfinServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
-	return jellyfin.NewSource(s.client, s.userID)
+func (s *server) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
+	return NewSource(s.client, s.userID)
 }
 
 // album turns an album item into a listed album. Its track count is unknown, because Jellyfin
@@ -177,7 +172,7 @@ func (s *jellyfinServer) Source() sources.Source { //nolint:ireturn // The sourc
 //
 // Returns:
 //   - sources.Album: the album, whose Ref is its item ID.
-func (s *jellyfinServer) album(item *jellyfin.Item) sources.Album {
+func (s *server) album(item *Item) sources.Album {
 	return sources.Album{
 		Source: s.key, Ref: item.ID, Title: item.Name,
 		Artist: cmp.Or(item.AlbumArtist, strings.Join(item.Artists, ", ")),
@@ -193,7 +188,7 @@ func (s *jellyfinServer) album(item *jellyfin.Item) sources.Album {
 //
 // Returns:
 //   - sources.Artist: the artist, whose Ref is its item ID.
-func (s *jellyfinServer) artist(item *jellyfin.Item) sources.Artist {
+func (s *server) artist(item *Item) sources.Artist {
 	return sources.Artist{Source: s.key, Ref: item.ID, Name: item.Name, Albums: item.AlbumCount}
 }
 
@@ -205,11 +200,11 @@ func (s *jellyfinServer) artist(item *jellyfin.Item) sources.Artist {
 // Returns:
 //   - sources.Track: the track, whose Ref is its item ID and whose AlbumRef is its album's.
 //   - bool: whether the item can be played, which takes an ID.
-func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
+func (s *server) track(item *Item) (sources.Track, bool) {
 	stream := item.AudioStream()
 
 	return sources.Track{
-		Source: s.key, Ref: item.ID, Title: item.Name, Artist: jellyfinArtist(item), Album: item.Album,
+		Source: s.key, Ref: item.ID, Title: item.Name, Artist: fakeArtist(item), Album: item.Album,
 		AlbumRef: item.AlbumID, Genre: item.Genre(),
 		Format: playback.Format{
 			Codec: item.Codec(), BitDepth: stream.BitDepth, SampleRate: stream.SampleRate, Bitrate: item.Kbps(),
@@ -220,7 +215,7 @@ func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 	}, item.ID != ""
 }
 
-// jellyfinArtist returns an audio item's artists, joined, or its album artist when it names
+// fakeArtist returns an audio item's artists, joined, or its album artist when it names
 // none.
 //
 // Parameters:
@@ -228,6 +223,6 @@ func (s *jellyfinServer) track(item *jellyfin.Item) (sources.Track, bool) {
 //
 // Returns:
 //   - string: the artist.
-func jellyfinArtist(item *jellyfin.Item) string {
+func fakeArtist(item *Item) string {
 	return cmp.Or(strings.Join(item.Artists, ", "), item.AlbumArtist)
 }

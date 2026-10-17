@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -67,7 +67,7 @@ func editSubsonic(
 }
 
 // editJellyfin changes a Jellyfin server's address, keeping its token, or signs in to it again
-// with a password or Quick Connect, through [remote.UpdateJellyfin]. A new sign-in keeps the
+// with a password or Quick Connect, through [jellyfin.Update]. A new sign-in keeps the
 // device the server knows gofi by.
 //
 // Parameters:
@@ -88,7 +88,7 @@ func editJellyfin(
 		return "", nil
 	}
 
-	change := remote.JellyfinEdit{Login: nil, URL: cmp.Or(edit.URL, acct.URL)}
+	change := jellyfin.Edit{Login: nil, URL: cmp.Or(edit.URL, acct.URL)}
 
 	err := warnPlain(out, change.URL)
 	if err != nil {
@@ -107,7 +107,7 @@ func editJellyfin(
 		}
 	}
 
-	updated, err := remote.UpdateJellyfin(ctx, sess.Store, store, acct, &change, opts.HTTP)
+	updated, err := jellyfin.Update(ctx, sess.Store, store, acct, &change, opts.HTTP)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
@@ -127,12 +127,12 @@ func editJellyfin(
 //   - opts: the prompt and the HTTP client.
 //
 // Returns:
-//   - *remote.JellyfinLogin: the sign-in.
+//   - *jellyfin.Login: the sign-in.
 //   - error: [ErrNotApproved], or the prompt or sign-in failure.
 func signInJellyfin(
 	ctx context.Context, out io.Writer, acct *accounts.Account, rawURL string, edit *Edit, opts *Options,
-) (*remote.JellyfinLogin, error) {
-	deviceID, err := remote.JellyfinDevice(acct)
+) (*jellyfin.Login, error) {
+	deviceID, err := jellyfin.Device(acct)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}

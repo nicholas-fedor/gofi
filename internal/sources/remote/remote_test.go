@@ -6,7 +6,6 @@ package remote
 import (
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -109,8 +108,8 @@ func TestRegister(t *testing.T) {
 		map[string]secrets.Secret{"apikey": secrets.New(testKey)})
 	add(&accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: "http://jellyfin.invalid",
-		Extra: map[string]string{ExtraJellyfinDevice: "device-1"},
-	}, map[string]secrets.Secret{FieldJellyfinToken: secrets.New("tok")})
+		Extra: map[string]string{jellyfin.ExtraDevice: "device-1"},
+	}, map[string]secrets.Secret{jellyfin.FieldToken: secrets.New("tok")})
 	attic := add(&accounts.Account{
 		Kind: accounts.KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: accounts.KindPlex,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: "machine-1"},
@@ -130,7 +129,7 @@ func TestRegister(t *testing.T) {
 	assert.Equal(t, []string{"attic", "den", "home"}, []string{conns[0].Acct.Name, conns[1].Acct.Name, conns[2].Acct.Name})
 	require.NoError(t, conns[0].Err)
 	assert.NotNil(t, conns[0].Server)
-	require.ErrorIs(t, conns[1].Err, ErrMissingDetails, "den has no user ID")
+	require.ErrorIs(t, conns[1].Err, accounts.ErrMissingDetails, "den has no user ID")
 	assert.Nil(t, conns[1].Server)
 	require.NoError(t, conns[2].Err)
 	assert.Equal(t, home.ID, conns[2].Acct.ID)
@@ -167,14 +166,6 @@ func TestConnectSignIn(t *testing.T) {
 		// field is the credential field missing from the store.
 		field string
 	}{
-		{
-			name: "Jellyfin token", field: FieldJellyfinToken,
-			add: func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
-				t.Helper()
-
-				return jellyfinFixture(t, "http://jellyfin.invalid", jellyfinToken)
-			},
-		},
 		{name: "Plex server token", field: FieldPlexToken, add: plexSource},
 		{name: "Plex account token", field: FieldPlexAccount, add: plexSource},
 	}
@@ -220,49 +211,6 @@ func TestServerSignIn(t *testing.T) {
 		// signIn reports whether the failures match sources.ErrSignIn.
 		signIn bool
 	}{
-		{
-			name: "Jellyfin refused token", want: jellyfin.ErrBadCredentials, signIn: true,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				fake := httptest.NewServer(http.HandlerFunc(jellyfinCatalog{albums: 2}.serve))
-				t.Cleanup(fake.Close)
-
-				_, creds, acct := jellyfinFixture(t, fake.URL, "wrong")
-
-				return creds, acct, httpx.NewClient()
-			},
-		},
-		{
-			name: "Jellyfin HTTP 401", want: jellyfin.ErrBadCredentials, signIn: true,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := jellyfinFixture(t, statusServer(t, http.StatusUnauthorized), jellyfinToken)
-
-				return creds, acct, httpx.NewClient()
-			},
-		},
-		{
-			name: "Jellyfin server error", want: jellyfin.ErrBadResponse, signIn: false,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := jellyfinFixture(t, statusServer(t, http.StatusInternalServerError), jellyfinToken)
-
-				return creds, acct, httpx.NewClient()
-			},
-		},
-		{
-			name: "Jellyfin unreachable", want: errUnreachable, signIn: false,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := jellyfinFixture(t, "http://jellyfin.invalid", jellyfinToken)
-
-				return creds, acct, unreachableClient()
-			},
-		},
 		{
 			name: "Plex revoked sign-in", want: ErrSignedOut, signIn: true,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
@@ -357,19 +305,6 @@ func TestConnectListings(t *testing.T) {
 		// name names the case.
 		name string
 	}{
-		{
-			name: "Jellyfin",
-			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
-				t.Helper()
-
-				fake := httptest.NewServer(http.HandlerFunc(jellyfinCatalog{albums: 3}.serve))
-				t.Cleanup(fake.Close)
-
-				_, creds, acct := jellyfinFixture(t, fake.URL, jellyfinToken)
-
-				return creds, acct
-			},
-		},
 		{
 			name: "Plex",
 			connect: func(t *testing.T) (secrets.Store, accounts.Account) {

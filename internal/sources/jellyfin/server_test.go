@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"net/url"
@@ -17,17 +17,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
-// TestJellyfinTrack covers an audio item becoming a listed track with its album item's ID as its
+// TestServerTrack covers an audio item becoming a listed track with its album item's ID as its
 // album ref, joining several artists and falling back to the album artist, naming its codec from its container when it has no streams,
 // and an item without an ID, which cannot play.
-func TestJellyfinTrack(t *testing.T) {
+func TestServerTrack(t *testing.T) {
 	t.Parallel()
 
-	server := &jellyfinServer{client: nil, userID: jellyfinUser, key: jellyfinKey}
-	item := jellyfin.Item{
+	server := &server{client: nil, userID: serverUserID, key: serverKey}
+	item := Item{
 		ID: "j1", Name: "Teardrop", Album: "Mezzanine", AlbumID: "j7", AlbumArtist: "Massive Attack", Container: "mp3",
 		Artists: []string{"Massive Attack", "Elizabeth Fraser"}, RunTimeTicks: 3290000000, IndexNumber: 3,
 		ParentIndexNumber: 1, ProductionYear: 1998,
@@ -36,7 +35,7 @@ func TestJellyfinTrack(t *testing.T) {
 	track, ok := server.track(&item)
 	require.True(t, ok)
 	assert.Equal(t, sources.Track{
-		Source: jellyfinKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
+		Source: serverKey, Ref: "j1", Title: "Teardrop", Artist: "Massive Attack, Elizabeth Fraser",
 		Album: "Mezzanine", AlbumRef: "j7", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0},
 		Year: 1998, Disc: 1,
 		Number: 3, Duration: 329 * time.Second,
@@ -56,51 +55,51 @@ func TestJellyfinTrack(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestNewJellyfinServer covers a server built from complete details, and the refusals for
+// TestOpen covers a server built from complete details, and the refusals for
 // missing details or a bad URL.
-func TestNewJellyfinServer(t *testing.T) {
+func TestOpen(t *testing.T) {
 	t.Parallel()
 
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
-		Extra: map[string]string{ExtraJellyfinUser: "u1", ExtraJellyfinDevice: "d1"},
+		Extra: map[string]string{ExtraUser: "u1", ExtraDevice: "d1"},
 	}
-	fields := map[string]secrets.Secret{FieldJellyfinToken: secrets.New("tok")}
+	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
 
-	server, err := newJellyfinServer(&acct, fields, httpx.NewClient())
+	server, err := Open(&acct, fields, httpx.NewClient())
 	require.NoError(t, err)
 	assert.NotNil(t, server.Source())
 
-	_, err = newJellyfinServer(&acct, map[string]secrets.Secret{}, httpx.NewClient())
-	require.ErrorIs(t, err, ErrMissingDetails)
+	_, err = Open(&acct, map[string]secrets.Secret{}, httpx.NewClient())
+	require.ErrorIs(t, err, accounts.ErrMissingDetails)
 
 	bad := acct
 	bad.URL = "jf.example"
-	_, err = newJellyfinServer(&bad, fields, httpx.NewClient())
-	require.ErrorIs(t, err, jellyfin.ErrBadURL)
+	_, err = Open(&bad, fields, httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
 }
 
-// TestJellyfinDescribe covers what gofi source test asks of the server: that it runs Jellyfin
+// TestServerDescribe covers what gofi source test asks of the server: that it runs Jellyfin
 // and takes the token, with a refused token failing the check.
-func TestJellyfinDescribe(t *testing.T) {
+func TestServerDescribe(t *testing.T) {
 	t.Parallel()
 
-	server, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, jellyfinToken)
+	server, _ := connected(t, fakeCatalog{albums: 2}, serverToken)
 	ctx := t.Context()
 
 	software, err := server.Describe(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, software)
 
-	refused, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, "wrong")
+	refused, _ := connected(t, fakeCatalog{albums: 2}, "wrong")
 
 	_, err = refused.Describe(ctx)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestJellyfinAlbums covers pages of the newest albums with the listing's total, an album
+// TestServerAlbums covers pages of the newest albums with the listing's total, an album
 // artist's albums, and the refusals, each costing at most one request.
-func TestJellyfinAlbums(t *testing.T) {
+func TestServerAlbums(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each album page asked for and what the server should answer.
@@ -152,7 +151,7 @@ func TestJellyfinAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 5}, jellyfinToken)
+			server, count := connected(t, fakeCatalog{albums: 5}, serverToken)
 
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.total())
@@ -170,36 +169,36 @@ func TestJellyfinAlbums(t *testing.T) {
 	}
 }
 
-// TestJellyfinAlbumsCarryKey covers an album item becoming an album that carries the source key,
+// TestServerAlbumsCarryKey covers an album item becoming an album that carries the source key,
 // its first genre and when the server added it, falling back to the album's artists when it
 // names no album artist, and a refused token.
-func TestJellyfinAlbumsCarryKey(t *testing.T) {
+func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 1}, jellyfinToken)
+	server, _ := connected(t, fakeCatalog{albums: 1}, serverToken)
 
 	page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Album{{
-		Source: jellyfinKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Genre: "Trip Hop", Added: jellyfinAdded,
+		Source: serverKey, Ref: "j0", Title: "Album 0", Artist: "Artist 0", Genre: "Trip Hop", Added: fakeAdded,
 		Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 	}}, page.Items)
 
-	album := server.album(&jellyfin.Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
+	album := server.album(&Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
 	assert.Equal(t, "A, B", album.Artist)
 
-	refused, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 1}, "wrong")
+	refused, _ := connected(t, fakeCatalog{albums: 1}, "wrong")
 
 	_, err = refused.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1})
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestJellyfinAlbumsSorted covers every order of the whole listing and of one album artist's
+// TestServerAlbumsSorted covers every order of the whole listing and of one album artist's
 // albums: the SortBy and SortOrder each sends, and the server's order coming back unchanged
 // with the listing's total. With 22 albums, names sort Album 10 before Album 2, and Artist 10
 // before Artist 2. A random listing holds one sample that counts itself, and a page past it or
 // an order that names none costs no request.
-func TestJellyfinAlbumsSorted(t *testing.T) {
+func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each page asked for, the order it sends and the albums it returns.
@@ -253,7 +252,7 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+			server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
 
 			page, err := server.Albums(t.Context(), tt.query)
 			require.NoError(t, err)
@@ -274,7 +273,7 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 	t.Run("random", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+		server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
 
 		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortRandom})
 		require.NoError(t, err)
@@ -290,7 +289,7 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 		t.Run("no request/"+sort.String(), func(t *testing.T) {
 			t.Parallel()
 
-			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 22}, jellyfinToken)
+			server, count := connected(t, fakeCatalog{albums: 22}, serverToken)
 
 			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 5, Limit: 5, Sort: sort})
 			assert.Zero(t, count.total())
@@ -308,50 +307,50 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestJellyfinAlbumTracks covers an album's tracks becoming tracks keyed by item ID and
+// TestServerAlbumTracks covers an album's tracks becoming tracks keyed by item ID and
 // carrying the source key, their album's ID, their disc and track numbers, genre, format from their streams and
 // normalization gains, an
 // album the server does not have, an empty album ID that sends no request, and an item without
 // an ID being left out.
-func TestJellyfinAlbumTracks(t *testing.T) {
+func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 3}, jellyfinToken)
+	server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 	ctx := t.Context()
 
 	tracks, err := server.AlbumTracks(ctx, "j1")
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{
 		{
-			Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+			Source: serverKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+			AlbumRef: "j1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: jellyfinKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
+			Source: serverKey, Ref: "t1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
+			AlbumRef: "j1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 
 	_, err = server.AlbumTracks(ctx, "j9")
-	require.ErrorIs(t, err, jellyfin.ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = server.AlbumTracks(ctx, "")
-	require.ErrorIs(t, err, jellyfin.ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 	assert.Equal(t, 2, count.total(), "an empty album ID sends no request")
 
-	_, ok := server.track(&jellyfin.Item{ID: "", Name: "Untitled"})
+	_, ok := server.track(&Item{ID: "", Name: "Untitled"})
 	assert.False(t, ok, "an item without an ID cannot be opened")
 }
 
-// TestJellyfinArtist covers an artist item becoming a listed artist with the album count the
+// TestServerArtist covers an artist item becoming a listed artist with the album count the
 // server sends, which is 0 when it sends none.
-func TestJellyfinArtist(t *testing.T) {
+func TestServerArtist(t *testing.T) {
 	t.Parallel()
 
-	server := &jellyfinServer{client: nil, userID: jellyfinUser, key: jellyfinKey}
+	server := &server{client: nil, userID: serverUserID, key: serverKey}
 
-	assert.Equal(t, sources.Artist{Source: jellyfinKey, Ref: "r1", Name: "Portishead", Albums: 3},
-		server.artist(&jellyfin.Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
-	assert.Equal(t, sources.Artist{Source: jellyfinKey, Ref: "r1", Name: "Portishead", Albums: 0},
-		server.artist(&jellyfin.Item{ID: "r1", Name: "Portishead"}))
+	assert.Equal(t, sources.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 3},
+		server.artist(&Item{ID: "r1", Name: "Portishead", AlbumCount: 3}))
+	assert.Equal(t, sources.Artist{Source: serverKey, Ref: "r1", Name: "Portishead", Albums: 0},
+		server.artist(&Item{ID: "r1", Name: "Portishead"}))
 }

@@ -13,33 +13,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
 // Every kind of server fetches cover art.
 var (
-	_ sources.ArtFetcher = (*jellyfinServer)(nil)
 	_ sources.ArtFetcher = (*plexServer)(nil)
 )
-
-// Art returns an album's or a playlist's primary image, scaled to at most [sources.ArtSize]
-// pixels a side. The token goes in the Authorization header only.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - album: the album's or the playlist's item ID.
-//
-// Returns:
-//   - [io.ReadCloser]: the image, read whole.
-//   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an item without a primary image, or the call failure.
-func (s *jellyfinServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	return picture(s.client.PrimaryImage(ctx, album, sources.ArtSize))
-}
 
 // Art returns an album's thumbnail, or a playlist's poster or composite, as the server stores
 // it, renewing the token once if the server refuses it. A playlist's image is the one the last
@@ -101,7 +81,6 @@ func picture(img httpx.Image, err error) (io.ReadCloser, string, error) {
 //   - bool: whether the album has no cover art on the server.
 func missingArt(err error) bool {
 	return slices.ContainsFunc([]error{
-		jellyfin.ErrNotFound,
 		plex.ErrNotFound,
 		httpx.ErrEmptyImage,
 	}, func(target error) bool { return errors.Is(err, target) })

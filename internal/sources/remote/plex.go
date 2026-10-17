@@ -64,7 +64,7 @@ type plexServer struct {
 // Plex source details.
 const (
 	// FieldPlexToken is the credential field holding the server's access token.
-	FieldPlexToken = FieldJellyfinToken
+	FieldPlexToken = "token"
 	// FieldPlexAccount is the credential field holding the account token.
 	FieldPlexAccount = "account"
 	// ExtraPlexClient is the extra detail holding gofi's client identifier.
@@ -104,13 +104,13 @@ var (
 //
 // Returns:
 //   - *plexServer: the server.
-//   - error: [ErrMissingDetails], or a bad address.
+//   - error: [accounts.ErrMissingDetails], or a bad address.
 func newPlexServer(
 	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
 ) (*plexServer, error) {
 	clientID, machineID := acct.Extra[ExtraPlexClient], acct.Extra[ExtraPlexMachine]
 	if fields[FieldPlexToken].Empty() || fields[FieldPlexAccount].Empty() || clientID == "" || machineID == "" {
-		return nil, fmt.Errorf("%s: %w", acct.Name, ErrMissingDetails)
+		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
 	}
 
 	tvURL := acct.Extra[ExtraPlexTV]

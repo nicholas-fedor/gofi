@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
@@ -30,10 +31,10 @@ type SourceEditor interface {
 		ctx context.Context, key, name, rawURL, user string, password secrets.Secret,
 	) (remote.Connection, error)
 	// StartJellyfinEdit starts a Quick Connect sign-in to the Jellyfin server with key at rawURL.
-	StartJellyfinEdit(ctx context.Context, key, rawURL string) (*remote.JellyfinQuickConnect, error)
+	StartJellyfinEdit(ctx context.Context, key, rawURL string) (*jellyfin.QuickConnect, error)
 	// EditJellyfinQuick waits for the user to approve the Quick Connect code, then gives the
 	// Jellyfin server with key its new name and the new token.
-	EditJellyfinQuick(ctx context.Context, key, name string, qc *remote.JellyfinQuickConnect) (remote.Connection, error)
+	EditJellyfinQuick(ctx context.Context, key, name string, qc *jellyfin.QuickConnect) (remote.Connection, error)
 	// RenameSource gives the server with key a new name, as the Plex edit does.
 	RenameSource(ctx context.Context, key, name string) (remote.Connection, error)
 }
@@ -45,7 +46,7 @@ type accountUpdate func(creds secrets.Store, acct *accounts.Account) (accounts.A
 var _ SourceEditor = (*accountAdmin)(nil)
 
 // EditJellyfin records a new name and address for a Jellyfin server, once its stored token works
-// at the address, as [remote.UpdateJellyfin] checks it.
+// at the address, as [jellyfin.Update] checks it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -58,9 +59,9 @@ var _ SourceEditor = (*accountAdmin)(nil)
 //   - error: a name [accounts.CheckRename] refuses, the update's failure, or the rename's.
 func (a *accountAdmin) EditJellyfin(ctx context.Context, key, name, rawURL string) (remote.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		edit := remote.JellyfinEdit{Login: nil, URL: rawURL}
+		edit := jellyfin.Edit{Login: nil, URL: rawURL}
 
-		return remote.UpdateJellyfin(ctx, a.db, creds, acct, &edit, a.http)
+		return jellyfin.Update(ctx, a.db, creds, acct, &edit, a.http)
 	})
 }
 
@@ -83,17 +84,17 @@ func (a *accountAdmin) EditJellyfinPassword(
 	ctx context.Context, key, name, rawURL, user string, password secrets.Secret,
 ) (remote.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		device, err := remote.JellyfinDevice(acct)
+		device, err := jellyfin.Device(acct)
 		if err != nil {
 			return accounts.Account{}, err //nolint:wrapcheck // remote errors already say what failed.
 		}
 
-		login, err := remote.LoginJellyfin(ctx, rawURL, device, user, password, a.http)
+		login, err := jellyfin.LogIn(ctx, rawURL, device, user, password, a.http)
 		if err != nil {
 			return accounts.Account{}, err //nolint:wrapcheck // The dialog names the server.
 		}
 
-		return remote.UpdateJellyfin(ctx, a.db, creds, acct, &remote.JellyfinEdit{Login: &login, URL: ""}, a.http)
+		return jellyfin.Update(ctx, a.db, creds, acct, &jellyfin.Edit{Login: &login, URL: ""}, a.http)
 	})
 }
 
@@ -111,7 +112,7 @@ func (a *accountAdmin) EditJellyfinPassword(
 //   - error: the wait's failure or end, a name [accounts.CheckRename] refuses, or the update's
 //     failure.
 func (a *accountAdmin) EditJellyfinQuick(
-	ctx context.Context, key, name string, qc *remote.JellyfinQuickConnect,
+	ctx context.Context, key, name string, qc *jellyfin.QuickConnect,
 ) (remote.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
@@ -122,7 +123,7 @@ func (a *accountAdmin) EditJellyfinQuick(
 	defer cancel()
 
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return remote.UpdateJellyfin(ctx, a.db, creds, acct, &remote.JellyfinEdit{Login: &login, URL: ""}, a.http)
+		return jellyfin.Update(ctx, a.db, creds, acct, &jellyfin.Edit{Login: &login, URL: ""}, a.http)
 	})
 }
 
@@ -173,11 +174,11 @@ func (a *accountAdmin) RenameSource(ctx context.Context, key, name string) (remo
 //   - rawURL: the server address.
 //
 // Returns:
-//   - *remote.JellyfinQuickConnect: the sign-in, with its code.
+//   - *jellyfin.QuickConnect: the sign-in, with its code.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or the start's failure.
 func (a *accountAdmin) StartJellyfinEdit(
 	ctx context.Context, key, rawURL string,
-) (*remote.JellyfinQuickConnect, error) {
+) (*jellyfin.QuickConnect, error) {
 	_, err := a.creds.get(ctx)
 	if err != nil {
 		return nil, err
@@ -188,12 +189,12 @@ func (a *accountAdmin) StartJellyfinEdit(
 		return nil, err
 	}
 
-	device, err := remote.JellyfinDevice(&acct)
+	device, err := jellyfin.Device(&acct)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	return remote.StartJellyfinQuickConnect(ctx, rawURL, device, a.http) //nolint:wrapcheck // Named by the dialog.
+	return jellyfin.StartQuickConnect(ctx, rawURL, device, a.http) //nolint:wrapcheck // Named by the dialog.
 }
 
 // TestSubsonicEdit logs in to a Subsonic server at the edit's address as its user: with a salted

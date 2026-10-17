@@ -87,7 +87,7 @@ func (a *accountAdmin) StartPlex(ctx context.Context) (*remote.PlexLink, error) 
 		return nil, err
 	}
 
-	clientID, err := remote.NewDeviceID()
+	clientID, err := accounts.NewDeviceID()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}

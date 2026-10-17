@@ -35,7 +35,7 @@ func TestLogin(t *testing.T) {
 
 	info, err := client.Info(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, Server{Name: "den", Version: "10.11.0"}, info)
+	assert.Equal(t, Info{Name: "den", Version: "10.11.0"}, info)
 
 	_, err = newClient(t, server, "").Login(ctx, testUser, secrets.New("wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)

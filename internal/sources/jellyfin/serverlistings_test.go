@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"net/url"
@@ -16,16 +16,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// TestJellyfinListings covers pages of the album artists and of every track, each one request
+// TestServerListings covers pages of the album artists and of every track, each one request
 // that carries the page and asks for the listing's total, the totals, and the refusals, which
 // send nothing.
-func TestJellyfinListings(t *testing.T) {
+func TestServerListings(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each page asked of a server holding three albums by two album artists.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
-		list func(t *testing.T, server *jellyfinServer, query sources.ListQuery) ([]string, int, error)
+		list func(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error)
 		// wantErr is the error the page should fail with, or nil.
 		wantErr error
 		// name names the case.
@@ -40,31 +40,31 @@ func TestJellyfinListings(t *testing.T) {
 		total int
 	}{
 		{
-			name: "first page of artists", list: jellyfinArtistRefs, path: "/Artists/AlbumArtists",
+			name: "first page of artists", list: listArtists, path: "/Artists/AlbumArtists",
 			query: sources.ListQuery{Offset: 0, Limit: 1}, want: []string{"r0"}, total: 2,
 		},
 		{
-			name: "short last page of artists", list: jellyfinArtistRefs, path: "/Artists/AlbumArtists",
+			name: "short last page of artists", list: listArtists, path: "/Artists/AlbumArtists",
 			query: sources.ListQuery{Offset: 1, Limit: 5}, want: []string{"r1"}, total: 2,
 		},
 		{
-			name: "past the artists", list: jellyfinArtistRefs, path: "/Artists/AlbumArtists",
+			name: "past the artists", list: listArtists, path: "/Artists/AlbumArtists",
 			query: sources.ListQuery{Offset: 4, Limit: 5}, want: []string{}, total: 2,
 		},
 		{
-			name: "page of tracks", list: jellyfinTrackRefs, path: "/Items",
+			name: "page of tracks", list: listTracks, path: "/Items",
 			query: sources.ListQuery{Offset: 1, Limit: 3}, want: []string{"t0-2", "t1-1", "t1-2"}, total: 6,
 		},
 		{
-			name: "short last page of tracks", list: jellyfinTrackRefs, path: "/Items",
+			name: "short last page of tracks", list: listTracks, path: "/Items",
 			query: sources.ListQuery{Offset: 5, Limit: 3}, want: []string{"t2-2"}, total: 6,
 		},
 		{
-			name: "artists with a negative offset", list: jellyfinArtistRefs,
+			name: "artists with a negative offset", list: listArtists,
 			query: sources.ListQuery{Offset: -1, Limit: 3}, wantErr: sources.ErrBadListQuery,
 		},
 		{
-			name: "empty page of tracks", list: jellyfinTrackRefs,
+			name: "empty page of tracks", list: listTracks,
 			query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery,
 		},
 	}
@@ -73,7 +73,7 @@ func TestJellyfinListings(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 3}, jellyfinToken)
+			server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 
 			got, total, err := tt.list(t, server, tt.query)
 			if tt.wantErr != nil {
@@ -96,29 +96,29 @@ func TestJellyfinListings(t *testing.T) {
 	}
 }
 
-// TestJellyfinListingsCarryKey covers a listed artist and a listed track carrying the source
+// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source
 // key and their details. The track listing asks for no streams, so a track's format is the
 // codec its container names, without a bitrate. Its normalization gains need no streams, so it
 // carries them.
-func TestJellyfinListingsCarryKey(t *testing.T) {
+func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 1}, jellyfinToken)
+	server, _ := connected(t, fakeCatalog{albums: 1}, serverToken)
 
 	artists, err := server.Artists(t.Context(), sources.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Artist{{Source: jellyfinKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
+	assert.Equal(t, []sources.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
 
 	tracks, err := server.Tracks(t.Context(), sources.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{{
-		Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
-		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: jellyfinGain,
+		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
+		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
 		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 	}}, tracks.Items)
 }
 
-// jellyfinArtistRefs asks a server for a page of its album artists.
+// listArtists asks a server for a page of its album artists.
 //
 // Parameters:
 //   - t: the test.
@@ -129,7 +129,7 @@ func TestJellyfinListingsCarryKey(t *testing.T) {
 //   - []string: the Refs of the artists on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func jellyfinArtistRefs(t *testing.T, server *jellyfinServer, query sources.ListQuery) ([]string, int, error) {
+func listArtists(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Artists(t.Context(), query)
@@ -137,7 +137,7 @@ func jellyfinArtistRefs(t *testing.T, server *jellyfinServer, query sources.List
 	return artistRefs(page.Items), page.Total, err
 }
 
-// jellyfinTrackRefs asks a server for a page of its tracks.
+// listTracks asks a server for a page of its tracks.
 //
 // Parameters:
 //   - t: the test.
@@ -148,7 +148,7 @@ func jellyfinArtistRefs(t *testing.T, server *jellyfinServer, query sources.List
 //   - []string: the Refs of the tracks on the page.
 //   - int: the listing's total.
 //   - error: the listing's failure.
-func jellyfinTrackRefs(t *testing.T, server *jellyfinServer, query sources.ListQuery) ([]string, int, error) {
+func listTracks(t *testing.T, server *server, query sources.ListQuery) ([]string, int, error) {
 	t.Helper()
 
 	page, err := server.Tracks(t.Context(), query)

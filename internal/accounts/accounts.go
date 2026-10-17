@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -69,6 +70,9 @@ const columns = `id, kind, name, url, username, fields, added, server, extra, in
 var (
 	// ErrExists is returned by [Add] for a name already in use, in any case.
 	ErrExists = errors.New("a source with that name already exists")
+	// ErrMissingDetails is returned for a source whose stored details are incomplete, such as a
+	// Jellyfin source without its user ID.
+	ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
 	// ErrNoAccount is returned for a name no source has.
 	ErrNoAccount = errors.New("no source with that name")
 	// ErrBadName is returned for a source name outside the allowed form.
@@ -134,7 +138,8 @@ func Add(
 	return added, nil
 }
 
-// Credentials reads a source's credential fields from the secrets store.
+// Credentials reads a source's credential fields from the secrets store. A field the store does
+// not hold is one a new sign-in stores again, so its failure also matches [sources.ErrSignIn].
 //
 // Parameters:
 //   - ctx: bounds the secrets calls.
@@ -143,12 +148,17 @@ func Add(
 //
 // Returns:
 //   - map[string]secrets.Secret: the values by field name.
-//   - error: [secrets.ErrNotFound] for a missing field, or the secrets failure.
+//   - error: [secrets.ErrNotFound], matching [sources.ErrSignIn], for a missing field, or the
+//     secrets failure.
 func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[string]secrets.Secret, error) {
 	values := make(map[string]secrets.Secret, len(acct.Fields))
 
 	for _, field := range acct.Fields {
 		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
+		if errors.Is(err, secrets.ErrNotFound) {
+			return nil, fmt.Errorf("read %s credential %s: %w: %w", acct.Name, field, sources.ErrSignIn, err)
+		}
+
 		if err != nil {
 			return nil, fmt.Errorf("read %s credential %s: %w", acct.Name, field, err)
 		}

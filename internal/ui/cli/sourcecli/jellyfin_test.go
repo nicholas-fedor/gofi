@@ -18,7 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // jellyfinToken is the token the fake Jellyfin hands out.
@@ -116,8 +115,8 @@ func TestJellyfinLifecycle(t *testing.T) {
 
 	acct, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
-	assert.Equal(t, "u1", acct.Extra[remote.ExtraJellyfinUser])
-	assert.True(t, strings.HasPrefix(acct.Extra[remote.ExtraJellyfinDevice], "gofi-"))
+	assert.Equal(t, "u1", acct.Extra[jellyfin.ExtraUser])
+	assert.True(t, strings.HasPrefix(acct.Extra[jellyfin.ExtraDevice], "gofi-"))
 
 	out.Reset()
 	require.NoError(t, Test(ctx, &out, sess, "den", opts))

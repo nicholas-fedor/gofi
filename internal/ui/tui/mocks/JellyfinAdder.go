@@ -11,6 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,7 +53,7 @@ func (_m *MockJellyfinAdder) EXPECT() *MockJellyfinAdder_Expecter {
 }
 
 // AddJellyfin provides a mock function for the type MockJellyfinAdder
-func (_mock *MockJellyfinAdder) AddJellyfin(ctx context.Context, qc *remote.JellyfinQuickConnect) (remote.Connection, error) {
+func (_mock *MockJellyfinAdder) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error) {
 	ret := _mock.Called(ctx, qc)
 
 	if len(ret) == 0 {
@@ -61,15 +62,15 @@ func (_mock *MockJellyfinAdder) AddJellyfin(ctx context.Context, qc *remote.Jell
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.JellyfinQuickConnect) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jellyfin.QuickConnect) (remote.Connection, error)); ok {
 		return returnFunc(ctx, qc)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *remote.JellyfinQuickConnect) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *jellyfin.QuickConnect) remote.Connection); ok {
 		r0 = returnFunc(ctx, qc)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *remote.JellyfinQuickConnect) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *jellyfin.QuickConnect) error); ok {
 		r1 = returnFunc(ctx, qc)
 	} else {
 		r1 = ret.Error(1)
@@ -84,20 +85,20 @@ type MockJellyfinAdder_AddJellyfin_Call struct {
 
 // AddJellyfin is a helper method to define mock.On call
 //   - ctx context.Context
-//   - qc *remote.JellyfinQuickConnect
+//   - qc *jellyfin.QuickConnect
 func (_e *MockJellyfinAdder_Expecter) AddJellyfin(ctx any, qc any) *MockJellyfinAdder_AddJellyfin_Call {
 	return &MockJellyfinAdder_AddJellyfin_Call{Call: _e.mock.On("AddJellyfin", ctx, qc)}
 }
 
-func (_c *MockJellyfinAdder_AddJellyfin_Call) Run(run func(ctx context.Context, qc *remote.JellyfinQuickConnect)) *MockJellyfinAdder_AddJellyfin_Call {
+func (_c *MockJellyfinAdder_AddJellyfin_Call) Run(run func(ctx context.Context, qc *jellyfin.QuickConnect)) *MockJellyfinAdder_AddJellyfin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *remote.JellyfinQuickConnect
+		var arg1 *jellyfin.QuickConnect
 		if args[1] != nil {
-			arg1 = args[1].(*remote.JellyfinQuickConnect)
+			arg1 = args[1].(*jellyfin.QuickConnect)
 		}
 		run(
 			arg0,
@@ -112,7 +113,7 @@ func (_c *MockJellyfinAdder_AddJellyfin_Call) Return(connection remote.Connectio
 	return _c
 }
 
-func (_c *MockJellyfinAdder_AddJellyfin_Call) RunAndReturn(run func(ctx context.Context, qc *remote.JellyfinQuickConnect) (remote.Connection, error)) *MockJellyfinAdder_AddJellyfin_Call {
+func (_c *MockJellyfinAdder_AddJellyfin_Call) RunAndReturn(run func(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error)) *MockJellyfinAdder_AddJellyfin_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -196,7 +197,7 @@ func (_c *MockJellyfinAdder_AddJellyfinPassword_Call) RunAndReturn(run func(ctx 
 }
 
 // RelinkJellyfin provides a mock function for the type MockJellyfinAdder
-func (_mock *MockJellyfinAdder) RelinkJellyfin(ctx context.Context, key string, qc *remote.JellyfinQuickConnect) (remote.Connection, error) {
+func (_mock *MockJellyfinAdder) RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (remote.Connection, error) {
 	ret := _mock.Called(ctx, key, qc)
 
 	if len(ret) == 0 {
@@ -205,15 +206,15 @@ func (_mock *MockJellyfinAdder) RelinkJellyfin(ctx context.Context, key string, 
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.JellyfinQuickConnect) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *jellyfin.QuickConnect) (remote.Connection, error)); ok {
 		return returnFunc(ctx, key, qc)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.JellyfinQuickConnect) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *jellyfin.QuickConnect) remote.Connection); ok {
 		r0 = returnFunc(ctx, key, qc)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *remote.JellyfinQuickConnect) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *jellyfin.QuickConnect) error); ok {
 		r1 = returnFunc(ctx, key, qc)
 	} else {
 		r1 = ret.Error(1)
@@ -229,12 +230,12 @@ type MockJellyfinAdder_RelinkJellyfin_Call struct {
 // RelinkJellyfin is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
-//   - qc *remote.JellyfinQuickConnect
+//   - qc *jellyfin.QuickConnect
 func (_e *MockJellyfinAdder_Expecter) RelinkJellyfin(ctx any, key any, qc any) *MockJellyfinAdder_RelinkJellyfin_Call {
 	return &MockJellyfinAdder_RelinkJellyfin_Call{Call: _e.mock.On("RelinkJellyfin", ctx, key, qc)}
 }
 
-func (_c *MockJellyfinAdder_RelinkJellyfin_Call) Run(run func(ctx context.Context, key string, qc *remote.JellyfinQuickConnect)) *MockJellyfinAdder_RelinkJellyfin_Call {
+func (_c *MockJellyfinAdder_RelinkJellyfin_Call) Run(run func(ctx context.Context, key string, qc *jellyfin.QuickConnect)) *MockJellyfinAdder_RelinkJellyfin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -244,9 +245,9 @@ func (_c *MockJellyfinAdder_RelinkJellyfin_Call) Run(run func(ctx context.Contex
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 *remote.JellyfinQuickConnect
+		var arg2 *jellyfin.QuickConnect
 		if args[2] != nil {
-			arg2 = args[2].(*remote.JellyfinQuickConnect)
+			arg2 = args[2].(*jellyfin.QuickConnect)
 		}
 		run(
 			arg0,
@@ -262,7 +263,7 @@ func (_c *MockJellyfinAdder_RelinkJellyfin_Call) Return(connection remote.Connec
 	return _c
 }
 
-func (_c *MockJellyfinAdder_RelinkJellyfin_Call) RunAndReturn(run func(ctx context.Context, key string, qc *remote.JellyfinQuickConnect) (remote.Connection, error)) *MockJellyfinAdder_RelinkJellyfin_Call {
+func (_c *MockJellyfinAdder_RelinkJellyfin_Call) RunAndReturn(run func(ctx context.Context, key string, qc *jellyfin.QuickConnect) (remote.Connection, error)) *MockJellyfinAdder_RelinkJellyfin_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -352,23 +353,23 @@ func (_c *MockJellyfinAdder_RelinkJellyfinPassword_Call) RunAndReturn(run func(c
 }
 
 // StartJellyfin provides a mock function for the type MockJellyfinAdder
-func (_mock *MockJellyfinAdder) StartJellyfin(ctx context.Context, rawURL string) (*remote.JellyfinQuickConnect, error) {
+func (_mock *MockJellyfinAdder) StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error) {
 	ret := _mock.Called(ctx, rawURL)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StartJellyfin")
 	}
 
-	var r0 *remote.JellyfinQuickConnect
+	var r0 *jellyfin.QuickConnect
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*remote.JellyfinQuickConnect, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*jellyfin.QuickConnect, error)); ok {
 		return returnFunc(ctx, rawURL)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *remote.JellyfinQuickConnect); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *jellyfin.QuickConnect); ok {
 		r0 = returnFunc(ctx, rawURL)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*remote.JellyfinQuickConnect)
+			r0 = ret.Get(0).(*jellyfin.QuickConnect)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -409,12 +410,12 @@ func (_c *MockJellyfinAdder_StartJellyfin_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *MockJellyfinAdder_StartJellyfin_Call) Return(jellyfinQuickConnect *remote.JellyfinQuickConnect, err error) *MockJellyfinAdder_StartJellyfin_Call {
-	_c.Call.Return(jellyfinQuickConnect, err)
+func (_c *MockJellyfinAdder_StartJellyfin_Call) Return(quickConnect *jellyfin.QuickConnect, err error) *MockJellyfinAdder_StartJellyfin_Call {
+	_c.Call.Return(quickConnect, err)
 	return _c
 }
 
-func (_c *MockJellyfinAdder_StartJellyfin_Call) RunAndReturn(run func(ctx context.Context, rawURL string) (*remote.JellyfinQuickConnect, error)) *MockJellyfinAdder_StartJellyfin_Call {
+func (_c *MockJellyfinAdder_StartJellyfin_Call) RunAndReturn(run func(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error)) *MockJellyfinAdder_StartJellyfin_Call {
 	_c.Call.Return(run)
 	return _c
 }

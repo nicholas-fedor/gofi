@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
@@ -18,12 +19,12 @@ import (
 // them again. Its calls run outside the update loop. The token goes only to the secrets store.
 type JellyfinAdder interface {
 	// StartJellyfin starts a Quick Connect sign-in to the server at rawURL.
-	StartJellyfin(ctx context.Context, rawURL string) (*remote.JellyfinQuickConnect, error)
+	StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error)
 	// AddJellyfin waits for the user to approve the Quick Connect code, then adds the server.
-	AddJellyfin(ctx context.Context, qc *remote.JellyfinQuickConnect) (remote.Connection, error)
+	AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error)
 	// RelinkJellyfin waits for the user to approve the Quick Connect code, then stores the new
 	// token for the server with key.
-	RelinkJellyfin(ctx context.Context, key string, qc *remote.JellyfinQuickConnect) (remote.Connection, error)
+	RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (remote.Connection, error)
 	// AddJellyfinPassword logs in with a password and adds the server.
 	AddJellyfinPassword(ctx context.Context, rawURL, user string, password secrets.Secret) (remote.Connection, error)
 	// RelinkJellyfinPassword logs in with a password and stores the new token for the server
@@ -81,7 +82,7 @@ var (
 // Returns:
 //   - remote.Connection: the new server's connection.
 //   - error: the wait's failure or end, or the add's failure.
-func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *remote.JellyfinQuickConnect) (remote.Connection, error) {
+func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
 		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
@@ -128,7 +129,7 @@ func (a *accountAdmin) AddJellyfinPassword(
 //   - remote.Connection: the server's new connection.
 //   - error: the wait's failure or end, or the relink's failure.
 func (a *accountAdmin) RelinkJellyfin(
-	ctx context.Context, key string, qc *remote.JellyfinQuickConnect,
+	ctx context.Context, key string, qc *jellyfin.QuickConnect,
 ) (remote.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
@@ -139,7 +140,7 @@ func (a *accountAdmin) RelinkJellyfin(
 	defer cancel()
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return remote.RelinkJellyfin(ctx, a.db, creds, acct, &login)
+		return jellyfin.Relink(ctx, a.db, creds, acct, &login)
 	})
 }
 
@@ -165,7 +166,7 @@ func (a *accountAdmin) RelinkJellyfinPassword(
 	}
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return remote.RelinkJellyfin(ctx, a.db, creds, acct, &login)
+		return jellyfin.Relink(ctx, a.db, creds, acct, &login)
 	})
 }
 
@@ -177,20 +178,20 @@ func (a *accountAdmin) RelinkJellyfinPassword(
 //   - rawURL: the server address.
 //
 // Returns:
-//   - *remote.JellyfinQuickConnect: the sign-in, with its code.
+//   - *jellyfin.QuickConnect: the sign-in, with its code.
 //   - error: the secrets store failure, [jellyfin.ErrQuickConnectOff], or the call failure.
-func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*remote.JellyfinQuickConnect, error) {
+func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error) {
 	_, err := a.creds.get(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	deviceID, err := remote.NewDeviceID()
+	deviceID, err := accounts.NewDeviceID()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	return remote.StartJellyfinQuickConnect(ctx, rawURL, deviceID, a.http) //nolint:wrapcheck // Named by the dialog.
+	return jellyfin.StartQuickConnect(ctx, rawURL, deviceID, a.http) //nolint:wrapcheck // Named by the dialog.
 }
 
 // enlistJellyfin adds a Jellyfin server the user signed in to and registers its playback
@@ -203,7 +204,7 @@ func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*remot
 // Returns:
 //   - remote.Connection: the new server's connection.
 //   - error: the secrets store or database failure.
-func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *remote.JellyfinLogin) (remote.Connection, error) {
+func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *jellyfin.Login) (remote.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
 		return remote.Connection{}, err
@@ -214,7 +215,7 @@ func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *remote.Jellyfi
 		return remote.Connection{}, err
 	}
 
-	added, err := remote.AddJellyfin(ctx, a.db, creds, name, login)
+	added, err := jellyfin.Add(ctx, a.db, creds, name, login)
 	if err != nil {
 		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
@@ -232,24 +233,24 @@ func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *remote.Jellyfi
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.JellyfinLogin: the login.
+//   - jellyfin.Login: the login.
 //   - error: the secrets store failure, or the login failure.
 func (a *accountAdmin) loginJellyfin(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (remote.JellyfinLogin, error) {
+) (jellyfin.Login, error) {
 	_, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.JellyfinLogin{}, err
+		return jellyfin.Login{}, err
 	}
 
-	deviceID, err := remote.NewDeviceID()
+	deviceID, err := accounts.NewDeviceID()
 	if err != nil {
-		return remote.JellyfinLogin{}, err //nolint:wrapcheck // remote errors already say what failed.
+		return jellyfin.Login{}, err //nolint:wrapcheck // remote errors already say what failed.
 	}
 
-	login, err := remote.LoginJellyfin(ctx, rawURL, deviceID, user, password, a.http)
+	login, err := jellyfin.LogIn(ctx, rawURL, deviceID, user, password, a.http)
 	if err != nil {
-		return remote.JellyfinLogin{}, err //nolint:wrapcheck // The dialog names the server.
+		return jellyfin.Login{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	return login, nil

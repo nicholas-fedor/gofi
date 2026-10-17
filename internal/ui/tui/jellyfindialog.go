@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
 // jellyfinDialog is the Add Jellyfin dialog: the server's address and its Quick Connect code,
@@ -30,7 +30,7 @@ type jellyfinDialog struct {
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
 	// qc is the Quick Connect sign-in whose code shows, or nil.
-	qc *remote.JellyfinQuickConnect
+	qc *jellyfin.QuickConnect
 	// relink is the key of the server the dialog signs in to again, or "" for a new server.
 	relink string
 	// editing is the key of the server the dialog edits, or "" outside an edit.
@@ -80,7 +80,7 @@ type jellyfinStartedMsg struct {
 	// err is the failure, or nil.
 	err error
 	// qc is the sign-in.
-	qc *remote.JellyfinQuickConnect
+	qc *jellyfin.QuickConnect
 	// owner is the dialog that asked.
 	owner *jellyfinDialog
 	// gen is the call's number.

@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
@@ -62,21 +61,6 @@ func checkArt(t *testing.T, fetcher sources.ArtFetcher, cases []artCase) {
 	}
 }
 
-// TestJellyfinArt covers an album's primary image at most [sources.ArtSize] pixels a side, and a 404 or an
-// empty ID as no cover art.
-func TestJellyfinArt(t *testing.T) {
-	t.Parallel()
-
-	server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, jellyfinToken)
-
-	checkArt(t, server, []artCase{
-		{album: "j1", want: fakeCover("j1"), wantType: "image/jpeg"},
-		{album: "j5", wantErr: jellyfin.ErrNotFound, noArt: true},
-		{album: "", wantErr: jellyfin.ErrNotFound, noArt: true},
-	})
-	assert.Equal(t, 2, count.total(), "an empty ID sends no request")
-}
-
 // TestPlexArt covers an album's thumbnail, a track without one as no cover art, and a ref that
 // is not a Plex key as a failure that sends no request.
 func TestPlexArt(t *testing.T) {
@@ -105,7 +89,7 @@ func TestPicture(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "RIFF", string(cover))
 
-	for _, failure := range []error{jellyfin.ErrNotFound, plex.ErrNotFound, httpx.ErrEmptyImage} {
+	for _, failure := range []error{plex.ErrNotFound, httpx.ErrEmptyImage} {
 		_, _, err = picture(httpx.Image{Type: "", Data: nil}, failure)
 		require.ErrorIs(t, err, sources.ErrNoArt, failure.Error())
 		require.ErrorIs(t, err, failure)

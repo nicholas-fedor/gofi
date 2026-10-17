@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"net/url"
@@ -13,34 +13,33 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
-// TestJellyfinSearch covers the three searches finding album artists, albums and tracks that
+// TestServerSearch covers the three searches finding album artists, albums and tracks that
 // carry the source key, albums with their genres and added dates and tracks with their formats,
 // a blank query sending nothing, and a refused token failing the search.
-func TestJellyfinSearch(t *testing.T) {
+func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
-	server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 3}, jellyfinToken)
+	server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 	ctx := t.Context()
 
 	results, err := server.Search(ctx, "1", 2)
 	require.NoError(t, err)
 	assert.Equal(t, sources.Results{
-		Artists: []sources.Artist{{Source: jellyfinKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
+		Artists: []sources.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
 		Albums: []sources.Album{{
-			Source: jellyfinKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
-			Added: jellyfinAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
+			Source: serverKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+			Added: fakeAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 		}},
 		Tracks: []sources.Track{
 			{
-				Source: jellyfinKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-				AlbumRef: "j0", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
+				AlbumRef: "j0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 			{
-				Source: jellyfinKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-				AlbumRef: "j1", Genre: "Trip Hop", Format: jellyfinFormat, Gain: jellyfinGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
+				Source: serverKey, Ref: "t1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+				AlbumRef: "j1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 			},
 		},
 	}, results)
@@ -53,15 +52,15 @@ func TestJellyfinSearch(t *testing.T) {
 	assert.Empty(t, results.Tracks)
 	assert.Equal(t, 3, count.total(), "a blank query sends no request")
 
-	refused, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 3}, "wrong")
+	refused, _ := connected(t, fakeCatalog{albums: 3}, "wrong")
 
 	_, err = refused.Search(ctx, "1", 2)
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestJellyfinSearchKind covers a search of one kind sending the one request of that kind, the
+// TestServerSearchKind covers a search of one kind sending the one request of that kind, the
 // album artists' or the items' of the kind's type, and every kind sending all three.
-func TestJellyfinSearchKind(t *testing.T) {
+func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each kind with the requests it sends, as their paths and the item types they
@@ -94,7 +93,7 @@ func TestJellyfinSearchKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := jellyfinBrowser(t, jellyfinCatalog{albums: 3}, jellyfinToken)
+			server, count := connected(t, fakeCatalog{albums: 3}, serverToken)
 
 			results, err := server.SearchKind(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)

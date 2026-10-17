@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
@@ -78,7 +79,7 @@ var (
 // Returns:
 //   - remote.Connection: conn.
 //   - error: err, or the end of a held wait.
-func (f *fakeJellyfin) AddJellyfin(ctx context.Context, _ *remote.JellyfinQuickConnect) (remote.Connection, error) {
+func (f *fakeJellyfin) AddJellyfin(ctx context.Context, _ *jellyfin.QuickConnect) (remote.Connection, error) {
 	return f.finish(ctx, "add")
 }
 
@@ -109,7 +110,7 @@ func (f *fakeJellyfin) AddJellyfinPassword(
 //   - remote.Connection: conn.
 //   - error: err, or the end of a held wait.
 func (f *fakeJellyfin) RelinkJellyfin(
-	ctx context.Context, key string, _ *remote.JellyfinQuickConnect,
+	ctx context.Context, key string, _ *jellyfin.QuickConnect,
 ) (remote.Connection, error) {
 	return f.finish(ctx, "relink "+key)
 }
@@ -138,12 +139,12 @@ func (f *fakeJellyfin) RelinkJellyfinPassword(
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - *remote.JellyfinQuickConnect: the sign-in.
+//   - *jellyfin.QuickConnect: the sign-in.
 //   - error: the call failure.
-func (f *fakeJellyfin) StartJellyfin(ctx context.Context, _ string) (*remote.JellyfinQuickConnect, error) {
+func (f *fakeJellyfin) StartJellyfin(ctx context.Context, _ string) (*jellyfin.QuickConnect, error) {
 	f.record("start")
 
-	return remote.StartJellyfinQuickConnect(ctx, f.server.URL, "dev-1", httpx.NewClient())
+	return jellyfin.StartQuickConnect(ctx, f.server.URL, "dev-1", httpx.NewClient())
 }
 
 // finish records a call, waits while held, and returns conn, or err.

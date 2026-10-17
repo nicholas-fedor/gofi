@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
@@ -118,7 +119,7 @@ func (d *jellyfinDialog) start() tea.Cmd {
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		var (
-			qc  *remote.JellyfinQuickConnect
+			qc  *jellyfin.QuickConnect
 			err error
 		)
 
@@ -152,7 +153,7 @@ func (d *jellyfinDialog) stopWait() {
 // Returns:
 //   - tea.Cmd: the wait, then the add or the sign-in, which delivers a serverAddedMsg, or the
 //     edit, which delivers a sourceEditedMsg.
-func (d *jellyfinDialog) wait(qc *remote.JellyfinQuickConnect) tea.Cmd {
+func (d *jellyfinDialog) wait(qc *jellyfin.QuickConnect) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.parent)
 
 	d.qc, d.cancel = qc, cancel

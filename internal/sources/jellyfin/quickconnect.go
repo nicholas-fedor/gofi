@@ -13,10 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// QuickConnect is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
+// QuickConnectCode is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
 // It belongs to the device ID of the client that started it, which the token it brings is tied
 // to.
-type QuickConnect struct {
+type QuickConnectCode struct {
 	// Secret trades for an access token once the code is approved.
 	Secret secrets.Secret
 	// Code is what the user enters in Jellyfin to approve the sign-in.
@@ -59,7 +59,7 @@ var ErrQuickConnectOff = errors.New("quick connect is turned off on the server")
 // Returns:
 //   - bool: whether the code was approved.
 //   - error: [ErrQuickConnectOff], or the call failure.
-func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnect) (bool, error) {
+func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnectCode) (bool, error) {
 	var state quickConnectResult
 
 	err := c.getJSON(ctx, quickConnectStatePath, url.Values{"secret": {qc.Secret.Reveal()}}, &state)
@@ -84,10 +84,10 @@ func (c *Client) CheckQuickConnect(ctx context.Context, qc *QuickConnect) (bool,
 // Returns:
 //   - Login: the token and the user's ID and name.
 //   - error: [ErrBadCredentials] for a sign-in not approved, or the call failure.
-func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnect) (Login, error) {
+func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (Auth, error) {
 	resp, err := c.do(ctx, http.MethodPost, quickConnectAuthPath, nil, map[string]string{"Secret": qc.Secret.Reveal()})
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
@@ -96,16 +96,16 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnect) (Logi
 
 	err = decode(resp.Body, quickConnectAuthPath, &result)
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
 	if result.AccessToken == "" || result.User.ID == "" {
-		return Login{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
+		return Auth{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
 	}
 
 	c.token = secrets.New(result.AccessToken)
 
-	return Login{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
+	return Auth{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
 }
 
 // StartQuickConnect starts a Quick Connect sign-in, which the user approves by entering its
@@ -117,25 +117,25 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnect) (Logi
 // Returns:
 //   - QuickConnect: the sign-in, with the code to show.
 //   - error: [ErrQuickConnectOff], or the call failure.
-func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnect, error) {
+func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error) {
 	var enabled bool
 
 	err := c.getJSON(ctx, quickConnectEnabledPath, nil, &enabled)
 	if err != nil {
-		return QuickConnect{}, err
+		return QuickConnectCode{}, err
 	}
 
 	if !enabled {
-		return QuickConnect{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, ErrQuickConnectOff)
+		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectEnabledPath, ErrQuickConnectOff)
 	}
 
 	resp, err := c.do(ctx, http.MethodPost, quickConnectInitiatePath, nil, nil)
 	if errors.Is(err, ErrBadCredentials) {
-		return QuickConnect{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, ErrQuickConnectOff)
+		return QuickConnectCode{}, fmt.Errorf("%s: %w", quickConnectInitiatePath, ErrQuickConnectOff)
 	}
 
 	if err != nil {
-		return QuickConnect{}, err
+		return QuickConnectCode{}, err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
@@ -144,12 +144,12 @@ func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnect, error) {
 
 	err = decode(resp.Body, quickConnectInitiatePath, &started)
 	if err != nil {
-		return QuickConnect{}, err
+		return QuickConnectCode{}, err
 	}
 
 	if started.Secret == "" || started.Code == "" {
-		return QuickConnect{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
+		return QuickConnectCode{}, fmt.Errorf("quick connect: %w", ErrBadResponse)
 	}
 
-	return QuickConnect{Secret: secrets.New(started.Secret), Code: started.Code}, nil
+	return QuickConnectCode{Secret: secrets.New(started.Secret), Code: started.Code}, nil
 }

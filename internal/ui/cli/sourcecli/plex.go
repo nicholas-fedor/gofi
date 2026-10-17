@@ -77,7 +77,7 @@ func AddPlex(
 		return err
 	}
 
-	clientID, err := remote.NewDeviceID()
+	clientID, err := accounts.NewDeviceID()
 	if err != nil {
 		return err //nolint:wrapcheck // remote errors already say what failed.
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -71,11 +72,6 @@ func Connect(
 	}
 
 	fields, err := accounts.Credentials(ctx, creds, acct)
-	if errors.Is(err, secrets.ErrNotFound) {
-		// A credential the store does not hold is one a new sign-in stores again.
-		return nil, fmt.Errorf("%w: %w", sources.ErrSignIn, err)
-	}
-
 	if err != nil {
 		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
@@ -86,7 +82,7 @@ func Connect(
 	case accounts.KindSubsonic:
 		server, err = subsonic.Open(acct, fields, client)
 	case accounts.KindJellyfin:
-		server, err = newJellyfinServer(acct, fields, client)
+		server, err = jellyfin.Open(acct, fields, client)
 	case accounts.KindPlex:
 		server, err = newPlexServer(acct, fields, creds, client)
 	default:

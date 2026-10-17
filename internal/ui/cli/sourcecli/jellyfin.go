@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
 // JellyfinLogin is how a Jellyfin source logs in.
@@ -38,7 +38,7 @@ var ErrNoJellyfinUser = errors.New(
 )
 
 // AddJellyfin logs in to a Jellyfin server and adds it as a source through
-// [remote.AddJellyfin]. A password is traded for an access token and dropped, and Quick Connect
+// [jellyfin.Add]. A password is traded for an access token and dropped, and Quick Connect
 // brings a token without one. Nothing is stored unless the server accepts the login. An address
 // at plain http outside a private network gets a warning first.
 //
@@ -78,7 +78,7 @@ func AddJellyfin(
 		return err
 	}
 
-	deviceID, err := remote.NewDeviceID()
+	deviceID, err := accounts.NewDeviceID()
 	if err != nil {
 		return err //nolint:wrapcheck // remote errors already say what failed.
 	}
@@ -88,12 +88,12 @@ func AddJellyfin(
 		return fmt.Errorf("log in to %s: %w", name, err)
 	}
 
-	_, err = remote.AddJellyfin(ctx, sess.Store, store, name, &signedIn)
+	_, err = jellyfin.Add(ctx, sess.Store, store, name, &signedIn)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return write(out, "Added %s (jellyfin %s).\n", name, signedIn.Server.Version)
+	return write(out, "Added %s (jellyfin %s).\n", name, signedIn.Info.Version)
 }
 
 // jellyfinLogin logs in with the password it asks for, or through Quick Connect, showing the
@@ -108,33 +108,33 @@ func AddJellyfin(
 //   - opts: the prompt and the HTTP client.
 //
 // Returns:
-//   - remote.JellyfinLogin: the login.
+//   - jellyfin.Login: the login.
 //   - error: [ErrNotApproved], the prompt failure, or the login failure.
 func jellyfinLogin(
 	ctx context.Context, out io.Writer, rawURL, deviceID string, login *JellyfinLogin, opts *Options,
-) (remote.JellyfinLogin, error) {
+) (jellyfin.Login, error) {
 	if !login.QuickConnect {
 		password, err := opts.Ask("Password for " + login.User + ": ")(ctx)
 		if err != nil {
-			return remote.JellyfinLogin{}, fmt.Errorf("ask for password: %w", err)
+			return jellyfin.Login{}, fmt.Errorf("ask for password: %w", err)
 		}
 
-		signedIn, err := remote.LoginJellyfin(ctx, rawURL, deviceID, login.User, password, opts.HTTP)
+		signedIn, err := jellyfin.LogIn(ctx, rawURL, deviceID, login.User, password, opts.HTTP)
 		if err != nil {
-			return remote.JellyfinLogin{}, err //nolint:wrapcheck // The caller names the source.
+			return jellyfin.Login{}, err //nolint:wrapcheck // The caller names the source.
 		}
 
 		return signedIn, nil
 	}
 
-	qc, err := remote.StartJellyfinQuickConnect(ctx, rawURL, deviceID, opts.HTTP)
+	qc, err := jellyfin.StartQuickConnect(ctx, rawURL, deviceID, opts.HTTP)
 	if err != nil {
-		return remote.JellyfinLogin{}, err //nolint:wrapcheck // The caller names the source.
+		return jellyfin.Login{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
 	err = write(out, quickConnectPrompt, qc.Code())
 	if err != nil {
-		return remote.JellyfinLogin{}, err
+		return jellyfin.Login{}, err
 	}
 
 	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(login.Wait, defaultWait))
@@ -142,7 +142,7 @@ func jellyfinLogin(
 
 	signedIn, err := qc.Wait(waitCtx, cmp.Or(login.Poll, defaultPoll))
 	if err != nil && ctx.Err() == nil && waitCtx.Err() != nil {
-		return remote.JellyfinLogin{}, ErrNotApproved
+		return jellyfin.Login{}, ErrNotApproved
 	}
 
 	return signedIn, err //nolint:wrapcheck // The caller names the source.

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"context"
@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
 // signInFake is a Jellyfin server that takes nick's password or a Quick Connect approved after
@@ -109,49 +108,49 @@ func (f *signInFake) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// TestLoginJellyfin covers a password login, which names the server and its version, and the
+// TestLogIn covers a password login, which names the server and its version, and the
 // ways it fails: a refused password and an address that is not http or https.
-func TestLoginJellyfin(t *testing.T) {
+func TestLogIn(t *testing.T) {
 	t.Parallel()
 
 	server, ctx := newSignInFake(t, 0), t.Context()
 
-	login, err := LoginJellyfin(ctx, server.URL, "dev-1", "nick", secrets.New(signInPassword), httpx.NewClient())
+	login, err := LogIn(ctx, server.URL, "dev-1", "nick", secrets.New(signInPassword), httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, signInToken, login.Login.Token.Reveal())
-	assert.Equal(t, "user-9", login.Login.UserID)
-	assert.Equal(t, "10.11.0", login.Server.Version)
+	assert.Equal(t, signInToken, login.Auth.Token.Reveal())
+	assert.Equal(t, "user-9", login.Auth.UserID)
+	assert.Equal(t, "10.11.0", login.Info.Version)
 	assert.Equal(t, "dev-1", login.DeviceID)
 
-	_, err = LoginJellyfin(ctx, server.URL, "dev-1", "nick", secrets.New("wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, jellyfin.ErrBadCredentials)
+	_, err = LogIn(ctx, server.URL, "dev-1", "nick", secrets.New("wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = LoginJellyfin(ctx, "jf.example", "dev-1", "nick", secrets.New(signInPassword), httpx.NewClient())
-	require.ErrorIs(t, err, jellyfin.ErrBadURL)
+	_, err = LogIn(ctx, "jf.example", "dev-1", "nick", secrets.New(signInPassword), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
 
-	_, err = StartJellyfinQuickConnect(ctx, "jf.example", "dev-1", httpx.NewClient())
-	require.ErrorIs(t, err, jellyfin.ErrBadURL)
+	_, err = StartQuickConnect(ctx, "jf.example", "dev-1", httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
 }
 
-// TestJellyfinQuickConnect covers a Quick Connect sign-in: its code, a wait that checks until
+// TestServerQuickConnect covers a Quick Connect sign-in: its code, a wait that checks until
 // the user approves it, and the login it brings, tied to the device that started it. A wait
 // whose context ends stops.
-func TestJellyfinQuickConnect(t *testing.T) {
+func TestServerQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 
-	qc, err := StartJellyfinQuickConnect(ctx, newSignInFake(t, 2).URL, "dev-2", httpx.NewClient())
+	qc, err := StartQuickConnect(ctx, newSignInFake(t, 2).URL, "dev-2", httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, signInCode, qc.Code())
 
 	login, err := qc.Wait(ctx, time.Millisecond)
 	require.NoError(t, err)
-	assert.Equal(t, signInToken, login.Login.Token.Reveal())
+	assert.Equal(t, signInToken, login.Auth.Token.Reveal())
 	assert.Equal(t, "dev-2", login.DeviceID)
-	assert.Equal(t, "den", login.Server.Name)
+	assert.Equal(t, "den", login.Info.Name)
 
-	slow, err := StartJellyfinQuickConnect(ctx, newSignInFake(t, 1000).URL, "dev-3", httpx.NewClient())
+	slow, err := StartQuickConnect(ctx, newSignInFake(t, 1000).URL, "dev-3", httpx.NewClient())
 	require.NoError(t, err)
 
 	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
@@ -161,55 +160,41 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
 
-// TestAddAndRelinkJellyfin covers adding a Jellyfin server, which keeps only its token, then
+// TestAddAndRelink covers adding a Jellyfin server, which keeps only its token, then
 // signing in to it again, which keeps its ID and name and takes the new token and device.
-func TestAddAndRelinkJellyfin(t *testing.T) {
+func TestAddAndRelink(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 
-	login := JellyfinLogin{
-		Login:  jellyfin.Login{Token: secrets.New("first"), UserID: "user-1", UserName: "nick"},
-		Server: jellyfin.Server{Name: "den", Version: "10.11.0"}, URL: "https://jf.example", DeviceID: "dev-1",
+	login := Login{
+		Auth: Auth{Token: secrets.New("first"), UserID: "user-1", UserName: "nick"},
+		Info: Info{Name: "den", Version: "10.11.0"}, URL: "https://jf.example", DeviceID: "dev-1",
 	}
 
-	added, err := AddJellyfin(ctx, db, creds, "Jellyfin", &login)
+	added, err := Add(ctx, db, creds, "Jellyfin", &login)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, added.Kind)
-	assert.Equal(t, "dev-1", added.Extra[ExtraJellyfinDevice])
-	assert.Equal(t, []string{FieldJellyfinToken}, added.Fields)
+	assert.Equal(t, "dev-1", added.Extra[ExtraDevice])
+	assert.Equal(t, []string{FieldToken}, added.Fields)
 
-	_, err = AddJellyfin(ctx, db, creds, "Jellyfin", &login)
+	_, err = Add(ctx, db, creds, "Jellyfin", &login)
 	require.ErrorIs(t, err, accounts.ErrExists)
 
-	login.Login.Token, login.DeviceID = secrets.New("second"), "dev-2"
+	login.Auth.Token, login.DeviceID = secrets.New("second"), "dev-2"
 
-	relinked, err := RelinkJellyfin(ctx, db, creds, &added, &login)
+	relinked, err := Relink(ctx, db, creds, &added, &login)
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, relinked.ID)
-	assert.Equal(t, "dev-2", relinked.Extra[ExtraJellyfinDevice])
+	assert.Equal(t, "dev-2", relinked.Extra[ExtraDevice])
 
-	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldJellyfinToken))
+	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, "second", token.Reveal())
 
 	gone := added
 	gone.ID = 99
 
-	_, err = RelinkJellyfin(ctx, db, creds, &gone, &login)
+	_, err = Relink(ctx, db, creds, &gone, &login)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
-}
-
-// TestNewDeviceID covers device IDs naming gofi and differing each time.
-func TestNewDeviceID(t *testing.T) {
-	t.Parallel()
-
-	first, err := NewDeviceID()
-	require.NoError(t, err)
-
-	second, err := NewDeviceID()
-	require.NoError(t, err)
-
-	assert.True(t, strings.HasPrefix(first, "gofi-"))
-	assert.NotEqual(t, first, second)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - sources.Page[sources.Artist]: the artists, and how many the listing holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, err
@@ -32,7 +32,7 @@ func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (
 
 	items, total, err := s.client.AlbumArtists(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Artist]{}, err
 	}
 
 	return sources.Page[sources.Artist]{Items: listing.Convert(items, s.artist), Total: total}, nil
@@ -48,7 +48,7 @@ func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (
 // Returns:
 //   - sources.Page[sources.Track]: the playable tracks, and how many the listing holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *jellyfinServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Track]{}, err
@@ -59,7 +59,7 @@ func (s *jellyfinServer) Tracks(ctx context.Context, query sources.ListQuery) (s
 
 	items, total, err := s.client.Tracks(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Track]{}, err
 	}
 
 	return sources.Page[sources.Track]{Items: listing.Playable(items, s.track), Total: total}, nil

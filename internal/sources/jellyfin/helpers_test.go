@@ -55,7 +55,7 @@ func fakeServer(t *testing.T, handle func(w http.ResponseWriter, r *http.Request
 		}
 
 		if r.URL.Path == "/Users/AuthenticateByName" {
-			login(w, r)
+			answerLogin(w, r)
 
 			return
 		}
@@ -74,12 +74,12 @@ func fakeServer(t *testing.T, handle func(w http.ResponseWriter, r *http.Request
 	return server
 }
 
-// login answers AuthenticateByName.
+// answerLogin answers AuthenticateByName.
 //
 // Parameters:
 //   - w: the response.
 //   - r: the request.
-func login(w http.ResponseWriter, r *http.Request) {
+func answerLogin(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Username string `json:"Username"` //nolint:tagliatelle // The Jellyfin wire format.
 		Pw       string `json:"Pw"`       //nolint:tagliatelle // The Jellyfin wire format.

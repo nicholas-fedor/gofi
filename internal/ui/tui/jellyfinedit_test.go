@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -134,7 +135,7 @@ func TestJellyfinEditQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	server := quickConnectServer(t)
-	qc, err := remote.StartJellyfinQuickConnect(t.Context(), server.URL, "dev-1", httpx.NewClient())
+	qc, err := jellyfin.StartQuickConnect(t.Context(), server.URL, "dev-1", httpx.NewClient())
 	require.NoError(t, err)
 
 	editor := mocks.NewMockSourceEditor(t)

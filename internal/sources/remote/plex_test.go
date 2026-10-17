@@ -368,10 +368,10 @@ func TestNewPlexServer(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = newPlexServer(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrMissingDetails)
+	require.ErrorIs(t, err, accounts.ErrMissingDetails)
 
 	_, err = newPlexServer(&acct, map[string]secrets.Secret{FieldPlexToken: secrets.New("t")}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrMissingDetails, "no account token")
+	require.ErrorIs(t, err, accounts.ErrMissingDetails, "no account token")
 
 	bad := acct
 	bad.URL = "den.example"

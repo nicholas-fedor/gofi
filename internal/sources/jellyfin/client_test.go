@@ -120,7 +120,7 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
 		assert.NotContains(t, err.Error(), password)
 
-		_, err = fresh.CheckQuickConnect(t.Context(), &QuickConnect{Secret: secrets.New(qcSecret), Code: "123456"})
+		_, err = fresh.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: secrets.New(qcSecret), Code: "123456"})
 		require.ErrorIs(t, err, httpx.ErrUnsafeRedirect)
 		assert.NotContains(t, err.Error(), qcSecret)
 

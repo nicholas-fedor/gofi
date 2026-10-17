@@ -11,6 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	mock "github.com/stretchr/testify/mock"
@@ -221,7 +222,7 @@ func (_c *MockSourceEditor_EditJellyfinPassword_Call) RunAndReturn(run func(ctx 
 }
 
 // EditJellyfinQuick provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditJellyfinQuick(ctx context.Context, key string, name string, qc *remote.JellyfinQuickConnect) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditJellyfinQuick(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (remote.Connection, error) {
 	ret := _mock.Called(ctx, key, name, qc)
 
 	if len(ret) == 0 {
@@ -230,15 +231,15 @@ func (_mock *MockSourceEditor) EditJellyfinQuick(ctx context.Context, key string
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *remote.JellyfinQuickConnect) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) (remote.Connection, error)); ok {
 		return returnFunc(ctx, key, name, qc)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *remote.JellyfinQuickConnect) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) remote.Connection); ok {
 		r0 = returnFunc(ctx, key, name, qc)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *remote.JellyfinQuickConnect) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *jellyfin.QuickConnect) error); ok {
 		r1 = returnFunc(ctx, key, name, qc)
 	} else {
 		r1 = ret.Error(1)
@@ -255,12 +256,12 @@ type MockSourceEditor_EditJellyfinQuick_Call struct {
 //   - ctx context.Context
 //   - key string
 //   - name string
-//   - qc *remote.JellyfinQuickConnect
+//   - qc *jellyfin.QuickConnect
 func (_e *MockSourceEditor_Expecter) EditJellyfinQuick(ctx any, key any, name any, qc any) *MockSourceEditor_EditJellyfinQuick_Call {
 	return &MockSourceEditor_EditJellyfinQuick_Call{Call: _e.mock.On("EditJellyfinQuick", ctx, key, name, qc)}
 }
 
-func (_c *MockSourceEditor_EditJellyfinQuick_Call) Run(run func(ctx context.Context, key string, name string, qc *remote.JellyfinQuickConnect)) *MockSourceEditor_EditJellyfinQuick_Call {
+func (_c *MockSourceEditor_EditJellyfinQuick_Call) Run(run func(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect)) *MockSourceEditor_EditJellyfinQuick_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -274,9 +275,9 @@ func (_c *MockSourceEditor_EditJellyfinQuick_Call) Run(run func(ctx context.Cont
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 *remote.JellyfinQuickConnect
+		var arg3 *jellyfin.QuickConnect
 		if args[3] != nil {
-			arg3 = args[3].(*remote.JellyfinQuickConnect)
+			arg3 = args[3].(*jellyfin.QuickConnect)
 		}
 		run(
 			arg0,
@@ -293,7 +294,7 @@ func (_c *MockSourceEditor_EditJellyfinQuick_Call) Return(connection remote.Conn
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfinQuick_Call) RunAndReturn(run func(ctx context.Context, key string, name string, qc *remote.JellyfinQuickConnect) (remote.Connection, error)) *MockSourceEditor_EditJellyfinQuick_Call {
+func (_c *MockSourceEditor_EditJellyfinQuick_Call) RunAndReturn(run func(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (remote.Connection, error)) *MockSourceEditor_EditJellyfinQuick_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -449,23 +450,23 @@ func (_c *MockSourceEditor_RenameSource_Call) RunAndReturn(run func(ctx context.
 }
 
 // StartJellyfinEdit provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) StartJellyfinEdit(ctx context.Context, key string, rawURL string) (*remote.JellyfinQuickConnect, error) {
+func (_mock *MockSourceEditor) StartJellyfinEdit(ctx context.Context, key string, rawURL string) (*jellyfin.QuickConnect, error) {
 	ret := _mock.Called(ctx, key, rawURL)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StartJellyfinEdit")
 	}
 
-	var r0 *remote.JellyfinQuickConnect
+	var r0 *jellyfin.QuickConnect
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*remote.JellyfinQuickConnect, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (*jellyfin.QuickConnect, error)); ok {
 		return returnFunc(ctx, key, rawURL)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *remote.JellyfinQuickConnect); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) *jellyfin.QuickConnect); ok {
 		r0 = returnFunc(ctx, key, rawURL)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*remote.JellyfinQuickConnect)
+			r0 = ret.Get(0).(*jellyfin.QuickConnect)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
@@ -512,12 +513,12 @@ func (_c *MockSourceEditor_StartJellyfinEdit_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockSourceEditor_StartJellyfinEdit_Call) Return(jellyfinQuickConnect *remote.JellyfinQuickConnect, err error) *MockSourceEditor_StartJellyfinEdit_Call {
-	_c.Call.Return(jellyfinQuickConnect, err)
+func (_c *MockSourceEditor_StartJellyfinEdit_Call) Return(quickConnect *jellyfin.QuickConnect, err error) *MockSourceEditor_StartJellyfinEdit_Call {
+	_c.Call.Return(quickConnect, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_StartJellyfinEdit_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string) (*remote.JellyfinQuickConnect, error)) *MockSourceEditor_StartJellyfinEdit_Call {
+func (_c *MockSourceEditor_StartJellyfinEdit_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string) (*jellyfin.QuickConnect, error)) *MockSourceEditor_StartJellyfinEdit_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package jellyfin
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
@@ -24,8 +23,8 @@ import (
 // Returns:
 //   - sources.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
-func (s *jellyfinServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
-	return s.searchWithin(ctx, query, jellyfin.Limits{Artists: limit, Albums: limit, Tracks: limit})
+func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+	return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 }
 
 // SearchKind finds the matches of one kind for query, through the one request of that kind that
@@ -41,16 +40,16 @@ func (s *jellyfinServer) Search(ctx context.Context, query string, limit int) (s
 // Returns:
 //   - sources.Results: the matches of kind, in the server's order of relevance.
 //   - error: the call failure.
-func (s *jellyfinServer) SearchKind(
+func (s *server) SearchKind(
 	ctx context.Context, query string, kind search.Kind, limit int,
 ) (sources.Results, error) {
 	switch kind {
 	case search.KindArtists:
-		return s.searchWithin(ctx, query, jellyfin.Limits{Artists: limit, Albums: 0, Tracks: 0})
+		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: 0, Tracks: 0})
 	case search.KindAlbums:
-		return s.searchWithin(ctx, query, jellyfin.Limits{Artists: 0, Albums: limit, Tracks: 0})
+		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: limit, Tracks: 0})
 	case search.KindTracks:
-		return s.searchWithin(ctx, query, jellyfin.Limits{Artists: 0, Albums: 0, Tracks: limit})
+		return s.searchWithin(ctx, query, Limits{Artists: 0, Albums: 0, Tracks: limit})
 	case search.KindAll:
 		return s.Search(ctx, query, limit)
 	default:
@@ -69,15 +68,15 @@ func (s *jellyfinServer) SearchKind(
 // Returns:
 //   - sources.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
-func (s *jellyfinServer) searchWithin(
-	ctx context.Context, query string, limits jellyfin.Limits,
+func (s *server) searchWithin(
+	ctx context.Context, query string, limits Limits,
 ) (sources.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	artists, albums, tracks, err := s.client.SearchWithin(ctx, s.userID, query, limits)
 	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Results{}, err
 	}
 
 	return sources.Results{

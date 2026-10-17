@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
 // TestEditSubsonic covers editing a Subsonic server: a new address keeps the stored token, a
@@ -80,7 +80,7 @@ func TestEditJellyfin(t *testing.T) {
 	added, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
 
-	require.NoError(t, store.Set(ctx, secrets.Item(added.ID, remote.FieldJellyfinToken), secrets.New("old")))
+	require.NoError(t, store.Set(ctx, secrets.Item(added.ID, jellyfin.FieldToken), secrets.New("old")))
 
 	out.Reset()
 
@@ -95,7 +95,7 @@ func TestEditJellyfin(t *testing.T) {
 	require.NoError(t, EditSource(ctx, &out, sess, "den", &Edit{URL: second.URL, Password: true}, opts))
 	assert.Equal(t, "Updated den (nick at "+second.URL+").\n", out.String())
 
-	token, err := store.Get(ctx, secrets.Item(added.ID, remote.FieldJellyfinToken))
+	token, err := store.Get(ctx, secrets.Item(added.ID, jellyfin.FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, jellyfinToken, token.Reveal())
 
@@ -109,7 +109,7 @@ func TestEditJellyfin(t *testing.T) {
 
 	found, err = accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
-	assert.Equal(t, added.Extra[remote.ExtraJellyfinDevice], found.Extra[remote.ExtraJellyfinDevice],
+	assert.Equal(t, added.Extra[jellyfin.ExtraDevice], found.Extra[jellyfin.ExtraDevice],
 		"a new sign-in keeps the device")
 	assert.Len(t, store.Items(), 1, "only the token is stored")
 }

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Login is the result of a password login.
-type Login struct {
+// Auth is the result of a password login.
+type Auth struct {
 	// Token is the access token that stands in for the password from now on.
 	Token secrets.Secret
 	// UserID identifies the user on the server.
@@ -25,8 +25,8 @@ type Login struct {
 	UserName string
 }
 
-// Server describes the server.
-type Server struct {
+// Info describes the server.
+type Info struct {
 	// Name is the server's name.
 	Name string
 	// Version is the Jellyfin version.
@@ -166,12 +166,12 @@ const (
 // Returns:
 //   - Login: the token and the user's ID.
 //   - error: [ErrBadCredentials], or the call failure.
-func (c *Client) Login(ctx context.Context, user string, password secrets.Secret) (Login, error) {
+func (c *Client) Login(ctx context.Context, user string, password secrets.Secret) (Auth, error) {
 	body := map[string]string{"Username": user, "Pw": password.Reveal()}
 
 	resp, err := c.do(ctx, http.MethodPost, "/Users/AuthenticateByName", nil, body)
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
@@ -180,16 +180,16 @@ func (c *Client) Login(ctx context.Context, user string, password secrets.Secret
 
 	err = decode(resp.Body, "/Users/AuthenticateByName", &result)
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
 	if result.AccessToken == "" || result.User.ID == "" {
-		return Login{}, fmt.Errorf("login: %w", ErrBadResponse)
+		return Auth{}, fmt.Errorf("login: %w", ErrBadResponse)
 	}
 
 	c.token = secrets.New(result.AccessToken)
 
-	return Login{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
+	return Auth{Token: c.token, UserID: result.User.ID, UserName: result.User.Name}, nil
 }
 
 // Info describes the server.
@@ -200,15 +200,15 @@ func (c *Client) Login(ctx context.Context, user string, password secrets.Secret
 // Returns:
 //   - Server: the server's name and version.
 //   - error: the call failure.
-func (c *Client) Info(ctx context.Context) (Server, error) {
+func (c *Client) Info(ctx context.Context) (Info, error) {
 	var info systemInfo
 
 	err := c.getJSON(ctx, "/System/Info", nil, &info)
 	if err != nil {
-		return Server{}, err
+		return Info{}, err
 	}
 
-	return Server{Name: info.ServerName, Version: info.Version}, nil
+	return Info{Name: info.ServerName, Version: info.Version}, nil
 }
 
 // Stream opens a song's audio. Formats gofi decodes come as they are, and the server

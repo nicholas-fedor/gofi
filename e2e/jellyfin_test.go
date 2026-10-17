@@ -58,7 +58,7 @@ func TestJellyfinSignIns(t *testing.T) {
 
 	info, err := client.Info(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, jellyfin.Server{Name: "E2e", Version: "10.11.0"}, info)
+	assert.Equal(t, jellyfin.Info{Name: "E2e", Version: "10.11.0"}, info)
 
 	server.Revoke()
 
@@ -76,7 +76,7 @@ func TestJellyfinSignIns(t *testing.T) {
 	_, err = client.FinishQuickConnect(ctx, &qc)
 	require.ErrorIs(t, err, jellyfin.ErrBadCredentials, "a sign-in not approved yet is refused")
 
-	_, err = client.CheckQuickConnect(ctx, &jellyfin.QuickConnect{Secret: secrets.New("other"), Code: ""})
+	_, err = client.CheckQuickConnect(ctx, &jellyfin.QuickConnectCode{Secret: secrets.New("other"), Code: ""})
 	require.ErrorIs(t, err, jellyfin.ErrNotFound)
 
 	server.Approve()

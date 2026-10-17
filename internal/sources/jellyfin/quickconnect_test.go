@@ -153,7 +153,7 @@ func TestQuickConnectOff(t *testing.T) {
 	_, err = client.StartQuickConnect(t.Context())
 	require.ErrorIs(t, err, ErrQuickConnectOff)
 
-	_, err = client.CheckQuickConnect(t.Context(), &QuickConnect{Secret: noToken(), Code: ""})
+	_, err = client.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, ErrQuickConnectOff)
 }
 
@@ -179,7 +179,7 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	_, err = client.StartQuickConnect(t.Context())
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = client.FinishQuickConnect(t.Context(), &QuickConnect{Secret: noToken(), Code: ""})
+	_, err = client.FinishQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, ErrBadResponse)
 
 	refusing := handlerServer(t, func(w http.ResponseWriter, r *http.Request) {
@@ -208,9 +208,9 @@ func TestQuickConnectBadReplies(t *testing.T) {
 	_, err = failing.StartQuickConnect(t.Context())
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = failing.CheckQuickConnect(t.Context(), &QuickConnect{Secret: noToken(), Code: ""})
+	_, err = failing.CheckQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = failing.FinishQuickConnect(t.Context(), &QuickConnect{Secret: noToken(), Code: ""})
+	_, err = failing.FinishQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, ErrBadResponse)
 }
