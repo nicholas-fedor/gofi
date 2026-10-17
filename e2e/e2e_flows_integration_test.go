@@ -1,0 +1,124 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+)
+
+// TestAddSubsonicDialog covers adding a Subsonic server through the Sources view's Add Navidrome
+// / Subsonic dialog: n opens the add source menu under the panel's button, its Navidrome /
+// Subsonic entry opens the dialog, Test logs in and names the server and its album count, Add
+// source adds it, and the new server joins the sidebar and the cards, and lists its albums. The
+// password shows masked, and never reaches the log. The secrets file opens at start, for the
+// server added before it.
+func TestAddSubsonicDialog(t *testing.T) {
+	t.Parallel()
+
+	first, second := e2e.NewSubsonic(e2e.RemoteLibrary()), e2e.NewSubsonic(e2e.RemoteLibrary())
+	t.Cleanup(first.Close)
+	t.Cleanup(second.Close)
+
+	tui := startFull(t, passphrase, func(ctx context.Context, sb *e2e.Sandbox) error {
+		return e2e.AddSubsonic(ctx, sb, "Navidrome", first, passphrase)
+	})
+
+	tui.Press("6")
+	tui.WaitFor(t, "Sources 2 configured", screenTimeout)
+
+	tui.Press("n")
+	tui.WaitForFunc(t, "the add source menu",
+		containsAll("│ Jellyfin             │", "│ Navidrome / Subsonic │", "│ Plex                 │"), screenTimeout)
+	tui.Snapshot("add-source-menu")
+
+	tui.Press("j", "enter")
+	tui.WaitForFunc(t, "the dialog", containsAll("╭─ Add Navidrome / Subsonic ─", "Server URL", "Username"),
+		screenTimeout)
+	assert.NotContains(t, tui.Text(), "│ Plex                 │", "the menu closed as the dialog opened")
+
+	tui.Type(second.URL())
+	tui.Press("tab")
+	tui.Type(second.User)
+	tui.Press("tab")
+	tui.Type(second.Password)
+	tui.WaitFor(t, strings.Repeat("•", len(second.Password))+"▏", screenTimeout)
+
+	tui.Press("tab", "enter")
+	tui.WaitFor(t, "✓ Connected · E2e 1.0 · 2 albums", screenTimeout)
+	tui.Snapshot("add-subsonic-tested")
+
+	tui.Press("tab", "tab", "enter")
+	tui.WaitForFunc(t, "the new server", containsAll("Sources 3 configured", "E2e ─ Subsonic", "● E2e"),
+		screenTimeout)
+
+	assert.NotContains(t, tui.Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
+	assert.NotContains(t, tui.Text(), second.Password)
+
+	tui.Press("2", "]")
+	tui.WaitForFunc(t, "the new server's albums", containsAll("E2e ▾", "Geogaddi", "Heligoland"), screenTimeout)
+	tui.Snapshot("add-subsonic-albums")
+
+	assert.NotContains(t, tui.Sandbox().Log(), second.Password, "the password never reaches the log")
+}
+
+// TestFirstRun covers the first run on an empty data directory: the Welcome dialog offers the
+// music folder and counts its audio files, the Radio button adds a station through the Add
+// station dialog, a click on the sidebar is dropped, a click on Light paints the screen, and a
+// click on Start keeps the folder, scans it and lists its albums, with the station in the Radio
+// view.
+func TestFirstRun(t *testing.T) {
+	t.Parallel()
+
+	station := e2e.NewStation()
+	t.Cleanup(station.Close)
+
+	tracks := 0
+	for _, album := range e2e.DefaultLibrary() {
+		tracks += len(album.Tracks)
+	}
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(_ context.Context, sb *e2e.Sandbox) error {
+			return e2e.WriteLibrary(sb.Music, e2e.DefaultLibrary())
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+
+	tui.WaitForFunc(t, "the Welcome dialog", containsAll(
+		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Sandbox().Music+"▏",
+		strconv.Itoa(tracks)+" audio files found", "+ Jellyfin", "+ Navidrome", "Start ▸",
+	), startTimeout)
+	tui.Snapshot("first-run")
+
+	tui.Press("tab", "tab", "tab", "tab", "tab", "enter")
+	tui.WaitFor(t, "╭─ Add station ─", screenTimeout)
+	tui.Type("Test FM")
+	tui.Press("enter")
+	tui.Type(station.URL())
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Add station")
+	}, screenTimeout)
+
+	tui.ClickText("⚙ Settings")
+	tui.ClickText("Light")
+	tui.ClickText("Start ▸")
+	tui.WaitForFunc(t, "the scanned albums", containsAll("gofi › Albums", "Albums 3", "Mezzanine"), startTimeout)
+	assert.NotContains(t, tui.Text(), "gofi › Settings", "the click on the sidebar was dropped")
+
+	tui.Press("5")
+	tui.WaitForFunc(t, "the station", containsAll("Radio 1 station", "Test FM"), screenTimeout)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the kept folder", containsAll("╭─ Local ─ files", tui.Sandbox().Music), screenTimeout)
+}

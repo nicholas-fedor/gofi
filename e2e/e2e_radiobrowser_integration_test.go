@@ -1,0 +1,98 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser/browsertest"
+)
+
+// clickPoll is how often the test looks for the click at the fake directory.
+const clickPoll = 100 * time.Millisecond
+
+// TestRadioBrowser covers a station found in radio-browser.info while gofi runs: gofi radio
+// browse lists the countries and gofi radio search the stations, with a short ID, each with
+// gofi's User-Agent, and gofi radio add --from-browser adds one through the running gofi, whose
+// Radio view lists it at once with the genre its tags make. Playing it sends the directory one
+// click, which pausing and resuming do not repeat, and searching and adding send none.
+func TestRadioBrowser(t *testing.T) {
+	t.Parallel()
+
+	station := e2e.NewStation()
+	t.Cleanup(station.Close)
+
+	listed := browsertest.Stations()
+	listed[0].ResolvedURL = station.URL()
+
+	directory := browsertest.New(t, listed)
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			return e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: []string{e2e.RadioBrowserEnv(directory.URL())},
+		Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	sb := tui.Sandbox()
+
+	out, err := sb.Run(t.Context(), "", "radio", "browse", "countries")
+	require.NoError(t, err)
+	assert.Regexp(t, `(?m)^FR +France +2$`, out)
+
+	out, err = sb.Run(t.Context(), "", "radio", "search", "groove")
+	require.NoError(t, err)
+	assert.Regexp(t, `SomaFM Groove Salad +MP3 +128 kbps +US +ambient, chillout, downtempo +960e57c5\n`, out)
+
+	tui.Press("5")
+	tui.WaitFor(t, "gofi › Radio", screenTimeout)
+
+	out, err = sb.Run(t.Context(), "", "radio", "add", "--from-browser", "960e57c5", "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, "Added Groove Salad.\n", out)
+
+	tui.WaitForFunc(t, "the station listed", func(screen []string) bool {
+		return containsAll("Radio 1 station")(screen) && strings.Contains(rowWith(screen, "Groove Salad"), "ambient")
+	}, screenTimeout)
+
+	assert.Zero(t, directory.Clicks(browsertest.GrooveSalad), "a search and an add count no play")
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
+
+	require.Eventually(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) == 1 },
+		screenTimeout, clickPoll, "playing the station tells the directory")
+
+	_, err = sb.Run(t.Context(), "", "pause")
+	require.NoError(t, err)
+
+	out, err = sb.Run(t.Context(), "", "status")
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(out, "paused  "), out)
+
+	_, err = sb.Run(t.Context(), "", "resume")
+	require.NoError(t, err)
+
+	out, err = sb.Run(t.Context(), "", "status")
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(out, "playing  "), out)
+
+	assert.Never(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) > 1 }, time.Second, clickPoll,
+		"pausing and resuming start nothing")
+
+	for _, req := range directory.Requests() {
+		assert.True(t, strings.HasPrefix(req.UserAgent, "gofi/"), req.UserAgent)
+	}
+}

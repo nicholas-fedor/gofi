@@ -1,0 +1,114 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+)
+
+// The accent the theme editor tests give the copy of gofi Dark, as the boards do.
+const (
+	// editorAccent is the accent typed into the hex field.
+	editorAccent = "#7BD88F"
+	// accentRow is the accent's place in the token list, from bg at the top.
+	accentRow = 8
+)
+
+// openThemeEditor opens Settings, then the theme editor with n on the theme under the cursor,
+// gofi Dark, moves the cursor down to the accent, and types editorAccent over its color in the
+// hex field.
+//
+// Parameters:
+//   - t: the test.
+//   - tui: the running gofi.
+func openThemeEditor(t *testing.T, tui *e2e.TUI) {
+	t.Helper()
+
+	tui.Press(",")
+	tui.WaitForFunc(t, "the Settings view", containsAll("gofi › Settings › Appearance", "New theme…"), screenTimeout)
+
+	tui.Press("n")
+	tui.WaitForFunc(t, "the theme editor", containsAll("╭─ New theme ─", "Name   gofi Dark copy", "✓ Readable"),
+		screenTimeout)
+
+	for range accentRow {
+		tui.Press("down")
+	}
+
+	tui.Press("enter", "ctrl+u")
+	tui.Type(editorAccent)
+	tui.WaitFor(t, "accent           "+editorAccent+"▏", screenTimeout)
+}
+
+// TestThemeEditorSaves covers making a theme in the TUI: n in Settings opens the theme editor on
+// a copy of gofi Dark, the accent typed into the hex field paints at once, as the editor's title
+// in the accent shows, ctrl+s saves the
+// theme as gofi TOML in the themes directory with the new accent, a toast names the file, and
+// the Settings view lists the copy in use.
+func TestThemeEditorSaves(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	openThemeEditor(t, tui)
+	tui.Snapshot("theme-editor")
+
+	col, row := tui.Locate("New theme ─")
+	tui.WaitForFunc(t, "the preview's accent", func([]string) bool {
+		title, ok := tui.Cell(col, row)
+
+		return ok && isRGB(title.Fg, 0x7B, 0xD8, 0x8F)
+	}, screenTimeout)
+
+	tui.Press("ctrl+s")
+	tui.WaitForFunc(t, "the theme saved", func(screen []string) bool {
+		return !e2e.Contains(screen, "╭─ New theme ─") && e2e.Contains(screen, "Saved theme gofi Dark copy") &&
+			e2e.Contains(screen, "gofi/themes/gofi-dark-copy.toml") &&
+			e2e.Contains(screen, "● gofi Dark copy") && e2e.Contains(screen, "gofi Dark copy ▾")
+	}, screenTimeout)
+	tui.Snapshot("theme-saved")
+
+	data, err := os.ReadFile(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), `name = "gofi Dark copy"`)
+	assert.Contains(t, string(data), `accent = "`+editorAccent+`"`)
+	assert.Contains(t, string(data), `bg = "#0E1416"`, "the other colors are gofi Dark's")
+}
+
+// TestThemeEditorDiscards covers esc in the theme editor after a change asking first with
+// Discard changes, which names the colors changed, n going back to the editor with the edit, and
+// Discard closing it without saving anything.
+func TestThemeEditorDiscards(t *testing.T) {
+	t.Parallel()
+
+	tui := startFull(t, "", nil)
+	openThemeEditor(t, tui)
+
+	tui.Press("esc")
+	tui.WaitForFunc(t, "the discard confirm", containsAll("╭─ Discard changes ─",
+		"gofi Dark copy · 1 colour changed", "Cancel    Discard"), screenTimeout) //nolint:misspell // The board spells it so.
+
+	tui.Press("n")
+	tui.WaitForFunc(t, "the editor again", func(screen []string) bool {
+		return !e2e.Contains(screen, "Discard changes") && e2e.Contains(screen, editorAccent+"▏")
+	}, screenTimeout)
+
+	tui.Press("esc")
+	tui.WaitFor(t, "╭─ Discard changes ─", screenTimeout)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the editor closed", func(screen []string) bool {
+		return !e2e.Contains(screen, "New theme ─") && e2e.Contains(screen, "gofi › Settings › Appearance")
+	}, screenTimeout)
+
+	_, err := os.Stat(filepath.Join(tui.Sandbox().Root, "config", "gofi", "themes", "gofi-dark-copy.toml"))
+	assert.ErrorIs(t, err, os.ErrNotExist, "nothing was saved")
+}

@@ -1,0 +1,215 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+)
+
+// Prompts gofi asks on the terminal for the secrets file.
+const (
+	// newPassphrasePrompt asks for a new file's passphrase.
+	newPassphrasePrompt = "New passphrase:"
+	// repeatPassphrasePrompt asks for it again.
+	repeatPassphrasePrompt = "Repeat passphrase:"
+	// passphrasePrompt asks for the passphrase of the file there is.
+	passphrasePrompt = "Secrets passphrase:"
+)
+
+// startFirstRun starts gofi on the first run over the default library, with env set, once
+// setup has run.
+//
+// Parameters:
+//   - t: the test.
+//   - env: the environment variables gofi runs with.
+//   - setup: prepares the sandbox further, or nil.
+//
+// Returns:
+//   - *e2e.TUI: gofi, showing the Welcome dialog with its buttons.
+func startFirstRun(t *testing.T, env []string, setup func(ctx context.Context, sb *e2e.Sandbox) error) *e2e.TUI {
+	t.Helper()
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			err := e2e.WriteLibrary(sb.Music, e2e.DefaultLibrary())
+			if err != nil || setup == nil {
+				return err
+			}
+
+			return setup(ctx, sb)
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: env, Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	// The buttons the tests click draw below the dialog's title, so the tests wait for them too.
+	tui.WaitForFunc(t, "the Welcome dialog", containsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
+		"Start ▸"), startTimeout)
+
+	return tui
+}
+
+// TestFirstRunNoKeyring covers the first run's Plex and Jellyfin buttons with no keyring to keep
+// a token in, as in the sandbox, whose session bus is not there: each opens the No keyring
+// available dialog in place of its sign-in, Skip for now opens nothing, and esc leaves the first
+// run as it was. No sign-in starts, so plex.tv, pointed at an address that answers nothing, and
+// the fake Jellyfin hear nothing.
+func TestFirstRunNoKeyring(t *testing.T) {
+	t.Parallel()
+
+	server := e2e.NewJellyfin(e2e.RemoteLibrary())
+	t.Cleanup(server.Close)
+
+	tui := startFirstRun(t, []string{plex.TVEnv + "=http://127.0.0.1:1"}, nil)
+
+	tui.ClickText("+ Plex")
+	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─",
+		"× No Secret Service on this session.", "● Encrypted file", "○ Skip for now", "gofi doctor", "Continue"),
+		screenTimeout)
+	tui.Snapshot("no-keyring")
+
+	tui.ClickText("Skip for now")
+	tui.ClickText("Continue")
+	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "No keyring available") &&
+			e2e.Contains(screen, "+ Jellyfin")
+	}, screenTimeout)
+	assert.NotContains(t, tui.Text(), "Link Plex")
+
+	tui.ClickText("+ Jellyfin")
+	tui.WaitFor(t, "╭─ No keyring available ─", screenTimeout)
+	tui.Press("esc")
+	tui.WaitForFunc(t, "the Welcome dialog again", func(screen []string) bool {
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "No keyring available")
+	}, screenTimeout)
+	assert.NotContains(t, tui.Text(), "Add Jellyfin")
+	assert.Empty(t, server.Token(), "no sign-in reached the server")
+}
+
+// TestFirstRunKeepsFile covers adding the first server from the first run with no keyring: the
+// No keyring available dialog keeps credentials in a new encrypted file, whose passphrase gofi
+// asks for twice on the terminal it hands over, then the Add Jellyfin dialog opens and signs in
+// through Quick Connect. The server joins the sources, connected, with its token in the file,
+// which only its owner can read. Neither the passphrase nor the token reaches the screen or the
+// log.
+func TestFirstRunKeepsFile(t *testing.T) {
+	t.Parallel()
+
+	server := e2e.NewJellyfin(e2e.RemoteLibrary())
+	t.Cleanup(server.Close)
+
+	tui := startFirstRun(t, nil, nil)
+
+	tui.ClickText("+ Jellyfin")
+	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─", "Continue"),
+		screenTimeout)
+	tui.ClickText("Continue")
+	tui.Answer(t, newPassphrasePrompt, passphrase)
+	tui.Answer(t, repeatPassphrasePrompt, passphrase)
+
+	tui.WaitFor(t, "╭─ Add Jellyfin ─", screenTimeout)
+	tui.Type(server.URL())
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the Quick Connect code", containsAll("3 1 4 1 5 9", "Waiting for approval in Jellyfin"),
+		screenTimeout)
+
+	server.Approve()
+	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Add Jellyfin") &&
+			!e2e.Contains(screen, "none yet") && e2e.Contains(screen, "Start ▸")
+	}, screenTimeout)
+
+	tui.ClickText("Start ▸")
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.Press("6")
+	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Jellyfin ─ Jellyfin", "● connected",
+		"Credentials encrypted file"), screenTimeout)
+	tui.Snapshot("first-run-jellyfin-file")
+
+	info, err := os.Stat(filepath.Join(tui.Sandbox().Data, "secrets.age"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+
+	log := tui.Sandbox().Log()
+	for _, secret := range []string{passphrase, server.Token(), server.Secret} {
+		assert.NotContains(t, log, secret, "no credential reaches the log")
+		assert.NotContains(t, tui.Term().Output(), secret, "no credential reaches the screen")
+	}
+}
+
+// TestFirstRunUnlocksFile covers linking the first server from the first run with credentials
+// already kept in an encrypted file: gofi asks for the file's passphrase on the terminal it
+// hands over, then the Link Plex dialog shows its code, and once the fake plex.tv approves it,
+// the server joins the sources, connected. The passphrase never reaches the screen or the log.
+func TestFirstRunUnlocksFile(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{2, 0})
+	fake.Hold(math.MaxInt)
+
+	tui := startFirstRun(t, []string{plex.TVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *e2e.Sandbox) error {
+		return sb.InitSecrets(ctx, passphrase)
+	})
+
+	tui.ClickText("+ Plex")
+	tui.Answer(t, passphrasePrompt, passphrase)
+	tui.WaitForFunc(t, "the Link Plex dialog", containsAll("╭─ Link Plex ─", "K 7 Q 4"), screenTimeout)
+
+	fake.Hold(0)
+	tui.WaitForFunc(t, "the Welcome dialog with the server", func(screen []string) bool {
+		return e2e.Contains(screen, "Welcome to gofi") && !e2e.Contains(screen, "Link Plex") &&
+			!e2e.Contains(screen, "none yet") && e2e.Contains(screen, "Start ▸")
+	}, screenTimeout)
+
+	tui.ClickText("Start ▸")
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+	tui.Press("6")
+	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
+		screenTimeout)
+
+	assert.NotContains(t, tui.Sandbox().Log(), passphrase)
+	assert.NotContains(t, tui.Term().Output(), passphrase)
+}
+
+// TestDatabaseFilesPrivate covers the data directory, the database and its WAL and
+// shared-memory files being readable by the owner only while gofi runs, a database others could
+// read included: gofi takes their permissions away as it starts, and says so once in the log.
+func TestDatabaseFilesPrivate(t *testing.T) {
+	t.Parallel()
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			err := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if err != nil {
+				return err
+			}
+
+			return os.Chmod(filepath.Join(sb.Data, "gofi.db"), 0o644)
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: nil, Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	sb := tui.Sandbox()
+
+	for name, want := range map[string]os.FileMode{"": 0o700, "gofi.db": 0o600, "gofi.db-wal": 0o600, "gofi.db-shm": 0o600} {
+		info, err := os.Stat(filepath.Join(sb.Data, name))
+		require.NoError(t, err)
+		assert.Equal(t, want, info.Mode().Perm(), "%q in the data directory", name)
+	}
+
+	assert.Equal(t, 1, strings.Count(sb.Log(), "made the database files readable by the owner only"))
+}

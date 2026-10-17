@@ -1,0 +1,160 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+)
+
+// startYouTubeSources starts gofi over the default library and a YouTube source with no account,
+// added through the fake yt-dlp, and opens the Sources view with the cursor on the YouTube card.
+// A Brave profile in the sandbox's XDG config home makes Brave a browser found on the computer.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *e2e.TUI: the running gofi.
+func startYouTubeSources(t *testing.T) *e2e.TUI {
+	t.Helper()
+
+	yt, err := e2e.NewYouTube()
+	if errors.Is(err, e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	require.NoError(t, err)
+	t.Cleanup(yt.Close)
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			profile := filepath.Join(sb.Root, "config", "BraveSoftware", "Brave-Browser", "Default")
+
+			err := os.MkdirAll(profile, 0o700)
+			if err != nil {
+				return err
+			}
+
+			err = os.WriteFile(filepath.Join(profile, "Preferences"), []byte("{}"), 0o600)
+			if err != nil {
+				return err
+			}
+
+			err = e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if err != nil {
+				return err
+			}
+
+			return e2e.AddYouTube(ctx, sb)
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	tui.Press("6")
+	tui.WaitForFunc(t, "the YouTube card",
+		containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube", "n add · e edit · t test · i in search · x remove"),
+		screenTimeout)
+	tui.Press("down")
+
+	return tui
+}
+
+// TestEditYouTubeCookies covers switching a YouTube source with no account to Brave's cookies
+// through its Edit dialog: e opens it on the name, enter checks the Browser cookies row, whose
+// browser picker starts on Brave, the one browser found, and its menu lists Brave first, Save
+// switches the source, whose card then reads the cookies, and the next yt-dlp run, a search,
+// reads Brave's cookies.
+func TestEditYouTubeCookies(t *testing.T) {
+	t.Parallel()
+
+	tui := startYouTubeSources(t)
+
+	tui.Press("e")
+	tui.WaitForFunc(t, "the Edit YouTube dialog", containsAll("╭─ Edit YouTube ─", "YouTube▏", "Browser cookies"),
+		screenTimeout)
+
+	tui.Press("tab", "enter")
+	tui.WaitFor(t, "■ Browser cookies", screenTimeout)
+
+	tui.Press("tab")
+	tui.WaitForFunc(t, "the browser picker", containsAll("Brave", "← → change · enter list"), screenTimeout)
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the browser menu", containsAll("│ Brave     │", "│ Firefox   │"), screenTimeout)
+
+	tui.Press("enter", "tab", "tab", "tab", "tab", "enter")
+	tui.WaitForFunc(t, "the card with the cookies", func(screen []string) bool {
+		return !e2e.Contains(screen, "Edit YouTube") && e2e.Contains(screen, "cookies from Brave")
+	}, screenTimeout)
+
+	tui.Press("/")
+	tui.Type("fake drive")
+	tui.WaitForFunc(t, "the YouTube group", containsAll("YouTube 3", e2e.YouTubeFirstTitle), screenTimeout)
+
+	runs, err := e2e.YtdlpRuns(tui.Sandbox())
+	require.NoError(t, err)
+
+	search := ytdlpRun(runs, "ytsearch")
+	require.NotNil(t, search, "the TUI searched through yt-dlp: %q", runs)
+
+	at := slices.Index(search, "--cookies-from-browser")
+	require.GreaterOrEqual(t, at, 0, "the search reads the browser's cookies: %q", search)
+	require.Less(t, at+1, len(search))
+	assert.Equal(t, "brave", search[at+1])
+}
+
+// TestRenameSource covers renaming a source through its Edit dialog: the new name replaces the
+// old one in the dialog's Name field, Save closes the dialog, and the sidebar and the card name
+// the source by its new name.
+func TestRenameSource(t *testing.T) {
+	t.Parallel()
+
+	tui := startYouTubeSources(t)
+
+	tui.Press("e")
+	tui.WaitFor(t, "YouTube▏", screenTimeout)
+
+	tui.Press("backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace")
+	tui.Type("Tubes")
+	tui.WaitFor(t, "Tubes▏", screenTimeout)
+
+	tui.Press("shift+tab", "enter")
+	tui.WaitForFunc(t, "the renamed source", func(screen []string) bool {
+		return !e2e.Contains(screen, "Edit YouTube") && e2e.Contains(screen, "╭─ Tubes ─ YouTube") &&
+			e2e.Contains(screen, "● Tubes")
+	}, screenTimeout)
+
+	out, err := tui.Sandbox().Run(t.Context(), "", "source", "list")
+	require.NoError(t, err, out)
+	assert.Regexp(t, `(?m)^Tubes +youtube`, out)
+}
+
+// TestRemoveSourceButton covers the Remove button of a card: a click asks first, y removes the
+// source, and the view then lists the local files alone.
+func TestRemoveSourceButton(t *testing.T) {
+	t.Parallel()
+
+	tui := startYouTubeSources(t)
+
+	tui.ClickText("Remove")
+	tui.WaitForFunc(t, "the remove dialog", containsAll("╭─ Remove YouTube ─", "Cancel"), screenTimeout)
+
+	tui.Press("y")
+	tui.WaitForFunc(t, "the source removed", func(screen []string) bool {
+		return e2e.Contains(screen, "Sources 1 configured") && !e2e.Contains(screen, "╭─ YouTube ─")
+	}, screenTimeout)
+}

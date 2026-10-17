@@ -19,7 +19,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nicholas-fedor/gofi/internal/e2e"
+	"github.com/nicholas-fedor/gofi/e2e"
 )
 
 // config holds the command-line flags.
