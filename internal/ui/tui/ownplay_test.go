@@ -57,7 +57,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 	assert.Contains(t, frame, "1 track  ·  1 album  ·  1 artist  ·  1 station")
 	assert.Contains(t, frame, favoritesHint)
 
-	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stationItem(station.Name, station.URL, "", 0)}, 0).
+	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
 		Return(nil).Once()
 
 	r.m.view.lists.shelf.detail.pos.Cursor = 2
@@ -107,7 +107,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	require.NoError(t, err)
 
 	r.played(t, new(localTrack("Angel").Item()), time.Hour)
-	r.played(t, new(stationItem(station.Name, station.URL, "", 0)), time.Minute)
+	r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
 
 	r.openOwnLists(t)
 	r.m.view.lists.shelf.albumList.Cursor = 1
@@ -119,7 +119,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	assert.Contains(t, plainFrame(r.m), "2 plays")
 	assert.Contains(t, plainFrame(r.m), "Internet radio")
 
-	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stationItem(station.Name, station.URL, "", 0)}, 0).
+	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
 		Return(nil).Once()
 	r.key(t, keymap.Enter)
 

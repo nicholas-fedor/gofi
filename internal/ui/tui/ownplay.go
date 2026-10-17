@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -97,14 +99,15 @@ func (m *Model) playStation(row *actionRow) tea.Cmd {
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		station, err := stationWithID(ctx, db, ref)
-		if err == nil {
-			item := stationItem(station.Name, station.URL, station.Codec, station.Kbps)
-
-			err = radioPlay(ctx, player, item)
-		}
-
 		if err != nil {
 			return errMsg{err: err}
+		}
+
+		item := stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
+
+		err = player.Play(ctx, []playback.Item{item}, 0)
+		if err != nil {
+			return errMsg{err: fmt.Errorf("play station: %w", err)}
 		}
 
 		return nil

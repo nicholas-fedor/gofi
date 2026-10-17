@@ -11,6 +11,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // toastRemoveTitle reports a station that could not be removed.
@@ -34,7 +35,7 @@ func (m *Model) landImport(msg *stationimport.ImportedMsg) tea.Cmd {
 	}
 
 	return tea.Batch(
-		m.view.radio.load(),
+		m.view.radio.Load(),
 		m.view.toasts.Push(toast.Info, toastImportedTitle, format.Plural(msg.Tally.Added, "station")+importedCopy),
 	)
 }
@@ -54,7 +55,7 @@ func (m *Model) landStation(msg *stationdialog.AddedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.view.radio.load()
+	return m.view.radio.Load()
 }
 
 // openAddStation opens the Add station dialog, which adds the station through adder: the first
@@ -70,7 +71,7 @@ func (m *Model) openAddStation(adder stationdialog.Adder) {
 //
 // Parameters:
 //   - listed: the station.
-func (m *Model) openEditStation(listed *radioStation) {
+func (m *Model) openEditStation(listed *radio.Station) {
 	station := editedStation(listed)
 
 	m.openDialog(stationdialog.NewEdit(m.stationDeps(), &station))
@@ -81,10 +82,10 @@ func (m *Model) openEditStation(listed *radioStation) {
 //
 // Parameters:
 //   - listed: the stations the Radio view lists.
-func (m *Model) openStationImport(listed []radioStation) {
+func (m *Model) openStationImport(listed []radio.Station) {
 	known := make([]stations.Entry, 0, len(listed))
 	for i := range listed {
-		known = append(known, stations.Entry{Name: listed[i].name, URL: listed[i].url})
+		known = append(known, stations.Entry{Name: listed[i].Name, URL: listed[i].URL})
 	}
 
 	m.openDialog(stationimport.New(stationimport.Deps{Importer: m.opts.Radio.Stations, Run: m.run}, known))
@@ -123,7 +124,7 @@ func (m *Model) stationOutcome(msg tea.Msg) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return m.view.radio.load(), true
+		return m.view.radio.Load(), true
 	case stationdialog.RemoveAskMsg:
 		if m.opts.Radio.Stations != nil {
 			m.openDialog(stationdialog.NewRemove(m.stationDeps(), &msg.Station))
@@ -134,10 +135,10 @@ func (m *Model) stationOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not remove the station")
 
-			return tea.Batch(m.view.toasts.Fail(msg.Err, toastRemoveTitle), m.view.radio.load()), true
+			return tea.Batch(m.view.toasts.Fail(msg.Err, toastRemoveTitle), m.view.radio.Load()), true
 		}
 
-		return m.view.radio.load(), true
+		return m.view.radio.Load(), true
 	case stationimport.ImportedMsg:
 		return m.landImport(&msg), true
 	default:
@@ -152,6 +153,6 @@ func (m *Model) stationOutcome(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - stationdialog.Station: its name, stream URL, genre and country.
-func editedStation(listed *radioStation) stationdialog.Station {
-	return stationdialog.Station{Name: listed.name, URL: listed.url, Genre: listed.genre, Country: listed.country}
+func editedStation(listed *radio.Station) stationdialog.Station {
+	return stationdialog.Station{Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Country: listed.Country}
 }

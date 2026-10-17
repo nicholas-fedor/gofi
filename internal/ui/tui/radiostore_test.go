@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // TestRadioStore covers the stored stations becoming rows by name, with the details the user
@@ -59,31 +60,31 @@ func TestRadioStore(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := range rows {
-		assert.Positive(t, rows[i].id, "a station keeps its ID")
-		assert.False(t, rows[i].added.IsZero(), "a station keeps when it was added")
+		assert.Positive(t, rows[i].ID, "a station keeps its ID")
+		assert.False(t, rows[i].Added.IsZero(), "a station keeps when it was added")
 
-		rows[i].id, rows[i].added = 0, time.Time{}
+		rows[i].ID, rows[i].Added = 0, time.Time{}
 	}
 
-	assert.Equal(t, []radioStation{
+	assert.Equal(t, []radio.Station{
 		{
-			name: "FIP", url: "https://fip.example/stream.mp3", genre: "", codec: "", country: "", kbps: 0,
-			decoder: audio.DecoderUnknown, variable: false,
+			Name: "FIP", URL: "https://fip.example/stream.mp3", Genre: "", Codec: "", Country: "", Kbps: 0,
+			Decoder: audio.DecoderUnknown, Variable: false,
 		},
 		{
-			name: "KEXP 90.3", url: "https://kexp.example/stream", genre: "Indie / alternative", codec: "AAC",
-			country: "US", kbps: 160, decoder: audio.DecoderNeedsFFmpeg, variable: false,
+			Name: "KEXP 90.3", URL: "https://kexp.example/stream", Genre: "Indie / alternative", Codec: "AAC",
+			Country: "US", Kbps: 160, Decoder: audio.DecoderNeedsFFmpeg, Variable: false,
 		},
 		{
-			name: "Radio Paradise", url: "https://rp.example/flac", genre: "", codec: "FLAC", country: "", kbps: 900,
-			decoder: audio.DecoderNative, variable: true,
+			Name: "Radio Paradise", URL: "https://rp.example/flac", Genre: "", Codec: "FLAC", Country: "", Kbps: 900,
+			Decoder: audio.DecoderNative, Variable: true,
 		},
 	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
 
 	withFFmpeg, err := radioStore{db: db, favs: nil, ff: &audio.FFmpeg{}}.Stations(t.Context())
 	require.NoError(t, err)
 	require.Len(t, withFFmpeg, len(rows))
-	assert.Equal(t, audio.DecoderFFmpeg, withFFmpeg[1].decoder, "ffmpeg decodes AAC once it is installed")
+	assert.Equal(t, audio.DecoderFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
 
 	require.NoError(t, db.Close())
 
@@ -126,8 +127,8 @@ func TestRadioStoreFavorites(t *testing.T) {
 	rows, err := radioStore{db: db, favs: favs, ff: nil}.Stations(t.Context())
 	require.NoError(t, err)
 	require.Len(t, rows, 3)
-	assert.Equal(t, []string{"FIP", "NTS Radio 1", "dublab"}, []string{rows[0].name, rows[1].name, rows[2].name})
-	assert.Equal(t, []bool{true, true, false}, []bool{rows[0].favorite, rows[1].favorite, rows[2].favorite})
+	assert.Equal(t, []string{"FIP", "NTS Radio 1", "dublab"}, []string{rows[0].Name, rows[1].Name, rows[2].Name})
+	assert.Equal(t, []bool{true, true, false}, []bool{rows[0].Favorite, rows[1].Favorite, rows[2].Favorite})
 
 	broken := favorites.NewLibrary(db)
 	require.NoError(t, db.Close())

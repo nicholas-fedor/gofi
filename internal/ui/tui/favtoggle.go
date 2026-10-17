@@ -146,7 +146,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 func (m *Model) favoritesChanged() tea.Cmd {
 	m.view.marks.changed()
 
-	return tea.Batch(m.view.radio.reload(), m.playlistsChanged())
+	return tea.Batch(m.view.radio.Reload(), m.playlistsChanged())
 }
 
 // favoriteOf returns the favorite a row is, or would be once marked.
@@ -206,9 +206,9 @@ func listedFavorite(row *actionRow) (favorites.Favorite, error) {
 		return favorites.FromArtist(&row.artist), nil
 	case favorites.KindStation:
 		station := stations.Station{
-			Added: row.station.added, Name: row.station.name, URL: row.station.url, Genre: row.station.genre,
-			Codec: row.station.codec, Country: row.station.country, Description: "", Homepage: "", UUID: "",
-			ID: row.station.id, Kbps: row.station.kbps, Variable: row.station.variable,
+			Added: row.station.Added, Name: row.station.Name, URL: row.station.URL, Genre: row.station.Genre,
+			Codec: row.station.Codec, Country: row.station.Country, Description: "", Homepage: "", UUID: "",
+			ID: row.station.ID, Kbps: row.station.Kbps, Variable: row.station.Variable,
 		}
 
 		return favorites.FromStation(&station), nil

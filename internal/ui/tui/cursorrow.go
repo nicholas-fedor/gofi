@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // actionRow is the row under the cursor of the open view, which the favorite and add to playlist
@@ -27,7 +28,7 @@ type actionRow struct {
 	// album is the album, for a row of an album.
 	album sources.Album
 	// station is the station, for a row of the Radio view.
-	station radioStation
+	station radio.Station
 	// track is the track, for a row of a track.
 	track sources.Track
 	// kind is what the row is, or [favorites.AnyKind] for no row.
@@ -79,13 +80,14 @@ func (vw *view) tabRow() (actionRow, bool) {
 	case tabArtists:
 		return artistsRow(vw.artists)
 	case tabRadio:
-		if vw.radio.browseOpen || vw.radio.pos.Cursor >= len(vw.radio.stations) {
+		listed, ok := vw.radio.Focused()
+		if vw.browse.Showing() || !ok {
 			return actionRow{}, false
 		}
 
 		row := rowOf(favorites.KindStation)
 
-		row.station = vw.radio.stations[vw.radio.pos.Cursor]
+		row.station = listed
 
 		return row, true
 	case tabQueue, tabSources:
@@ -239,6 +241,6 @@ func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
 func rowOf(kind favorites.Kind) actionRow {
 	return actionRow{
 		favorite: nil, play: nil, item: nil, track: sources.Track{}, album: sources.Album{}, artist: sources.Artist{},
-		station: radioStation{}, kind: kind,
+		station: radio.Station{}, kind: kind,
 	}
 }

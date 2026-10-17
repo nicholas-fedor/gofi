@@ -42,7 +42,7 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 	require.NoError(t, err)
 
 	items := []playback.Item{
-		localTrack("Angel").Item(), localTrack("Teardrop").Item(), stationItem(groove.Name, groove.URL, "MP3", 128),
+		localTrack("Angel").Item(), localTrack("Teardrop").Item(), stations.Item(groove.Name, groove.URL, "MP3", 128),
 	}
 
 	queue := make([]playback.Entry, 0, len(items))
@@ -139,8 +139,8 @@ func TestQueueMarksLoad(t *testing.T) {
 	r.favor(t, favorites.FromStation(&groove))
 
 	items := []playback.Item{
-		localTrack("Teardrop").Item(), angel, stationItem(groove.Name, groove.URL, "MP3", 128),
-		stationItem("Dead Air", "https://dead.example/air", "MP3", 128),
+		localTrack("Teardrop").Item(), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
+		stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
 	}
 
 	queue := make([]playback.Entry, 0, len(items))
@@ -225,7 +225,7 @@ func TestQueueKeys(t *testing.T) {
 
 	angel := localTrack("Angel").Item()
 	st := playback.State{Queue: []playback.Entry{
-		{Item: angel, ID: 1}, {Item: stationItem("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
+		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
 	}}
 
 	vw := view{tab: tabAlbums}

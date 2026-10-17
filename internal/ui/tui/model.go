@@ -121,10 +121,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
 
-	model.view.radio = newRadioState(stationsOf, ctrl, model.run, time.Now)
-	model.view.radio.finder = radioFinder{
-		root: ctx, dir: opts.Radio.Directory, noter: opts.Radio.Picks, adder: opts.Radio.Stations,
-	}
+	model.view.radio = newRadioView(model, stationsOf.Stations)
+	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsView(model)
 	model.view.tracks = newTracksView(model)
@@ -336,7 +334,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.view.search.resize(searchRows(height))
 	m.view.queue.Resize(panelHeight(height))
 
-	browsed := m.view.radio.resize(panelHeight(height) - style.BorderCells)
+	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)
 
 	if m.view.shelf.detail != nil {
 		m.view.shelf.detail.resize(panelHeight(height))
@@ -376,5 +374,5 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	m.state = *st
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
-	return tea.Batch(cmd, m.view.radio.observe(&m.state))
+	return tea.Batch(cmd, m.view.radio.Observe(&m.state))
 }

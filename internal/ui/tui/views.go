@@ -8,19 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
-
-// queuer is the part of the playback controller that plays and adds items, which the Radio view
-// and Browse drive.
-type queuer interface {
-	// Play replaces the queue with items and plays the one at start.
-	Play(ctx context.Context, items []playback.Item, start int) error
-	// Add appends items to the queue.
-	Add(ctx context.Context, items []playback.Item) error
-}
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
 // model was made with, as [Model]'s run does.
@@ -83,9 +73,7 @@ func (m *Model) readyTab(next tab) tea.Cmd {
 	case tabQueue:
 		m.view.queue.Open(&m.state)
 	case tabRadio:
-		if !m.view.radio.loaded {
-			return m.view.radio.load()
-		}
+		return m.view.radio.Open()
 	case tabSources:
 		return m.view.sources.open()
 	case tabPlaylists:
@@ -230,10 +218,9 @@ func (m *Model) gridKey(key string) (tea.Cmd, bool) {
 }
 
 // viewMsg handles the messages of the views other than the Search view: the artists, albums
-// and tracks the Artists view asked for, the pages of the Tracks view, the stations the Radio
-// view asked for, the tracks and the way back of the album detail, the outcomes of the Sources
-// view's calls, the changes they make to the source list, and the terminal's color depth and
-// the covers the art tiles asked for.
+// and tracks the Artists view asked for, the pages of the Tracks view, the tracks and the way back
+// of the album detail, the outcomes of the Sources view's calls, the changes they make to the
+// source list, and the terminal's color depth and the covers the art tiles asked for.
 //
 // Parameters:
 //   - msg: the message.
@@ -251,14 +238,6 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case radioStationsMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not list the radio stations")
-		}
-
-		m.view.radio.land(&msg)
-
-		return nil, true
 	case albumTracksMsg:
 		m.landDetail(&msg)
 
@@ -278,10 +257,11 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// otherViewMsg handles the messages of the Artists, Tracks, Now playing and Settings views, of the
-// Radio view's Browse and of the art tiles, which viewMsg leaves: the artists, albums and tracks
-// the Artists view asked for, what the Settings view read and wrote and what its sections ask for,
-// the pages of the Tracks view, Browse's messages and the keys its search field takes, the
+// otherViewMsg handles the messages of the Artists, Tracks, Now playing, Settings and Radio views,
+// of the Radio view's Browse and of the art tiles, which viewMsg leaves: the artists, albums and
+// tracks the Artists view asked for, what the Settings view read and wrote and what its sections
+// ask for, the pages of the Tracks view, the stations the Radio view asked for, Browse's messages
+// and the keys its search field takes, the
 // scrobbler's reports, which the Now playing view shows, the outcome of keeping a theme, whose
 // failure is logged, and the terminal's color depth and the covers the art tiles asked for. They
 // arrive whether the views show or not.
@@ -291,7 +271,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists, Tracks, Now playing or Settings view's,
+//   - bool: whether the message was the Artists, Tracks, Now playing, Settings or Radio view's,
 //     Browse's, or the art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	if cmd, ok := m.view.artists.Update(msg); ok {

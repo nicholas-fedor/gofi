@@ -140,7 +140,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case stationsChangedMsg:
-		return m.view.radio.reload(), true
+		return m.view.radio.Reload(), true
 	case playlistsChangedMsg, historyChangedMsg:
 		return m.playlistsChanged(), true
 	case favoritesChangedMsg:

@@ -20,7 +20,7 @@ func TestStationRemoveFailure(t *testing.T) {
 	t.Parallel()
 
 	r := newRadioRig(t)
-	r.editor.removeErr = errEditor
+	r.editor.RemoveErr = errEditor
 
 	cmd, ok := r.m.stationOutcome(stationdialog.RemovedMsg{Err: errEditor, Name: "FIP"})
 	require.True(t, ok)

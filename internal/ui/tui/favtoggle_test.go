@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // toastTitles returns the titles of the toasts that show.
@@ -81,7 +82,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	groove, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
 	require.NoError(t, err)
 
-	item := stationItem(groove.Name, groove.URL, "MP3", 128)
+	item := stations.Item(groove.Name, groove.URL, "MP3", 128)
 	drain(t, r.m, send(r.m, stateMsg(playback.State{
 		Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
@@ -95,15 +96,21 @@ func TestToggleFavoritePlaying(t *testing.T) {
 
 	r.key(t, "o")
 	r.key(t, tabRadio.key())
-	require.Len(t, r.m.view.radio.stations, 2)
-	assert.Equal(t, "Groove Salad", r.m.view.radio.stations[0].name, "a favorite station lists first")
-	assert.True(t, r.m.view.radio.stations[0].favorite)
+	listed := r.m.view.radio.Stations()
+	require.Len(t, listed, 2)
+	assert.Equal(t, "Groove Salad", listed[0].Name, "a favorite station lists first")
+	assert.True(t, listed[0].Favorite)
 
-	r.m.view.radio.pos.Cursor = 1
+	_, moved := r.m.view.radio.Key(keymap.Down)
+	require.True(t, moved)
 	r.key(t, "*")
 
-	assert.True(t, r.m.view.radio.stations[0].favorite && r.m.view.radio.stations[1].favorite)
-	assert.Equal(t, "dublab", r.m.view.radio.stations[r.m.view.radio.pos.Cursor].name, "the cursor keeps its station")
+	listed = r.m.view.radio.Stations()
+	assert.True(t, listed[0].Favorite && listed[1].Favorite)
+
+	focused, ok := r.m.view.radio.Focused()
+	require.True(t, ok)
+	assert.Equal(t, "dublab", focused.Name, "the cursor keeps its station")
 }
 
 // TestToggleFavoriteFails covers a favorite that cannot change, which the error toast reports, and
@@ -156,7 +163,7 @@ func TestFavoriteOf(t *testing.T) {
 	require.ErrorIs(t, err, errNoStation, "no database finds no station")
 
 	listed := rowOf(favorites.KindStation)
-	listed.station = radioStation{id: station.ID, name: station.Name, added: station.Added}
+	listed.station = radio.Station{ID: station.ID, Name: station.Name, Added: station.Added}
 
 	fav, err = listedFavorite(&listed)
 	require.NoError(t, err)

@@ -125,7 +125,7 @@ func streamFavorites(
 	keys := make([]favorites.Key, 0, len(streams))
 
 	for _, stream := range streams {
-		item := stationItem("", stream.Ref, "", 0)
+		item := stations.Item("", stream.Ref, "", 0)
 
 		fav, err := lib.Current(ctx, &item, favorites.KindStation)
 

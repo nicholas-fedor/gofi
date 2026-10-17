@@ -8,21 +8,7 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
-
-// radioRowZone is a station row of the Radio view.
-type radioRowZone struct {
-	// index is the station's place in the list.
-	index int
-}
-
-// radioButtonZone is a button of the Radio view's border that does what its key does.
-type radioButtonZone struct {
-	// key is the Radio view's key the button stands for.
-	key string
-}
 
 // detailPlayZone is the Play or the Shuffle button of the album detail.
 type detailPlayZone struct {
@@ -52,10 +38,6 @@ type cardButtonZone struct {
 
 // The panels' rows take clicks, double-clicks and the wheel, and their buttons take clicks.
 var (
-	_ clicker  = radioRowZone{index: 0}
-	_ opener   = radioRowZone{index: 0}
-	_ scroller = radioRowZone{index: 0}
-	_ clicker  = radioButtonZone{key: ""}
 	_ clicker  = detailPlayZone{shuffle: false}
 	_ clicker  = detailAddZone{}
 	_ clicker  = detailBackZone{}
@@ -64,63 +46,6 @@ var (
 	_ scroller = sourceCardZone{index: 0}
 	_ clicker  = cardButtonZone{label: "", index: 0}
 )
-
-// click selects the station.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z radioRowZone) click(model *Model) tea.Cmd {
-	radio := model.view.radio
-
-	radio.pos.Point(z.index, radio.listRows(), len(radio.stations))
-
-	return nil
-}
-
-// open plays the station, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil.
-func (z radioRowZone) open(model *Model) tea.Cmd {
-	z.click(model)
-
-	cmd, _ := model.view.radio.key(keymap.Enter)
-
-	return cmd
-}
-
-// scroll moves the cursor, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (radioRowZone) scroll(model *Model, key string) tea.Cmd {
-	cmd, _ := model.view.radio.key(key)
-
-	return cmd
-}
-
-// click does what the button's key does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (z radioButtonZone) click(model *Model) tea.Cmd {
-	cmd, _ := model.radioKey(z.key)
-
-	return cmd
-}
 
 // click plays the album from its first track, with shuffle turned on first for the Shuffle
 // button.

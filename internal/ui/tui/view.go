@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -60,7 +62,10 @@ type view struct {
 	// queue is the cursor and scroll position of the Queue view.
 	queue *queue.State
 	// radio is the state of the Radio view: its stations, cursor and stream title age.
-	radio *radioState
+	radio *radio.State
+	// browse is the Radio view's Browse, which shows in the Radio panel's place while it is open,
+	// or nil for a model without a directory.
+	browse *radiobrowse.State
 	// sources is the state of the Sources view: its cards, cursor, details and remove dialog.
 	sources *sourcesState
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
@@ -160,6 +165,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		search:     newSearchState(ctx, lineup.participants()),
 		queue:      nil,
 		radio:      nil,
+		browse:     nil,
 		sources:    nil,
 		settings:   nil,
 		welcome:    nil,

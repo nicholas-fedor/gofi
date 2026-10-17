@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -24,15 +26,17 @@ func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
+	lister := &fakeRadioLister{stations: radioBoardStations(), mu: sync.Mutex{}}
+	r.m.view.radio = newRadioView(r.m, lister.list)
+	drain(t, r.m, send(r.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	r.clickText(t, "◎ Radio", 0)
-	drain(t, r.m, send(r.m, radioStationsMsg{err: nil, stations: radioBoardStations()}))
 
 	r.clickText(t, "NTS Radio 1", 0)
-	assert.Equal(t, 2, r.m.view.radio.pos.Cursor)
+	assert.Equal(t, 2, r.m.view.radio.Cursor())
 
 	col, row := r.cellOf(t, "NTS Radio 1", 0)
 	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.Equal(t, 1, r.m.view.radio.pos.Cursor)
+	assert.Equal(t, 1, r.m.view.radio.Cursor())
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
 		return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
@@ -42,16 +46,18 @@ func TestRadioZones(t *testing.T) {
 	r.doubleClick(t, col, row)
 
 	col, row = r.cellOf(t, "+ Add station", 0)
-	assert.Equal(t, radioButtonZone{key: radioNewKey}, r.tagAt(col, row))
-	assert.Nil(t, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Equal(t, radio.ButtonZone{Key: radio.AddStationKey}, r.tagAt(col, row))
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
 
 	col, row = r.cellOf(t, "Import", 0)
-	assert.Equal(t, radioButtonZone{key: radioImportKey}, r.tagAt(col, row))
+	assert.Equal(t, radio.ButtonZone{Key: radio.ImportKey}, r.tagAt(col, row))
 
 	col, row = r.cellOf(t, "Browse", 0)
-	assert.Equal(t, radioButtonZone{key: radioBrowseKey}, r.tagAt(col, row))
-	assert.Nil(t, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
-	assert.False(t, r.m.view.radio.browsing(), "a model with no directory offers no Browse")
+	assert.Equal(t, radio.ButtonZone{Key: radio.BrowseKey}, r.tagAt(col, row))
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
+	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")
 }
 
 // TestDetailButtons covers the album detail's buttons: Play plays the album from its first

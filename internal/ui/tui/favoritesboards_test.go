@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // favoritesBoard sets up the TUI state of the boards that mark favorites: the Tracks board with
@@ -192,25 +192,19 @@ func boardFavoriteAlbums() []sources.Album {
 //   - st: the playback state the view observes.
 //
 // Returns:
-//   - *radioState: the view.
-func favoriteRadioView(t *testing.T, st *playback.State) *radioState {
+//   - *radio.State: the view.
+func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
 	t.Helper()
 
-	rs := radioBoardView(t, st)
-
-	stations := radioBoardStations()
-	for i := range stations {
-		stations[i].favorite = slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, stations[i].name)
+	listed := radioBoardStations()
+	for i := range listed {
+		listed[i].Favorite = slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, listed[i].Name)
 	}
 
-	sortFavoritesFirst(stations)
+	sortFavoritesFirst(listed)
+	require.True(t, listed[1].Favorite)
 
-	rs.stations = stations
-	rs.pos = paging.Position{Cursor: 1, Offset: 0}
-
-	require.True(t, stations[1].favorite)
-
-	return rs
+	return radioViewOf(t, st, listed, 1)
 }
 
 // favoritesDetail returns a detail of gofi's own lists, loaded from a message, as the Playlists

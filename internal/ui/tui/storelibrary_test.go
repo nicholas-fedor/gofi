@@ -94,9 +94,7 @@ func TestStoreLibraryStation(t *testing.T) {
 
 	item, err = lib.Station(t.Context(), "Groove Salad")
 	require.NoError(t, err)
-	assert.Equal(t, radioItem(&radioStation{
-		name: "Groove Salad", url: groove, genre: "", codec: "MP3", country: "", kbps: 128, decoder: 0, variable: false,
-	}), item)
+	assert.Equal(t, stations.Item("Groove Salad", groove, "MP3", 128), item)
 
 	_, err = lib.Station(t.Context(), "nope")
 	require.ErrorIs(t, err, stations.ErrNoStation)

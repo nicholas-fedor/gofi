@@ -42,7 +42,7 @@ func radioScreenStream() playback.Stream {
 // Returns:
 //   - playback.State: the state.
 func radioScreenPlayback() playback.State {
-	st := radioBoardPlayback()
+	st := designtest.RadioPlayback()
 	tracks := designtest.State().Queue
 	queue := make([]playback.Entry, 0, radioScreenQueue)
 

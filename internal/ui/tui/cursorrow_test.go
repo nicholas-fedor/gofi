@@ -4,15 +4,18 @@
 package tui
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
@@ -47,7 +50,9 @@ func TestActionRow(t *testing.T) {
 		assert.False(t, ok, "%v has no row under its cursor here", view)
 	}
 
-	r.m.view.radio.stations = []radioStation{{name: "FIP", id: 3}}
+	fip := &fakeRadioLister{stations: []radio.Station{{Name: "FIP", ID: 3}}, mu: sync.Mutex{}}
+	r.m.view.radio = newRadioView(r.m, fip.list)
+	drain(t, r.m, r.m.view.radio.Load())
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
@@ -62,7 +67,7 @@ func TestActionRow(t *testing.T) {
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "nothing plays")
 
-	stream := stationItem("FIP", "https://fip.example", "", 0)
+	stream := stations.Item("FIP", "https://fip.example", "", 0)
 	r.m.state = playback.State{Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1}
 
 	row, ok = r.m.actionRow()

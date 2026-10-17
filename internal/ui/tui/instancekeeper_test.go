@@ -174,11 +174,11 @@ func TestRadioReload(t *testing.T) {
 	_, cmd := m.Update(stationsChangedMsg{})
 	assert.Nil(t, cmd, "a Radio view that never listed its stations lists them when it opens")
 
-	m.view.radio.land(&radioStationsMsg{err: nil, stations: nil})
+	drain(t, m, m.view.radio.Load())
 
 	_, cmd = m.Update(stationsChangedMsg{})
 	require.NotNil(t, cmd)
 
-	_, ok := cmd().(radioStationsMsg)
+	_, ok := m.view.radio.Update(cmd())
 	assert.True(t, ok, "the view lists the stations again")
 }

@@ -20,7 +20,7 @@ import (
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open || vw.adding.open || vw.addTo.open || vw.radio.picking()
+	return vw.menu.open || vw.sort.open || vw.adding.open || vw.addTo.open || vw.browse.Picking()
 }
 
 // menuKey hands a key press to the open menu: the source, sort or add source menu, or the menu
@@ -42,8 +42,8 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.addPress(key), true
 	case m.view.addTo.open:
 		return m.addToPress(key), true
-	case m.view.radio.picking():
-		return m.view.radio.browse.pickKey(key), true
+	case m.view.browse.Picking():
+		return m.view.browse.PickKey(key), true
 	default:
 		return nil, false
 	}

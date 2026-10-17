@@ -111,7 +111,7 @@ func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
 }
 
 // TestRadioViewInModel covers the Radio view in the model: 5 loads the stations the first time
-// it opens, n, e and i do not reach the playback keys there, ctrl+r lists the stations again,
+// it opens, n, e and i ask for their dialogs rather than reach the playback keys there, ctrl+r lists the stations again,
 // enter plays the station under the cursor, and a snapshot of it streaming shows the NOW
 // STREAMING block.
 func TestRadioViewInModel(t *testing.T) {
@@ -129,7 +129,12 @@ func TestRadioViewInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "Radio 1 station")
 
 	for _, key := range []rune{'n', 'e', 'i'} {
-		assert.Nil(t, press(t, m, keyRune(key)), string(key))
+		asked := press(t, m, keyRune(key))
+		require.NotNil(t, asked, "the view asks for its dialog with %s", string(key))
+
+		_, cmd := m.Update(asked)
+		assert.Nil(t, cmd, string(key))
+		assert.Nil(t, m.view.dialog, "a model without a station editor opens no dialog")
 	}
 
 	_, err := stations.Add(t.Context(), db, "KEXP 90.3", "https://kexp.example/stream")

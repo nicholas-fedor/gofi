@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -65,7 +66,7 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.Equal(t, editorHeldBody, shown[0].Body)
 
 	assert.False(t, rig.model.openDialog(stationdialog.New(stationdialog.Deps{
-		Adder: newFakeEditor(), Editor: nil, Remover: nil, Run: testRun(t),
+		Adder: designtest.NewStations(), Editor: nil, Remover: nil, Run: testRun(t),
 	})))
 	assert.Nil(t, rig.model.withSecrets(serverFlow{form: nil, key: "", kind: flowNavidrome}),
 		"the secrets store is not asked for a flow that cannot open")

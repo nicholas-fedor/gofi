@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -26,11 +28,11 @@ type radioRig struct {
 	// ctrl is the controller mock, for setting expectations.
 	ctrl *mocks.MockControls
 	// editor records the stations the dialogs and Browse add, change and remove.
-	editor *fakeEditor
+	editor *designtest.Stations
 	// dir is the directory Browse asks.
-	dir *fakeDirectory
+	dir *designtest.Directory
 	// noter records the stations played from Browse.
-	noter *fakeNoter
+	noter *designtest.Noter
 	// lister lists the Radio view's stations.
 	lister *fakeRadioLister
 }
@@ -46,17 +48,16 @@ type radioRig struct {
 func newRadioRig(t *testing.T) *radioRig {
 	t.Helper()
 
+	dir := designtest.NewDirectory(designtest.BrowseStations())
+	dir.TagList = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}, {Name: "jazz", Code: "", Stations: 900}}
+	dir.CountryList = []browser.Count{
+		{Name: "The United Kingdom Of Great Britain And Northern Ireland", Code: "GB", Stations: 4000},
+		{Name: "Nowhere", Code: "", Stations: 3},
+	}
+	dir.LanguageList = []browser.Count{{Name: "english", Code: "en", Stations: 20000}}
+
 	r := &radioRig{
-		m: nil, ctrl: nil, editor: newFakeEditor(), noter: &fakeNoter{}, lister: nil,
-		dir: &fakeDirectory{
-			found: browseBoardStations(),
-			tags:  []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}, {Name: "jazz", Code: "", Stations: 900}},
-			countries: []browser.Count{
-				{Name: "The United Kingdom Of Great Britain And Northern Ireland", Code: "GB", Stations: 4000},
-				{Name: "Nowhere", Code: "", Stations: 3},
-			},
-			languages: []browser.Count{{Name: "english", Code: "en", Stations: 20000}},
-		},
+		m: nil, ctrl: nil, editor: designtest.NewStations(), noter: designtest.NewNoter(), lister: nil, dir: dir,
 	}
 
 	r.m, r.ctrl, r.lister = radioRigModel(t, RadioOptions{Stations: r.editor, Directory: r.dir, Picks: r.noter})
@@ -69,13 +70,13 @@ func newRadioRig(t *testing.T) *radioRig {
 //
 // Parameters:
 //   - t: the test.
-//   - radio: what the Radio view's dialogs and Browse work with.
+//   - radioOpts: what the Radio view's dialogs and Browse work with.
 //
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock.
 //   - *fakeRadioLister: the lister of the Radio view's stations.
-func radioRigModel(t *testing.T, radio RadioOptions) (*Model, *mocks.MockControls, *fakeRadioLister) {
+func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockControls, *fakeRadioLister) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -88,15 +89,15 @@ func radioRigModel(t *testing.T, radio RadioOptions) (*Model, *mocks.MockControl
 			Browser: files, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Sorts: local.AlbumSorts(),
 			Status: StatusConnected, InSearch: true,
 		}},
-		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radio,
+		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radioOpts,
 	})
 
-	lister := &fakeRadioLister{stations: radioBoardStations(), err: nil}
-	m.view.radio.lister = lister
+	lister := &fakeRadioLister{stations: radioBoardStations(), mu: sync.Mutex{}}
+	m.view.radio = newRadioView(m, lister.list)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	drain(t, m, send(m, tabPress(tabRadio)))
-	require.True(t, m.view.radio.loaded)
+	require.True(t, m.view.radio.Loaded())
 
 	return m, ctrl, lister
 }

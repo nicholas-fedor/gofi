@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
 // radioStore lists the stations the user added, from the session's store, the favorites first.
@@ -25,9 +26,6 @@ type radioStore struct {
 	ff *audio.FFmpeg
 }
 
-// radioStore lists the Radio view's stations.
-var _ radioLister = radioStore{db: nil, favs: nil, ff: nil}
-
 // Stations returns every station the store holds, the favorites first and then the others, each
 // by name, with the details the user gave or the station's stream reported, and what decodes each
 // stream. A detail neither one gave stays blank. A model built without a store, as the tests build
@@ -37,9 +35,9 @@ var _ radioLister = radioStore{db: nil, favs: nil, ff: nil}
 //   - ctx: bounds the query.
 //
 // Returns:
-//   - []radioStation: the stations.
+//   - []radio.Station: the stations.
 //   - error: the query failure.
-func (s radioStore) Stations(ctx context.Context) ([]radioStation, error) {
+func (s radioStore) Stations(ctx context.Context) ([]radio.Station, error) {
 	if s.db == nil {
 		return nil, nil
 	}
@@ -49,13 +47,9 @@ func (s radioStore) Stations(ctx context.Context) ([]radioStation, error) {
 		return nil, err //nolint:wrapcheck // stations errors already say what failed.
 	}
 
-	rows := make([]radioStation, 0, len(all))
-	for _, station := range all {
-		rows = append(rows, radioStation{
-			added: station.Added, name: station.Name, url: station.URL, genre: station.Genre, codec: station.Codec,
-			country: station.Country, kbps: station.Kbps, decoder: audio.DecoderFor(station.Codec, s.ff),
-			id: station.ID, variable: station.Variable, favorite: false,
-		})
+	rows := make([]radio.Station, 0, len(all))
+	for i := range all {
+		rows = append(rows, radio.Listed(&all[i], audio.DecoderFor(all[i].Codec, s.ff)))
 	}
 
 	return s.favoritesFirst(ctx, rows)
@@ -69,16 +63,16 @@ func (s radioStore) Stations(ctx context.Context) ([]radioStation, error) {
 //   - rows: the stations, by name.
 //
 // Returns:
-//   - []radioStation: the stations, the favorites first.
+//   - []radio.Station: the stations, the favorites first.
 //   - error: the query failure.
-func (s radioStore) favoritesFirst(ctx context.Context, rows []radioStation) ([]radioStation, error) {
+func (s radioStore) favoritesFirst(ctx context.Context, rows []radio.Station) ([]radio.Station, error) {
 	if s.favs == nil || len(rows) == 0 {
 		return rows, nil
 	}
 
 	keys := make([]favorites.Key, 0, len(rows))
 	for i := range rows {
-		keys = append(keys, stationMark(rows[i].id))
+		keys = append(keys, stationMark(rows[i].ID))
 	}
 
 	found, err := s.favs.Is(ctx, keys)
@@ -87,7 +81,7 @@ func (s radioStore) favoritesFirst(ctx context.Context, rows []radioStation) ([]
 	}
 
 	for i := range rows {
-		rows[i].favorite = found[keys[i]]
+		rows[i].Favorite = found[keys[i]]
 	}
 
 	sortFavoritesFirst(rows)
@@ -99,12 +93,12 @@ func (s radioStore) favoritesFirst(ctx context.Context, rows []radioStation) ([]
 //
 // Parameters:
 //   - rows: the stations, which it sorts in place.
-func sortFavoritesFirst(rows []radioStation) {
-	slices.SortStableFunc(rows, func(a, b radioStation) int {
+func sortFavoritesFirst(rows []radio.Station) {
+	slices.SortStableFunc(rows, func(a, b radio.Station) int {
 		switch {
-		case a.favorite == b.favorite:
+		case a.Favorite == b.Favorite:
 			return 0
-		case a.favorite:
+		case a.Favorite:
 			return -1
 		default:
 			return 1

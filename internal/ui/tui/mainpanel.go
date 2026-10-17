@@ -60,7 +60,7 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 	case tabQueue:
 		drawQueueTab(cv, area, st, vw, pal)
 	case tabRadio:
-		drawRadio(cv, area, st, vw.radio, pal)
+		drawRadioTab(cv, area, st, vw, pal)
 	case tabSources:
 		drawSourcesPanel(cv, area, vw.sources, pal)
 		drawAddMenu(cv, area, &vw.adding, pal)

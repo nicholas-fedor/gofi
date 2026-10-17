@@ -114,7 +114,7 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 		return playback.Item{}, err //nolint:wrapcheck // stations errors already say what failed.
 	}
 
-	return stationItem(station.Name, station.URL, station.Codec, station.Kbps), nil
+	return stations.Item(station.Name, station.URL, station.Codec, station.Kbps), nil
 }
 
 // trackItem turns an indexed track into a queue item that plays the local file from its path.

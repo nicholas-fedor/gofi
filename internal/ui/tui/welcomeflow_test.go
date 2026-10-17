@@ -86,7 +86,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.setup.stations)
-	assert.True(t, rig.model.view.radio.loaded, "the stations were listed again")
+	assert.True(t, rig.model.view.radio.Loaded(), "the stations were listed again")
 
 	rig.send(t, stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not add the station")

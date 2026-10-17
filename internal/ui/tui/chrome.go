@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
@@ -107,7 +108,7 @@ func (t tab) title() string {
 	case tabQueue:
 		return "Queue"
 	case tabRadio:
-		return "Radio"
+		return radio.Title
 	case tabSources:
 		return "Sources"
 	case tabPlaylists:

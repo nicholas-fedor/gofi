@@ -276,12 +276,12 @@ func TestStateReloadsStations(t *testing.T) {
 	m, _ := newTestModel(t, "dark")
 	st := radioScreenPlayback()
 
-	m.view.radio.loaded = true
+	drain(t, m, m.view.radio.Load())
 
 	cmd := m.setState(&st)
 	require.NotNil(t, cmd)
 
-	_, ok := cmd().(radioStationsMsg)
+	_, ok := m.view.radio.Update(cmd())
 	assert.True(t, ok, "the stations load again")
 
 	assert.Nil(t, m.setState(&st), "the same snapshot loads nothing")

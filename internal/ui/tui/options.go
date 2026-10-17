@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"context"
+
 	"github.com/rs/zerolog"
 
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
@@ -14,11 +16,46 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
+
+// StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
+// run outside the update loop.
+type StationDirectory interface {
+	// Search returns the working stations that match query.
+	Search(ctx context.Context, query *browser.Query) ([]browser.Station, error)
+	// Tags returns the tags with the most working stations.
+	Tags(ctx context.Context) ([]browser.Count, error)
+	// Countries returns the countries with working stations.
+	Countries(ctx context.Context) ([]browser.Count, error)
+	// Languages returns the languages working stations speak.
+	Languages(ctx context.Context) ([]browser.Count, error)
+}
+
+// ClickNoter remembers the radio-browser.info ID of a station played straight from Browse, so
+// its start tells the directory, as the start of a station added from there does.
+type ClickNoter interface {
+	// Note remembers the ID of the station a stream URL plays.
+	Note(rawURL, id string)
+}
+
+// RadioOptions configures the Radio view's dialogs and Browse for [NewModel].
+type RadioOptions struct {
+	// Stations adds, changes, removes and imports the stations the Radio view lists. Without it,
+	// the Radio view opens none of its dialogs.
+	Stations StationEditor
+	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
+	// view offers no Browse.
+	Directory StationDirectory
+	// Picks remembers the stations played from Browse, so their starts tell the directory, or is
+	// nil.
+	Picks ClickNoter
+}
 
 // Options configures [NewModel].
 type Options struct {
@@ -97,3 +134,9 @@ type Options struct {
 	// folders and no servers whose first run was not dismissed.
 	Welcome bool
 }
+
+// The radio-browser.info client finds the stations, and the picks count their plays.
+var (
+	_ StationDirectory = (*browser.Client)(nil)
+	_ ClickNoter       = (*stations.Picks)(nil)
+)

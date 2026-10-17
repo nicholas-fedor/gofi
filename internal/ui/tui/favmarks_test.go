@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -109,7 +110,7 @@ func TestLoadMarksWithout(t *testing.T) {
 	assert.Nil(t, m.loadMarks())
 
 	r := newListsRig(t)
-	stream := stationItem("Dead Air", "https://dead.example/air", "MP3", 128)
+	stream := stations.Item("Dead Air", "https://dead.example/air", "MP3", 128)
 
 	drain(t, r.m, send(r.m, stateMsg(playback.State{
 		Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,

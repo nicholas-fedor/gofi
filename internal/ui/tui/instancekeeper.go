@@ -153,16 +153,3 @@ func (k *instanceKeeper) SetInSearch(ctx context.Context, name string, on bool) 
 
 	return shown, nil
 }
-
-// reload lists the stations again once the view has listed them, such as after a gofi radio
-// command changed them. A view that has not listed them yet lists them when it opens.
-//
-// Returns:
-//   - tea.Cmd: the command that lists the stations, or nil.
-func (s *radioState) reload() tea.Cmd {
-	if !s.loaded {
-		return nil
-	}
-
-	return s.load()
-}
