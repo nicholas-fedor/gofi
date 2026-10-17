@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // scrobbleStatusMsg delivers the scrobbler's latest report.
@@ -78,7 +79,7 @@ func (m *Model) scrobbled(msg *scrobbleStatusMsg) tea.Cmd {
 		case service.Queued > 0 && service.Linked && service.On && !state.toasted[service.Service]:
 			state.toasted[service.Service] = true
 
-			cmds = append(cmds, m.view.toasts.push(toastInfo, queuedTitle(service.Queued),
+			cmds = append(cmds, m.view.toasts.Push(toast.Info, queuedTitle(service.Queued),
 				toastSentBefore+scrobbleName(service.Service)+toastSentAfter))
 		default:
 			// A failing service already toasted, or one with nothing waiting, toasts nothing.

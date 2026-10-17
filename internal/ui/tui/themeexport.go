@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // themeExportZone is the Settings view's Export… button.
@@ -87,10 +88,10 @@ func (m *Model) landThemeExported(msg *themeExportedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not export the theme")
 
-		return m.view.toasts.push(toastError, toastExportFailedTitle, toastLogBody)
+		return m.view.toasts.Push(toast.Error, toastExportFailedTitle, toast.LogBody)
 	}
 
-	body := canvas.FitTail(msg.path, toastWidth-toastBodyChrome)
+	body := canvas.FitTail(msg.path, toast.BodyWidth)
 
-	return m.view.toasts.push(toastInfo, toastExportedTitle+msg.name, body)
+	return m.view.toasts.Push(toast.Info, toastExportedTitle+msg.name, body)
 }

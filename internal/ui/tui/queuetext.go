@@ -9,15 +9,14 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Queue text no board shows, for a live stream such as a radio station, which has no length.
+// Queue text no board shows, for the counts of tracks and of live streams such as radio
+// stations, which have no length.
 const (
-	// liveLength takes the place of a live entry's length in the lists that show lengths.
-	liveLength = "live"
 	// trackNoun follows the count of one track in the Queue panel's title.
 	trackNoun = "track"
 	// tracksNoun follows any other count of tracks.
@@ -44,7 +43,7 @@ func queueCount(entries []playback.Entry) string {
 	)
 
 	for i := range entries {
-		if isLive(&entries[i].Item) {
+		if player.IsLive(&entries[i].Item) {
 			stations++
 
 			continue
@@ -116,41 +115,14 @@ func queueFooter(count, playing int) string {
 //   - item: the entry's item.
 //
 // Returns:
-//   - string: liveLength, "", or the length, such as "6:05".
+//   - string: player.LiveLength, "", or the length, such as "6:05".
 func queueLength(item *playback.Item) string {
 	switch {
-	case isLive(item):
-		return liveLength
+	case player.IsLive(item):
+		return player.LiveLength
 	case item.Duration <= 0:
 		return ""
 	default:
 		return format.Clock(item.Duration)
 	}
-}
-
-// entryLength formats an entry's length for the up next lists: live for a live entry, and the
-// length otherwise, 0:00 when it is unknown.
-//
-// Parameters:
-//   - item: the entry's item.
-//
-// Returns:
-//   - string: liveLength, or the length, such as "6:05".
-func entryLength(item *playback.Item) string {
-	if isLive(item) {
-		return liveLength
-	}
-
-	return format.Clock(item.Duration)
-}
-
-// isLive reports whether an entry is a live stream, such as a radio station, which has no length.
-//
-// Parameters:
-//   - item: the entry's item.
-//
-// Returns:
-//   - bool: whether the item comes from internet radio.
-func isLive(item *playback.Item) bool {
-	return item.Source == sources.RadioKey
 }

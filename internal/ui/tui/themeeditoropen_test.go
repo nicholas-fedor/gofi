@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // editorRig returns a model in the full layout with the Settings view open on gofi Dark, which
@@ -109,11 +110,11 @@ func TestThemeEditorRefused(t *testing.T) {
 	assert.NotNil(t, rig.model.openNewTheme())
 	assert.Nil(t, rig.model.view.dialog)
 
-	shown := rig.model.view.toasts.shown
+	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toastWarning, shown[0].kind)
-	assert.Equal(t, "Theme editor needs 120×28", shown[0].title)
-	assert.Equal(t, "This window is 80×24", shown[0].body)
+	assert.Equal(t, toast.Warning, shown[0].Kind)
+	assert.Equal(t, "Theme editor needs 120×28", shown[0].Title)
+	assert.Equal(t, "This window is 80×24", shown[0].Body)
 }
 
 // TestThemeEditorShrinks covers a window shrunk below the full layout keeping the editor and

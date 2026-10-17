@@ -38,6 +38,16 @@ type settingsChangedMsg struct {
 	pick themePick
 }
 
+// coverArtMsg reports the ui.cover_art setting after a change of the settings, such as through
+// the Settings view or gofi config set.
+type coverArtMsg struct {
+	// mode is the ui.cover_art value.
+	mode string
+}
+
+// coverArtKey is the setting of how covers draw.
+const coverArtKey = "ui.cover_art"
+
 // The settings are what the TUI follows.
 var _ settingReader = (*settings.Settings)(nil)
 

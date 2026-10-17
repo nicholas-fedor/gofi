@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
 
 // TestQueueText covers the title count, the footer and the lengths, including the empty queue,
@@ -41,14 +42,14 @@ func TestQueueText(t *testing.T) {
 		{name: "length", got: queueLength(&playback.Item{Duration: mmss(6, 5)}), want: "6:05"},
 		{name: "hour-long", got: queueLength(&playback.Item{Duration: mmss(61, 2)}), want: "1:01:02"},
 		{name: "unknown length", got: queueLength(&playback.Item{}), want: ""},
-		{name: "live length", got: queueLength(&station), want: liveLength},
-		{name: "live up next", got: entryLength(&station), want: liveLength},
-		{name: "unknown up next", got: entryLength(&playback.Item{}), want: "0:00"},
+		{name: "live length", got: queueLength(&station), want: player.LiveLength},
+		{name: "live up next", got: player.EntryLength(&station), want: player.LiveLength},
+		{name: "unknown up next", got: player.EntryLength(&playback.Item{}), want: "0:00"},
 		{name: "one station", got: queueCount(stations[:1]), want: "1 station"},
 		{name: "stations", got: queueCount(stations), want: "2 stations"},
 		{name: "tracks and a station", got: queueCount(mixed), want: "2 tracks · 11 min · 1 station"},
-		{name: "summary of stations", got: queueSummary(stations), want: "2 · live"},
-		{name: "summary of both", got: queueSummary(mixed), want: "3 · 11 min"},
+		{name: "summary of stations", got: player.QueueSummary(stations), want: "2 · live"},
+		{name: "summary of both", got: player.QueueSummary(mixed), want: "3 · 11 min"},
 	}
 
 	for _, tc := range cases {

@@ -117,7 +117,7 @@ func designView(t *testing.T, file string) view {
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The boards highlight Moon Safari, the third album.
 		vw.shelf.albumList.Cursor = 2
-		vw.help.open = board == "help-overlay-120x36"
+		vw.help.Open = board == "help-overlay-120x36"
 	case "albums-120x36-source-menu", "albums-200x50-source-menu":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.shelf.albumList.Cursor = 2

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // addToMenu is the Add to playlist menu, which hangs under the row under the cursor and lists
@@ -99,7 +100,7 @@ func (m *Model) openAddTo() tea.Cmd {
 	}
 
 	if row.kind == favorites.KindStation {
-		return m.view.toasts.push(toastInfo, toastNoStationTitle, toastNoStationBody)
+		return m.view.toasts.Push(toast.Info, toastNoStationTitle, toastNoStationBody)
 	}
 
 	request, ok := m.addRequest(&row)
@@ -134,7 +135,7 @@ func (m *Model) landNames(msg *playlistNamesMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not list the playlists")
 
-		return m.view.toasts.push(toastError, toastAddFailedTitle, toastLogBody)
+		return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody)
 	}
 
 	if m.view.menuOpen() || m.view.dialog != nil {
@@ -225,10 +226,10 @@ func (m *Model) landAdded(msg *playlistAddedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("playlist", msg.name).Msg("could not add to the playlist")
 
-		return m.view.toasts.push(toastError, toastAddFailedTitle, toastLogBody)
+		return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody)
 	}
 
-	return tea.Batch(m.view.toasts.push(toastInfo, toastAddedPrefix+msg.name, msg.body), m.playlistsChanged())
+	return tea.Batch(m.view.toasts.Push(toast.Info, toastAddedPrefix+msg.name, msg.body), m.playlistsChanged())
 }
 
 // addRequest returns what the Add to playlist menu adds for a row: its track, or its album with

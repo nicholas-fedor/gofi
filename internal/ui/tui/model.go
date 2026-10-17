@@ -13,9 +13,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // stateMsg delivers a new playback snapshot.
@@ -46,7 +47,7 @@ type Model struct {
 	// opts holds the settings the model was built with.
 	opts Options
 	// sixel draws the sixel images the frame places once it is on the screen.
-	sixel sixelPainter
+	sixel artwork.SixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
 	// view is the state of the TUI itself.
@@ -109,7 +110,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		unmuted:  0,
 		width:    0,
 		height:   0,
-		sixel:    newSixelPainter(),
+		sixel:    artwork.NewSixelPainter(),
 	}
 
 	model.view.queue = newQueueState(ctrl, model.call)
@@ -130,7 +131,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.sort.liked = opts.Favorites != nil
 	model.view.shelf.grid = newAlbumGrid(model.fetchAlbums)
 	model.view.lists.shelf.grid = newAlbumGrid(model.fetchPlaylists)
-	model.view.artwork.gfx.mode = graphics.ParseMode(opts.CoverArt)
+	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 
 	model.showSource()
 	model.listSources()
@@ -212,8 +213,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, m.signInToasts(before), m.loadArt(), m.loadModeIcons(), m.loadMarks(), m.askCellSize(msg),
-		m.planSixels(msg), m.followWarm(), m.refusedToast(),
+		cmd, m.signInToasts(before), m.loadArt(), m.view.artwork.DrawModeIcons(m.palette.Theme), m.loadMarks(),
+		m.askCellSize(msg), m.planSixels(msg), m.followWarm(), m.refusedToast(),
 	)
 }
 
@@ -232,7 +233,7 @@ func (m *Model) View() tea.View {
 		out.MouseMode = tea.MouseModeCellMotion
 	}
 
-	if item, ok := current(&m.state); ok {
+	if item, ok := m.state.NowPlaying(); ok {
 		out.WindowTitle = item.Title + style.Separator + appName
 	}
 
@@ -263,9 +264,9 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	case errMsg:
 		m.log.Warn().Err(msg.err).Msg("playback command failed")
 
-		return m.failed(msg.err, toastPlayTitle)
-	case toastTickMsg:
-		m.view.toasts.tick(msg)
+		return m.view.toasts.Fail(msg.err, toast.PlayTitle)
+	case toast.TickMsg:
+		m.view.toasts.Tick(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
 	default:
@@ -324,7 +325,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	if !layout.Browses(layout.For(width, height)) {
 		m.view.closeMenus()
 
-		m.view.help.open = false
+		m.view.help.Open = false
 		m.closeCovers()
 
 		if m.view.searching {
@@ -369,11 +370,11 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
 		m.log.Error().Err(st.Err).Msg("playback")
 
-		cmd = m.failed(st.Err, toastPlayTitle)
+		cmd = m.view.toasts.Fail(st.Err, toast.PlayTitle)
 	}
 
 	m.state = *st
-	m.view.cursor = min(m.view.cursor, max(len(upNext(&m.state))-1, 0))
+	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
 	return tea.Batch(cmd, m.view.radio.observe(&m.state))
 }

@@ -62,7 +62,7 @@ func (m *Model) adjust(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the jump command, or nil when the list is empty.
 func (m *Model) jump() tea.Cmd {
-	next := upNext(&m.state)
+	next := m.state.UpNext()
 	if m.view.cursor >= len(next) {
 		return nil
 	}
@@ -133,7 +133,7 @@ func (m *Model) upNextKey(key string) tea.Cmd {
 		return m.jump()
 	}
 
-	m.view.cursor = paging.Moved(m.view.cursor, len(upNext(&m.state)), 0, key)
+	m.view.cursor = paging.Moved(m.view.cursor, len(m.state.UpNext()), 0, key)
 
 	return nil
 }

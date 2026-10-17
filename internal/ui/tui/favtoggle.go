@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // favoriteToggledMsg reports how a press of the favorite key went.
@@ -117,7 +118,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not change favorites")
 
-		return m.view.toasts.push(toastError, toastFavoriteFailedTitle, toastLogBody)
+		return m.view.toasts.Push(toast.Error, toastFavoriteFailedTitle, toast.LogBody)
 	}
 
 	m.view.marks.set(msg.fav.Key(), msg.added)
@@ -131,7 +132,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 		title = toastFavoredTitle
 	}
 
-	return tea.Batch(m.view.toasts.push(toastInfo, title, joinDetails(msg.fav.Title, msg.fav.Artist)),
+	return tea.Batch(m.view.toasts.Push(toast.Info, title, joinDetails(msg.fav.Title, msg.fav.Artist)),
 		m.favoritesChanged())
 }
 

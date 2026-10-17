@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // heldEditor returns the editor rig's theme editor with the board's accent typed in, hidden by a
@@ -55,11 +56,11 @@ func TestEditorHeldRefusesFlows(t *testing.T) {
 	assert.Same(t, editor, rig.model.view.dialog, "the Import theme dialog does not open")
 	assert.False(t, rig.model.view.refused, "the refusal's toast went up")
 
-	shown := rig.model.view.toasts.shown
+	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toastWarning, shown[0].kind)
-	assert.Equal(t, editorHeldTitle, shown[0].title)
-	assert.Equal(t, editorHeldBody, shown[0].body)
+	assert.Equal(t, toast.Warning, shown[0].Kind)
+	assert.Equal(t, editorHeldTitle, shown[0].Title)
+	assert.Equal(t, editorHeldBody, shown[0].Body)
 
 	assert.False(t, rig.model.openDialog(newStationDialog(newFakeEditor(), testRun(t))))
 	assert.Nil(t, rig.model.withSecrets(serverFlow{form: nil, key: "", kind: flowNavidrome}),

@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -48,7 +49,7 @@ const (
 func nowViewDetails(item *playback.Item, gain playback.AppliedGain, from *nowViewSources) []nowViewDetail {
 	var details []nowViewDetail
 
-	if encoding := formatText(item.Format); encoding != "" {
+	if encoding := format.Encoding(item.Format); encoding != "" {
 		details = append(details, nowViewDetail{label: nowViewFormatLabel, value: encoding, note: ""})
 	}
 

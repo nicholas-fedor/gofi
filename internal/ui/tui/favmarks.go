@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // favoriteMarks is which of the rows the views show are favorites, as the favorites answered for
@@ -184,6 +185,23 @@ func (f *favoriteMarks) playingIs(item *playback.Item) bool {
 	return f.playing.favorite && f.playing.source == item.Source && f.playing.ref == item.Ref
 }
 
+// playingMark returns the mark that follows the player's title: the favorite's mark while the
+// current item of a playback state is a favorite.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - string: [style.GlyphFavorite], or "" while nothing is current or the current item is no
+//     favorite.
+func (f *favoriteMarks) playingMark(st *playback.State) string {
+	if item, ok := st.CurrentItem(); ok && f.playingIs(&item) {
+		return style.GlyphFavorite
+	}
+
+	return ""
+}
+
 // set records what a key now is, as a change the TUI made says, ahead of the answers that follow
 // the change.
 //
@@ -245,15 +263,14 @@ func (f *favoriteMarks) unasked(wanted []favorites.Key) []favorites.Key {
 //   - tea.Cmd: the question, or nil.
 func (m *Model) askPlaying(lib *favorites.Library) tea.Cmd {
 	marks := &m.view.marks
-	at := m.state.Index()
 
-	if at < 0 {
+	item, ok := m.state.CurrentItem()
+	if !ok {
 		marks.playing = playingMark{source: "", ref: "", gen: marks.gen, asking: false, favorite: false}
 
 		return nil
 	}
 
-	item := m.state.Queue[at].Item
 	asked := &marks.playing
 
 	if asked.source == item.Source && asked.ref == item.Ref && (asked.gen == marks.gen || asked.asking) {

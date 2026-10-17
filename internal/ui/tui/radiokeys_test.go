@@ -147,8 +147,8 @@ func TestRadioRemoveFailure(t *testing.T) {
 	assert.NotNil(t, cmd)
 
 	// The toast's timer is left unrun, so the toast stays.
-	require.NotEmpty(t, r.m.view.toasts.shown)
-	assert.Equal(t, toastRemoveTitle, r.m.view.toasts.shown[0].title)
+	require.NotEmpty(t, r.m.view.toasts.Shown())
+	assert.Equal(t, toastRemoveTitle, r.m.view.toasts.Shown()[0].Title)
 }
 
 // TestRadioOutcomes covers the outcomes the Radio view takes whatever dialog shows: a failed
@@ -170,9 +170,9 @@ func TestRadioOutcomes(t *testing.T) {
 	cmd, ok = r.m.radioOutcome(stationsImportedMsg{err: nil, owner: nil, tally: stations.Tally{Added: 4}, gen: 0})
 	assert.True(t, ok)
 	assert.NotNil(t, cmd)
-	require.NotEmpty(t, r.m.view.toasts.shown)
-	assert.Equal(t, toastImportedTitle, r.m.view.toasts.shown[len(r.m.view.toasts.shown)-1].title)
-	assert.Equal(t, "4 stations added", r.m.view.toasts.shown[len(r.m.view.toasts.shown)-1].body)
+	require.NotEmpty(t, r.m.view.toasts.Shown())
+	assert.Equal(t, toastImportedTitle, r.m.view.toasts.Shown()[len(r.m.view.toasts.Shown())-1].Title)
+	assert.Equal(t, "4 stations added", r.m.view.toasts.Shown()[len(r.m.view.toasts.Shown())-1].Body)
 
 	cmd, ok = r.m.radioOutcome(stationsImportedMsg{err: errEditor, owner: nil, tally: stations.Tally{}, gen: 0})
 	assert.True(t, ok)
@@ -204,9 +204,9 @@ func TestRadioBrowseAdded(t *testing.T) {
 		// The toast's timer is left unrun, so the toast stays.
 		send(r.m, browseAddedMsg{err: tt.err, name: "NTS Radio 1"})
 
-		shown := r.m.view.toasts.shown
+		shown := r.m.view.toasts.Shown()
 		require.NotEmpty(t, shown)
-		assert.Equal(t, tt.title, shown[len(shown)-1].title)
+		assert.Equal(t, tt.title, shown[len(shown)-1].Title)
 	}
 }
 
@@ -262,7 +262,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 
 	send(r.m, tea.PasteMsg{Content: "jazz"})
 	assert.Equal(t, "qn5? jazz", r.m.view.radio.browse.query.Text())
-	assert.False(t, r.m.view.help.open)
+	assert.False(t, r.m.view.help.Open)
 	assert.True(t, r.m.view.radio.browsing())
 
 	quit := send(r.m, ctrlKey('c'))
@@ -274,7 +274,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 	assert.Nil(t, r.m.radioPaste("more"), "a paste without the field in focus lands nowhere")
 
 	r.key(t, "?")
-	assert.True(t, r.m.view.help.open)
+	assert.True(t, r.m.view.help.Open)
 }
 
 // TestRadioTypingElsewhere covers the search field's focus left behind when another view opens:
@@ -290,7 +290,7 @@ func TestRadioTypingElsewhere(t *testing.T) {
 
 	assert.False(t, r.m.radioTyping())
 	r.key(t, "?")
-	assert.True(t, r.m.view.help.open)
+	assert.True(t, r.m.view.help.Open)
 }
 
 // TestRadioStateNil covers the helpers that the views of other boards call on a Radio view that

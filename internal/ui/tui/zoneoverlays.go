@@ -84,6 +84,17 @@ func menuItem(index int) any {
 	return menuItemZone{index: index}
 }
 
+// toastTag returns the zone of a toast, for the stack to mark its toasts with.
+//
+// Parameters:
+//   - index: the toast's place in the stack, oldest first.
+//
+// Returns:
+//   - any: the toast's toastZone.
+func toastTag(index int) any {
+	return toastZone{index: index}
+}
+
 // click chooses the entry, as enter does with the cursor on it.
 //
 // Parameters:
@@ -154,7 +165,7 @@ func (menuBoxZone) scroll(model *Model, key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (z toastZone) click(model *Model) tea.Cmd {
-	model.view.toasts.dismiss(z.index)
+	model.view.toasts.Dismiss(z.index)
 
 	return nil
 }

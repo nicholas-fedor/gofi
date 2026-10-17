@@ -164,14 +164,14 @@ func TestHelpTakesClicks(t *testing.T) {
 	r := newMouseRig(t, 120, 36)
 
 	r.clickText(t, "help", 0)
-	require.True(t, r.m.view.help.open)
+	require.True(t, r.m.view.help.Open)
 
 	col, row := 60, 32
 	assert.Equal(t, helpCloseZone{}, r.tagAt(col, row), "the overlay covers the player too")
 
 	r.wheel(t, col, row, tea.MouseWheelUp)
 	r.click(t, col, row)
-	assert.False(t, r.m.view.help.open)
+	assert.False(t, r.m.view.help.Open)
 }
 
 // TestBoardZonesFull covers every zone of the mouse zones board at 120x36, by clicking or
@@ -266,7 +266,7 @@ func runBoardZones(t *testing.T, width, height int, zones []boardZone) {
 func commonZones(player int) []boardZone {
 	return []boardZone{
 		{name: "search", text: "Search artists", check: func(r *mouseRig) bool { return r.m.view.searching && r.m.view.typing }},
-		{name: "help", text: "help", check: func(r *mouseRig) bool { return r.m.view.help.open }},
+		{name: "help", text: "help", check: func(r *mouseRig) bool { return r.m.view.help.Open }},
 		{name: "grid", text: "▦ Grid", check: func(r *mouseRig) bool { return r.m.view.shelf.grid.on }},
 		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.shelf.grid.on }},
 		{name: "source picker", text: "Local ▾", check: func(r *mouseRig) bool { return r.m.view.menu.open }},
@@ -283,13 +283,13 @@ func commonZones(player int) []boardZone {
 		{name: "shuffle", text: style.GlyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 		}},
-		{name: "prev track", text: glyphPrevBar + glyphPrev, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "prev track", text: style.GlyphPrevBar + style.GlyphPrev, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once()
 		}},
-		{name: "play / pause", text: glyphPauseLeft, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "play / pause", text: style.GlyphPauseLeft, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 		}},
-		{name: "next track", text: glyphNext + glyphNextBar, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "next track", text: style.GlyphNext + style.GlyphNextBar, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
 		}},
 		{name: "repeat", text: style.GlyphRepeat, from: player, expect: func(ctrl *mocks.MockControls) {
@@ -298,7 +298,7 @@ func commonZones(player int) []boardZone {
 		{name: "volume", text: "♪ 72%", from: player, how: wheelUp, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once()
 		}},
-		{name: "seek", text: glyphFill, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "seek", text: style.GlyphFill, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()
 		}},
 	}

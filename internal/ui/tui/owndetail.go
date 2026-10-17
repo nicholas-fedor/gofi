@@ -245,20 +245,3 @@ func builtinEmptyCopy(detail *albumDetailState) string {
 
 	return noFavoritesCopy
 }
-
-// queued returns the current queue item as the queue holds it, with a station's name in its
-// title rather than what its stream says is on air.
-//
-// Parameters:
-//   - st: the playback state.
-//
-// Returns:
-//   - playback.Item: the item, or the zero item while nothing is current.
-func queued(st *playback.State) playback.Item {
-	at := st.Index()
-	if at < 0 {
-		return playback.Item{}
-	}
-
-	return st.Queue[at].Item
-}

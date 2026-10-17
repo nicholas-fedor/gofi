@@ -60,7 +60,7 @@ func (z upNextPanelZone) open(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (z upNextPanelZone) scroll(model *Model, key string) tea.Cmd {
-	model.view.upNext.scroll(&model.state, z.rows, key)
+	model.view.upNext.Scroll(&model.state, z.rows, key)
 
 	return nil
 }

@@ -10,8 +10,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -75,7 +77,8 @@ const (
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawNowPlayingView(
-	cv *canvas.Canvas, area *layout.Rect, st *playback.State, from *nowViewSources, cover *artTile, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, from *nowViewSources, cover *artwork.Tile,
+	pal *style.Palette,
 ) {
 	inside := style.DrawPanel(cv, area, &style.Panel{
 		Title: nowViewTitle, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
@@ -84,7 +87,7 @@ func drawNowPlayingView(
 
 	drawNowViewArt(cv, &inside, st, cover, pal)
 	drawNowViewInfo(cv, &inside, st, from, pal)
-	drawNowViewUpNext(cv, &inside, upNext(st), pal)
+	drawNowViewUpNext(cv, &inside, st.UpNext(), pal)
 }
 
 // drawNowViewArt fills the cover art placeholder and draws the current track's cover over it once
@@ -97,7 +100,9 @@ func drawNowPlayingView(
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawNowViewArt(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, cover *artTile, pal *style.Palette) {
+func drawNowViewArt(
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, cover *artwork.Tile, pal *style.Palette,
+) {
 	col, row := inside.Col+nowViewArtCol, inside.Row+nowViewArtRow
 	width := min(nowViewArtWidth, inside.Width-nowViewArtCol)
 	height := min(nowViewArtHeight, inside.Height-nowViewArtRow)
@@ -107,9 +112,9 @@ func drawNowViewArt(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, 
 	}
 
 	cv.Fill(col, row, width, height, pal.Art)
-	drawArtTile(cv, &layout.Rect{Col: col, Row: row, Width: width, Height: height}, cover)
+	artwork.DrawTile(cv, &layout.Rect{Col: col, Row: row, Width: width, Height: height}, cover)
 
-	if _, ok := current(st); !ok {
+	if _, ok := st.NowPlaying(); !ok {
 		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
 
 		cv.Text(col+(width-1)/layout.Halves, row+(height-1)/layout.Halves, style.GlyphNote, note, 1)
@@ -131,15 +136,15 @@ func drawNowViewInfo(
 ) {
 	row := inside.Row + nowViewInfoRow
 
-	item, ok := current(st)
+	item, ok := st.NowPlaying()
 	if !ok {
-		nowViewText(cv, inside, row, idleTitle, pal.MutedBold)
-		nowViewText(cv, inside, row+blockRows-1, idleHint, pal.Dim)
+		nowViewText(cv, inside, row, player.IdleTitle, pal.MutedBold)
+		nowViewText(cv, inside, row+player.BlockRows-1, player.IdleHint, pal.Dim)
 
 		return
 	}
 
-	lines := trackLines(&item, pal)
+	lines := player.TrackLines(&item, pal)
 
 	// The artist and the album stand out more here than in the player, and the album line says
 	// where the track sits on the album, which the player leaves out.
@@ -173,11 +178,11 @@ func drawNowViewUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.E
 	header := inside.Row + nowViewUpNextRow
 	col, end := inside.Col+nowViewInfoCol, inside.Col+inside.Width-nowViewEndInset
 
-	nowViewText(cv, inside, header, upNextHeader, pal.DimBold)
+	nowViewText(cv, inside, header, player.UpNextHeader, pal.DimBold)
 
 	for i := range min(len(next), nowViewUpNextMax, inside.Row+inside.Height-header-1) {
 		item, row := &next[i].Item, header+1+i
-		length := entryLength(item)
+		length := player.EntryLength(item)
 		lengthCol := end - canvas.Width(length)
 		titleCol := col + nowViewUpNextTitleCol
 

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -157,5 +158,5 @@ func TestSharedFormat(t *testing.T) {
 	vbr := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	assert.Equal(t, mp3, sharedFormat(album(cbr, cbr)), "the album line names no bitrate")
 	assert.Equal(t, flac, sharedFormat(album(vbr)), "a single track's bitrate is left out too")
-	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", formatText(sharedFormat(album(vbr, flac))))
+	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", format.Encoding(sharedFormat(album(vbr, flac))))
 }

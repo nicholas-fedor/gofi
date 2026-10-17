@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // TestSortMenuZones covers the sort menu's entries: the wheel moves its cursor, and a click on an
@@ -40,19 +41,19 @@ func TestToastZones(t *testing.T) {
 	t.Parallel()
 
 	r := newMouseRig(t, 120, 36)
-	r.m.view.toasts.push(toastError, "First", "the first body")
-	r.m.view.toasts.push(toastError, "Second", "the second body")
+	r.m.view.toasts.Push(toast.Error, "First", "the first body")
+	r.m.view.toasts.Push(toast.Error, "Second", "the second body")
 	r.m.keepZones()
 
 	r.clickText(t, "the first body", 0)
 	assert.Equal(t, []string{"Second"}, titlesOf(&r.m.view.toasts))
 
-	r.m.view.toasts.dismiss(3)
-	r.m.view.toasts.dismiss(-1)
+	r.m.view.toasts.Dismiss(3)
+	r.m.view.toasts.Dismiss(-1)
 	assert.Equal(t, []string{"Second"}, titlesOf(&r.m.view.toasts))
 
 	r.clickText(t, "the second body", 0)
-	assert.Empty(t, r.m.view.toasts.shown)
+	assert.Empty(t, r.m.view.toasts.Shown())
 }
 
 // searchRig builds the model of searchModel with the mouse on and the search for "boards"

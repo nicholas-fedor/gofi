@@ -1,0 +1,77 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package artwork
+
+import (
+	"image/color"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+)
+
+// TestDrawTile covers drawing a tile: each cell the upper half block with its upper pixel's
+// color in front and its lower pixel's behind, the tile cut to an area smaller than it, and a
+// nil tile leaving the cells as they were.
+func TestDrawTile(t *testing.T) {
+	t.Parallel()
+
+	red, blue := color.RGBA{R: 0xFF, A: 0xFF}, color.RGBA{B: 0xFF, A: 0xFF}
+	tile := cellTile([][]Cell{
+		{{Top: red, Bottom: blue}, {Top: blue, Bottom: red}},
+		{{Top: red, Bottom: red}, {Top: blue, Bottom: blue}},
+	})
+	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
+
+	cv := canvas.New(4, 3, under)
+	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 1, Height: 2}, tile)
+
+	assert.Equal(t, canvas.Style{FG: red, BG: blue}, cv.StyleAt(1, 1))
+	assert.Equal(t, canvas.Style{FG: red, BG: red}, cv.StyleAt(1, 2))
+	assert.Equal(t, HalfBlock, textAt(t, cv, 1, 1))
+	assert.Equal(t, under, cv.StyleAt(2, 1), "the tile is cut to its area")
+	assert.Equal(t, " ", textAt(t, cv, 2, 1))
+
+	DrawTile(cv, &layout.Rect{Col: 0, Row: 0, Width: 4, Height: 3}, nil)
+	assert.Equal(t, under, cv.StyleAt(0, 0), "a nil tile draws nothing")
+}
+
+// TestDrawPlaceholders covers a kitty graphics tile: each cell its placeholder naming its row
+// and column, in the image's ink over the background the cell had, cut to the area.
+func TestDrawPlaceholders(t *testing.T) {
+	t.Parallel()
+
+	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
+	tile := &Tile{ink: graphics.ID(0x123456), sixel: "", cells: nil, size: TileSize{Cols: 3, Rows: 2}, image: 0x123456}
+
+	cv := canvas.New(5, 3, under)
+	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 2, Height: 5}, tile)
+
+	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, 1, 1))
+	assert.Equal(t, graphics.Placeholder(1, 1), textAt(t, cv, 2, 2))
+	assert.Equal(t, " ", textAt(t, cv, 3, 1), "cut to the area")
+	assert.Equal(t, canvas.Style{FG: graphics.ID(0x123456), BG: ansi.BrightBlack}, cv.StyleAt(1, 1))
+}
+
+// TestPlaceSixelCut covers a sixel tile in an area too small for it: the placeholder stays and
+// nothing is placed, since the image cannot be cut.
+func TestPlaceSixelCut(t *testing.T) {
+	t.Parallel()
+
+	plain := canvas.Style{FG: nil, BG: nil, Bold: false, Italic: false, Underline: false}
+	cv := canvas.New(10, 6, plain)
+	tile := &Tile{ink: nil, sixel: "<s>", cells: nil, size: TileSize{Cols: 4, Rows: 2}, image: 0}
+
+	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 3, Height: 2}, tile)
+	assert.Empty(t, cv.Pictures())
+	assert.Equal(t, " ", textAt(t, cv, 1, 1))
+
+	DrawTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 4, Height: 2}, tile)
+	assert.Len(t, cv.Pictures(), 1)
+	assert.Equal(t, sixelBlank, textAt(t, cv, 4, 2))
+}

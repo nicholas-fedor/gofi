@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube: the Playlists
@@ -98,7 +99,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	lister.listErr = errPlaylists
 
 	pressAndLoad(t, m, keyRune('a'))
-	assert.Contains(t, plainFrame(m), toastPlaylistTitle)
+	assert.Contains(t, plainFrame(m), toast.PlaylistTitle)
 }
 
 // TestPlaylistSources covers the sources each source menu offers: the Playlists view's lists

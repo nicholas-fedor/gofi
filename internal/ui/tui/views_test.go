@@ -232,14 +232,14 @@ func TestHelpOverlayInModel(t *testing.T) {
 	m, _ := fullTestModel(t)
 
 	press(t, m, keyRune('?'))
-	require.True(t, m.view.help.open)
+	require.True(t, m.view.help.Open)
 	assert.Contains(t, plainFrame(m), "Keyboard shortcuts")
 
 	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), tabPress(tabQueue), {Code: tea.KeyEnter}} {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
 
-	assert.True(t, m.view.help.open, "the overlay takes the keys")
+	assert.True(t, m.view.help.Open, "the overlay takes the keys")
 	assert.Equal(t, tabAlbums, m.view.tab)
 
 	_, cmd := m.Update(ctrlKey('c'))
@@ -247,25 +247,25 @@ func TestHelpOverlayInModel(t *testing.T) {
 	assert.Equal(t, tea.Quit(), cmd(), "ctrl+c quits through the overlay")
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.False(t, m.view.help.open)
+	assert.False(t, m.view.help.Open)
 
 	m.Update(ctrlKey('s'))
 	press(t, m, keyRune('?'))
-	assert.False(t, m.view.help.open, "the source menu takes ?")
+	assert.False(t, m.view.help.Open, "the source menu takes ?")
 	press(t, m, keyCode(tea.KeyEscape))
 
 	press(t, m, keyRune('/'))
 	press(t, m, keyRune('?'))
-	assert.False(t, m.view.help.open, "the search input takes ?")
+	assert.False(t, m.view.help.Open, "the search input takes ?")
 	assert.Equal(t, "?", m.view.search.query)
 	press(t, m, keyCode(tea.KeyEscape))
 
 	press(t, m, keyRune('?'))
-	require.True(t, m.view.help.open)
+	require.True(t, m.view.help.Open)
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
-	assert.False(t, m.view.help.open, "the mini layout closes the overlay")
+	assert.False(t, m.view.help.Open, "the mini layout closes the overlay")
 
 	press(t, m, keyRune('?'))
-	assert.False(t, m.view.help.open, "the mini layout has no overlay")
+	assert.False(t, m.view.help.Open, "the mini layout has no overlay")
 }

@@ -41,7 +41,7 @@ func TestTerminalFrameUsesBasicSGR(t *testing.T) {
 	}
 
 	press(t, m, keyRune('?'))
-	require.True(t, m.view.help.open)
+	require.True(t, m.view.help.Open)
 
 	dimmed := m.View().Content
 	assert.Contains(t, ansi.Strip(dimmed), "Keyboard shortcuts")

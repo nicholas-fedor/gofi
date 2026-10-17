@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
@@ -193,7 +194,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 	pressAndLoad(t, m, keyRune('x'))
 	require.Equal(t, boardServerKey, m.view.sources.removing)
 
-	m.view.toasts.push(toastError, toastPlayTitle, toastLogBody)
+	m.view.toasts.Push(toast.Error, toast.PlayTitle, toast.LogBody)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyRune(','))
@@ -202,5 +203,5 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.Empty(t, m.view.sources.removing, "esc closes the dialog")
-	assert.Equal(t, []string{toastPlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
+	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
 }

@@ -242,7 +242,7 @@ func drawArtists(cv *canvas.Canvas, area *layout.Rect, st *playback.State, artis
 		}
 	}
 
-	playing, _ := current(st)
+	playing, _ := st.NowPlaying()
 
 	for i, pane := range panes {
 		which := artistsPaneArtists + artistsPane(i)

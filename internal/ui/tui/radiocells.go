@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -46,7 +47,7 @@ func radioKbpsText(station *radioStation) string {
 
 	text := strconv.Itoa(station.kbps)
 	if station.variable {
-		text = variableMark + text
+		text = format.VariableMark + text
 	}
 
 	return text
@@ -85,15 +86,15 @@ func radioStreamFormat(stream *playback.Stream) string {
 	var parts []string
 
 	if stream.Format.Codec != "" {
-		parts = append(parts, codecText(stream.Format.Codec))
+		parts = append(parts, format.Codec(stream.Format.Codec))
 	}
 
 	mark := ""
 	if stream.Variable {
-		mark = variableMark
+		mark = format.VariableMark
 	}
 
-	if kbps := kbpsText(stream.Format.Bitrate, mark); kbps != "" {
+	if kbps := format.Kbps(stream.Format.Bitrate, mark); kbps != "" {
 		parts = append(parts, kbps)
 	}
 

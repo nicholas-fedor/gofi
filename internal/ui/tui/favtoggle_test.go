@@ -16,13 +16,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // toastTitles returns the titles of the toasts that show.
 func toastTitles(m *Model) []string {
-	titles := make([]string, 0, len(m.view.toasts.shown))
-	for _, each := range m.view.toasts.shown {
-		titles = append(titles, each.title+" | "+each.body)
+	titles := make([]string, 0, len(m.view.toasts.Shown()))
+	for _, each := range m.view.toasts.Shown() {
+		titles = append(titles, each.Title+" | "+each.Body)
 	}
 
 	return titles
@@ -114,7 +115,7 @@ func TestToggleFavoriteFails(t *testing.T) {
 	require.NoError(t, r.db.Close())
 
 	r.key(t, "*")
-	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toastLogBody)
+	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toast.LogBody)
 
 	m, _ := newTestModel(t, "dark")
 	assert.Nil(t, m.toggleFavorite(), "gofi keeps no favorites")

@@ -186,3 +186,13 @@ func TestSourceLabel(t *testing.T) {
 	assert.Equal(t, "1:02:03", format.Clock(time.Hour+2*time.Minute+3*time.Second))
 	assert.Equal(t, "0:00", format.Clock(-time.Second))
 }
+
+// TestUnlistedStatus covers internet radio showing as connected, and any other source the
+// sidebar does not list as not checked yet.
+func TestUnlistedStatus(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, StatusConnected, unlistedStatus(sources.RadioKey))
+	assert.Equal(t, StatusUnchecked, unlistedStatus(sources.LocalKey))
+	assert.Equal(t, StatusUnchecked, unlistedStatus("navidrome:9"))
+}

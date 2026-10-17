@@ -5,6 +5,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // Copy of the warning toast of a flow dialog refused while the theme editor holds edits out of
@@ -54,5 +56,5 @@ func (m *Model) refusedToast() tea.Cmd {
 
 	m.view.refused = false
 
-	return m.view.toasts.push(toastWarning, editorHeldTitle, editorHeldBody)
+	return m.view.toasts.Push(toast.Warning, editorHeldTitle, editorHeldBody)
 }

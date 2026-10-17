@@ -148,6 +148,21 @@ func (r Repeat) String() string {
 	}
 }
 
+// CurrentItem returns the current entry's item as the queue holds it, with a station's name in
+// its title rather than what its stream says is on air.
+//
+// Returns:
+//   - Item: the item, or the zero Item while nothing is current.
+//   - bool: whether an entry is current.
+func (s *State) CurrentItem() (Item, bool) {
+	idx := s.Index()
+	if idx < 0 {
+		return Item{}, false
+	}
+
+	return s.Queue[idx].Item, true
+}
+
 // Heard reports whether the current entry is being heard: it plays and has opened. While it
 // opens, its status is already [StatusPlaying], yet nothing of it plays.
 //
@@ -160,4 +175,50 @@ func (s *State) Heard() bool {
 // Index returns the queue position of the current entry, or -1 when none.
 func (s *State) Index() int {
 	return slices.IndexFunc(s.Queue, func(e Entry) bool { return e.ID == s.Current })
+}
+
+// Next returns the item of the entry that plays after the current one.
+//
+// Returns:
+//   - Item: the next item, or the zero Item.
+//   - bool: whether an entry is current and another one follows it.
+func (s *State) Next() (Item, bool) {
+	idx := s.Index()
+	if idx < 0 || idx+1 >= len(s.Queue) {
+		return Item{}, false
+	}
+
+	return s.Queue[idx+1].Item, true
+}
+
+// NowPlaying returns the current entry's item as a player shows it. A live stream that names
+// what is on air shows that as the title, with the station's name in the artist's place.
+//
+// Returns:
+//   - Item: the item, or the zero Item while nothing is current.
+//   - bool: whether an entry is current.
+func (s *State) NowPlaying() (Item, bool) {
+	item, ok := s.CurrentItem()
+	if !ok {
+		return Item{}, false
+	}
+
+	if s.StreamTitle != "" {
+		item.Title, item.Artist = s.StreamTitle, item.Title
+	}
+
+	return item, true
+}
+
+// UpNext returns the entries after the current one, or the whole queue while nothing is current.
+//
+// Returns:
+//   - []Entry: the entries, sharing the queue's backing array, which callers must not modify.
+func (s *State) UpNext() []Entry {
+	idx := s.Index()
+	if idx < 0 {
+		return s.Queue
+	}
+
+	return s.Queue[idx+1:]
 }

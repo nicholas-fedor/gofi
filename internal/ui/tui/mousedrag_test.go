@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // seekBar returns the zone of the progress bar on the rig's frame, failing the test when the
@@ -82,7 +83,7 @@ func TestDragSeek(t *testing.T) {
 	at := barPosition(&area, bar.Col+60, length)
 	assert.Equal(t, at, r.m.pointer.drag.pos)
 	assert.Contains(t, r.rows()[bar.Row], format.Clock(at), "the elapsed time follows the drag")
-	assert.Equal(t, glyphKnob, string([]rune(r.rows()[bar.Row])[bar.Col+60]), "the knob follows the drag")
+	assert.Equal(t, style.GlyphKnob, string([]rune(r.rows()[bar.Row])[bar.Col+60]), "the knob follows the drag")
 
 	drain(t, r.m, send(r.m, tea.MouseMotionMsg{X: bar.Col + bar.Width + 9, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Equal(t, barPosition(&area, bar.Col+bar.Width-1, length), r.m.pointer.drag.pos, "the drag keeps to the bar")

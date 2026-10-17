@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // albumPageMsg delivers one page of a source's albums, or why it could not be loaded.
@@ -181,15 +182,15 @@ func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 	case msg.loadErr != nil && msg.playlist:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load playlist")
 
-		return m.failed(msg.loadErr, toastPlaylistTitle)
+		return m.view.toasts.Fail(msg.loadErr, toast.PlaylistTitle)
 	case msg.loadErr != nil:
 		m.log.Warn().Err(msg.loadErr).Str("source", msg.key).Msg("could not load album")
 
-		return m.failed(msg.loadErr, toastAlbumTitle)
+		return m.view.toasts.Fail(msg.loadErr, toast.AlbumTitle)
 	case msg.playErr != nil:
 		m.log.Warn().Err(msg.playErr).Msg("playback command failed")
 
-		return m.failed(msg.playErr, toastPlayTitle)
+		return m.view.toasts.Fail(msg.playErr, toast.PlayTitle)
 	default:
 		// The album plays or joins the queue.
 		return nil

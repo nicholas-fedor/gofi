@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -222,7 +223,7 @@ func (s *settingsState) playbackLines() []paneLine {
 			hz = 0
 		}
 
-		labels = append(labels, rateText(hz))
+		labels = append(labels, format.Rate(hz))
 	}
 
 	rate := choiceAct(sampleRateKey, rates...)

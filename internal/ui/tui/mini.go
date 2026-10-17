@@ -9,26 +9,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Mini player layout, from the design's layout spec.
 const (
-	// labelInset is the column of the divider's label text. Windows wide enough for the label
-	// line the player up under it.
-	labelInset = layout.Margin + 1
 	// boxMinWidth is the narrowest one-line mini player with a bordered play/pause box.
 	boxMinWidth = 44
 	// blockMinWidth is the narrowest mini player with the info block beside the controls.
 	blockMinWidth = 60
-	// labelMinWidth is the narrowest window whose divider is labeled "Now playing".
-	labelMinWidth = 80
-	// artistMinWidth is the narrowest window whose queue shows an artist column.
-	artistMinWidth = 120
 	// queueMinHeight is the lowest window that shows the queue.
 	queueMinHeight = 8
-	// headerMinHeight is the lowest window that shows the up next header.
-	headerMinHeight = 12
 	// titleBarMinHeight is the lowest window that shows the title bar.
 	titleBarMinHeight = 14
 	// lineRows is the height of the one-line player below the queue: the divider, a blank row,
@@ -42,10 +34,7 @@ const (
 	boxMinHeight = queueMinHeight + boxRows
 	// blockPlayerRows is the height of the block player below the queue: the divider, the info
 	// block, the progress row and a blank row.
-	blockPlayerRows = 1 + blockRows + 1 + 1
-	// shortControlsRow is the controls row of the windows too low for the queue, below the
-	// top padding, the info line and a blank row.
-	shortControlsRow = 3
+	blockPlayerRows = 1 + player.BlockRows + 1 + 1
 )
 
 // drawMini draws the bottom-anchored player with the queue above it when there is room. The
@@ -59,20 +48,21 @@ const (
 //   - pal: the styles to draw with.
 func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
+	zones := playerZones()
 
 	switch {
 	case height < queueMinHeight:
-		drawShortPlayer(cv, st, pal)
+		player.DrawShort(cv, st, zones, pal)
 	case width >= blockMinWidth:
 		divider := height - blockPlayerRows
 
-		area, tr := insetBlock(width, divider+1, width/layout.Halves)
+		area, tr := player.InsetBlock(width, divider+1, width/layout.Halves)
 
-		drawDivider(cv, divider, pal)
+		player.DrawDivider(cv, divider, pal)
 
-		free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), pal)
+		free := player.DrawBlock(cv, &area, tr, st, vw.marks.playingMark(st), vw.artwork.Icons(), zones, pal)
 
-		drawLiveDescription(cv, free[blockRows-1], area.Col+area.Width, divider+blockRows, st, pal)
+		player.DrawLiveDescription(cv, free[player.BlockRows-1], area.Col+area.Width, divider+player.BlockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)
 	default:
 		drawLineMini(cv, st, vw, pal)
@@ -92,86 +82,44 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pa
 
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
-	tr := transport{center: width / layout.Halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, icons: boxed}
+	tr := player.Transport{
+		Center: width / layout.Halves, Row: height - 1 - 1, Gap: player.ModeGap, Boxed: boxed, Icons: boxed,
+	}
 	divider := height - lineRows
 
 	// The box's borders take a row above the controls and the row between them and the
 	// progress row.
-	if tr.boxed {
-		tr.row--
+	if tr.Boxed {
+		tr.Row--
 
 		divider -= boxRows
 	}
 
-	drawDivider(cv, divider, pal)
-	drawLinePlayer(cv, divider+1+1, tr, st, vw.modeIcons(), pal)
+	player.DrawDivider(cv, divider, pal)
+	player.DrawLine(cv, divider+1+1, tr, st, vw.artwork.Icons(), playerZones(), pal)
 	drawQueueArea(cv, st, vw, divider, pal)
 }
 
-// drawShortPlayer draws the player of windows too low for the queue: the info line, then the
-// controls, then the progress row from six rows, with a blank row between them from seven.
-// Five rows show the times beside the controls instead of the progress row.
+// drawQueueArea draws the title bar, the up next header and the up next rows above the divider,
+// as height allows. The title bar's help hint lines up with the player's right edge.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - st: the playback state to show.
+//   - st: the playback state whose queue is shown.
+//   - vw: the TUI state with the cursor.
+//   - divider: the divider row, which the rows stop above.
 //   - pal: the styles to draw with.
-func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
+func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
-	inset := playerInset(width)
 
-	// Row 0 is padding, and so is the last row.
-	const infoRow = 1
+	if height >= titleBarMinHeight {
+		end := width - player.Inset(width)
 
-	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
-
-	tr := transport{center: width / layout.Halves, row: shortControlsRow, gap: modeGap, boxed: false, icons: false}
-	drawTransport(cv, tr, st, nil, pal)
-
-	if height == layout.MinHeight {
-		drawTimes(cv, tr, inset, width-inset, st, pal)
-
-		return
+		cv.Text(layout.Margin, 0, appName, pal.AccentBold, -1)
+		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
-	drawEndVolume(cv, tr, width-inset, st, pal)
-	drawProgress(cv, inset, height-1-1, width-inset-inset, st, pal)
-}
-
-// drawLinePlayer draws the one-line player below the divider: the info line, a blank row, the
-// controls and the progress row on the last row.
-//
-// Parameters:
-//   - cv: the canvas to draw on, sized to the window.
-//   - row: the info row.
-//   - tr: where the controls go, below the info row.
-//   - st: the playback state to show.
-//   - pal: the styles to draw with.
-func drawLinePlayer(
-	cv *canvas.Canvas, row int, tr transport, st *playback.State, icons *modeIcons, pal *style.Palette,
-) {
-	width, height := cv.Width(), cv.Height()
-	inset := playerInset(width)
-
-	drawInfoLine(cv, inset, row, width-inset-inset, st, pal)
-	drawTransport(cv, tr, st, icons, pal)
-	drawEndVolume(cv, tr, width-inset, st, pal)
-	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
-}
-
-// playerInset returns the empty cells at each side of the player and the queue.
-//
-// Parameters:
-//   - width: the window width.
-//
-// Returns:
-//   - int: the label inset where the divider is labeled, or the margin.
-func playerInset(width int) int {
-	if width >= labelMinWidth {
-		return labelInset
-	}
-
-	return layout.Margin
+	player.DrawQueueArea(cv, st, vw.cursor, divider, playerZones(), pal)
 }
 
 // drawTooSmall draws the message shown below the minimum window size.

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -159,7 +160,7 @@ func (m *Model) landEdited(msg *playlistEditedMsg) tea.Cmd {
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Msg("could not change the playlist")
 
-		return tea.Batch(m.view.toasts.push(toastError, toastEditFailedTitle, toastLogBody), m.playlistsChanged())
+		return tea.Batch(m.view.toasts.Push(toast.Error, toastEditFailedTitle, toast.LogBody), m.playlistsChanged())
 	}
 
 	return m.playlistsChanged()

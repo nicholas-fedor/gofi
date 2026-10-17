@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -108,7 +109,7 @@ func drawBrowse(
 			Col: inside.Col, Row: inside.Row + browseTableRow, Width: inside.Width, Height: table.HeaderRows,
 		}
 		rows := layout.Rect{Col: inside.Col, Row: head.Row + table.HeaderRows, Width: inside.Width, Height: visible}
-		playing, _ := radioCurrent(st)
+		playing, _ := player.Station(st)
 
 		header := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
 		table.Draw(cv, &head, &header, pal)

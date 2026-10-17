@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -169,7 +170,7 @@ func TestEditFails(t *testing.T) {
 	r.openOwnLists(t)
 
 	settled(t, r.m, r.m.editPlaylists(func(context.Context) error { return playlists.ErrNoPlaylist }))
-	assert.Contains(t, toastTitles(r.m), toastEditFailedTitle+" | "+toastLogBody)
+	assert.Contains(t, toastTitles(r.m), toastEditFailedTitle+" | "+toast.LogBody)
 
 	require.NoError(t, wrapped("rename playlist", nil))
 	require.ErrorIs(t, wrapped("rename playlist", playlists.ErrExists), playlists.ErrExists)

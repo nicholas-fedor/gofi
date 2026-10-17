@@ -6,7 +6,6 @@ package tui
 import (
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // favoritesBoard sets up the TUI state of the boards that mark favorites: the Tracks board with
@@ -143,7 +143,7 @@ func markTracks(vw *view, tracks []sources.Track, titles ...string) {
 // Returns:
 //   - playingMark: the mark.
 func boardPlayingMark(st playback.State) playingMark {
-	item := queued(&st)
+	item, _ := st.CurrentItem()
 
 	return playingMark{source: item.Source, ref: item.Ref, gen: 0, asking: false, favorite: true}
 }
@@ -155,9 +155,13 @@ func boardPlayingMark(st playback.State) playingMark {
 //   - body: the toast's body.
 //
 // Returns:
-//   - toastState: the toasts.
-func boardToast(title, body string) toastState {
-	return toastState{shown: []toast{{expires: time.Time{}, title: title, body: body, kind: toastInfo}}}
+//   - toast.Stack: the toasts.
+func boardToast(title, body string) toast.Stack {
+	var stack toast.Stack
+
+	stack.Push(toast.Info, title, body)
+
+	return stack
 }
 
 // boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest

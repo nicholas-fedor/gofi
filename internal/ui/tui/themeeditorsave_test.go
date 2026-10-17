@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -69,11 +70,11 @@ func TestThemeEditorSaved(t *testing.T) {
 	assert.Same(t, saved, settings.choices[settings.list.Cursor].theme)
 	assert.Equal(t, saved.ID, settings.kept.name)
 
-	shown := rig.model.view.toasts.shown
+	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toastInfo, shown[0].kind)
-	assert.Equal(t, "Saved theme gofi Dark copy", shown[0].title)
-	assert.Equal(t, keeper.savePath, shown[0].body)
+	assert.Equal(t, toast.Info, shown[0].Kind)
+	assert.Equal(t, "Saved theme gofi Dark copy", shown[0].Title)
+	assert.Equal(t, keeper.savePath, shown[0].Body)
 }
 
 // TestThemeEditorReplaced covers a theme the user saved, changed and saved again: it goes over
@@ -119,11 +120,11 @@ func TestThemeEditorSaveFails(t *testing.T) {
 	assert.Same(t, editor, rig.model.view.dialog)
 	assert.Contains(t, rig.log.String(), "could not save the theme")
 
-	shown := rig.model.view.toasts.shown
+	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toastError, shown[0].kind)
-	assert.Equal(t, toastSaveFailedTitle, shown[0].title)
-	assert.Equal(t, toastLogBody, shown[0].body)
+	assert.Equal(t, toast.Error, shown[0].Kind)
+	assert.Equal(t, toastSaveFailedTitle, shown[0].Title)
+	assert.Equal(t, toast.LogBody, shown[0].Body)
 
 	closed := newFlowRig(t, false)
 	closed.model.landThemeSaved(&themeSavedMsg{
@@ -135,7 +136,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 	assert.Nil(t, taken.model.landThemeSaved(&themeSavedMsg{
 		err: theme.ErrThemeTaken, owner: nil, saved: nil, path: "", gen: 0,
 	}))
-	assert.Empty(t, taken.model.view.toasts.shown, "the editor says the name is taken")
+	assert.Empty(t, taken.model.view.toasts.Shown(), "the editor says the name is taken")
 }
 
 // TestThemeEditorSaveRefused covers a name left empty and a name another theme has refused in

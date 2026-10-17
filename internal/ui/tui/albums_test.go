@@ -243,7 +243,7 @@ func TestPlayingMarker(t *testing.T) {
 	t.Parallel()
 
 	st := designState()
-	playing, _ := current(&st)
+	playing, _ := st.NowPlaying()
 
 	album := designAlbums()[0]
 	copied := album

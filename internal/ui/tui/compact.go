@@ -6,8 +6,10 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -16,7 +18,7 @@ const (
 	// compactTop is the first row of the main panel, below the header and the tab strip.
 	compactTop = 2
 	// compactPlayerRows is the player area: the divider, the info block and the progress row.
-	compactPlayerRows = 1 + blockRows + 1
+	compactPlayerRows = 1 + player.BlockRows + 1
 	// compactShift moves the controls this far left of the center column, so the controls and
 	// the volume after them balance against the Next block.
 	compactShift = 3
@@ -46,7 +48,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pal
 
 	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)
-	drawCompactPlayer(cv, height-compactPlayerRows, st, &vw.marks, vw.modeIcons(), pal)
+	drawCompactPlayer(cv, height-compactPlayerRows, st, vw.marks.playingMark(st), vw.artwork.Icons(), pal)
 }
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track
@@ -58,31 +60,35 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pal
 //   - cv: the canvas to draw on.
 //   - row: the divider row.
 //   - st: the playback state to show.
-//   - marks: whether the current item is a favorite.
+//   - mark: the mark that follows the current item's title, or "".
+//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
 //   - pal: the styles to draw with.
 func drawCompactPlayer(
-	cv *canvas.Canvas, row int, st *playback.State, marks *favoriteMarks, icons *modeIcons, pal *style.Palette,
+	cv *canvas.Canvas, row int, st *playback.State, mark string, icons *artwork.ModeIcons, pal *style.Palette,
 ) {
+	zones := playerZones()
 	width := cv.Width()
 	surface := style.On(pal.Theme, theme.Surface)
 
 	cv.Fill(0, row, width, compactPlayerRows, surface.Base)
-	drawDivider(cv, row, &surface)
+	player.DrawDivider(cv, row, &surface)
 
-	area, tr := insetBlock(width, row+1, width/layout.Halves-compactShift)
-	free := drawBlockPlayer(cv, &area, tr, st, marks, icons, &surface)
+	area, tr := player.InsetBlock(width, row+1, width/layout.Halves-compactShift)
+	free := player.DrawBlock(cv, &area, tr, st, mark, icons, zones, &surface)
 
-	markInfoBlock(cv, area.Col, area.Row, tr)
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)
 
-	next, ok := nextItem(st)
+	next, ok := st.Next()
 	if !ok {
-		drawLiveDescription(cv, free[blockRows-1], area.Col+area.Width, row+blockRows, st, &surface)
+		end := area.Col + area.Width
+
+		player.DrawLiveDescription(cv, free[player.BlockRows-1], end, row+player.BlockRows, st, &surface)
 
 		return
 	}
 
-	drawNextLabel(cv, row, &surface)
+	player.DrawNextLabel(cv, row, zones, &surface)
 
-	lines := trackLines(&next, &surface)
-	drawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:])
+	lines := player.TrackLines(&next, &surface)
+	player.DrawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:], zones)
 }

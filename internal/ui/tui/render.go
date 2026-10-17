@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -49,14 +50,14 @@ func render(width, height int, st *playback.State, vw *view, pal *style.Palette)
 	if layout.Browses(mode) {
 		area := mainPanelRect(width, height)
 
-		drawToasts(cv, &area, &vw.toasts, pal)
+		vw.toasts.Draw(cv, &area, pal, toastTag)
 		drawDialogs(cv, vw, pal)
 	}
 
-	if vw.help.open && layout.Browses(mode) {
+	if vw.help.Open && layout.Browses(mode) {
 		area := dialogArea(width, height)
 
-		drawHelp(cv, &area, append(helpGroups(), viewHelp(vw)...), pal)
+		help.Draw(cv, &area, helpGroups(vw), pal)
 		cv.Mark(0, 0, width, height, helpCloseZone{})
 	}
 

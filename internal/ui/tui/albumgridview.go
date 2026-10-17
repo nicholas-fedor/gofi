@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -53,7 +54,7 @@ func drawAlbumGrid(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 	cards := size.cols * size.rows
 	spec := gridPanel(vw, sh, area.Width, first, cards, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	playing, _ := current(st)
+	playing, _ := st.NowPlaying()
 	rows := albumRows(sh, first, cards, cardBuilder(sh, &playing), pal)
 
 	for i := range rows {
@@ -76,7 +77,7 @@ func drawAlbumGrid(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 		}
 
 		album, _ := sh.albums.Row(first + i)
-		cover := vw.artwork.tile(album.Source, album.Ref, cardTile(), pal.Theme.Color(theme.Background))
+		cover := vw.artwork.Cover(album.Source, album.Ref, cardTile(), pal.Theme.Color(theme.Background))
 
 		drawAlbumCard(cv, &box, &rows[i], &styles, cover, pal)
 		cv.Mark(box.Col, box.Row, box.Width, box.Height, gridCardZone{index: first + i})
@@ -121,13 +122,15 @@ func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Palett
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawAlbumCard(
-	cv *canvas.Canvas, box *layout.Rect, data *table.Row, styles *table.Styles, cover *artTile, pal *style.Palette,
+	cv *canvas.Canvas, box *layout.Rect, data *table.Row, styles *table.Styles, cover *artwork.Tile, pal *style.Palette,
 ) {
 	col, row := box.Col+1, box.Row+albumCardTitleRow
 	titleCol, titleWidth := col, albumCardWidth
 
 	cv.Fill(col, box.Row+1, albumCardWidth, albumCardArtRows, pal.Art)
-	drawArtTile(cv, &layout.Rect{Col: col, Row: box.Row + 1, Width: albumCardWidth, Height: albumCardArtRows}, cover)
+
+	art := layout.Rect{Col: col, Row: box.Row + 1, Width: albumCardWidth, Height: albumCardArtRows}
+	artwork.DrawTile(cv, &art, cover)
 
 	if data.Playing {
 		cv.Text(col, row, style.GlyphPlaying+" ", styles.Marker, playingMarkCells)

@@ -1,0 +1,96 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package toast
+
+import (
+	"slices"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+// TickMsg is sent when the time of a timed toast is up.
+type TickMsg struct {
+	// At is when the timer fired.
+	At time.Time
+}
+
+// Toast stacking and timing.
+const (
+	// maxToasts is the most toasts the stack holds, as the notifications board shows.
+	maxToasts = 3
+	// infoTimeout is how long an info toast shows.
+	infoTimeout = 4 * time.Second
+	// warningTimeout is how long a warning toast shows, twice an info toast, since a warning
+	// asks the user to act.
+	warningTimeout = 8 * time.Second
+)
+
+// Push shows a toast at the bottom of the stack. A toast with the same kind and title replaces
+// the one shown, taking its new body and a new timeout, so a repeated failure shows once. When
+// the stack is full, the oldest timed toast leaves, so an error stays until it is dismissed or
+// replaced. Only a stack of errors drops its oldest error.
+//
+// Parameters:
+//   - kind: how serious the toast is.
+//   - title: the title in the top border.
+//   - body: the line inside the box.
+//
+// Returns:
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for an
+//     error toast, which has no timeout.
+func (s *Stack) Push(kind Kind, title, body string) tea.Cmd {
+	timeout := kind.timeout()
+	// The deadline is taken before the timer starts, so the timer never fires before it.
+	now := time.Now()
+	next := Item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
+
+	if timeout > 0 {
+		next.Expires = now.Add(timeout)
+	}
+
+	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
+		return shown.Kind == kind && shown.Title == title
+	})
+	s.shown = append(s.shown, next)
+
+	if len(s.shown) > maxToasts {
+		drop := s.evictee()
+
+		s.shown = slices.Delete(s.shown, drop, drop+1)
+	}
+
+	if timeout == 0 {
+		return nil
+	}
+
+	return tea.Tick(timeout, func(at time.Time) tea.Msg { return TickMsg{At: at} })
+}
+
+// Tick removes the timed toasts whose time is up. A toast that was pushed again since the timer
+// started has a later deadline, so it stays until its own timer fires.
+//
+// Parameters:
+//   - msg: the timer's message.
+func (s *Stack) Tick(msg TickMsg) {
+	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
+		return !shown.Expires.IsZero() && !msg.At.Before(shown.Expires)
+	})
+}
+
+// evictee returns the toast an overfull stack drops: the oldest timed toast before the newest
+// one, or the oldest toast when every toast before the newest is an error.
+//
+// Returns:
+//   - int: the index of the toast to drop.
+func (s *Stack) evictee() int {
+	older := s.shown[:len(s.shown)-1]
+
+	timed := slices.IndexFunc(older, func(shown Item) bool { return !shown.Expires.IsZero() })
+	if timed < 0 {
+		return 0
+	}
+
+	return timed
+}

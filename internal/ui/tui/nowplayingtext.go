@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -101,7 +102,7 @@ func nowViewSource(lineup []menuEntry, key string) string {
 // Returns:
 //   - string: the known parts joined by separator, or "" for the zero device.
 func outputText(device audio.Device) string {
-	return joinDetails(device.Backend, rateText(device.SampleRate), device.Format)
+	return joinDetails(device.Backend, format.Rate(device.SampleRate), device.Format)
 }
 
 // gainText describes the ReplayGain applied to the current track, such as

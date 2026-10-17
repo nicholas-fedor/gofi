@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // entryTitles returns the titles of the entries of one of gofi's own playlists.
@@ -182,7 +183,7 @@ func TestAddToFails(t *testing.T) {
 	r := newListsRig(t)
 
 	settled(t, r.m, func() tea.Msg { return playlistNamesMsg{err: errors.New("boom"), names: nil} })
-	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toastLogBody)
+	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	failing := addRequest{
 		load:  func(context.Context) ([]playback.Item, error) { return nil, errors.New("gone") },
@@ -191,7 +192,7 @@ func TestAddToFails(t *testing.T) {
 	settled(t, r.m, r.m.addTo("Late Night", failing))
 
 	settled(t, r.m, r.m.addTo("Nowhere", itemRequest(localTrack("Angel").Item())))
-	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toastLogBody)
+	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	_, err := r.own.Find(t.Context(), "Nowhere")
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)

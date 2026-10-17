@@ -140,7 +140,7 @@ func (searchScopeZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (helpZone) click(model *Model) tea.Cmd {
-	model.view.help.open = true
+	model.view.help.Open = true
 
 	return nil
 }
@@ -153,7 +153,7 @@ func (helpZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (helpCloseZone) click(model *Model) tea.Cmd {
-	model.view.help.open = false
+	model.view.help.Open = false
 
 	return nil
 }

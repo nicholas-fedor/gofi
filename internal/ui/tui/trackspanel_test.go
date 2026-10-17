@@ -141,7 +141,7 @@ func TestTrackPlayingMarker(t *testing.T) {
 	t.Parallel()
 
 	st := tracksBoardPlayback()
-	playing, _ := current(&st)
+	playing, _ := st.NowPlaying()
 
 	track := boardTracks()[0]
 	copied := track

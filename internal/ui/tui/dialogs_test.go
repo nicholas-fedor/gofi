@@ -152,7 +152,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 				break
 			}
 
-			vw.help.open = true
+			vw.help.Open = true
 		}
 
 		rows := strings.Split(render(80, 24, &st, &vw, pal).Plain(), "\n")

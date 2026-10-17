@@ -10,9 +10,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -23,7 +26,7 @@ const (
 	// artWidth is the width of the cover art in cells.
 	artWidth = 8
 	// artRows is the height of the cover art: the info block and the progress row.
-	artRows = blockRows + 1
+	artRows = player.BlockRows + 1
 	// nowPlayingInfoCol is the first column of the info block and the progress row, past the art.
 	nowPlayingInfoCol = 12
 	// nowPlayingEndInset is how far the next track and the progress row end from the right edge
@@ -56,27 +59,30 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 
 	box := layout.Rect{Col: 0, Row: row, Width: width, Height: nowPlayingRows}
 	style.DrawRoundBox(cv, &box, surface.Border, surface.Base)
-	cv.Text(layout.Margin, row, nowPlayingLabel, surface.MutedBold, -1)
-	drawArt(cv, row+1, st, vw.artwork.playing(st, playerTile(), pal.Theme.Color(theme.Surface)), pal)
+	cv.Text(layout.Margin, row, player.NowPlayingLabel, surface.MutedBold, -1)
+	drawArt(cv, row+1, st, vw.artwork.Playing(st, playerTile(), pal.Theme.Color(theme.Surface)), pal)
 
 	end := width - nowPlayingEndInset
 	area := layout.Rect{Col: nowPlayingInfoCol, Row: row + 1, Width: end - nowPlayingInfoCol, Height: artRows}
-	tr := transport{center: width/layout.Halves - 1, row: area.Row + 1, gap: wideModeGap, boxed: true, icons: true}
-	free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), &surface)
+	tr := player.Transport{
+		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: player.WideModeGap, Boxed: true, Icons: true,
+	}
+	zones := playerZones()
+	free := player.DrawBlock(cv, &area, tr, st, vw.marks.playingMark(st), vw.artwork.Icons(), zones, &surface)
 
-	cv.Mark(artCol, row+1, artWidth, artRows, nowViewZone{})
-	markInfoBlock(cv, area.Col, area.Row, tr)
+	cv.Mark(artCol, row+1, artWidth, artRows, zones.NowView)
+	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)
 
-	if next, ok := nextItem(st); ok {
-		lines := trackLines(&next, &surface)
+	if next, ok := st.Next(); ok {
+		lines := player.TrackLines(&next, &surface)
 
-		drawNextLabel(cv, row, &surface)
-		drawNextBlock(cv, free, end, row+1, lines[:blockRows-1])
+		player.DrawNextLabel(cv, row, zones, &surface)
+		player.DrawNextBlock(cv, free, end, row+1, lines[:player.BlockRows-1], zones)
 	} else {
-		drawLiveDescription(cv, free[1], end, row+1+1, st, &surface)
+		player.DrawLiveDescription(cv, free[1], end, row+1+1, st, &surface)
 	}
 
-	drawSourceLine(cv, free[blockRows-1], end, row+blockRows, st, vw, &surface)
+	drawSourceLine(cv, free[player.BlockRows-1], end, row+player.BlockRows, st, vw, &surface)
 }
 
 // drawArt draws the current track's cover over the cover art placeholder once it has loaded.
@@ -88,11 +94,11 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal *style.Palette) {
+func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile, pal *style.Palette) {
 	cv.Fill(artCol, row, artWidth, artRows, pal.Art)
-	drawArtTile(cv, &layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}, cover)
+	artwork.DrawTile(cv, &layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}, cover)
 
-	if _, ok := current(st); !ok {
+	if _, ok := st.NowPlaying(); !ok {
 		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
 
 		cv.Text(artCol+(artWidth-1)/layout.Halves, row+(artRows-1)/layout.Halves, style.GlyphNote, note, 1)
@@ -113,7 +119,7 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal
 //   - vw: the TUI state, which holds the sources and their status.
 //   - pal: the styles on the panel's surface.
 func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, vw *view, pal *style.Palette) {
-	item, ok := current(st)
+	item, ok := st.NowPlaying()
 	room := end - start - 1 - sourceMarkGap
 
 	if !ok || room <= 0 {
@@ -181,7 +187,7 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 //   - string: the format, or "" without a current track, for a live stream, or when nothing is
 //     known.
 func trackFormat(st *playback.State) string {
-	item, ok := current(st)
+	item, ok := st.NowPlaying()
 	if !ok || item.Source == sources.RadioKey || st.Stream != (playback.Stream{}) {
 		return ""
 	}
@@ -190,7 +196,7 @@ func trackFormat(st *playback.State) string {
 
 	encoding.Bitrate = 0
 
-	return formatText(encoding)
+	return format.Encoding(encoding)
 }
 
 // sourceLabel is the display name of a source.
@@ -241,4 +247,21 @@ func serverLabel(kind string) string {
 	default:
 		return strings.ToUpper(kind[:1]) + kind[1:]
 	}
+}
+
+// unlistedStatus returns the status of a source the sidebar does not list, such as internet
+// radio.
+//
+// Parameters:
+//   - source: the source name.
+//
+// Returns:
+//   - Status: [StatusConnected] for internet radio, whose station plays, so it is reachable,
+//     and [StatusUnchecked] for any other source.
+func unlistedStatus(source string) Status {
+	if source == sources.RadioKey {
+		return StatusConnected
+	}
+
+	return StatusUnchecked
 }

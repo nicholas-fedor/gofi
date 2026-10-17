@@ -8,7 +8,11 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -68,7 +72,7 @@ type view struct {
 	// scroll position.
 	tracks *trackState
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
-	artwork *artwork
+	artwork *artwork.Artwork
 	// nextList is the cursor of the Up next panel while it has focus.
 	nextList *queueState
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
@@ -78,7 +82,7 @@ type view struct {
 	// sooner.
 	warm warmState
 	// toasts is the stack of notifications drawn over the main panel.
-	toasts toastState
+	toasts toast.Stack
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
 	lineup []menuEntry
@@ -101,7 +105,7 @@ type view struct {
 	// adding is the add source menu, which opens over the Sources panel.
 	adding addMenu
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
-	upNext upNextScroll
+	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
 	// Settings view shows in its place, it is the view that view goes back to.
 	tab tab
@@ -117,7 +121,7 @@ type view struct {
 	// sidebar has focus.
 	sidebar int
 	// help is the state of the help overlay, which shows over the compact and full layouts.
-	help helpState
+	help help.State
 	// searching reports whether the Search view shows in place of the open tab.
 	searching bool
 	// typing reports whether the search input has focus, rather than the results.
@@ -130,12 +134,12 @@ type view struct {
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
 // place, the search empty, the session's sort orders at their defaults, and the Up next panel
 // following the current entry, and the main panel in focus. The views that drive the model, such
-// as the Queue and Artists views and the Up next panel's cursor, are left nil for [NewModel] to
-// make.
+// as the Queue and Artists views and the Up next panel's cursor, and the album covers, which log
+// through the model, are left nil for [NewModel] to make.
 //
 // Parameters:
-//   - ctx: the root context, which the search and the album covers work under.
-//   - opts: the covers to draw and the audio output the Now playing view names.
+//   - ctx: the root context, which the search works under.
+//   - opts: the audio output the Now playing view names.
 //   - lineup: the sources, which the search asks.
 //
 // Returns:
@@ -156,14 +160,14 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		settings:   nil,
 		welcome:    nil,
 		dialog:     nil,
-		toasts:     toastState{shown: nil},
+		toasts:     toast.Stack{},
 		marks:      favoriteMarks{known: nil, asked: nil, playing: playingMark{}, gen: 0},
 		scrobble:   newScrobbleState(),
-		artwork:    newArtwork(ctx, opts.Covers),
+		artwork:    nil,
 		nowPlaying: nowPlayingView{output: opts.Output, open: false},
 		artists:    nil,
 		tracks:     nil,
-		help:       helpState{open: false},
+		help:       help.State{Open: false},
 		warm:       newWarmState(),
 		artist:     artistFilter{ref: "", name: ""},
 		lineup:     nil,
@@ -176,7 +180,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		tab:       tabAlbums,
 		active:    0,
 		cursor:    0,
-		upNext:    upNextScroll{anchor: 0, shift: 0},
+		upNext:    player.UpNextScroll{},
 		nextList:  nil,
 		focus:     focusMain,
 		sidebar:   0,

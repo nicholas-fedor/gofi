@@ -145,7 +145,7 @@ func TestSortMenuKeys(t *testing.T) {
 	}
 
 	assert.True(t, m.view.sort.open)
-	assert.False(t, m.view.help.open, "the open menu takes ?")
+	assert.False(t, m.view.help.Open, "the open menu takes ?")
 	assert.False(t, m.view.shelf.grid.on)
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.Len(t, files.queries, 1, "nothing was asked again")

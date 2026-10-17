@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // errDiskFull is a write failure of the fake theme keeper.
@@ -43,16 +44,16 @@ func TestThemeExport(t *testing.T) {
 		err   error
 		name  string
 		path  string
-		kind  toastKind
+		kind  toast.Kind
 		title string
 		body  string
 	}{
 		{
-			name: "written", path: "~/.config/gofi/themes/exported/gofi-dark.toml", kind: toastInfo,
+			name: "written", path: "~/.config/gofi/themes/exported/gofi-dark.toml", kind: toast.Info,
 			title: "Exported gofi Dark", body: "~/.config/gofi/themes/exported/gofi-dark.toml",
 		},
 		{
-			name: "failed", err: errDiskFull, kind: toastError, title: "Could not export theme",
+			name: "failed", err: errDiskFull, kind: toast.Error, title: "Could not export theme",
 			body: "Details in gofi.log",
 		},
 	}
@@ -73,11 +74,11 @@ func TestThemeExport(t *testing.T) {
 
 			send(rig.m, msg)
 
-			shown := rig.m.view.toasts.shown
+			shown := rig.m.view.toasts.Shown()
 			require.Len(t, shown, 1)
-			assert.Equal(t, tt.kind, shown[0].kind)
-			assert.Equal(t, tt.title, shown[0].title)
-			assert.Equal(t, tt.body, shown[0].body)
+			assert.Equal(t, tt.kind, shown[0].Kind)
+			assert.Equal(t, tt.title, shown[0].Title)
+			assert.Equal(t, tt.body, shown[0].Body)
 		})
 	}
 }
@@ -103,11 +104,11 @@ func TestThemeExportLongPath(t *testing.T) {
 
 	rig.model.landThemeExported(&themeExportedMsg{err: nil, name: "Catppuccin Macchiato", path: path})
 
-	shown := rig.model.view.toasts.shown
+	shown := rig.model.view.toasts.Shown()
 	require.Len(t, shown, 1)
-	assert.Equal(t, toastWidth-toastBodyChrome, canvas.Width(shown[0].body))
-	assert.True(t, strings.HasPrefix(shown[0].body, "…"), "the start is cut: %q", shown[0].body)
-	assert.True(t, strings.HasSuffix(shown[0].body, "/catppuccin-macchiato-imported-2.toml"), "%q", shown[0].body)
+	assert.Equal(t, toast.BodyWidth, canvas.Width(shown[0].Body))
+	assert.True(t, strings.HasPrefix(shown[0].Body, "…"), "the start is cut: %q", shown[0].Body)
+	assert.True(t, strings.HasSuffix(shown[0].Body, "/catppuccin-macchiato-imported-2.toml"), "%q", shown[0].Body)
 }
 
 // TestThemeExportNothing covers the exports that write nothing: with the Settings view closed,

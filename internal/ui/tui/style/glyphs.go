@@ -3,6 +3,8 @@
 
 package style
 
+import "github.com/nicholas-fedor/gofi/internal/ui/format"
+
 // Glyphs of rows and their state, from the design's glyph inventory.
 const (
 	// GlyphPlaying marks the playing row.
@@ -66,6 +68,31 @@ const (
 const (
 	// GlyphRule draws horizontal rules and the dashes of panel borders.
 	GlyphRule = "─"
-	// Separator joins the parts of a line of details, such as an artist and an album.
-	Separator = " · "
+	// Separator joins the parts of a line of details, such as an artist and an album, as
+	// [format.Separator] does.
+	Separator = format.Separator
+)
+
+// Glyphs of the transport controls and the progress bar, from the design's glyph inventory.
+const (
+	// GlyphPrevBar is the bar of the previous track control, before its arrow.
+	GlyphPrevBar = "▏"
+	// GlyphPrev is the arrow of the previous track control.
+	GlyphPrev = "◀"
+	// GlyphNext is the arrow of the next track control.
+	GlyphNext = "▶"
+	// GlyphNextBar is the bar of the next track control, after its arrow.
+	GlyphNextBar = "▕"
+	// GlyphPauseLeft is the left bar of the pause glyph.
+	GlyphPauseLeft = "▐"
+	// GlyphPauseRight is the right bar of the pause glyph.
+	GlyphPauseRight = "▌"
+	// GlyphRepeatOne is the repeat glyph of repeat one.
+	GlyphRepeatOne = "↻1"
+	// GlyphFill is the played part of the progress bar.
+	GlyphFill = "━"
+	// GlyphKnob marks the position on the progress bar.
+	GlyphKnob = "●"
+	// GlyphTrack is the part of the progress bar still to play.
+	GlyphTrack = "─"
 )

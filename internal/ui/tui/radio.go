@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -62,7 +63,7 @@ type radioStationsMsg struct {
 }
 
 // radioAction is what a key does with the station under the cursor, such as radioPlay.
-type radioAction func(ctx context.Context, player queuer, item playback.Item) error
+type radioAction func(ctx context.Context, controls queuer, item playback.Item) error
 
 // radioState is the state of the Radio view: the stations, the cursor, and when the title of
 // the playing station last changed.
@@ -144,15 +145,15 @@ const (
 //
 // Parameters:
 //   - lister: loads the stations.
-//   - player: receives the play and add commands.
+//   - controls: receives the play and add commands.
 //   - run: turns work into a command that runs outside the update loop, such as [Model]'s.
 //   - now: returns the current time, such as [time.Now].
 //
 // Returns:
 //   - *radioState: the view, which loads nothing until load is called.
-func newRadioState(lister radioLister, player queuer, run runFunc, now func() time.Time) *radioState {
+func newRadioState(lister radioLister, controls queuer, run runFunc, now func() time.Time) *radioState {
 	return &radioState{
-		lister: lister, player: player, browse: nil, finder: radioFinder{root: nil, dir: nil, noter: nil, adder: nil},
+		lister: lister, player: controls, browse: nil, finder: radioFinder{root: nil, dir: nil, noter: nil, adder: nil},
 		err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{}, title: radioStreamKey{title: "", entry: 0},
 		stream: playback.Stream{}, stations: nil, pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false,
 		streaming: false, browseOpen: false,
@@ -281,7 +282,7 @@ func (s *radioState) observe(st *playback.State) tea.Cmd {
 
 	now := s.now()
 
-	_, s.streaming = radioCurrent(st)
+	_, s.streaming = player.Station(st)
 
 	key := radioStreamKey{title: "", entry: 0}
 	if s.streaming && st.StreamTitle != "" {
@@ -331,10 +332,10 @@ func (s *radioState) withStation(fn radioAction) tea.Cmd {
 		return nil
 	}
 
-	item, player := radioItem(&s.stations[s.pos.Cursor]), s.player
+	item, controls := radioItem(&s.stations[s.pos.Cursor]), s.player
 
 	return s.run(func(ctx context.Context) tea.Msg {
-		err := fn(ctx, player, item)
+		err := fn(ctx, controls, item)
 		if err != nil {
 			return errMsg{err: err}
 		}
@@ -373,22 +374,4 @@ func stationItem(name, url, codec string, kbps int) playback.Item {
 		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: playback.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
-}
-
-// radioCurrent returns the current entry's item when it plays a radio station. It reads the
-// queue rather than current, which swaps in the stream title.
-//
-// Parameters:
-//   - st: the playback state.
-//
-// Returns:
-//   - playback.Item: the station's item, or the zero item.
-//   - bool: whether a radio station is current.
-func radioCurrent(st *playback.State) (playback.Item, bool) {
-	idx := st.Index()
-	if idx < 0 || st.Queue[idx].Item.Source != sources.RadioKey {
-		return playback.Item{}, false
-	}
-
-	return st.Queue[idx].Item, true
 }

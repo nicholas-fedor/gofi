@@ -61,7 +61,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vi
 
 	spec := tracksPanel(state, vw, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	playing, _ := current(st)
+	playing, _ := st.NowPlaying()
 	columns := trackColumns(&inside)
 
 	tbl := table.Table{

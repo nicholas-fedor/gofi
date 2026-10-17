@@ -37,7 +37,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = tabSources
 		vw.sources = boardSources(t)
 		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
-		vw.help.open = true
+		vw.help.Open = true
 	case "flow-edit-navidrome-120x36":
 		vw.tab = tabSources
 		vw.sources = boardSources(t)

@@ -139,10 +139,10 @@ func TestHelpZoneCompact(t *testing.T) {
 	r := newMouseRig(t, 80, 24)
 
 	r.clickText(t, "help", 0)
-	require.True(t, r.m.view.help.open)
+	require.True(t, r.m.view.help.Open)
 
 	r.click(t, 40, 21)
-	assert.False(t, r.m.view.help.open)
+	assert.False(t, r.m.view.help.Open)
 	assert.Equal(t, tea.MouseModeCellMotion, r.m.View().MouseMode)
 }
 

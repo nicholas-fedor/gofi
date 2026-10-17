@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -75,7 +76,7 @@ func drawRadio(cv *canvas.Canvas, area *layout.Rect, st *playback.State, rs *rad
 	// [table.Draw] draws the header and the rule, and the rows below follow this board's colors.
 	table.Draw(cv, &inside, &tbl, pal)
 
-	playing, current := radioCurrent(st)
+	playing, current := player.Station(st)
 	streaming := current && radioBlockFits(inside.Height)
 
 	rows := layout.Rect{
@@ -283,7 +284,7 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 	}{
 		{cols.station, station.name, styles.primary},
 		{cols.genre, station.genre, styles.other},
-		{cols.codec, codecText(station.codec), styles.other},
+		{cols.codec, format.Codec(station.codec), styles.other},
 		{cols.kbps, radioKbpsText(station), styles.other},
 		{cols.country, station.country, styles.country},
 		{cols.decoder, radioDecoderText(station.decoder), styles.decoder},
@@ -313,7 +314,7 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 //   - rs: the Radio view's state, which holds the stations and when the title changed.
 //   - pal: the styles to draw with.
 func drawRadioStream(cv *canvas.Canvas, block *layout.Rect, st *playback.State, rs *radioState, pal *style.Palette) {
-	item, _ := radioCurrent(st)
+	item, _ := player.Station(st)
 	parts := []string{item.Title}
 
 	stream := st.Stream

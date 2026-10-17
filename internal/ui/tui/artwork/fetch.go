@@ -1,0 +1,195 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package artwork
+
+import (
+	"errors"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+)
+
+// Want is one art tile the frame shows: an album, the tile's size, and the panel behind it.
+type Want struct {
+	// Source is the key of the album's source.
+	Source string
+	// Album is the album's Ref, or "" when unknown.
+	Album string
+	// BG is the color token of the panel behind the tile.
+	BG theme.Token
+	// Size is the tile's size.
+	Size TileSize
+}
+
+// CoverMsg delivers a tile a load drew, or why it drew none.
+type CoverMsg struct {
+	// err is why the cover could not be loaded, or nil.
+	err error
+	// tile is the drawn cover, or nil when err is set.
+	tile *Tile
+	// upload sends the tile's kitty graphics image to the terminal, or is "" for cells.
+	upload string
+	// key names the tile.
+	key tileKey
+	// gen is the generation the load ran in.
+	gen uint64
+	// image is the ID the load drew its kitty graphics image under, or 0 for cells.
+	image graphics.ID
+}
+
+// coverRetryWait is how long an album whose cover failed to load waits before its tiles try
+// again, so a server that is down is not asked on every frame.
+const coverRetryWait = 30 * time.Second
+
+// Fetch loads the covers of the art tiles a frame shows that are neither drawn, loading, nor
+// waiting after a failure to try again, each from its album's source. A source that fetches no
+// covers, such as internet radio, keeps the placeholder. A theme that changed starts a new
+// generation of loads first, and the tiles on screen are marked as just used, so the memo keeps
+// them. An artwork that loads no covers loads nothing.
+//
+// Parameters:
+//   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
+//   - wanted: the tiles the frame shows.
+//   - fetcher: returns the covers of a source by its key, or nil for a source the TUI does not
+//     list or one that fetches no covers.
+//
+// Returns:
+//   - tea.Cmd: one command per cover to load, and the deletes of the images the memo dropped,
+//     or nil.
+func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(source string) sources.ArtFetcher) tea.Cmd {
+	if !a.Loads() {
+		return nil
+	}
+
+	a.follow(th)
+	a.memo.bound(len(wanted))
+
+	var cmds []tea.Cmd
+
+	for _, want := range wanted {
+		key, ok := a.key(want.Source, want.Album, want.Size, th.Color(want.BG))
+		if !ok || a.memo.touch(key) || a.pending[key] || a.waiting(key) {
+			continue
+		}
+
+		src := fetcher(want.Source)
+		if src == nil {
+			continue
+		}
+
+		cmds = append(cmds, a.load(key, src))
+	}
+
+	return tea.Batch(append(cmds, a.release())...)
+}
+
+// land keeps the tile a load drew, or remembers that the album has none to show, so it is not
+// loaded again while the memo keeps it, and uploads a kitty graphics image the tile shows. A
+// load that failed for another reason keeps nothing, and the album waits coverRetryWait before
+// its tiles try again. A tile of an older generation is dropped. The image ID of a tile that
+// is not kept goes back to the pool.
+//
+// Parameters:
+//   - msg: the load's outcome.
+//
+// Returns:
+//   - tea.Cmd: the upload of the tile's image, or nil.
+//   - bool: whether the outcome was taken in, false for a stale one.
+func (a *Artwork) land(msg *CoverMsg) (tea.Cmd, bool) {
+	if msg.gen != a.gen {
+		a.images.free(msg.image)
+
+		return nil, false
+	}
+
+	delete(a.pending, msg.key)
+
+	album := coverAlbum{source: msg.key.source, album: msg.key.album}
+	if msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+		a.images.free(msg.image)
+
+		a.waits[album] = a.now().Add(coverRetryWait)
+
+		return nil, true
+	}
+
+	delete(a.waits, album)
+
+	if msg.tile == nil {
+		a.images.free(msg.image)
+	}
+
+	a.memo.put(msg.key, msg.tile)
+
+	if msg.upload == "" {
+		return nil, true
+	}
+
+	return tea.Raw(msg.upload), true
+}
+
+// load starts loading one tile under the current generation, marking it in flight. The command
+// loads the cover and draws it at the tile's size, outside the update loop.
+//
+// Parameters:
+//   - key: the tile, from key.
+//   - src: the album's source.
+//
+// Returns:
+//   - tea.Cmd: the command, whose message is a CoverMsg, or nil when no image ID is free for a
+//     kitty graphics tile.
+func (a *Artwork) load(key tileKey, src sources.ArtFetcher) tea.Cmd {
+	ctx, gen, loader, term := a.ctx, a.gen, a.loader, a.gfx.term
+
+	var id graphics.ID
+
+	if key.protocol == graphics.Kitty {
+		id = a.images.take(key.profile)
+		if id == 0 {
+			return nil
+		}
+	}
+
+	a.pending[key] = true
+
+	return func() tea.Msg {
+		img, err := loader.Load(ctx, src, key.source, key.album)
+		if err != nil {
+			return CoverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
+		}
+
+		tile, upload, err := paintCover(img, &key, id, term)
+
+		return CoverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, image: id}
+	}
+}
+
+// waiting reports whether an album's cover failed to load too recently to try again, and
+// forgets the failure once the wait is over.
+//
+// Parameters:
+//   - key: a tile of the album.
+//
+// Returns:
+//   - bool: whether the album's tiles wait.
+func (a *Artwork) waiting(key tileKey) bool {
+	album := coverAlbum{source: key.source, album: key.album}
+
+	until, ok := a.waits[album]
+	if !ok {
+		return false
+	}
+
+	if a.now().Before(until) {
+		return true
+	}
+
+	delete(a.waits, album)
+
+	return false
+}

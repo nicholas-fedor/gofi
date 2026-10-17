@@ -1,0 +1,294 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package player
+
+import (
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
+
+// Player text and geometry.
+const (
+	// BlockRows is the height of the track info block and of the boxed controls beside it.
+	BlockRows = 3
+	// IdleTitle takes the title's place when nothing is current.
+	IdleTitle = "Nothing playing"
+	// IdleHint takes the album's place when nothing is current.
+	IdleHint = "Pick something from your library"
+)
+
+// DrawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
+// space runs out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the left column of the span.
+//   - row: the row to draw on.
+//   - width: the width of the span in cells.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with.
+func DrawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
+	item, ok := st.NowPlaying()
+	if !ok {
+		text := canvas.Fit(IdleTitle, width)
+		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.MutedBold, -1)
+
+		return
+	}
+
+	title := canvas.Fit(item.Title, width)
+	artist := ""
+
+	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(style.Separator) {
+		artist = canvas.Fit(style.Separator+item.Artist, rest)
+	}
+
+	start := col + centered(width, canvas.Width(title)+canvas.Width(artist))
+	written := cv.Text(start, row, title, pal.Title, -1)
+
+	cv.Text(start+written, row, artist, pal.Muted, -1)
+}
+
+// DrawBlock draws the player of the wide layouts: the track info block at the left of
+// area, the boxed controls tr places with the volume after them, and the progress row below the
+// block across area.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the info area. The block starts at its left column on its first row, and the
+//     progress row spans its width on the row below the block.
+//   - tr: where the controls go, on the block's middle row.
+//   - st: the playback state to show.
+//   - mark: the mark that follows the current item's title, such as [style.GlyphFavorite] for a
+//     favorite, or "" for none.
+//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
+//   - zones: the zones the controls, the volume and the progress bar take clicks with.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - [BlockRows]int: the first column right of the controls on each info row, past the
+//     gutter, where a block beside them may start.
+func DrawBlock(
+	cv *canvas.Canvas, area *layout.Rect, tr Transport, st *playback.State, mark string, icons *artwork.ModeIcons,
+	zones *Zones, pal *style.Palette,
+) [BlockRows]int {
+	drawTransport(cv, tr, st, icons, zones, pal)
+
+	volumeEnd := tr.end(st.Repeat)
+	if _, ok := st.NowPlaying(); ok {
+		col := tr.followCol()
+
+		volumeEnd = col + cv.Text(col, tr.Row, volumeText(st.Volume), pal.Muted, -1)
+		cv.Mark(col, tr.Row, volumeEnd-col, 1, zones.Volume)
+	}
+
+	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, mark, pal)
+	drawProgress(cv, area.Col, area.Row+BlockRows, area.Width, st, zones, pal)
+
+	return [BlockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
+}
+
+// infoEnds returns where the rows of a block player's info block end, keeping a gutter from the
+// controls beside them: the title and album rows end at the play/pause button, and the artist
+// row at the shuffle control.
+//
+// Parameters:
+//   - tr: the controls beside the block.
+//
+// Returns:
+//   - [BlockRows]int: the column just right of the space for each row.
+func infoEnds(tr Transport) [BlockRows]int {
+	return [BlockRows]int{tr.buttonStart() - gutter, tr.shuffleCol() - gutter, tr.buttonStart() - gutter}
+}
+
+// InsetBlock returns the info area and the boxed controls of a block player that keeps inset
+// cells free at each side of the window, as the compact and mini layouts do. From modeIconMinWidth
+// columns shuffle and repeat are icons.
+//
+// Parameters:
+//   - width: the window width.
+//   - row: the first info row.
+//   - center: the column the play/pause button is centered on.
+//
+// Returns:
+//   - layout.Rect: the info area, from the inset to the inset at the right.
+//   - Transport: the controls, on the block's middle row.
+func InsetBlock(width, row, center int) (layout.Rect, Transport) {
+	inset := Inset(width)
+
+	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: BlockRows + 1},
+		Transport{Center: center, Row: row + 1, Gap: ModeGap, Boxed: true, Icons: width >= modeIconMinWidth}
+}
+
+// drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
+// before its column in ends. A marked title, or a marked station's name, is followed by its mark
+// a space after it, in the accent. While nothing is current, the idle title takes
+// the title's row and the idle hint the album's, as drawIdleHint lays it out.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the left column of the block.
+//   - row: the title row.
+//   - ends: the column just right of the space for each row.
+//   - st: the playback state to show.
+//   - mark: the mark that follows the title, or "" for none.
+//   - pal: the styles to draw with.
+func drawInfoBlock(
+	cv *canvas.Canvas, col, row int, ends [BlockRows]int, st *playback.State, mark string, pal *style.Palette,
+) {
+	item, ok := st.NowPlaying()
+	if !ok {
+		cv.Text(col, row, canvas.Fit(IdleTitle, ends[0]-col), pal.MutedBold, -1)
+		drawIdleHint(cv, col, row, ends, pal)
+
+		return
+	}
+
+	raw, _ := st.CurrentItem()
+	marked := -1
+
+	if mark != "" {
+		marked = 0
+		if raw.Title != item.Title {
+			// A station's name moves to the artist's row while its stream names what is on air.
+			marked = 1
+		}
+	}
+
+	for i, line := range TrackLines(&item, pal) {
+		if i != marked {
+			cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col), line.Style, -1)
+
+			continue
+		}
+
+		written := cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
+		cv.Text(col+written+1, row+i, mark, pal.Accent, canvas.Width(mark))
+	}
+}
+
+// DrawNextBlock draws the rows of the next track right-aligned to end from row down, mirrored
+// against the info block, each starting no further left than its column in starts. Each row's
+// text opens the Queue view.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - starts: the leftmost column each row may use.
+//   - end: the column just right of the block.
+//   - row: the first row.
+//   - lines: the rows to draw, at most BlockRows of them.
+//   - zones: the zones the rows take clicks with.
+func DrawNextBlock(cv *canvas.Canvas, starts [BlockRows]int, end, row int, lines []style.Segment, zones *Zones) {
+	for i, line := range lines {
+		text := canvas.Fit(line.Text, end-starts[i])
+		width := canvas.Width(text)
+
+		cv.Text(end-width, row+i, text, line.Style, -1)
+		cv.Mark(end-width, row+i, width, 1, zones.QueueView)
+	}
+}
+
+// TrackLines returns the three rows of a track's info block with their styles.
+//
+// Parameters:
+//   - item: the track.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - [BlockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
+func TrackLines(item *playback.Item, pal *style.Palette) [BlockRows]style.Segment {
+	var parts []string
+
+	if item.Album != "" {
+		parts = append(parts, item.Album)
+	}
+
+	if item.Year > 0 {
+		parts = append(parts, strconv.Itoa(item.Year))
+	}
+
+	return [BlockRows]style.Segment{
+		{Style: pal.Title, Text: item.Title},
+		{Style: pal.Muted, Text: item.Artist},
+		{Style: pal.Dim, Text: strings.Join(parts, style.Separator)},
+	}
+}
+
+// drawProgress draws "elapsed ━━━●─── total" across a span. Without a current track it draws
+// the empty bar alone, and a radio station, which has no length, draws the live row instead. The
+// bar of a track with a length seeks when clicked or dragged. While the track opens, the loading
+// mark takes the elapsed time's place, in the accent.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the first column.
+//   - row: the row to draw on.
+//   - width: the width of the span in cells.
+//   - st: the playback state to show.
+//   - zones: the zones the bar takes clicks with.
+//   - pal: the styles to draw with.
+func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, zones *Zones, pal *style.Palette) {
+	if _, live := Station(st); live {
+		drawLiveRow(cv, col, row, width, st, pal)
+
+		return
+	}
+
+	// The bar sits between the times, with a blank cell on each side, and keeps at least one cell.
+	right := format.Clock(st.Duration)
+	texts, paint := elapsedTexts(st, pal, format.Clock(st.Position))
+	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)
+	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1
+
+	length := end - start
+	if length <= 0 {
+		return
+	}
+
+	if _, ok := st.NowPlaying(); !ok {
+		cv.Text(start, row, strings.Repeat(style.GlyphTrack, length), pal.Track, -1)
+
+		return
+	}
+
+	if st.Duration > 0 {
+		cv.Mark(start, row, length, 1, zones.Seek)
+	}
+
+	cv.Text(col, row, left, paint, -1)
+	cv.Text(end+1, row, right, pal.Muted, -1)
+
+	knob := 0
+
+	if st.Duration > 0 {
+		frac := min(max(float64(st.Position)/float64(st.Duration), 0), 1)
+
+		knob = min(int(math.Round(frac*float64(length))), length-1)
+	}
+
+	cv.Text(start, row, strings.Repeat(style.GlyphFill, knob), pal.Fill, -1)
+	cv.Text(start+knob, row, style.GlyphKnob, pal.Text, 1)
+	cv.Text(start+knob+1, row, strings.Repeat(style.GlyphTrack, length-knob-1), pal.Track, -1)
+}
+
+// centered returns how far into a span text of a given width starts when centered, leaving
+// any odd cell on the left.
+//
+// Parameters:
+//   - span: the width of the span in cells.
+//   - width: the width of the text in cells.
+//
+// Returns:
+//   - int: the offset of the text from the start of the span.
+func centered(span, width int) int {
+	return max((span-width+1)/layout.Halves, 0)
+}

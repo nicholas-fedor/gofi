@@ -5,7 +5,6 @@ package tui
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -54,9 +53,7 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 		state := boardCursorRig(t).state
 		state.put(editorBoard(t, boardAccent).draft)
 		vw.settings = state
-		vw.toasts = toastState{shown: []toast{{
-			expires: time.Time{}, title: toastSavedTitle + "gofi Dark copy", body: boardSavedPath, kind: toastInfo,
-		}}}
+		vw.toasts = boardToast(toastSavedTitle+"gofi Dark copy", boardSavedPath)
 
 		return true
 	default:

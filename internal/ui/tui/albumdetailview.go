@@ -6,7 +6,9 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -83,7 +85,7 @@ const (
 //   - marks: which tracks, and whether the album, are favorites.
 //   - pal: the styles to draw with.
 func drawAlbumDetail(
-	cv *canvas.Canvas, area *layout.Rect, detail *albumDetailState, st *playback.State, cover *artTile,
+	cv *canvas.Canvas, area *layout.Rect, detail *albumDetailState, st *playback.State, cover *artwork.Tile,
 	marks *favoriteMarks, pal *style.Palette,
 ) {
 	spec := style.Panel{
@@ -104,7 +106,7 @@ func drawAlbumDetail(
 	artWidth := min(detailArtCols, inner.Width-detailArtInset)
 
 	cv.Fill(inner.Col+detailArtInset, inner.Row+detailArtInset, artWidth, detailArtRows, pal.Art)
-	drawArtTile(cv, &layout.Rect{
+	artwork.DrawTile(cv, &layout.Rect{
 		Col: inner.Col + detailArtInset, Row: inner.Row + detailArtInset, Width: artWidth, Height: detailArtRows,
 	}, cover)
 	drawDetailHead(cv, &inner, detail, marks, pal)
@@ -156,7 +158,9 @@ func drawDetailHead(
 	drawDetailTitle(cv, col, inner.Row+detailTitleRow, hintCol-layout.Margin-col, detail, marks, pal)
 	cv.Text(col, inner.Row+detailArtistRow, canvas.Fit(detail.album.Artist, end-col), pal.Accent, -1)
 	cv.Text(col, inner.Row+detailMetaRow, canvas.Fit(detailMeta(detail), end-col), pal.Muted, -1)
-	cv.Text(col, inner.Row+detailFormatRow, canvas.Fit(formatText(sharedFormat(detail.tracks)), end-col), pal.Dim, -1)
+
+	encoding := format.Encoding(sharedFormat(detail.tracks))
+	cv.Text(col, inner.Row+detailFormatRow, canvas.Fit(encoding, end-col), pal.Dim, -1)
 
 	buttons := []style.Segment{
 		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + style.GlyphPlay + " Play "},
@@ -220,7 +224,7 @@ func drawDetailTracks(
 		return
 	}
 
-	playing := queued(st)
+	playing, _ := st.CurrentItem()
 	visible := area.Height - table.HeaderRows
 	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, len(detail.tracks))
 

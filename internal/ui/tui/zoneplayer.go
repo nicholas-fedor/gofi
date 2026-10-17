@@ -6,8 +6,8 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
 
 // transportZone is a control of a player, or the Queue view's repeat button, which does what its
@@ -31,13 +31,6 @@ type upNextRowZone struct {
 	// index is the entry's position in the up next list.
 	index int
 }
-
-// Player zone geometry.
-const (
-	// controlPad is how far a control's zone reaches past its glyphs on either side, so a click
-	// next to a narrow glyph still hits it.
-	controlPad = 1
-)
 
 // The players' zones take clicks, and the volume and the up next rows take the wheel.
 var (
@@ -150,38 +143,18 @@ func (upNextRowZone) scroll(model *Model, key string) tea.Cmd {
 	return model.upNextKey(key)
 }
 
-// markTransport marks the controls tr places, each padded by controlPad, shuffle and repeat
-// across their boxes where tr has them, and the play/pause button across its box when it has one.
+// playerZones returns the zones the players mark their parts with.
 //
-// Parameters:
-//   - cv: the canvas to mark.
-//   - tr: where the controls go.
-//   - repeat: the repeat glyph, whose width the plain repeat control takes.
-func markTransport(cv *canvas.Canvas, tr transport, repeat string) {
-	markModes(cv, tr, repeat)
-	padded(cv, tr, tr.prevCol(), skipWidth, "p")
-	padded(cv, tr, tr.nextCol(), skipWidth, "n")
-
-	if tr.boxed {
-		width := tr.buttonEnd() - tr.buttonStart()
-		cv.Mark(tr.buttonStart(), tr.row-1, width, blockRows, transportZone{key: keymap.Space})
-
-		return
-	}
-
-	cv.Mark(tr.buttonStart(), tr.row, tr.buttonEnd()-tr.buttonStart(), 1, transportZone{key: keymap.Space})
-}
-
-// markInfoBlock marks the rows of a player's info block, each as far as it may run, so a click on
-// the title, the artist or the album opens the Now playing view.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - col: the left column of the block.
-//   - row: the title row.
-//   - tr: the controls beside the block, which end its rows.
-func markInfoBlock(cv *canvas.Canvas, col, row int, tr transport) {
-	for i, end := range infoEnds(tr) {
-		cv.Mark(col, row+i, end-col, 1, nowViewZone{})
+// Returns:
+//   - *player.Zones: the zones.
+func playerZones() *player.Zones {
+	return &player.Zones{
+		Control:     func(key string) any { return transportZone{key: key} },
+		Volume:      volumeZone{},
+		Seek:        seekZone{},
+		NowView:     nowViewZone{},
+		QueueView:   queueViewZone{},
+		UpNextRow:   func(index int) any { return upNextRowZone{index: index} },
+		UpNextEntry: func(id uint64, rows int) any { return upNextPanelZone{id: id, rows: rows} },
 	}
 }

@@ -127,5 +127,4 @@ func TestDrawDetailTitle(t *testing.T) {
 	assert.Equal(t, "Mezzanine   ", cv.Plain(), "a playlist is no favorite")
 
 	assert.Equal(t, favorites.KindStation, rowOf(favorites.KindStation).kind)
-	assert.Equal(t, playback.Item{}, queued(&playback.State{}))
 }

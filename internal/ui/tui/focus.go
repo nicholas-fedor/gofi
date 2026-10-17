@@ -184,7 +184,7 @@ func (m *Model) sidebarRows() []clicker {
 
 // revealNext scrolls the Up next panel so the entry under its cursor shows.
 func (m *Model) revealNext() {
-	m.view.upNext.reveal(&m.state, upNextRows(m.height), m.view.nextList.position(&m.state))
+	m.view.upNext.Reveal(&m.state, upNextRows(m.height), m.view.nextList.position(&m.state))
 }
 
 // focusStep returns how far a key moves the focus along the panels.

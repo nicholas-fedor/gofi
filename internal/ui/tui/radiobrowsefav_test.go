@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // Browse's cells at 120 columns.
@@ -244,7 +245,7 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 	r.m.view.radio.browse.finder.adder = nil
 
 	r.key(t, "*")
-	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toastLogBody)
+	assert.Contains(t, toastTitles(r.m), toastFavoriteFailedTitle+" | "+toast.LogBody)
 
 	r.m.opts.Favorites = nil
 	assert.Nil(t, r.m.favoriteFound())

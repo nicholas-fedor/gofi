@@ -88,7 +88,7 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 	case vw.searching:
 		drawSearch(cv, area, vw.search, &vw.marks, pal)
 	case vw.nowPlaying.open:
-		cover := vw.artwork.playing(st, nowViewTile(), pal.Theme.Color(theme.Background))
+		cover := vw.artwork.Playing(st, nowViewTile(), pal.Theme.Color(theme.Background))
 		from := nowViewSources{scrobble: &vw.scrobble.report, lineup: vw.lineup, output: vw.nowPlaying.output}
 
 		drawNowPlayingView(cv, area, st, &from, cover, pal)
@@ -111,7 +111,7 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 	switch {
 	case sh.detail != nil:
 		album := &sh.detail.album
-		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.Theme.Color(theme.Background))
+		cover := vw.artwork.Cover(album.Source, album.Ref, detailTile(), pal.Theme.Color(theme.Background))
 
 		drawAlbumDetail(cv, area, sh.detail, st, cover, &vw.marks, pal)
 	case sh.grid.on:

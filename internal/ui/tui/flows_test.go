@@ -107,7 +107,7 @@ func TestAddSourceFlow(t *testing.T) {
 		rig.send(t, keyRune(char))
 	}
 
-	assert.False(t, rig.model.view.help.open, "the dialog takes the help key")
+	assert.False(t, rig.model.view.help.Open, "the dialog takes the help key")
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyTab})
 	rig.send(t, tea.PasteMsg{Content: boardPassword})

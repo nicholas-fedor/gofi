@@ -1,0 +1,143 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package help
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
+
+// State is the state of the help overlay, which lists the keys over whatever shows under it.
+type State struct {
+	// Open reports whether the overlay shows. While it does, it takes every key press.
+	Open bool
+}
+
+// Group is one titled group of keys in the help overlay, such as GLOBAL.
+type Group struct {
+	// Title is the heading of the group.
+	Title string
+	// Entries are the keys of the group, one per row.
+	Entries []Entry
+}
+
+// Entry is one row of the help overlay: the keys as the help shows them, what they do, and the
+// key presses they stand for.
+type Entry struct {
+	// Caps are the keys as the help shows them, such as "n  p".
+	Caps string
+	// Text says what the keys do.
+	Text string
+	// Keys are the key presses the entry stands for, as [tea.Key.String] names them.
+	Keys []string
+}
+
+// Bindings are the keys of the global table that the code binding them sets, so the help names
+// them as they are bound.
+type Bindings struct {
+	// Grid is the key that turns a list into a grid of covers and back.
+	Grid string
+	// Views are the keys that open the library views, from the lowest.
+	Views []string
+	// Seek is how far the arrow keys seek.
+	Seek time.Duration
+}
+
+// Keys and copy of the help overlay, from the help overlay board.
+const (
+	// closeKey closes the help overlay, as its footer says.
+	closeKey = keymap.Esc
+	// overlayTitle is the title in the top border of the overlay.
+	overlayTitle = "Keyboard shortcuts"
+	// closeHint is the close hint at the right of the footer.
+	closeHint = closeKey + " close"
+	// viewsDash joins the lowest and highest view keys, as in 1–7.
+	viewsDash = "–"
+)
+
+// Key handles a key press for the help overlay. The help key opens the overlay. While the
+// overlay shows, the help key and esc close it, ctrl+c passes on so that it still quits, and
+// every other key does nothing.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - bool: whether the overlay took the key press, so it goes no further.
+func (h *State) Key(key string) bool {
+	if !h.Open {
+		h.Open = key == keymap.Help
+
+		return h.Open
+	}
+
+	switch key {
+	case keymap.Help, closeKey:
+		h.Open = false
+	case keymap.Quit:
+		return false
+	default:
+		// Every other key waits for the overlay to close.
+	}
+
+	return true
+}
+
+// Groups returns the keys the help overlay lists for every view, in the board's order. It is the
+// one table of the global, playback and list keys. Each entry names the key presses it stands
+// for with the same constants the key handling matches where they exist, and the view keys, the
+// grid key and the seek step come from the code that binds them.
+//
+// Parameters:
+//   - bound: the keys the code binding them sets. Views holds at least one key.
+//
+// Returns:
+//   - []Group: the groups, from the left of the overlay.
+func Groups(bound *Bindings) []Group {
+	lowest, highest := bound.Views[0], bound.Views[len(bound.Views)-1]
+	seek := "seek ±" + strconv.Itoa(int(bound.Seek/time.Second)) + " s"
+
+	return []Group{
+		{Title: "GLOBAL", Entries: []Entry{
+			{Caps: keymap.Help, Text: "this help", Keys: []string{keymap.Help}},
+			{Caps: keymap.Search, Text: "search", Keys: []string{keymap.Search}},
+			{Caps: lowest + viewsDash + highest, Text: "library views", Keys: bound.Views},
+			{Caps: keymap.NextFocus, Text: "next panel", Keys: []string{keymap.NextFocus}},
+			{Caps: "q", Text: "quit", Keys: []string{"q"}},
+			{Caps: keymap.Refresh, Text: "refresh source", Keys: []string{keymap.Refresh}},
+			{Caps: keymap.SourceMenu, Text: "source menu", Keys: []string{keymap.SourceMenu}},
+			{Caps: keymap.SortMenu, Text: "sort menu", Keys: []string{keymap.SortMenu}},
+		}},
+		{Title: "PLAYBACK", Entries: []Entry{
+			{Caps: keymap.Space, Text: "play / pause", Keys: []string{keymap.Space}},
+			{Caps: "n  p", Text: "next / prev track", Keys: []string{"n", "p"}},
+			{Caps: "← →", Text: seek, Keys: []string{keymap.Left, keymap.Right}},
+			{Caps: "+ −", Text: "volume", Keys: []string{"+", "=", "-"}},
+			{Caps: "s  r", Text: "shuffle / repeat", Keys: []string{"s", "r"}},
+			{Caps: "m", Text: "mute", Keys: []string{"m"}},
+		}},
+		{Title: "LISTS", Entries: []Entry{
+			{Caps: "↑↓ j k", Text: "move", Keys: []string{keymap.Up, keymap.Down, "j", "k"}},
+			{Caps: keymap.Enter, Text: "open / play", Keys: []string{keymap.Enter}},
+			{Caps: keymap.Add, Text: "add to queue", Keys: []string{keymap.Add}},
+			{Caps: keymap.AddAlbum, Text: "add album", Keys: []string{keymap.AddAlbum, keymap.AddAlbumShift}},
+			{Caps: bound.Grid, Text: "list / grid", Keys: []string{bound.Grid}},
+			{Caps: keymap.Esc, Text: "back", Keys: []string{keymap.Esc}},
+			{Caps: "[ ]", Text: "change source", Keys: []string{"[", "]"}},
+			{Caps: keymap.Favorite, Text: "favorite", Keys: []string{keymap.Favorite}},
+			{Caps: keymap.AddTo, Text: "add to playlist", Keys: []string{keymap.AddTo, keymap.AddToShift}},
+		}},
+	}
+}
+
+// mouse returns the parts of the mouse line in the help overlay's footer, which the footer joins
+// with separator and wraps between parts in a narrow box.
+//
+// Returns:
+//   - []string: the parts, in order.
+func mouse() []string {
+	return []string{"Mouse: click selects", "double-click plays", "scroll", "click the bar to seek"}
+}

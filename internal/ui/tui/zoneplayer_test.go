@@ -13,54 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
-
-// TestMarkTransport covers the zones of the controls: each control's glyphs and a cell either
-// side, the boxed button across its three rows, and no two zones sharing a cell, in the full
-// layout's wide spacing, the compact spacing and the plain button.
-func TestMarkTransport(t *testing.T) {
-	t.Parallel()
-
-	for _, tr := range []transport{
-		{center: 59, row: 2, gap: wideModeGap, boxed: true, icons: false},
-		{center: 37, row: 2, gap: modeGap, boxed: true, icons: false},
-		{center: 18, row: 2, gap: modeGap, boxed: false, icons: false},
-	} {
-		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr, glyphRepeatOne)
-
-		zones := cv.Zones()
-		require.Len(t, zones, 5)
-
-		for i := range zones {
-			for j := i + 1; j < len(zones); j++ {
-				assert.False(t, overlap(&zones[i], &zones[j]), "%v and %v", zones[i].Tag, zones[j].Tag)
-			}
-		}
-
-		for col, key := range map[int]string{
-			tr.shuffleCol() - 1: "s", tr.shuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
-			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatCol(): "r", tr.repeatCol() + 2: "r",
-			tr.center: keymap.Space,
-		} {
-			zone, ok := zones.At(col, tr.row)
-			require.True(t, ok, "column %d", col)
-			assert.Equal(t, transportZone{key: key}, zone.Tag, "column %d", col)
-		}
-
-		zone, ok := zones.At(tr.center, tr.row-1)
-		assert.Equal(t, tr.boxed, ok && zone.Tag == transportZone{key: keymap.Space}, "the box's top row")
-	}
-}
-
-// overlap reports whether two zones share a cell.
-func overlap(a, b *canvas.Zone) bool {
-	return a.Col < b.Col+b.Width && b.Col < a.Col+a.Width && a.Row < b.Row+b.Height && b.Row < a.Row+a.Height
-}
 
 // TestNowViewZone covers the art and the info block: a click opens the Now playing view in place
 // of the search or the Settings view, closing them, and a second click closes it. The compact
@@ -132,12 +87,12 @@ func TestMiniZones(t *testing.T) {
 			r.ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
 			r.ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
 
-			r.clickText(t, glyphPauseLeft, 0)
-			r.clickText(t, glyphNext+glyphNextBar, 0)
+			r.clickText(t, style.GlyphPauseLeft, 0)
+			r.clickText(t, style.GlyphNext+style.GlyphNextBar, 0)
 
 			if tt.bar {
 				r.ctrl.EXPECT().Seek(mock.Anything, mock.AnythingOfType("time.Duration")).Return(nil).Once()
-				r.clickText(t, glyphKnob, 0)
+				r.clickText(t, style.GlyphKnob, 0)
 			} else {
 				for _, zone := range r.m.pointer.zones {
 					assert.NotEqual(t, seekZone{}, zone.Tag)
@@ -157,7 +112,7 @@ func TestMiniZones(t *testing.T) {
 				assert.Equal(t, 2, r.m.view.cursor)
 			}
 
-			id := upNext(&r.m.state)[0].ID
+			id := r.m.state.UpNext()[0].ID
 			r.ctrl.EXPECT().Jump(mock.Anything, id).Return(nil).Once()
 
 			col, row := r.cellOf(t, "Man Next Door", 0)
@@ -180,5 +135,25 @@ func TestIdlePlayer(t *testing.T) {
 
 	for _, zone := range r.m.pointer.zones {
 		assert.NotEqual(t, volumeZone{}, zone.Tag)
+	}
+}
+
+// TestModeIconClicks covers a click on either cell of the shuffle or repeat icon doing what s
+// and r do, in the full layout and the compact one.
+func TestModeIconClicks(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}} {
+		r := newMouseRig(t, size[0], size[1])
+		from := size[1] - nowPlayingRows
+
+		r.ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+		r.ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
+
+		col, row := r.cellOf(t, style.GlyphShuffle, from)
+		r.click(t, col+1, row)
+
+		col, row = r.cellOf(t, style.GlyphRepeat, from)
+		r.click(t, col, row)
 	}
 }

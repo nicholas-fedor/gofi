@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -98,12 +97,4 @@ func TestMiniLayouts(t *testing.T) {
 			}
 		})
 	}
-}
-
-// TestPlayerInset covers the player lining up under the divider label from 80 columns.
-func TestPlayerInset(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, layout.Margin, playerInset(labelMinWidth-1))
-	assert.Equal(t, labelInset, playerInset(labelMinWidth))
 }

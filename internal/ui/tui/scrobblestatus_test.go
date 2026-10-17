@@ -40,7 +40,7 @@ func TestScrobbled(t *testing.T) {
 	_, cmd = m.Update(queuedReport(entry, true, 3))
 	assert.NotNil(t, cmd, "the info toast has a timer")
 	require.Equal(t, []string{"3 scrobbles queued"}, titlesOf(&m.view.toasts))
-	assert.Equal(t, "Sent when Last.fm is reachable", m.view.toasts.shown[0].body)
+	assert.Equal(t, "Sent when Last.fm is reachable", m.view.toasts.Shown()[0].Body)
 
 	_, cmd = m.Update(queuedReport(entry, true, 4))
 	assert.Nil(t, cmd, "the same stretch toasts once")
@@ -58,7 +58,7 @@ func TestScrobbled(t *testing.T) {
 	quiet.Services[0].Linked, quiet.Services[0].On = true, false
 	_, cmd = m.Update(quiet)
 	assert.Nil(t, cmd, "a service not linked, or off, toasts nothing")
-	assert.Len(t, m.view.toasts.shown, 2)
+	assert.Len(t, m.view.toasts.Shown(), 2)
 
 	m.Update(queuedReport(entry, false, 0))
 	assert.Equal(t, scrobble.Report(queuedReport(entry, false, 0)), m.view.scrobble.report)

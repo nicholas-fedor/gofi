@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // newCompactModel builds an 80x24 model browsing the design albums of the local files, with
@@ -298,18 +299,18 @@ func TestTrackReports(t *testing.T) {
 		{name: "loaded", want: StatusConnected},
 		{
 			name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected,
-			toasts: []string{toastPlayTitle},
+			toasts: []string{toast.PlayTitle},
 		},
 		{
 			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: StatusSignIn,
-			toasts: []string{toastAlbumTitle, localName + toastSignInSuffix},
+			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
 		},
 		{
 			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline,
-			toasts: []string{toastAlbumTitle},
+			toasts: []string{toast.AlbumTitle},
 		},
 		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toastAlbumTitle}},
+		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toast.AlbumTitle}},
 	}
 
 	for _, tt := range tests {

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -225,7 +226,7 @@ func (m *Model) radioOutcome(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.err != nil {
 			m.log.Warn().Err(msg.err).Msg("could not remove the station")
 
-			return tea.Batch(m.failed(msg.err, toastRemoveTitle), m.view.radio.load()), true
+			return tea.Batch(m.view.toasts.Fail(msg.err, toastRemoveTitle), m.view.radio.load()), true
 		}
 
 		return m.view.radio.load(), true
@@ -255,7 +256,7 @@ func (m *Model) landImport(msg *stationsImportedMsg) tea.Cmd {
 
 	return tea.Batch(
 		m.view.radio.load(),
-		m.view.toasts.push(toastInfo, toastImportedTitle, format.Plural(msg.tally.Added, "station")+importedCopy),
+		m.view.toasts.Push(toast.Info, toastImportedTitle, format.Plural(msg.tally.Added, "station")+importedCopy),
 	)
 }
 
@@ -271,13 +272,13 @@ func (m *Model) landImport(msg *stationsImportedMsg) tea.Cmd {
 func (m *Model) landBrowseAdd(msg *browseAddedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.err, stations.ErrExists):
-		return m.view.toasts.push(toastInfo, toastStationKnownTitle, msg.name)
+		return m.view.toasts.Push(toast.Info, toastStationKnownTitle, msg.name)
 	case msg.err != nil:
 		m.log.Warn().Err(msg.err).Msg("could not add the station")
 
-		return m.failed(msg.err, toastStationAddTitle)
+		return m.view.toasts.Fail(msg.err, toastStationAddTitle)
 	default:
-		return tea.Batch(m.view.radio.load(), m.view.toasts.push(toastInfo, toastStationAddedTitle, msg.name))
+		return tea.Batch(m.view.radio.load(), m.view.toasts.Push(toast.Info, toastStationAddedTitle, msg.name))
 	}
 }
 

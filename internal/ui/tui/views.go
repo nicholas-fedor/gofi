@@ -116,11 +116,11 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 	}
 
 	key := press.String()
-	if !m.view.help.open && (key != keymap.Help || !m.helpAllowed()) {
+	if !m.view.help.Open && (key != keymap.Help || !m.helpAllowed()) {
 		return false
 	}
 
-	return m.view.help.key(key)
+	return m.view.help.Key(key)
 }
 
 // helpAllowed reports whether the help key opens the help overlay.

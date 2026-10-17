@@ -35,6 +35,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
 
 // RunOptions configures [Run].
@@ -85,7 +86,7 @@ type radioLinks struct {
 const streamBuffer = 150 * time.Millisecond
 
 // The art cache loads the covers the TUI draws.
-var _ CoverLoader = (*covers.Cache)(nil)
+var _ artwork.CoverLoader = (*covers.Cache)(nil)
 
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored stopped, with the current entry at its saved position for play to resume
@@ -384,7 +385,7 @@ func runError(err error) error {
 //   - error: the theme or settings failure.
 func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admins *instanceAdmins,
-	devices *playerDevices, coverCache CoverLoader, log *zerolog.Logger,
+	devices *playerDevices, coverCache artwork.CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
 	themes, err := loadThemes(sess.Dirs.Themes(), log)
 	if err != nil {

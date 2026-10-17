@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"strconv"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,8 +12,27 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
+
+// upNextTitleInset is how far the Up next panel's titles start from the inside of its left
+// border, from the 200x50 board.
+const upNextTitleInset = 3
+
+// longQueue returns a playing queue of n three-minute tracks with the entry at current playing.
+func longQueue(n, current int) playback.State {
+	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
+	for i := range n {
+		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
+			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
+		}})
+	}
+
+	st.Current = st.Queue[current].ID
+
+	return st
+}
 
 // TestUpNextPanelMouse covers the Up next panel of a 200-column window: a click on an entry
 // plays nothing, a double-click plays it as the Queue view's rows do, and the wheel scrolls the
@@ -22,7 +42,7 @@ func TestUpNextPanelMouse(t *testing.T) {
 
 	r := newMouseRig(t, 200, 50)
 	panel := 200 - upNextWidth
-	next := upNext(&r.m.state)
+	next := r.m.state.UpNext()
 
 	// The panel lists the queue from its first entry, the current one, so Black Milk is third.
 	col, row := r.cellIn(t, "Black Milk", fullTop+3, panel)
@@ -54,7 +74,7 @@ func TestNowViewUpNextMouse(t *testing.T) {
 	drain(t, r.m, send(r.m, keyRune('o')))
 	require.True(t, r.m.view.nowPlaying.open)
 
-	next := upNext(&r.m.state)
+	next := r.m.state.UpNext()
 	col, row := r.cellIn(t, "Black Milk", fullTop+nowViewUpNextRow+3, sidebarWidth+nowViewInfoCol)
 
 	r.ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
@@ -69,7 +89,7 @@ func TestNowPlayingViewUpNextZones(t *testing.T) {
 
 	st := nowViewState()
 	zones := nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Zones()
-	next := upNext(&st)
+	next := st.UpNext()
 
 	require.Len(t, zones, nowViewUpNextMax)
 

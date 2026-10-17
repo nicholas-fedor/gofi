@@ -101,9 +101,10 @@ func (m *Model) frame() *canvas.Canvas {
 // is off, no mouse message comes and no zone is kept, and while covers draw otherwise than as
 // sixel, the frame places no image.
 func (m *Model) keepZones() {
-	sixel := m.view.artwork != nil && m.view.artwork.gfx.protocol == graphics.Sixel
+	sixel := m.view.artwork.Protocol() == graphics.Sixel
 
-	m.pointer.zones, m.sixel.shown = nil, nil
+	m.pointer.zones = nil
+	m.sixel.Show(nil)
 
 	if !m.opts.Mouse && !sixel {
 		return
@@ -116,7 +117,7 @@ func (m *Model) keepZones() {
 	}
 
 	if sixel {
-		m.sixel.shown = cv.Pictures()
+		m.sixel.Show(cv.Pictures())
 	}
 }
 

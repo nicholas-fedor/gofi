@@ -62,7 +62,7 @@ const (
 func albumTable(
 	area *layout.Rect, vw *view, sh *shelf, st *playback.State, pos *paging.Position, pal *style.Palette,
 ) table.Table {
-	playing, _ := current(st)
+	playing, _ := st.NowPlaying()
 	columns, build := albumLayout(area, vw, sh, &playing)
 
 	return table.Table{

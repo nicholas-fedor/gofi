@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -50,13 +51,13 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 
 	if layout.ShowsUpNext(width, height) {
 		panel := layout.Rect{Col: width - upNextWidth, Row: fullTop, Width: upNextWidth, Height: rows}
-		look := upNextLook{scroll: vw.upNext, cursor: -1}
+		look := player.UpNextLook{Scroll: vw.upNext, Cursor: -1}
 
 		if vw.focus == focusUpNext && vw.nextList != nil {
-			look.cursor = vw.nextList.position(st)
+			look.Cursor = vw.nextList.position(st)
 		}
 
-		drawUpNextPanel(cv, &panel, st, &look, pal)
+		player.DrawUpNextPanel(cv, &panel, st, &look, playerZones(), pal)
 	}
 
 	main := mainPanelRect(width, height)

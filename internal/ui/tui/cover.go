@@ -34,7 +34,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	if m.view.toasts.key(key) {
+	if m.view.toasts.Key(key) {
 		return nil, true
 	}
 

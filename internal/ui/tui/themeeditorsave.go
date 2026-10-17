@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -171,24 +172,24 @@ func (m *Model) landThemeSaved(msg *themeSavedMsg) tea.Cmd {
 	case msg.err != nil:
 		m.log.Warn().Err(msg.err).Msg("could not save the theme")
 
-		return m.view.toasts.push(toastError, toastSaveFailedTitle, toastLogBody)
+		return m.view.toasts.Push(toast.Error, toastSaveFailedTitle, toast.LogBody)
 	default:
 		// The theme was saved.
 	}
 
-	toast := m.view.toasts.push(toastInfo, toastSavedTitle+msg.saved.Name,
-		canvas.FitTail(shortenHome(msg.path), toastWidth-toastBodyChrome))
+	pushed := m.view.toasts.Push(toast.Info, toastSavedTitle+msg.saved.Name,
+		canvas.FitTail(shortenHome(msg.path), toast.BodyWidth))
 
 	m.opts.Themes = withTheme(m.opts.Themes, msg.saved)
 
 	if m.view.settings == nil {
 		m.applyTheme(msg.saved.ID, m.opts.Appearance)
 
-		return toast
+		return pushed
 	}
 
 	cmd := m.view.settings.put(msg.saved)
 	m.view.settings.resize(panelHeight(m.height))
 
-	return tea.Batch(cmd, toast)
+	return tea.Batch(cmd, pushed)
 }

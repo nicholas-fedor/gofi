@@ -105,7 +105,7 @@ func (vw *view) tabRow() (actionRow, bool) {
 //   - actionRow: the row.
 //   - bool: whether an item is current.
 func playingRow(st *playback.State) (actionRow, bool) {
-	item := queued(st)
+	item, _ := st.CurrentItem()
 	if item.Source == "" {
 		return actionRow{}, false
 	}

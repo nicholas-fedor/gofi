@@ -22,3 +22,89 @@ func TestStrings(t *testing.T) {
 	assert.Equal(t, "off", RepeatOff.String())
 	assert.Equal(t, "unknown", Repeat(9).String())
 }
+
+// snapshot returns a state of three entries, the second of them current, whose live stream
+// names what is on air.
+func snapshot() State {
+	return State{
+		Queue: []Entry{
+			{Item: Item{Title: "One", Artist: "A"}, ID: 1},
+			{Item: Item{Title: "Station", Artist: ""}, ID: 2},
+			{Item: Item{Title: "Three", Artist: "C"}, ID: 3},
+		},
+		Current:     2,
+		StreamTitle: "On Air",
+	}
+}
+
+// TestCurrentItem covers the current entry's item as the queue holds it, which keeps a
+// station's name in its title, and the zero Item while nothing is current.
+func TestCurrentItem(t *testing.T) {
+	t.Parallel()
+
+	st := snapshot()
+
+	item, ok := st.CurrentItem()
+	assert.True(t, ok)
+	assert.Equal(t, Item{Title: "Station", Artist: ""}, item)
+
+	item, ok = (&State{Queue: st.Queue}).CurrentItem()
+	assert.False(t, ok)
+	assert.Equal(t, Item{}, item)
+}
+
+// TestNowPlaying covers the item a player shows: what a live stream says is on air in the
+// title with the station in the artist's place, the queue's item while the stream names
+// nothing, and the zero Item while nothing is current.
+func TestNowPlaying(t *testing.T) {
+	t.Parallel()
+
+	st := snapshot()
+
+	item, ok := st.NowPlaying()
+	assert.True(t, ok)
+	assert.Equal(t, Item{Title: "On Air", Artist: "Station"}, item)
+
+	st.StreamTitle = ""
+
+	item, ok = st.NowPlaying()
+	assert.True(t, ok)
+	assert.Equal(t, Item{Title: "Station", Artist: ""}, item)
+
+	_, ok = (&State{Queue: st.Queue}).NowPlaying()
+	assert.False(t, ok)
+}
+
+// TestUpNext covers the entries after the current one, and the whole queue while nothing is
+// current.
+func TestUpNext(t *testing.T) {
+	t.Parallel()
+
+	st := snapshot()
+
+	assert.Equal(t, st.Queue[2:], st.UpNext())
+	assert.Equal(t, st.Queue, (&State{Queue: st.Queue}).UpNext())
+
+	st.Current = 3
+	assert.Empty(t, st.UpNext())
+}
+
+// TestNext covers the item after the current one, none after the last entry, and none while
+// nothing is current, even though the whole queue is up next then.
+func TestNext(t *testing.T) {
+	t.Parallel()
+
+	st := snapshot()
+
+	item, ok := st.Next()
+	assert.True(t, ok)
+	assert.Equal(t, "Three", item.Title)
+
+	st.Current = 3
+
+	_, ok = st.Next()
+	assert.False(t, ok)
+
+	_, ok = (&State{Queue: st.Queue}).Next()
+	assert.False(t, ok)
+}

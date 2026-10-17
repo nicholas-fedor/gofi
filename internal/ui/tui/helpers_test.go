@@ -90,22 +90,6 @@ func gofiPalette(t *testing.T) *style.Palette {
 	return &p
 }
 
-// terminalPalette returns the palette of the built-in Terminal theme, which draws with the
-// terminal's own colors.
-func terminalPalette(t *testing.T) *style.Palette {
-	t.Helper()
-
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	th, err := theme.Resolve(themes, theme.TerminalID, theme.Dark)
-	require.NoError(t, err)
-
-	p := style.New(th)
-
-	return &p
-}
-
 // Listings the design boards show.
 const (
 	// designAlbumCount is the number of albums the design boards report for the local files.
