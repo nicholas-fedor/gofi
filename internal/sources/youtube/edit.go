@@ -15,6 +15,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// Change is a change to how a YouTube source reaches the account, which [Changed] applies. A way
+// it does not name stays as it is.
+type Change struct {
+	// Cookies is the browser and profile to read cookies from, or nil to keep the source's
+	// cookies, or to drop them with DropCookies.
+	Cookies *browsers.Cookies
+	// DropCookies stops reading a browser's cookies, unless Cookies names one.
+	DropCookies bool
+	// DropGoogle stops using the Google account, whose client and refresh token stay kept.
+	DropGoogle bool
+}
+
 // ErrGoogleLink is returned by [Update] for a sign-in that adds a Google account the source keeps
 // no credentials for, which signs in through the device flow and stores its credentials with
 // [GoogleLink.RelinkWith].
@@ -128,6 +140,40 @@ func KeepsGoogle(acct *accounts.Account) bool {
 	}
 
 	return true
+}
+
+// Changed returns how a YouTube source reaches the account after a change that adds no new
+// Google sign-in: the cookies the change names, or none when it drops them, and the Google
+// account the source uses unless the change drops it. A way the change does not name stays as
+// it is, and an account that records a sign-in gofi cannot read starts again from no account.
+// The result goes to [Update] or [ForgetGoogle], or with its cookies to
+// [GoogleLink.RelinkWith].
+//
+// Parameters:
+//   - acct: the source.
+//   - change: the change.
+//
+// Returns:
+//   - Login: the sign-in, whose Google is set to use the source's Google account. Its Channel
+//     is empty.
+func Changed(acct *accounts.Account, change Change) Login {
+	was, err := LoginOf(acct)
+	if err != nil {
+		was = Login{Cookies: nil, Channel: "", Google: false}
+	}
+
+	login := Login{Cookies: was.Cookies, Channel: "", Google: was.Google && !change.DropGoogle}
+
+	switch {
+	case change.Cookies != nil:
+		login.Cookies = cloneCookies(change.Cookies)
+	case change.DropCookies:
+		login.Cookies = nil
+	default:
+		// The cookies stay as they are.
+	}
+
+	return login
 }
 
 // checkedCookies checks the browser and profile of a new sign-in.

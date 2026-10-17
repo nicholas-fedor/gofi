@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/debug"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/favorite"
@@ -17,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/playlist"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/podcast"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/theme"
@@ -49,5 +49,5 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accou
 		version.NewCommand(),
 	)
 
-	rootCmd.AddCommand(remote.NewCommands(rootFlags)...)
+	rootCmd.AddCommand(control.NewCommands(rootFlags)...)
 }

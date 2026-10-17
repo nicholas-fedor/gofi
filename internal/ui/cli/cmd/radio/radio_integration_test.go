@@ -13,21 +13,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/radiocli"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
 )
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // gofi runs the root command with args against a data directory.
 //
@@ -106,14 +101,14 @@ func TestRadioBrowserRefusals(t *testing.T) {
 		// want is the failure, or nil for a usage error of cobra's own.
 		want error
 	}{
-		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: radiocli.ErrBadOrder},
-		"no limit":        {args: []string{"search", "--limit", "0"}, want: radiocli.ErrBadLimit},
+		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: radio.ErrBadOrder},
+		"no limit":        {args: []string{"search", "--limit", "0"}, want: radio.ErrBadLimit},
 		"bad browse":      {args: []string{"browse", "genres"}, want: nil},
 		"browse two":      {args: []string{"browse", "tags", "countries"}, want: nil},
-		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: radiocli.ErrBadLimit},
+		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: radio.ErrBadLimit},
 		"pick with a url": {args: []string{"add", "--from-browser", "56f6bfc1", "FIP", "https://fip.example"}, want: nil},
 		"add without url": {args: []string{"add", "FIP"}, want: nil},
-		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: radiocli.ErrUnknownID},
+		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: browser.ErrUnknownID},
 	}
 
 	for name, tc := range tests {

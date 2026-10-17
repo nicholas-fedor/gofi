@@ -176,3 +176,64 @@ func assertLogin(t *testing.T, acct *accounts.Account, summary string) {
 	require.NoError(t, err)
 	assert.Equal(t, summary, login.Summary())
 }
+
+// TestChanged covers working out how a source reaches the account after a change: a way the
+// change names turns on, off or to another browser, a way it does not name stays, new cookies win
+// over dropping them, and an account whose recorded sign-in gofi cannot read starts from none.
+func TestChanged(t *testing.T) {
+	t.Parallel()
+
+	both := map[string]string{"mode": "cookies+google", "browser": "brave", "profile": ""}
+	zen := &browsers.Cookies{Browser: "zen", Profile: "Work"}
+
+	// tests lists each account, change, and the sign-in it gives.
+	tests := []struct {
+		// extra is what the account records of its sign-in.
+		extra map[string]string
+		// name names the case.
+		name string
+		// wantBrowser is the browser the cookies come from, or "" for none.
+		wantBrowser string
+		// change is the change.
+		change Change
+		// wantMode is the sign-in's mode.
+		wantMode Mode
+	}{
+		{name: "nothing named", extra: both, wantMode: ModeBoth, wantBrowser: "brave"},
+		{name: "new browser", extra: both, change: Change{Cookies: zen}, wantMode: ModeBoth, wantBrowser: "zen"},
+		{name: "drop cookies", extra: both, change: Change{DropCookies: true}, wantMode: ModeGoogle},
+		{name: "drop google", extra: both, change: Change{DropGoogle: true}, wantMode: ModeCookies, wantBrowser: "brave"},
+		{
+			name: "new cookies win", extra: both, change: Change{Cookies: zen, DropCookies: true},
+			wantMode: ModeBoth, wantBrowser: "zen",
+		},
+		{name: "cookies on", extra: nil, change: Change{Cookies: zen}, wantMode: ModeCookies, wantBrowser: "zen"},
+		{name: "unreadable", extra: map[string]string{"mode": "smoke"}, wantMode: ModeNone},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			acct := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt", User: "nick", Extra: tt.extra}
+
+			got := Changed(&acct, tt.change)
+			assert.Equal(t, tt.wantMode, got.Mode())
+			assert.Empty(t, got.Channel)
+
+			if tt.wantBrowser == "" {
+				assert.Nil(t, got.Cookies)
+
+				return
+			}
+
+			require.NotNil(t, got.Cookies)
+			assert.Equal(t, tt.wantBrowser, got.Cookies.Browser)
+		})
+	}
+
+	acct := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt", Extra: nil}
+	got := Changed(&acct, Change{Cookies: zen, DropCookies: false, DropGoogle: false})
+	got.Cookies.Profile = "Other"
+	assert.Equal(t, "Work", zen.Profile, "the sign-in holds its own copy of the cookies")
+}

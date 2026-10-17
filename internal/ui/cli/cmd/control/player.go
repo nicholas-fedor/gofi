@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package control
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
+)
+
+// Player is the running gofi as the commands control it: its playback, its queue and the state
+// it streams.
+type Player interface {
+	ipc.Player
+	ipc.Editor
+	// Status returns the playback state.
+	Status(ctx context.Context) (ipc.Status, error)
+	// Play replaces the queue with files and plays them from start.
+	Play(ctx context.Context, paths []string, start int) error
+	// PlayLinks replaces the queue with what links name and plays it.
+	PlayLinks(ctx context.Context, links []string) error
+	// Add appends files to the queue.
+	Add(ctx context.Context, paths []string) error
+	// Remove deletes a queue entry.
+	Remove(ctx context.Context, id uint64) error
+	// Jump plays a queue entry.
+	Jump(ctx context.Context, id uint64) error
+	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
+	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
+}
+
+// The running gofi's client is the player.
+var _ Player = (*ipc.Client)(nil)
+
+// withPlayer connects to the running gofi for the length of one command.
+//
+// Parameters:
+//   - rootFlags: the root flags, whose data directory names the instance.
+//   - run: the command body.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func withPlayer(
+	rootFlags *root.Flags, run func(cmd *cobra.Command, args []string, player Player) error,
+) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		return owner.Running(cmd.Context(), rootFlags.DataDir, func(_ context.Context, client *ipc.Client) error {
+			return run(cmd, args, client)
+		})
+	}
+}
+
+// withArg adapts a command implementation that takes one argument.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the implementation.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func withArg(
+	rootFlags *root.Flags, run func(ctx context.Context, player Player, arg string) error,
+) func(*cobra.Command, []string) error {
+	return withPlayer(rootFlags, func(cmd *cobra.Command, args []string, player Player) error {
+		return run(cmd.Context(), player, args[0])
+	})
+}
+
+// withArgs adapts a command implementation that takes every argument.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//   - run: the implementation.
+//
+// Returns:
+//   - func(*cobra.Command, []string) error: the RunE function.
+func withArgs(
+	rootFlags *root.Flags, run func(ctx context.Context, player Player, args []string) error,
+) func(*cobra.Command, []string) error {
+	return withPlayer(rootFlags, func(cmd *cobra.Command, args []string, player Player) error {
+		return run(cmd.Context(), player, args)
+	})
+}
+
+// wrap adds what was being done to a call failure. A failure the server reports already says
+// what failed, so it is returned as it is.
+//
+// Parameters:
+//   - action: what the call was doing.
+//   - err: the failure, or nil.
+//
+// Returns:
+//   - error: the failure, or nil.
+func wrap(action string, err error) error {
+	var rpcErr *ipc.Error
+
+	if err == nil || errors.As(err, &rpcErr) {
+		return err
+	}
+
+	return fmt.Errorf("%s: %w", action, err)
+}

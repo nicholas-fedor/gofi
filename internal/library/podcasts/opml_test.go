@@ -5,6 +5,8 @@ package podcasts
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -140,4 +142,43 @@ func TestRevealed(t *testing.T) {
 	_, err = Revealed(ctx, secretstest.NewMemory(), all)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 	assert.Contains(t, err.Error(), "Private")
+}
+
+// TestOPMLFile covers a subscription list file: created readable by the owner only, replaced by
+// a shorter list, which leaves a file others could read readable by the owner only, and read
+// back with the same feeds, while a file that is missing and a directory that is missing fail.
+func TestOPMLFile(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
+	path := filepath.Join(t.TempDir(), "podcasts.opml")
+	long := make([]Podcast, 0, 20)
+
+	for i := range 20 {
+		long = append(long, Podcast{Title: strings.Repeat("Long ", i+1), FeedURL: "https://feeds.example/long"})
+	}
+
+	require.NoError(t, WriteOPMLFile(path, long, now))
+
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm(), "no one else reads it")
+
+	require.NoError(t, os.Chmod(path, 0o644))
+	require.NoError(t, WriteOPMLFile(path, []Podcast{
+		{Title: "Song Exploder", FeedURL: "https://feeds.example/song-exploder"},
+	}, now))
+
+	info, err = os.Stat(path)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(fileMode), info.Mode().Perm(), "a file others could read no longer lets them")
+
+	feeds, err := ReadOPMLFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, []Outline{{Title: "Song Exploder", URL: "https://feeds.example/song-exploder"}}, feeds)
+
+	_, err = ReadOPMLFile(path + ".missing")
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	require.ErrorIs(t, WriteOPMLFile(filepath.Join(t.TempDir(), "missing", "list.opml"), nil, now), os.ErrNotExist)
 }

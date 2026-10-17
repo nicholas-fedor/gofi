@@ -6,7 +6,6 @@ package source_test
 import (
 	"bytes"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
@@ -29,13 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 )
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // gofi runs the root command with args against a data directory.
 //
@@ -84,7 +77,7 @@ func TestSourceCommands(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	_, err = gofi(t, data, "source", "add", "subsonic", "home", "https://music.example")
-	require.ErrorIs(t, err, sourcecli.ErrNoUser)
+	require.ErrorIs(t, err, source.ErrNoUser)
 
 	_, err = gofi(t, data, "source", "add", "jellyfin", "Local", "https://jellyfin.example", "--user", "nick")
 	require.ErrorIs(t, err, accounts.ErrReservedName)
@@ -121,7 +114,7 @@ func TestSourceSearchCommand(t *testing.T) {
 		{name: "local off", args: []string{"local", "off"}, want: "local: not in search\n", setting: "false"},
 		{name: "local on", args: []string{"Local", "ON"}, want: "local: in search\n", setting: "true"},
 		{name: "unknown source", args: []string{"plex", "off"}, wantErr: accounts.ErrNoAccount, setting: "true"},
-		{name: "bad value", args: []string{"local", "maybe"}, wantErr: sourcecli.ErrNotOnOff, setting: "true"},
+		{name: "bad value", args: []string{"local", "maybe"}, wantErr: source.ErrNotOnOff, setting: "true"},
 		{name: "missing value", args: []string{"local"}, fails: true, setting: "true"},
 	}
 
@@ -171,7 +164,7 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 
 	acct := accounts.Account{
-		Kind: sourcecli.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true,
+		Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true,
 	}
 	_, err = accounts.Add(t.Context(), running.Store, secretstest.NewMemory(), &acct,
 		map[string]secrets.Secret{"apikey": secrets.New("k")})
@@ -195,18 +188,18 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 		args []string
 	}{
 		{
-			want: sourcecli.ErrAddWhileRunning,
+			want: source.ErrAddWhileRunning,
 			args: []string{"add", "subsonic", "home", "https://music.example", "--user", "nick"},
 		},
 		{
-			want: sourcecli.ErrAddWhileRunning,
+			want: source.ErrAddWhileRunning,
 			args: []string{"add", "jellyfin", "den", "https://jellyfin.example", "--quick-connect"},
 		},
-		{want: sourcecli.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
-		{want: sourcecli.ErrAddYouTubeWhileRunning, args: []string{"add", "youtube"}},
-		{want: sourcecli.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
-		{want: sourcecli.ErrEditWhileRunning, args: []string{"edit", "home", "--password"}},
-		{want: sourcecli.ErrEditWhileRunning, args: []string{"edit", "home", "--name", "den"}},
+		{want: source.ErrAddWhileRunning, args: []string{"add", "plex", "den"}},
+		{want: source.ErrAddYouTubeWhileRunning, args: []string{"add", "youtube"}},
+		{want: source.ErrRemoveWhileRunning, args: []string{"remove", "home"}},
+		{want: source.ErrEditWhileRunning, args: []string{"edit", "home", "--password"}},
+		{want: source.ErrEditWhileRunning, args: []string{"edit", "home", "--name", "den"}},
 	}
 
 	for _, tt := range tests {
@@ -322,7 +315,7 @@ func TestSourceEditCommand(t *testing.T) {
 	assert.Equal(t, "Updated yt (no account).\n", out)
 
 	_, err = gofi(t, data, "source", "edit", "yt")
-	require.ErrorIs(t, err, sourcecli.ErrNothingToEdit)
+	require.ErrorIs(t, err, source.ErrNothingToEdit)
 
 	out, err = gofi(t, data, "source", "list")
 	require.NoError(t, err)

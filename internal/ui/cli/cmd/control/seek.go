@@ -1,0 +1,135 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package control
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Clock positions.
+const (
+	// clockParts is the most colon-separated parts a clock position has: hours, minutes, seconds.
+	clockParts = 3
+	// clockBase is the number of seconds in a minute and minutes in an hour.
+	clockBase = 60
+)
+
+// errBadPosition is returned for a seek position that does not parse.
+var errBadPosition = errors.New("position must look like 1:30, 90, 1m30s, +10s or -0:15")
+
+// seek moves the position.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - player: the running gofi.
+//   - arg: the position, absolute or relative.
+//
+// Returns:
+//   - error: the position or call failure.
+func seek(ctx context.Context, player Player, arg string) error {
+	st, err := player.Status(ctx)
+	if err != nil {
+		return fmt.Errorf("seek: %w", err)
+	}
+
+	target, err := parseSeek(arg, msDuration(st.PositionMs))
+	if err != nil {
+		return err
+	}
+
+	return wrap("seek", player.Seek(ctx, target))
+}
+
+// parseSeek returns the target of a seek argument. A leading + or - moves relative to the
+// current position.
+//
+// Parameters:
+//   - arg: the position, as m:ss, h:mm:ss, a Go duration or whole seconds.
+//   - current: the current position, for relative seeks.
+//
+// Returns:
+//   - [time.Duration]: the target, never below zero.
+//   - error: errBadPosition when arg does not parse.
+func parseSeek(arg string, current time.Duration) (time.Duration, error) {
+	sign, body := 0, arg
+
+	switch {
+	case strings.HasPrefix(arg, "+"):
+		sign, body = 1, arg[1:]
+	case strings.HasPrefix(arg, "-"):
+		sign, body = -1, arg[1:]
+	default:
+		// An absolute position.
+	}
+
+	offset, err := parsePosition(body)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %q", errBadPosition, arg)
+	}
+
+	if sign == 0 {
+		return offset, nil
+	}
+
+	return max(current+time.Duration(sign)*offset, 0), nil
+}
+
+// parsePosition parses an unsigned position.
+//
+// Parameters:
+//   - body: m:ss, h:mm:ss, a Go duration or whole seconds.
+//
+// Returns:
+//   - [time.Duration]: the position.
+//   - error: the parse failure.
+func parsePosition(body string) (time.Duration, error) {
+	seconds, err := strconv.ParseUint(body, 10, 32)
+	if err == nil {
+		return time.Duration(seconds) * time.Second, nil
+	}
+
+	if strings.Contains(body, ":") {
+		return parseClock(body)
+	}
+
+	pos, err := time.ParseDuration(body)
+	if err != nil || pos < 0 {
+		return 0, errBadPosition
+	}
+
+	return pos, nil
+}
+
+// parseClock parses a clock position.
+//
+// Parameters:
+//   - body: m:ss or h:mm:ss.
+//
+// Returns:
+//   - [time.Duration]: the position.
+//   - error: errBadPosition when body does not parse.
+func parseClock(body string) (time.Duration, error) {
+	parts := strings.Split(body, ":")
+	if len(parts) > clockParts {
+		return 0, errBadPosition
+	}
+
+	total := 0
+
+	for i, part := range parts {
+		value, err := strconv.Atoi(part)
+		if err != nil || value < 0 || (i > 0 && value >= clockBase) {
+			return 0, errBadPosition
+		}
+
+		total = total*clockBase + value
+	}
+
+	return time.Duration(total) * time.Second, nil
+}

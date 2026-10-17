@@ -20,7 +20,6 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -29,13 +28,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/podcastcli"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/podcast"
 )
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // feed is the fake host's feed: two episodes, newest first. %[1]s becomes the host's address.
 const feed = `<?xml version="1.0"?>
@@ -125,7 +119,7 @@ func TestPodcastAddRefusesPrivate(t *testing.T) {
 		{"podcast", "add", address, "--private"},
 	} {
 		_, err := gofi(t, data, args...)
-		require.ErrorIs(t, err, podcastcli.ErrPrivateArg, "%+v", args)
+		require.ErrorIs(t, err, podcast.ErrPrivateArg, "%+v", args)
 		assert.NotContains(t, err.Error(), privateToken, "%+v", args)
 	}
 
@@ -204,10 +198,10 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Added Song Exploder, 2 episodes.\n", out)
 
-	podcast, err := podcasts.Find(t.Context(), running.Store, "Song Exploder")
+	found, err := podcasts.Find(t.Context(), running.Store, "Song Exploder")
 	require.NoError(t, err, "the running gofi added it")
 
-	episodes, err := podcasts.Episodes(t.Context(), running.Store, podcast.ID, 0)
+	episodes, err := podcasts.Episodes(t.Context(), running.Store, found.ID, 0)
 	require.NoError(t, err)
 	require.Len(t, episodes, 2)
 	require.NoError(t, podcasts.SetPosition(t.Context(), running.Store, episodes[0].ID, 95*time.Second))
@@ -218,7 +212,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 
 	// Each play waits on the snapshots until its episode opens, which the state shows done. The
 	// controller opens the first episode where it stopped, with no seek after the open.
-	resumed := podcasts.Item(&podcast, &episodes[0])
+	resumed := podcasts.Item(&found, &episodes[0])
 
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
@@ -234,7 +228,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Playing Kerala from Song Exploder at 1:35.\n", out)
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&podcast, &episodes[1])}, 0).Return(nil).Twice()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{podcasts.Item(&found, &episodes[1])}, 0).Return(nil).Twice()
 
 	out, err = gofi(t, data, "podcast", "play", "Song", "Exploder", "--episode", "2")
 	require.NoError(t, err)
@@ -245,7 +239,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 	assert.Equal(t, "Playing Hyperballad from Song Exploder.\n", out)
 
 	_, err = gofi(t, data, "podcast", "add", address+"?token="+privateToken)
-	require.ErrorIs(t, err, podcastcli.ErrPrivateArg, "a private URL is refused before it could reach the socket")
+	require.ErrorIs(t, err, podcast.ErrPrivateArg, "a private URL is refused before it could reach the socket")
 
 	_, err = gofi(t, data, "podcast", "play", "Nothing")
 	require.ErrorContains(t, err, "no podcast matches")

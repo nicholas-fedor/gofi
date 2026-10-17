@@ -1,0 +1,177 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package radio
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+)
+
+// Search limits and the table's columns.
+const (
+	// maxLimit is the most stations a search shows, or entries a list does.
+	maxLimit = 1000
+	// shownName is the most characters of a name the table shows.
+	shownName = 40
+	// shownTags is the most characters of the tags the table shows.
+	shownTags = 32
+	// tagsShown is how many tags the table shows of a station.
+	tagsShown = 3
+	// countryCodeLength is the length of a country code, which a country criterion may be.
+	countryCodeLength = 2
+)
+
+var (
+	// ErrBadOrder is returned for a sort that is not votes, clicks or name.
+	ErrBadOrder = errors.New("stations sort by votes, clicks or name")
+	// ErrBadLimit is returned for a limit out of range.
+	ErrBadLimit = errors.New("limits must be from 1 to 1000")
+)
+
+// searchStations finds the working stations radio-browser.info lists that match a search, and
+// writes a table of them: the name, codec, bitrate, country code, first tags, and a short ID
+// that gofi radio add --from-browser takes. A search without criteria lists the stations with
+// the most votes, or those started most in the last day when sorted by clicks. The IDs are
+// remembered for the next add.
+//
+// Parameters:
+//   - ctx: bounds the requests.
+//   - out: where the table goes.
+//   - finder: finds the stations and remembers them.
+//   - name: the words of the station's name, or "".
+//   - searchFlags: the criteria, the sort and the limit.
+//
+// Returns:
+//   - error: [ErrBadOrder], [ErrBadLimit], the directory's failure, or the write or remember
+//     failure.
+func searchStations(
+	ctx context.Context, out io.Writer, finder browser.Finder, name string, searchFlags *radioflags.SearchFlags,
+) error {
+	query, err := queryOf(name, searchFlags)
+	if err != nil {
+		return err
+	}
+
+	found, err := finder.Search(ctx, query)
+	if err != nil {
+		return err //nolint:wrapcheck // The directory's errors say what failed.
+	}
+
+	if len(found) == 0 {
+		return output.Line(out, "No stations found.\n")
+	}
+
+	err = writeStations(out, found)
+	if err != nil {
+		return err
+	}
+
+	return finder.Remember(found) //nolint:wrapcheck // The finder's errors say what failed.
+}
+
+// queryOf turns a search into the directory's query: votes and clicks sort most first, and a
+// two-letter country is a country code.
+//
+// Parameters:
+//   - name: the words of the station's name, or "".
+//   - searchFlags: the criteria, the sort and the limit, each criterion "" when not given.
+//
+// Returns:
+//   - *browser.Query: the query.
+//   - error: [ErrBadOrder] or [ErrBadLimit].
+func queryOf(name string, searchFlags *radioflags.SearchFlags) (*browser.Query, error) {
+	query := &browser.Query{
+		Name: strings.TrimSpace(name), Tag: strings.TrimSpace(searchFlags.Tag), Country: "", CountryCode: "",
+		Language: strings.TrimSpace(searchFlags.Language), Codec: strings.TrimSpace(searchFlags.Codec), Order: "",
+		BitrateMin: 0, Limit: searchFlags.Limit, Offset: 0, Reverse: false,
+	}
+
+	switch strings.ToLower(strings.TrimSpace(searchFlags.Order)) {
+	case "votes", "":
+		query.Order, query.Reverse = browser.OrderVotes, true
+	case "clicks":
+		query.Order, query.Reverse = browser.OrderClicks, true
+	case "name":
+		query.Order = browser.OrderName
+	default:
+		return nil, fmt.Errorf("%w: %q", ErrBadOrder, searchFlags.Order)
+	}
+
+	if searchFlags.Limit < 1 || searchFlags.Limit > maxLimit {
+		return nil, fmt.Errorf("%w: %d", ErrBadLimit, searchFlags.Limit)
+	}
+
+	country := strings.TrimSpace(searchFlags.Country)
+	if len(country) == countryCodeLength {
+		query.CountryCode = strings.ToUpper(country)
+	} else {
+		query.Country = country
+	}
+
+	return query, nil
+}
+
+// writeStations writes the table of a search's stations, under a header.
+//
+// Parameters:
+//   - out: where the table goes.
+//   - found: the stations.
+//
+// Returns:
+//   - error: the write failure.
+func writeStations(out io.Writer, found []browser.Station) error {
+	table := output.NewTable(out)
+	ids := browser.ShortIDs(found)
+
+	table.Row("NAME", "CODEC", "BITRATE", "COUNTRY", "TAGS", "ID")
+
+	for i := range found {
+		station := &found[i]
+
+		codec := station.Codec
+		if station.HLS {
+			codec = strings.TrimSpace(codec + " HLS")
+		}
+
+		bitrate := ""
+		if station.Bitrate > 0 {
+			bitrate = strconv.Itoa(station.Bitrate) + " kbps"
+		}
+
+		tags := strings.Join(station.Tags[:min(len(station.Tags), tagsShown)], ", ")
+
+		table.Row(
+			shorten(station.Name, shownName), codec, bitrate, station.CountryCode, shorten(tags, shownTags), ids[i],
+		)
+	}
+
+	return table.Flush()
+}
+
+// shorten cuts text to at most limit characters, ending a cut one with an ellipsis.
+//
+// Parameters:
+//   - text: the text.
+//   - limit: the most characters kept.
+//
+// Returns:
+//   - string: the text, shortened.
+func shorten(text string, limit int) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+
+	runes := []rune(text)
+
+	return strings.TrimSpace(string(runes[:limit-1])) + "…"
+}

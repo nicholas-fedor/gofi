@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -84,6 +85,10 @@ const (
 	opmlTitle = "gofi podcasts"
 	// feedType is the outline type of a feed.
 	feedType = "rss"
+	// fileMode keeps a subscription list file readable by the owner only, since a list can hold
+	// the private feeds' credentials, and an address of a public feed can still carry something
+	// private.
+	fileMode = 0o600
 )
 
 // ErrNoFeeds is returned for a subscription list that names no feed gofi fetches.
@@ -136,6 +141,81 @@ func ReadOPML(r io.Reader) ([]Outline, error) {
 	}
 
 	return feeds, nil
+}
+
+// ReadOPMLFile reads the feeds of an OPML subscription list file, as [ReadOPML] reads them.
+//
+// Parameters:
+//   - path: the file.
+//
+// Returns:
+//   - []Outline: the feeds, in list order.
+//   - error: [ErrNoFeeds], or the open, read or parse failure.
+func ReadOPMLFile(path string) ([]Outline, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open subscription list: %w", err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	return ReadOPML(file)
+}
+
+// WriteOPMLFile writes the podcasts as an OPML subscription list file, as [WriteOPML] writes
+// them, replacing the file when it exists. The file is left readable by the owner only, since a
+// list with credentials holds them, unless it is not a regular file, such as /dev/stdout.
+//
+// Parameters:
+//   - path: the file.
+//   - podcasts: the podcasts, in list order.
+//   - now: when the list is written.
+//
+// Returns:
+//   - error: the create, mode, write or close failure.
+func WriteOPMLFile(path string, podcasts []Podcast, now time.Time) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fileMode)
+	if err != nil {
+		return fmt.Errorf("create subscription list: %w", err)
+	}
+
+	err = ownerOnly(file)
+	if err == nil {
+		err = WriteOPML(file, podcasts, now)
+	}
+
+	closeErr := file.Close()
+	if closeErr != nil {
+		closeErr = fmt.Errorf("close subscription list: %w", closeErr)
+	}
+
+	return errors.Join(err, closeErr)
+}
+
+// ownerOnly makes a regular file readable and writable by its owner only, and leaves any other
+// file, such as a device, as it is.
+//
+// Parameters:
+//   - file: the open file.
+//
+// Returns:
+//   - error: the stat or mode failure.
+func ownerOnly(file *os.File) error {
+	info, err := file.Stat()
+	if err != nil {
+		return fmt.Errorf("check subscription list: %w", err)
+	}
+
+	if !info.Mode().IsRegular() {
+		return nil
+	}
+
+	err = file.Chmod(fileMode)
+	if err != nil {
+		return fmt.Errorf("restrict subscription list: %w", err)
+	}
+
+	return nil
 }
 
 // WriteOPML writes the podcasts as an OPML subscription list, which other podcast apps import,

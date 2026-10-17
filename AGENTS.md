@@ -123,7 +123,8 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 
 - `main.go` only calls `app.Run()`. No logic, no signals.
 - `internal/app` is the composition root. It builds what needs every implementation at once, such as the table of music server openers behind `accounts.Connector`, and hands it to the command tree. It holds wiring only. Logic, such as connecting and registering servers, lives in the domain packages, so `internal/app` never becomes a catch-all.
-- `internal/ui/cli/cmd` holds only cobra command definitions, with no business logic. All flags live in `internal/ui/cli/flags/<command>`.
+- Each `internal/ui/cli/cmd/<command>` package holds one whole command. Its `command.go` holds only the cobra definitions, and its other files implement the subcommands, one per file, named for the subcommand. Domain logic lives in the domain packages. All flags live in `internal/ui/cli/flags/<command>`.
+- Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/ui/format`. They keep no local copies of these.
 - `version`, `help` and `config` never open audio or the TUI (lazy init in `internal/app`).
 
 ---

@@ -1,6 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package source provides the CLI commands that add, list, test and remove remote sources, and
-// put them in search or leave them out.
+// Package source holds the source command, which adds, edits, lists, tests and removes music
+// servers, YouTube and SoundCloud, and puts them in search or leaves them out. Credentials never
+// cross gofi's socket, so the commands that handle them hold the instance lock and are refused
+// while gofi runs, whose Sources view does the same.
 package source

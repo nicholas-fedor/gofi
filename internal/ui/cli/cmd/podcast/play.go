@@ -1,0 +1,45 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package podcast
+
+import (
+	"context"
+	"io"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+)
+
+// playEpisode plays an episode in the running gofi, where it stopped: the one episode names, by
+// its number in podcast episodes or its title, or else the newest one stopped partway, the
+// newest one not finished, or the newest.
+//
+// Parameters:
+//   - ctx: bounds connecting and the call.
+//   - out: where the result is reported.
+//   - dataDir: the data directory override, or "" for the default.
+//   - name: the podcast's title, part of it or its feed's address.
+//   - episode: the episode, or "".
+//
+// Returns:
+//   - error: [ipc.ErrNotRunning] when no gofi runs, a refusal for a name nothing matches, or
+//     the connect or call failure.
+func playEpisode(ctx context.Context, out io.Writer, dataDir, name, episode string) error {
+	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
+	return owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
+		title, podcast, resumed, err := client.PlayPodcast(ctx, name, episode)
+		if err != nil {
+			return err //nolint:wrapcheck // The running gofi's errors say what failed.
+		}
+
+		where := ""
+		if resumed > 0 {
+			where = " at " + format.Clock(resumed)
+		}
+
+		return output.Line(out, "Playing %s from %s%s.\n", title, podcast, where)
+	})
+}

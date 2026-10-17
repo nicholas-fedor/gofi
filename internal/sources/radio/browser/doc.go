@@ -6,5 +6,7 @@
 // DNS rather than naming one, tries them in random order and moves to the next when one fails,
 // sends a User-Agent that names gofi and its version, and tells the directory when the user
 // starts a station, so popular stations rank higher for everyone. It keeps the tag, country and
-// language lists in memory once fetched, and stops when a server asks it to slow down.
+// language lists in memory once fetched, and stops when a server asks it to slow down. Its
+// finder remembers the stations of the last search in a file, so the short IDs a search shows
+// name a station later.
 package browser
