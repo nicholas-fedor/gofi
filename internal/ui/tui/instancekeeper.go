@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // stationsChangedMsg tells the model that a gofi radio command changed the stations while the TUI
@@ -149,7 +150,7 @@ func (k *instanceKeeper) SetInSearch(ctx context.Context, name string, on bool) 
 		return "", err
 	}
 
-	k.send(sourceSearchMsg{err: nil, key: key, on: on})
+	k.send(sourcesview.SearchMsg{Err: nil, Key: key, On: on})
 
 	return shown, nil
 }

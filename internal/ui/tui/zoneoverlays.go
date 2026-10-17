@@ -25,12 +25,6 @@ type toastZone struct {
 	index int
 }
 
-// dialogButtonZone is a button of a dialog.
-type dialogButtonZone struct {
-	// confirm reports whether the button takes the dialog's action rather than cancel it.
-	confirm bool
-}
-
 // searchRowZone is a result row of the Search view.
 type searchRowZone struct {
 	// pick is the result the row shows.
@@ -62,7 +56,6 @@ var (
 	_ scroller = menuItemZone{index: 0}
 	_ scroller = menuBoxZone{}
 	_ clicker  = toastZone{index: 0}
-	_ clicker  = dialogButtonZone{confirm: false}
 	_ clicker  = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
 	_ opener   = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
 	_ scroller = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
@@ -112,10 +105,8 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 		model.view.sort.cursor = z.index
 
 		return model.sortPress(keymap.Enter)
-	case model.view.adding.open:
-		model.view.adding.cursor = z.index
-
-		return model.addPress(keymap.Enter)
+	case model.view.sources.MenuOpen():
+		return model.openAddFlow(model.view.sources.PickKind(z.index))
 	case model.view.addTo.open:
 		model.view.addTo.cursor = z.index
 
@@ -166,28 +157,6 @@ func (z toastZone) click(model *Model) tea.Cmd {
 	model.view.toasts.Dismiss(z.index)
 
 	return nil
-}
-
-// click takes or cancels the action of the Sources view's remove dialog, as y and n do.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the removal, or nil.
-func (z dialogButtonZone) click(model *Model) tea.Cmd {
-	if model.view.sources.removing == "" {
-		return nil
-	}
-
-	key := keymap.Cancel
-	if z.confirm {
-		key = keymap.Confirm
-	}
-
-	cmd, _ := model.view.sources.dialogKey(key)
-
-	return cmd
 }
 
 // click moves the focus to the results and selects the row.

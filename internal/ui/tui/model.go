@@ -123,7 +123,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	model.view.radio = newRadioView(model, stationsOf.Stations)
 	model.view.browse = newBrowseView(ctx, model)
-	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
+	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsView(model)
 	model.view.tracks = newTracksView(model)
 	model.view.sort.liked = opts.Favorites != nil

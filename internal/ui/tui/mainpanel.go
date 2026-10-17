@@ -62,8 +62,7 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 	case tabRadio:
 		drawRadioTab(cv, area, st, vw, pal)
 	case tabSources:
-		drawSourcesPanel(cv, area, vw.sources, pal)
-		drawAddMenu(cv, area, &vw.adding, pal)
+		drawSourcesTab(cv, area, vw, pal)
 	default:
 		// No other views exist.
 	}

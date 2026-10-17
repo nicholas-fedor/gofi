@@ -6,11 +6,13 @@ package tui
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // TestLibraryLines covers the Library section: the buttons that ask the model for the Add
@@ -55,19 +57,23 @@ func TestFolderStatus(t *testing.T) {
 
 	state := settingsBoardState(t, "settings-library-120x36")
 	music := filepath.Join(xdg.Home, "Music")
-	local := &state.live.sources.local
+	local := state.live.sources.Local()
+	rewatch := func(nas watch.FolderState, poll time.Duration) {
+		local.Folders[1].State = nas
+		state.live.sources.Watch(&watch.Status{Folders: local.Folders, PollEvery: poll, Watching: false, Missing: false})
+	}
 
-	assert.Equal(t, watchingCopy, state.folderStatus(music))
+	assert.Equal(t, sourcesview.WatchingCopy, state.folderStatus(music))
 	assert.Equal(t, "checking every 15 min", state.folderStatus(boardNASFolder))
 	assert.Empty(t, state.folderStatus("/elsewhere"), "a folder the watch has not reported")
 
-	local.folders[1].State = watch.FolderMissing
-	assert.Equal(t, missingFolderCopy, state.folderStatus(boardNASFolder))
+	rewatch(watch.FolderMissing, 15*time.Minute)
+	assert.Equal(t, sourcesview.MissingFolderCopy, state.folderStatus(boardNASFolder))
 
-	local.folders[1].State = watch.FolderState(0)
+	rewatch(watch.FolderState(0), 15*time.Minute)
 	assert.Empty(t, state.folderStatus(boardNASFolder))
 
-	local.folders[1].State, local.poll = watch.FolderPolled, 0
+	rewatch(watch.FolderPolled, 0)
 	assert.Equal(t, "checking every 1 min", state.folderStatus(boardNASFolder), "at least a minute")
 
 	state.write(libraryWatchKey, textFalse)

@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
@@ -59,7 +60,9 @@ func (m *Model) openRemoveFolder(folder string) {
 		note = droppedTracksCopy
 	}
 
-	m.openDialog(confirmdialog.New(dialog.RemoveCopy+" "+homeShort(folder), dialog.RemoveCopy, []confirmdialog.Line{
+	title := dialog.RemoveCopy + " " + format.HomePath(folder)
+
+	m.openDialog(confirmdialog.New(title, dialog.RemoveCopy, []confirmdialog.Line{
 		{Text: removeFolderCopy, Tone: theme.TextMuted}, {Text: note, Tone: theme.TextDim},
 	}, func() tea.Cmd {
 		return state.write(libraryPathsKey, withoutFolder(state.values.folders(), folder)...)

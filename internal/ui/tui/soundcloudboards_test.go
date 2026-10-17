@@ -56,15 +56,11 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "sources-120x36-soundcloud":
-		vw.tab = tabSources
-		vw.sources = soundcloudSourcesBoard(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		soundcloudSourcesBoard(t).show(vw)
 
 		return true
 	case "flow-add-soundcloud-120x36", "flow-add-soundcloud-120x36-authorize":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		boardSources(t).show(vw)
 		vw.dialog = soundcloudFlowBoard(t, board)
 
 		return true
@@ -101,7 +97,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 //   - Source: the source.
 func boardSoundCloudSource() Source {
 	return Source{
-		Browser: nil, Searcher: &testedServer{err: nil, tests: 0}, Err: nil, Key: boardSoundCloudKey,
+		Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardSoundCloudKey,
 		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}
@@ -115,17 +111,22 @@ func boardSoundCloudSource() Source {
 //   - t: the test.
 //
 // Returns:
-//   - *sourcesState: the view.
-func soundcloudSourcesBoard(t *testing.T) *sourcesState {
+//   - *sourcesBoard: the board.
+func soundcloudSourcesBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
-	s := boardSources(t)
-	s.lineup.add(boardSoundCloudSource())
+	src := boardSoundCloudSource()
+	src.Searcher = &designtest.SummarizingServer{
+		Err: nil, Tests: 0,
+		Account: soundcloud.Summary{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists}, Summaries: 0,
+	}
 
-	s.details.servers[boardSoundCloudKey] = serverDetails{url: soundcloud.Home, user: boardSoundCloudUser}
-	s.summaries[boardSoundCloudKey] = soundcloud.Summary{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists}
+	board := boardSources(t, boardSource{src: src, acct: designtest.SoundCloudAccount()})
 
-	return s
+	_, ok := board.view.Update(board.view.Test(boardSoundCloudKey)())
+	require.True(t, ok)
+
+	return board
 }
 
 // soundcloudFlowBoard returns the dialog a SoundCloud flow board shows: the form with a client

@@ -1,0 +1,159 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"errors"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+)
+
+// Copy of the YouTube card.
+const (
+	// playlistWord is what a YouTube card counts.
+	playlistWord = "playlist"
+	// googleOffCopy names a Google account whose client and token the source keeps but does not
+	// use.
+	googleOffCopy = "Google account off"
+)
+
+// youtubeCard returns the card of a YouTube source: its host, how it reaches the account, naming
+// both ways for a source with browser cookies and a Google account, and a Google account turned
+// off whose client and token the source keeps, its playlists once a listing has counted them,
+// and whether it is in search. Only a Google account keeps credentials, where the settings say,
+// whether it is on or off. The card of a source whose Google account is on, beside cookies or
+// not, offers Sign in after Test, so a sign-in Google refuses can be renewed. Browser cookies
+// alone and a Google account turned off offer Test without Sign in, since a browser's session is
+// signed in to in the browser, and no account has nothing to sign in to. Edit and Remove end
+// every card.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - card: the card.
+func (s *State) youtubeCard(src *Source) card {
+	login, known := s.details.logins[src.Key]
+	kept := s.details.googles[src.Key]
+	parts := []string{src.Host}
+
+	if known {
+		parts = append(parts, loginParts(login, kept)...)
+	}
+
+	if total, counted := s.deps.Lineup.Playlists(src.Key); counted && (!known || login.Mode() != youtube.ModeNone) {
+		parts = append(parts, format.Plural(total, playlistWord))
+	}
+
+	shown := card{
+		status: s.statusOf(src), name: src.Name, kind: src.KindName(),
+		details: format.Join(append(parts, src.SearchWord())...), stored: noCredentialsCopy,
+		buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy}, focused: false,
+	}
+
+	if login.Google {
+		shown.buttons = []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}
+	}
+
+	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {
+		shown.stored = BackendName(s.details.backend)
+	}
+
+	return shown
+}
+
+// loginParts returns how a YouTube card names the ways a source reaches the account: the
+// sign-in's summary, or for a Google account turned off whose client and token the source keeps,
+// the browser cookies, if any, and the Google account off.
+//
+// Parameters:
+//   - login: the sign-in.
+//   - kept: whether the source keeps a Google account's client and token, as
+//     [youtube.KeepsGoogle] reports.
+//
+// Returns:
+//   - []string: the parts of the card's details, such as cookies from Brave and Google account
+//     off.
+func loginParts(login youtube.Login, kept bool) []string {
+	switch {
+	case login.Google || !kept:
+		return []string{login.Summary()}
+	case login.Cookies != nil:
+		return []string{login.Cookies.Summary(), googleOffCopy}
+	default:
+		return []string{googleOffCopy}
+	}
+}
+
+// signsIn reports whether enter on a source's card signs in to it: a server that needs signing
+// in again, and a YouTube source whose Google account is on and a SoundCloud source, whose cards
+// offer Sign in at all times.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - bool: whether enter signs in.
+func (s *State) signsIn(src *Source) bool {
+	switch src.Kind {
+	case accounts.KindYouTube:
+		return s.details.logins[src.Key].Google
+	case accounts.KindSoundCloud:
+		return true
+	default:
+		// A server offers Sign in while it needs signing in again.
+	}
+
+	return src.Status == StatusSignIn
+}
+
+// readLogins reads how each YouTube account signs in, by key, for the cards. An account whose
+// sign-in gofi cannot read is left out, so its card names no way.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]youtube.Login: the sign-ins, by key.
+func readLogins(all []accounts.Account) map[string]youtube.Login {
+	logins := map[string]youtube.Login{}
+
+	for i := range all {
+		if all[i].Kind != accounts.KindYouTube {
+			continue
+		}
+
+		login, err := youtube.LoginOf(&all[i])
+		if err == nil {
+			logins[all[i].Key()] = login
+		}
+	}
+
+	return logins
+}
+
+// keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
+// not, by key, for the cards and the Edit dialog.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]bool: the keys of the accounts that keep one.
+func keptGoogles(all []accounts.Account) map[string]bool {
+	kept := map[string]bool{}
+
+	for i := range all {
+		if all[i].Kind == accounts.KindYouTube && youtube.KeepsGoogle(&all[i]) {
+			kept[all[i].Key()] = true
+		}
+	}
+
+	return kept
+}

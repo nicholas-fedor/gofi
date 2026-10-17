@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -39,50 +38,32 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "help-overlay-120x36-sources":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		boardSources(t).show(vw)
 		vw.help.Open = true
 	case "flow-edit-navidrome-120x36":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		board := boardSources(t)
+		board.show(vw)
 
-		src, ok := vw.sources.lineup.byKey(designtest.ServerKey)
+		src, ok := board.set.byKey(designtest.ServerKey)
 		require.True(t, ok)
 
 		vw.dialog = subsonicdialog.NewEdit(subsonicdialog.Deps{Adder: nil, Editor: nil, Run: testRun(t)},
-			signinSource(&src, vw.sources.details.servers[designtest.ServerKey]))
+			signinSource(&src, vw.sources.Server(designtest.ServerKey)))
 	case "sources-120x36-youtube-google-off":
-		vw.tab = tabSources
-		vw.sources = youtubeGoogleOffBoard(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		youtubeGoogleOffBoard(t).show(vw)
 	case "flow-add-youtube-120x36-browser-menu":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		boardSources(t).show(vw)
 		vw.dialog = browserMenuBoard(t)
 	case "flow-edit-youtube-120x36":
-		vw.tab = tabSources
-		vw.sources = youtubeSourcesBoard(t)
-		vw.sources.details.logins[boardYouTubeKey] = boardCookiesLogin()
-		delete(vw.sources.details.googles, boardYouTubeKey)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
-		vw.dialog = editYouTubeBoard(t, vw.sources)
+		board := boardSources(t, youtubeBoardSource(designtest.YouTubeCookiesAccount()))
+		board.set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+		board.show(vw)
+		vw.dialog = editYouTubeBoard(t, board)
 	default:
 		return false
 	}
 
 	return true
-}
-
-// boardCookiesLogin returns how the YouTube source of the Edit YouTube board reaches the account:
-// Brave's cookies, from the profile it used last.
-//
-// Returns:
-//   - youtube.Login: the sign-in.
-func boardCookiesLogin() youtube.Login {
-	return youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
 
 // browserMenuBoard returns the Add YouTube dialog of the browser menu board, through the keys a
@@ -113,19 +94,19 @@ func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 //
 // Parameters:
 //   - t: the test.
-//   - s: the Sources view, whose cards say how the source reaches the account.
+//   - board: the Sources view, whose cards say how the source reaches the account.
 //
 // Returns:
 //   - *youtubedialog.Dialog[Source]: the dialog.
-func editYouTubeBoard(t *testing.T, s *sourcesState) *youtubedialog.Dialog[Source] {
+func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[Source] {
 	t.Helper()
 
-	src, ok := s.lineup.byKey(boardYouTubeKey)
+	src, ok := board.set.byKey(boardYouTubeKey)
 	require.True(t, ok)
 
+	login, kept := board.view.YouTubeLogin(src.Key)
 	d := youtubedialog.NewEdit(testYouTubeDeps(t, newFakeYouTube(t), designNow),
-		&signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""}, s.details.logins[src.Key],
-		s.details.googles[src.Key])
+		&signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""}, login, kept)
 	landOpen(t, d)
 
 	d.UseGoogle()

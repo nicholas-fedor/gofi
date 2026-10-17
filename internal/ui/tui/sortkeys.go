@@ -20,7 +20,14 @@ import (
 // Returns:
 //   - bool: whether a menu is open.
 func (vw *view) menuOpen() bool {
-	return vw.menu.open || vw.sort.open || vw.adding.open || vw.addTo.open || vw.browse.Picking()
+	return vw.menu.open || vw.sort.open || vw.sources.MenuOpen() || vw.addTo.open || vw.browse.Picking()
+}
+
+// closeMenus closes the source, sort and add source menus, and the menu of Browse's open picker.
+func (vw *view) closeMenus() {
+	vw.menu.open, vw.sort.open, vw.addTo.open = false, false, false
+	vw.sources.CloseMenu()
+	vw.browse.ClosePicker()
 }
 
 // menuKey hands a key press to the open menu: the source, sort or add source menu, or the menu
@@ -38,8 +45,8 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 		return m.menuPress(key), true
 	case m.view.sort.open:
 		return m.sortPress(key), true
-	case m.view.adding.open:
-		return m.addPress(key), true
+	case m.view.sources.MenuOpen():
+		return m.addMenuKey(key), true
 	case m.view.addTo.open:
 		return m.addToPress(key), true
 	case m.view.browse.Picking():

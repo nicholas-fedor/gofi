@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
@@ -115,17 +116,23 @@ func TestLandLibrary(t *testing.T) {
 	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 3, 3))
 
 	m.Update(scanProgressMsg{percent: 62, running: true})
-	assert.Equal(t, localActivity{percent: 62, poll: 0, scanning: true, watching: false, missing: false},
-		m.view.sources.local)
+	assert.Equal(t, sourcesview.LocalActivity{
+		Folders: nil, Percent: 62, Poll: 0, Scanning: true, Watching: false, Missing: false,
+	},
+		m.view.sources.Local())
 
 	m.Update(scanProgressMsg{percent: 100, running: false})
 	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
-	assert.Equal(t, localActivity{percent: 100, poll: 15, scanning: false, watching: false, missing: true},
-		m.view.sources.local)
+	assert.Equal(t, sourcesview.LocalActivity{
+		Folders: nil, Percent: 100, Poll: 15, Scanning: false, Watching: false, Missing: true,
+	},
+		m.view.sources.Local())
 
 	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true, Missing: false}})
-	assert.Equal(t, localActivity{percent: 100, poll: 0, scanning: false, watching: true, missing: false},
-		m.view.sources.local)
+	assert.Equal(t, sourcesview.LocalActivity{
+		Folders: nil, Percent: 100, Poll: 0, Scanning: false, Watching: true, Missing: false,
+	},
+		m.view.sources.Local())
 
 	assert.False(t, m.landLibrary(stationsChangedMsg{}))
 }

@@ -156,7 +156,7 @@ func TestAccountAdminDetails(t *testing.T) {
 
 	backend, err := f.admin.Backend(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, keyringBackend, backend)
+	assert.Equal(t, secrets.BackendKeyring, backend)
 
 	folders, err := f.admin.Folders(ctx)
 	require.NoError(t, err)

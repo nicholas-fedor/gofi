@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -144,18 +145,19 @@ func newFakeSetup() *fakeSetup {
 
 // welcomeBoard returns the Welcome dialog the first run board shows: ~/Music counted at 8,412
 // audio files, gofi's theme following the terminal, which is dark, and the folder in focus.
-func welcomeBoard(t *testing.T) *welcomeState {
+func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	w := newWelcome(&welcomeDeps{
-		parent: t.Context(), setup: newFakeSetup(), store: nil, apply: func(string, string) {}, run: testRun(t),
-		folder: "~/Music", kept: themePick{name: fallbackTheme, mode: appearanceAuto}, themes: themes,
-		detected: theme.Dark,
+	w := welcomedialog.New(&welcomedialog.Deps{
+		Parent: t.Context(), Count: newFakeSetup().CountFiles, Apply: func(string, string) {},
+		Resolve: welcomeResolve(themeResolver{themes: themes, detected: theme.Dark}), Family: familyOf, Keep: nil,
+		KeepTheme: nil, Dismiss: nil, Folder: "~/Music",
+		Kept: welcomedialog.Pick{Name: fallbackTheme, Mode: appearanceAuto}, Appearances: welcomeAppearances(),
 	})
-	w.count = folderCount{files: boardFiles, state: countDone}
+	w.Land(w.Count()())
 
 	return w
 }

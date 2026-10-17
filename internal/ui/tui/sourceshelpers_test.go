@@ -5,189 +5,93 @@ package tui
 
 import (
 	"bytes"
-	"context"
 	"fmt"
-	"path/filepath"
+	"slices"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
-	"github.com/adrg/xdg"
 	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// fakeAdmin is a source admin that records what it is asked and answers from memory.
-type fakeAdmin struct {
-	// accountsErr fails Accounts when set.
-	accountsErr error
-	// backendErr fails Backend when set.
-	backendErr error
-	// foldersErr fails Folders when set.
-	foldersErr error
-	// searchErr fails SetInSearch when set.
-	searchErr error
-	// removeErr fails Remove when set.
-	removeErr error
-	// backend is what Backend returns.
-	backend string
-	// accounts are what Accounts returns.
-	accounts []accounts.Account
-	// folders are what Folders returns.
-	folders []string
-	// searched records each SetInSearch call as key=on, in order.
-	searched []string
-	// removed records the keys Remove was asked for, in order.
-	removed []string
+// sourcesBoard is a Sources view as a board shows it, with the source set its cards show and
+// the admin that read their details.
+type sourcesBoard struct {
+	// set holds the sources.
+	set *sourceSet
+	// view is the Sources view.
+	view *sourcesview.State
+	// admin is the admin the view reads its details from.
+	admin *designtest.SourceAdmin
 }
 
-// testedServer is a server's searcher that answers tests with err and counts them.
-type testedServer struct {
-	// err is what Describe returns.
-	err error
-	// tests counts the calls to Describe.
-	tests int
+// boardSource is a source that joins the Sources board's, with the account its details come
+// from.
+type boardSource struct {
+	// src is the source.
+	src Source
+	// acct is its account.
+	acct accounts.Account
 }
 
-// Board sources.
-const (
-	// boardJellyfinKey is the key of the Jellyfin server the Sources board lists.
-	boardJellyfinKey = "jellyfin:2"
-	// boardPlexKey is the key of the Plex server the Sources board lists.
-	boardPlexKey = "plex:4"
-	// boardJellyfinCount is the number of albums the Sources board shows for Jellyfin.
-	boardJellyfinCount = 498
-	// boardScanPercent is how far the scan has come on the Sources board.
-	boardScanPercent = 62
-)
+// The fake stands in for a connected server's searcher.
+var _ search.Searcher = (*designtest.TestedServer)(nil)
 
-// The fakes stand in for the admin and a connected server.
-var (
-	_ SourceAdmin     = (*fakeAdmin)(nil)
-	_ describer       = (*testedServer)(nil)
-	_ search.Searcher = (*testedServer)(nil)
-)
-
-// Accounts returns the accounts, or accountsErr.
-//
-// Returns:
-//   - []accounts.Account: the accounts.
-//   - error: accountsErr.
-func (f *fakeAdmin) Accounts(context.Context) ([]accounts.Account, error) {
-	return f.accounts, f.accountsErr
-}
-
-// Backend returns the backend, or backendErr.
-//
-// Returns:
-//   - string: the backend.
-//   - error: backendErr.
-func (f *fakeAdmin) Backend(context.Context) (string, error) {
-	return f.backend, f.backendErr
-}
-
-// Folders returns the folders, or foldersErr.
-//
-// Returns:
-//   - []string: the folders.
-//   - error: foldersErr.
-func (f *fakeAdmin) Folders(context.Context) ([]string, error) {
-	return f.folders, f.foldersErr
-}
-
-// Remove records the key and returns removeErr.
+// show puts the board's Sources view on the Sources tab of vw, with the sidebar listing its
+// sources.
 //
 // Parameters:
-//   - key: the key of the source.
-//
-// Returns:
-//   - error: removeErr.
-func (f *fakeAdmin) Remove(_ context.Context, key string) error {
-	f.removed = append(f.removed, key)
-
-	return f.removeErr
+//   - vw: the TUI state.
+func (b *sourcesBoard) show(vw *view) {
+	vw.tab, vw.sources, vw.lineup = tabSources, b.view, menuEntries(b.set, kindAlbums)
 }
 
-// SetInSearch records the change and returns searchErr.
-//
-// Parameters:
-//   - key: the key of the source.
-//   - on: whether the source goes in search.
-//
-// Returns:
-//   - error: searchErr.
-func (f *fakeAdmin) SetInSearch(_ context.Context, key string, on bool) error {
-	f.searched = append(f.searched, fmt.Sprintf("%s=%t", key, on))
-
-	return f.searchErr
-}
-
-// Describe counts the test and returns err.
-//
-// Returns:
-//   - string: the software, navidrome.
-//   - error: err.
-func (s *testedServer) Describe(context.Context) (string, error) {
-	s.tests++
-
-	return "navidrome", s.err
-}
-
-// Search finds nothing.
-//
-// Returns:
-//   - sources.Results: no matches.
-//   - error: nil.
-func (s *testedServer) Search(context.Context, string, int) (sources.Results, error) {
-	return sources.Results{Artists: nil, Albums: nil, Tracks: nil}, nil
-}
-
-// testSources returns the Sources view of list with a fake admin that answers nothing, whose
-// calls run at once under the test's context and whose failures are logged nowhere.
-func testSources(t *testing.T, list []Source) *sourcesState {
+// testSources returns the Sources view of list with an admin that answers nothing, whose calls
+// run at once under the test's context and whose failures are logged nowhere.
+func testSources(t *testing.T, list []Source) *sourcesview.State {
 	t.Helper()
 
-	s, _, _ := loggedSources(t, list)
+	log := zerolog.Nop()
 
-	return s
+	return newSourcesView(newSourceSet(t.Context(), list), designtest.NewSourceAdmin(), designtest.Run(t), &log)
 }
 
-// loggedSources returns the Sources view of list with a fake admin, whose calls run at once
-// under the test's context, and the buffer its failures are logged to.
-func loggedSources(t *testing.T, list []Source) (*sourcesState, *fakeAdmin, *bytes.Buffer) {
+// loggedSources returns the Sources view of list with an admin that answers nothing, whose
+// calls run at once under the test's context, the source set it shows, the admin, and the buffer
+// its failures are logged to.
+func loggedSources(
+	t *testing.T, list []Source,
+) (*sourcesview.State, *sourceSet, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
-	admin := &fakeAdmin{
-		accountsErr: nil, backendErr: nil, foldersErr: nil, searchErr: nil, removeErr: nil, backend: "",
-		accounts: nil, folders: nil, searched: nil, removed: nil,
-	}
+	admin := designtest.NewSourceAdmin()
 
 	var out bytes.Buffer
 
 	log := zerolog.New(&out)
-	ctx := t.Context()
-	run := func(fn func(ctx context.Context) tea.Msg) tea.Cmd {
-		return func() tea.Msg { return fn(ctx) }
-	}
+	set := newSourceSet(t.Context(), list)
 
-	return newSourcesState(newSourceSet(ctx, list), admin, run, &log), admin, &out
+	return newSourcesView(set, admin, designtest.Run(t), &log), set, admin, &out
 }
 
 // boardLineup returns the sources the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
-func boardLineup(server *testedServer) []Source {
+func boardLineup(server *designtest.TestedServer) []Source {
 	return []Source{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 			Status: StatusConnected, InSearch: true,
 		},
 		{
-			Browser: nil, Searcher: server, Err: nil, Key: boardJellyfinKey, Name: "Jellyfin",
+			Browser: nil, Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
 			Kind: accounts.KindJellyfin, Status: StatusConnected, InSearch: true,
 		},
 		{
@@ -196,34 +100,120 @@ func boardLineup(server *testedServer) []Source {
 		},
 		{
 			Browser: unavailable{err: nil}, Searcher: unavailable{err: nil},
-			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: boardPlexKey,
+			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
 			Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn, InSearch: false,
 		},
 	}
 }
 
-// boardSources returns the Sources view the board shows: the board's sources with their album
-// counts and details, the music folders being scanned and watched, and Navidrome focused.
-func boardSources(t *testing.T) *sourcesState {
+// boardSources returns the Sources view of the Sources board, with more sources joining its own
+// in display order, whose accounts the admin reads too: the board's sources with their album
+// counts, the details the admin reads, the music folders being scanned and watched, and
+// Navidrome focused.
+//
+// Parameters:
+//   - t: the test.
+//   - more: the sources that join the board's, each with its account, or none.
+//
+// Returns:
+//   - *sourcesBoard: the board.
+func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	t.Helper()
 
-	s := testSources(t, boardLineup(&testedServer{err: nil, tests: 0}))
+	set := newSourceSet(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	admin := designtest.BoardSourceAdmin()
 
-	s.lineup.tallied(sources.LocalKey, kindAlbums, designAlbumCount)
-	s.lineup.tallied(boardJellyfinKey, kindAlbums, boardJellyfinCount)
-	s.lineup.tallied(designtest.ServerKey, kindAlbums, menuServerCount)
-
-	s.details = sourceDetails{
-		servers: map[string]serverDetails{
-			boardJellyfinKey:     {url: "https://jellyfin.home.lan", user: "nick"},
-			designtest.ServerKey: {url: "https://music.home.lan", user: "nick"},
-			boardPlexKey:         {url: "https://plex.home.lan:32400", user: "nick"},
-		},
-		backend: keyringBackend,
-		folders: []string{filepath.Join(xdg.Home, "Music"), "/mnt/nas/music"},
+	for _, each := range more {
+		set.add(each.src)
+		admin.Listed = append(admin.Listed, each.acct)
 	}
-	s.local = localActivity{percent: boardScanPercent, poll: 0, scanning: true, watching: true}
-	s.cursor = 2
 
-	return s
+	set.tallied(sources.LocalKey, kindAlbums, designtest.LocalAlbums)
+	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
+	set.tallied(designtest.ServerKey, kindAlbums, designtest.ServerAlbums)
+
+	log := zerolog.Nop()
+	s := newSourcesView(set, admin, designtest.Run(t), &log)
+
+	_, ok := s.Update(s.Open()())
+	require.True(t, ok)
+
+	s.Scan(true, designtest.ScanPercent)
+	s.Watch(&watch.Status{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
+	s.Follow(designtest.ServerKey)
+
+	return &sourcesBoard{set: set, view: s, admin: admin}
+}
+
+// youtubeBoardSource returns the YouTube source of the YouTube card boards, connected, with the
+// account its details come from.
+//
+// Parameters:
+//   - acct: the account, which says how the source reaches it.
+//
+// Returns:
+//   - boardSource: the source and its account.
+func youtubeBoardSource(acct accounts.Account) boardSource {
+	return boardSource{
+		src: Source{
+			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
+			Name: youtubeDisplay, Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true,
+			PlaylistsOnly: true,
+		},
+		acct: acct,
+	}
+}
+
+// youtubeSourcesBoard returns the Sources view the YouTube card board shows: the Sources board
+// with the YouTube source of nick's Google account after Plex, connected and counting its 14
+// playlists, and Navidrome focused.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *sourcesBoard: the board.
+func youtubeSourcesBoard(t *testing.T) *sourcesBoard {
+	t.Helper()
+
+	board := boardSources(t, youtubeBoardSource(designtest.YouTubeGoogleAccount()))
+	board.set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+
+	return board
+}
+
+// youtubeGoogleOffBoard returns the Sources view the kept Google sign-in board shows: the Sources
+// board with a YouTube source after Plex that reads Brave's cookies and keeps a Google account's
+// client and token with the account turned off, connected, with no playlists counted in this
+// run, and Navidrome focused.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *sourcesBoard: the board.
+func youtubeGoogleOffBoard(t *testing.T) *sourcesBoard {
+	t.Helper()
+
+	return boardSources(t, youtubeBoardSource(designtest.YouTubeGoogleOffAccount()))
+}
+
+// cardBadge returns the status the card of the source with key shows.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the Sources view.
+//   - key: the key of the source.
+//
+// Returns:
+//   - sourcesview.Badge: the card's status.
+func cardBadge(t *testing.T, s *sourcesview.State, key string) sourcesview.Badge {
+	t.Helper()
+
+	list := s.Sources()
+
+	at := slices.IndexFunc(list, func(src sourcesview.Source) bool { return src.Key == key })
+	require.GreaterOrEqual(t, at, 0, "the Sources view lists %s", key)
+
+	return s.Badge(&list[at])
 }

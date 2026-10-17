@@ -37,9 +37,9 @@ type mouseRig struct {
 	// server is the browser of the server, the second source.
 	server *fakeBrowser
 	// tested is the server's searcher, which counts its tests.
-	tested *testedServer
+	tested *designtest.TestedServer
 	// admin is the Sources view's admin, which records the removals.
-	admin *fakeAdmin
+	admin *designtest.SourceAdmin
 	// clock is the clock double-clicks are timed with.
 	clock *testClock
 }
@@ -98,11 +98,8 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 	require.NoError(t, err)
 
 	server := listingBrowser("server:1", 30, 30)
-	tested := &testedServer{err: nil, tests: 0}
-	admin := &fakeAdmin{
-		accountsErr: nil, backendErr: nil, foldersErr: nil, searchErr: nil, removeErr: nil, backend: "",
-		accounts: nil, folders: nil, searched: nil, removed: nil,
-	}
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+	admin := designtest.NewSourceAdmin()
 
 	ctrl := mocks.NewMockControls(t)
 	m := NewModel(t.Context(), ctrl, &Options{

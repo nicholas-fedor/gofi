@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
@@ -42,11 +43,5 @@ func viewHelp(vw *view) []help.Group {
 		return nil
 	}
 
-	return []help.Group{{Title: "SOURCES", Entries: []help.Entry{
-		{Caps: addSourceKey, Text: "add", Keys: []string{addSourceKey}},
-		{Caps: editSourceKey, Text: "edit", Keys: []string{editSourceKey}},
-		{Caps: testSourceKey, Text: "test", Keys: []string{testSourceKey}},
-		{Caps: inSearchKey, Text: "in search", Keys: []string{inSearchKey}},
-		{Caps: removeSourceKey, Text: "remove", Keys: []string{removeSourceKey}},
-	}}}
+	return []help.Group{sourcesview.Help()}
 }

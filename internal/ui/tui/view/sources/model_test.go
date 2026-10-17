@@ -1,0 +1,245 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"bytes"
+	"fmt"
+	"slices"
+	"strconv"
+	"testing"
+
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+)
+
+// fakeLineup is a source set that holds the sources in memory, counts them from maps and records
+// the outcomes reported for them.
+type fakeLineup struct {
+	// reported holds the outcome last reported for each source, by key.
+	reported map[string]error
+	// albums holds how many albums each source lists, by key, once counted.
+	albums map[string]int
+	// playlists holds how many playlists each source keeps, by key, once counted.
+	playlists map[string]int
+	// active is the key of the active source, which a removal of it switches away from.
+	active string
+	// list holds the sources, in display order.
+	list []Source
+}
+
+// Board sources.
+const (
+	// localName is the name of the local files.
+	localName = "Local"
+	// boardServerName is the name of the Navidrome server the boards list.
+	boardServerName = "Navidrome"
+)
+
+// The fake stands in for the source set.
+var _ Lineup = (*fakeLineup)(nil)
+
+// Albums returns the albums counted for the source with key.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the count.
+//   - bool: whether it was counted.
+func (f *fakeLineup) Albums(key string) (int, bool) {
+	total, ok := f.albums[key]
+
+	return total, ok
+}
+
+// Drop removes the source with key, and makes the first source left active when it was.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - bool: whether the active source changed.
+func (f *fakeLineup) Drop(key string) bool {
+	f.list = slices.DeleteFunc(f.list, func(src Source) bool { return src.Key == key })
+
+	if key != f.active || len(f.list) == 0 {
+		return false
+	}
+
+	f.active = f.list[0].Key
+
+	return true
+}
+
+// MarkInSearch records whether a search asks the source with key.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - on: whether it is in search.
+func (f *fakeLineup) MarkInSearch(key string, on bool) {
+	for i := range f.list {
+		if f.list[i].Key == key {
+			f.list[i].InSearch = on
+		}
+	}
+}
+
+// Playlists returns the playlists counted for the source with key.
+//
+// Parameters:
+//   - key: the key of the source.
+//
+// Returns:
+//   - int: the count.
+//   - bool: whether it was counted.
+func (f *fakeLineup) Playlists(key string) (int, bool) {
+	total, ok := f.playlists[key]
+
+	return total, ok
+}
+
+// Report records the outcome of a call made for the source with key.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - err: the call's error, or nil.
+func (f *fakeLineup) Report(key string, err error) {
+	f.reported[key] = err
+}
+
+// newFakeLineup returns a source set of list that counts nothing, with the first source active.
+func newFakeLineup(list []Source) *fakeLineup {
+	lineup := &fakeLineup{
+		reported: map[string]error{}, albums: map[string]int{}, playlists: map[string]int{}, active: "",
+		list: slices.Clone(list),
+	}
+
+	if len(list) > 0 {
+		lineup.active = list[0].Key
+	}
+
+	return lineup
+}
+
+// newViewOf returns the Sources view of a fake lineup, whose calls go to admin and run at once
+// under the test's context, and whose failures go to log.
+func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logger) *State {
+	t.Helper()
+
+	return New(Deps{
+		Sources: func() []Source { return slices.Clone(lineup.list) }, Lineup: lineup, Admin: admin,
+		Run: designtest.Run(t), Log: log,
+	})
+}
+
+// newTestState returns the Sources view of list with a fake lineup that counts nothing and an
+// admin that answers nothing, whose calls run at once under the test's context, and the buffer
+// its failures are logged to.
+func newTestState(t *testing.T, list []Source) (*State, *fakeLineup, *designtest.SourceAdmin, *bytes.Buffer) {
+	t.Helper()
+
+	lineup := newFakeLineup(list)
+	admin := designtest.NewSourceAdmin()
+
+	var out bytes.Buffer
+
+	log := zerolog.New(&out)
+
+	return newViewOf(t, lineup, admin, &log), lineup, admin, &out
+}
+
+// testState returns the Sources view of list, as newTestState does, without its fakes, logging
+// nowhere.
+func testState(t *testing.T, list []Source) *State {
+	t.Helper()
+
+	log := zerolog.Nop()
+
+	return newViewOf(t, newFakeLineup(list), designtest.NewSourceAdmin(), &log)
+}
+
+// boardList returns the sources the Sources board lists: the local files, Jellyfin and
+// Navidrome connected and in search, and Plex out of search with its credentials missing.
+// Jellyfin and Navidrome answer their tests through server.
+func boardList(server *designtest.TestedServer) []Source {
+	return []Source{
+		{
+			Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
+			Status: StatusConnected, InSearch: true, Local: true,
+		},
+		{
+			Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
+			Host: "jellyfin.home.lan", Status: StatusConnected, InSearch: true, Local: false,
+		},
+		{
+			Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+			Host: "music.home.lan", Status: StatusConnected, InSearch: true, Local: false,
+		},
+		{
+			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound),
+			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: StatusSignIn,
+			InSearch: false, Local: false,
+		},
+	}
+}
+
+// boardState returns the Sources view the board shows: the board's sources with their album
+// counts and the details the board's admin reads, the music folders being scanned and watched,
+// and Navidrome focused.
+func boardState(t *testing.T) (*State, *fakeLineup) {
+	t.Helper()
+
+	s, lineup, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+
+	lineup.albums[sources.LocalKey] = designtest.LocalAlbums
+	lineup.albums[designtest.JellyfinKey] = designtest.JellyfinAlbums
+	lineup.albums[designtest.ServerKey] = designtest.ServerAlbums
+
+	*admin = *designtest.BoardSourceAdmin()
+
+	_, ok := s.Update(s.Open()())
+	require.True(t, ok)
+
+	s.Scan(true, designtest.ScanPercent)
+	s.Watch(&watch.Status{Folders: nil, PollEvery: 0, Watching: true, Missing: false})
+	s.Follow(designtest.ServerKey)
+
+	return s, lineup
+}
+
+// numbered returns n sources named source 0, source 1 and on, none of them connected.
+func numbered(n int) []Source {
+	list := make([]Source, 0, n)
+
+	for i := range n {
+		list = append(list, Source{
+			Searcher: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
+			Kind: accounts.KindSubsonic, Host: "", Status: StatusUnchecked, InSearch: true, Local: false,
+		})
+	}
+
+	return list
+}
+
+// TestFollow covers Follow moving the cursor to a source's card, and leaving it for a key the
+// sources do not hold.
+func TestFollow(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+
+	s.Follow(designtest.JellyfinKey)
+	assert.Equal(t, 1, s.cursor)
+
+	s.Follow("nowhere:1")
+	assert.Equal(t, 1, s.cursor, "a key the sources do not hold leaves the cursor")
+}

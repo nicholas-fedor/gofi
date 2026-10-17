@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // desktopCheckedMsg delivers the doctor's check of the desktop.
@@ -73,6 +74,8 @@ const (
 	desktopCopy = "Desktop"
 	// desktopHintCopy follows the desktop check.
 	desktopHintCopy = "As gofi doctor reports it."
+	// checkingCopy shows while the desktop check runs.
+	checkingCopy = "checking"
 	// coverArtCopy labels how covers draw.
 	coverArtCopy = "Cover art"
 	// coverArtHintCopy follows how covers draw.
@@ -115,7 +118,7 @@ func (s *settingsState) advancedLines() []paneLine {
 	covers := choiceAct(coverArtKey, s.values[coverArtKey].Def.Choices...)
 	pane.add(coverArtCopy, coverArtHintCopy, pillsValue(s.chosenOf(covers), "Auto", "Kitty", "Sixel", "Blocks"), covers)
 	pane.add(secretsCopy, secretsHintCopy,
-		textValue("", theme.Text, backendCopy(s.values.text(secretsBackendKey)), theme.TextMuted), nil)
+		textValue("", theme.Text, sourcesview.BackendName(s.values.text(secretsBackendKey)), theme.TextMuted), nil)
 	pane.add(welcomeCrumb, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
 		return settingsAction(actionWelcome, "")
 	}))
@@ -127,7 +130,7 @@ func (s *settingsState) advancedLines() []paneLine {
 		{"Cache", s.live.dirs.Cache},
 		{"State", s.live.dirs.State},
 	} {
-		pane.path(dir.label, homeShort(dir.path))
+		pane.path(dir.label, format.HomePath(dir.path))
 	}
 
 	pane.blank()

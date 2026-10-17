@@ -49,6 +49,9 @@ func TestReadLocalSearch(t *testing.T) {
 	require.ErrorIs(t, err, errUnreadable)
 }
 
+// notInSearchWord is how a card says a search of every source leaves its source out.
+const notInSearchWord = "not in search"
+
 // TestLocalSearchInModel covers the model following search.local after a change made elsewhere,
 // such as through gofi config set: the music folders leave search and join it again, which the
 // search's members and the Local card on the Sources view show at once, and the server's place in
@@ -59,7 +62,7 @@ func TestLocalSearchInModel(t *testing.T) {
 	m, _ := sourcesModel(t)
 
 	pressAndLoad(t, m, tabPress(tabSources))
-	require.NotContains(t, plainFrame(m), notInSearchCopy)
+	require.NotContains(t, plainFrame(m), notInSearchWord)
 
 	_, cmd := m.Update(localSearchMsg{on: false})
 	assert.Nil(t, cmd)
@@ -69,12 +72,12 @@ func TestLocalSearchInModel(t *testing.T) {
 	assert.False(t, src.InSearch)
 	assert.False(t, m.view.search.members[0].InSearch, "the search leaves the music folders out")
 	assert.True(t, m.view.search.members[1].InSearch, "the server stays in search")
-	assert.Contains(t, plainFrame(m), notInSearchCopy, "the Local card says so")
+	assert.Contains(t, plainFrame(m), notInSearchWord, "the Local card says so")
 
 	m.Update(localSearchMsg{on: false})
 	assert.False(t, m.view.search.members[0].InSearch, "the same value changes nothing")
 
 	m.Update(localSearchMsg{on: true})
 	assert.True(t, m.view.search.members[0].InSearch, "the music folders join search again")
-	assert.NotContains(t, plainFrame(m), notInSearchCopy)
+	assert.NotContains(t, plainFrame(m), notInSearchWord)
 }

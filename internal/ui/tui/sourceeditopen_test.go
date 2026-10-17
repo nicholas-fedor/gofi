@@ -20,8 +20,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // editRig returns the flow rig with an editor, and Jellyfin, Plex and YouTube sources after Zed.
@@ -39,8 +41,8 @@ func editRig(t *testing.T) *flowRig {
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
 	for _, src := range []Source{
-		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusConnected},
-		{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusConnected},
+		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusConnected},
+		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusConnected},
 		{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected},
 	} {
 		rig.model.lineup.add(src)
@@ -57,7 +59,7 @@ func TestOpenEdit(t *testing.T) {
 
 	rig := editRig(t)
 
-	rig.send(t, editSourceMsg{key: sources.LocalKey})
+	rig.send(t, sourcesview.EditAskMsg{Key: sources.LocalKey})
 	require.NotNil(t, rig.model.view.settings)
 	assert.Equal(t, sectionLibrary, rig.model.view.settings.section)
 	assert.False(t, rig.model.view.settings.listFocus)
@@ -69,23 +71,23 @@ func TestOpenEdit(t *testing.T) {
 		key  string
 	}{
 		{key: "zed:9", want: &subsonicdialog.EditDialog{}},
-		{key: boardJellyfinKey, want: &jellyfindialog.Dialog{}},
-		{key: boardPlexKey, want: &plexdialog.EditDialog{}},
+		{key: designtest.JellyfinKey, want: &jellyfindialog.Dialog{}},
+		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
 		{key: boardYouTubeKey, want: &youtubedialog.Dialog[Source]{}},
 	}
 
 	for _, tt := range tests {
-		rig.send(t, editSourceMsg{key: tt.key})
+		rig.send(t, sourcesview.EditAskMsg{Key: tt.key})
 		assert.IsType(t, tt.want, rig.model.view.dialog, tt.key)
 		rig.model.closeDialog()
 	}
 
-	rig.send(t, editSourceMsg{key: "nowhere:1"})
+	rig.send(t, sourcesview.EditAskMsg{Key: "nowhere:1"})
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Nil(t, rig.model.openEditFlow("nowhere:1"))
 
 	rig.model.opts.Editor = nil
-	rig.send(t, editSourceMsg{key: "zed:9"})
+	rig.send(t, sourcesview.EditAskMsg{Key: "zed:9"})
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
 
 	assert.NotNil(t, rig.model.openEditFlow(boardYouTubeKey), "the dialog checks yt-dlp as it opens")
@@ -101,7 +103,7 @@ func TestLandEdit(t *testing.T) {
 
 	rig := editRig(t)
 	rig.send(t, tabPress(tabSources))
-	rig.model.view.sources.cursor = 1
+	rig.model.view.sources.Click(sourcesview.CardZone{Index: 1})
 
 	rig.send(t, signin.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: accounts.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
@@ -110,12 +112,12 @@ func TestLandEdit(t *testing.T) {
 		ID: 5, Kind: accounts.KindYouTube, Name: "Aardvark", Server: "youtube", InSearch: true,
 	}}
 
-	rig.model.view.sources.cursor = 3
+	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
 	rig.send(t, signin.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
 
 	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Equal(t, "Aardvark", src.Name)
-	assert.Equal(t, 1, rig.model.view.sources.cursor, "the cursor follows the renamed card")
+	assert.Equal(t, 1, rig.model.view.sources.Cursor(), "the cursor follows the renamed card")
 	assert.Contains(t, rig.model.View().Content, "Aardvark")
 }

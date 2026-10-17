@@ -20,6 +20,8 @@ import (
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // soundcloudRig returns the flow rig with a fake SoundCloud adder, on the Sources view.
@@ -82,7 +84,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	tested := &testedServer{err: nil, tests: 0}
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source.Searcher = tested
 
 	rig.send(t, keyRune('n'))
@@ -115,7 +117,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 	added, ok := rig.model.lineup.byKey(boardSoundCloudKey)
 	require.True(t, ok)
 	assert.Equal(t, "SoundCloud", added.Name)
-	assert.Equal(t, 1, tested.tests, "the new source is tested at once")
+	assert.Equal(t, 1, tested.Tests, "the new source is tested at once")
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called())
 }
 
@@ -170,7 +172,11 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	assert.Len(t, adder.Links(), 1, "the sign-in started")
 	assert.Equal(t, []string{"start again " + boardSoundCloudKey}, adder.Called())
 
-	assert.True(t, rig.model.view.sources.signsIn(new(boardSoundCloudSource())), "enter on the card signs in")
+	rig.model.view.sources.Follow(boardSoundCloudKey)
+
+	enter, _ := rig.model.view.sources.Key(keymap.Enter)
+	require.NotNil(t, enter)
+	assert.Equal(t, signin.AgainMsg{Key: boardSoundCloudKey}, enter(), "enter on the card signs in")
 }
 
 // TestSoundCloudRenameFromCard covers Edit on a SoundCloud card: the Edit dialog renames the
@@ -179,12 +185,12 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	tested := &testedServer{err: nil, tests: 0}
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	src := boardSoundCloudSource()
 	src.Searcher = tested
 	rig.model.lineup.add(src)
 
-	rig.send(t, editSourceMsg{key: boardSoundCloudKey})
+	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})
 
 	dialog, ok := rig.model.view.dialog.(*soundclouddialog.RenameDialog)
 	require.True(t, ok)
@@ -200,7 +206,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "SoundCloud-work", renamed.Name)
 	assert.Same(t, tested, renamed.Searcher, "the source keeps its session")
-	assert.Equal(t, 1, tested.tests)
+	assert.Equal(t, 1, tested.Tests)
 	assert.Equal(t, []string{"rename " + boardSoundCloudKey + " SoundCloud-work"}, adder.Called())
 }
 

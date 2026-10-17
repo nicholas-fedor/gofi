@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // TestSourcesLines covers the Sources section: the button that asks the model for the Sources
@@ -32,14 +33,14 @@ func TestSourcesLines(t *testing.T) {
 		{text: "Plex", at: sourceKindInset, tone: theme.TextDim},
 		{text: "▲ not linked", at: sourceStatusInset, tone: theme.Warning},
 	}, plex.cells)
-	assert.Equal(t, notInSearchCopy, plex.value.text)
+	assert.Equal(t, "not in search", plex.value.text)
 
-	view.local.scanning, view.local.percent = true, 40
+	view.Scan(true, 40)
 	assert.Equal(t, "● scanning 40%", rig.state.sourcesLines()[6].cells[1].text)
 
 	msgs := runCmds(lines[6].act.press(0))
 	require.Len(t, msgs, 1)
-	assert.Equal(t, sourceSearchMsg{err: nil, key: sources.LocalKey, on: false}, msgs[0])
+	assert.Equal(t, sourcesview.SearchMsg{Err: nil, Key: sources.LocalKey, On: false}, msgs[0])
 }
 
 // TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists

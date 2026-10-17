@@ -117,7 +117,8 @@ func TestViewHelp(t *testing.T) {
 		keys = append(keys, entry.Caps+" "+entry.Text)
 	}
 
-	assert.Equal(t, sourcesKeys(), keys, "the help names the keys the key line names")
+	assert.Equal(t, []string{"n add", "e edit", "t test", "i in search", "x remove"}, keys,
+		"the help names the keys the key line names")
 
 	vw.searching = true
 	assert.Empty(t, viewHelp(&vw))

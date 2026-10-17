@@ -39,6 +39,8 @@ type sidebarItem struct {
 const (
 	// sidebarTitle is the name in the sidebar's top border.
 	sidebarTitle = "Library"
+	// noSourcesCopy stands in the sidebar for the sources while the first run shows none.
+	noSourcesCopy = "none yet"
 	// sourcesHeader heads the list of sources.
 	sourcesHeader = "SOURCES"
 	// settingsCopy names the settings, on the sidebar's last row.

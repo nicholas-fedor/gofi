@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/adrg/xdg"
@@ -130,17 +131,17 @@ func settingsBoardState(t *testing.T, board string) *settingsState {
 func boardLive(t *testing.T) settingsLive {
 	t.Helper()
 
-	lineup := boardLineup(&testedServer{err: nil, tests: 0})
+	lineup := boardLineup(&designtest.TestedServer{Err: nil, Tests: 0})
 	lineup[1].Status = StatusUnchecked
 
 	sources := testSources(t, lineup)
-	sources.local = localActivity{
-		folders: []watch.Folder{
+	sources.Watch(&watch.Status{
+		Folders: []watch.Folder{
 			{Root: filepath.Join(xdg.Home, "Music"), State: watch.FolderWatched},
 			{Root: boardNASFolder, State: watch.FolderPolled},
 		},
-		percent: 0, poll: 15, scanning: false, watching: false, missing: false,
-	}
+		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
+	})
 
 	report := newScrobbleState()
 

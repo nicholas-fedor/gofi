@@ -27,6 +27,8 @@ type flowRig struct {
 	adder *designtest.Subsonic
 	// setup records the folders and stations kept.
 	setup *fakeSetup
+	// admin answers the Sources view's reads and records its changes.
+	admin *designtest.SourceAdmin
 	// log holds what the model logged.
 	log *strings.Builder
 }
@@ -39,7 +41,10 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	rig := &flowRig{model: nil, adder: designtest.NewSubsonic(), setup: newFakeSetup(), log: &strings.Builder{}}
+	rig := &flowRig{
+		model: nil, adder: designtest.NewSubsonic(), setup: newFakeSetup(), admin: designtest.NewSourceAdmin(),
+		log: &strings.Builder{},
+	}
 	srcs := []Source{
 		{
 			Browser: listingBrowser(sources.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
@@ -60,10 +65,9 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		Acct: accounts.Account{ID: 4, Kind: accounts.KindSubsonic, Name: "Navidrome", Server: "navidrome", InSearch: true},
 	}
 
-	_, admin, _ := loggedSources(t, nil)
 	rig.model = NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
-		Admin: admin, Adder: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
+		Admin: rig.admin, Adder: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
 	})
 
 	_, cmd := rig.model.Update(tea.WindowSizeMsg{Width: 120, Height: 36})

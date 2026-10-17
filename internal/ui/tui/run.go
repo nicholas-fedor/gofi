@@ -35,6 +35,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
 
@@ -432,7 +433,7 @@ func modelFromSettings(
 		Setup:      admins.library,
 		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
 		Radio:      admins.radioOptions(),
-		Folder:     homeShort(dirs.Music()),
+		Folder:     format.HomePath(dirs.Music()),
 		Welcome:    welcome,
 	}), nil
 }

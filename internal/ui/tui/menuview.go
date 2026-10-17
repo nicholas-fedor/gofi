@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -34,14 +35,6 @@ const (
 	// menuCountCells is the least room a source menu's label takes: a count of five characters,
 	// such as 1,046, so a menu of short counts keeps the width the source menu boards give it.
 	menuCountCells = 5
-)
-
-// Status marks and words, from the source menu and sidebar boards.
-const (
-	// signInCopy replaces the count of a server that needs signing in again.
-	signInCopy = "sign in"
-	// offlineCopy replaces the count of a server that could not be reached.
-	offlineCopy = "offline"
 )
 
 // drawSourceMenu draws the open source menu over the top of a panel, under its source picker,
@@ -162,9 +155,9 @@ func lookOf(status Status) statusLook {
 	case StatusConnected:
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
 	case StatusSignIn:
-		return statusLook{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning}
+		return statusLook{mark: style.GlyphSignIn, word: sourcesview.SignInCopy, tone: theme.Warning}
 	case StatusOffline:
-		return statusLook{mark: style.GlyphFailed, word: offlineCopy, tone: theme.Error}
+		return statusLook{mark: style.GlyphFailed, word: sourcesview.OfflineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot.
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}

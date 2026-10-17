@@ -1,0 +1,101 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+)
+
+// The fake tells its card what to show.
+var _ summarizer = (*designtest.SummarizingServer)(nil)
+
+// soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
+// search, whose tests go to searcher.
+func soundcloudSource(searcher search.Searcher) Source {
+	return Source{
+		Searcher: searcher, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
+		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: StatusConnected, InSearch: true, Local: false,
+	}
+}
+
+// TestSoundCloudCards covers the card of a SoundCloud source: the title names SoundCloud as its
+// kind, the details read the host, the user and the playlists its last test counted, falling
+// back on the account's user and the listing's count before a test, the credentials live where
+// the settings say, unless the store lost them, and Test, Sign in, Edit and Remove follow.
+func TestSoundCloudCards(t *testing.T) {
+	t.Parallel()
+
+	s, lineup := boardState(t)
+	lineup.list = append(lineup.list, soundcloudSource(nil))
+	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloud.Home, User: "nick"}
+	s.summaries[designtest.SoundCloudKey] = soundcloud.Summary{User: "nick", Playlists: designtest.SoundCloudPlaylists}
+
+	src, ok := s.byKey(designtest.SoundCloudKey)
+	require.True(t, ok)
+
+	shown := s.soundcloudCard(&src)
+	assert.Equal(t, "SoundCloud", shown.kind)
+	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", shown.details)
+	assert.Equal(t, keyringCopy, shown.stored)
+	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}, shown.buttons)
+
+	delete(s.summaries, designtest.SoundCloudKey)
+	assert.Equal(t, "soundcloud.com · nick · in search", s.soundcloudCard(&src).details, "nothing counted yet")
+
+	lineup.playlists[designtest.SoundCloudKey] = 4
+	assert.Equal(t, "soundcloud.com · nick · 4 playlists · in search", s.soundcloudCard(&src).details)
+
+	src.Err = fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound)
+	assert.Equal(t, noCredentialsCopy, s.soundcloudCard(&src).stored)
+
+	cards := s.cards()
+	assert.Equal(t, "SoundCloud", cards[len(cards)-1].kind, "the cards list SoundCloud's own card")
+}
+
+// TestSoundCloudTest covers testing a SoundCloud source: the test reads the account's summary,
+// whose username and count the card shows from then on, and a failed test keeps the summary it
+// had.
+func TestSoundCloudTest(t *testing.T) {
+	t.Parallel()
+
+	server := &designtest.SummarizingServer{
+		Err: nil, Tests: 0, Account: soundcloud.Summary{User: "sarah", Playlists: 1},
+		Summaries: 0,
+	}
+	src := soundcloudSource(server)
+
+	s, lineup, _, _ := newTestState(t, []Source{src})
+
+	msg, ok := s.Test(designtest.SoundCloudKey)().(testedMsg)
+	require.True(t, ok)
+	s.landTest(&msg)
+
+	assert.Equal(t, 1, server.Summaries)
+	assert.Zero(t, server.Tests, "the summary is the test")
+	assert.Equal(t, "soundcloud.com · sarah · 1 playlist · in search", s.soundcloudCard(&src).details)
+
+	server.Err = sources.ErrSignIn
+	msg, _ = s.Test(designtest.SoundCloudKey)().(testedMsg)
+	s.landTest(&msg)
+	assert.Equal(t, soundcloud.Summary{User: "sarah", Playlists: 1}, s.summaries[designtest.SoundCloudKey])
+
+	other := soundcloudSource(nil)
+	other.Key, other.Name = "soundcloud:7", "Other"
+	lineup.list = append(lineup.list, other)
+	s.landRemoval(&removedMsg{err: nil, key: designtest.SoundCloudKey})
+	assert.NotContains(t, s.summaries, designtest.SoundCloudKey, "a removed source's summary goes")
+}

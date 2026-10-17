@@ -5,6 +5,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // tabZone opens a view: a row of the sidebar, the SOURCES header, or a tab of the tab strip.
@@ -75,9 +77,9 @@ func (z sourceZone) click(model *Model) tea.Cmd {
 // click asks to add a source, as the Sources view's add key does.
 //
 // Returns:
-//   - tea.Cmd: the command that delivers an addSourceMsg.
+//   - tea.Cmd: the command that delivers a [sourcesview.AddAskMsg].
 func (addSourceZone) click(*Model) tea.Cmd {
-	return func() tea.Msg { return addSourceMsg{} }
+	return func() tea.Msg { return sourcesview.AddAskMsg{} }
 }
 
 // click closes the Settings view while it shows, and otherwise opens it in place of the open

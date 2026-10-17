@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // fakeLinker answers every link with the same tracks, or fails.
@@ -59,7 +60,7 @@ func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
 	require.ErrorIs(t, src.Err, ytdlp.ErrNoYtdlp)
 	assert.Equal(t, StatusOffline, src.Status)
 	assert.Equal(t, "YouTube", src.Name, "the source named after its kind reads YouTube")
-	assert.Equal(t, "YouTube", kindCopy(src.Kind))
+	assert.Equal(t, "YouTube", (&sourcesview.Source{Kind: src.Kind}).KindName())
 
 	_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)

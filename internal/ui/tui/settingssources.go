@@ -6,7 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -41,20 +40,15 @@ func (s *settingsState) sourcesLines() []paneLine {
 	pane.rule()
 
 	if view := s.live.sources; view != nil {
-		for i := range view.lineup.list {
-			src := &view.lineup.list[i]
+		for _, src := range view.Sources() {
 			key := src.Key
-
-			status := view.statusOf(src)
-			if key == sources.LocalKey {
-				status = view.localCard(src).status
-			}
+			badge := view.Badge(&src)
 
 			pane.item(src.Name, []paneCell{
-				{text: kindCopy(src.Kind), at: sourceKindInset, tone: theme.TextDim},
-				{text: status.mark + " " + status.word, at: sourceStatusInset, tone: status.tone},
-			}, textValue("", theme.Text, searchWord(src), theme.Text), flipAct(func(int) tea.Cmd {
-				return view.toggleKey(key)
+				{text: src.KindName(), at: sourceKindInset, tone: theme.TextDim},
+				{text: badge.Mark + " " + badge.Word, at: sourceStatusInset, tone: badge.Tone},
+			}, textValue("", theme.Text, src.SearchWord(), theme.Text), flipAct(func(int) tea.Cmd {
+				return view.ToggleSearch(key)
 			}))
 		}
 	}

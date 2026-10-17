@@ -67,12 +67,12 @@ func TestAddSourceFlow(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
-	require.True(t, rig.model.view.adding.open)
+	require.True(t, rig.model.view.sources.MenuOpen())
 
 	rig.send(t, keyRune('j'))
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
-	assert.False(t, rig.model.view.adding.open, "the menu closes as the dialog opens")
+	assert.False(t, rig.model.view.sources.MenuOpen(), "the menu closes as the dialog opens")
 
 	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyTab})

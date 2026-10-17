@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // keeperRig is an instance keeper over the admins of a test, and the messages it sent the TUI.
@@ -75,8 +76,8 @@ func TestKeeperSetInSearch(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	assert.Equal(t, []tea.Msg{
-		sourceSearchMsg{err: nil, key: sources.LocalKey, on: false},
-		sourceSearchMsg{err: nil, key: f.navidrome, on: false},
+		sourcesview.SearchMsg{Err: nil, Key: sources.LocalKey, On: false},
+		sourcesview.SearchMsg{Err: nil, Key: f.navidrome, On: false},
 	}, rig.sent)
 }
 

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
@@ -64,7 +65,7 @@ type Options struct {
 	// Radio holds what the Radio view's dialogs and Browse work with.
 	Radio RadioOptions
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
-	Admin SourceAdmin
+	Admin sourcesview.Admin
 	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
 	// flow.
 	Adder subsonicdialog.Adder

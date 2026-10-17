@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // TestPaneChoiceKeys covers a choice under the cursor: left and right move to the pill beside
@@ -129,12 +131,12 @@ func TestPaneFlip(t *testing.T) {
 		msgs := rig.press(t, key)
 		require.Len(t, msgs, 1, key)
 
-		searched, ok := msgs[0].(sourceSearchMsg)
+		searched, ok := msgs[0].(sourcesview.SearchMsg)
 		require.True(t, ok, key)
-		assert.Equal(t, boardPlexKey, searched.key)
-		assert.Equal(t, i%2 == 0, searched.on, "each key flips Plex, which starts out of search")
+		assert.Equal(t, designtest.PlexKey, searched.Key)
+		assert.Equal(t, i%2 == 0, searched.On, "each key flips Plex, which starts out of search")
 
-		rig.state.live.sources.landSearch(&searched)
+		rig.state.live.sources.Update(searched)
 	}
 }
 

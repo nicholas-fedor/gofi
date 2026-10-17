@@ -68,7 +68,7 @@ func focusOrder(width, height int) []panelFocus {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was focus's to handle.
 func (m *Model) focusKey(key string) (tea.Cmd, bool) {
-	if layout.For(m.width, m.height) != layout.Full || m.view.menuOpen() || m.view.sources.removing != "" {
+	if layout.For(m.width, m.height) != layout.Full || m.view.menuOpen() || m.view.sources.Removing() {
 		return nil, false
 	}
 
@@ -120,7 +120,7 @@ func (m *Model) moveFocus(step int) {
 // that takes the keys is the one in the focus colors.
 func (m *Model) keepFocus() {
 	vw := &m.view
-	over := vw.searching || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.removing != ""
+	over := vw.searching || vw.menuOpen() || vw.dialog != nil || vw.welcome != nil || vw.sources.Removing()
 
 	if over || !slices.Contains(focusOrder(m.width, m.height), vw.focus) {
 		vw.focus = focusMain

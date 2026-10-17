@@ -1,0 +1,109 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package designtest
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+)
+
+// TestSourceAdmin covers the fake answering as the Sources board's details read, recording each
+// change of search and removal, and failing as it is told to.
+func TestSourceAdmin(t *testing.T) {
+	t.Parallel()
+
+	admin := BoardSourceAdmin()
+
+	listed, err := admin.Accounts(t.Context())
+	require.NoError(t, err)
+
+	keys := make([]string, 0, len(listed))
+	for i := range listed {
+		keys = append(keys, listed[i].Key())
+	}
+
+	assert.Equal(t, []string{JellyfinKey, ServerKey, PlexKey}, keys)
+
+	backend, err := admin.Backend(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, secrets.BackendKeyring, backend)
+
+	folders, err := admin.Folders(t.Context())
+	require.NoError(t, err)
+	assert.Len(t, folders, 2)
+
+	require.NoError(t, admin.SetInSearch(t.Context(), PlexKey, true))
+	require.NoError(t, admin.Remove(t.Context(), PlexKey))
+	assert.Equal(t, []string{PlexKey + "=true"}, admin.Searched)
+	assert.Equal(t, []string{PlexKey}, admin.Removed)
+
+	admin.SearchErr, admin.RemoveErr = errTest, errTest
+	require.ErrorIs(t, admin.SetInSearch(t.Context(), PlexKey, false), errTest)
+	require.ErrorIs(t, admin.Remove(t.Context(), PlexKey), errTest)
+}
+
+// TestSourceAccounts covers the YouTube and SoundCloud accounts of the card boards: their keys,
+// the YouTube account's sign-in with and without the Google account, and the Google account's
+// client and token it keeps or not.
+func TestSourceAccounts(t *testing.T) {
+	t.Parallel()
+
+	google := YouTubeGoogleAccount()
+	assert.Equal(t, YouTubeKey, google.Key())
+	assert.True(t, youtube.KeepsGoogle(&google))
+
+	login, err := youtube.LoginOf(&google)
+	require.NoError(t, err)
+	assert.True(t, login.Google)
+	assert.Equal(t, "nick", login.Channel)
+	require.NotNil(t, login.Cookies)
+	assert.Equal(t, "brave", login.Cookies.Browser)
+
+	off := YouTubeGoogleOffAccount()
+	assert.True(t, youtube.KeepsGoogle(&off))
+
+	cookies := YouTubeCookiesAccount()
+	assert.False(t, youtube.KeepsGoogle(&cookies))
+
+	login, err = youtube.LoginOf(&cookies)
+	require.NoError(t, err)
+	assert.False(t, login.Google)
+
+	sc := SoundCloudAccount()
+	assert.Equal(t, SoundCloudKey, sc.Key())
+	assert.Equal(t, soundcloud.Home, sc.URL)
+}
+
+// TestTestedServers covers the fake servers counting their tests and summaries and answering as
+// they are told to.
+func TestTestedServers(t *testing.T) {
+	t.Parallel()
+
+	server := &TestedServer{Err: errTest, Tests: 0}
+
+	software, err := server.Describe(t.Context())
+	require.ErrorIs(t, err, errTest)
+	assert.Equal(t, "navidrome", software)
+	assert.Equal(t, 1, server.Tests)
+
+	found, err := server.Search(t.Context(), "anything", 1)
+	require.NoError(t, err)
+	assert.Empty(t, found.Albums)
+
+	account := &SummarizingServer{
+		Err: nil, Tests: 0, Account: soundcloud.Summary{User: "nick", Playlists: 6},
+		Summaries: 0,
+	}
+
+	summary, err := account.Summary(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, soundcloud.Summary{User: "nick", Playlists: 6}, summary)
+	assert.Equal(t, 1, account.Summaries)
+}

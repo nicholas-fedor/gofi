@@ -184,10 +184,7 @@ func settingsModel(t *testing.T, opts func(*Options)) (*Model, *settings.Setting
 
 	_, cfg := settingsDB(t)
 
-	admin := &fakeAdmin{
-		accountsErr: nil, backendErr: nil, foldersErr: nil, searchErr: nil, removeErr: nil, backend: "",
-		accounts: nil, folders: nil, searched: nil, removed: nil,
-	}
+	admin := designtest.NewSourceAdmin()
 	options := &Options{
 		Sources: nil, Themes: themes, Theme: "gofi", Appearance: appearanceDark, Log: zerolog.Nop(),
 		Settings: cfg, Mouse: true, Admin: admin,

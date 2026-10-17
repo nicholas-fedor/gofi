@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 )
 
 // settingReader reads one setting, as [settings.Settings] does.
@@ -180,7 +181,7 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 	}
 
 	if m.view.tab == tabSources {
-		return tea.Batch(read, m.view.sources.open())
+		return tea.Batch(read, m.view.sources.Open())
 	}
 
 	return read
@@ -197,7 +198,7 @@ func (m *Model) takePick(pick themePick) {
 	case m.view.settings != nil:
 		m.view.settings.stored(pick)
 	case m.view.welcome != nil:
-		m.view.welcome.stored(pick)
+		m.view.welcome.Stored(welcomedialog.Pick{Name: pick.name, Mode: pick.mode})
 	case pick != themePick{name: m.opts.Theme, mode: m.opts.Appearance}:
 		m.applyTheme(pick.name, pick.mode)
 	default:
@@ -212,15 +213,6 @@ func (m *Model) takePick(pick themePick) {
 //   - pick: the pick the settings hold.
 func (s *settingsState) stored(pick themePick) {
 	s.kept = pick
-}
-
-// stored takes the pick the settings hold after a change made elsewhere, such as through gofi
-// config set, as the one Skip puts back.
-//
-// Parameters:
-//   - pick: the pick the settings hold.
-func (w *welcomeState) stored(pick themePick) {
-	w.kept = pick
 }
 
 // readInterface reads the ui settings the model starts with.

@@ -53,7 +53,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
-	tested := &testedServer{err: nil, tests: 0}
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source.Searcher = tested
 
 	rig.send(t, tabPress(tabSources))
@@ -78,7 +78,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	require.True(t, ok, "the source joined the sources")
 	assert.Equal(t, youtubeDisplay, src.Name)
 	assert.Equal(t, StatusConnected, src.Status, "the test answered")
-	assert.Equal(t, 1, tested.tests)
+	assert.Equal(t, 1, tested.Tests)
 	assert.Equal(t, "probe\nanonymous", adder.Called())
 }
 
@@ -92,11 +92,11 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	old := Source{
 		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected, InSearch: true,
-		Searcher: &testedServer{err: nil, tests: 0},
+		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
 	}
 	rig.model.lineup.add(old)
 
-	renewed := &testedServer{err: nil, tests: 0}
+	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = Source{
 		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusUnchecked,
 		InSearch: true, Searcher: renewed,
@@ -115,7 +115,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Same(t, renewed, src.Searcher, "the source built anew took the old one's place")
-	assert.Equal(t, 1, renewed.tests)
+	assert.Equal(t, 1, renewed.Tests)
 	assert.Equal(t, "again "+boardYouTubeKey+"\nrelink "+boardYouTubeKey, adder.Called())
 }
 
@@ -176,6 +176,15 @@ func TestLandYouTube(t *testing.T) {
 	assert.Nil(t, none.openYouTubeSignIn(&Source{}))
 }
 
+// landCookiesLogin has the Sources view of a rig read the details of the YouTube source of the
+// Edit YouTube board, which reads Brave's cookies and keeps no Google account.
+func landCookiesLogin(t *testing.T, rig *flowRig) {
+	t.Helper()
+
+	rig.admin.Listed = []accounts.Account{designtest.YouTubeCookiesAccount()}
+	rig.send(t, rig.model.view.sources.Open()())
+}
+
 // TestOpenYouTubeEditGoogle covers the Edit dialog that opens again once the secrets store a new
 // Google account goes to is open: the source's own rows checked, the Google account row checked
 // beside them with the focus in the Client ID field, and nothing for a source the sources do not list.
@@ -184,7 +193,7 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 	rig.model.lineup.add(Source{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube})
-	rig.model.view.sources.details.logins[boardYouTubeKey] = boardCookiesLogin()
+	landCookiesLogin(t, rig)
 
 	assert.Nil(t, rig.model.openServerFlow(serverFlow{key: "youtube:99", kind: flowEditYouTubeGoogle}))
 	assert.Nil(t, rig.model.view.dialog)
@@ -211,7 +220,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.model.opts.YouTube = newFakeYouTube(t)
-	rig.model.view.sources.details.logins[boardYouTubeKey] = boardCookiesLogin()
+	landCookiesLogin(t, rig)
 
 	assert.NotNil(t, rig.model.openYouTubeEdit(&src))
 

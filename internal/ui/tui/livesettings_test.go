@@ -143,7 +143,9 @@ func TestSettingsChangedOverTheFirstRun(t *testing.T) {
 
 	rig.model.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
 	assert.Equal(t, shown, rig.model.palette.Theme.ID)
-	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, rig.model.view.welcome.kept)
+	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
+	assert.Equal(t, "nord", rig.model.opts.Theme, "Skip puts back the theme the settings hold")
+	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
 }
 
 // TestSettingsChangedReadsSources covers the Sources view, while it is the open tab, reading its
@@ -157,7 +159,7 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 	_, cmd := rig.model.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
 	require.NotNil(t, cmd)
 
-	_, ok := cmd().(sourceDetailsMsg)
+	_, ok := rig.model.view.sources.Update(cmd())
 	assert.True(t, ok, "the view reads its details again")
 }
 

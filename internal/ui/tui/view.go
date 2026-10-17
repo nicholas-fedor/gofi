@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -18,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -66,14 +68,15 @@ type view struct {
 	// browse is the Radio view's Browse, which shows in the Radio panel's place while it is open,
 	// or nil for a model without a directory.
 	browse *radiobrowse.State
-	// sources is the state of the Sources view: its cards, cursor, details and remove dialog.
-	sources *sourcesState
+	// sources is the state of the Sources view: its cards, cursor, details, remove dialog and add
+	// source menu.
+	sources *sourcesview.State
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
 	settings *settingsState
 	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
 	// nil once it closed.
-	welcome *welcomeState
+	welcome *welcomedialog.Dialog
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
 	artists *artists.State
@@ -111,8 +114,6 @@ type view struct {
 	sort sortMenu
 	// shelf is the Albums tab's listing and its album detail.
 	shelf shelf
-	// adding is the add source menu, which opens over the Sources panel.
-	adding addMenu
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
 	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
@@ -183,7 +184,6 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),
-		adding:     addMenu{cursor: 0, open: false},
 		addTo: addToMenu{
 			request: addRequest{load: nil, title: "", artist: "", album: false}, names: nil, cursor: 0, open: false,
 		},

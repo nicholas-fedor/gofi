@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // queueEditor reads and changes the live queue, as the playback controller does.
@@ -109,9 +110,8 @@ const (
 // The admin serves the Sources view, the controller is the live queue it edits, and a
 // connected server is what the view tests.
 var (
-	_ SourceAdmin = (*accountAdmin)(nil)
-	_ queueEditor = (*playback.Controller)(nil)
-	_ describer   = sources.Server(nil)
+	_ sourcesview.Admin = (*accountAdmin)(nil)
+	_ queueEditor       = (*playback.Controller)(nil)
 )
 
 // newAccountAdmin returns the admin of the running gofi's sources.

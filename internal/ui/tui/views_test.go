@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -164,21 +165,22 @@ func TestRadioViewInModel(t *testing.T) {
 //
 // Returns:
 //   - *Model: the model.
-//   - *fakeAdmin: the admin, for checking its calls.
-func sourcesModel(t *testing.T) (*Model, *fakeAdmin) {
+//   - *designtest.SourceAdmin: the admin, for checking its calls.
+func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	admin := &fakeAdmin{backend: keyringBackend, folders: []string{"/music"}}
+	admin := designtest.NewSourceAdmin()
+	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
 	lineup := []Source{
 		{
 			Browser: listingBrowser(sources.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
 			Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		},
 		{
-			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &testedServer{}, Err: nil, Key: designtest.ServerKey,
+			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: designtest.ServerKey,
 			Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusUnchecked, InSearch: true,
 		},
 	}
@@ -204,25 +206,25 @@ func TestSourcesViewInModel(t *testing.T) {
 	require.Equal(t, boardServerName, m.view.shelf.source)
 
 	pressAndLoad(t, m, tabPress(tabSources))
-	assert.Equal(t, []string{"/music"}, m.view.sources.details.folders)
+	assert.Contains(t, plainFrame(m), "/music · ", "the Local card names the music folder")
 	assert.Contains(t, plainFrame(m), "Sources 2 configured")
 
 	pressAndLoad(t, m, keyRune('n'))
-	assert.True(t, m.view.adding.open, "n opens the add source menu")
+	assert.True(t, m.view.sources.MenuOpen(), "n opens the add source menu")
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
-	assert.False(t, m.view.adding.open, "esc closes the menu")
+	assert.False(t, m.view.sources.MenuOpen(), "esc closes the menu")
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('i'))
-	assert.Equal(t, []string{designtest.ServerKey + "=false"}, admin.searched)
+	assert.Equal(t, []string{designtest.ServerKey + "=false"}, admin.Searched)
 	assert.False(t, m.view.search.members[1].InSearch, "the search leaves the server out")
 
 	pressAndLoad(t, m, keyRune('x'))
 	assert.Contains(t, plainFrame(m), "Remove "+boardServerName)
 
 	pressAndLoad(t, m, keyRune('y'))
-	assert.Equal(t, []string{designtest.ServerKey}, admin.removed)
+	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
 	assert.Equal(t, localName, m.view.shelf.source, "the local files take the removed server's place")
 	assert.Contains(t, plainFrame(m), "Sources 1 configured")
 	assert.Len(t, m.view.search.members, 1)

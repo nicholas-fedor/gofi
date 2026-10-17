@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -195,7 +194,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabSources))
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('x'))
-	require.Equal(t, designtest.ServerKey, m.view.sources.removing)
+	require.True(t, m.view.sources.Removing())
 
 	m.view.toasts.Push(toast.Error, toast.PlayTitle, toast.LogBody)
 
@@ -205,6 +204,6 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 	assert.Nil(t, m.view.settings)
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.Empty(t, m.view.sources.removing, "esc closes the dialog")
+	assert.False(t, m.view.sources.Removing(), "esc closes the dialog")
 	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts), "the toast stays")
 }

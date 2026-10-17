@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
@@ -75,7 +76,7 @@ func (m *Model) readyTab(next tab) tea.Cmd {
 	case tabRadio:
 		return m.view.radio.Open()
 	case tabSources:
-		return m.view.sources.open()
+		return m.view.sources.Open()
 	case tabPlaylists:
 		return m.openPlaylists()
 	case tabAlbums:
@@ -119,7 +120,7 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
-	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && vw.sources.removing == "" &&
+	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && !vw.sources.Removing() &&
 		(!vw.searching || !vw.typing) && !m.radioTyping()
 }
 
@@ -185,7 +186,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	case tabRadio:
 		return m.radioKey(key)
 	case tabSources:
-		return m.view.sources.key(key)
+		return m.view.sources.Key(key)
 	case tabTracks, tabQueue:
 		return nil, false
 	default:
@@ -229,7 +230,7 @@ func (m *Model) gridKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the message starts, or nil.
 //   - bool: whether the message was a view's to handle.
 func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, ok := m.view.sources.update(msg); ok {
+	if cmd, ok := m.view.sources.Update(msg); ok {
 		return cmd, true
 	}
 
@@ -246,10 +247,8 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		m.view.openShelf().detail = nil
 
 		return nil, true
-	case sourcesChangedMsg:
-		return m.sourcesChanged(msg), true
 	default:
-		if cmd, ok := m.sourcesMsg(msg); ok {
+		if cmd, ok := m.sourcesAsk(msg); ok {
 			return cmd, true
 		}
 
@@ -317,10 +316,10 @@ func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the commands for the new active source's first pages, or nil.
-func (m *Model) sourcesChanged(msg sourcesChangedMsg) tea.Cmd {
+func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 	m.view.search.setMembers(m.lineup.participants())
 
-	if !msg.switched {
+	if !msg.Switched {
 		return nil
 	}
 

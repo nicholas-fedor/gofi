@@ -161,9 +161,7 @@ func designView(t *testing.T, file string) view {
 		vw.lineup = tracksLineup()
 	case "sources-120x36", "flow-add-navidrome-120x36", "flow-link-plex-120x36", "flow-jellyfin-quick-connect-120x36",
 		"flow-keyring-unavailable-120x36", "flow-add-youtube-120x36", "flow-add-youtube-120x36-google-code":
-		vw.tab = tabSources
-		vw.sources = boardSources(t)
-		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		boardSources(t).show(&vw)
 		vw.dialog = flowBoardDialog(t, board)
 	case "first-run-120x36":
 		vw.welcome = welcomeBoard(t)

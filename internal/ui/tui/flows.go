@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -80,7 +81,7 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 		case m.view.dialogShows(m.width, m.height):
 			return m.view.dialog.Paste(msg.Content), true
 		case m.view.welcome != nil:
-			return m.view.welcome.paste(msg.Content), true
+			return m.view.welcome.Paste(msg.Content), true
 		default:
 			return nil, false
 		}
@@ -176,7 +177,7 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if m.view.welcome != nil {
-		if cmd, ok := m.view.welcome.land(msg); ok {
+		if cmd, ok := m.view.welcome.Land(msg); ok {
 			return cmd, true
 		}
 	}
@@ -218,16 +219,16 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 func (m *Model) replaceSource(src Source) tea.Cmd {
 	var refresh tea.Cmd
 
-	focused, _ := m.view.sources.focused()
+	focused, _ := m.view.sources.Focused()
 
 	if m.lineup.replace(src) {
 		refresh = m.refreshSource()
 	}
 
-	m.view.sources.follow(focused.Key)
+	m.view.sources.Follow(focused.Key)
 
-	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(), refresh,
-		m.view.sources.testKey(src.Key))
+	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(), refresh,
+		m.view.sources.Test(src.Key))
 }
 
 // landServer takes in the outcome of adding a server. An added server joins the sources in
@@ -267,8 +268,8 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 func (m *Model) joinSource(src Source) tea.Cmd {
 	m.lineup.add(src)
 
-	return tea.Batch(m.sourcesChanged(sourcesChangedMsg{switched: false}), m.view.sources.open(),
-		m.view.sources.testKey(src.Key))
+	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(),
+		m.view.sources.Test(src.Key))
 }
 
 // openDialog opens a flow dialog over the screen, in place of one already open, unless a theme

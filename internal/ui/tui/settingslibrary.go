@@ -10,7 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -22,6 +24,8 @@ const (
 	pollMinutesKey = "library.poll_minutes"
 	// musicFoldersHintCopy follows the music folders.
 	musicFoldersHintCopy = "Folders gofi scans for music."
+	// foldersStep labels the music folders.
+	foldersStep = "Music folders"
 	// addFolderButtonCopy is the button that opens the Add folder dialog.
 	addFolderButtonCopy = "Add folder…"
 	// rescanCopy is the button that scans the music folders.
@@ -69,18 +73,20 @@ func (s *settingsState) folderStatus(folder string) string {
 		return ""
 	}
 
-	at := slices.IndexFunc(view.local.folders, func(each watch.Folder) bool { return each.Root == folder })
+	local := view.Local()
+
+	at := slices.IndexFunc(local.Folders, func(each watch.Folder) bool { return each.Root == folder })
 	if at < 0 {
 		return ""
 	}
 
-	switch view.local.folders[at].State {
+	switch local.Folders[at].State {
 	case watch.FolderWatched:
-		return watchingCopy
+		return sourcesview.WatchingCopy
 	case watch.FolderPolled:
-		return pollingLead + strconv.Itoa(max(view.local.poll, 1)) + pollingUnit
+		return sourcesview.Polling(max(local.Poll, 1))
 	case watch.FolderMissing:
-		return missingFolderCopy
+		return sourcesview.MissingFolderCopy
 	default:
 		return ""
 	}
@@ -114,7 +120,7 @@ func (s *settingsState) libraryLines() []paneLine {
 	}
 
 	for _, folder := range folders {
-		pane.item(homeShort(folder), []paneCell{
+		pane.item(format.HomePath(folder), []paneCell{
 			{text: s.folderStatus(folder), at: folderStatusInset, tone: theme.TextMuted},
 		}, cursorButtonValue(dialog.RemoveCopy), pressAct(func(int) tea.Cmd {
 			return settingsAction(actionRemoveFolder, folder)
@@ -127,7 +133,8 @@ func (s *settingsState) libraryLines() []paneLine {
 
 	lo, hi := s.values.bounds(pollMinutesKey)
 	pane.add(pollCopy, pollHintCopy+rangeFromCopy+strconv.Itoa(int(lo))+rangeToCopy+strconv.Itoa(int(hi))+
-		pollingUnit+rangeEndCopy, stepperValue(strconv.Itoa(int(s.values.number(pollMinutesKey)))+pollingUnit),
+		sourcesview.MinutesUnit+rangeEndCopy,
+		stepperValue(strconv.Itoa(int(s.values.number(pollMinutesKey)))+sourcesview.MinutesUnit),
 		stepAct(pollMinutesKey, pollStep, lo, hi))
 	pane.group()
 	pane.toggle(includeCopy, includeHintCopy, searchLocalKey, s.values)

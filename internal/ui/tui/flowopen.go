@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // openSignIn opens the dialog that signs in to a source again, by the source's kind: Link Plex
@@ -27,7 +28,7 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 		return nil
 	}
 
-	details := m.view.sources.details.servers[key]
+	details := m.view.sources.Server(key)
 
 	switch src.Kind {
 	case accounts.KindPlex:
@@ -56,6 +57,6 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 //
 // Returns:
 //   - *signin.Source: the source.
-func signinSource(src *Source, details serverDetails) *signin.Source {
-	return &signin.Source{Key: src.Key, Name: src.Name, URL: details.url, User: details.user}
+func signinSource(src *Source, details sourcesview.Server) *signin.Source {
+	return &signin.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User}
 }

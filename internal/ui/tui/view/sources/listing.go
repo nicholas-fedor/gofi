@@ -1,0 +1,66 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+)
+
+// Cursor returns the place of the focused card in the list.
+//
+// Returns:
+//   - int: the cursor.
+func (s *State) Cursor() int {
+	return s.cursor
+}
+
+// Focused returns the source of the focused card, keeping the cursor on the list.
+//
+// Returns:
+//   - Source: the source.
+//   - bool: false when there is no source.
+func (s *State) Focused() (Source, bool) {
+	list := s.deps.Sources()
+	if len(list) == 0 {
+		s.cursor = 0
+
+		return Source{}, false
+	}
+
+	s.cursor = max(min(s.cursor, len(list)-1), 0)
+
+	return list[s.cursor], true
+}
+
+// Server returns the address and user of a server's account, as its card shows them.
+//
+// Parameters:
+//   - key: the server's key.
+//
+// Returns:
+//   - Server: the address and user, or blanks for a key the details do not hold yet.
+func (s *State) Server(key string) Server {
+	return s.details.servers[key]
+}
+
+// Sources returns every source the cards show, in display order.
+//
+// Returns:
+//   - []Source: the sources.
+func (s *State) Sources() []Source {
+	return s.deps.Sources()
+}
+
+// YouTubeLogin returns how a YouTube source signs in, as its card says, and whether it keeps a
+// Google sign-in, in use or not, for its Edit dialog.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - youtube.Login: the sign-in, or no account for a source whose sign-in is not known.
+//   - bool: whether the source keeps a Google sign-in.
+func (s *State) YouTubeLogin(key string) (youtube.Login, bool) {
+	return s.details.logins[key], s.details.googles[key]
+}

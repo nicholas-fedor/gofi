@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // themeChoice is one row of the theme list.
@@ -44,7 +45,7 @@ type settingsLive struct {
 	links linkReader
 	// sources is the Sources view, whose sources, music folders and activity the sections show,
 	// and whose admin puts a source in search.
-	sources *sourcesState
+	sources *sourcesview.State
 	// scrobble is the scrobbler's latest report.
 	scrobble *scrobbleState
 	// probe checks the desktop's notification service, or is nil.

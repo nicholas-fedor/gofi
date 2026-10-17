@@ -87,7 +87,7 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 		return nil
 	}
 
-	details := m.view.sources.details.servers[key]
+	details := m.view.sources.Server(key)
 
 	switch src.Kind {
 	case accounts.KindSubsonic:
@@ -114,26 +114,4 @@ func (m *Model) openLibrarySettings() tea.Cmd {
 	cmd := m.openSettings()
 
 	return tea.Batch(cmd, m.view.settings.openSection(sectionLibrary))
-}
-
-// sourcesMsg handles what the Sources view asks the model for: the add source menu, the sign-in
-// flow of a server, and the edit of a source.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the menu, flow or dialog starts as it opens, or nil.
-//   - bool: whether the message was such an ask.
-func (m *Model) sourcesMsg(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case addSourceMsg:
-		return m.openAddMenu(), true
-	case signin.AgainMsg:
-		return m.withSecrets(serverFlow{form: nil, key: msg.Key, kind: flowSignIn}), true
-	case editSourceMsg:
-		return m.openEdit(msg.key), true
-	default:
-		return nil, false
-	}
 }

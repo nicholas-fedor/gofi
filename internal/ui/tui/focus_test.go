@@ -155,7 +155,7 @@ func TestSidebarFocusKeys(t *testing.T) {
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEnter))
 	assert.Equal(t, tabSources, vw.tab, "the add source row opens the Sources view")
-	assert.True(t, vw.adding.open)
+	assert.True(t, vw.sources.MenuOpen())
 	assert.Equal(t, focusMain, vw.focus, "the menu takes the focus to the main panel")
 
 	pressAndLoad(t, rig.m, keyCode(tea.KeyEscape))
@@ -312,7 +312,7 @@ func TestKeepFocus(t *testing.T) {
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, rig.m, keyRune('x'))
-	assert.NotEmpty(t, rig.m.view.sources.removing, "x goes on to the Sources view")
+	assert.True(t, rig.m.view.sources.Removing(), "x goes on to the Sources view")
 	assert.Equal(t, focusMain, rig.m.view.focus, "the remove dialog takes the focus")
 }
 

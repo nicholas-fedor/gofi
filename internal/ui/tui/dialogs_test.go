@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -18,11 +17,11 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // offscreenRows is how tall the canvas is that TestDialogGapsAreBlank draws a dialog on, taller
@@ -40,6 +39,9 @@ func TestDialogArea(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialogArea(200, 27), "a compact layout's panel")
 }
 
+// welcomeStartCopy is the Welcome dialog's Start button, which its last rows show.
+const welcomeStartCopy = "Start ▸"
+
 // gapDialogs returns the dialogs that name their gaps, each in the states that draw different
 // rows: the fields and buttons in focus, a warning under the address, details read, both modes
 // of Add Jellyfin and both phases of Link Plex.
@@ -53,10 +55,15 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	t.Helper()
 
 	twoFolders := welcomeBoard(t)
-	twoFolders.folders = append(twoFolders.folders, form.NewInput("/srv/music"))
+	twoFolders.Key(keymap.NextFocus, "")
+	twoFolders.Key(keymap.Enter, "")
+	twoFolders.Paste("/srv/music")
+	twoFolders.Key(keymap.PrevFocus, "")
+	twoFolders.Land(twoFolders.Count()())
 
 	onSkip := welcomeBoard(t)
-	onSkip.focus.At = slices.Index(onSkip.controls(), welcomeSkip)
+	onSkip.Key(keymap.PrevFocus, "")
+	onSkip.Key(keymap.PrevFocus, "")
 
 	plain := subsonicWith(t, "http://music.example.org", subsonicdialog.UserControl)
 	onURL := subsonicWith(t, "https://music.home.lan", subsonicdialog.URLControl)
@@ -121,7 +128,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 
 	// buttons names a text each dialog shows on its last rows.
 	buttons := map[string]string{
-		"welcome": startCopy, "welcome with two folders": startCopy, "welcome on skip": startCopy,
+		"welcome": welcomeStartCopy, "welcome with two folders": welcomeStartCopy, "welcome on skip": welcomeStartCopy,
 		"subsonic": "Add source", "subsonic with a warning": "Add source", "subsonic on the address": "Add source",
 		"station": "Add station", "quick connect": "Use password", "jellyfin password": "Quick Connect",
 		"keyring": dialog.ContinueCopy, "keyring on continue": dialog.ContinueCopy,
@@ -136,14 +143,14 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		vw := designView(t, "compact-albums")
 
 		switch shown := dialogs[name].(type) {
-		case *welcomeState:
+		case *welcomedialog.Dialog:
 			vw.welcome = shown
 		case dialog.Dialog:
 			vw.dialog = shown
 		default:
 			if name == "remove" {
-				vw.tab, vw.sources = tabSources, boardSources(t)
-				vw.sources.removing = designtest.ServerKey
+				vw.tab, vw.sources = tabSources, boardSources(t).view
+				_, _ = vw.sources.Key("x")
 
 				break
 			}
@@ -180,15 +187,15 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 
 	inside := dialogArea(80, 24)
 
-	for _, control := range []welcomeControl{welcomeDark, welcomeSkip, welcomeStart} {
-		_, row := rig.cellOfZone(t, w.zoneOf(control))
+	for _, control := range []welcomedialog.Control{welcomedialog.Dark, welcomedialog.Skip, welcomedialog.Start} {
+		_, row := rig.cellOfZone(t, w.ZoneOf(control))
 		assert.True(t, row >= inside.Row && row < inside.Row+inside.Height, "%v at row %d", control, row)
 	}
 
-	rig.clickZone(t, w.zoneOf(welcomeDark))
-	assert.Equal(t, appearanceDark, w.pick.mode)
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
+	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
 
 	rig.model.keepZones()
-	rig.clickZone(t, w.zoneOf(welcomeSkip))
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Skip))
 	assert.Nil(t, rig.model.view.welcome, "Skip closed the first run")
 }

@@ -6,34 +6,10 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
-
-// welcomeZone is a control of the first run's Welcome dialog.
-type welcomeZone struct {
-	// index is the control's place in the dialog's focus order.
-	index int
-}
-
-// The controls of the Welcome dialog take clicks.
-var _ clicker = welcomeZone{index: 0}
-
-// click focuses the control of the Welcome dialog, and presses it when it is not a folder, as
-// enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command the press starts, or nil.
-func (z welcomeZone) click(model *Model) tea.Cmd {
-	if model.view.welcome == nil {
-		return nil
-	}
-
-	return model.welcomeAct(model.view.welcome.click(z.index))
-}
 
 // flowHolds reports whether a flow dialog or the Welcome dialog shows, in a layout that draws
 // them. The mouse then reaches only the dialog on top.
@@ -63,7 +39,7 @@ func (vw *view) flowTakes(tag any) bool {
 		return true
 	case dialog.ControlZone, themeEditorZone:
 		return vw.dialog != nil
-	case welcomeZone:
+	case welcomedialog.Zone:
 		return vw.dialog == nil
 	default:
 		return false

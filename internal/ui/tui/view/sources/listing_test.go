@@ -1,0 +1,56 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package sources
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+)
+
+// TestSourcesFocused covers the cursor being kept on the list as sources leave it, an empty
+// list having no focused source, and the sources the cards show.
+func TestSourcesFocused(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
+	s.cursor = 9
+
+	src, ok := s.Focused()
+	require.True(t, ok)
+	assert.Equal(t, designtest.PlexKey, src.Key)
+	assert.Equal(t, 3, s.cursor)
+
+	empty := testState(t, nil)
+	empty.cursor = 2
+
+	_, ok = empty.Focused()
+	assert.False(t, ok)
+	assert.Zero(t, empty.cursor)
+
+	for _, key := range []string{testSourceKey, inSearchKey, removeSourceKey, "enter"} {
+		cmd, taken := empty.Key(key)
+		assert.True(t, taken)
+		assert.Nil(t, cmd, "%s does nothing without sources", key)
+	}
+
+	assert.Empty(t, empty.removing)
+
+	assert.Len(t, s.Sources(), 4)
+	assert.Equal(t, 3, s.Cursor())
+}
+
+// TestServer covers the address and user of a server's account as the board's admin reads them,
+// and blanks for a key the details do not hold.
+func TestServer(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	assert.Equal(t, Server{URL: "https://jellyfin.home.lan", User: "nick"}, s.Server(designtest.JellyfinKey))
+	assert.Equal(t, Server{URL: "", User: ""}, s.Server("nowhere:1"))
+}

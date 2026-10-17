@@ -147,7 +147,7 @@ func (m *Model) landSecretsChecked(msg *secretsCheckedMsg) tea.Cmd {
 //   - tea.Cmd: the command the flow starts and the read of the details, or nil.
 func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 	if msg.err == nil {
-		return tea.Batch(m.openServerFlow(msg.flow), m.view.sources.open())
+		return tea.Batch(m.openServerFlow(msg.flow), m.view.sources.Open())
 	}
 
 	m.log.Warn().Err(msg.err).Msg("could not keep credentials in the secrets file")

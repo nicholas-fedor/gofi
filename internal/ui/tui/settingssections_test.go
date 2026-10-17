@@ -13,9 +13,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // labels returns the labels of the lines the cursor stops on, top down.
@@ -129,15 +131,15 @@ func TestAdvancedLines(t *testing.T) {
 	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
 	assert.Equal(t, coverArtKey, lines[5].act.key)
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)
-	assert.Equal(t, keyringCopy, lines[8].value.text)
+	assert.Equal(t, sourcesview.BackendName(secrets.BackendKeyring), lines[8].value.text)
 	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
 	assert.Equal(t, "info", lines[21].value.text)
 	assert.Equal(t, settingsActionMsg{arg: "", act: actionWelcome}, lines[11].act.press(0)())
 
 	file := state.values[secretsBackendKey]
-	file.Text = fileBackend
+	file.Text = secrets.BackendFile
 	state.values[secretsBackendKey] = file
-	assert.Equal(t, encryptedFileCopy, state.advancedLines()[8].value.text)
+	assert.Equal(t, sourcesview.BackendName(secrets.BackendFile), state.advancedLines()[8].value.text)
 }
 
 // TestSigned covers the ends of a range: below zero with the minus sign, above it with a plus,

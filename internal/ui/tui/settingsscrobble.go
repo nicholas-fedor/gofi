@@ -47,6 +47,8 @@ const (
 	clicksCopy = "radio-browser.info"
 	// clicksHintCopy follows whether radio-browser.info hears of the plays of its stations.
 	clicksHintCopy = "Counts plays of its stations, as the directory asks."
+	// notLinkedCopy says a service is not linked.
+	notLinkedCopy = "not linked"
 	// linkedAsCopy comes before the account of a linked service.
 	linkedAsCopy = "linked as "
 	// linkedCopy says a service is linked to an account the view does not know yet.

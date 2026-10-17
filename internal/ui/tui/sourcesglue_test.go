@@ -1,0 +1,363 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+)
+
+// errUnreachable is a server that could not be reached.
+var errUnreachable = errors.New("connection refused")
+
+// TestCardSources covers the sources as the Sources view's cards know them: each source's
+// details and status, and the local files marked as such.
+func TestCardSources(t *testing.T) {
+	t.Parallel()
+
+	server := &designtest.TestedServer{Err: nil, Tests: 0}
+	list := boardLineup(server)
+	list[1].Status = StatusUnchecked
+	list[2].Status = StatusOffline
+
+	shown := cardSources(newSourceSet(t.Context(), list))
+
+	require.Len(t, shown, 4)
+	assert.Equal(t, sourcesview.Source{
+		Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+		Host: "", Status: sourcesview.StatusOffline, InSearch: true, Local: false,
+	}, shown[2])
+	assert.True(t, shown[0].Local)
+	assert.Equal(t, sourcesview.StatusConnected, shown[0].Status)
+	assert.Equal(t, sourcesview.StatusUnchecked, shown[1].Status)
+	assert.Equal(t, sourcesview.StatusSignIn, shown[3].Status)
+	require.ErrorIs(t, shown[3].Err, secrets.ErrNotFound)
+}
+
+// TestSourcesSourceSet covers the source set as the Sources view counts from and changes it: the
+// albums a listing counted, the playlists of a source that keeps playlists alone, a source put
+// in search and removed, and the outcome of a test setting a source's status.
+func TestSourcesSourceSet(t *testing.T) {
+	t.Parallel()
+
+	set := newSourceSet(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	set.add(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src)
+	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
+	set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
+
+	lineup := sourcesSourceSet{set: set}
+
+	total, ok := lineup.Albums(designtest.JellyfinKey)
+	assert.True(t, ok)
+	assert.Equal(t, designtest.JellyfinAlbums, total)
+
+	total, ok = lineup.Playlists(boardYouTubeKey)
+	assert.True(t, ok)
+	assert.Equal(t, boardPlaylistCount, total)
+
+	_, ok = lineup.Playlists("nowhere:1")
+	assert.False(t, ok, "a source the set does not hold counts nothing")
+
+	lineup.MarkInSearch(designtest.PlexKey, true)
+
+	plex, _ := set.byKey(designtest.PlexKey)
+	assert.True(t, plex.InSearch)
+
+	lineup.Report(designtest.JellyfinKey, fmt.Errorf("log in: %w", sources.ErrSignIn))
+
+	jellyfin, _ := set.byKey(designtest.JellyfinKey)
+	assert.Equal(t, StatusSignIn, jellyfin.Status)
+
+	require.True(t, set.activate(designtest.PlexKey))
+	assert.True(t, lineup.Drop(designtest.PlexKey), "removing the active source switches it")
+
+	_, ok = set.byKey(designtest.PlexKey)
+	assert.False(t, ok)
+}
+
+// TestSourcesTestStatus covers t setting the focused server's status from the outcome of its
+// test: connected, offline, or sign in for a server that refused its credentials or could not be
+// built.
+func TestSourcesTestStatus(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each server and test outcome with the status it gives.
+	tests := []struct {
+		// err is what the server's test returns.
+		err error
+		// name names the case.
+		name string
+		// key is the key of the server.
+		key string
+		// want is the status the outcome gives.
+		want Status
+	}{
+		{name: "connected", err: nil, key: designtest.ServerKey, want: StatusConnected},
+		{name: "unreachable", err: errUnreachable, key: designtest.ServerKey, want: StatusOffline},
+		{
+			name: "refused", err: fmt.Errorf("log in: %w", sources.ErrSignIn), key: designtest.JellyfinKey,
+			want: StatusSignIn,
+		},
+		{name: "not built", err: nil, key: designtest.PlexKey, want: StatusSignIn},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			s, set, _, _ := loggedSources(t, boardLineup(&designtest.TestedServer{Err: tt.err, Tests: 0}))
+
+			cmd := s.Test(tt.key)
+			require.NotNil(t, cmd)
+
+			_, ok := s.Update(cmd())
+			require.True(t, ok)
+
+			got, ok := set.byKey(tt.key)
+			require.True(t, ok)
+			assert.Equal(t, tt.want, got.Status)
+		})
+	}
+}
+
+// TestSourcesTestBuiltServer covers t on a server built as at startup: the test asks the
+// server itself, once, and its answer sets the status.
+func TestSourcesTestBuiltServer(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each answer of the server with the status it gives.
+	tests := []struct {
+		// err is the server's answer.
+		err error
+		// name names the case.
+		name string
+		// want is the status the answer gives.
+		want Status
+	}{
+		{name: "answers", err: nil, want: StatusConnected},
+		{name: "unreachable", err: errUnreachable, want: StatusOffline},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			conn := connection(t, 3, boardServerName, accounts.KindSubsonic, true, nil)
+
+			server, ok := conn.Server.(*sourcemocks.MockServer)
+			require.True(t, ok)
+			server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
+
+			s, set, _, _ := loggedSources(t, []Source{serverSource(&conn)})
+
+			cmd, taken := s.Key("t")
+			require.True(t, taken)
+			require.NotNil(t, cmd)
+
+			_, ok = s.Update(cmd())
+			require.True(t, ok)
+
+			src, ok := set.byKey(conn.Acct.Key())
+			require.True(t, ok)
+			assert.Equal(t, tt.want, src.Status)
+		})
+	}
+}
+
+// TestOpenYouTubeEditKeptGoogle covers the Edit dialog of a YouTube source opening knowing the
+// Google sign-in the source keeps while it uses only its browser's cookies, and reading the
+// client ID it keeps, while a source that keeps none reads nothing.
+func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
+	t.Parallel()
+
+	google := []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken}
+	cookies := map[string]string{"mode": "cookies", "browser": "firefox"}
+
+	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
+		rig := newFlowRig(t, false)
+		adder := newFakeYouTube(t)
+		src := Source{Key: key, Name: youtubeDisplay}
+
+		rig.model.opts.YouTube = adder
+		rig.admin.Listed = []accounts.Account{
+			{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, Extra: cookies, Fields: google},
+			{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: youtube.Home, Extra: cookies},
+		}
+		rig.send(t, rig.model.view.sources.Open()())
+
+		cmd := rig.model.openYouTubeEdit(&src)
+		require.NotNil(t, cmd)
+
+		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
+		require.True(t, open)
+
+		batch, isBatch := cmd().(tea.BatchMsg)
+		require.True(t, isBatch)
+
+		for _, each := range batch {
+			each()
+		}
+
+		assert.Equal(t, kept, strings.Contains(adder.Called(), "client "+key), key)
+
+		rig.model.closeDialog()
+	}
+}
+
+// TestSourcesZones covers the Sources view: a click focuses a card, a double-click and the card's
+// button test the server, and the border's Add source button asks to add a source.
+func TestSourcesZones(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	r.clickText(t, "SOURCES", 0)
+	require.Equal(t, tabSources, r.m.view.tab)
+
+	// A card's details start two cells in, on the row below its top border.
+	serverCol, serverRow := r.cellOf(t, "╭─ server 1", 0)
+	r.click(t, serverCol+2, serverRow+1)
+	assert.Equal(t, 1, r.m.view.sources.Cursor())
+
+	localCol, localRow := r.cellOf(t, "╭─ Local", 0)
+	r.wheel(t, localCol, localRow, tea.MouseWheelUp)
+	assert.Zero(t, r.m.view.sources.Cursor(), "the wheel moves between the cards")
+
+	r.wheel(t, localCol, localRow, tea.MouseWheelDown)
+	r.click(t, localCol, localRow)
+	assert.Zero(t, r.m.view.sources.Cursor())
+
+	r.doubleClick(t, serverCol, serverRow)
+	assert.Equal(t, 1, r.tested.Tests, "a double-click tests the server")
+
+	r.clickText(t, " "+signin.TestCopy+" ", 0)
+	assert.Equal(t, 2, r.tested.Tests, "the card's button tests the server")
+
+	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, sidebarWidth)
+	assert.Equal(t, sourcesview.AddAskMsg{}, r.clickMsg(t, col, row))
+}
+
+// TestRemoveDialogZones covers the remove dialog: it keeps every click outside it from the zones
+// under it and drops the wheel, Cancel closes it, and Remove removes the source.
+func TestRemoveDialogZones(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	r.clickText(t, "SOURCES", 0)
+
+	col, row := r.cellOf(t, "╭─ server 1", 0)
+	r.click(t, col, row)
+	drain(t, r.m, send(r.m, keyRune('x')))
+	require.True(t, r.m.view.sources.Removing())
+
+	r.clickText(t, "◉ Albums", 0)
+	r.wheel(t, col, row, tea.MouseWheelDown)
+	assert.Equal(t, tabSources, r.m.view.tab, "the dialog keeps the click from the sidebar")
+	assert.Equal(t, 1, r.m.view.sources.Cursor(), "and the wheel from the cards")
+
+	r.clickText(t, " "+dialog.CancelCopy+" ", 0)
+	assert.False(t, r.m.view.sources.Removing())
+
+	drain(t, r.m, send(r.m, keyRune('x')))
+
+	_, buttons := r.cellOf(t, " "+dialog.CancelCopy+" ", 0)
+	col, row = r.cellIn(t, " "+dialog.RemoveCopy+" ", buttons, 0)
+	r.click(t, col, row)
+	assert.Equal(t, []string{"server:1"}, r.admin.Removed)
+}
+
+// TestYouTubeCardButtons covers the YouTube card of a Google account on the Sources view: each
+// of its buttons is a zone of its own, a click on Test tests the source, a click on Sign in and
+// enter ask to sign in to it, and t tests it.
+func TestYouTubeCardButtons(t *testing.T) {
+	t.Parallel()
+
+	rig := newMouseRig(t, 120, 36)
+	rig.m.lineup.add(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src)
+	rig.admin.Listed = []accounts.Account{designtest.YouTubeGoogleAccount()}
+
+	pressAndLoad(t, rig.m, tabPress(tabSources))
+
+	sources := rig.m.view.sources
+	rig.m.keepZones()
+
+	at := slices.IndexFunc(sources.Sources(), func(src sourcesview.Source) bool { return src.Key == boardYouTubeKey })
+	require.GreaterOrEqual(t, at, 0)
+
+	_, top := rig.cellOf(t, "YouTube ─ YouTube", fullTop)
+
+	// A card's buttons sit on the row two below its top border.
+	signIn, row := rig.cellIn(t, " "+signin.SignInCopy+" ", top+2, 0)
+	test, _ := rig.cellIn(t, " "+signin.TestCopy+" ", row, 0)
+	assert.Equal(t, sourcesview.ButtonZone{Label: signin.SignInCopy, Index: at}, rig.tagAt(signIn, row))
+	assert.Equal(t, sourcesview.ButtonZone{Label: signin.TestCopy, Index: at}, rig.tagAt(test, row))
+	assert.Equal(t, signIn-dialog.ButtonGap-canvas.Width(" "+signin.TestCopy+" "), test, "the buttons are two cells apart")
+
+	sources.Click(sourcesview.CardZone{Index: 0})
+
+	clicked := rig.clickMsg(t, signIn, row)
+	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, clicked)
+	assert.Equal(t, at, sources.Cursor(), "the click focuses the card")
+
+	enter, handled := sources.Key(keymap.Enter)
+	require.True(t, handled)
+	require.NotNil(t, enter)
+	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, enter(), "enter presses Sign in")
+
+	for _, press := range []func() tea.Cmd{
+		func() tea.Cmd {
+			cmd, _ := sources.Click(sourcesview.ButtonZone{Label: signin.TestCopy, Index: at})
+
+			return cmd
+		},
+		func() tea.Cmd {
+			cmd, _ := sources.Key("t")
+
+			return cmd
+		},
+	} {
+		cmd := press()
+		require.NotNil(t, cmd)
+
+		_, landed := sources.Update(cmd())
+		assert.True(t, landed, "the button tests the source")
+	}
+}
+
+// TestYouTubeCardCountsListedPlaylists covers the YouTube card counting the playlists the
+// Playlists view listed, as the sidebar does, since YouTube lists no albums to count.
+func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
+	t.Parallel()
+
+	m, _ := playlistsModel(t, newFakePlaylists())
+	pressAndLoad(t, m, tabPress(tabPlaylists))
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(120, 36, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36}
+
+	drawSourcesTab(cv, &area, &m.view, pal)
+	assert.Contains(t, cv.Plain(), "3 playlists")
+}

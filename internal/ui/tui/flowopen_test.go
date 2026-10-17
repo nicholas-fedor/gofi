@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // signInRig returns a flow rig whose model lists a Plex, a Jellyfin and a Subsonic server, with
@@ -31,14 +32,15 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = jellyfinAdder, plexLinker
 
 	for _, src := range []Source{
-		{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn},
-		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusSignIn},
+		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn},
+		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusSignIn},
 		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusSignIn},
 	} {
 		rig.model.lineup.add(src)
 	}
 
-	rig.model.view.sources.details.servers[designtest.ServerKey] = serverDetails{url: "https://music.home.lan", user: "nick"}
+	rig.admin.Listed = []accounts.Account{designtest.SourcesAccounts()[1]}
+	rig.send(t, rig.model.view.sources.Open()())
 
 	return rig, jellyfinAdder, plexLinker
 }
@@ -51,7 +53,7 @@ func TestOpenSignIn(t *testing.T) {
 
 	rig, _, plexLinker := signInRig(t)
 
-	start := rig.model.openSignIn(boardPlexKey)
+	start := rig.model.openSignIn(designtest.PlexKey)
 	require.NotNil(t, start, "Link Plex asks for a code as it opens")
 
 	plexDlg, ok := rig.model.view.dialog.(*plexdialog.Dialog)
@@ -61,7 +63,7 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Contains(t, drawnDialog(t, plexDlg), "Waiting for approval")
 	assert.Equal(t, []string{"start"}, plexLinker.Calls)
 
-	rig.send(t, signin.AgainMsg{Key: boardJellyfinKey})
+	rig.send(t, signin.AgainMsg{Key: designtest.JellyfinKey})
 	jellyfinDlg, ok := rig.model.view.dialog.(*jellyfindialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, jellyfinDlg), "Sign in to Jellyfin")
@@ -89,7 +91,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	rig, _, _ := signInRig(t)
 	rig.model.opts.Jellyfin, rig.model.opts.Plex, rig.model.opts.Adder = nil, nil, nil
 
-	for _, key := range []string{boardPlexKey, boardJellyfinKey, designtest.ServerKey} {
+	for _, key := range []string{designtest.PlexKey, designtest.JellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, rig.model.openSignIn(key))
 	}
 
@@ -104,7 +106,7 @@ func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	require.True(t, rig.model.lineup.activate(boardPlexKey))
+	require.True(t, rig.model.lineup.activate(designtest.PlexKey))
 
 	conn := designtest.PlexConn()
 	conn.Acct.ID, conn.Err = 4, errFake
@@ -112,13 +114,14 @@ func TestRelinkedServer(t *testing.T) {
 	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
-	src, ok := rig.model.lineup.byKey(boardPlexKey)
+	src, ok := rig.model.lineup.byKey(designtest.PlexKey)
 	require.True(t, ok)
 	assert.Equal(t, StatusOffline, src.Status, "the new connection replaces the old one")
 
 	active, _ := rig.model.lineup.active()
-	assert.Equal(t, boardPlexKey, active.Key)
-	assert.Contains(t, rig.model.view.sources.testing, boardPlexKey, "the card tests the server at once")
+	assert.Equal(t, designtest.PlexKey, active.Key)
+	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, designtest.PlexKey).Mark,
+		"the card tests the server at once")
 
 	rig.model.Update(signin.ServerAddedMsg{Err: errFake, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: true})
 	assert.Contains(t, rig.log.String(), "could not sign in to the server")
@@ -135,5 +138,5 @@ func TestAddedServerTested(t *testing.T) {
 
 	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
-	assert.Contains(t, rig.model.view.sources.testing, conn.Acct.Key())
+	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Acct.Key()).Mark)
 }

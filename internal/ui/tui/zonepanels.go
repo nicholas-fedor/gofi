@@ -22,29 +22,11 @@ type detailAddZone struct{}
 // detailBackZone is the back hint of the album detail, which goes back to the album list.
 type detailBackZone struct{}
 
-// sourceCardZone is a card of the Sources view.
-type sourceCardZone struct {
-	// index is the card's place in the list.
-	index int
-}
-
-// cardButtonZone is a button on a card of the Sources view, such as Test or Sign in.
-type cardButtonZone struct {
-	// label is the button's label.
-	label string
-	// index is the card's place in the list.
-	index int
-}
-
-// The panels' rows take clicks, double-clicks and the wheel, and their buttons take clicks.
+// The album detail's buttons take clicks.
 var (
-	_ clicker  = detailPlayZone{shuffle: false}
-	_ clicker  = detailAddZone{}
-	_ clicker  = detailBackZone{}
-	_ clicker  = sourceCardZone{index: 0}
-	_ opener   = sourceCardZone{index: 0}
-	_ scroller = sourceCardZone{index: 0}
-	_ clicker  = cardButtonZone{label: "", index: 0}
+	_ clicker = detailPlayZone{shuffle: false}
+	_ clicker = detailAddZone{}
+	_ clicker = detailBackZone{}
 )
 
 // click plays the album from its first track, with shuffle turned on first for the Shuffle
@@ -110,58 +92,4 @@ func (detailBackZone) click(model *Model) tea.Cmd {
 	model.view.openShelf().detail = nil
 
 	return nil
-}
-
-// click focuses the card.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z sourceCardZone) click(model *Model) tea.Cmd {
-	model.view.sources.cursor = z.index
-
-	return nil
-}
-
-// open tests the card's server, or asks to sign in to it, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
-func (z sourceCardZone) open(model *Model) tea.Cmd {
-	model.view.sources.cursor = z.index
-
-	return model.view.sources.press()
-}
-
-// scroll moves between the cards, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (sourceCardZone) scroll(model *Model, key string) tea.Cmd {
-	cmd, _ := model.view.sources.key(key)
-
-	return cmd
-}
-
-// click focuses the card and presses the button: Test tests the source and Sign in asks to sign
-// in to it.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
-func (z cardButtonZone) click(model *Model) tea.Cmd {
-	model.view.sources.cursor = z.index
-
-	return model.view.sources.pressButton(z.label)
 }

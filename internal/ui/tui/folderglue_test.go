@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
 )
 
@@ -31,7 +32,7 @@ func TestOpenFolderDialog(t *testing.T) {
 	m.openFolderDialog()
 	require.IsType(t, &folderdialog.Dialog{}, m.view.dialog)
 
-	update(m, tea.PasteMsg{Content: homeShort(folder)})
+	update(m, tea.PasteMsg{Content: format.HomePath(folder)})
 	update(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Nil(t, m.view.dialog)
 

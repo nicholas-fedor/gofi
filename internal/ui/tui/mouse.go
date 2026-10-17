@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
@@ -181,7 +181,7 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 		m.view.closeMenus()
 
 		return nil
-	case m.view.sources.removing != "" && !inDialog(zone.Tag):
+	case m.view.sources.Removing() && !sourcesview.Holds(zone.Tag):
 		return nil
 	case m.view.flowHolds(m.width, m.height) && !m.view.flowTakes(zone.Tag):
 		return nil
@@ -247,7 +247,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 //   - bool: whether the zone is a view's.
 func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 	clicks := []func(tag any) (tea.Cmd, bool){
-		m.dialogClick, m.queueClick, m.artistsClick, m.tracksClick, m.radioClick, m.browseClick,
+		m.dialogClick, m.welcomeClick, m.queueClick, m.artistsClick, m.tracksClick, m.radioClick, m.browseClick,
+		m.sourcesClick,
 	}
 
 	for _, click := range clicks {
@@ -271,6 +272,7 @@ func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 	opens := []func(tag any) (tea.Cmd, bool){
 		m.queueDoubleClick, m.artistsDoubleClick, m.tracksDoubleClick, m.radioDoubleClick, m.browseDoubleClick,
+		m.sourcesDoubleClick,
 	}
 
 	for _, open := range opens {
@@ -294,7 +296,7 @@ func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one a view scrolls.
 func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
 	scrolls := []func(tag any, key string) (tea.Cmd, bool){
-		m.queueScroll, m.artistsScroll, m.tracksScroll, m.radioScroll, m.browseScroll,
+		m.queueScroll, m.artistsScroll, m.tracksScroll, m.radioScroll, m.browseScroll, m.sourcesScroll,
 	}
 
 	for _, scroll := range scrolls {
@@ -328,7 +330,7 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.pointer.zones.At(at.X, at.Y)
-	dialogHolds := m.view.sources.removing != "" || m.view.flowHolds(m.width, m.height)
+	dialogHolds := m.view.sources.Removing() || m.view.flowHolds(m.width, m.height)
 
 	if (m.view.menuOpen() && !inMenu(zone.Tag)) || dialogHolds {
 		return nil
@@ -353,22 +355,6 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 func inMenu(tag any) bool {
 	switch tag.(type) {
 	case menuItemZone, menuBoxZone:
-		return true
-	default:
-		return false
-	}
-}
-
-// inDialog reports whether a zone belongs to a dialog.
-//
-// Parameters:
-//   - tag: the tag of the zone, or nil.
-//
-// Returns:
-//   - bool: true for the dialog's box and its buttons.
-func inDialog(tag any) bool {
-	switch tag.(type) {
-	case dialog.BoxZone, dialogButtonZone:
 		return true
 	default:
 		return false

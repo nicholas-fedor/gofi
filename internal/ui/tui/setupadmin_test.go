@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // setupFixture returns a library admin over a fresh database, and a music folder in the test
@@ -47,7 +48,7 @@ func TestLibraryAdminCountFiles(t *testing.T) {
 	t.Parallel()
 
 	admin, _, tree := setupFixture(t)
-	short := homeShort(tree)
+	short := format.HomePath(tree)
 	require.NotEqual(t, tree, short, "the folder is under the home")
 
 	found, err := admin.CountFiles(t.Context(), []string{short, "/no/such/folder", ""})
@@ -70,7 +71,7 @@ func TestLibraryAdminKeepAndScan(t *testing.T) {
 	admin, db, tree := setupFixture(t)
 	ctx := t.Context()
 
-	require.NoError(t, admin.KeepFolders(ctx, []string{homeShort(tree)}))
+	require.NoError(t, admin.KeepFolders(ctx, []string{format.HomePath(tree)}))
 
 	kept, err := admin.cfg.Paths(ctx, libraryPathsKey)
 	require.NoError(t, err)

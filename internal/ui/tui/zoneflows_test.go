@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -179,21 +180,21 @@ func TestWelcomeClicks(t *testing.T) {
 	rig := mouseFlowRig(t, true)
 	w := rig.model.view.welcome
 
-	rig.clickZone(t, w.zoneOf(welcomeDark))
-	assert.Equal(t, appearanceDark, w.pick.mode)
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
+	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
 
-	rig.clickZone(t, welcomeZone{index: 0})
-	assert.Equal(t, welcomeFolder, w.control())
+	rig.clickZone(t, welcomedialog.Zone{Index: 0})
+	assert.Equal(t, welcomedialog.Folder, w.Focused())
 
-	rig.clickZone(t, w.zoneOf(welcomeTheme))
-	assert.Equal(t, "catppuccin", w.pick.name, "a click on the picker picks the next theme")
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Theme))
+	assert.Equal(t, "catppuccin", rig.model.opts.Theme, "a click on the picker picks the next theme")
 
 	rig.clickZone(t, settingsZone{})
 	assert.Nil(t, rig.model.view.settings, "a click on the sidebar is dropped")
 
-	col, row := rig.cellOfZone(t, w.zoneOf(welcomeStart))
+	col, row := rig.cellOfZone(t, w.ZoneOf(welcomedialog.Start))
 
-	rig.clickZone(t, w.zoneOf(welcomeNavidrome))
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Navidrome))
 	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.clickAt(t, col, row)
@@ -201,13 +202,16 @@ func TestWelcomeClicks(t *testing.T) {
 	assert.NotNil(t, rig.model.view.dialog)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
-	rig.clickZone(t, w.zoneOf(welcomeSkip))
+	rig.clickZone(t, w.ZoneOf(welcomedialog.Skip))
 	assert.Nil(t, rig.model.view.welcome)
 
-	cmd, action := w.click(len(w.controls()))
+	cmd, action := w.Click(w.ZoneOf(welcomedialog.Start).Index + 1)
 	assert.Nil(t, cmd)
-	assert.Equal(t, welcomeStays, action)
-	assert.Nil(t, welcomeZone{index: 0}.click(rig.model), "with no first run a click does nothing")
+	assert.Equal(t, welcomedialog.Stays, action)
+
+	cmd, ok := rig.model.welcomeClick(welcomedialog.Zone{Index: 0})
+	assert.True(t, ok)
+	assert.Nil(t, cmd, "with no first run a click does nothing")
 }
 
 // TestFlowHolds covers the dialogs holding the mouse only in the layouts that draw them, and the
@@ -218,15 +222,15 @@ func TestFlowHolds(t *testing.T) {
 	vw := view{welcome: nil, dialog: nil}
 	assert.False(t, vw.flowHolds(120, 36))
 
-	vw.welcome = &welcomeState{}
+	vw.welcome = &welcomedialog.Dialog{}
 	assert.True(t, vw.flowHolds(120, 36))
 	assert.False(t, vw.flowHolds(37, 12), "the mini layout draws no dialog")
-	assert.True(t, vw.flowTakes(welcomeZone{index: 0}))
+	assert.True(t, vw.flowTakes(welcomedialog.Zone{Index: 0}))
 	assert.False(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
 	assert.False(t, vw.flowTakes(nil))
 
 	vw.dialog = &stationdialog.Dialog{}
-	assert.False(t, vw.flowTakes(welcomeZone{index: 0}))
+	assert.False(t, vw.flowTakes(welcomedialog.Zone{Index: 0}))
 	assert.True(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 }

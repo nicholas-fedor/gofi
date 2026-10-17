@@ -197,10 +197,10 @@ func (m *Model) youtubeDeps() youtubedialog.Deps[Source] {
 // Returns:
 //   - *youtubedialog.Dialog[Source]: the dialog.
 func (m *Model) youtubeEdit(src *Source) *youtubedialog.Dialog[Source] {
-	details := &m.view.sources.details
+	login, kept := m.view.sources.YouTubeLogin(src.Key)
 
 	return youtubedialog.NewEdit(m.youtubeDeps(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""},
-		details.logins[src.Key], details.googles[src.Key])
+		login, kept)
 }
 
 // youtubeOutcome takes in the outcomes of the YouTube flows that change the model whether their
