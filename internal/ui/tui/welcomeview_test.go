@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -24,7 +25,7 @@ func TestWelcomeDrawFolders(t *testing.T) {
 	w.folders = append(w.folders, form.NewInput("/mnt/nas/music"))
 	w.focus = form.Focus{At: 1, Count: len(w.controls())}
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
@@ -51,7 +52,7 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	w := welcomeBoard(t)
 	w.pick.mode = appearanceDark
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
 	for _, tt := range []struct {

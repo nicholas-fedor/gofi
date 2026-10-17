@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // labels returns the labels of the lines the cursor stops on, top down.
@@ -36,7 +37,7 @@ func TestPlaybackLines(t *testing.T) {
 	state := settingsBoardState(t, "settings-playback-120x36")
 	lines := state.playbackLines()
 
-	assert.Equal(t, []string{sampleRateCopy, nowViewGainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
+	assert.Equal(t, []string{sampleRateCopy, nowplaying.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
 	assert.Equal(t, []string{"44.1 kHz", "48 kHz", "96 kHz"}, lines[2].value.pills)
 	assert.Equal(t, []string{"44100", "48000", "96000"}, lines[2].act.choices)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)

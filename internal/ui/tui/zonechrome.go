@@ -97,7 +97,7 @@ func (settingsZone) click(model *Model) tea.Cmd {
 
 	cmd := model.leaveSearch()
 
-	model.view.nowPlaying.open = false
+	model.view.nowPlaying.Open = false
 
 	return tea.Batch(cmd, model.openSettings())
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -123,7 +124,7 @@ func TestPlexEditLinkAgain(t *testing.T) {
 	_, closed = d.Click(plexEditNameControl)
 	assert.False(t, closed)
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(80, 20, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 20}, pal)
 	assert.Contains(t, cv.Plain(), linkAgainCopy)

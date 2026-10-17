@@ -51,7 +51,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 
 	card := sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind),
-		details: joinDetails(append(parts, searchWord(src))...), stored: noCredentialsCopy,
+		details: format.Join(append(parts, searchWord(src))...), stored: noCredentialsCopy,
 		buttons: []string{testCopy, editButtonCopy, removeCopy}, focused: false,
 	}
 

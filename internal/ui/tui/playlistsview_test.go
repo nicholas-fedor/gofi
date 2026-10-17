@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -45,12 +46,12 @@ func TestPlaylistsState(t *testing.T) {
 	lists.shelf.albumList = paging.Position{Cursor: 3, Offset: 1}
 	lists.shelf.detail = likedMusicDetail(t)
 
-	lists.show(&Source{Key: boardServerKey, Name: boardServerName})
+	lists.show(&Source{Key: designtest.ServerKey, Name: boardServerName})
 
 	after, next := lists.generation()
 	length, more := lists.shelf.albums.Length()
 
-	assert.Equal(t, boardServerKey, lists.key)
+	assert.Equal(t, designtest.ServerKey, lists.key)
 	assert.Equal(t, boardServerName, lists.shelf.source)
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, lists.shelf.albumList)
 	assert.Nil(t, lists.shelf.detail)

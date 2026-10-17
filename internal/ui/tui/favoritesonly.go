@@ -160,7 +160,7 @@ func (m *Model) trackKey(key string) tea.Cmd {
 		return nil
 	}
 
-	cmd, _ := m.view.tracks.key(key)
+	cmd, _ := m.view.tracks.Key(key, m.tracksSource())
 
 	return cmd
 }
@@ -178,9 +178,9 @@ func (m *Model) sortChosen(at int) tea.Cmd {
 
 	switch {
 	case m.view.tab == tabTracks && at > 0 && menu.liked:
-		return m.view.tracks.listFavorites()
+		return m.view.tracks.ListFavorites(m.tracksSource())
 	case m.view.tab == tabTracks:
-		return m.view.tracks.listEvery()
+		return m.view.tracks.ListEvery(m.tracksSource())
 	case at < len(menu.orders):
 		return m.sortBy(menu.orders[at])
 	case menu.liked && !m.view.artist.set():
@@ -200,36 +200,6 @@ func (m *Model) sortNames() []string {
 	}
 
 	return m.view.sort.names(m.view.artist)
-}
-
-// listEvery lists every track of the source again, from the top, in place of its favorites.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists every track already.
-func (s *trackState) listEvery() tea.Cmd {
-	if !s.favorites {
-		return nil
-	}
-
-	// A listing of no generation is listed again at once, from the source's first track.
-	s.favorites, s.gen = false, 0
-
-	return s.open()
-}
-
-// listFavorites lists the source's favorite tracks alone, from the top.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists them already or gofi
-//     keeps no favorites.
-func (s *trackState) listFavorites() tea.Cmd {
-	if s.favorites || s.favs == nil {
-		return nil
-	}
-
-	s.favorites, s.gen = true, 0
-
-	return s.open()
 }
 
 // favoritesOf returns the favorites of a kind from one source, newest first.

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -72,7 +73,7 @@ func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls)
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
 
-	st := designState()
+	st := designtest.State()
 	m.Update(stateMsg(st))
 
 	return m, ctrl
@@ -111,8 +112,8 @@ func TestKeysDriveTheController(t *testing.T) {
 		ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once(),
 		ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
 		ctrl.EXPECT().Prev(mock.Anything).Return(nil).Once(),
-		ctrl.EXPECT().Seek(mock.Anything, mmss(2, 12)).Return(nil).Once(),
-		ctrl.EXPECT().Seek(mock.Anything, mmss(1, 37)).Return(nil).Once(),
+		ctrl.EXPECT().Seek(mock.Anything, designtest.MinSec(2, 12)).Return(nil).Once(),
+		ctrl.EXPECT().Seek(mock.Anything, designtest.MinSec(1, 37)).Return(nil).Once(),
 		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.77)).Return(nil).Once(),
 		ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.67)).Return(nil).Once(),
 		ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once(),
@@ -192,7 +193,7 @@ func TestCursorAndJump(t *testing.T) {
 	ctrl.EXPECT().Jump(mock.Anything, uint64(2)).Return(nil).Once()
 	press(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
-	short := designState()
+	short := designtest.State()
 	short.Queue = short.Queue[:3]
 
 	m.view.cursor = 5

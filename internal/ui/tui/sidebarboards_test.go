@@ -3,7 +3,10 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/sources"
+import (
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+)
 
 // The counts the boards' sidebars show beside the album counts of the source menu boards.
 const (
@@ -42,7 +45,7 @@ func withCounts(entries []menuEntry, counts map[string]int) []menuEntry {
 // Returns:
 //   - []menuEntry: the sources.
 func artistsLineup() []menuEntry {
-	return withCounts(designMenu(), map[string]int{sources.LocalKey: artistsBoardCount})
+	return withCounts(designMenu(), map[string]int{sources.LocalKey: designtest.ArtistsCount})
 }
 
 // browsedArtistsLineup returns the sidebar of the Artists favorites board, where Navidrome's
@@ -51,7 +54,7 @@ func artistsLineup() []menuEntry {
 // Returns:
 //   - []menuEntry: the sources.
 func browsedArtistsLineup() []menuEntry {
-	return withCounts(designMenu(), map[string]int{sources.LocalKey: artistsBoardCount, boardServerKey: boardServerArtists})
+	return withCounts(designMenu(), map[string]int{sources.LocalKey: designtest.ArtistsCount, designtest.ServerKey: boardServerArtists})
 }
 
 // tracksLineup returns the sidebar of the Tracks boards, which count tracks: the local files and
@@ -60,5 +63,5 @@ func browsedArtistsLineup() []menuEntry {
 // Returns:
 //   - []menuEntry: the sources.
 func tracksLineup() []menuEntry {
-	return withCounts(designMenu(), map[string]int{sources.LocalKey: boardLocalTracks, boardServerKey: boardServerTracks})
+	return withCounts(designMenu(), map[string]int{sources.LocalKey: boardLocalTracks, designtest.ServerKey: boardServerTracks})
 }

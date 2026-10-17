@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -40,7 +41,7 @@ func TestSubsonicEditClick(t *testing.T) {
 func TestSubsonicEditDraw(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	d := subsonicEdit(t, nil)
 	d.url = form.NewInput("http://music.example.com")
 	d.password.Insert("abc")

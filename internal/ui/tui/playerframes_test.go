@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -27,7 +28,7 @@ func renderRows(t *testing.T, width, height int, st *playback.State) []string {
 
 	vw := designView(t, "compact-albums")
 
-	return strings.Split(render(width, height, st, &vw, gofiPalette(t)).Plain(), "\n")
+	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
 }
 
 // line returns row y of a 37x7 render of st.
@@ -42,10 +43,10 @@ func line(t *testing.T, st *playback.State, y int) string {
 func TestPlayerStates(t *testing.T) {
 	t.Parallel()
 
-	paused := designState()
+	paused := designtest.State()
 	paused.Status = playback.StatusPaused
 
-	modes := designState()
+	modes := designtest.State()
 	modes.Repeat = playback.RepeatOne
 	modes.Shuffle = true
 	modes.Volume = 1
@@ -95,11 +96,11 @@ func TestPlayerStates(t *testing.T) {
 func TestLongTextIsTruncated(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 	st.Queue[0].Item.Title = "Dissolved Girl (Extended Version Remastered)"
 	assert.Equal(t, "  Dissolved Girl (Extended Version…  ", line(t, &st, 1))
 
-	st = designState()
+	st = designtest.State()
 	st.Queue[0].Item.Title = "Teardrop"
 	st.Queue[0].Item.Artist = "Massive Attack featuring Elizabeth Fraser"
 	assert.Equal(t, "  Teardrop · Massive Attack featur…  ", line(t, &st, 1))
@@ -110,13 +111,13 @@ func TestLongTextIsTruncated(t *testing.T) {
 func TestNarrowControls(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 
 	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", renderRows(t, 30, 5, &st)[3], "30x5 has no room for the times")
 	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕   ↻     ", renderRows(t, 30, 6, &st)[3], "30x6 has no room for the volume")
 
-	long := designState()
-	long.Position, long.Duration = mmss(62, 3), mmss(75, 0)
+	long := designtest.State()
+	long.Position, long.Duration = designtest.MinSec(62, 3), designtest.MinSec(75, 0)
 	assert.Equal(t, "         ⇄   ▏◀  ▐ ▌  ▶▕   ↻         ", renderRows(t, 37, 5, &long)[3],
 		"times with hours do not fit beside the controls")
 
@@ -137,7 +138,7 @@ func TestVolumeKeepsItsPlace(t *testing.T) {
 
 		for _, mode := range modes {
 			for _, volume := range volumes {
-				st := designState()
+				st := designtest.State()
 				st.Repeat, st.Volume = mode, volume
 
 				rows = append(rows, volumePlace(t, renderRows(t, size[0], size[1], &st), volume))
@@ -231,7 +232,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 func TestQueueAreaRightEdge(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 	got := renderRows(t, 100, 20, &st)
 
 	assert.Equal(t, "?   ", got[0][len(got[0])-4:])
@@ -246,12 +247,12 @@ func TestQueueAreaRightEdge(t *testing.T) {
 func TestLiveEntryLength(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 	station := playback.Entry{
 		Item: playback.Item{Source: sources.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
 	}
 	st.Queue = append(st.Queue[:st.Index()+1:st.Index()+1], station)
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 
 	vw := designView(t, "compact-albums")
 	// The cursor sits past the one entry up next, so its row shows unhighlighted.
@@ -327,7 +328,7 @@ func TestLoadingPlayerSizes(t *testing.T) {
 		t.Run(fmt.Sprintf("%dx%d", tt.width, tt.height), func(t *testing.T) {
 			t.Parallel()
 
-			track := designState()
+			track := designtest.State()
 			track.Loading = true
 			assert.Contains(t, renderRows(t, tt.width, tt.height, &track), tt.track)
 

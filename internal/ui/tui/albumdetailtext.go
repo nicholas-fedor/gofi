@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,9 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
-
-// discSeparator joins a track's disc and number on an album of several discs, such as 2-6.
-const discSeparator = "-"
 
 // detailMeta returns the meta row: the year, the genre, the track count and the length in
 // minutes, each left out when unknown, or a playlist's track or video count and length in hours
@@ -38,7 +34,7 @@ func detailMeta(detail *albumDetailState) string {
 	case detail.playlist:
 		parts = []string{playlistCount(detail.album.Source, count), playlistLength(length)}
 	default:
-		parts = []string{yearText(detail.album.Year), detail.album.Genre, detailCount(count), detailMinutes(length)}
+		parts = []string{format.Year(detail.album.Year), detail.album.Genre, detailCount(count), detailMinutes(length)}
 	}
 
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detailMetaSeparator)
@@ -76,7 +72,7 @@ func detailFooter(detail *albumDetailState) string {
 		total = albumLength(length)
 	}
 
-	return joinDetails(detailCount(count), total)
+	return format.Join(detailCount(count), total)
 }
 
 // detailTotals returns the album's track count and length. The count is the number of loaded
@@ -124,63 +120,6 @@ func detailCount(count int) string {
 	}
 
 	return format.Plural(count, "track")
-}
-
-// detailNumbers returns the numbers the tracks of an album show, in album order: each track's
-// number on its disc, with the disc before it when the album has several, such as 2-6. On an
-// album of several discs where a disc holds ten tracks or more, every number is padded with zeros
-// to the width of the album's widest, as in 1-01 to 1-12 and then 2-01, so the numbers line up.
-// An album of one disc keeps its numbers as they are. A track whose number is not known shows its
-// position on the album.
-//
-// Parameters:
-//   - tracks: the album's tracks.
-//
-// Returns:
-//   - []string: one number per track.
-func detailNumbers(tracks []sources.Track) []string {
-	discs := slices.ContainsFunc(tracks, func(track sources.Track) bool { return track.Disc > 1 })
-	digits := 1
-
-	if discs {
-		digits = numberDigits(tracks)
-	}
-
-	numbers := make([]string, 0, len(tracks))
-
-	for i := range tracks {
-		track := &tracks[i]
-
-		switch {
-		case track.Number <= 0:
-			numbers = append(numbers, strconv.Itoa(i+1))
-		case discs:
-			number := fmt.Sprintf("%0*d", digits, track.Number)
-
-			numbers = append(numbers, strconv.Itoa(max(track.Disc, 1))+discSeparator+number)
-		default:
-			numbers = append(numbers, strconv.Itoa(track.Number))
-		}
-	}
-
-	return numbers
-}
-
-// numberDigits returns how many digits the widest track number of an album takes, such as 2 for
-// an album whose longest disc holds twelve tracks.
-//
-// Parameters:
-//   - tracks: the album's tracks.
-//
-// Returns:
-//   - int: the digits, at least 1.
-func numberDigits(tracks []sources.Track) int {
-	widest := 0
-	for i := range tracks {
-		widest = max(widest, tracks[i].Number)
-	}
-
-	return len(strconv.Itoa(max(widest, 1)))
 }
 
 // sharedFormat returns the encoding an album's tracks share. A field the tracks differ in is

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -28,9 +29,9 @@ func drawnKeyring(t *testing.T, d *keyringDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
+	cv := canvas.New(area.Width, area.Height, designtest.Palette(t).Base)
 
-	d.Draw(cv, &area, gofiPalette(t))
+	d.Draw(cv, &area, designtest.Palette(t))
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -41,7 +42,7 @@ func drawnKeyring(t *testing.T, d *keyringDialog) (*canvas.Canvas, []string) {
 func TestKeyringDraw(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	d := keyringBoard()
 	cv, rows := drawnKeyring(t, d)
 

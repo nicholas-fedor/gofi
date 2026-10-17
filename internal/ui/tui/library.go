@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -219,23 +218,4 @@ func askAlbums(ctx context.Context, gen uint64, src *Source, index int, query so
 
 		return albumPageMsg{err: err, key: key, page: page, index: index, gen: gen, playlists: false}
 	}
-}
-
-// albumItems loads an album's tracks as queue items, each knowing where it sits on the album.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - browser: the browser of the album's source.
-//   - album: the Ref of the album.
-//
-// Returns:
-//   - []playback.Item: the album's tracks in order.
-//   - error: the failure to list the tracks.
-func albumItems(ctx context.Context, browser sources.Browser, album string) ([]playback.Item, error) {
-	tracks, err := browser.AlbumTracks(ctx, album)
-	if err != nil {
-		return nil, fmt.Errorf("load album: %w", err)
-	}
-
-	return albumQueue(tracks), nil
 }

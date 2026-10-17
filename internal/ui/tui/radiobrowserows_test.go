@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -35,7 +36,7 @@ import (
 func drawnBrowseRows(t *testing.T, bs *browseState, playing *playback.Item) (*canvas.Canvas, []string) {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(radioBoardWidth, bs.rows, pal.Base)
 	rows := layout.Rect{Col: 1, Row: 0, Width: radioBoardWidth - style.BorderCells, Height: bs.rows}
 
@@ -85,7 +86,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	found := browseBoardStations()
 
 	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: found[:3], Total: 3})

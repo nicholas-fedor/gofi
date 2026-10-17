@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -31,7 +32,7 @@ func boardHeader(t *testing.T, board string) string {
 func header(t *testing.T, crumbs []string, box *searchBox) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(80, 1, pal.Base)
 
 	place := compactBoxPlace(80)
@@ -114,7 +115,7 @@ func TestDrawHeader(t *testing.T) {
 func TestSearchBoxCaret(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 
 	// tests lists each focus with the style the caret takes.
 	tests := []struct {
@@ -136,7 +137,7 @@ func TestSearchBoxCaret(t *testing.T) {
 			box := searchBox{query: "boards", scope: allSources, open: true, typing: tt.typing}
 			row := header(t, []string{searchTitle}, &box).Render()
 
-			assert.Equal(t, sgrOf(tt.want), styleOf(t, row, style.GlyphCaret))
+			assert.Equal(t, designtest.SGR(tt.want), styleOf(t, row, style.GlyphCaret))
 		})
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -179,7 +180,7 @@ func testRun(t *testing.T) runFunc {
 func drawnRadio(t *testing.T, width, height int, st *playback.State, rs *radioState) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 
 	drawRadio(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, rs, pal)
@@ -229,7 +230,7 @@ func TestDrawRadioMatchesBoard(t *testing.T) {
 func TestDrawRadioStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	st := radioBoardPlayback()
 	rs := radioBoardView(t, &st)
 	rows := strings.Split(drawnRadio(t, radioBoardWidth, radioBoardHeight, &st, rs).Render(), "\n")
@@ -266,7 +267,7 @@ func TestDrawRadioStyles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }
@@ -345,7 +346,7 @@ func TestDrawRadioNoStations(t *testing.T) {
 
 	assert.True(t, strings.HasPrefix(rows[0], "╭─ Radio 0 stations ─"), rows[0])
 	assert.True(t, strings.HasPrefix(rows[3], "│  "+noStationsCopy+" "), rows[3])
-	assert.Equal(t, gofiPalette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
+	assert.Equal(t, designtest.Palette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
 
 	low := drawnRadio(t, radioBoardWidth, style.BorderCells+table.HeaderRows, &idle, view).Plain()
 	assert.NotContains(t, low, noStationsCopy, "a panel with no room for rows shows no note")

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -132,7 +133,7 @@ func TestListenBrainzDialogDraw(t *testing.T) {
 	dialog := newListenBrainzDialog(nil, testRun(t))
 	dialog.Paste(boardToken)
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)
 	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 

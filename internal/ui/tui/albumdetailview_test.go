@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -81,8 +82,8 @@ func detailPlaying(key string) playback.State {
 	return playback.State{
 		Queue:    []playback.Entry{{ID: 1, Item: item}},
 		Current:  1,
-		Position: mmss(2, 7),
-		Duration: mmss(6, 5),
+		Position: designtest.MinSec(2, 7),
+		Duration: designtest.MinSec(6, 5),
 		Volume:   0.72,
 		Status:   playback.StatusPlaying,
 		Repeat:   playback.RepeatAll,
@@ -93,7 +94,7 @@ func detailPlaying(key string) playback.State {
 func detailCanvas(t *testing.T, s *albumDetailState, st *playback.State, width, height int) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
@@ -125,7 +126,7 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 	t.Run("at the board's offset", func(t *testing.T) {
 		t.Parallel()
 
-		pal := gofiPalette(t)
+		pal := designtest.Palette(t)
 		cv := canvas.New(120, 36, pal.Base)
 		area := detailPanelArea()
 
@@ -152,7 +153,7 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 func TestDrawAlbumDetailStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	st := detailPlaying(sources.LocalKey)
 	rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, detailPanelWidth, detailPanelHeight).Render(), "\n")
 
@@ -166,25 +167,25 @@ func TestDrawAlbumDetailStyles(t *testing.T) {
 		want string
 		row  int
 	}{
-		{"art placeholder", sgrOf(pal.Art) + strings.Repeat(" ", detailArtCols) + sgrOf(pal.Base) + " ", 2},
-		{"title", sgrOf(pal.Title) + "Mezzanine" + sgrOf(pal.Base), 2},
-		{"back hint", sgrOf(pal.Dim) + detailBackHint, 2},
-		{"artist", sgrOf(pal.Accent) + "Massive Attack" + sgrOf(pal.Base), 3},
-		{"meta", sgrOf(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + sgrOf(pal.Base), 5},
-		{"format", sgrOf(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + sgrOf(pal.Base), 6},
-		{"play", sgrOf(pal.Style(theme.AccentFg, theme.Accent, true)) + " " + style.GlyphPlay + " Play " + sgrOf(pal.Base), 8},
-		{"shuffle", sgrOf(button) + " " + style.GlyphShuffle + " Shuffle " + sgrOf(pal.Base), 8},
-		{"add", sgrOf(button) + " + Add to queue " + sgrOf(pal.Base), 8},
-		{"number header", sgrOf(header) + "#" + sgrOf(pal.Base), 11},
-		{"title header", sgrOf(header) + "Title" + sgrOf(pal.Base), 11},
-		{"length header", sgrOf(header) + "Length" + sgrOf(pal.Base), 11},
-		{"rule", sgrOf(pal.Border) + strings.Repeat(style.GlyphRule, 93) + sgrOf(pal.Base) + " ", 12},
-		{"number and track", sgrOf(pal.Dim) + "1" + sgrOf(pal.Text) + "  Angel ", 13},
-		{"length", sgrOf(pal.Muted) + "6:18" + sgrOf(pal.Base), 13},
-		{"marker", sgrOf(pal.Style(theme.Playing, theme.Background, false)) + style.GlyphPlaying + sgrOf(pal.Base), 18},
-		{"playing", sgrOf(pal.Style(theme.Playing, theme.Background, true)) + "Dissolved Girl" + sgrOf(pal.Base), 18},
-		{"cursor", sgrOf(pal.Cursor) + "   7  " + sgrOf(pal.CursorBold) + "Man Next Door" + sgrOf(pal.Cursor), 19},
-		{"cursor end", "5:55" + sgrOf(pal.Base) + " " + sgrOf(edge) + style.EdgeVertical, 19},
+		{"art placeholder", designtest.SGR(pal.Art) + strings.Repeat(" ", detailArtCols) + designtest.SGR(pal.Base) + " ", 2},
+		{"title", designtest.SGR(pal.Title) + "Mezzanine" + designtest.SGR(pal.Base), 2},
+		{"back hint", designtest.SGR(pal.Dim) + detailBackHint, 2},
+		{"artist", designtest.SGR(pal.Accent) + "Massive Attack" + designtest.SGR(pal.Base), 3},
+		{"meta", designtest.SGR(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + designtest.SGR(pal.Base), 5},
+		{"format", designtest.SGR(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + designtest.SGR(pal.Base), 6},
+		{"play", designtest.SGR(pal.Style(theme.AccentFg, theme.Accent, true)) + " " + style.GlyphPlay + " Play " + designtest.SGR(pal.Base), 8},
+		{"shuffle", designtest.SGR(button) + " " + style.GlyphShuffle + " Shuffle " + designtest.SGR(pal.Base), 8},
+		{"add", designtest.SGR(button) + " + Add to queue " + designtest.SGR(pal.Base), 8},
+		{"number header", designtest.SGR(header) + "#" + designtest.SGR(pal.Base), 11},
+		{"title header", designtest.SGR(header) + "Title" + designtest.SGR(pal.Base), 11},
+		{"length header", designtest.SGR(header) + "Length" + designtest.SGR(pal.Base), 11},
+		{"rule", designtest.SGR(pal.Border) + strings.Repeat(style.GlyphRule, 93) + designtest.SGR(pal.Base) + " ", 12},
+		{"number and track", designtest.SGR(pal.Dim) + "1" + designtest.SGR(pal.Text) + "  Angel ", 13},
+		{"length", designtest.SGR(pal.Muted) + "6:18" + designtest.SGR(pal.Base), 13},
+		{"marker", designtest.SGR(pal.Style(theme.Playing, theme.Background, false)) + style.GlyphPlaying + designtest.SGR(pal.Base), 18},
+		{"playing", designtest.SGR(pal.Style(theme.Playing, theme.Background, true)) + "Dissolved Girl" + designtest.SGR(pal.Base), 18},
+		{"cursor", designtest.SGR(pal.Cursor) + "   7  " + designtest.SGR(pal.CursorBold) + "Man Next Door" + designtest.SGR(pal.Cursor), 19},
+		{"cursor end", "5:55" + designtest.SGR(pal.Base) + " " + designtest.SGR(edge) + style.EdgeVertical, 19},
 	}
 
 	for _, tt := range tests {
@@ -238,7 +239,7 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 		name  string
 		want  string
 	}{
-		{waiting, "loading", style.GlyphLoading + loadingTracksCopy + style.GlyphPending},
+		{waiting, "loading", style.GlyphLoading + table.LoadingTracks + style.GlyphPending},
 		{failed, "failed", style.GlyphFailed + table.FailedCopy + style.Separator + keymap.Refresh},
 	}
 
@@ -274,7 +275,7 @@ func TestDrawAlbumDetailStaysInside(t *testing.T) {
 		t.Run(fmt.Sprintf("%dx%d", size.width, size.height), func(t *testing.T) {
 			t.Parallel()
 
-			pal := gofiPalette(t)
+			pal := designtest.Palette(t)
 			st := detailPlaying(sources.LocalKey)
 			cv := canvas.New(size.width+4, size.height+4, pal.Base)
 			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}

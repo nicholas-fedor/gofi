@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestCompactPlayer covers the 80x24 player cutting long text before the controls, hiding the
@@ -16,12 +17,12 @@ import (
 func TestCompactPlayer(t *testing.T) {
 	t.Parallel()
 
-	long := designState()
+	long := designtest.State()
 	long.Queue[0].Item.Title = "Dissolved Girl (Extended Version Remastered)"
 	long.Queue[0].Item.Album = "Mezzanine (Deluxe Edition Remastered 2019)"
 	long.Queue[1].Item.Title = "Man Next Door (Horace Andy Extended Mix Remastered)"
 
-	last := designState()
+	last := designtest.State()
 	last.Current = last.Queue[len(last.Queue)-1].ID
 
 	idle := playback.State{Volume: 1}

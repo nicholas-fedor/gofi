@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -101,12 +102,12 @@ func TestServerCard(t *testing.T) {
 
 			s := boardSources(t)
 			src := Source{
-				Browser: nil, Searcher: nil, Err: tt.err, Key: boardServerKey, Name: boardServerName, Kind: tt.kind,
+				Browser: nil, Searcher: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind,
 				Status: tt.state, InSearch: true,
 			}
 
 			if tt.testing {
-				s.testing[boardServerKey] = struct{}{}
+				s.testing[designtest.ServerKey] = struct{}{}
 			}
 
 			assert.Equal(t, sourceCard{

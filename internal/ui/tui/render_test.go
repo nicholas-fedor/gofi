@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestRenderMatchesDesign covers render reproducing each plain-text design board under
@@ -31,7 +33,7 @@ func TestRenderMatchesDesign(t *testing.T) {
 
 			st := stateFor(file)
 			vw := designView(t, file)
-			got := render(width, height, &st, &vw, gofiPalette(t)).Plain()
+			got := render(width, height, &st, &vw, designtest.Palette(t)).Plain()
 
 			assert.Equal(t, want, got)
 		})

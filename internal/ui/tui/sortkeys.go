@@ -77,7 +77,7 @@ func (m *Model) openSort() {
 	menu.open = true
 
 	switch {
-	case m.view.tab == tabTracks && m.view.tracks.favorites:
+	case m.view.tab == tabTracks && m.view.tracks.FavoritesOnly():
 		menu.cursor = 1
 	case m.view.tab == tabTracks:
 		menu.cursor = 0

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -20,12 +21,12 @@ const boardArtist = "Boards of Canada"
 // artistAlbums returns the local albums of boardArtist as the artist albums board lists them.
 func artistAlbums() []sources.Album {
 	named := []boardAlbum{
-		{"Music Has the Right to Children", boardArtist, mmss(70, 44), 1998},
-		{"In a Beautiful Place Out in the Country", boardArtist, mmss(29, 43), 2000},
-		{"Geogaddi", boardArtist, mmss(66, 7), 2002},
-		{"The Campfire Headphase", boardArtist, mmss(62, 12), 2005},
-		{"Trans Canada Highway", boardArtist, mmss(28, 4), 2006},
-		{"Tomorrow’s Harvest", boardArtist, mmss(62, 0), 2013},
+		{"Music Has the Right to Children", boardArtist, designtest.MinSec(70, 44), 1998},
+		{"In a Beautiful Place Out in the Country", boardArtist, designtest.MinSec(29, 43), 2000},
+		{"Geogaddi", boardArtist, designtest.MinSec(66, 7), 2002},
+		{"The Campfire Headphase", boardArtist, designtest.MinSec(62, 12), 2005},
+		{"Trans Canada Highway", boardArtist, designtest.MinSec(28, 4), 2006},
+		{"Tomorrow’s Harvest", boardArtist, designtest.MinSec(62, 0), 2013},
 	}
 
 	return boardListing(sources.LocalKey, len(named), 0, named)

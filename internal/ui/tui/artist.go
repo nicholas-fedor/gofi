@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // artistFilter is the artist whose albums the Albums tab lists, on the active source.
@@ -92,7 +93,7 @@ func crumbsOf(vw *view) []string {
 
 	switch {
 	case vw.tab == tabArtists:
-		return vw.artists.crumbs()
+		return vw.artists.Crumbs()
 	case vw.tab == tabPlaylists:
 		// The playlist's name follows the view's while its detail shows.
 	case vw.tab != tabAlbums:
@@ -125,8 +126,8 @@ func coverCrumbs(vw *view) ([]string, bool) {
 		return []string{welcomeCrumb}, true
 	case vw.searching:
 		return []string{searchTitle}, true
-	case vw.nowPlaying.open:
-		return []string{nowViewTitle}, true
+	case vw.nowPlaying.Open:
+		return []string{nowplaying.Title}, true
 	case vw.settings != nil:
 		return []string{settingsCopy, vw.settings.crumb()}, true
 	default:

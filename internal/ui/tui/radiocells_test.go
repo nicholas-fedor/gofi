@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestRadioCells covers the bitrate column without a thousands separator, the stream format of
@@ -69,7 +70,7 @@ func TestRadioCells(t *testing.T) {
 func TestRadioStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	station := radioBoardStations()[0]
 	playing := playback.Item{
 		Source: sources.RadioKey, Ref: station.url, Title: station.name, Artist: "", Album: "", Year: 0, Duration: 0,

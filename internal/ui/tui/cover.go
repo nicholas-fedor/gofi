@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // settingsOpenKey opens the Settings view, and closes it while it shows.
@@ -43,7 +44,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 	}
 
 	if key == settingsOpenKey {
-		m.view.nowPlaying.open = false
+		m.view.nowPlaying.Open = false
 
 		return m.openSettings(), true
 	}
@@ -52,7 +53,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	return nil, m.view.nowPlaying.key(key)
+	return nil, m.nowPlayingKey(key)
 }
 
 // playingListKey handles the keys of the Now playing view that act on what plays: the favorite
@@ -65,7 +66,7 @@ func (m *Model) coverKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view shows and the key was one of them.
 func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
-	if !m.view.nowPlaying.open {
+	if !m.view.nowPlaying.Open {
 		return nil, false
 	}
 
@@ -134,7 +135,7 @@ func (m *Model) openSettings() tea.Cmd {
 		store: store, lister: lister, apply: m.applyTheme, run: m.run,
 		live: settingsLive{
 			sources: m.view.sources, scrobble: &m.view.scrobble, links: links, probe: m.opts.Hooks.Desktop,
-			output: m.view.nowPlaying.output, dirs: m.opts.Hooks.Dirs, logLevel: m.opts.Log.GetLevel().String(),
+			output: m.view.nowPlaying.Output, dirs: m.opts.Hooks.Dirs, logLevel: m.opts.Log.GetLevel().String(),
 		},
 		kept: themePick{name: m.opts.Theme, mode: m.opts.Appearance}, themes: m.opts.Themes, detected: m.detected,
 	})
@@ -158,7 +159,7 @@ func (m *Model) closeSettings() {
 // closeCovers closes the Now playing and Settings views, as a layout without a main panel does,
 // putting back a theme preview that was not kept.
 func (m *Model) closeCovers() {
-	m.view.nowPlaying.open = false
+	m.view.nowPlaying.Open = false
 	m.closeSettings()
 }
 
@@ -201,7 +202,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 // Returns:
 //   - bool: whether the open tab is hidden.
 func tabHidden(vw *view) bool {
-	return vw.searching || vw.nowPlaying.open || vw.settings != nil || vw.welcome != nil
+	return vw.searching || vw.nowPlaying.Open || vw.settings != nil || vw.welcome != nil
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the
@@ -215,7 +216,7 @@ func tabHidden(vw *view) bool {
 //   - bool: whether the key closes the view that covers the open tab.
 func coverLeaves(key string) bool {
 	switch key {
-	case keymap.Search, settingsOpenKey, nowViewKey, keymap.SourceMenu, keymap.SortMenu:
+	case keymap.Search, settingsOpenKey, nowplaying.ViewKey, keymap.SourceMenu, keymap.SortMenu:
 		return true
 	default:
 		return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })

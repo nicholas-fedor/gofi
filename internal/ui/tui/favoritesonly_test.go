@@ -117,7 +117,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 	r.key(t, keymap.Down)
 	r.key(t, keymap.Enter)
 
-	assert.True(t, r.m.view.tracks.favorites)
+	assert.True(t, r.m.view.tracks.FavoritesOnly())
 	assert.Contains(t, plainFrame(r.m), "Angel")
 	assert.Contains(t, splitFrame(r.m)[fullTop], "sort "+favoritesOnlyCopy+" ▾")
 
@@ -125,11 +125,12 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 	assert.Equal(t, 1, r.m.view.sort.cursor)
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Enter)
-	assert.False(t, r.m.view.tracks.favorites)
-	assert.Nil(t, r.m.view.tracks.listEvery(), "every track lists already")
+	assert.False(t, r.m.view.tracks.FavoritesOnly())
+	assert.Nil(t, r.m.view.tracks.ListEvery(r.m.tracksSource()), "every track lists already")
 
-	r.m.view.tracks.favs = nil
-	assert.Nil(t, r.m.view.tracks.listFavorites(), "gofi keeps no favorites")
+	r.m.opts.Favorites = nil
+	r.m.view.tracks = newTracksView(r.m)
+	assert.Nil(t, r.m.view.tracks.ListFavorites(r.m.tracksSource()), "gofi keeps no favorites")
 	assert.Nil(t, r.m.sortChosen(len(r.m.view.sort.orders)+1+len(r.m.view.sort.orders)))
 }
 

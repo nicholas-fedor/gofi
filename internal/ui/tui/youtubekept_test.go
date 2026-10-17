@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -46,7 +47,7 @@ func (f *fakeYouTube) YouTubeClient(_ context.Context, key string) (secrets.Secr
 func keptPlain(t *testing.T, d *youtubeDialog) string {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	height := youtubeHeight + youtubeNameRows
 	cv := canvas.New(youtubeWidth, height, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: height}, pal)

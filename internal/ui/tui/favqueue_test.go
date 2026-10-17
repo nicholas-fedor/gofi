@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // queueMarkCol is the cell of the Queue view's marker at 120 columns, where the board shows the
@@ -190,9 +192,11 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue.gone = func(key, ref string) sources.Availability {
+	r.m.view.queue = queue.New(queue.Deps{Ctrl: r.m.ctrl, Call: r.m.call, Gone: func(key, ref string) sources.Availability {
 		return heldIf(key == items[1].Source && ref == items[1].Ref)
-	}
+	}})
+	r.m.view.queue.Resize(panelHeight(r.m.height))
+	r.m.view.queue.Open(&r.m.state)
 
 	frame := render(r.m.width, r.m.height, &r.m.state, &r.m.view, &r.m.palette)
 	rows := strings.Split(frame.Plain(), "\n")
@@ -206,7 +210,7 @@ func TestQueueUnavailable(t *testing.T) {
 	}
 
 	require.GreaterOrEqual(t, at, 0)
-	assert.Contains(t, rows[at], unavailableCopy+" │")
+	assert.Contains(t, rows[at], table.Unavailable+" │")
 	assert.NotContains(t, rows[at], "5:00")
 
 	col := strings.Index(rows[at], "Teardrop")

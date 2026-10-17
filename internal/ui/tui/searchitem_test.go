@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // heldSearcher is a SoundCloud source that searches as fakeSearcher does, and whose listings
@@ -45,7 +46,7 @@ func TestSearchHeldBackRows(t *testing.T) {
 	file := "testdata/design/search-120x36-soundcloud.txt"
 	st := stateFor(file)
 	vw := designView(t, file)
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := render(120, 36, &st, &vw, pal)
 	rows := strings.Split(cv.Plain(), "\n")
 

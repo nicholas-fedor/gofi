@@ -44,22 +44,3 @@ func deliver[T any](win *paging.Window[T], index int, page sources.Page[T]) {
 	win.Request(index)
 	win.Store(index, page)
 }
-
-// loadedWindow returns a window of [paging.DefaultPageSize] rows per page with pages of a listing
-// landed in the order given.
-//
-// Parameters:
-//   - length: how many rows the listing holds.
-//   - reported: the total the source reports, or [sources.TotalUnknown].
-//   - loaded: the indexes of the pages to land, in order.
-//
-// Returns:
-//   - *paging.Window[int]: the window, with nothing in flight.
-func loadedWindow(length, reported int, loaded ...int) *paging.Window[int] {
-	win := paging.NewWindow[int](paging.DefaultPageSize)
-	for _, index := range loaded {
-		deliver(win, index, sourcePage(index, length, reported))
-	}
-
-	return win
-}

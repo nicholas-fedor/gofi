@@ -6,12 +6,10 @@ package tui
 import (
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // counts describes the results for the panel title, such as "43 results · 2 of 3 sources".
@@ -125,25 +123,6 @@ func albumCount(albums int) string {
 	return format.Plural(albums, "album")
 }
 
-// joinDetails joins the details that are known with " · ".
-//
-// Parameters:
-//   - details: the details, each "" when unknown.
-//
-// Returns:
-//   - string: the known details joined.
-func joinDetails(details ...string) string {
-	known := make([]string, 0, len(details))
-
-	for _, detail := range details {
-		if detail != "" {
-			known = append(known, detail)
-		}
-	}
-
-	return strings.Join(known, style.Separator)
-}
-
 // tookText formats how long a source took to answer, such as "18 ms" or "1.2 s".
 //
 // Parameters:
@@ -157,19 +136,4 @@ func tookText(took time.Duration) string {
 	}
 
 	return fmt.Sprintf("%.1f s", took.Seconds())
-}
-
-// trackLength formats a track's length, or nothing when it is unknown.
-//
-// Parameters:
-//   - length: the length, or 0 when unknown.
-//
-// Returns:
-//   - string: the formatted length, such as "2:31", or "".
-func trackLength(length time.Duration) string {
-	if length <= 0 {
-		return ""
-	}
-
-	return format.Clock(length)
 }

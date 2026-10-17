@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -57,7 +58,7 @@ func TestPlaylistColumns(t *testing.T) {
 
 			vw := view{now: designNow, lists: newPlaylistsState(t.Context())}
 			vw.lists.key = boardYouTubeKey
-			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, designtest.Palette(t))
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.Columns {
@@ -103,7 +104,7 @@ func TestPlaylistRows(t *testing.T) {
 	sh.playlists = false
 	assert.Equal(t, "1998", cardBuilder(&sh, &playback.Item{})(&designAlbums()[0]).Cells[cellYear])
 
-	server := sources.Album{Source: boardServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
+	server := sources.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
 	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).Cells[cellYear], "a server's playlist counts tracks")
 }
 
@@ -113,7 +114,7 @@ func TestPlaylistRows(t *testing.T) {
 func TestPlaylistsCopy(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	sh := shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: youtubeDisplay, playlists: true}
 
 	rows := albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
@@ -130,15 +131,15 @@ func TestPlaylistsCopy(t *testing.T) {
 
 	assert.Equal(t, "1 video", playlistCount(boardYouTubeKey, 1))
 	assert.Equal(t, "1,287 videos", playlistCount(boardYouTubeKey, 1287))
-	assert.Equal(t, "1 track", playlistCount(boardServerKey, 1))
+	assert.Equal(t, "1 track", playlistCount(designtest.ServerKey, 1))
 	assert.Equal(t, "42 tracks", playlistCount("gofi", 42))
 	assert.Empty(t, playlistCount(boardYouTubeKey, 0))
 	assert.Empty(t, videosText(0))
 	assert.Equal(t, videosTitle, countTitle(boardYouTubeKey))
-	assert.Equal(t, tracksTitle, countTitle(boardServerKey))
+	assert.Equal(t, tracksTitle, countTitle(designtest.ServerKey))
 
 	for length, want := range map[time.Duration]string{
-		hms(27, 48, 10): "27 h 48 min", mmss(48, 20): "48 min", hms(3, 0, 10): "3 h", 20 * time.Second: "1 min",
+		hms(27, 48, 10): "27 h 48 min", designtest.MinSec(48, 20): "48 min", hms(3, 0, 10): "3 h", 20 * time.Second: "1 min",
 		0: "",
 	} {
 		assert.Equal(t, want, playlistLength(length), length.String())
@@ -151,14 +152,14 @@ func TestPlaylistsCopy(t *testing.T) {
 func TestPlaylistsPanel(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
 
 	spec := albumsPanel(&vw, &vw.lists.shelf, 96, 0, listRows(36), pal)
 	assert.Equal(t, playlistsTitle, spec.Title)
 	assert.Equal(t, "14", spec.Count)
 
-	albums, albumsSt, st := designView(t, "albums-120x36-playing.txt"), historyState(), youtubeBoardPlayback()
+	albums, albumsSt, st := designView(t, "albums-120x36-playing.txt"), designtest.HistoryState(), youtubeBoardPlayback()
 	top := strings.Split(render(120, 36, &st, &vw, pal).Plain(), "\n")[fullTop]
 	albumTop := strings.Split(render(120, 36, &albumsSt, &albums, pal).Plain(), "\n")[fullTop]
 

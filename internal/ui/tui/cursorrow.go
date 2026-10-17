@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
 // actionRow is the row under the cursor of the open view, which the favorite and add to playlist
@@ -44,7 +45,7 @@ func (m *Model) actionRow() (actionRow, bool) {
 	vw := &m.view
 
 	switch {
-	case vw.nowPlaying.open:
+	case vw.nowPlaying.Open:
 		return playingRow(&m.state)
 	case vw.settings != nil, vw.welcome != nil:
 		return actionRow{}, false
@@ -70,13 +71,13 @@ func (vw *view) tabRow() (actionRow, bool) {
 		return listsRow(vw.lists)
 	case tabTracks:
 		row := rowOf(favorites.KindTrack)
-		track, ok := vw.tracks.tracks.Row(vw.tracks.pos.Cursor)
+		track, ok := vw.tracks.Focused()
 
 		row.track = track
 
 		return row, ok
 	case tabArtists:
-		return vw.artists.actionRow()
+		return artistsRow(vw.artists)
 	case tabRadio:
 		if vw.radio.browseOpen || vw.radio.pos.Cursor >= len(vw.radio.stations) {
 			return actionRow{}, false
@@ -117,17 +118,17 @@ func playingRow(st *playback.State) (actionRow, bool) {
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
-//   - queue: the Queue view's cursor.
+//   - cursor: the Queue view's cursor.
 //
 // Returns:
 //   - actionRow: the row.
 //   - bool: whether the queue holds an entry.
-func queueRow(st *playback.State, queue *queueState) (actionRow, bool) {
+func queueRow(st *playback.State, cursor *queue.State) (actionRow, bool) {
 	if len(st.Queue) == 0 {
 		return actionRow{}, false
 	}
 
-	return itemRow(st.Queue[queue.position(st)].Item), true
+	return itemRow(st.Queue[cursor.Position(st)].Item), true
 }
 
 // itemRow returns a queue item as the row the keys act on: its station for a radio stream, or
@@ -226,43 +227,6 @@ func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
 	}
 
 	return row, true
-}
-
-// actionRow returns the row under the cursor of the Artists view's column in focus: an artist,
-// an album or a track.
-//
-// Returns:
-//   - actionRow: the row.
-//   - bool: whether the cursor is on a loaded row.
-func (s *artistsState) actionRow() (actionRow, bool) {
-	switch s.focus {
-	case artistsPaneArtists:
-		row := rowOf(favorites.KindArtist)
-		artist, ok := s.artists.Row(s.artistList.Cursor)
-
-		row.artist = artist
-
-		return row, ok
-	case artistsPaneAlbums:
-		row := rowOf(favorites.KindAlbum)
-		album, ok := s.albums.Row(s.albumList.Cursor)
-
-		row.album = album
-
-		return row, ok
-	case artistsPaneTracks:
-		if s.trackList.Cursor >= len(s.tracks) {
-			return actionRow{}, false
-		}
-
-		row := rowOf(favorites.KindTrack)
-
-		row.track = s.tracks[s.trackList.Cursor]
-
-		return row, true
-	default:
-		return actionRow{}, false
-	}
 }
 
 // rowOf returns a row of a kind that holds nothing yet, for its caller to fill.

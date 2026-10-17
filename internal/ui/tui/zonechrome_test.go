@@ -26,9 +26,9 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 	assert.Equal(t, tabQueue, r.m.view.tab)
 
 	r.clickText(t, "Dissolved Girl", 36-nowPlayingRows)
-	require.True(t, r.m.view.nowPlaying.open)
+	require.True(t, r.m.view.nowPlaying.Open)
 	r.clickText(t, "♫ Artists", 0)
-	assert.False(t, r.m.view.nowPlaying.open, "the Now playing view closes")
+	assert.False(t, r.m.view.nowPlaying.Open, "the Now playing view closes")
 	assert.Equal(t, tabArtists, r.m.view.tab)
 
 	r.clickText(t, "⚙ Settings", 0)
@@ -82,7 +82,7 @@ func TestSettingsZone(t *testing.T) {
 
 	r.clickText(t, "Dissolved Girl", 0)
 	r.clickText(t, "⚙ Settings", 0)
-	assert.False(t, r.m.view.nowPlaying.open)
+	assert.False(t, r.m.view.nowPlaying.Open)
 	assert.NotNil(t, r.m.view.settings)
 }
 
@@ -96,7 +96,7 @@ func TestSearchBoxZone(t *testing.T) {
 
 	r.clickText(t, "Dissolved Girl", 0)
 	r.clickText(t, "Search artists", 0)
-	assert.False(t, r.m.view.nowPlaying.open)
+	assert.False(t, r.m.view.nowPlaying.Open)
 	require.True(t, r.m.view.searching)
 
 	r.m.view.typing = false

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -216,7 +217,7 @@ func (r *listsRig) playlist(t *testing.T, name string, items ...playback.Item) {
 func localTrack(title string) sources.Track {
 	return sources.Track{
 		Source: sources.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: mmss(5, 0),
+		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: designtest.MinSec(5, 0),
 	}
 }
 

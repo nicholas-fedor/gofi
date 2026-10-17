@@ -54,11 +54,11 @@ func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 	case tabPlaylists:
 		drawAlbumsTab(cv, area, st, vw, &vw.lists.shelf, pal)
 	case tabArtists:
-		drawArtists(cv, area, st, vw.artists, &vw.menu, &vw.marks, pal)
+		drawArtistsTab(cv, area, st, vw, pal)
 	case tabTracks:
-		drawTracks(cv, area, st, vw, pal)
+		drawTracksTab(cv, area, st, vw, pal)
 	case tabQueue:
-		drawQueue(cv, area, st, vw.queue, &vw.marks, pal)
+		drawQueueTab(cv, area, st, vw, pal)
 	case tabRadio:
 		drawRadio(cv, area, st, vw.radio, pal)
 	case tabSources:
@@ -87,11 +87,8 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 		}, pal)
 	case vw.searching:
 		drawSearch(cv, area, vw.search, &vw.marks, pal)
-	case vw.nowPlaying.open:
-		cover := vw.artwork.Playing(st, nowViewTile(), pal.Theme.Color(theme.Background))
-		from := nowViewSources{scrobble: &vw.scrobble.report, lineup: vw.lineup, output: vw.nowPlaying.output}
-
-		drawNowPlayingView(cv, area, st, &from, cover, pal)
+	case vw.nowPlaying.Open:
+		drawNowPlayingTab(cv, area, st, vw, pal)
 	default:
 		drawSettings(cv, area, vw.settings, pal)
 	}

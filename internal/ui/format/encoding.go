@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -62,6 +63,18 @@ func StreamEncoding(stream *playback.Stream) string {
 	}
 
 	return strings.Join(parts, Separator)
+}
+
+// Output describes an audio output, such as ALSA default · 44.1 kHz · float32. An output that
+// cannot tell its backend shows its rate and format alone.
+//
+// Parameters:
+//   - device: what the output plays through.
+//
+// Returns:
+//   - string: the known parts joined by [Separator], or "" for the zero device.
+func Output(device audio.Device) string {
+	return Join(device.Backend, Rate(device.SampleRate), device.Format)
 }
 
 // Kbps formats a bitrate with a thousands separator, such as 1,011 kbps.

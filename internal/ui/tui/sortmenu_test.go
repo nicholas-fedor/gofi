@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -123,7 +124,7 @@ func TestRandomSampleTotal(t *testing.T) {
 func TestDrawSortMenuFavorites(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	menu := newSortMenu()
 	menu.offer(local.AlbumSorts())
 	menu.liked, menu.cursor, menu.open = true, 4, true

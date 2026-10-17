@@ -13,6 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -54,7 +58,7 @@ type view struct {
 	// opened from them shows, so esc can go back to them.
 	search *searchState
 	// queue is the cursor and scroll position of the Queue view.
-	queue *queueState
+	queue *queue.State
 	// radio is the state of the Radio view: its stations, cursor and stream title age.
 	radio *radioState
 	// sources is the state of the Sources view: its cards, cursor, details and remove dialog.
@@ -67,14 +71,14 @@ type view struct {
 	welcome *welcomeState
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
-	artists *artistsState
+	artists *artists.State
 	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
 	// scroll position.
-	tracks *trackState
+	tracks *tracks.State
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork.Artwork
 	// nextList is the cursor of the Up next panel while it has focus.
-	nextList *queueState
+	nextList *queue.State
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter
@@ -91,7 +95,7 @@ type view struct {
 	scrobble scrobbleState
 	// nowPlaying is the Now playing view, which shows the current track in place of the open tab
 	// while it is open, and the audio output it names.
-	nowPlaying nowPlayingView
+	nowPlaying nowplaying.State
 	// addTo is the Add to playlist menu, which hangs under the row under the cursor.
 	addTo addToMenu
 	// marks is which of the rows the views show are favorites, and whether the current item is.
@@ -164,7 +168,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		marks:      favoriteMarks{known: nil, asked: nil, playing: playingMark{}, gen: 0},
 		scrobble:   newScrobbleState(),
 		artwork:    nil,
-		nowPlaying: nowPlayingView{output: opts.Output, open: false},
+		nowPlaying: nowplaying.State{Output: opts.Output, Open: false},
 		artists:    nil,
 		tracks:     nil,
 		help:       help.State{Open: false},

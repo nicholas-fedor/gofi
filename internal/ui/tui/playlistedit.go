@@ -122,7 +122,7 @@ func (m *Model) openDelete(playlist *sources.Album) {
 	}
 
 	name := playlist.Title
-	line := joinDetails(format.Plural(playlist.Tracks, trackNoun), playlistLength(playlist.Duration))
+	line := format.Join(format.Plural(playlist.Tracks, trackNoun), playlistLength(playlist.Duration))
 
 	m.openDialog(panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+name, deleteCopy, []confirmLine{
 		{text: line, tone: theme.TextMuted},

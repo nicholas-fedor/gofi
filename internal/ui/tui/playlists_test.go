@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its
@@ -62,14 +63,14 @@ func TestServerPlaylistDetail(t *testing.T) {
 
 	lister := newFakePlaylists()
 	for i := range lister.playlists {
-		lister.playlists[i].Source = boardServerKey
+		lister.playlists[i].Source = designtest.ServerKey
 	}
 
 	for i := range lister.videos {
-		lister.videos[i].Source = boardServerKey
+		lister.videos[i].Source = designtest.ServerKey
 	}
 
-	m, _ := playlistsModelWith(t, nil, playlistServer(boardServerKey, boardServerName, lister))
+	m, _ := playlistsModelWith(t, nil, playlistServer(designtest.ServerKey, boardServerName, lister))
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, splitFrame(m)[fullTop+1], "Tracks     Length")

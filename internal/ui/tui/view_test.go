@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // TestNewView covers the state a model starts with: the Albums tab with no view in its place,
@@ -23,7 +24,7 @@ func TestNewView(t *testing.T) {
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Equal(t, newSortMenu(), vw.sort)
-	assert.Equal(t, nowPlayingView{output: output, open: false}, vw.nowPlaying)
+	assert.Equal(t, nowplaying.State{Output: output, Open: false}, vw.nowPlaying)
 	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
 	assert.False(t, vw.searching)
 	assert.Nil(t, vw.queue)

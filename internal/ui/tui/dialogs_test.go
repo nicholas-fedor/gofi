@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -89,7 +90,7 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 func TestDialogGapsAreBlank(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 
 	for name, shown := range gapDialogs(t) {
 		off := canvas.New(120, offscreenRows, pal.Base)
@@ -120,8 +121,8 @@ func TestDialogGapsAreBlank(t *testing.T) {
 func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-	st := designState()
+	pal := designtest.Palette(t)
+	st := designtest.State()
 
 	// buttons names a text each dialog shows on its last rows.
 	buttons := map[string]string{
@@ -147,7 +148,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		default:
 			if name == "remove" {
 				vw.tab, vw.sources = tabSources, boardSources(t)
-				vw.sources.removing = boardServerKey
+				vw.sources.removing = designtest.ServerKey
 
 				break
 			}

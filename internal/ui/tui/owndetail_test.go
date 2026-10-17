@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is: Favorites and Recently played,
@@ -101,7 +102,7 @@ func TestBuiltinQueue(t *testing.T) {
 func TestDrawDetailTitle(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
 	detail := &albumDetailState{album: album}
 	marks := &favoriteMarks{}

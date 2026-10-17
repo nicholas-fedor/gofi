@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // signInRig returns a flow rig whose model lists a Plex, a Jellyfin and a Subsonic server, with
@@ -25,12 +26,12 @@ func signInRig(t *testing.T) (*flowRig, *fakeJellyfin, *fakePlex) {
 	for _, src := range []Source{
 		{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn},
 		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusSignIn},
-		{Key: boardServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusSignIn},
+		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusSignIn},
 	} {
 		rig.model.lineup.add(src)
 	}
 
-	rig.model.view.sources.details.servers[boardServerKey] = serverDetails{url: "https://music.home.lan", user: "nick"}
+	rig.model.view.sources.details.servers[designtest.ServerKey] = serverDetails{url: "https://music.home.lan", user: "nick"}
 
 	return rig, jellyfinAdder, plexLinker
 }
@@ -59,7 +60,7 @@ func TestOpenSignIn(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, boardJellyfinKey, jellyfinDlg.relink)
 
-	rig.send(t, signInMsg{key: boardServerKey})
+	rig.send(t, signInMsg{key: designtest.ServerKey})
 	subsonicDlg, ok := rig.model.view.dialog.(*subsonicDialog)
 	require.True(t, ok)
 	assert.Equal(t, "Sign in to "+boardServerName, subsonicDlg.title)
@@ -84,7 +85,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	rig.model.openJellyfin()
 	assert.Nil(t, rig.model.openPlex())
 
-	for _, key := range []string{boardPlexKey, boardJellyfinKey, boardServerKey} {
+	for _, key := range []string{boardPlexKey, boardJellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, rig.model.openSignIn(key))
 	}
 

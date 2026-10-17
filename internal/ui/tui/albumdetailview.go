@@ -62,9 +62,6 @@ const (
 	// detailMetaSeparator joins the parts of the meta row, which the board spaces wider than the
 	// footer.
 	detailMetaSeparator = "  ·  "
-	// loadingTracksCopy follows style.GlyphLoading while an album's tracks load, in the album detail and
-	// in the Artists view's Tracks column.
-	loadingTracksCopy = " loading tracks"
 	// detailAddGlyph starts the Add to queue button, as it starts Add source in the sidebar.
 	detailAddGlyph = "+"
 )
@@ -326,7 +323,7 @@ func detailTrackTable(area *layout.Rect, numbers []string) table.Table {
 //   - table.Row: the number, title and length, marked when the item plays the track.
 func detailTrackRow(number string, track *sources.Track, playing *playback.Item) table.Row {
 	return table.Row{
-		Cells:    []string{number, track.Title, trackLength(track.Duration)},
+		Cells:    []string{number, track.Title, format.Length(track.Duration)},
 		Note:     nil,
 		Playing:  detailPlays(playing, track),
 		Pending:  false,

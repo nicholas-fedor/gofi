@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -31,7 +32,7 @@ import (
 func drawnYouTube(t *testing.T, d *youtubeDialog) (*canvas.Canvas, *style.Palette) {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(youtubeWidth, youtubeHeight, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: youtubeHeight}, pal)
 
@@ -220,7 +221,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 		assert.Contains(t, plain, text)
 	}
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	code := canvas.New(plexWidth, 10, pal.Base)
 	dialog.DrawFitted(code, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: 10}, youtubeCodeBoard(t), pal)
 
@@ -269,7 +270,7 @@ func TestYouTubeFits(t *testing.T) {
 		height := youtubeHeight + tt.d.top()
 		assert.Equal(t, tt.want, dialog.KeptRows(height, tt.room, tt.d.Gaps()), tt.name)
 
-		pal := gofiPalette(t)
+		pal := designtest.Palette(t)
 		cv := canvas.New(120, tt.room, pal.Base)
 		dialog.DrawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: tt.room}, tt.d, pal)
 
@@ -291,7 +292,7 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	src := Source{Key: boardYouTubeKey, Name: youtubeDisplay}
 	d := newYouTubeSignIn(t.Context(), newFakeYouTube(t), testRun(t), designNow, &src)
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(plexWidth, plexHeight, pal.Base)
 	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: plexWidth, Height: plexHeight}, pal)
 

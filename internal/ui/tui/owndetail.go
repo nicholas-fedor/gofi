@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -66,7 +67,7 @@ func (s *albumDetailState) marked(at int, marks *favoriteMarks) bool {
 	return s.builtin() == "" && at < len(s.tracks) && marks.track(&s.tracks[at])
 }
 
-// numbers returns what the # column shows for each track: the numbers detailNumbers gives an
+// numbers returns what the # column shows for each track: the numbers [format.TrackNumbers] gives an
 // album's or a playlist's tracks, or the icon of each row's kind in Favorites and Recently played,
 // as the sidebar shows the views of those kinds.
 //
@@ -89,7 +90,7 @@ func (s *albumDetailState) numbers() []string {
 
 		return icons
 	default:
-		return detailNumbers(s.tracks)
+		return format.TrackNumbers(s.tracks)
 	}
 }
 

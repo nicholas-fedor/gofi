@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -43,7 +44,7 @@ const (
 func drawnEditor(t *testing.T, editor *themeEditor, rows int) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(editorBoardWidth, rows, pal.Base)
 	dialog.DrawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: editorBoardWidth, Height: rows}, editor, pal)
 
@@ -57,7 +58,7 @@ func drawnEditor(t *testing.T, editor *themeEditor, rows int) *canvas.Canvas {
 func TestThemeEditorFits(t *testing.T) {
 	t.Parallel()
 
-	board := frameRegion(t, "settings-appearance-120x36-new-theme.txt",
+	board := designtest.Region(t, "settings-appearance-120x36-new-theme.txt",
 		&layout.Rect{Col: editorBoardCol, Row: editorBoardRow, Width: editorWidth, Height: editorHeight})
 
 	var dropped []int
@@ -114,7 +115,7 @@ func TestThemeEditorConfirmFits(t *testing.T) {
 func TestThemeEditorStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	row := editorBoardRow + editorListRow + boardAccentRow
 	nameCol := editorBoardCol + dialog.Inset + editorTokenInset
 

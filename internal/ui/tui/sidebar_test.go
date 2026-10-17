@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
@@ -22,7 +23,7 @@ import (
 func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(sidebarWidth, height, pal.Base)
 
 	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: sidebarWidth, Height: height - fullTop}, st, vw, pal)
@@ -93,7 +94,7 @@ func TestSidebarSelection(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			st := historyState()
+			st := designtest.HistoryState()
 			vw := designView(t, "albums-120x36-playing.txt")
 			tt.change(&vw)
 
@@ -139,8 +140,8 @@ func TestSidebarFit(t *testing.T) {
 func TestSidebarColors(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-	st := historyState()
+	pal := designtest.Palette(t)
+	st := designtest.HistoryState()
 	vw := designView(t, "albums-120x36-playing.txt")
 	rows := strings.Split(sidebarCanvas(t, 30, &st, &vw).Render(), "\n")
 
@@ -173,7 +174,7 @@ func TestSidebarColors(t *testing.T) {
 		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }

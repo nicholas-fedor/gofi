@@ -15,56 +15,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// TestAlbumText covers the year, track count, length and range text of the Albums panel,
+// TestAlbumText covers the track count and length text of the Albums panel,
 // including the empty and edge cases the design boards do not show.
 func TestAlbumText(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "1998", yearText(1998))
-	assert.Empty(t, yearText(0), "an unknown year shows nothing")
-	assert.Empty(t, yearText(1), "a broken tag shows nothing")
-
 	assert.Equal(t, "11", tracksText(11))
 	assert.Empty(t, tracksText(0), "an unknown track count shows nothing")
 
-	assert.Equal(t, "63:23", albumLength(mmss(63, 23)))
-	assert.Equal(t, "0:05", albumLength(mmss(0, 5)))
-
-	assert.Equal(t, "1–13 of 1,046", rangeText(0, 13, 1046, "1,046"))
-	assert.Equal(t, "1,040–1,046 of 1,046", rangeText(1039, 13, 1046, "1,046"), "the range stops at the last row")
-	assert.Equal(t, "489–500 of 500+", rangeText(488, 13, 500, "500+"), "rows not loaded yet are left out")
-	assert.Empty(t, rangeText(0, 13, 0, ""), "an empty list has no range")
-}
-
-// TestCountText covers the count of a listing: empty while nothing has loaded, the total once
-// it is known, and the rows loaded so far with a plus while more may follow.
-func TestCountText(t *testing.T) {
-	t.Parallel()
-
-	// tests lists a window with the count it should show.
-	tests := []struct {
-		win  *paging.Window[int]
-		name string
-		want string
-	}{
-		{name: "nothing loaded", win: paging.NewWindow[int](paging.DefaultPageSize), want: ""},
-		{name: "known total", win: loadedWindow(1046, 1046, 0), want: "1,046"},
-		{name: "unknown total", win: loadedWindow(800, sources.TotalUnknown, 0, 1, 2, 3, 4), want: "500+"},
-		{name: "empty listing", win: loadedWindow(0, 0, 0), want: "0"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, countText(tt.win))
-		})
-	}
+	assert.Equal(t, "63:23", albumLength(designtest.MinSec(63, 23)))
+	assert.Equal(t, "0:05", albumLength(designtest.MinSec(0, 5)))
 }
 
 // TestAlbumTableColumns covers the compact table matching the 80x24 board, the full layout's
@@ -120,7 +86,7 @@ func TestAlbumTableColumns(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "compact-albums-80x24.txt")
-			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, designtest.Palette(t))
 
 			cols, widths, last := map[string]int{}, map[string]int{}, 0
 			for _, col := range tbl.Columns {
@@ -144,7 +110,7 @@ func TestAlbumTableColumns(t *testing.T) {
 func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	failed := paging.NewWindow[sources.Album](paging.DefaultPageSize)
 	deliver(failed, 0, listingPage(designAlbums(), 0, designAlbumCount))
 	failPage(failed, 1)
@@ -242,7 +208,7 @@ func rowText(row *table.Row) string {
 func TestPlayingMarker(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 	playing, _ := st.NowPlaying()
 
 	album := designAlbums()[0]
@@ -280,7 +246,7 @@ func TestAlbumTableClock(t *testing.T) {
 				return designNow()
 			}
 
-			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, designtest.Palette(t))
 
 			assert.Equal(t, tt.reads, reads)
 

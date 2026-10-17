@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -65,7 +66,7 @@ func boardToasts() toast.Stack {
 func notificationsFrame(t *testing.T) []string {
 	t.Helper()
 
-	return frameRegion(t, "notifications-errors-120x36.txt", &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36})
+	return designtest.Region(t, "notifications-errors-120x36.txt", &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36})
 }
 
 // dotted returns a canvas filled with dots, so a test sees which cells a drawing leaves alone.
@@ -105,7 +106,7 @@ func cut(row string, col, width int) string {
 func TestToastsPanelRegion(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	panel := layout.Rect{Col: 0, Row: 0, Width: boardMainPanel.Width, Height: boardMainPanel.Height}
 	cv := dotted(panel.Width, panel.Height, pal)
 	stack := boardToasts()
@@ -169,7 +170,7 @@ func TestToastsInModel(t *testing.T) {
 	assert.Nil(t, cmd, "an error toast has no timer")
 	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts))
 
-	st := queueBoardState()
+	st := designtest.QueueState()
 	st.Err = fmt.Errorf("play %q: %w", "Angel", audio.ErrNeedsFFmpeg)
 
 	m.Update(stateMsg(st))
@@ -192,7 +193,7 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fullTestModel(t)
-	st := queueBoardState()
+	st := designtest.QueueState()
 	long := strings.Repeat("Unfinished Sympathy ", 4)
 	st.Err = &playback.PlayError{Err: errRefused, Op: "open", Title: long, ID: 1}
 
@@ -215,7 +216,7 @@ func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	first := &playback.PlayError{Err: errRefused, Op: "open", Title: "Angel", ID: 1}
 	second := &playback.PlayError{Err: errRefused, Op: "open", Title: "Risingson", ID: 2}
 
-	st := queueBoardState()
+	st := designtest.QueueState()
 	st.Loading, st.Status, st.Err = true, playback.StatusPlaying, first
 	m.Update(stateMsg(st))
 

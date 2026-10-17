@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,39 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
-
-// frameRegion returns the cells of a design frame under testdata/design that fall in area, one
-// string per row, for the tests that draw one panel of a board alone.
-//
-// Parameters:
-//   - t: the test.
-//   - file: the file name of the frame.
-//   - area: the cells to cut.
-//
-// Returns:
-//   - []string: the rows of the region.
-func frameRegion(t *testing.T, file string, area *layout.Rect) []string {
-	t.Helper()
-
-	data, err := os.ReadFile(filepath.Join("testdata", "design", file))
-	require.NoError(t, err)
-
-	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	require.GreaterOrEqual(t, len(lines), area.Row+area.Height)
-
-	region := make([]string, 0, area.Height)
-	for _, line := range lines[area.Row : area.Row+area.Height] {
-		cells := []rune(line)
-		require.GreaterOrEqual(t, len(cells), area.Col+area.Width)
-
-		region = append(region, string(cells[area.Col:area.Col+area.Width]))
-	}
-
-	return region
-}
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
 // lists the sources of the source menu boards, with the local files active and their album
@@ -79,7 +50,7 @@ func designView(t *testing.T, file string) view {
 		lists:     newPlaylistsState(t.Context()),
 		now:       designNow,
 		search:    nil,
-		queue:     newQueueState(nil, nil),
+		queue:     queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil}),
 		artist:    artistFilter{ref: "", name: ""},
 		lineup:    designMenu(),
 		menu:      sourceMenu{entries: nil, cursor: 0, open: false},
@@ -145,9 +116,9 @@ func designView(t *testing.T, file string) view {
 		vw.search.move("down")
 		vw.searching = true
 	case "queue-120x36":
-		st := queueBoardState()
+		st := designtest.QueueState()
 		vw.tab = tabQueue
-		vw.queue = boardQueueState(&st, panelHeight(36))
+		vw.queue = boardQueueState(t, &st, panelHeight(36))
 		vw.marks = *queueBoardMarks(&st)
 	case "album-detail-120x36":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
@@ -240,7 +211,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 	case "albums-120x36-sort-menu":
 		albums := designAlbums()
 		for i := range albums {
-			albums[i].Source = boardServerKey
+			albums[i].Source = designtest.ServerKey
 		}
 
 		vw.shelf.source, vw.active = boardServerName, 2
@@ -264,7 +235,7 @@ func designMenu() []menuEntry {
 		{key: sources.LocalKey, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
 		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
 		{
-			key: boardServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
+			key: designtest.ServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
 			status: StatusConnected, counted: true,
 		},
 		{key: "plex:2", name: "Plex", count: 0, status: StatusSignIn, counted: false},
@@ -343,7 +314,7 @@ func scopedBoardState(t *testing.T, rows int) *searchState {
 
 	found.Tracks = append(found.Tracks, sources.Track{
 		Source: "navidrome:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
-		Album: "Hi Scores", Duration: mmss(5, 7),
+		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})
 
 	for len(found.Tracks) < searchLimitOne {

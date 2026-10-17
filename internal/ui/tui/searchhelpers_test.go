@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -142,16 +143,16 @@ func boardResults() sources.Results {
 		title, album string
 		length       time.Duration
 	}{
-		{"Roygbiv", albums[0].title, mmss(2, 31)},
-		{"Dayvan Cowboy", albums[4].title, mmss(5, 0)},
-		{"Olson", albums[0].title, mmss(1, 31)},
-		{"Reach for the Dead", albums[2].title, mmss(4, 48)},
-		{"Kid for Today", albums[5].title, mmss(6, 44)},
-		{"Telephasic Workshop", albums[0].title, mmss(6, 35)},
-		{"Music Is Math", albums[1].title, mmss(5, 21)},
-		{"Dawn Chorus", albums[1].title, mmss(3, 55)},
-		{"Chromakey Dreamcoat", albums[3].title, mmss(5, 57)},
-		{"Aquarius", albums[0].title, mmss(5, 58)},
+		{"Roygbiv", albums[0].title, designtest.MinSec(2, 31)},
+		{"Dayvan Cowboy", albums[4].title, designtest.MinSec(5, 0)},
+		{"Olson", albums[0].title, designtest.MinSec(1, 31)},
+		{"Reach for the Dead", albums[2].title, designtest.MinSec(4, 48)},
+		{"Kid for Today", albums[5].title, designtest.MinSec(6, 44)},
+		{"Telephasic Workshop", albums[0].title, designtest.MinSec(6, 35)},
+		{"Music Is Math", albums[1].title, designtest.MinSec(5, 21)},
+		{"Dawn Chorus", albums[1].title, designtest.MinSec(3, 55)},
+		{"Chromakey Dreamcoat", albums[3].title, designtest.MinSec(5, 57)},
+		{"Aquarius", albums[0].title, designtest.MinSec(5, 58)},
 	}
 
 	found := sources.Results{
@@ -168,7 +169,7 @@ func boardResults() sources.Results {
 	for i := range 36 {
 		track := sources.Track{
 			Source: "local", Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1), Title: fmt.Sprintf("Track %d", i+1),
-			Artist: "Boards of Canada", Album: albums[0].title, Duration: mmss(4, 0),
+			Artist: "Boards of Canada", Album: albums[0].title, Duration: designtest.MinSec(4, 0),
 		}
 
 		if i < len(tracks) {
@@ -320,7 +321,7 @@ func navidromeResults() sources.Results {
 		Artists: []sources.Artist{{Source: navidromeKey, Ref: "ar-1", Name: boardArtist, Albums: 9}},
 		Albums: []sources.Album{{
 			Source: navidromeKey, Ref: "al-1", Title: "Geogaddi", Artist: boardArtist, Year: 2002, Tracks: 2,
-			Duration: mmss(9, 16),
+			Duration: designtest.MinSec(9, 16),
 		}},
 		Tracks: []sources.Track{
 			{Source: navidromeKey, Ref: "tr-1", Title: "Music Is Math", Artist: boardArtist, Album: "Geogaddi"},

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -64,13 +65,6 @@ const (
 ╰────────────────────────────────────────────────────────────────── 1–9 of 16 ─╯`
 )
 
-// sgrOf returns the escape sequence the canvas starts a run of style with.
-func sgrOf(paint canvas.Style) string {
-	out := canvas.New(1, 1, paint).Render()
-
-	return out[:strings.Index(out, " ")]
-}
-
 // styleOf returns the escape sequence of the style run that text is drawn in, on one rendered
 // row.
 func styleOf(t *testing.T, row, text string) string {
@@ -89,7 +83,7 @@ func styleOf(t *testing.T, row, text string) string {
 func drawn(t *testing.T, s *searchState, width, height int) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
@@ -105,7 +99,7 @@ func drawn(t *testing.T, s *searchState, width, height int) *canvas.Canvas {
 func TestDrawSearchMatchesBoard(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	s := boardState(t, 15)
 
 	// The board highlights the first album.
@@ -120,8 +114,8 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	rendered := strings.Split(cv.Render(), "\n")
 
-	assert.Contains(t, rendered[7], sgrOf(pal.CursorBold)+" Music Has the Right to Children   Boards of Canada · 1998"+
-		strings.Repeat(" ", 19)+sgrOf(pal.Base)+" ", "the bar runs to the last inside cell but one")
+	assert.Contains(t, rendered[7], designtest.SGR(pal.CursorBold)+" Music Has the Right to Children   Boards of Canada · 1998"+
+		strings.Repeat(" ", 19)+designtest.SGR(pal.Base)+" ", "the bar runs to the last inside cell but one")
 
 	// tests lists text on the board and the style it is drawn in.
 	tests := []struct {
@@ -153,7 +147,7 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, sgrOf(tt.style), styleOf(t, rendered[tt.row], tt.text), "%q on row %d", tt.text, tt.row)
+		assert.Equal(t, designtest.SGR(tt.style), styleOf(t, rendered[tt.row], tt.text), "%q on row %d", tt.text, tt.row)
 	}
 }
 
@@ -214,7 +208,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 	row := slices.IndexFunc(plain, func(line string) bool { return strings.Contains(line, noResultsCopy) })
 	require.Positive(t, row, cv.Plain())
 	assert.True(t, strings.HasPrefix(plain[row], "│ "+noResultsCopy+" "), plain[row])
-	assert.Equal(t, gofiPalette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
+	assert.Equal(t, designtest.Palette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
 	assert.Contains(t, plain[row-1], "not in search", "it sits below the last group")
 }
 
@@ -234,7 +228,7 @@ func TestColumnsFor(t *testing.T) {
 func TestStatusSegments(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	warning := pal.Style(theme.Warning, theme.Background, false)
 	failure := pal.Style(theme.Error, theme.Background, false)
 

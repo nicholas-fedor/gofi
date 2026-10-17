@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -24,7 +25,7 @@ import (
 func TestSubsonicDialogDraw(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	box := layout.Rect{Col: 28, Row: 6, Width: subsonicWidth, Height: form.Height(subsonicFields)}
@@ -38,7 +39,7 @@ func TestSubsonicDialogDraw(t *testing.T) {
 		got = append(got, string([]rune(row)[box.Col:box.Col+box.Width]))
 	}
 
-	assert.Equal(t, frameRegion(t, "flow-add-navidrome-120x36.txt", &box), got)
+	assert.Equal(t, designtest.Region(t, "flow-add-navidrome-120x36.txt", &box), got)
 	assert.NotContains(t, cv.Plain(), boardPassword)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
 	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
@@ -68,7 +69,7 @@ func TestLoginStatus(t *testing.T) {
 func TestSubsonicPlainWarning(t *testing.T) {
 	t.Parallel()
 
-	dim := gofiPalette(t).Style(theme.TextDim, theme.Surface, false)
+	dim := designtest.Palette(t).Style(theme.TextDim, theme.Surface, false)
 
 	for address, want := range map[string]string{
 		"http://music.example.com:4533": form.PlainWarningCopy,

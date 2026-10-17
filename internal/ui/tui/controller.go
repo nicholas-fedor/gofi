@@ -14,12 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
 // Controls is the part of the playback controller the TUI drives: the playback keys, and the
 // queue edits of the Queue view.
 type Controls interface {
-	queueControls
+	queue.Controls
 
 	Play(ctx context.Context, items []playback.Item, start int) error
 	Add(ctx context.Context, items []playback.Item) error

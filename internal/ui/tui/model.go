@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
 // stateMsg delivers a new playback snapshot.
@@ -113,9 +115,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		sixel:    artwork.NewSixelPainter(),
 	}
 
-	model.view.queue = newQueueState(ctrl, model.call)
-	model.view.queue.gone = model.unavailable
-	model.view.nextList = newQueueState(ctrl, model.call)
+	model.view.queue = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: model.unavailable})
+	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil})
 	model.view.search.gone = model.unavailable
 
 	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
@@ -125,9 +126,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		root: ctx, dir: opts.Radio.Directory, noter: opts.Radio.Picks, adder: opts.Radio.Stations,
 	}
 	model.view.sources = newSourcesState(lineup, opts.Admin, model.run, &model.log)
-	model.view.artists = newArtistsState(lineup, &model.view.sort, ctrl, model.run, model.call, &model.log)
-	model.view.tracks = newTrackState(lineup, ctrl, model.call, model.loadAlbum, &model.log)
-	model.view.tracks.favs = opts.Favorites
+	model.view.artists = newArtistsView(model)
+	model.view.tracks = newTracksView(model)
 	model.view.sort.liked = opts.Favorites != nil
 	model.view.shelf.grid = newAlbumGrid(model.fetchAlbums)
 	model.view.lists.shelf.grid = newAlbumGrid(model.fetchPlaylists)
@@ -334,7 +334,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	}
 
 	m.view.search.resize(searchRows(height))
-	m.view.queue.resize(panelHeight(height))
+	m.view.queue.Resize(panelHeight(height))
 
 	browsed := m.view.radio.resize(panelHeight(height) - style.BorderCells)
 
@@ -350,8 +350,8 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.view.lists.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))
 
 	return tea.Batch(
-		m.loadAlbums(), m.view.artists.resize(artistsRows(height)), m.view.tracks.resize(listRows(height)), browsed,
-		m.resizePlaylists(),
+		m.loadAlbums(), m.view.artists.Resize(artists.Rows(listRows(height))), m.view.tracks.Resize(listRows(height)),
+		browsed, m.resizePlaylists(),
 	)
 }
 

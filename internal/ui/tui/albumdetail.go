@@ -290,7 +290,7 @@ func (s *albumDetailState) play() tea.Cmd {
 	})
 }
 
-// queue returns the queue items that play the view's tracks: an album's, as albumQueue makes
+// queue returns the queue items that play the view's tracks: an album's, as [sources.QueueItems] makes
 // them, a playlist's that its source does not know to be unavailable, as playlistQueue makes
 // them, the entries of one of gofi's own playlists
 // that can still play, as they are, or the tracks of Favorites or Recently played that can.
@@ -341,7 +341,7 @@ func (s *albumDetailState) start(gen uint64) {
 	s.pos = paging.Position{Cursor: 0, Offset: 0}
 }
 
-// trackQueue returns one queue item per track of the view, in order: an album's, as albumQueue
+// trackQueue returns one queue item per track of the view, in order: an album's, as [sources.QueueItems]
 // makes them, a playlist's, as playlistQueue makes them, or an entry's of one of gofi's own
 // playlists, as it is, whether it can play or not.
 //
@@ -359,7 +359,7 @@ func (s *albumDetailState) trackQueue() []playback.Item {
 	case s.playlist:
 		return playlistQueue(s.tracks, playlistOrigin(&s.album))
 	default:
-		return albumQueue(s.tracks)
+		return sources.QueueItems(s.tracks)
 	}
 }
 

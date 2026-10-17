@@ -117,35 +117,6 @@ func TestAskAlbums(t *testing.T) {
 	require.ErrorIs(t, msg.err, errRefused)
 }
 
-// TestAlbumItems covers an album's tracks becoming queue items in order, carrying their
-// source and ref, and a failure to list them being wrapped.
-func TestAlbumItems(t *testing.T) {
-	t.Parallel()
-
-	browser := listingBrowser("navidrome:3", 1, 1)
-	browser.tracks = []sources.Track{
-		{
-			Source: "navidrome:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
-			Duration: mmss(6, 19),
-		},
-		{
-			Source: "navidrome:3", Ref: "t2", Title: "Risingson", Artist: "Massive Attack", Album: "Mezzanine",
-			Year: 1998, Duration: mmss(4, 58),
-		},
-	}
-
-	items, err := albumItems(t.Context(), browser, "al-1")
-	require.NoError(t, err)
-	assert.Equal(t, albumQueue(browser.tracks), items)
-	assert.Equal(t, 2, items[1].TrackCount, "each item knows how many tracks the album holds")
-	assert.Equal(t, []string{"al-1"}, browser.refs)
-
-	browser.err = errRefused
-
-	_, err = albumItems(t.Context(), browser, "al-1")
-	require.ErrorIs(t, err, errRefused)
-}
-
 // TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server
 // at startup and loads nothing until it knows its window size. It only counts the local files
 // from their index, one row of their albums, so the sidebar counts them in every view.

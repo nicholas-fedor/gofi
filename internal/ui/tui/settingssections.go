@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // desktopCheckedMsg delivers the doctor's check of the desktop.
@@ -187,8 +188,8 @@ func (s *settingsState) desktopValue() paneValue {
 func (s *settingsState) gainRow(pane *paneRows, label, hint, key string) {
 	lo, hi := s.values.bounds(key)
 
-	pane.add(label, hint+rangeFromCopy+signed(lo)+rangeToCopy+signed(hi)+gainUnit+rangeEndCopy,
-		stepperValue(decibelText(s.values.number(key))), stepAct(key, gainStep, lo, hi))
+	pane.add(label, hint+rangeFromCopy+signed(lo)+rangeToCopy+signed(hi)+format.DecibelUnit+rangeEndCopy,
+		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
 }
 
 // notifyLines returns the lines of the Notifications section: the desktop notifications, and
@@ -230,15 +231,17 @@ func (s *settingsState) playbackLines() []paneLine {
 	pane.add(sampleRateCopy, restartCopy, pillsValue(s.chosenOf(rate), labels...), rate)
 
 	output := noValue()
-	if text := outputText(s.live.output); text != "" {
+	if text := format.Output(s.live.output); text != "" {
 		output = textValue("", theme.Text, text, theme.TextMuted)
 	}
 
-	pane.add(nowViewOutputLabel, outputHintCopy, output, nil)
+	pane.add(nowplaying.OutputLabel, outputHintCopy, output, nil)
 	pane.group()
 
 	mode := choiceAct(replayGainKey, s.values[replayGainKey].Def.Choices...)
-	pane.add(nowViewGainLabel, replayGainHintCopy, pillsValue(s.chosenOf(mode), "Off", "Track", "Album", "Auto"), mode)
+	pane.add(
+		nowplaying.GainLabel, replayGainHintCopy, pillsValue(s.chosenOf(mode), "Off", "Track", "Album", "Auto"), mode,
+	)
 	s.gainRow(pane, preampCopy, preampHintCopy, preampKey)
 	pane.toggle(clipCopy, clipHintCopy, clipKey, s.values)
 	s.gainRow(pane, fallbackGainCopy, fallbackHintCopy, fallbackGainKey)
@@ -259,9 +262,9 @@ func signed(number float64) string {
 
 	switch {
 	case number < 0:
-		return gainMinus + whole
+		return format.Minus + whole
 	case number > 0:
-		return gainPlus + whole
+		return format.Plus + whole
 	default:
 		return whole
 	}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -23,7 +24,7 @@ import (
 func TestAlbumsPanel(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	vw := designView(t, "albums-80x24-rows-loading.txt")
 	spec := albumsPanel(&vw, &vw.shelf, layout.CompactMinWidth, 94, 13, pal)
 
@@ -45,7 +46,7 @@ func TestWideAlbumsPanel(t *testing.T) {
 
 	vw := designView(t, "albums-120x36-playing.txt")
 	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
-	spec := albumsPanel(&vw, &vw.shelf, area.Width, 0, listRows(36), gofiPalette(t))
+	spec := albumsPanel(&vw, &vw.shelf, area.Width, 0, listRows(36), designtest.Palette(t))
 
 	texts := make([]string, 0, len(spec.Menus))
 	for _, seg := range spec.Menus {
@@ -57,7 +58,7 @@ func TestWideAlbumsPanel(t *testing.T) {
 	assert.Equal(t, 79, style.MenusCol(&area, spec.Menus))
 	assert.Equal(t, 86, sourcePickerCol(&area, &spec))
 
-	narrow := albumsPanel(&vw, &vw.shelf, area.Width-1, 0, listRows(36), gofiPalette(t))
+	narrow := albumsPanel(&vw, &vw.shelf, area.Width-1, 0, listRows(36), designtest.Palette(t))
 	require.Len(t, narrow.Menus, 3, "a panel narrower than the full layout's names no picker")
 	assert.Equal(t, narrowDashes, narrow.Dashes)
 }
@@ -69,7 +70,7 @@ func TestWideAlbumsPanel(t *testing.T) {
 func TestSortPicker(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	wide := designView(t, "albums-120x36-sort-menu.txt")
 	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
 	spec := albumsPanel(&wide, &wide.shelf, area.Width, 0, listRows(36), pal)

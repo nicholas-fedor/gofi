@@ -57,7 +57,7 @@ func TestActionRow(t *testing.T) {
 	assert.False(t, ok, "the Search view acts on no row")
 
 	r.m.view.searching = false
-	r.m.view.nowPlaying.open = true
+	r.m.view.nowPlaying.Open = true
 
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "nothing plays")
@@ -69,36 +69,6 @@ func TestActionRow(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
 	assert.Equal(t, sources.RadioKey, row.item.Source)
-}
-
-// TestArtistsActionRow covers the Artists view's row under the cursor of its column in focus: an
-// album, then an artist, then a track, and none past a column's end.
-func TestArtistsActionRow(t *testing.T) {
-	t.Parallel()
-
-	s, _, _ := artistsBoardState(t)
-
-	row, ok := s.actionRow()
-	require.True(t, ok)
-	assert.Equal(t, "Mezzanine", row.album.Title)
-
-	s.focus = artistsPaneArtists
-	row, ok = s.actionRow()
-	require.True(t, ok)
-	assert.Equal(t, "Massive Attack", row.artist.Name)
-
-	s.focus = artistsPaneTracks
-	row, ok = s.actionRow()
-	require.True(t, ok)
-	assert.Equal(t, "Angel", row.track.Title)
-
-	s.trackList.Cursor = len(s.tracks)
-	_, ok = s.actionRow()
-	assert.False(t, ok)
-
-	s.focus = artistsPane(9)
-	_, ok = s.actionRow()
-	assert.False(t, ok)
 }
 
 // TestDetailActionRow covers the rows of Favorites and Recently played: a favorite of any kind,

@@ -1,0 +1,103 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package artists
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// TestClick covers a click on a row moving the focus to its column and selecting it, which
+// lists what it holds in the next column, and a click on a zone that is not the view's left to
+// the caller.
+func TestClick(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	cmd, ok := s.Click(RowZone{Pane: PaneArtists, Index: 0})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+	assert.Equal(t, PaneArtists, s.Focus())
+	assert.Equal(t, 0, s.Cursor(PaneArtists))
+	assert.Equal(t, "artist-0", s.artist.ref)
+
+	cmd, ok = s.Click(RowZone{Pane: PaneTracks, Index: 3})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, PaneTracks, s.Focus())
+
+	cmd, ok = s.Click(struct{}{})
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+	assert.Nil(t, s.point(Pane(9), 0), "a column the view does not have picks nothing")
+}
+
+// TestDoubleClick covers a double-click on a track playing its album from it, and one on a zone
+// that is not the view's left to the caller.
+func TestDoubleClick(t *testing.T) {
+	t.Parallel()
+
+	s, ctrl, _ := artistsBoardState(t)
+
+	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 2).Return(nil).Once()
+
+	cmd, ok := s.DoubleClick(RowZone{Pane: PaneTracks, Index: 2})
+	require.True(t, ok)
+	assert.Empty(t, settleArtists(t, s, cmd))
+	assert.Equal(t, PaneTracks, s.Focus())
+
+	_, ok = s.DoubleClick(struct{}{})
+	assert.False(t, ok)
+}
+
+// TestScroll covers the wheel over a row moving the focus to its column and its cursor, and the
+// wheel over a zone that is not the view's left to the caller.
+func TestScroll(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	cmd, ok := s.Scroll(RowZone{Pane: PaneArtists, Index: 0}, keymap.Down)
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+	assert.Equal(t, PaneArtists, s.Focus())
+	assert.Equal(t, designtest.ArtistsArtistRow+1, s.Cursor(PaneArtists))
+
+	_, ok = s.Scroll(struct{}{}, keymap.Up)
+	assert.False(t, ok)
+}
+
+// TestMarkColumn covers each loaded row of a column taking its zone, and the note of a column
+// still loading taking none.
+func TestMarkColumn(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+	st := playback.State{}
+	cv := artistsCanvas(t, s, &st)
+	zones := cv.Zones()
+
+	zone, ok := zones.At(1, 3)
+	require.True(t, ok)
+	assert.Equal(t, RowZone{Pane: PaneArtists, Index: 0}, zone.Tag)
+
+	zone, ok = zones.At(30, 3+designtest.ArtistsAlbumRow)
+	require.True(t, ok)
+	assert.Equal(t, RowZone{Pane: PaneAlbums, Index: designtest.ArtistsAlbumRow}, zone.Tag)
+
+	s.tracksDone = false
+	cv = artistsCanvas(t, s, &st)
+
+	_, ok = cv.Zones().At(70, 1+table.HeaderRows)
+	assert.False(t, ok, "the loading note takes no zone")
+}

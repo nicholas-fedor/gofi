@@ -87,7 +87,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	})))
 
 	r.key(t, "o")
-	require.True(t, r.m.view.nowPlaying.open)
+	require.True(t, r.m.view.nowPlaying.Open)
 	r.key(t, "*")
 
 	assert.Contains(t, toastTitles(r.m), toastFavoredTitle+" | Groove Salad")

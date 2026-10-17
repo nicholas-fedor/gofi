@@ -1,0 +1,302 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package queue
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// failMsg is the message the test's call turns a failed controller call into.
+type failMsg struct {
+	// err is the failure.
+	err error
+}
+
+// fakeControls records the controller calls of the Queue view and fails them with err.
+type fakeControls struct {
+	// err fails every call when set.
+	err error
+	// jumps records the IDs passed to Jump, in order.
+	jumps []uint64
+	// removes records the IDs passed to Remove, in order.
+	removes []uint64
+	// moves records the IDs and offsets passed to Move, in order.
+	moves []moveCall
+	// clears counts the calls to Clear.
+	clears int
+	// reshuffles counts the calls to Reshuffle.
+	reshuffles int
+}
+
+// moveCall is one call to Move.
+type moveCall struct {
+	// id is the entry ID.
+	id uint64
+	// offset is how far the entry moves.
+	offset int
+}
+
+// fakeControls stands in for the controller.
+var _ Controls = (*fakeControls)(nil)
+
+// errRefused is the failure the fake controller reports when a test sets it.
+var errRefused = errors.New("refused")
+
+// Clear counts the call.
+//
+// Parameters:
+//   - ctx: unused.
+//
+// Returns:
+//   - error: err.
+func (f *fakeControls) Clear(context.Context) error {
+	f.clears++
+
+	return f.err
+}
+
+// Jump records id.
+//
+// Parameters:
+//   - ctx: unused.
+//   - id: the entry ID, which is recorded.
+//
+// Returns:
+//   - error: err.
+func (f *fakeControls) Jump(_ context.Context, id uint64) error {
+	f.jumps = append(f.jumps, id)
+
+	return f.err
+}
+
+// Move records id and offset.
+//
+// Parameters:
+//   - ctx: unused.
+//   - id: the entry ID, which is recorded.
+//   - offset: how far the entry moves, which is recorded.
+//
+// Returns:
+//   - error: err.
+func (f *fakeControls) Move(_ context.Context, id uint64, offset int) error {
+	f.moves = append(f.moves, moveCall{id: id, offset: offset})
+
+	return f.err
+}
+
+// Remove records id.
+//
+// Parameters:
+//   - ctx: unused.
+//   - id: the entry ID, which is recorded.
+//
+// Returns:
+//   - error: err.
+func (f *fakeControls) Remove(_ context.Context, id uint64) error {
+	f.removes = append(f.removes, id)
+
+	return f.err
+}
+
+// Reshuffle counts the call.
+//
+// Parameters:
+//   - ctx: unused.
+//
+// Returns:
+//   - error: err.
+func (f *fakeControls) Reshuffle(context.Context) error {
+	f.reshuffles++
+
+	return f.err
+}
+
+// newTestState returns a Queue view state driven by a fake controller, whose calls run under
+// the test's context and report failures as the model's call does. The panel is sized to show
+// six entries.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *State: the state.
+//   - *fakeControls: the controller, for checking its calls.
+func newTestState(t *testing.T) (*State, *fakeControls) {
+	t.Helper()
+
+	ctrl := &fakeControls{err: nil, jumps: nil, removes: nil, moves: nil, clears: 0, reshuffles: 0}
+	ctx := t.Context()
+
+	state := New(Deps{Ctrl: ctrl, Call: func(fn func(ctx context.Context) error) tea.Cmd {
+		return func() tea.Msg {
+			err := fn(ctx)
+			if err != nil {
+				return failMsg{err: err}
+			}
+
+			return nil
+		}
+	}, Gone: nil})
+	state.Resize(6 + style.BorderCells + table.HeaderRows)
+
+	return state, ctrl
+}
+
+// keyRune returns the key press of a printable character.
+//
+// Parameters:
+//   - r: the character.
+//
+// Returns:
+//   - tea.KeyPressMsg: the key press.
+func keyRune(r rune) tea.KeyPressMsg {
+	return tea.KeyPressMsg{Code: r, Text: string(r)}
+}
+
+// runKey sends a key to the view and runs the command it returns.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the view state.
+//   - st: the playback state whose queue shows.
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Msg: the command's message, or nil when the key starts no command.
+//   - bool: whether the view handled the key.
+func runKey(t *testing.T, state *State, st *playback.State, key tea.KeyPressMsg) (tea.Msg, bool) {
+	t.Helper()
+
+	cmd, handled := state.Key(key.String(), st)
+	if cmd == nil {
+		return nil, handled
+	}
+
+	return cmd(), handled
+}
+
+// TestOpen covers the cursor taking the playing entry when the view opens, centered in a
+// list longer than the panel, and the first entry while nothing plays.
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	// cases pairs the playing position with where the cursor and scroll position land.
+	cases := []struct {
+		name    string
+		playing int
+		cursor  int
+		offset  int
+	}{
+		{name: "near the top", playing: 1, cursor: 1, offset: 0},
+		{name: "middle", playing: 9, cursor: 9, offset: 6},
+		{name: "near the end", playing: 16, cursor: 16, offset: 12},
+		{name: "nothing plays", playing: -1, cursor: 0, offset: 0},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			state, _ := newTestState(t)
+			st := designtest.QueueState()
+
+			st.Current = 0
+			if tc.playing >= 0 {
+				st.Current = st.Queue[tc.playing].ID
+			}
+
+			state.Open(&st)
+
+			assert.Equal(t, tc.cursor, state.Position(&st))
+			assert.Equal(t, tc.offset, state.offset)
+		})
+	}
+}
+
+// TestCursorFollowsEntry covers the cursor staying on its entry when the play order
+// changes, taking the entry that moves into its place when its entry is removed, and staying
+// within a queue that shrinks below it.
+func TestCursorFollowsEntry(t *testing.T) {
+	t.Parallel()
+
+	state, ctrl := newTestState(t)
+	st := designtest.QueueState()
+
+	state.place(&st, designtest.QueueCursor)
+	blackMilk := st.Queue[designtest.QueueCursor].ID
+
+	// A shuffle moves Black Milk to the top, and the cursor goes with it.
+	shuffled := st
+	shuffled.Queue = append([]playback.Entry{st.Queue[designtest.QueueCursor]}, st.Queue[:designtest.QueueCursor]...)
+	shuffled.Queue = append(shuffled.Queue, st.Queue[designtest.QueueCursor+1:]...)
+
+	assert.Equal(t, 0, state.Position(&shuffled))
+
+	_, _ = runKey(t, state, &shuffled, tea.KeyPressMsg{Code: tea.KeyEnter})
+	assert.Equal(t, []uint64{blackMilk}, ctrl.jumps)
+
+	// Removing Black Milk leaves the cursor at the top, on the entry that took its place.
+	removed := shuffled
+	removed.Queue = shuffled.Queue[1:]
+
+	assert.Equal(t, 0, state.Position(&removed))
+
+	_, _ = runKey(t, state, &removed, keyRune('x'))
+	assert.Equal(t, []uint64{st.Queue[0].ID}, ctrl.removes)
+
+	// A queue cut to nothing leaves no entry to act on.
+	empty := playback.State{}
+
+	assert.Equal(t, 0, state.Position(&empty))
+
+	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyEnter}, keyRune('x'), keyRune('J'), {Code: tea.KeyDown}} {
+		cmd, handled := state.Key(key.String(), &empty)
+
+		assert.True(t, handled, key.String())
+		assert.Nil(t, cmd, key.String())
+	}
+
+	assert.Len(t, ctrl.jumps, 1)
+	assert.Len(t, ctrl.removes, 1)
+	assert.Empty(t, ctrl.moves)
+}
+
+// TestCursorClampsToShorterQueue covers the cursor moving up to the last entry when the
+// entries from its own on are removed.
+func TestCursorClampsToShorterQueue(t *testing.T) {
+	t.Parallel()
+
+	state, _ := newTestState(t)
+	st := designtest.QueueState()
+
+	state.place(&st, len(st.Queue)-1)
+
+	st.Queue = st.Queue[:4]
+
+	assert.Equal(t, 3, state.Position(&st))
+}
+
+// TestResize covers the visible rows following the panel height, and a panel too low for
+// any row.
+func TestResize(t *testing.T) {
+	t.Parallel()
+
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+
+	state.Resize(29)
+	assert.Equal(t, 25, state.rows)
+
+	state.Resize(3)
+	assert.Equal(t, 0, state.rows)
+}

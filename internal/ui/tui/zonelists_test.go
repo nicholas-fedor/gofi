@@ -10,9 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestGridCardZones covers the cards of the Albums grid at both layouts: a click selects a card,
@@ -65,65 +62,4 @@ func TestDetailRowZones(t *testing.T) {
 	col, row = r.cellOf(t, "Risingson", 0)
 	r.doubleClick(t, col, row)
 	assert.Equal(t, 1, r.m.view.shelf.detail.pos.Cursor)
-}
-
-// TestTrackRowZones covers the rows of the Tracks view: a click selects a track, the wheel moves
-// the cursor, and a double-click plays from the track.
-func TestTrackRowZones(t *testing.T) {
-	t.Parallel()
-
-	r := rigOver(t, 120, 36, &fakeTracks{
-		Browser: listingBrowser(sources.LocalKey, 30, 30), err: nil, listing: boardTracks(), queries: nil,
-		total: boardTrackTotal,
-	}, nil)
-
-	r.clickText(t, "♪ Tracks", 0)
-	r.clickText(t, "Reckoner", 0)
-	assert.Equal(t, 4, r.m.view.tracks.pos.Cursor)
-
-	col, row := r.cellOf(t, "Reckoner", 0)
-	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.Equal(t, 3, r.m.view.tracks.pos.Cursor)
-
-	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
-		return len(items) > 0 && items[0].Title == "Glory Box"
-	}), 0).Return(nil).Once()
-
-	col, row = r.cellOf(t, "Glory Box", 0)
-	r.doubleClick(t, col, row)
-}
-
-// TestArtistsRowZones covers the columns of the Artists view: a click on an artist selects it
-// and lists its albums, a click on an album moves the focus there and lists its tracks, the
-// wheel moves the cursor of the column under it, and a double-click on a track plays the album
-// from it.
-func TestArtistsRowZones(t *testing.T) {
-	t.Parallel()
-
-	r := rigOver(t, 120, 36, artistsBoardBrowser(), nil)
-	artists := r.m.view.artists
-
-	r.clickText(t, "♫ Artists", 0)
-	r.clickText(t, "Massive Attack", 0)
-	assert.Equal(t, artistsBoardArtistRow, artists.artistList.Cursor)
-	assert.Equal(t, artistsPaneArtists, artists.focus)
-
-	r.clickText(t, "Mezzanine", 0)
-	assert.Equal(t, artistsBoardAlbumRow, artists.albumList.Cursor)
-	assert.Equal(t, artistsPaneAlbums, artists.focus)
-
-	col, row := r.cellOf(t, "Air", 0)
-	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, artistsPaneArtists, artists.focus, "the wheel moves the focus to its column")
-	assert.Equal(t, artistsBoardArtistRow+1, artists.artistList.Cursor)
-
-	col, row = r.cellOf(t, "Massive Attack", 0)
-	r.click(t, col, row)
-	r.clickText(t, "Mezzanine", 0)
-
-	r.ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 2).Return(nil).Once()
-
-	col, row = r.cellOf(t, "Teardrop", 0)
-	r.doubleClick(t, col, row)
-	assert.Equal(t, artistsPaneTracks, artists.focus)
 }

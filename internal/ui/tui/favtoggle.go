@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
@@ -132,7 +133,7 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 		title = toastFavoredTitle
 	}
 
-	return tea.Batch(m.view.toasts.Push(toast.Info, title, joinDetails(msg.fav.Title, msg.fav.Artist)),
+	return tea.Batch(m.view.toasts.Push(toast.Info, title, format.Join(msg.fav.Title, msg.fav.Artist)),
 		m.favoritesChanged())
 }
 

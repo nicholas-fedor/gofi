@@ -14,9 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
@@ -30,11 +33,11 @@ func TestNowPlayingInModel(t *testing.T) {
 
 	press(t, m, keyRune('1'))
 	press(t, m, keyRune('o'))
-	require.True(t, m.view.nowPlaying.open)
+	require.True(t, m.view.nowPlaying.Open)
 
 	frame := strings.Split(plainFrame(m), "\n")
 
-	assert.Equal(t, []string{nowViewTitle}, crumbsOf(&m.view))
+	assert.Equal(t, []string{nowplaying.Title}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Now playing ")
 	assert.True(t, tabHidden(&m.view))
 
@@ -45,26 +48,26 @@ func TestNowPlayingInModel(t *testing.T) {
 	ctrl.EXPECT().Seek(mock.Anything, mock.Anything).Return(nil).Once()
 
 	assert.Nil(t, press(t, m, keyCode(tea.KeyRight)), "right seeks")
-	assert.Equal(t, artistsPaneArtists, m.view.artists.focus, "the hidden columns stay put")
+	assert.Equal(t, artists.PaneArtists, m.view.artists.Focus(), "the hidden columns stay put")
 
 	// The mock expects no Add, so a key that reached the hidden tab fails the test.
 	assert.Nil(t, press(t, m, keyRune('a')))
 
 	press(t, m, keyRune(','))
-	assert.False(t, m.view.nowPlaying.open)
+	assert.False(t, m.view.nowPlaying.Open)
 	require.NotNil(t, m.view.settings, "the settings key opens Settings in its place")
 
 	press(t, m, keyRune('o'))
 	assert.Nil(t, m.view.settings, "the Now playing key closes Settings")
-	require.True(t, m.view.nowPlaying.open)
+	require.True(t, m.view.nowPlaying.Open)
 
 	press(t, m, keyRune('3'))
-	assert.False(t, m.view.nowPlaying.open)
+	assert.False(t, m.view.nowPlaying.Open)
 	assert.Equal(t, tabTracks, m.view.tab)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.False(t, m.view.nowPlaying.open, "esc closes it")
+	assert.False(t, m.view.nowPlaying.Open, "esc closes it")
 }
 
 // TestSettingsInModel covers the Settings view in the model: the settings key opens it on the
@@ -150,13 +153,13 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 
 	m.Update(tea.WindowSizeMsg{Width: layout.FullMinWidth, Height: 36})
 	press(t, m, keyRune('o'))
-	require.True(t, m.view.nowPlaying.open)
+	require.True(t, m.view.nowPlaying.Open)
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
-	assert.False(t, m.view.nowPlaying.open)
+	assert.False(t, m.view.nowPlaying.Open)
 
 	press(t, m, keyRune('o'))
-	assert.False(t, m.view.nowPlaying.open, "the mini layout opens no view")
+	assert.False(t, m.view.nowPlaying.Open, "the mini layout opens no view")
 }
 
 // TestCoverKeySets covers the keys that close the Now playing and Settings views, and the keys
@@ -164,7 +167,7 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 func TestCoverKeySets(t *testing.T) {
 	t.Parallel()
 
-	for _, key := range []string{"1", "6", keymap.Search, settingsOpenKey, nowViewKey, keymap.SourceMenu} {
+	for _, key := range []string{"1", "6", keymap.Search, settingsOpenKey, nowplaying.ViewKey, keymap.SourceMenu} {
 		assert.True(t, coverLeaves(key), key)
 	}
 
@@ -192,13 +195,13 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabSources))
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('x'))
-	require.Equal(t, boardServerKey, m.view.sources.removing)
+	require.Equal(t, designtest.ServerKey, m.view.sources.removing)
 
 	m.view.toasts.Push(toast.Error, toast.PlayTitle, toast.LogBody)
 
 	press(t, m, keyRune('o'))
 	press(t, m, keyRune(','))
-	assert.False(t, m.view.nowPlaying.open)
+	assert.False(t, m.view.nowPlaying.Open)
 	assert.Nil(t, m.view.settings)
 
 	press(t, m, keyCode(tea.KeyEscape))

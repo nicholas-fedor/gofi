@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -80,7 +81,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	if vw.searching {
 		// The search counts albums, which SoundCloud lists none of.
-		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, boardServerKey: menuServerCount})
+		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 		markSoundCloudSearch(vw)
 	}
 
@@ -166,7 +167,7 @@ func soundcloudLineup() []menuEntry {
 	})
 
 	return withCounts(lineup, map[string]int{
-		boardServerKey: boardServerPlaylists, boardSoundCloudKey: boardSoundCloudPlaylists,
+		designtest.ServerKey: boardServerPlaylists, boardSoundCloudKey: boardSoundCloudPlaylists,
 	})
 }
 
@@ -209,7 +210,7 @@ func soundcloudPlaylistPage() sources.Page[sources.Album] {
 // Returns:
 //   - playback.State: the state.
 func soundcloudBoardPlayback() playback.State {
-	st := historyState()
+	st := designtest.HistoryState()
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = boardSoundCloudKey
@@ -247,7 +248,7 @@ func soundcloudSearchState(t *testing.T, rows int) *searchState {
 
 	teardrop := sources.Results{Tracks: []sources.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
-		Duration: mmss(5, 29),
+		Duration: designtest.MinSec(5, 29),
 	}}}
 
 	for _, msg := range []searchAnswerMsg{
@@ -277,16 +278,16 @@ func soundcloudResults() sources.Results {
 		title, uploader string
 		length          time.Duration
 	}{
-		{"Teardrop (Ambient Rework)", "Lowlight Records", mmss(6, 12)},
-		{"Massive Attack - Teardrop", "Massive Attack", mmss(5, 29)},
-		{"Teardrop (Live at Glastonbury)", "Field Notes", mmss(5, 48)},
-		{"Teardrop Cover", "Nina Sato", mmss(4, 3)},
-		{"Teardrop (Dub Version)", "Dubwise Collective", mmss(6, 40)},
-		{"Teardrop (Mad Professor Mix)", "Mad Professor", mmss(7, 2)},
-		{"Teardrops", "Elsa Hart", mmss(3, 37)},
-		{"Teardrop - Piano Version", "Keys & Covers", mmss(4, 58)},
-		{"Teardrop x Angel Mashup", "DJ Halcyon", mmss(5, 15)},
-		{"Teardrop Sessions Ep. 4", "Night Shift Radio", mmss(58, 21)},
+		{"Teardrop (Ambient Rework)", "Lowlight Records", designtest.MinSec(6, 12)},
+		{"Massive Attack - Teardrop", "Massive Attack", designtest.MinSec(5, 29)},
+		{"Teardrop (Live at Glastonbury)", "Field Notes", designtest.MinSec(5, 48)},
+		{"Teardrop Cover", "Nina Sato", designtest.MinSec(4, 3)},
+		{"Teardrop (Dub Version)", "Dubwise Collective", designtest.MinSec(6, 40)},
+		{"Teardrop (Mad Professor Mix)", "Mad Professor", designtest.MinSec(7, 2)},
+		{"Teardrops", "Elsa Hart", designtest.MinSec(3, 37)},
+		{"Teardrop - Piano Version", "Keys & Covers", designtest.MinSec(4, 58)},
+		{"Teardrop x Angel Mashup", "DJ Halcyon", designtest.MinSec(5, 15)},
+		{"Teardrop Sessions Ep. 4", "Night Shift Radio", designtest.MinSec(58, 21)},
 	}
 
 	// playlists lists the playlists in SoundCloud's order, with their track counts.

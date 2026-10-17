@@ -14,10 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -76,7 +78,7 @@ func TestPlaylistTrackTable(t *testing.T) {
 	own := &albumDetailState{playlist: true, entries: []playlists.Entry{{}}}
 	cols := detailTable(&tests[0].area, own, []string{"1"}).Columns
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
-	assert.Equal(t, []string{"#", "Title", "Artist", nowViewSourceLabel, table.LengthTitle},
+	assert.Equal(t, []string{"#", "Title", "Artist", nowplaying.SourceLabel, table.LengthTitle},
 		[]string{cols[0].Title, cols[1].Title, cols[2].Title, cols[3].Title, cols[4].Title})
 	assert.Equal(t, cols[4].Col-layout.Margin, cols[3].Col+cols[3].Width, "the source ends two cells before the length")
 	assert.Less(t, cols[2].Col+cols[2].Width, cols[3].Col, "the artist ends before the source")
@@ -103,7 +105,7 @@ func TestPlaylistDetailText(t *testing.T) {
 	assert.Equal(t, "412 videos  ·  27 h 48 min", detailMeta(detail))
 	assert.Equal(t, "1–15 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))))
 	assert.Equal(t, loadingVideosCopy, detailLoadingCopy(detail))
-	assert.Equal(t, loadingTracksCopy, detailLoadingCopy(&albumDetailState{}))
+	assert.Equal(t, table.LoadingTracks, detailLoadingCopy(&albumDetailState{}))
 
 	detail.pos = paging.Position{Cursor: 411, Offset: 0}
 	assert.Equal(t, "398–412 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))), "the range follows the cursor")
@@ -164,8 +166,8 @@ func TestSoundCloudDetailRows(t *testing.T) {
 	detail := newAlbumDetail(&likes, nil, nil)
 	detail.playlist, detail.gone = true, boardAvailability
 	detail.tracks = []sources.Track{
-		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser", Artist: "label", Duration: mmss(0, 30)},
-		{Source: boardSoundCloudKey, Ref: boardBlockedRef, Title: "Locked Away", Artist: "label", Duration: mmss(4, 0)},
+		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser", Artist: "label", Duration: designtest.MinSec(0, 30)},
+		{Source: boardSoundCloudKey, Ref: boardBlockedRef, Title: "Locked Away", Artist: "label", Duration: designtest.MinSec(4, 0)},
 		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
 	}
 	detail.loaded = true

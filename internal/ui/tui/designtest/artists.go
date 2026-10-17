@@ -1,0 +1,232 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package designtest
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// ArtistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
+// from memory, and records what it is asked. Its calls fail with the context's error once the
+// context ends, as a server's would.
+type ArtistsBrowser struct {
+	// Err fails every call when set.
+	Err error
+	// AlbumLists holds the albums of each artist, by the artist's Ref.
+	AlbumLists map[string][]sources.Album
+	// TrackLists holds the tracks of each album, by the album's Ref.
+	TrackLists map[string][]sources.Track
+	// ArtistList holds the artists, sorted by name.
+	ArtistList []sources.Artist
+	// ArtistQueries records the artist queries, in order.
+	ArtistQueries []sources.ListQuery
+	// AlbumQueries records the album queries, in order.
+	AlbumQueries []sources.AlbumQuery
+	// TrackRefs records the album refs AlbumTracks was asked for, in order.
+	TrackRefs []string
+	// Total is the total Artists reports, or [sources.TotalUnknown].
+	Total int
+}
+
+// artistAlbum is an album of Massive Attack as the Artists board lists it.
+type artistAlbum struct {
+	// title is the album's title.
+	title string
+	// year is the album's year.
+	year int
+}
+
+// Listings the Artists board shows.
+const (
+	// ArtistsCount is the number of artists the Artists board reports for the local files.
+	ArtistsCount = 336
+	// ArtistsArtistRow is the row of Massive Attack in the board's artist listing.
+	ArtistsArtistRow = 14
+	// ArtistsAlbumRow is the row of Mezzanine in Massive Attack's albums.
+	ArtistsAlbumRow = 2
+	// mezzaninePlaying is the place of Dissolved Girl among Mezzanine's tracks.
+	mezzaninePlaying = 5
+)
+
+// ArtistsBrowser serves the Artists view's tests.
+var _ sources.ArtistBrowser = (*ArtistsBrowser)(nil)
+
+// AlbumTracks records the call and returns the album's tracks.
+//
+// Parameters:
+//   - ctx: the context, which fails the call once it ends.
+//   - album: the album's ref, which is recorded.
+//
+// Returns:
+//   - []sources.Track: the tracks.
+//   - error: the context's error, or Err.
+func (b *ArtistsBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+	b.TrackRefs = append(b.TrackRefs, album)
+
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("list tracks: %w", ctx.Err())
+	}
+
+	if b.Err != nil {
+		return nil, b.Err
+	}
+
+	return b.TrackLists[album], nil
+}
+
+// Albums records the query and returns its page of the artist's albums, with their count as the
+// total.
+//
+// Parameters:
+//   - ctx: the context, which fails the call once it ends.
+//   - query: the page, which is recorded.
+//
+// Returns:
+//   - sources.Page[sources.Album]: the page.
+//   - error: the context's error, or Err.
+func (b *ArtistsBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+	b.AlbumQueries = append(b.AlbumQueries, query)
+
+	if ctx.Err() != nil {
+		return sources.Page[sources.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+	}
+
+	if b.Err != nil {
+		return sources.Page[sources.Album]{Items: nil, Total: 0}, b.Err
+	}
+
+	listing := b.AlbumLists[query.Artist]
+	first := min(query.Offset, len(listing))
+	last := min(first+query.Limit, len(listing))
+
+	return sources.Page[sources.Album]{Items: listing[first:last], Total: len(listing)}, nil
+}
+
+// Artists records the query and returns its page of the artists, with Total as its total.
+//
+// Parameters:
+//   - ctx: the context, which fails the call once it ends.
+//   - query: the page, which is recorded.
+//
+// Returns:
+//   - sources.Page[sources.Artist]: the page.
+//   - error: the context's error, or Err.
+func (b *ArtistsBrowser) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+	b.ArtistQueries = append(b.ArtistQueries, query)
+
+	if ctx.Err() != nil {
+		return sources.Page[sources.Artist]{Items: nil, Total: 0}, fmt.Errorf("list artists: %w", ctx.Err())
+	}
+
+	if b.Err != nil {
+		return sources.Page[sources.Artist]{Items: nil, Total: 0}, b.Err
+	}
+
+	first := min(query.Offset, len(b.ArtistList))
+	last := min(first+query.Limit, len(b.ArtistList))
+
+	return sources.Page[sources.Artist]{Items: b.ArtistList[first:last], Total: b.Total}, nil
+}
+
+// ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded
+// to the board's count, Massive Attack's five albums, and the eleven tracks of Mezzanine.
+//
+// Returns:
+//   - *ArtistsBrowser: the browser.
+func ArtistsBoard() *ArtistsBrowser {
+	// names lists the artists the board shows, in order.
+	names := []string{
+		boardAir, "Aphex Twin", "A Tribe Called Quest", "The Avalanches", "Björk", "Boards of Canada", "Brian Eno",
+		"Burial", "Cocteau Twins", "Daft Punk", "DJ Shadow", "Goldfrapp", "J Dilla", "Kate Bush", boardArtist,
+		"MF DOOM", "My Bloody Valentine", "Nick Drake", boardPortishead, "Radiohead", "Sigur Rós", "Stereolab",
+		"Tricky", "Zero 7",
+	}
+
+	artists := make([]sources.Artist, 0, ArtistsCount)
+	for i := range ArtistsCount {
+		name := "Artist " + strconv.Itoa(i)
+		if i < len(names) {
+			name = names[i]
+		}
+
+		artists = append(artists, sources.Artist{
+			Source: sources.LocalKey, Ref: "artist-" + strconv.Itoa(i), Name: name, Albums: 0,
+		})
+	}
+
+	// named lists Massive Attack's albums with their years.
+	named := []artistAlbum{
+		{"Blue Lines", 1991}, {"Protection", 1994}, {boardAlbum, 1998}, {"100th Window", 2003}, {"Heligoland", 2010},
+	}
+
+	albums := make([]sources.Album, 0, len(named))
+	for i, album := range named {
+		albums = append(albums, sources.Album{
+			Source: sources.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: boardArtist,
+			Genre: "", Year: album.year, Tracks: 0, Duration: 0, Added: time.Time{},
+		})
+	}
+
+	return &ArtistsBrowser{
+		Err: nil, ArtistList: artists,
+		AlbumLists:    map[string][]sources.Album{"artist-" + strconv.Itoa(ArtistsArtistRow): albums},
+		TrackLists:    map[string][]sources.Track{"album-" + strconv.Itoa(ArtistsAlbumRow): MezzanineTracks()},
+		ArtistQueries: nil, AlbumQueries: nil, TrackRefs: nil, Total: ArtistsCount,
+	}
+}
+
+// MezzanineTracks returns the eleven tracks of Mezzanine the Artists board lists, each with its
+// own Ref.
+//
+// Returns:
+//   - []sources.Track: the tracks, in album order.
+//
+//nolint:mnd // The lengths are the board's data.
+func MezzanineTracks() []sources.Track {
+	// lengths lists the tracks in order.
+	lengths := []boardTrack{
+		{"Angel", MinSec(6, 18)},
+		{"Risingson", MinSec(4, 58)},
+		{"Teardrop", MinSec(5, 29)},
+		{"Inertia Creeps", MinSec(5, 56)},
+		{"Exchange", MinSec(4, 11)},
+		{"Dissolved Girl", MinSec(6, 5)},
+		{"Man Next Door", MinSec(5, 55)},
+		{"Black Milk", MinSec(6, 20)},
+		{boardAlbum, MinSec(5, 54)},
+		{"Group Four", MinSec(8, 13)},
+		{"(Exchange)", MinSec(4, 12)},
+	}
+
+	tracks := make([]sources.Track, 0, len(lengths))
+	for i, track := range lengths {
+		tracks = append(tracks, sources.Track{
+			Source: sources.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: boardArtist,
+			Album: boardAlbum, AlbumRef: "", Genre: "", Format: playback.Format{}, Gain: playback.Gain{},
+			Year: boardYear, Disc: 1, Number: i + 1, Duration: track.length,
+		})
+	}
+
+	return tracks
+}
+
+// ArtistsPlayback returns the playback state of the full Artists board: the full layout boards'
+// state, with the current entry, Dissolved Girl, being the sixth track of the board's
+// Mezzanine, so the Tracks column marks it.
+//
+// Returns:
+//   - playback.State: the state.
+func ArtistsPlayback() playback.State {
+	st := HistoryState()
+
+	st.Queue[st.Index()].Item.Ref = MezzanineTracks()[mezzaninePlaying].Ref
+
+	return st
+}

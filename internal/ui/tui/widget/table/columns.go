@@ -20,4 +20,10 @@ const (
 	LengthTitle = "Length"
 	// LengthGap is the space between the length and the column before it, such as the year.
 	LengthGap = 2
+	// LoadingTracks follows style.GlyphLoading while an album's tracks load, in the album detail
+	// and in the Artists view's Tracks column.
+	LoadingTracks = " loading tracks"
+	// Unavailable reads in the length column in place of the length of a track, a video or a
+	// queue entry that its source found cannot play. No board shows it.
+	Unavailable = "unavailable"
 )

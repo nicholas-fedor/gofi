@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -41,7 +42,7 @@ const (
 // view's Format and the Add station dialog's Name.
 const (
 	// formatLabel labels the file's format.
-	formatLabel = nowViewFormatLabel
+	formatLabel = nowplaying.FormatLabel
 	// nameLabel labels the theme's name.
 	nameLabel = stationNameCopy
 	// variantLabel labels the theme's appearance.

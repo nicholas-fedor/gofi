@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -38,7 +39,7 @@ func fullTestModel(t *testing.T) (*Model, *mocks.MockControls) {
 
 	m, ctrl := newTestModel(t, "dark")
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-	m.Update(stateMsg(queueBoardState()))
+	m.Update(stateMsg(designtest.QueueState()))
 
 	return m, ctrl
 }
@@ -50,7 +51,7 @@ func TestQueueViewKeys(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl := fullTestModel(t)
-	playing := queueBoardState().Queue[queueBoardPlaying].ID
+	playing := designtest.QueueState().Queue[designtest.QueuePlaying].ID
 
 	mock.InOrder(
 		ctrl.EXPECT().Move(mock.Anything, playing, 1).Return(nil).Once(),
@@ -65,8 +66,8 @@ func TestQueueViewKeys(t *testing.T) {
 	press(t, m, tabPress(tabQueue))
 
 	assert.Equal(t, tabQueue, m.view.tab)
-	assert.Equal(t, queueBoardPlaying, m.view.queue.position(&m.state))
-	assert.Equal(t, panelHeight(36)-style.BorderCells-table.HeaderRows, m.view.queue.rows)
+	assert.Equal(t, designtest.QueuePlaying, m.view.queue.Position(&m.state))
+	assert.Equal(t, panelHeight(36)-style.BorderCells-table.HeaderRows, m.view.queue.Rows())
 	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
 
 	for _, key := range []tea.KeyPressMsg{
@@ -172,7 +173,7 @@ func sourcesModel(t *testing.T) (*Model, *fakeAdmin) {
 			Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		},
 		{
-			Browser: listingBrowser(boardServerKey, 3, 3), Searcher: &testedServer{}, Err: nil, Key: boardServerKey,
+			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &testedServer{}, Err: nil, Key: designtest.ServerKey,
 			Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusUnchecked, InSearch: true,
 		},
 	}
@@ -209,14 +210,14 @@ func TestSourcesViewInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('i'))
-	assert.Equal(t, []string{boardServerKey + "=false"}, admin.searched)
+	assert.Equal(t, []string{designtest.ServerKey + "=false"}, admin.searched)
 	assert.False(t, m.view.search.members[1].InSearch, "the search leaves the server out")
 
 	pressAndLoad(t, m, keyRune('x'))
 	assert.Contains(t, plainFrame(m), "Remove "+boardServerName)
 
 	pressAndLoad(t, m, keyRune('y'))
-	assert.Equal(t, []string{boardServerKey}, admin.removed)
+	assert.Equal(t, []string{designtest.ServerKey}, admin.removed)
 	assert.Equal(t, localName, m.view.shelf.source, "the local files take the removed server's place")
 	assert.Contains(t, plainFrame(m), "Sources 1 configured")
 	assert.Len(t, m.view.search.members, 1)

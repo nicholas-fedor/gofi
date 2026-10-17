@@ -12,7 +12,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
@@ -21,81 +20,15 @@ import (
 	searchmocks "github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
-
-// mmss builds a duration from minutes and seconds.
-func mmss(m, s int) time.Duration {
-	return time.Duration(m)*time.Minute + time.Duration(s)*time.Second
-}
-
-// designState is the sample playback state the design boards show.
-func designState() playback.State {
-	// tracks lists the Mezzanine album tracks the design boards show, in queue order.
-	tracks := []struct {
-		title  string
-		length time.Duration
-	}{
-		{"Dissolved Girl", mmss(6, 5)},
-		{"Man Next Door", mmss(5, 55)},
-		{"Black Milk", mmss(6, 20)},
-		{"Mezzanine", mmss(5, 54)},
-		{"Group Four", mmss(8, 13)},
-		{"(Exchange)", mmss(4, 12)},
-		{"Glory Box", mmss(5, 6)},
-		{"Roads", mmss(5, 5)},
-		{"Sour Times", mmss(4, 11)},
-		{"La femme d’argent", mmss(7, 11)},
-		{"Sexy Boy", mmss(4, 58)},
-		{"Kelly Watch the Stars", mmss(3, 44)},
-		{"All I Need", mmss(4, 28)},
-	}
-
-	queue := make([]playback.Entry, 0, len(tracks))
-	for i, t := range tracks {
-		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
-			Source:   sources.LocalKey,
-			Ref:      "",
-			Title:    t.title,
-			Artist:   "Massive Attack",
-			Album:    "Mezzanine",
-			Year:     1998,
-			Duration: t.length,
-		}})
-	}
-
-	return playback.State{
-		Queue:    queue,
-		Current:  1,
-		Position: mmss(2, 7),
-		Duration: mmss(6, 5),
-		Volume:   0.72,
-		Status:   playback.StatusPlaying,
-		Repeat:   playback.RepeatAll,
-	}
-}
-
-// gofiPalette returns the palette of the first built-in theme, gofi dark, which the design
-// renders use.
-func gofiPalette(t *testing.T) *style.Palette {
-	t.Helper()
-
-	themes, err := theme.Builtin()
-	require.NoError(t, err)
-
-	p := style.New(themes[0])
-
-	return &p
-}
 
 // Listings the design boards show.
 const (
 	// designAlbumCount is the number of albums the design boards report for the local files.
 	designAlbumCount = 1046
-	// boardServerKey is the key of the Navidrome server the loading and failure boards list.
-	boardServerKey = "navidrome:3"
 	// boardServerName is the display name of the Navidrome server the boards list.
 	boardServerName = "Navidrome"
 	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
@@ -182,32 +115,32 @@ func failPage(win *paging.Window[sources.Album], index int) {
 // rowsLoadingAlbums returns the server's first page on the board whose second page is still
 // loading. The board shows its last six albums.
 func rowsLoadingAlbums() []sources.Album {
-	return boardListing(boardServerKey, paging.DefaultPageSize, 94, []boardAlbum{
-		{"Protection", "Massive Attack", mmss(50, 13), 1994},
-		{"Third", "Portishead", mmss(49, 18), 2008},
-		{"Tomorrow’s Harvest", "Boards of Canada", mmss(62, 0), 2013},
-		{"Talkie Walkie", "Air", mmss(37, 36), 2004},
-		{"The Private Press", "DJ Shadow", mmss(59, 47), 2002},
-		{"Amnesiac", "Radiohead", mmss(43, 57), 2001},
+	return boardListing(designtest.ServerKey, paging.DefaultPageSize, 94, []boardAlbum{
+		{"Protection", "Massive Attack", designtest.MinSec(50, 13), 1994},
+		{"Third", "Portishead", designtest.MinSec(49, 18), 2008},
+		{"Tomorrow’s Harvest", "Boards of Canada", designtest.MinSec(62, 0), 2013},
+		{"Talkie Walkie", "Air", designtest.MinSec(37, 36), 2004},
+		{"The Private Press", "DJ Shadow", designtest.MinSec(59, 47), 2002},
+		{"Amnesiac", "Radiohead", designtest.MinSec(43, 57), 2001},
 	})
 }
 
 // pageFailedAlbums returns the server's first five pages on the board whose sixth page failed.
 // The board shows their last twelve albums.
 func pageFailedAlbums() []sources.Album {
-	return boardListing(boardServerKey, pageFailedLoaded, 488, []boardAlbum{
-		{"Unknown Pleasures", "Joy Division", mmss(39, 24), 1979},
-		{"Loveless", "My Bloody Valentine", mmss(48, 36), 1991},
-		{"Disintegration", "The Cure", mmss(71, 47), 1989},
-		{"Spiderland", "Slint", mmss(39, 36), 1991},
-		{"Doolittle", "Pixies", mmss(38, 38), 1989},
-		{"Hunky Dory", "David Bowie", mmss(41, 50), 1971},
-		{"Low", "David Bowie", mmss(38, 26), 1977},
-		{"Pink Moon", "Nick Drake", mmss(28, 22), 1972},
-		{"Blue", "Joni Mitchell", mmss(36, 15), 1971},
-		{"A Love Supreme", "John Coltrane", mmss(33, 2), 1965},
-		{"Maggot Brain", "Funkadelic", mmss(36, 52), 1971},
-		{"Horses", "Patti Smith", mmss(43, 10), 1975},
+	return boardListing(designtest.ServerKey, pageFailedLoaded, 488, []boardAlbum{
+		{"Unknown Pleasures", "Joy Division", designtest.MinSec(39, 24), 1979},
+		{"Loveless", "My Bloody Valentine", designtest.MinSec(48, 36), 1991},
+		{"Disintegration", "The Cure", designtest.MinSec(71, 47), 1989},
+		{"Spiderland", "Slint", designtest.MinSec(39, 36), 1991},
+		{"Doolittle", "Pixies", designtest.MinSec(38, 38), 1989},
+		{"Hunky Dory", "David Bowie", designtest.MinSec(41, 50), 1971},
+		{"Low", "David Bowie", designtest.MinSec(38, 26), 1977},
+		{"Pink Moon", "Nick Drake", designtest.MinSec(28, 22), 1972},
+		{"Blue", "Joni Mitchell", designtest.MinSec(36, 15), 1971},
+		{"A Love Supreme", "John Coltrane", designtest.MinSec(33, 2), 1965},
+		{"Maggot Brain", "Funkadelic", designtest.MinSec(36, 52), 1971},
+		{"Horses", "Patti Smith", designtest.MinSec(43, 10), 1975},
 	})
 }
 

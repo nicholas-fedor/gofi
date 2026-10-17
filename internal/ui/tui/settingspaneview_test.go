@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -21,7 +22,7 @@ import (
 func drawnSettingsBoard(t *testing.T, state *settingsState) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
 	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, state, pal)
 
@@ -36,7 +37,7 @@ func drawnSettingsBoard(t *testing.T, state *settingsState) *canvas.Canvas {
 func TestSettingsSectionStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	pill, chosen := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.AccentFg, theme.Accent, true)
 	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	bg := func(token theme.Token) canvas.Style { return pal.Style(token, theme.Background, false) }
@@ -94,7 +95,7 @@ func TestSettingsSectionStyles(t *testing.T) {
 			rows := strings.Split(drawnSettingsBoard(t, settingsBoardState(t, tt.board)).Render(), "\n")
 			require.Greater(t, len(rows), tt.row)
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }
@@ -141,7 +142,7 @@ func TestSettingsSectionZones(t *testing.T) {
 func TestDrawPaneScrolls(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	lines := make([]paneLine, 0, 12)
 
 	for i := range 12 {
@@ -168,7 +169,7 @@ func TestDrawPaneScrolls(t *testing.T) {
 func TestDrawPaneButtonsFocus(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	plain := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	focused := plain
 	focused.Underline = true
@@ -177,12 +178,12 @@ func TestDrawPaneButtonsFocus(t *testing.T) {
 	drawPaneButtons(cv, 30, 0, []string{"One", "Two"}, &paneSpot{stop: 0, button: 1, cursor: true}, pal)
 
 	row := cv.Render()
-	assert.Equal(t, styleCode(t, plain), styleAt(t, row, "One"))
-	assert.Equal(t, styleCode(t, focused), styleAt(t, row, "Two"))
+	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, row, "One"))
+	assert.Equal(t, designtest.StyleCode(t, focused), designtest.StyleAt(t, row, "Two"))
 
 	cv = canvas.New(30, 1, pal.Base)
 	drawPaneButtons(cv, 30, 0, []string{"Only"}, &paneSpot{stop: 0, button: 0, cursor: true}, pal)
-	assert.Equal(t, styleCode(t, plain), styleAt(t, cv.Render(), "Only"))
+	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, cv.Render(), "Only"))
 }
 
 // TestDrawPaneValueNone covers values that draw nothing: no value, and a cursor-only button
@@ -190,7 +191,7 @@ func TestDrawPaneButtonsFocus(t *testing.T) {
 func TestDrawPaneValueNone(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	line := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}
 
 	for _, value := range []paneValue{noValue(), cursorButtonValue(removeCopy), {kind: valueKind(99)}} {

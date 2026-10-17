@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -205,7 +206,7 @@ func (s *searchState) footer(lines []searchLine, first, rows int) string {
 		}
 	}
 
-	return rangeText(before, shown, total, format.Thousands(total))
+	return paging.RangeText(before, shown, total, format.Thousands(total))
 }
 
 // columnsFor returns the columns of the results inside a panel. The details start a little

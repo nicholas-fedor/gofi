@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -73,7 +74,7 @@ func drawSourcesPanel(cv *canvas.Canvas, area *layout.Rect, state *sourcesState,
 	visible := (area.Height - style.BorderCells) / cardStride
 	if visible > 0 && count > visible {
 		first = cursor / visible * visible
-		footer = rangeText(first, visible, count, format.Thousands(count))
+		footer = paging.RangeText(first, visible, count, format.Thousands(count))
 	}
 
 	menus := addButton(pal)

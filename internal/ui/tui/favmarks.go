@@ -358,13 +358,13 @@ func (m *Model) wantedMarks() []favorites.Key {
 	keys = detailKeys(keys, vw.shelf.detail)
 	keys = detailKeys(keys, vw.lists.shelf.detail)
 
-	for track := range vw.tracks.tracks.All() {
+	for track := range vw.tracks.Tracks() {
 		keys = append(keys, trackMark(track.Source, track.Ref))
 	}
 
 	keys = vw.searchKeys(queueKeys(keys, vw, &m.state))
 
-	return vw.artists.favoriteKeys(keys)
+	return artistsFavoriteKeys(keys, vw.artists)
 }
 
 // detailKeys appends the keys of an album or playlist detail: the album's own and its tracks'.

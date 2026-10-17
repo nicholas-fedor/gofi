@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -21,7 +22,7 @@ import (
 func TestDrawAddToMenu(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	menu := addToMenu{names: []string{"Late Night", "Road Trip 2026"}, cursor: 1, open: true}
 
 	cv := canvas.New(30, 12, pal.Base)
@@ -54,7 +55,7 @@ func TestDrawAddToMenu(t *testing.T) {
 func TestDrawAddToMenuPlaces(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	menu := addToMenu{names: []string{"Late Night"}, cursor: 0, open: true}
 	panel := layout.Rect{Col: 0, Row: 0, Width: 30, Height: 10}
 

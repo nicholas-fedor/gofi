@@ -60,7 +60,7 @@ func (s *sourcesState) soundcloudCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: s.statusOf(src), name: src.Name, kind: kindCopy(src.Kind),
-		details: joinDetails(append(parts, searchWord(src))...), stored: stored,
+		details: format.Join(append(parts, searchWord(src))...), stored: stored,
 		buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy}, focused: false,
 	}
 }

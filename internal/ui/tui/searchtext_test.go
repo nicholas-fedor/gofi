@@ -129,15 +129,6 @@ func TestSearchFormats(t *testing.T) {
 	assert.Empty(t, albumCount(0))
 	assert.Equal(t, "1 album", albumCount(1))
 	assert.Equal(t, "1,284 albums", albumCount(1284))
-
-	assert.Equal(t, "Boards of Canada · 1998", joinDetails("Boards of Canada", "1998"))
-	assert.Equal(t, "1998", joinDetails("", "1998"))
-	assert.Equal(t, "Air", joinDetails("Air", ""))
-	assert.Empty(t, joinDetails())
-
-	assert.Empty(t, trackLength(0))
-	assert.Equal(t, "2:31", trackLength(mmss(2, 31)))
-	assert.Equal(t, "1:02:03", trackLength(time.Hour+mmss(2, 3)))
 }
 
 // TestSearchVideoText covers what a search counts and shows of a source whose tracks are videos:

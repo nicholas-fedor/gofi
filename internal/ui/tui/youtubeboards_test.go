@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -67,7 +68,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 
 	if vw.searching {
 		// The search counts albums, which YouTube lists none of.
-		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, boardServerKey: menuServerCount})
+		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 	}
 	vw.lists.key, vw.lists.shelf.source = boardYouTubeKey, youtubeDisplay
 
@@ -88,7 +89,7 @@ func playlistsLineup() []menuEntry {
 		key: boardYouTubeKey, name: youtubeDisplay, count: 0, status: StatusConnected, counted: false,
 	})
 
-	return withCounts(lineup, map[string]int{boardServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
+	return withCounts(lineup, map[string]int{designtest.ServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
 }
 
 // boardPlaylistMenu returns the sources the Playlists view's source menu board lists: gofi's own
@@ -103,7 +104,7 @@ func boardPlaylistMenu() []menuEntry {
 		entry.count, entry.counted = 0, false
 
 		switch entry.key {
-		case boardServerKey:
+		case designtest.ServerKey:
 			entry.count, entry.counted = boardServerPlaylists, true
 		case boardYouTubeKey:
 			entry.count, entry.counted = boardPlaylistCount, true
@@ -184,21 +185,21 @@ func likedVideos() []sources.Track {
 		title, channel string
 		length         time.Duration
 	}{
-		{"Teardrop", "Massive Attack", mmss(5, 29)},
-		{"Glory Box", "Portishead", mmss(5, 1)},
-		{"Hyperballad", "Björk", mmss(5, 21)},
-		{"Roads", "Portishead", mmss(5, 5)},
-		{"Black Steel", "Tricky", mmss(5, 39)},
-		{"Dissolved Girl", "Massive Attack", mmss(6, 5)},
-		{"Man Next Door", "Massive Attack", mmss(5, 55)},
-		{"Midnight in a Perfect World", "DJ Shadow", mmss(4, 58)},
-		{"Kelly Watch the Stars", "Air", mmss(3, 44)},
-		{"Svefn-g-englar", "Sigur Rós", mmss(10, 4)},
-		{"Archangel", "Burial", mmss(3, 58)},
-		{"Kiara", "Bonobo", mmss(3, 51)},
-		{"Avril 14th", "Aphex Twin", mmss(2, 5)},
-		{"Roygbiv", "Boards of Canada", mmss(2, 31)},
-		{"Breathe Me", "Sia", mmss(4, 31)},
+		{"Teardrop", "Massive Attack", designtest.MinSec(5, 29)},
+		{"Glory Box", "Portishead", designtest.MinSec(5, 1)},
+		{"Hyperballad", "Björk", designtest.MinSec(5, 21)},
+		{"Roads", "Portishead", designtest.MinSec(5, 5)},
+		{"Black Steel", "Tricky", designtest.MinSec(5, 39)},
+		{"Dissolved Girl", "Massive Attack", designtest.MinSec(6, 5)},
+		{"Man Next Door", "Massive Attack", designtest.MinSec(5, 55)},
+		{"Midnight in a Perfect World", "DJ Shadow", designtest.MinSec(4, 58)},
+		{"Kelly Watch the Stars", "Air", designtest.MinSec(3, 44)},
+		{"Svefn-g-englar", "Sigur Rós", designtest.MinSec(10, 4)},
+		{"Archangel", "Burial", designtest.MinSec(3, 58)},
+		{"Kiara", "Bonobo", designtest.MinSec(3, 51)},
+		{"Avril 14th", "Aphex Twin", designtest.MinSec(2, 5)},
+		{"Roygbiv", "Boards of Canada", designtest.MinSec(2, 31)},
+		{"Breathe Me", "Sia", designtest.MinSec(4, 31)},
 	}
 
 	videos := make([]sources.Track, 0, boardLikedVideos)
@@ -220,7 +221,7 @@ func likedVideos() []sources.Track {
 // comes from the boards' YouTube source and names Liked Music as where it was queued from, as
 // playlistQueue queues it, and the current entry, Dissolved Girl, is Liked Music's sixth video.
 func youtubeBoardPlayback() playback.State {
-	st := historyState()
+	st := designtest.HistoryState()
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = boardYouTubeKey
@@ -253,7 +254,7 @@ func youtubeSearchState(t *testing.T, rows int) *searchState {
 
 	teardrop := sources.Results{Tracks: []sources.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
-		Duration: mmss(5, 29),
+		Duration: designtest.MinSec(5, 29),
 	}}}
 
 	for _, msg := range []searchAnswerMsg{
@@ -275,16 +276,16 @@ func youtubeResults() sources.Results {
 		title, channel string
 		length         time.Duration
 	}{
-		{"Massive Attack - Teardrop", "Massive Attack", mmss(5, 31)},
-		{"Teardrop", "Massive Attack - Topic", mmss(5, 30)},
-		{"José González - Teardrop", "José González", mmss(3, 21)},
-		{"Newton Faulkner - Teardrop", "Newton Faulkner", mmss(4, 12)},
-		{"Teardrop (Scream Team Remix)", "Massive Attack - Topic", mmss(7, 23)},
-		{"Taylor Swift - Teardrops On My Guitar", "Taylor Swift", mmss(3, 35)},
-		{"Womack & Womack - Teardrops", "Womack & Womack", mmss(4, 46)},
-		{"The Teardrop Explodes - Reward", "The Teardrop Explodes", mmss(2, 42)},
-		{"Massive Attack - Teardrop (Lyrics)", "Lyrics Vault", mmss(5, 30)},
-		{"Teardrop (Piano Cover)", "Keys & Covers", mmss(4, 58)},
+		{"Massive Attack - Teardrop", "Massive Attack", designtest.MinSec(5, 31)},
+		{"Teardrop", "Massive Attack - Topic", designtest.MinSec(5, 30)},
+		{"José González - Teardrop", "José González", designtest.MinSec(3, 21)},
+		{"Newton Faulkner - Teardrop", "Newton Faulkner", designtest.MinSec(4, 12)},
+		{"Teardrop (Scream Team Remix)", "Massive Attack - Topic", designtest.MinSec(7, 23)},
+		{"Taylor Swift - Teardrops On My Guitar", "Taylor Swift", designtest.MinSec(3, 35)},
+		{"Womack & Womack - Teardrops", "Womack & Womack", designtest.MinSec(4, 46)},
+		{"The Teardrop Explodes - Reward", "The Teardrop Explodes", designtest.MinSec(2, 42)},
+		{"Massive Attack - Teardrop (Lyrics)", "Lyrics Vault", designtest.MinSec(5, 30)},
+		{"Teardrop (Piano Cover)", "Keys & Covers", designtest.MinSec(4, 58)},
 	}
 
 	// playlists lists the playlists in YouTube's order, with their video counts.
@@ -327,5 +328,5 @@ func youtubeResults() sources.Results {
 
 // hms returns the duration of h hours, m minutes and s seconds.
 func hms(h, m, s int) time.Duration {
-	return time.Duration(h)*time.Hour + mmss(m, s)
+	return time.Duration(h)*time.Hour + designtest.MinSec(m, s)
 }

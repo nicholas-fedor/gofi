@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -280,7 +281,7 @@ func (m *Model) albumRequest(key, ref, title string) (addRequest, bool) {
 	browser := src.Browser
 
 	return addRequest{
-		load:  func(ctx context.Context) ([]playback.Item, error) { return albumItems(ctx, browser, ref) },
+		load:  func(ctx context.Context) ([]playback.Item, error) { return sources.AlbumItems(ctx, browser, ref) },
 		title: title, artist: "", album: true,
 	}, true
 }
@@ -311,8 +312,8 @@ func itemRequest(item playback.Item) addRequest {
 //   - string: the body, such as Teardrop · Massive Attack or Mezzanine · 11 tracks.
 func (r *addRequest) body(count int) string {
 	if r.album {
-		return joinDetails(r.title, format.Plural(count, "track"))
+		return format.Join(r.title, format.Plural(count, "track"))
 	}
 
-	return joinDetails(r.title, r.artist)
+	return format.Join(r.title, r.artist)
 }

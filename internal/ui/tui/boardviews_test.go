@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
@@ -52,9 +54,9 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.shelf.albumList.Cursor = 2
 		vw.focus, vw.sidebar = focusSidebar, 4
 	case "now-playing-120x36":
-		st := nowViewState()
-		vw.nowPlaying = nowPlayingView{output: nowViewOutput, open: true}
-		vw.scrobble.report = *nowViewScrobbled(&st)
+		st := designtest.NowPlayingState()
+		vw.nowPlaying = nowplaying.State{Output: designtest.NowPlayingOutput, Open: true}
+		vw.scrobble.report = *designtest.Scrobbled(&st)
 	default:
 		return false
 	}
@@ -74,7 +76,7 @@ func findBoardState(t *testing.T, rows int) *searchState {
 			{Source: sources.LocalKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
 			{Source: sources.LocalKey, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
 		},
-		Tracks: []sources.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: mmss(3, 0)}},
+		Tracks: []sources.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
 	}
 
 	members := idleMembers(t)

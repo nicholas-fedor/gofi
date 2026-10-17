@@ -258,7 +258,7 @@ func (m *Model) cursorItem() warmTarget {
 	none := warmTarget{key: "", ref: ""}
 
 	switch {
-	case vw.dialog != nil, vw.welcome != nil, vw.settings != nil, vw.nowPlaying.open:
+	case vw.dialog != nil, vw.welcome != nil, vw.settings != nil, vw.nowPlaying.Open:
 		return none
 	case vw.searching:
 		if track, ok := vw.search.selectedTrack(); ok {
@@ -277,7 +277,7 @@ func (m *Model) cursorItem() warmTarget {
 		return warmTarget{key: track.Source, ref: track.Ref}
 	case vw.tab == tabQueue:
 		entries := m.state.Queue
-		if at := vw.queue.position(&m.state); at < len(entries) {
+		if at := vw.queue.Position(&m.state); at < len(entries) {
 			return warmTarget{key: entries[at].Item.Source, ref: entries[at].Item.Ref}
 		}
 

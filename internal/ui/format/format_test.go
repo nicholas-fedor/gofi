@@ -39,6 +39,16 @@ func TestPlural(t *testing.T) {
 	assert.Equal(t, "1,284 results", Plural(1284, "result"))
 }
 
+// TestJoin covers the known details joined with the separator, and the unknown ones left out.
+func TestJoin(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "Boards of Canada · 1998", Join("Boards of Canada", "1998"))
+	assert.Equal(t, "1998", Join("", "1998"))
+	assert.Equal(t, "Air", Join("Air", ""))
+	assert.Empty(t, Join())
+}
+
 // TestNoun covers the singular noun for one and the noun with an s for any other count.
 func TestNoun(t *testing.T) {
 	t.Parallel()
@@ -74,4 +84,22 @@ func TestCountdown(t *testing.T) {
 	assert.Equal(t, "90:00", Countdown(90*time.Minute))
 	assert.Equal(t, "4:05", Countdown(4*time.Minute+5900*time.Millisecond))
 	assert.Equal(t, "0:00", Countdown(-time.Second))
+}
+
+// TestYear covers a year, and nothing for an unknown year or one from a broken tag.
+func TestYear(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "1998", Year(1998))
+	assert.Empty(t, Year(0), "an unknown year shows nothing")
+	assert.Empty(t, Year(1), "a broken tag shows nothing")
+}
+
+// TestLength covers a track's length, and nothing for an unknown one.
+func TestLength(t *testing.T) {
+	t.Parallel()
+
+	assert.Empty(t, Length(0))
+	assert.Equal(t, "2:31", Length(2*time.Minute+31*time.Second))
+	assert.Equal(t, "1:02:03", Length(time.Hour+2*time.Minute+3*time.Second))
 }

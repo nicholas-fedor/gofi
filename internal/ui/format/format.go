@@ -6,11 +6,17 @@ package format
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
-// digitGroup is how many digits a thousands separator sets apart.
-const digitGroup = 3
+// Numbers the TUI and the command line write.
+const (
+	// digitGroup is how many digits a thousands separator sets apart.
+	digitGroup = 3
+	// firstYear is the earliest year shown. Earlier years come from broken tags.
+	firstYear = 1000
+)
 
 // Thousands formats n with commas between groups of three digits, such as 1,046.
 //
@@ -68,6 +74,25 @@ func Plural(n int, word string) string {
 	return Thousands(n) + " " + Noun(n, word)
 }
 
+// Join joins the details that are known with [Separator].
+//
+// Parameters:
+//   - details: the details, each "" when unknown.
+//
+// Returns:
+//   - string: the known details joined, or "" when none is known.
+func Join(details ...string) string {
+	known := make([]string, 0, len(details))
+
+	for _, detail := range details {
+		if detail != "" {
+			known = append(known, detail)
+		}
+	}
+
+	return strings.Join(known, Separator)
+}
+
 // Noun returns a noun for a count, with an s for any count but one.
 //
 // Parameters:
@@ -103,6 +128,21 @@ func Clock(length time.Duration) string {
 	return fmt.Sprintf("%d:%02d", minutes, seconds)
 }
 
+// Length formats a track's length, or nothing when it is unknown.
+//
+// Parameters:
+//   - length: the length, or 0 when unknown.
+//
+// Returns:
+//   - string: the formatted length, such as "2:31", or "".
+func Length(length time.Duration) string {
+	if length <= 0 {
+		return ""
+	}
+
+	return Clock(length)
+}
+
 // Countdown formats the time left as minutes and seconds, however many minutes there are, as a
 // sign-in code's countdown shows it. Time already gone reads as 0:00.
 //
@@ -115,4 +155,19 @@ func Countdown(left time.Duration) string {
 	left = max(left, 0)
 
 	return fmt.Sprintf("%d:%02d", left/time.Minute, left%time.Minute/time.Second)
+}
+
+// Year formats a year, or nothing when it is unknown or comes from a broken tag.
+//
+// Parameters:
+//   - year: the year, or 0.
+//
+// Returns:
+//   - string: the year, or "".
+func Year(year int) string {
+	if year < firstYear {
+		return ""
+	}
+
+	return strconv.Itoa(year)
 }

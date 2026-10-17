@@ -14,10 +14,6 @@ import (
 // a SoundCloud track served as a preview alone.
 type goneFunc func(key, ref string) sources.Availability
 
-// unavailableCopy reads in place of the length of a YouTube search's video, and of a queue
-// entry's, that cannot play. No board shows it.
-const unavailableCopy = "unavailable"
-
 // warmer returns the source with key when it warms its items and knows which cannot play.
 //
 // Parameters:

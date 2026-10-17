@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -35,7 +36,7 @@ func detailAlbum() sources.Album {
 		Genre:    "Trip hop",
 		Year:     1998,
 		Tracks:   11,
-		Duration: mmss(63, 23),
+		Duration: designtest.MinSec(63, 23),
 	}
 }
 
@@ -47,17 +48,17 @@ func detailTracks() []sources.Track {
 		title  string
 		length time.Duration
 	}{
-		{"Angel", mmss(6, 18)},
-		{"Risingson", mmss(4, 58)},
-		{"Teardrop", mmss(5, 29)},
-		{"Inertia Creeps", mmss(5, 56)},
-		{"Exchange", mmss(4, 11)},
-		{"Dissolved Girl", mmss(6, 5)},
-		{"Man Next Door", mmss(5, 55)},
-		{"Black Milk", mmss(6, 20)},
-		{"Mezzanine", mmss(5, 54)},
-		{"Group Four", mmss(8, 13)},
-		{"(Exchange)", mmss(4, 12)},
+		{"Angel", designtest.MinSec(6, 18)},
+		{"Risingson", designtest.MinSec(4, 58)},
+		{"Teardrop", designtest.MinSec(5, 29)},
+		{"Inertia Creeps", designtest.MinSec(5, 56)},
+		{"Exchange", designtest.MinSec(4, 11)},
+		{"Dissolved Girl", designtest.MinSec(6, 5)},
+		{"Man Next Door", designtest.MinSec(5, 55)},
+		{"Black Milk", designtest.MinSec(6, 20)},
+		{"Mezzanine", designtest.MinSec(5, 54)},
+		{"Group Four", designtest.MinSec(8, 13)},
+		{"(Exchange)", designtest.MinSec(4, 12)},
 	}
 
 	tracks := make([]sources.Track, 0, len(rows))
@@ -201,7 +202,7 @@ func TestAlbumDetailLandsFailure(t *testing.T) {
 func TestAlbumDetailKeysAct(t *testing.T) {
 	t.Parallel()
 
-	items := albumQueue(detailTracks())
+	items := sources.QueueItems(detailTracks())
 
 	// tests lists each acting key and the controller call it makes with the cursor on track 7.
 	tests := []struct {

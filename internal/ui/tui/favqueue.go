@@ -45,18 +45,6 @@ func queueFavorite(item *playback.Item, marks *favoriteMarks) bool {
 	return marks.is(trackMark(item.Source, item.Ref))
 }
 
-// unavailable reports whether an entry's source found it cannot play, as the YouTube source
-// reports a removed or private video, or plays it in part alone. It sends no request.
-//
-// Parameters:
-//   - item: the entry's item.
-//
-// Returns:
-//   - bool: whether the entry is known to be unavailable.
-func (s *queueState) unavailable(item *playback.Item) bool {
-	return s.gone != nil && s.gone(item.Source, item.Ref) != sources.Available
-}
-
 // queueKeys appends the keys of the tracks the queue holds while the Queue view shows. Its radio
 // streams are left to askStreams, which finds their stations first.
 //

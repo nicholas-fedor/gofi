@@ -71,7 +71,7 @@ func favoriteLength(fav *favorites.Favorite) string {
 	case fav.Kind == favorites.KindAlbum:
 		return albumLength(fav.Duration)
 	default:
-		return trackLength(fav.Duration)
+		return format.Length(fav.Duration)
 	}
 }
 

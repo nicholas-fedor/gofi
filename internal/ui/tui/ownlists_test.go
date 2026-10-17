@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -44,7 +45,7 @@ func TestOwnListsRows(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
-	assert.Equal(t, ownList(favoritesRef, favoritesTitle, 2, 2*mmss(5, 0)), page.Items[0])
+	assert.Equal(t, ownList(favoritesRef, favoritesTitle, 2, 2*designtest.MinSec(5, 0)), page.Items[0])
 	assert.Equal(t, ownList(recentRef, recentTitle, 1, 0), page.Items[1])
 	assert.Equal(t, "Late Night", page.Items[2].Title)
 

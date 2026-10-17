@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // Where the art tiles of the 120x36 boards start.
@@ -230,7 +231,7 @@ func TestArtTilesDrawn(t *testing.T) {
 		{name: "player", keys: nil, bg: theme.Surface, size: playerTile(), col: playerArtCol, row: playerArtRow},
 		{
 			name: "now playing view", keys: []tea.KeyPressMsg{keyRune('o')}, bg: theme.Background,
-			size: nowViewTile(), col: nowViewTileCol, row: panelArtRow,
+			size: nowplaying.Tile(), col: nowViewTileCol, row: panelArtRow,
 		},
 		{
 			name: "album detail", keys: []tea.KeyPressMsg{{Code: tea.KeyEnter}}, bg: theme.Background,

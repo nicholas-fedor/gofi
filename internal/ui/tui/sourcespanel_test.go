@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -87,7 +88,7 @@ const (
 func panelCanvas(t *testing.T, s *sourcesState, width, height int) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
@@ -103,7 +104,7 @@ func panelCanvas(t *testing.T, s *sourcesState, width, height int) *canvas.Canva
 func TestDrawSourcesMatchesBoard(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	s := boardSources(t)
 
 	// The board draws the panel at columns 24 to 119 and rows 1 to 29 of the full frame.
@@ -155,7 +156,7 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 		t.Run(strconv.Itoa(tt.row)+" "+tt.text, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, sgrOf(tt.style), styleOf(t, rendered[tt.row], tt.text))
+			assert.Equal(t, designtest.SGR(tt.style), styleOf(t, rendered[tt.row], tt.text))
 		})
 	}
 }
@@ -166,9 +167,9 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 func TestDrawSourcesDialog(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	s := boardSources(t)
-	s.removing = boardServerKey
+	s.removing = designtest.ServerKey
 
 	cv := panelCanvas(t, s, 96, 29)
 
@@ -176,10 +177,10 @@ func TestDrawSourcesDialog(t *testing.T) {
 
 	rendered := strings.Split(cv.Render(), "\n")
 
-	assert.Equal(t, sgrOf(pal.MutedBold), styleOf(t, rendered[0], "Sources"), "the panel loses its focus")
-	assert.Equal(t, sgrOf(pal.Style(theme.Accent, theme.Surface, true)), styleOf(t, rendered[10], "Remove Navidrome"))
-	assert.Equal(t, sgrOf(pal.Style(theme.AccentFg, theme.Accent, true)), styleOf(t, rendered[15], " Remove "))
-	assert.Equal(t, sgrOf(pal.Style(theme.Text, theme.Surface, false)), styleOf(t, rendered[15], " Cancel "))
+	assert.Equal(t, designtest.SGR(pal.MutedBold), styleOf(t, rendered[0], "Sources"), "the panel loses its focus")
+	assert.Equal(t, designtest.SGR(pal.Style(theme.Accent, theme.Surface, true)), styleOf(t, rendered[10], "Remove Navidrome"))
+	assert.Equal(t, designtest.SGR(pal.Style(theme.AccentFg, theme.Accent, true)), styleOf(t, rendered[15], " Remove "))
+	assert.Equal(t, designtest.SGR(pal.Style(theme.Text, theme.Surface, false)), styleOf(t, rendered[15], " Cancel "))
 }
 
 // TestDrawSourcesPages covers a panel too short for every card: the cards page with the
@@ -228,7 +229,7 @@ func TestDrawSourcesPages(t *testing.T) {
 func TestDrawCardCutsLongText(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(40, 4, pal.Base)
 	box := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 4}
 
@@ -252,13 +253,13 @@ func TestDrawCardCutsLongText(t *testing.T) {
 func TestDrawSourcesKeys(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(120, 3, pal.Base)
 	drawSourcesKeys(cv, &layout.Rect{Col: 24, Row: 1, Width: 95, Height: 1}, pal)
 
 	row := strings.Split(cv.Plain(), "\n")[1]
 	assert.Equal(t, strings.Repeat(" ", 70)+"n add · e edit · t test · i in search · x remove"+"  ", row)
-	assert.Equal(t, sgrOf(pal.Style(theme.TextDim, theme.Background, false)),
+	assert.Equal(t, designtest.SGR(pal.Style(theme.TextDim, theme.Background, false)),
 		styleOf(t, strings.Split(cv.Render(), "\n")[1], "x remove"))
 
 	narrow := canvas.New(40, 1, pal.Base)

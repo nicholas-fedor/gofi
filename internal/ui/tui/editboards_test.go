@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -43,10 +44,10 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		vw.sources = boardSources(t)
 		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 
-		src, ok := vw.sources.lineup.byKey(boardServerKey)
+		src, ok := vw.sources.lineup.byKey(designtest.ServerKey)
 		require.True(t, ok)
 
-		vw.dialog = newSubsonicEdit(nil, testRun(t), &src, vw.sources.details.servers[boardServerKey])
+		vw.dialog = newSubsonicEdit(nil, testRun(t), &src, vw.sources.details.servers[designtest.ServerKey])
 	case "sources-120x36-youtube-google-off":
 		vw.tab = tabSources
 		vw.sources = youtubeGoogleOffBoard(t)

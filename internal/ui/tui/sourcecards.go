@@ -188,7 +188,7 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 
 	switch {
 	case s.local.missing:
-		watching = joinDetails(missingFolderCopy, tracksKeptCopy)
+		watching = format.Join(missingFolderCopy, tracksKeptCopy)
 	case s.local.watching:
 		watching = watchingCopy
 	case s.local.poll > 0:
@@ -199,7 +199,7 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: status, name: src.Name, kind: filesCopy,
-		details: joinDetails(strings.Join(parts, style.Separator), s.albums(src.Key), watching, searchWord(src)),
+		details: format.Join(strings.Join(parts, style.Separator), s.albums(src.Key), watching, searchWord(src)),
 		stored:  noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}
 }
@@ -216,14 +216,14 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 //   - sourceCard: the card.
 func (s *sourcesState) serverCard(src *Source) sourceCard {
 	acct := s.details.servers[src.Key]
-	details := joinDetails(acct.url, acct.user, s.albums(src.Key), searchWord(src))
+	details := format.Join(acct.url, acct.user, s.albums(src.Key), searchWord(src))
 	button := testCopy
 
 	if src.Status == StatusSignIn {
 		button = signInButtonCopy
 
 		if src.Kind == accounts.KindPlex {
-			details = joinDetails(notLinkedLead, searchWord(src))
+			details = format.Join(notLinkedLead, searchWord(src))
 		}
 	}
 

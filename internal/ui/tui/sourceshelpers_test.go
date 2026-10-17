@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // fakeAdmin is a source admin that records what it is asked and answers from memory.
@@ -190,7 +191,7 @@ func boardLineup(server *testedServer) []Source {
 			Kind: accounts.KindJellyfin, Status: StatusConnected, InSearch: true,
 		},
 		{
-			Browser: nil, Searcher: server, Err: nil, Key: boardServerKey, Name: boardServerName,
+			Browser: nil, Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
 			Kind: accounts.KindSubsonic, Status: StatusConnected, InSearch: true,
 		},
 		{
@@ -210,13 +211,13 @@ func boardSources(t *testing.T) *sourcesState {
 
 	s.lineup.tallied(sources.LocalKey, kindAlbums, designAlbumCount)
 	s.lineup.tallied(boardJellyfinKey, kindAlbums, boardJellyfinCount)
-	s.lineup.tallied(boardServerKey, kindAlbums, menuServerCount)
+	s.lineup.tallied(designtest.ServerKey, kindAlbums, menuServerCount)
 
 	s.details = sourceDetails{
 		servers: map[string]serverDetails{
-			boardJellyfinKey: {url: "https://jellyfin.home.lan", user: "nick"},
-			boardServerKey:   {url: "https://music.home.lan", user: "nick"},
-			boardPlexKey:     {url: "https://plex.home.lan:32400", user: "nick"},
+			boardJellyfinKey:     {url: "https://jellyfin.home.lan", user: "nick"},
+			designtest.ServerKey: {url: "https://music.home.lan", user: "nick"},
+			boardPlexKey:         {url: "https://plex.home.lan:32400", user: "nick"},
 		},
 		backend: keyringBackend,
 		folders: []string{filepath.Join(xdg.Home, "Music"), "/mnt/nas/music"},

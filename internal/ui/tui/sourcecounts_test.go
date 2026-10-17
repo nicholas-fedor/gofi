@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"testing"
@@ -14,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
 // countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local
@@ -134,7 +135,7 @@ func TestCountKind(t *testing.T) {
 		{name: "radio", open: tabRadio, expected: kindAlbums},
 		{name: "sources", open: tabSources, expected: kindAlbums},
 		{name: "search", open: tabArtists, covered: func(vw *view) { vw.searching = true }, expected: kindAlbums},
-		{name: "now playing", open: tabTracks, covered: func(vw *view) { vw.nowPlaying.open = true }, expected: kindAlbums},
+		{name: "now playing", open: tabTracks, covered: func(vw *view) { vw.nowPlaying.Open = true }, expected: kindAlbums},
 	}
 
 	for _, tt := range tests {
@@ -304,25 +305,31 @@ func TestArtistListingCounts(t *testing.T) {
 		artists, total int
 		expected       int
 	}{
-		{name: "reported total", artists: artistsBoardCount, total: artistsBoardCount, expected: artistsBoardCount},
+		{
+			name: "reported total", artists: designtest.ArtistsCount, total: designtest.ArtistsCount,
+			expected: designtest.ArtistsCount,
+		},
 		{name: "short listing", artists: 30, total: sources.TotalUnknown, expected: 30},
-		{name: "more to come", artists: artistsBoardCount, total: sources.TotalUnknown, expected: -1},
+		{name: "more to come", artists: designtest.ArtistsCount, total: sources.TotalUnknown, expected: -1},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			files := artistsBoardBrowser()
-			files.artists, files.total = files.artists[:tt.artists], tt.total
+			files := designtest.ArtistsBoard()
+			files.ArtistList, files.Total = files.ArtistList[:tt.artists], tt.total
 
-			s, _ := newArtistsTest(t, artistsRows(36), files)
-			first, ok := s.update(s.open()())
+			s, set, _ := newGlueArtists(t, artists.Rows(listRows(36)), files)
+			first, ok := s.Update(openGlueArtists(s, set)())
 			require.True(t, ok)
 
-			settleArtists(t, s, first)
+			settleGlueArtists(t, s, first)
 
-			count, counted := s.lineup.tally(sources.LocalKey, kindArtists)
+			_, albums := set.total(sources.LocalKey)
+			assert.False(t, albums, "the source counts albums, not artists")
+
+			count, counted := set.tally(sources.LocalKey, kindArtists)
 			if !counted {
 				count = -1
 			}
@@ -339,9 +346,10 @@ func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 
 	browser := listingTracks(t, sources.LocalKey, 30, sources.TotalUnknown)
-	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
+	liked := listingTracks(t, sources.LocalKey, 3, 3)
+	state, lineup, _ := newGlueTracks(t, listRows(36), liked, trackSource(sources.LocalKey, localName, browser))
 
-	landTrackPages(t, state, state.open())
+	landGlueTrackPages(t, state, state.Open(glueTracksSource(lineup)))
 
 	count, counted := lineup.tally(sources.LocalKey, kindTracks)
 	require.True(t, counted)
@@ -349,13 +357,8 @@ func TestTrackListingCounts(t *testing.T) {
 
 	lineup.forget(sources.LocalKey)
 
-	state.favorites = true
-	page := sources.Page[sources.Track]{Items: trackListing(sources.LocalKey, 3), Total: 3}
-	msg := trackPageMsg{err: nil, key: sources.LocalKey, page: page, index: 0, gen: state.gen}
-
-	state.tracks.Reset()
-	state.tracks.Missing(0, listRows(36))
-	state.land(&msg)
+	landGlueTrackPages(t, state, state.ListFavorites(glueTracksSource(lineup)))
+	require.True(t, state.FavoritesOnly())
 
 	_, counted = lineup.tally(sources.LocalKey, kindTracks)
 	assert.False(t, counted, "the favorites alone are no track count")

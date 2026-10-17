@@ -5,10 +5,6 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // albumRowZone is a row of the Albums list.
@@ -29,20 +25,6 @@ type detailRowZone struct {
 	index int
 }
 
-// trackRowZone is a row of the Tracks view.
-type trackRowZone struct {
-	// index is the track's place in the listing.
-	index int
-}
-
-// artistsRowZone is a row of a column of the Artists view.
-type artistsRowZone struct {
-	// pane is the column.
-	pane artistsPane
-	// index is the row's place in the column's listing.
-	index int
-}
-
 // The list rows take clicks, double-clicks and the wheel.
 var (
 	_ clicker  = albumRowZone{index: 0}
@@ -54,12 +36,6 @@ var (
 	_ clicker  = detailRowZone{index: 0}
 	_ opener   = detailRowZone{index: 0}
 	_ scroller = detailRowZone{index: 0}
-	_ clicker  = trackRowZone{index: 0}
-	_ opener   = trackRowZone{index: 0}
-	_ scroller = trackRowZone{index: 0}
-	_ clicker  = artistsRowZone{pane: 0, index: 0}
-	_ opener   = artistsRowZone{pane: 0, index: 0}
-	_ scroller = artistsRowZone{pane: 0, index: 0}
 )
 
 // click selects the album.
@@ -193,136 +169,4 @@ func (detailRowZone) scroll(model *Model, key string) tea.Cmd {
 	cmd, _ := detail.key(key)
 
 	return cmd
-}
-
-// click selects the track.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the commands for the tracks the list may now show, or nil.
-func (z trackRowZone) click(model *Model) tea.Cmd {
-	tracks := model.view.tracks
-
-	tracks.pos.Point(z.index, tracks.rows, tracks.tracks.Bound())
-	tracks.follow()
-
-	return tracks.load()
-}
-
-// open plays the track, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil.
-func (z trackRowZone) open(model *Model) tea.Cmd {
-	load := z.click(model)
-	play, _ := model.view.tracks.key(keymap.Enter)
-
-	return tea.Batch(load, play)
-}
-
-// scroll moves the cursor, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: the commands for the tracks the list may now show, or nil.
-func (trackRowZone) scroll(model *Model, key string) tea.Cmd {
-	cmd, _ := model.view.tracks.key(key)
-
-	return cmd
-}
-
-// click moves the focus to the column and selects the row, which lists what the row holds in
-// the next column, as moving the cursor there does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
-func (z artistsRowZone) click(model *Model) tea.Cmd {
-	return model.view.artists.point(z.pane, z.index)
-}
-
-// open acts on the row as enter does: it moves into an artist's albums, and plays an album or
-// an album from a track.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil.
-func (z artistsRowZone) open(model *Model) tea.Cmd {
-	pick := z.click(model)
-
-	return tea.Batch(pick, model.view.artists.act(keymap.Enter))
-}
-
-// scroll moves the focus to the column and its cursor, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
-func (z artistsRowZone) scroll(model *Model, key string) tea.Cmd {
-	model.view.artists.focus = z.pane
-
-	return model.view.artists.move(key)
-}
-
-// point moves the focus to a column and puts its cursor on a row that a click picked, then asks
-// for the pages the column may now show and picks the row, as move does.
-//
-// Parameters:
-//   - pane: the column.
-//   - index: the row.
-//
-// Returns:
-//   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
-func (s *artistsState) point(pane artistsPane, index int) tea.Cmd {
-	s.focus = pane
-
-	switch pane {
-	case artistsPaneArtists:
-		s.artistList.Point(index, s.rows, s.count(pane))
-
-		return tea.Batch(s.loadArtists(), s.pickArtist())
-	case artistsPaneAlbums:
-		s.albumList.Point(index, s.rows, s.count(pane))
-
-		return tea.Batch(s.loadAlbums(), s.pickAlbum())
-	case artistsPaneTracks:
-		s.trackList.Point(index, s.rows, s.count(pane))
-
-		return nil
-	default:
-		return nil
-	}
-}
-
-// markArtistsColumn marks the rows of a column of the Artists view. Notes, such as a loading
-// line, get no zone.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - pane: the column.
-//   - col: the column as drawn.
-func markArtistsColumn(cv *canvas.Canvas, pane artistsPane, col *artistsColumn) {
-	area := &col.area
-
-	for i := range min(len(col.lines), area.Height-table.HeaderRows) {
-		if col.lines[i].gap == artistsNoGap {
-			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1,
-				artistsRowZone{pane: pane, index: col.first + i})
-		}
-	}
 }

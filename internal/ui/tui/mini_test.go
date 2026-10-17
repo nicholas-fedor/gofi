@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -17,14 +18,14 @@ import (
 func TestTooSmall(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 
 	for _, size := range [][2]int{{29, 24}, {80, 4}, {10, 2}} {
-		got := render(size[0], size[1], &st, &view{}, gofiPalette(t)).Plain()
+		got := render(size[0], size[1], &st, &view{}, designtest.Palette(t)).Plain()
 		assert.True(t, strings.HasPrefix(got, " gofi"), "%v", size)
 	}
 
-	got := render(30, 5, &st, &view{}, gofiPalette(t)).Plain()
+	got := render(30, 5, &st, &view{}, designtest.Palette(t)).Plain()
 	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
 }
 
@@ -33,8 +34,8 @@ func TestTooSmall(t *testing.T) {
 func TestCursorRowUsesSelectionColors(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
-	p := gofiPalette(t)
+	st := designtest.State()
+	p := designtest.Palette(t)
 
 	out := render(37, 12, &st, &view{cursor: 1}, p).Render()
 	rows := strings.Split(out, "\n")
@@ -49,7 +50,7 @@ func TestCursorRowUsesSelectionColors(t *testing.T) {
 func TestMiniLayouts(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 
 	// tests lists a window size with rows it should draw, keyed by row.
 	tests := []struct {

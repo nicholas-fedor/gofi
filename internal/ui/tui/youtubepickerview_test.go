@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -22,7 +23,7 @@ import (
 func TestYouTubePickerAccent(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	d := browserMenuBoard(t)
 	area := dialogArea(120, 36)
 
@@ -30,7 +31,7 @@ func TestYouTubePickerAccent(t *testing.T) {
 	dialog.DrawFitted(cv, &area, d, pal)
 
 	rendered := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, sgrOf(pal.Style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
+	assert.Equal(t, designtest.SGR(pal.Style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
 	assert.NotContains(t, cv.Plain(), pickerKeysCopy)
 
 	d.menu.open = false
@@ -71,7 +72,7 @@ func TestYouTubeMenuClicks(t *testing.T) {
 func TestYouTubeMenuOverShortArea(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	d := browserMenuBoard(t)
 	area := dialogArea(120, 26)
 

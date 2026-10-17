@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
 // tab is one of the library sections in the tab strip.
@@ -97,11 +99,11 @@ func (t tab) key() string {
 func (t tab) title() string {
 	switch t {
 	case tabArtists:
-		return "Artists"
+		return artists.Title
 	case tabAlbums:
 		return "Albums"
 	case tabTracks:
-		return "Tracks"
+		return tracks.Title
 	case tabQueue:
 		return "Queue"
 	case tabRadio:

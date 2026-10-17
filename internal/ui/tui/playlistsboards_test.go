@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -42,7 +43,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "playlists-120x36-navidrome":
-		vw.lists.key, vw.lists.shelf.source, vw.active = boardServerKey, boardServerName, 2
+		vw.lists.key, vw.lists.shelf.source, vw.active = designtest.ServerKey, boardServerName, 2
 		// The board highlights Sunday Morning, the third playlist.
 		vw.lists.shelf.albumList.Cursor = 2
 
@@ -93,7 +94,7 @@ func serverPlaylistPage() sources.Page[sources.Album] {
 		}
 
 		rows = append(rows, playlistAlbum(&sources.Playlist{
-			Source: boardServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
+			Source: designtest.ServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
 		}))
 	}
@@ -105,10 +106,10 @@ func serverPlaylistPage() sources.Page[sources.Album] {
 // Navidrome: every entry comes from the server and names the playlist as where it was queued
 // from, as playlistQueue queues it.
 func serverPlaylistPlayback() playback.State {
-	st := serverState()
+	st := designtest.ServerState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.From = playback.Origin{Source: boardServerKey, Ref: boardTripHopRef}
+		st.Queue[i].Item.From = playback.Origin{Source: designtest.ServerKey, Ref: boardTripHopRef}
 	}
 
 	return st
@@ -126,31 +127,31 @@ func discsDetail(t *testing.T) *albumDetailState {
 		length time.Duration
 	}{
 		{
-			{"Airbag", mmss(4, 44)},
-			{"Paranoid Android", mmss(6, 23)},
-			{"Subterranean Homesick Alien", mmss(4, 27)},
-			{"Exit Music (For a Film)", mmss(4, 24)},
-			{"Let Down", mmss(4, 59)},
-			{"Karma Police", mmss(4, 21)},
-			{"Fitter Happier", mmss(1, 57)},
-			{"Electioneering", mmss(3, 50)},
-			{"Climbing Up the Walls", mmss(4, 45)},
-			{"No Surprises", mmss(3, 48)},
-			{"Lucky", mmss(4, 19)},
-			{"The Tourist", mmss(5, 24)},
+			{"Airbag", designtest.MinSec(4, 44)},
+			{"Paranoid Android", designtest.MinSec(6, 23)},
+			{"Subterranean Homesick Alien", designtest.MinSec(4, 27)},
+			{"Exit Music (For a Film)", designtest.MinSec(4, 24)},
+			{"Let Down", designtest.MinSec(4, 59)},
+			{"Karma Police", designtest.MinSec(4, 21)},
+			{"Fitter Happier", designtest.MinSec(1, 57)},
+			{"Electioneering", designtest.MinSec(3, 50)},
+			{"Climbing Up the Walls", designtest.MinSec(4, 45)},
+			{"No Surprises", designtest.MinSec(3, 48)},
+			{"Lucky", designtest.MinSec(4, 19)},
+			{"The Tourist", designtest.MinSec(5, 24)},
 		},
 		{
-			{"I Promise", mmss(3, 59)},
-			{"Man of War", mmss(4, 29)},
-			{"Lift", mmss(4, 6)},
-			{"Lull", mmss(2, 15)},
-			{"Meeting in the Aisle", mmss(3, 7)},
-			{"Melatonin", mmss(2, 8)},
-			{"A Reminder", mmss(3, 52)},
-			{"Polyethylene (Parts 1 & 2)", mmss(4, 23)},
-			{"Pearly*", mmss(3, 34)},
-			{"Palo Alto", mmss(3, 44)},
-			{"How I Made My Millions", mmss(3, 27)},
+			{"I Promise", designtest.MinSec(3, 59)},
+			{"Man of War", designtest.MinSec(4, 29)},
+			{"Lift", designtest.MinSec(4, 6)},
+			{"Lull", designtest.MinSec(2, 15)},
+			{"Meeting in the Aisle", designtest.MinSec(3, 7)},
+			{"Melatonin", designtest.MinSec(2, 8)},
+			{"A Reminder", designtest.MinSec(3, 52)},
+			{"Polyethylene (Parts 1 & 2)", designtest.MinSec(4, 23)},
+			{"Pearly*", designtest.MinSec(3, 34)},
+			{"Palo Alto", designtest.MinSec(3, 44)},
+			{"How I Made My Millions", designtest.MinSec(3, 27)},
 		},
 	}
 

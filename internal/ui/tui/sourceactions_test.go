@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -281,7 +282,7 @@ func TestSourcesRemove(t *testing.T) {
 
 	assert.Nil(t, landed(t, s, busy))
 
-	_, ok := s.lineup.byKey(boardServerKey)
+	_, ok := s.lineup.byKey(designtest.ServerKey)
 	assert.True(t, ok, "a failed removal keeps the source")
 	assert.Contains(t, out.String(), "could not remove the source")
 }
@@ -304,15 +305,15 @@ func TestSourcesButtons(t *testing.T) {
 	s.cursor = 2
 	cmd = s.pressButton(editButtonCopy)
 	require.NotNil(t, cmd)
-	assert.Equal(t, editSourceMsg{key: boardServerKey}, cmd())
+	assert.Equal(t, editSourceMsg{key: designtest.ServerKey}, cmd())
 
 	assert.Nil(t, s.pressButton(removeCopy))
-	assert.Equal(t, boardServerKey, s.removing)
+	assert.Equal(t, designtest.ServerKey, s.removing)
 
 	s.removing = ""
 	cmd = s.pressButton(signInButtonCopy)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signInMsg{key: boardServerKey}, cmd())
+	assert.Equal(t, signInMsg{key: designtest.ServerKey}, cmd())
 
 	landed(t, s, s.pressButton(testCopy))
 	assert.Equal(t, 1, server.tests)

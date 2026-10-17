@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -83,7 +84,7 @@ func TestStationRemoveClicks(t *testing.T) {
 func TestStationRemoveDraw(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	station := radioBoardStations()[radioBoardCursor]
 	d := newStationRemoveDialog(newFakeEditor(), testRun(t), &station)
 

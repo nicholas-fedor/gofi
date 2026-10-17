@@ -41,7 +41,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
 		vw.lineup = tracksLineup()
-		markTracks(vw, slices.Collect(vw.tracks.tracks.All()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
+		markTracks(vw, slices.Collect(vw.tracks.Tracks()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
@@ -106,19 +106,19 @@ func detailFavoritesBoard(vw *view, board string) {
 func markArtistsBoard(vw *view) {
 	artists := []string{"Aphex Twin", "Björk", "Boards of Canada", "Massive Attack", "Radiohead", "Sigur Rós"}
 
-	for artist := range vw.artists.artists.All() {
+	for artist := range vw.artists.Artists() {
 		if slices.Contains(artists, artist.Name) {
 			vw.marks.set(artistMark(&artist), true)
 		}
 	}
 
-	for album := range vw.artists.albums.All() {
+	for album := range vw.artists.Albums() {
 		if album.Title == "Blue Lines" || album.Title == "Mezzanine" {
 			vw.marks.set(albumMark(&album), true)
 		}
 	}
 
-	markTracks(vw, vw.artists.tracks, "Teardrop", "Group Four")
+	markTracks(vw, slices.Collect(vw.artists.Tracks()), "Teardrop", "Group Four")
 }
 
 // markTracks marks the tracks of a listing with the titles given as favorites.

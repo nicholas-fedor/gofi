@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // upNextTitleInset is how far the Up next panel's titles start from the inside of its left
@@ -25,7 +25,7 @@ func longQueue(n, current int) playback.State {
 	st := playback.State{Volume: 1, Status: playback.StatusPlaying}
 	for i := range n {
 		st.Queue = append(st.Queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
-			Title: "Track " + strconv.Itoa(i+1), Duration: mmss(3, 0),
+			Title: "Track " + strconv.Itoa(i+1), Duration: designtest.MinSec(3, 0),
 		}})
 	}
 
@@ -72,36 +72,11 @@ func TestNowViewUpNextMouse(t *testing.T) {
 
 	r := newMouseRig(t, 120, 36)
 	drain(t, r.m, send(r.m, keyRune('o')))
-	require.True(t, r.m.view.nowPlaying.open)
+	require.True(t, r.m.view.nowPlaying.Open)
 
 	next := r.m.state.UpNext()
-	col, row := r.cellIn(t, "Black Milk", fullTop+nowViewUpNextRow+3, sidebarWidth+nowViewInfoCol)
+	col, row := r.cellOf(t, "Black Milk", fullTop)
 
 	r.ctrl.EXPECT().Jump(mock.Anything, next[1].ID).Return(nil).Once()
 	r.doubleClick(t, col, row)
-}
-
-// TestNowPlayingViewUpNextZones covers the zones of the up next entries: each entry's row from
-// the info column to the text's end holds the entry's ID, so a double-click plays it, and the
-// rows around the list hold none.
-func TestNowPlayingViewUpNextZones(t *testing.T) {
-	t.Parallel()
-
-	st := nowViewState()
-	zones := nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Zones()
-	next := st.UpNext()
-
-	require.Len(t, zones, nowViewUpNextMax)
-
-	for i := range nowViewUpNextMax {
-		zone, ok := zones.At(nowViewTextCol, 15+i)
-		require.True(t, ok, "entry %d", i+1)
-		assert.Equal(t, upNextEntryZone{id: next[i].ID}, zone.Tag)
-		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Width, "entry %d", i+1)
-	}
-
-	for _, row := range []int{14, 21} {
-		_, ok := zones.At(nowViewTextCol, row)
-		assert.False(t, ok, "row %d", row)
-	}
 }

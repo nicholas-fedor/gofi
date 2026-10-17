@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -21,7 +22,7 @@ import (
 func drawnPlex(t *testing.T, d *plexDialog) (*canvas.Canvas, string) {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 
@@ -48,7 +49,7 @@ func TestPlexDrawChoices(t *testing.T) {
 	assert.NotContains(t, frame, "K 7 Q 4")
 
 	col, row := 37, 13
-	paint := gofiPalette(t).Style(theme.Text, theme.Surface, true)
+	paint := designtest.Palette(t).Style(theme.Text, theme.Surface, true)
 	paint.Underline = true
 	assert.Equal(t, paint, cv.StyleAt(col, row), "the server in focus is underlined")
 }

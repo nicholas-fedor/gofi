@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // The Radio board's player, from the 120x36 frame.
@@ -42,7 +43,7 @@ func radioScreenStream() playback.Stream {
 //   - playback.State: the state.
 func radioScreenPlayback() playback.State {
 	st := radioBoardPlayback()
-	tracks := designState().Queue
+	tracks := designtest.State().Queue
 	queue := make([]playback.Entry, 0, radioScreenQueue)
 
 	for i := range radioScreenQueue - 1 {
@@ -74,7 +75,7 @@ func liveRows(t *testing.T, width, height int, st *playback.State) []string {
 	vw := designView(t, "radio-120x36.txt")
 	vw.tab = tabAlbums
 
-	return strings.Split(render(width, height, st, &vw, gofiPalette(t)).Plain(), "\n")
+	return strings.Split(render(width, height, st, &vw, designtest.Palette(t)).Plain(), "\n")
 }
 
 // withNext returns st with Man Next Door queued after the station.
@@ -85,7 +86,7 @@ func liveRows(t *testing.T, width, height int, st *playback.State) []string {
 // Returns:
 //   - playback.State: the state with one more entry.
 func withNext(st playback.State) playback.State {
-	st.Queue = append(st.Queue, designState().Queue[1])
+	st.Queue = append(st.Queue, designtest.State().Queue[1])
 
 	return st
 }

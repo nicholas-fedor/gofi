@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -100,7 +101,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 		_, ok = pressKey(s, removeSourceKey)
 		require.True(t, ok)
-		require.Equal(t, boardServerKey, s.removing)
+		require.Equal(t, designtest.ServerKey, s.removing)
 
 		for _, key := range []string{"j", "t", "i", "q"} {
 			cmd, taken := pressKey(s, key)
@@ -148,10 +149,10 @@ func TestSourcesOpen(t *testing.T) {
 
 	want := sourceDetails{
 		servers: map[string]serverDetails{
-			boardServerKey: {url: "https://music.home.lan", user: "nick"},
-			boardPlexKey:   {url: "https://plex.home.lan:32400", user: ""},
-			"youtube:5":    {url: youtube.Home, user: ""},
-			"youtube:6":    {url: youtube.Home, user: ""},
+			designtest.ServerKey: {url: "https://music.home.lan", user: "nick"},
+			boardPlexKey:         {url: "https://plex.home.lan:32400", user: ""},
+			"youtube:5":          {url: youtube.Home, user: ""},
+			"youtube:6":          {url: youtube.Home, user: ""},
 		},
 		logins: map[string]youtube.Login{
 			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},

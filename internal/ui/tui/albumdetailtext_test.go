@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"fmt"
 	"testing"
 	"time"
 
@@ -60,72 +59,6 @@ func TestDetailText(t *testing.T) {
 
 			assert.Equal(t, tt.meta, detailMeta(s))
 			assert.Equal(t, tt.footer, detailFooter(s))
-		})
-	}
-}
-
-// TestDetailNumbers covers the numbers of the track table: each track's number on its disc,
-// the disc before it on an album of several discs, and the position for a track whose number is
-// not known.
-func TestDetailNumbers(t *testing.T) {
-	t.Parallel()
-
-	// track builds a track on a disc with a number.
-	track := func(disc, number int) sources.Track {
-		return sources.Track{Disc: disc, Number: number}
-	}
-
-	// discs builds an album of discs holding counts tracks each, numbered from 1 on each disc.
-	discs := func(counts ...int) []sources.Track {
-		var tracks []sources.Track
-
-		for disc, count := range counts {
-			for number := 1; number <= count; number++ {
-				tracks = append(tracks, track(disc+1, number))
-			}
-		}
-
-		return tracks
-	}
-
-	// numbered lists the numbers of an album of discs holding counts tracks each, each padded
-	// to digits.
-	numbered := func(digits int, counts ...int) []string {
-		var numbers []string
-
-		for disc, count := range counts {
-			for number := 1; number <= count; number++ {
-				numbers = append(numbers, fmt.Sprintf("%d-%0*d", disc+1, digits, number))
-			}
-		}
-
-		return numbers
-	}
-
-	// tests lists albums at the edges of the padding: discs of 9, 10 and 12 tracks, and single
-	// discs, which are never padded.
-	tests := []struct {
-		name   string
-		tracks []sources.Track
-		want   []string
-	}{
-		{"one disc", []sources.Track{track(1, 1), track(1, 2), track(1, 12)}, []string{"1", "2", "12"}},
-		{"one disc of ten", discs(10), []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}},
-		{"discs of nine", discs(9, 3), numbered(1, 9, 3)},
-		{"a disc of ten", discs(10, 2), numbered(2, 10, 2)},
-		{"a second disc of ten", discs(3, 10), numbered(2, 3, 10)},
-		{"a disc of twelve", discs(12, 11), numbered(2, 12, 11)},
-		{"no disc", []sources.Track{track(0, 3), track(0, 4)}, []string{"3", "4"}},
-		{"two discs", []sources.Track{track(1, 9), track(2, 1), track(0, 2)}, []string{"1-9", "2-1", "1-2"}},
-		{"unknown numbers", []sources.Track{track(0, 0), track(1, 0)}, []string{"1", "2"}},
-		{"no tracks", nil, []string{}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, detailNumbers(tt.tracks))
 		})
 	}
 }

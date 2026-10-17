@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, each from its album's source, as
@@ -69,13 +70,15 @@ func (m *Model) panelArt() []artwork.Want {
 	switch {
 	case vw.welcome != nil, vw.searching:
 		return nil
-	case vw.nowPlaying.open:
+	case vw.nowPlaying.Open:
 		item, playing := m.state.NowPlaying()
 		if !playing {
 			return nil
 		}
 
-		return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: nowViewTile()}}
+		return []artwork.Want{
+			{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: nowplaying.Tile()},
+		}
 	case vw.settings != nil, vw.tab != tabAlbums && vw.tab != tabPlaylists:
 		return nil
 	case vw.openShelf().detail != nil:
@@ -132,15 +135,6 @@ func cardTile() artwork.TileSize {
 //   - artwork.TileSize: the size.
 func detailTile() artwork.TileSize {
 	return artwork.TileSize{Cols: detailArtCols, Rows: detailArtRows}
-}
-
-// nowViewTile returns the size of the cover in the Now playing view, from its board. A panel too
-// small for it shows its top left part.
-//
-// Returns:
-//   - artwork.TileSize: the size.
-func nowViewTile() artwork.TileSize {
-	return artwork.TileSize{Cols: nowViewArtWidth, Rows: nowViewArtHeight}
 }
 
 // playerTile returns the size of the cover in the Now playing panel of the full layout, from the

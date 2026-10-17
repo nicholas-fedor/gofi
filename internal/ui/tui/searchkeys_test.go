@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in
@@ -27,7 +28,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	selected := sgrOf(gofiPalette(t).CursorBold)
+	selected := designtest.SGR(designtest.Palette(t).CursorBold)
 
 	send(m, keyRune('3'))
 	require.Contains(t, strings.Split(m.View().Content, "\n")[1], selected, "the Tracks tab is highlighted")

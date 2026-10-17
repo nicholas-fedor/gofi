@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -134,7 +135,7 @@ func TestViewHelp(t *testing.T) {
 func TestDrawHelpBoard(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	frame := helpFrame(t)
 	box, area := helpBoardBox(), helpBoardArea()
 	cv := seedCanvas(frame, box, pal)
@@ -155,7 +156,7 @@ func TestDrawHelpBoard(t *testing.T) {
 func TestDrawHelpStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	frame := helpFrame(t)
 	area := helpBoardArea()
 	cv := seedCanvas(frame, helpBoardBox(), pal)
@@ -213,7 +214,7 @@ func TestDrawHelpStyles(t *testing.T) {
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(80, 24, pal.Base)
 	area := dialogArea(80, 24)
 	box := layout.Rect{Col: 1, Row: 3, Width: 77, Height: 15}

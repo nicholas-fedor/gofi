@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -32,7 +33,7 @@ import (
 func drawnBrowse(t *testing.T, bs *browseState, width int) (*canvas.Canvas, []string) {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(width, radioBoardHeight, pal.Base)
 	st := playback.State{}
 
@@ -107,7 +108,7 @@ func TestBrowseMenus(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	r.dir.tags = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 
 	settle(t, r.bs, r.bs.openPicker(pickTag))

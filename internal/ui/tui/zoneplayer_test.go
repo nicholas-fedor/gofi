@@ -29,19 +29,19 @@ func TestNowViewZone(t *testing.T) {
 	r.clickText(t, "Search artists", 0)
 	r.clickText(t, "Mezzanine · 1998", top)
 	assert.False(t, r.m.view.searching)
-	require.True(t, r.m.view.nowPlaying.open)
+	require.True(t, r.m.view.nowPlaying.Open)
 
 	r.clickText(t, "Massive Attack", top)
-	assert.False(t, r.m.view.nowPlaying.open, "a second click closes the view")
+	assert.False(t, r.m.view.nowPlaying.Open, "a second click closes the view")
 
 	r.clickText(t, "⚙ Settings", 0)
 	r.click(t, artCol, top+1)
 	assert.Nil(t, r.m.view.settings)
-	assert.True(t, r.m.view.nowPlaying.open)
+	assert.True(t, r.m.view.nowPlaying.Open)
 
 	compact := newMouseRig(t, 80, 24)
 	compact.clickText(t, "Massive Attack", 24-compactPlayerRows)
-	assert.True(t, compact.m.view.nowPlaying.open)
+	assert.True(t, compact.m.view.nowPlaying.Open)
 }
 
 // TestQueueViewZone covers the next track at the right of the players: the Next label and the
@@ -55,7 +55,7 @@ func TestQueueViewZone(t *testing.T) {
 
 		r.clickText(t, "Dissolved Girl", top)
 		r.clickText(t, "Next", top)
-		assert.False(t, r.m.view.nowPlaying.open)
+		assert.False(t, r.m.view.nowPlaying.Open)
 		assert.Equal(t, tabQueue, r.m.view.tab, "%dx%d", size[0], size[1])
 	}
 }

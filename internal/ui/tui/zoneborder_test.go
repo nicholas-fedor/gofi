@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -24,7 +25,7 @@ import (
 func TestMarkPickers(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 100, Height: 4}
 	picker := func(text string) style.Segment { return style.Segment{Style: pal.Text, Text: text} }
 
@@ -145,15 +146,15 @@ func TestViewToggleZones(t *testing.T) {
 func TestOtherPickers(t *testing.T) {
 	t.Parallel()
 
-	r := rigOver(t, 120, 36, artistsBoardBrowser(), nil)
+	r := rigOver(t, 120, 36, designtest.ArtistsBoard(), nil)
 
 	r.clickText(t, "♫ Artists", 0)
 	r.clickText(t, "Local ▾", 0)
 	assert.True(t, r.m.view.menu.open, "the Artists view's picker")
 
-	tracks := rigOver(t, 120, 36, &fakeTracks{
-		Browser: listingBrowser("local", 30, 30), err: nil, listing: boardTracks(), queries: nil,
-		total: boardTrackTotal,
+	tracks := rigOver(t, 120, 36, &designtest.TracksBrowser{
+		Browser: listingBrowser("local", 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
+		Total: designtest.TracksTotal,
 	}, nil)
 
 	tracks.clickText(t, "♪ Tracks", 0)

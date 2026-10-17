@@ -267,9 +267,9 @@ func readInterface(ctx context.Context, cfg *settings.Settings) (interfaceSettin
 func (m *Model) reopenTab() tea.Cmd {
 	switch m.view.tab {
 	case tabArtists:
-		return m.view.artists.open()
+		return m.openArtists()
 	case tabTracks:
-		return m.view.tracks.open()
+		return m.openTracks()
 	case tabAlbums, tabPlaylists, tabQueue, tabRadio, tabSources:
 		return nil
 	default:

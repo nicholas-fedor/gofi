@@ -119,7 +119,7 @@ func TestModelFromSettingsMouse(t *testing.T) {
 
 			m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 			assert.Equal(t, tt.want, m.View().MouseMode)
-			assert.Equal(t, devices.output, m.view.nowPlaying.output)
+			assert.Equal(t, devices.output, m.view.nowPlaying.Output)
 		})
 	}
 }

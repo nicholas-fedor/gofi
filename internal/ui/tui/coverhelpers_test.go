@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -234,9 +235,9 @@ func playingAlbum(source, album string) playback.State {
 	return playback.State{
 		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
 			Source: source, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
-			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: mmss(6, 19),
+			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: designtest.MinSec(6, 19),
 		}}},
-		Current: 1, Position: time.Second, Duration: mmss(6, 19), Volume: 1, Status: playback.StatusPlaying,
+		Current: 1, Position: time.Second, Duration: designtest.MinSec(6, 19), Volume: 1, Status: playback.StatusPlaying,
 	}
 }
 

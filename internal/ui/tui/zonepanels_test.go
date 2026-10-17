@@ -16,38 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// TestQueueZones covers the Queue view: a click selects an entry, the wheel moves the cursor, a
-// double-click plays an entry, and the toolbar's buttons shuffle the entries up next, change the
-// repeat mode and clear the queue, as their keys do.
-func TestQueueZones(t *testing.T) {
-	t.Parallel()
-
-	r := newMouseRig(t, 120, 36)
-	r.clickText(t, "≡ Queue", 0)
-	require.Equal(t, tabQueue, r.m.view.tab)
-
-	r.clickText(t, "Black Milk", 0)
-	assert.Equal(t, 2, r.m.view.queue.position(&r.m.state))
-
-	col, row := r.cellOf(t, "Black Milk", 0)
-	r.wheel(t, col, row, tea.MouseWheelDown)
-	assert.Equal(t, 3, r.m.view.queue.position(&r.m.state))
-
-	mock.InOrder(
-		r.ctrl.EXPECT().Jump(mock.Anything, uint64(5)).Return(nil).Once(),
-		r.ctrl.EXPECT().Reshuffle(mock.Anything).Return(nil).Once(),
-		r.ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once(),
-		r.ctrl.EXPECT().Clear(mock.Anything).Return(nil).Once(),
-	)
-
-	col, row = r.cellOf(t, "Group Four", 0)
-	r.doubleClick(t, col, row)
-
-	r.clickText(t, style.GlyphShuffle+" Shuffle", 0)
-	r.clickText(t, style.GlyphRepeat+" Repeat", 0)
-	r.clickText(t, " Clear ", 0)
-}
-
 // TestRadioZones covers the Radio view: a click selects a station, the wheel moves the cursor, a
 // double-click plays a station, and the buttons take clicks as their keys do, which open nothing
 // in a model with no station editor and no directory.

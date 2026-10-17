@@ -8,71 +8,21 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
-
-// historyState is the sample playback state of the full layout boards: the design state with
-// the five Mezzanine tracks played before Dissolved Girl, which the Up next panel lists dim and
-// the sidebar counts in the queue.
-func historyState() playback.State {
-	// played lists the tracks before the current one, in queue order.
-	played := []struct {
-		title  string
-		length time.Duration
-	}{
-		{"Angel", mmss(6, 18)},
-		{"Risingson", mmss(4, 58)},
-		{"Teardrop", mmss(5, 29)},
-		{"Inertia Creeps", mmss(5, 56)},
-		{"Exchange", mmss(4, 11)},
-	}
-
-	st := designState()
-	queue := make([]playback.Entry, 0, len(played)+len(st.Queue))
-
-	for _, track := range played {
-		queue = append(queue, playback.Entry{ID: 0, Item: playback.Item{
-			Source: sources.LocalKey, Ref: "", Title: track.title, Artist: "Massive Attack", Album: "Mezzanine",
-			Year: 1998, Duration: track.length,
-		}})
-	}
-
-	queue = append(queue, st.Queue...)
-	for i := range queue {
-		queue[i].ID = uint64(i + 1)
-	}
-
-	st.Queue = queue
-	st.Current = uint64(len(played) + 1)
-
-	return st
-}
-
-// serverState is the history state played from the Navidrome server, as the boards whose Now
-// playing panel names it show.
-func serverState() playback.State {
-	st := historyState()
-
-	for i := range st.Queue {
-		st.Queue[i].Item.Source = boardServerKey
-	}
-
-	return st
-}
 
 // flacState is the history state played from FLAC files at 16 bits and 44.1 kHz, as the 200x50
 // boards' format line shows it.
 func flacState() playback.State {
-	st := historyState()
+	st := designtest.HistoryState()
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
@@ -84,7 +34,7 @@ func flacState() playback.State {
 // detailState is the history state whose Mezzanine tracks carry the Refs the album detail
 // board's tracks have, so the detail marks the playing track.
 func detailState() playback.State {
-	st := historyState()
+	st := designtest.HistoryState()
 	tracks := detailTracks()
 
 	for i := range min(len(tracks), len(st.Queue)) {
@@ -114,31 +64,31 @@ func stateFor(file string) playback.State {
 
 		return st
 	case board == "mini-37x5-loading":
-		st := designState()
+		st := designtest.State()
 		st.Loading, st.Position = true, 0
 
 		return st
 	case board == "queue-120x36":
-		return queueBoardState()
+		return designtest.QueueState()
 	case board == "now-playing-120x36":
-		return nowViewState()
+		return designtest.NowPlayingState()
 	case board == "notifications-errors-120x36":
-		st := historyState()
+		st := designtest.HistoryState()
 		st.Status = playback.StatusPaused
 
 		return st
 	case strings.HasPrefix(board, "sources-120x36"), strings.HasPrefix(board, "settings-"),
 		board == "search-120x36-single-source", strings.HasPrefix(board, "flow-"),
 		board == "help-overlay-120x36-sources":
-		return serverState()
+		return designtest.ServerState()
 	case board == "first-run-120x36":
 		return firstRunState()
 	case strings.Contains(board, "200x50"):
 		return flacState()
 	case strings.HasPrefix(board, "artists-120x36"):
-		return artistsBoardPlayback()
+		return designtest.ArtistsPlayback()
 	case strings.HasPrefix(board, "tracks-120x36"):
-		return tracksBoardPlayback()
+		return designtest.TracksPlayback()
 	case strings.HasPrefix(board, "album-detail-120x36") && board != "album-detail-120x36-discs":
 		return detailState()
 	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
@@ -153,9 +103,9 @@ func stateFor(file string) playback.State {
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
 		return youtubeBoardPlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
-		return historyState()
+		return designtest.HistoryState()
 	default:
-		return designState()
+		return designtest.State()
 	}
 }
 
@@ -163,10 +113,10 @@ func stateFor(file string) playback.State {
 func boardRows(t *testing.T, width, height int) []string {
 	t.Helper()
 
-	st := historyState()
+	st := designtest.HistoryState()
 	vw := designView(t, "albums-120x36-playing.txt")
 
-	return strings.Split(render(width, height, &st, &vw, gofiPalette(t)).Plain(), "\n")
+	return strings.Split(render(width, height, &st, &vw, designtest.Palette(t)).Plain(), "\n")
 }
 
 // TestFullLayout covers the regions of the full layout at the narrowest and lowest window that
@@ -216,19 +166,19 @@ func TestFullLayout(t *testing.T) {
 func TestFullColors(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-	st := historyState()
+	pal := designtest.Palette(t)
+	st := designtest.HistoryState()
 	vw := designView(t, "albums-120x36-playing.txt")
 	rows := strings.Split(render(120, 36, &st, &vw, pal).Render(), "\n")
 
-	surface := sgrOf(pal.Style(theme.Text, theme.Surface, false))
+	surface := designtest.SGR(pal.Style(theme.Text, theme.Surface, false))
 
 	assert.Contains(t, rows[0], surface+"  ", "the header")
 	assert.Contains(t, rows[20], surface+strings.Repeat(" ", sidebarWidth-style.BorderCells), "inside the sidebar")
-	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Background, false)), styleAt(t, rows[20], "Hounds of Love"),
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Background, false)), designtest.StyleAt(t, rows[20], "Hounds of Love"),
 		"inside the main panel")
-	assert.Contains(t, rows[20], sgrOf(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
-	assert.Equal(t, styleCode(t, pal.Style(theme.Accent, theme.Background, true)), styleAt(t, rows[1], " Albums"))
+	assert.Contains(t, rows[20], designtest.SGR(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[1], " Albums"))
 }
 
 // fullModel builds a model over the three sources of the menu tests, sized to the 120x36 board,

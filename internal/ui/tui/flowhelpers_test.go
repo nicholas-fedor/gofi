@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -278,7 +279,7 @@ func subsonicBoard(t *testing.T) *subsonicDialog {
 // firstRunState is the playback state the first run board shows: the history state with nothing
 // queued and nothing playing, as on a first start.
 func firstRunState() playback.State {
-	st := historyState()
+	st := designtest.HistoryState()
 
 	st.Queue, st.Current, st.Position, st.Duration, st.Status = nil, 0, 0, 0, playback.StatusStopped
 
@@ -304,7 +305,7 @@ func boardSecret() secrets.Secret {
 func warningRow(t *testing.T, d dialog.Drawer, width int) (string, canvas.Style) {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	area := dialogArea(120, 36)
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 

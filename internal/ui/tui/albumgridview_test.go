@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -43,8 +44,8 @@ var gridBoardPanel = layout.Rect{
 func gridCanvas(t *testing.T, width, height int, vw *view, grid *albumGrid) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
-	st := designState()
+	pal := designtest.Palette(t)
+	st := designtest.State()
 	cv := canvas.New(width, height, pal.Base)
 
 	vw.shelf.grid = *grid
@@ -81,7 +82,7 @@ func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 	grid := newAlbumGrid(nil)
 	cv := gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid)
 
-	assert.Equal(t, strings.Join(frameRegion(t, gridBoard, &gridBoardPanel), "\n"), cv.Plain())
+	assert.Equal(t, strings.Join(designtest.Region(t, gridBoard, &gridBoardPanel), "\n"), cv.Plain())
 }
 
 // TestDrawAlbumGridStyles covers the tokens of the grid board: the active grid toggle, the
@@ -90,7 +91,7 @@ func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 func TestDrawAlbumGridStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	vw := designView(t, "albums-120x36-playing.txt")
 	grid := newAlbumGrid(nil)
 	rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Render(), "\n")
@@ -121,11 +122,11 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 
-	assert.Contains(t, rows[2], styleCode(t, pal.Art), "the art takes the placeholder")
+	assert.Contains(t, rows[2], designtest.StyleCode(t, pal.Art), "the art takes the placeholder")
 }
 
 // TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards: albums
@@ -197,15 +198,15 @@ func TestDrawAlbumGridStates(t *testing.T) {
 func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	vw := designView(t, "albums-120x36-playing.txt")
 	vw.shelf.albumList.Cursor = 0
 	grid := newAlbumGrid(nil)
 	rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.Style(theme.Accent, theme.Background, true)), styleAt(t, rows[10], "Mezzanine"))
-	assert.Equal(t, styleCode(t, pal.Style(theme.Playing, theme.Background, false)), styleAt(t, rows[10], style.GlyphPlaying))
-	assert.Equal(t, styleCode(t, pal.Style(theme.BorderFocus, theme.Background, false)), styleAt(t, rows[1], style.CornerTopLeft))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[10], "Mezzanine"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Playing, theme.Background, false)), designtest.StyleAt(t, rows[10], style.GlyphPlaying))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.BorderFocus, theme.Background, false)), designtest.StyleAt(t, rows[1], style.CornerTopLeft))
 }
 
 // TestDrawAlbumGridScroll covers the grid drawing from its first visible row while it keeps the

@@ -277,7 +277,7 @@ func commonZones(player int) []boardZone {
 		}},
 		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.Cursor == 1 }},
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {
-			return r.m.view.nowPlaying.open
+			return r.m.view.nowPlaying.Open
 		}},
 		{name: "queue", text: "Man Next Door", from: player, check: onTab(tabQueue)},
 		{name: "shuffle", text: style.GlyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {

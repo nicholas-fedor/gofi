@@ -5,7 +5,9 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // searchLengthCells is the cells a track's length takes at most in the search results, as in
@@ -42,7 +44,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 	case kindAlbum:
 		album := &results.Albums[line.index]
 
-		title, detail = album.Title, joinDetails(album.Artist, yearText(album.Year))
+		title, detail = album.Title, format.Join(album.Artist, format.Year(album.Year))
 	case kindTrack:
 		track := &results.Tracks[line.index]
 
@@ -58,7 +60,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 	case kindPlaylist:
 		playlist := &results.Playlists[line.index]
 
-		title, detail = playlist.Title, joinDetails(playlist.Owner, playlistCount(playlist.Source, playlist.Count))
+		title, detail = playlist.Title, format.Join(playlist.Owner, playlistCount(playlist.Source, playlist.Count))
 	default:
 		return
 	}
@@ -89,7 +91,7 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func heldBackText(gone goneFunc, track *sources.Track) (length, label string, held bool) {
-	length = trackLength(track.Duration)
+	length = format.Length(track.Duration)
 
 	access := availabilityOf(gone, track)
 
@@ -97,7 +99,7 @@ func heldBackText(gone goneFunc, track *sources.Track) (length, label string, he
 	case access == sources.Available:
 		return length, "", false
 	case videoSource(track.Source):
-		return unavailableCopy, "", true
+		return table.Unavailable, "", true
 	default:
 		return length, access.String(), true
 	}

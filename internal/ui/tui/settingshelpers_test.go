@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // parsingStore is a settings store that keeps nothing: it records each write and answers with
@@ -197,7 +198,7 @@ func settingsModel(t *testing.T, opts func(*Options)) (*Model, *settings.Setting
 
 	m := NewModel(t.Context(), nil, options)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
-	m.Update(stateMsg(designState()))
+	m.Update(stateMsg(designtest.State()))
 
 	for _, msg := range runCmds(m.openSettings()) {
 		m.Update(msg)

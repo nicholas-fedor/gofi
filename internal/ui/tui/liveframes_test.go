@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -181,13 +182,13 @@ func TestLivePlayerNext(t *testing.T) {
 	assert.True(t, strings.HasSuffix(mini[len(mini)-3], "Ambient beats & grooves   "),
 		"the block mini shows no next track, so the description keeps its place")
 
-	pal := style.On(gofiPalette(t).Theme, theme.Surface)
+	pal := style.On(designtest.Palette(t).Theme, theme.Surface)
 	vw := designView(t, "radio-120x36.txt")
-	rendered := strings.Split(render(120, 36, &st, &vw, gofiPalette(t)).Render(), "\n")
+	rendered := strings.Split(render(120, 36, &st, &vw, designtest.Palette(t)).Render(), "\n")
 	controls := rendered[len(rendered)-nowPlayingRows+2]
 
-	assert.Equal(t, styleCode(t, pal.Dim), styleAt(t, controls, style.GlyphPrevBar+style.GlyphPrev), "a stream cannot go back")
-	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, controls, style.GlyphNext+style.GlyphNextBar), "the next entry can play")
+	assert.Equal(t, designtest.StyleCode(t, pal.Dim), designtest.StyleAt(t, controls, style.GlyphPrevBar+style.GlyphPrev), "a stream cannot go back")
+	assert.Equal(t, designtest.StyleCode(t, pal.Text), designtest.StyleAt(t, controls, style.GlyphNext+style.GlyphNextBar), "the next entry can play")
 }
 
 // TestLivePlayerStyles covers the colors of the 120x36 board's live player: the bold title and
@@ -197,10 +198,10 @@ func TestLivePlayerNext(t *testing.T) {
 func TestLivePlayerStyles(t *testing.T) {
 	t.Parallel()
 
-	surface := style.On(gofiPalette(t).Theme, theme.Surface)
+	surface := style.On(designtest.Palette(t).Theme, theme.Surface)
 	st := radioScreenPlayback()
 	vw := designView(t, "radio-120x36.txt")
-	rows := strings.Split(render(120, 36, &st, &vw, gofiPalette(t)).Render(), "\n")
+	rows := strings.Split(render(120, 36, &st, &vw, designtest.Palette(t)).Render(), "\n")
 	player := rows[len(rows)-nowPlayingRows:]
 
 	// tests lists a piece of text, its row in the panel and the style it starts with.
@@ -226,7 +227,7 @@ func TestLivePlayerStyles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, player[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, player[tt.row], tt.text))
 		})
 	}
 }

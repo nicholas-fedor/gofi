@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // The counts of the Favorites and Recently played boards.
@@ -63,21 +64,21 @@ func boardFavoritesDetail(t *testing.T) *albumDetailState {
 	t.Helper()
 
 	shown := []boardFavorite{
-		{"Reckoner", "Radiohead", sources.LocalKey, mmss(4, 50), favorites.KindTrack, playlists.Available},
-		{"In Rainbows", "Radiohead", sources.LocalKey, mmss(42, 39), favorites.KindAlbum, playlists.Available},
-		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, mmss(6, 5), favorites.KindTrack, playlists.Available},
+		{"Reckoner", "Radiohead", sources.LocalKey, designtest.MinSec(4, 50), favorites.KindTrack, playlists.Available},
+		{"In Rainbows", "Radiohead", sources.LocalKey, designtest.MinSec(42, 39), favorites.KindAlbum, playlists.Available},
+		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, designtest.MinSec(6, 5), favorites.KindTrack, playlists.Available},
 		{"SomaFM · Groove Salad", "", sources.RadioKey, 0, favorites.KindStation, playlists.Available},
-		{"Massive Attack", "", boardServerKey, 0, favorites.KindArtist, playlists.Available},
-		{"Teardrop", "Massive Attack", "navidrome:9", mmss(5, 29), favorites.KindTrack, playlists.SourceGone},
-		{"Mezzanine", "Massive Attack", boardServerKey, mmss(63, 23), favorites.KindAlbum, playlists.Available},
-		{"Hyperballad", "Björk", boardYouTubeKey, mmss(5, 21), favorites.KindTrack, playlists.Available},
+		{"Massive Attack", "", designtest.ServerKey, 0, favorites.KindArtist, playlists.Available},
+		{"Teardrop", "Massive Attack", "navidrome:9", designtest.MinSec(5, 29), favorites.KindTrack, playlists.SourceGone},
+		{"Mezzanine", "Massive Attack", designtest.ServerKey, designtest.MinSec(63, 23), favorites.KindAlbum, playlists.Available},
+		{"Hyperballad", "Björk", boardYouTubeKey, designtest.MinSec(5, 21), favorites.KindTrack, playlists.Available},
 		{"Boards of Canada", "", sources.LocalKey, 0, favorites.KindArtist, playlists.Available},
-		{"Glory Box", "Portishead", boardServerKey, mmss(5, 6), favorites.KindTrack, playlists.Available},
-		{"Selected Ambient Works 85–92", "Aphex Twin", sources.LocalKey, mmss(74, 26), favorites.KindAlbum, playlists.Available},
-		{"Roygbiv", "Boards of Canada", sources.LocalKey, mmss(2, 31), favorites.KindTrack, playlists.Available},
+		{"Glory Box", "Portishead", designtest.ServerKey, designtest.MinSec(5, 6), favorites.KindTrack, playlists.Available},
+		{"Selected Ambient Works 85–92", "Aphex Twin", sources.LocalKey, designtest.MinSec(74, 26), favorites.KindAlbum, playlists.Available},
+		{"Roygbiv", "Boards of Canada", sources.LocalKey, designtest.MinSec(2, 31), favorites.KindTrack, playlists.Available},
 		{"NTS Radio 1", "", sources.RadioKey, 0, favorites.KindStation, playlists.Available},
-		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, mmss(5, 8), favorites.KindTrack, playlists.Available},
-		{"Svefn-g-englar", "Sigur Rós", sources.LocalKey, mmss(10, 4), favorites.KindTrack, playlists.Missing},
+		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, designtest.MinSec(5, 8), favorites.KindTrack, playlists.Available},
+		{"Svefn-g-englar", "Sigur Rós", sources.LocalKey, designtest.MinSec(10, 4), favorites.KindTrack, playlists.Missing},
 	}
 
 	// rest counts the favorites of each kind after the board's, to the board's totals.
@@ -89,7 +90,7 @@ func boardFavoritesDetail(t *testing.T) *albumDetailState {
 	for _, each := range rest {
 		for i := range each.count {
 			shown = append(shown, boardFavorite{
-				fmt.Sprintf("%s %d", each.kind, i), "Artist", sources.LocalKey, mmss(3, 0), each.kind, playlists.Available,
+				fmt.Sprintf("%s %d", each.kind, i), "Artist", sources.LocalKey, designtest.MinSec(3, 0), each.kind, playlists.Available,
 			})
 		}
 	}
@@ -131,7 +132,7 @@ func boardRecentDetail(t *testing.T) *albumDetailState {
 		{"Bonobo - Kerala", "SomaFM · Groove Salad", sources.RadioKey, hour + 5*time.Minute, playlists.Available},
 		{"Tycho - Awake", "SomaFM · Groove Salad", sources.RadioKey, hour + 20*time.Minute, playlists.Available},
 		{"Reckoner", "Radiohead", sources.LocalKey, 3*hour + 5*time.Minute, playlists.Available},
-		{"Glory Box", "Portishead", boardServerKey, 3*hour + 40*time.Minute, playlists.Available},
+		{"Glory Box", "Portishead", designtest.ServerKey, 3*hour + 40*time.Minute, playlists.Available},
 		{"Roygbiv", "Boards of Canada", sources.LocalKey, day, playlists.Available},
 		{"Svefn-g-englar", "Sigur Rós", sources.LocalKey, day + 2*hour, playlists.Available},
 		{"Four Tet - Baby", "NTS Radio 1", sources.RadioKey, day + 4*hour, playlists.Available},
@@ -139,7 +140,7 @@ func boardRecentDetail(t *testing.T) *albumDetailState {
 		{"Kiara", "Bonobo", boardYouTubeKey, 2*day + hour, playlists.Available},
 		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, 4 * day, playlists.Available},
 		{"Teardrop", "Massive Attack", "navidrome:9", 11 * day, playlists.SourceGone},
-		{"Archangel", "Burial", boardServerKey, 15 * day, playlists.Available},
+		{"Archangel", "Burial", designtest.ServerKey, 15 * day, playlists.Available},
 		{"So What", "Miles Davis", sources.LocalKey, 425 * day, playlists.Available},
 	}
 
@@ -152,7 +153,7 @@ func boardRecentDetail(t *testing.T) *albumDetailState {
 	for i, each := range shown {
 		play := history.Play{
 			Started: recentNow().Add(-each.age), Source: each.source, Ref: fmt.Sprintf("play-%04d", i),
-			Title: each.title, Artist: each.artist, ID: int64(boardPlayCount - i), Duration: mmss(4, 0),
+			Title: each.title, Artist: each.artist, ID: int64(boardPlayCount - i), Duration: designtest.MinSec(4, 0),
 		}
 
 		switch {

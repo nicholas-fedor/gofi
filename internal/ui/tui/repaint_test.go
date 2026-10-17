@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -71,7 +72,7 @@ func terminalModel(t *testing.T) *Model {
 
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
-	st := designState()
+	st := designtest.State()
 	m.Update(stateMsg(st))
 
 	return m

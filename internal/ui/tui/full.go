@@ -54,7 +54,7 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 		look := player.UpNextLook{Scroll: vw.upNext, Cursor: -1}
 
 		if vw.focus == focusUpNext && vw.nextList != nil {
-			look.Cursor = vw.nextList.position(st)
+			look.Cursor = vw.nextList.Position(st)
 		}
 
 		player.DrawUpNextPanel(cv, &panel, st, &look, playerZones(), pal)

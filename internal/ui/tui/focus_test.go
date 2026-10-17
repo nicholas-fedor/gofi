@@ -14,7 +14,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
 // Cells of the full layout the focus tests read.
@@ -36,7 +38,7 @@ func focusRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	drain(t, rig.m, send(rig.m, stateMsg(historyState())))
+	drain(t, rig.m, send(rig.m, stateMsg(designtest.HistoryState())))
 
 	return rig
 }
@@ -177,8 +179,8 @@ func TestSidebarFocusLook(t *testing.T) {
 		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
 			t.Parallel()
 
-			pal := gofiPalette(t)
-			st := historyState()
+			pal := designtest.Palette(t)
+			st := designtest.HistoryState()
 			vw := designView(t, "albums-120x36-sidebar-focus.txt")
 			cv := render(size[0], size[1], &st, &vw, pal)
 			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
@@ -228,7 +230,7 @@ func TestUpNextFocus(t *testing.T) {
 	t.Parallel()
 
 	rig := focusRig(t, 200, 50)
-	st := historyState()
+	st := designtest.HistoryState()
 	panel := 200 - upNextWidth
 	playing := st.Index()
 
@@ -252,7 +254,7 @@ func TestUpNextFocus(t *testing.T) {
 	pressAndLoad(t, rig.m, keyRune('x'))
 
 	// The low window's panel shows 19 of the 36 entries the queue holds twice over.
-	long := historyState()
+	long := designtest.HistoryState()
 	for i := range st.Queue {
 		entry := st.Queue[i]
 		entry.ID, entry.Item.Title = uint64(len(long.Queue)+1), fmt.Sprintf("Encore %d", i+1)
@@ -343,10 +345,10 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	t.Parallel()
 
 	st := playback.State{}
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	vw := designView(t, "albums-200x50-playing.txt")
 
-	vw.focus, vw.nextList = focusUpNext, newQueueState(nil, nil)
+	vw.focus, vw.nextList = focusUpNext, queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil})
 
 	cv := render(200, 50, &st, &vw, pal)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),

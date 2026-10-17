@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestBuiltinRows covers the rows of Favorites and Recently played: a favorite's icon, title,
@@ -53,8 +54,8 @@ func TestBuiltinRows(t *testing.T) {
 func TestFavoriteCells(t *testing.T) {
 	t.Parallel()
 
-	track := favorites.Favorite{Source: sources.LocalKey, Ref: "/a.flac", Kind: favorites.KindTrack, Duration: mmss(4, 50)}
-	album := favorites.Favorite{Source: sources.LocalKey, Ref: "al", Kind: favorites.KindAlbum, Duration: mmss(74, 26)}
+	track := favorites.Favorite{Source: sources.LocalKey, Ref: "/a.flac", Kind: favorites.KindTrack, Duration: designtest.MinSec(4, 50)}
+	album := favorites.Favorite{Source: sources.LocalKey, Ref: "al", Kind: favorites.KindAlbum, Duration: designtest.MinSec(74, 26)}
 	artist := favorites.Favorite{Source: sources.LocalKey, Ref: "Air", Kind: favorites.KindArtist}
 
 	assert.Equal(t, "4:50", favoriteLength(&track))

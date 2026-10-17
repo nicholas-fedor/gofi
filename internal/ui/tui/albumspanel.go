@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -51,7 +52,7 @@ func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Pale
 	label := pal.Style(theme.TextDim, theme.Background, false)
 
 	length, _ := sh.albums.Length()
-	count := countText(sh.albums)
+	count := paging.CountText(sh.albums)
 
 	order := sortPicker(vw, pal)
 	if sh.playlists {
@@ -80,7 +81,7 @@ func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Pale
 	return style.Panel{
 		Title:  title,
 		Count:  count,
-		Footer: rangeText(first, visible, length, count),
+		Footer: paging.RangeText(first, visible, length, count),
 		Toolbar: []style.Segment{
 			{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + listIcon + " List "},
 			{Style: pal.Style(theme.TextMuted, theme.SurfaceAlt, false), Text: " " + gridIcon + " Grid "},

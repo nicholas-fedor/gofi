@@ -1,0 +1,370 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tracks
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
+
+// Board geometry: the main panels of the full layout and of the compact layout.
+const (
+	// sidebarWidth is the width of the full layout's sidebar, left of the main panel.
+	sidebarWidth = 24
+	// upNextWidth is the width of the Up next panel of wide windows, right of the main panel.
+	upNextWidth = 40
+	// boardHeight is the height of the full layout's main panel at 120x36.
+	boardHeight = 29
+	// compactHeight is the height of the compact layout's main panel at 80x24.
+	compactHeight = 17
+)
+
+// tracksBoardArea is where the Tracks panel sits on the 120x36 board: the full layout's main
+// panel, right of the sidebar and below the header.
+var tracksBoardArea = layout.Rect{
+	Col: sidebarWidth, Row: 1, Width: layout.FullMinWidth - sidebarWidth, Height: boardHeight,
+}
+
+// boardTrackView returns the Tracks view the 120x36 board shows: the local files, with the
+// board's first page landed, the total of 8,412 tracks and the cursor on Reckoner.
+func boardTrackView(t *testing.T) *State {
+	t.Helper()
+
+	browser := &designtest.TracksBrowser{
+		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
+		Total: designtest.TracksTotal,
+	}
+	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
+
+	require.NotNil(t, openActive(state))
+	require.Nil(t, state.land(&pageMsg{
+		err: nil, key: sources.LocalKey, page: sources.Page[sources.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
+		index: 0, gen: 1,
+	}), "the rows around the cursor have loaded")
+
+	state.pos.Cursor = designtest.TracksCursor
+
+	return state
+}
+
+// boardMenus returns the pickers the caller draws in the top border of a Tracks panel of a
+// width: the source and the order, after their names in a panel as wide as the full layout's.
+//
+// Parameters:
+//   - state: the Tracks view, whose source the source picker names.
+//   - width: the width of the panel.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - []style.Segment: the pickers, or nil before the view lists a source.
+func boardMenus(state *State, width int, pal *style.Palette) []style.Segment {
+	if state.Source() == "" {
+		return nil
+	}
+
+	picker := pal.Style(theme.TextMuted, theme.Background, false)
+	label := pal.Style(theme.TextDim, theme.Background, false)
+	menus := []style.Segment{
+		{Style: picker, Text: state.Source() + style.MenuArrow},
+		{Style: picker, Text: style.Separator},
+		{Style: picker, Text: "Artist" + style.MenuArrow},
+	}
+
+	if width >= layout.FullMinWidth-sidebarWidth {
+		menus = []style.Segment{
+			{Style: label, Text: "source "}, menus[0], menus[1], {Style: label, Text: "sort "}, menus[2],
+		}
+	}
+
+	return menus
+}
+
+// tracksCanvas draws the Tracks panel alone on a canvas the size of area, with the panel filling
+// it, and the pickers the caller draws in its top border.
+func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *State) *canvas.Canvas {
+	t.Helper()
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	look := Look{Favorite: noFavorite, Menus: boardMenus(state, area.Width, pal)}
+
+	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}, st, state, &look, pal)
+
+	return cv
+}
+
+// emptyTracks returns a browser of a server that lists no tracks yet, for the views whose pages
+// land as a test says.
+func emptyTracks(t *testing.T) sources.Browser {
+	t.Helper()
+
+	return listingTracks(t, designtest.ServerKey, 0, 0)
+}
+
+// TestTracksMatchesDesign covers the Tracks panel reproducing the main panel of the 120x36
+// Tracks board cell for cell: the count and both pickers in the top border, the columns, the
+// playing marker on the local Dissolved Girl, the cut album names and the counter.
+func TestTracksMatchesDesign(t *testing.T) {
+	t.Parallel()
+
+	want := designtest.Region(t, "tracks-120x36.txt", &tracksBoardArea)
+	st := designtest.TracksPlayback()
+	got := strings.Split(tracksCanvas(t, tracksBoardArea, &st, boardTrackView(t)).Plain(), "\n")
+
+	require.Len(t, got, len(want))
+
+	for row := range want {
+		assert.Equal(t, want[row], got[row], "board row %d", tracksBoardArea.Row+row)
+	}
+}
+
+// TestTracksColors covers the panel's styles from the 120x36 board: the accent title and dim
+// count, the dim picker names and muted pickers and separator, the muted header, the playing
+// title in the playing color, the title, artist and album in the body text with a muted length,
+// and the cursor row in the selection colors.
+func TestTracksColors(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	st := designtest.TracksPlayback()
+	rows := strings.Split(tracksCanvas(t, tracksBoardArea, &st, boardTrackView(t)).Render(), "\n")
+
+	// tests lists a text of the panel, the panel row it is on and the style it should have.
+	tests := []struct {
+		text  string
+		style canvas.Style
+		row   int
+	}{
+		{text: "Tracks", row: 0, style: pal.Style(theme.Accent, theme.Background, true)},
+		{text: "8,412", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "source", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "Local ▾", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "·", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "sort", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "Artist ▾", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Title", row: 1, style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{text: "Length", row: 1, style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{text: "▶", row: 3, style: pal.Style(theme.Playing, theme.Background, false)},
+		{text: "Dissolved Girl", row: 3, style: pal.Style(theme.Playing, theme.Background, true)},
+		{text: "Massive Attack", row: 3, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "Mezzanine", row: 3, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "6:05", row: 3, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Glory Box", row: 4, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "Dummy", row: 4, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "5:06", row: 4, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Reckoner", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "In Rainbows", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "4:50", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "1–25 of 8,412", row: 28, style: pal.Style(theme.TextDim, theme.Background, false)},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
+		})
+	}
+}
+
+// TestTrackPlayingMarker covers the playing marker showing only on the track that plays, from
+// the source it plays from, never on the same song in another source's list.
+func TestTrackPlayingMarker(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.TracksPlayback()
+	playing, _ := st.NowPlaying()
+
+	track := designtest.BoardTracks()[0]
+	copied := track
+	copied.Source = designtest.ServerKey
+
+	assert.True(t, trackRow(&track, &playing).Playing, "the local Dissolved Girl plays")
+	assert.False(t, trackRow(&copied, &playing).Playing, "the Navidrome copy is not the one playing")
+	assert.False(t, trackRow(&designtest.BoardTracks()[1], &playing).Playing, "Glory Box is not playing")
+}
+
+// TestTrackColumns covers the columns at the widths of the compact layout, the 120x36 board and
+// the 200x50 board's main panel: the 120x36 board's places, the length ending one cell before
+// the border, and the text columns keeping their order without overlapping.
+func TestTrackColumns(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the panel width and, for the 120x36 board, where each column starts from the
+	// panel's left border.
+	tests := []struct {
+		starts []int
+		width  int
+	}{
+		{width: layout.CompactMinWidth, starts: nil},
+		{width: layout.FullMinWidth - sidebarWidth, starts: []int{3, 35, 60, 88}},
+		{width: 200 - sidebarWidth - upNextWidth, starts: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%d wide", tt.width), func(t *testing.T) {
+			t.Parallel()
+
+			// The panel's left border is column 0.
+			inside := layout.Rect{Col: 1, Row: 1, Width: tt.width - style.BorderCells, Height: 10}
+			columns := columnsOf(&inside)
+			require.Len(t, columns, 4)
+
+			length := columns[3]
+			assert.Equal(t, inside.Col+inside.Width-1, length.Col+length.Width, "the length ends a cell early")
+
+			for i, col := range columns {
+				assert.Positive(t, col.Width, "%s has room", col.Title)
+
+				if i > 0 {
+					prev := columns[i-1]
+					assert.LessOrEqual(t, prev.Col+prev.Width+layout.Margin, col.Col, "%s follows %s", col.Title, prev.Title)
+				}
+
+				if tt.starts != nil {
+					assert.Equal(t, tt.starts[i], col.Col, "%s starts where the board has it", col.Title)
+				}
+			}
+		})
+	}
+}
+
+// TestPanelOf covers the panel borders: the count of the listing, the pickers the caller gives,
+// and the visible range.
+func TestPanelOf(t *testing.T) {
+	t.Parallel()
+
+	state := boardTrackView(t)
+	menus := boardMenus(state, layout.CompactMinWidth, designtest.Palette(t))
+	spec := panelOf(state, menus, 0, compactRows)
+
+	assert.Equal(t, Title, spec.Title)
+	assert.Equal(t, menus, spec.Menus)
+	assert.Equal(t, "8,412", spec.Count)
+	assert.Equal(t, "1–13 of 8,412", spec.Footer)
+}
+
+// TestTracksNotes covers the panel's rows that hold no track, drawn at 80x24: nothing before the
+// view lists a source, the loading row while the first page loads, the dim ellipsis of a row
+// still loading, the failure row after the rows that loaded, and the note of a source that lists
+// no tracks, with no count or counter.
+func TestTracksNotes(t *testing.T) {
+	t.Parallel()
+
+	page := sources.Page[sources.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: sources.TotalUnknown}
+
+	// tests lists the browser of the Navidrome server the view lists, or none for a source set
+	// that holds no source, the page that lands, the cursor, the panel rows to check and their
+	// text.
+	tests := []struct {
+		browser func(t *testing.T) sources.Browser
+		land    *pageMsg
+		want    map[int]string
+		name    string
+		pos     paging.Position
+	}{
+		{
+			name: "no source",
+			want: map[int]string{
+				0: "╭─ Tracks ─────────────────────────────────────────────────────────────────────╮",
+				3: "│                                                                              │",
+			},
+		},
+		{
+			name:    "loading",
+			browser: emptyTracks,
+			want: map[int]string{
+				0: "╭─ Tracks ──────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
+				3: "│  ◐ loading tracks from Navidrome…                                            │",
+			},
+		},
+		{
+			name:    "rows loading",
+			browser: emptyTracks,
+			land:    &pageMsg{err: nil, key: designtest.ServerKey, page: page, index: 0, gen: 1},
+			pos:     paging.Position{Cursor: 99, Offset: 90},
+			want: map[int]string{
+				0:  "╭─ Tracks 100+ ─────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
+				12: "│  Track 99                 Artist              Album                     3:00 │",
+				13: "│  …                                                                           │",
+				16: "╰───────────────────────────────────────────────────────────── 91–100 of 100+ ─╯",
+			},
+		},
+		{
+			name:    "failed",
+			browser: emptyTracks,
+			land:    &pageMsg{err: errTrackLoad, key: designtest.ServerKey, page: page, index: 0, gen: 1},
+			want:    map[int]string{3: "│  × load failed · ctrl+r                                                      │"},
+		},
+		{
+			name:    "no tracks",
+			browser: emptyTracks,
+			land: &pageMsg{
+				err: nil, key: designtest.ServerKey, page: sources.Page[sources.Track]{Items: nil, Total: 0}, index: 0, gen: 1,
+			},
+			want: map[int]string{
+				0: "╭─ Tracks 0 ────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
+				3: "│  No tracks yet                                                               │",
+				4: "│                                                                              │",
+			},
+		},
+		{
+			name: "lists no tracks",
+			browser: func(t *testing.T) sources.Browser {
+				t.Helper()
+
+				return sourcemocks.NewMockBrowser(t)
+			},
+			want: map[int]string{
+				0:  "╭─ Tracks ──────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
+				3:  "│  no track listing on Navidrome                                               │",
+				16: "╰──────────────────────────────────────────────────────────────────────────────╯",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var srcs []Source
+			if tt.browser != nil {
+				srcs = append(srcs, trackSource(designtest.ServerKey, serverName, tt.browser(t)))
+			}
+
+			state, _, _ := newTestTracks(t, compactRows, &bytes.Buffer{}, srcs...)
+
+			// The pages the view asks for land only as the case says.
+			_ = openActive(state)
+
+			if tt.land != nil {
+				require.Nil(t, state.land(tt.land))
+			}
+
+			state.pos = tt.pos
+
+			area := layout.Rect{Col: 0, Row: 0, Width: layout.CompactMinWidth, Height: compactHeight}
+			rows := strings.Split(tracksCanvas(t, area, &playback.State{}, state).Plain(), "\n")
+
+			for row, want := range tt.want {
+				assert.Equal(t, want, rows[row], "row %d", row)
+			}
+		})
+	}
+}

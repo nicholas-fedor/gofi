@@ -12,7 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -99,7 +101,7 @@ func lateNightDialogs(vw *view, board string) {
 			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 		}
 	case "playlist-detail-120x36-delete":
-		line := joinDetails(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
+		line := format.Join(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
 		vw.dialog = panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+detail.album.Title, deleteCopy,
 			[]confirmLine{{text: line, tone: theme.TextMuted}}, nil)}
 	default:
@@ -148,21 +150,21 @@ func boardLateNight(t *testing.T) *albumDetailState {
 		title, artist, source string
 		length                time.Duration
 	}{
-		{"Teardrop", "Massive Attack", boardYouTubeKey, mmss(5, 29)},
-		{"Roads", "Portishead", boardServerKey, mmss(5, 5)},
-		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, mmss(6, 5)},
-		{"Pink Moon", "Nick Drake", sources.LocalKey, mmss(2, 4)},
-		{"Glory Box", "Portishead", "navidrome:9", mmss(5, 6)},
-		{"Kiara", "Bonobo", boardYouTubeKey, mmss(3, 51)},
-		{"Black Steel", "Tricky", boardYouTubeKey, mmss(5, 39)},
-		{"Hyperballad", "Björk", boardYouTubeKey, mmss(5, 21)},
-		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, mmss(5, 8)},
-		{"Archangel", "Burial", boardServerKey, mmss(3, 58)},
-		{"Avril 14th", "Aphex Twin", boardYouTubeKey, mmss(2, 5)},
-		{"Roygbiv", "Boards of Canada", sources.LocalKey, mmss(2, 31)},
-		{"So What", "Miles Davis", sources.LocalKey, mmss(9, 22)},
-		{"Cherry-coloured Funk", "Cocteau Twins", sources.LocalKey, mmss(3, 12)}, //nolint:misspell // The song's title.
-		{"Breathe Me", "Sia", boardYouTubeKey, mmss(4, 31)},
+		{"Teardrop", "Massive Attack", boardYouTubeKey, designtest.MinSec(5, 29)},
+		{"Roads", "Portishead", designtest.ServerKey, designtest.MinSec(5, 5)},
+		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, designtest.MinSec(6, 5)},
+		{"Pink Moon", "Nick Drake", sources.LocalKey, designtest.MinSec(2, 4)},
+		{"Glory Box", "Portishead", "navidrome:9", designtest.MinSec(5, 6)},
+		{"Kiara", "Bonobo", boardYouTubeKey, designtest.MinSec(3, 51)},
+		{"Black Steel", "Tricky", boardYouTubeKey, designtest.MinSec(5, 39)},
+		{"Hyperballad", "Björk", boardYouTubeKey, designtest.MinSec(5, 21)},
+		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, designtest.MinSec(5, 8)},
+		{"Archangel", "Burial", designtest.ServerKey, designtest.MinSec(3, 58)},
+		{"Avril 14th", "Aphex Twin", boardYouTubeKey, designtest.MinSec(2, 5)},
+		{"Roygbiv", "Boards of Canada", sources.LocalKey, designtest.MinSec(2, 31)},
+		{"So What", "Miles Davis", sources.LocalKey, designtest.MinSec(9, 22)},
+		{"Cherry-coloured Funk", "Cocteau Twins", sources.LocalKey, designtest.MinSec(3, 12)}, //nolint:misspell // The song's title.
+		{"Breathe Me", "Sia", boardYouTubeKey, designtest.MinSec(4, 31)},
 	}
 
 	entries := make([]playlists.Entry, 0, boardLateNightTracks)

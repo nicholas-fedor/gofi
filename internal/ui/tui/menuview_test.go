@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -32,7 +33,7 @@ import (
 func menuCanvas(t *testing.T, panel layout.Rect, picker int, menu *sourceMenu) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(panel.Width, panel.Height, pal.Base)
 
 	drawSourceMenu(cv, &panel, picker, menu, pal)
@@ -151,7 +152,7 @@ func TestDrawSourceMenu(t *testing.T) {
 func TestMenuColors(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	entries := append(designMenu(), menuEntry{name: "den", count: 0, status: StatusOffline, counted: false})
 	menu := sourceMenu{entries: entries, cursor: 0, open: true}
 	rows := strings.Split(menuCanvas(t, layout.Rect{Col: 0, Row: 0, Width: 30, Height: 9}, 5, &menu).Render(), "\n")
@@ -183,7 +184,7 @@ func TestMenuColors(t *testing.T) {
 		t.Run(fmt.Sprintf("%s on row %d", tt.text, tt.row), func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }
@@ -193,7 +194,7 @@ func TestMenuColors(t *testing.T) {
 func TestPickerAccent(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	muted, accent := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.Accent, theme.Background, false)
 
 	// tests lists which menu is open, with the style of the source picker and the sort picker.
@@ -233,7 +234,7 @@ func TestPickerAccent(t *testing.T) {
 func TestDrawSortMenu(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	menu := newSortMenu()
 	menu.offer(local.AlbumSorts())
 	menu.cursor, menu.open = 1, true
@@ -253,8 +254,8 @@ func TestDrawSortMenu(t *testing.T) {
 	}, strings.Split(cv.Plain(), "\n"))
 
 	rows := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Name"))
-	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, false)), styleAt(t, rows[4], "Artist"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), designtest.StyleAt(t, rows[3], "Name"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, rows[4], "Artist"))
 }
 
 // TestMenuLabels covers the mark, label and label color of each status: the count once known
@@ -324,13 +325,13 @@ func TestMenuLabels(t *testing.T) {
 func TestSourceMenuFrame(t *testing.T) {
 	t.Parallel()
 
-	st := designState()
+	st := designtest.State()
 	open := designView(t, "albums-80x24-source-menu.txt")
 	closed := open
 	closed.menu.open = false
 
-	openRows := strings.Split(render(80, 24, &st, &open, gofiPalette(t)).Plain(), "\n")
-	closedRows := strings.Split(render(80, 24, &st, &closed, gofiPalette(t)).Plain(), "\n")
+	openRows := strings.Split(render(80, 24, &st, &open, designtest.Palette(t)).Plain(), "\n")
+	closedRows := strings.Split(render(80, 24, &st, &closed, designtest.Palette(t)).Plain(), "\n")
 
 	for row := range openRows {
 		if row >= 3 && row <= 8 {
@@ -343,44 +344,4 @@ func TestSourceMenuFrame(t *testing.T) {
 	}
 
 	assert.Contains(t, closedRows[5], "Massive Attack                1998")
-}
-
-// styleAt returns the escape sequence in effect where text first starts on a rendered row.
-//
-// Parameters:
-//   - t: the test.
-//   - row: a row of [canvas.Canvas.Render].
-//   - text: the text to find.
-//
-// Returns:
-//   - string: the last escape sequence before the text.
-func styleAt(t *testing.T, row, text string) string {
-	t.Helper()
-
-	at := strings.Index(row, text)
-	require.GreaterOrEqual(t, at, 0, "%q is on the row", text)
-
-	start := strings.LastIndex(row[:at], "\x1b[")
-	require.GreaterOrEqual(t, start, 0, "a style precedes %q", text)
-
-	return row[start : start+strings.IndexByte(row[start:], 'm')+1]
-}
-
-// styleCode returns the escape sequence a canvas emits for a style.
-//
-// Parameters:
-//   - t: the test.
-//   - paint: the style.
-//
-// Returns:
-//   - string: the escape sequence.
-func styleCode(t *testing.T, paint canvas.Style) string {
-	t.Helper()
-
-	cv := canvas.New(1, 1, paint)
-	cv.Text(0, 0, "x", paint, 1)
-
-	out := cv.Render()
-
-	return out[:strings.IndexByte(out, 'm')+1]
 }

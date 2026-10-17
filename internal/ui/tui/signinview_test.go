@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
@@ -28,7 +29,7 @@ func TestSpacedCode(t *testing.T) {
 func TestDrawCodeBox(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(56, 3, pal.Base)
 	box := layout.Rect{Col: 0, Row: 0, Width: 56, Height: 3}
 

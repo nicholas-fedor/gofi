@@ -1,0 +1,250 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package queue
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+)
+
+// boardArea returns where the Queue panel sits on the 120x36 board, border included.
+func boardArea() layout.Rect {
+	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
+}
+
+// boardFavorite reports the favorites of the Queue board: Black Milk, Glory Box and Kelly Watch
+// the Stars.
+//
+// Parameters:
+//   - item: the entry's item.
+//
+// Returns:
+//   - bool: whether the board marks it.
+func boardFavorite(item *playback.Item) bool {
+	return slices.Contains(designtest.QueueFavorites, item.Title)
+}
+
+// boardLook returns what the Queue panel draws with on the board: its favorites, and a repeat
+// zone of its own.
+func boardLook() *Look {
+	return &Look{Favorite: boardFavorite, Zones: &Zones{Repeat: repeatZone{}}}
+}
+
+// repeatZone stands in for the caller's zone of the repeat button.
+type repeatZone struct{}
+
+// boardState returns the Queue view state the board shows: opened on the playing entry, then
+// moved down twice to Black Milk.
+//
+// Parameters:
+//   - st: the board's playback state.
+//   - height: the panel height, border included.
+//
+// Returns:
+//   - *State: the state.
+func boardState(st *playback.State, height int) *State {
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state.Resize(height)
+	state.Open(st)
+
+	for range designtest.QueueCursor - designtest.QueuePlaying {
+		state.move(st, "down")
+	}
+
+	return state
+}
+
+// drawn draws the Queue panel into area on a canvas of width by height cells, with the board's
+// favorites marked.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the canvas width.
+//   - height: the canvas height.
+//   - area: where the panel goes.
+//   - st: the playback state to show.
+//   - state: the view state, or nil for the board's.
+//
+// Returns:
+//   - []string: the canvas rows as plain text.
+func drawn(t *testing.T, width, height int, area *layout.Rect, st *playback.State, state *State) []string {
+	t.Helper()
+
+	if state == nil {
+		state = boardState(st, area.Height)
+	}
+
+	pal := designtest.Palette(t)
+	cv := canvas.New(width, height, pal.Base)
+
+	Draw(cv, area, st, state, boardLook(), pal)
+
+	return strings.Split(cv.Plain(), "\n")
+}
+
+// cut returns the cells of line from col for width cells, which holds as long as every
+// character takes one cell, as the Queue frames' characters do.
+//
+// Parameters:
+//   - line: the row of text.
+//   - col: the first cell.
+//   - width: how many cells to keep.
+//
+// Returns:
+//   - string: the cells.
+func cut(line string, col, width int) string {
+	runes := []rune(line)
+
+	return string(runes[col : col+width])
+}
+
+// TestDrawMatchesBoard covers Draw reproducing the Queue panel of the 120x36 board,
+// cut from the board's frame, character for character.
+func TestDrawMatchesBoard(t *testing.T) {
+	t.Parallel()
+
+	want := designtest.Frame(t, designtest.QueueBoard)
+	width, height := len([]rune(want[0])), len(want)
+	area := boardArea()
+	st := designtest.QueueState()
+
+	got := drawn(t, width, height, &area, &st, nil)
+	require.Len(t, got, height)
+
+	for row := area.Row; row < area.Row+area.Height; row++ {
+		assert.Equal(t, cut(want[row], area.Col, area.Width), cut(got[row], area.Col, area.Width), "row %d", row)
+	}
+}
+
+// TestDrawCompact covers the same queue drawn in the main panel of the compact layout at
+// 80x24, 80 cells wide and 17 rows high. No 80x24 Queue board exists, so the expected rows
+// follow the 120-column board's rules: the title, artist and album narrow, the toolbar and the
+// lengths keep their places from the right edge, and the favorites keep their marks.
+func TestDrawCompact(t *testing.T) {
+	t.Parallel()
+
+	// The compact boards draw the main panel on rows 2 to 18 of 24.
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
+	st := designtest.QueueState()
+	got := drawn(t, area.Width, area.Height, &area, &st, nil)
+
+	want := []string{
+		"╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat all ─ Clear  ─────╮",
+		"│   #  Title                     Artist             Album               Length │",
+		"│───────────────────────────────────────────────────────────────────────────── │",
+		"│   1  Angel                     Massive Attack     Mezzanine             6:18 │",
+		"│   2  Risingson                 Massive Attack     Mezzanine             4:58 │",
+		"│   3  Teardrop                  Massive Attack     Mezzanine             5:29 │",
+		"│   4  Inertia Creeps            Massive Attack     Mezzanine             5:56 │",
+		"│   5  Exchange                  Massive Attack     Mezzanine             4:11 │",
+		"│▶  6  Dissolved Girl            Massive Attack     Mezzanine             6:05 │",
+		"│   7  Man Next Door             Massive Attack     Mezzanine             5:55 │",
+		"│*  8  Black Milk                Massive Attack     Mezzanine             6:20 │",
+		"│   9  Mezzanine                 Massive Attack     Mezzanine             5:54 │",
+		"│  10  Group Four                Massive Attack     Mezzanine             8:13 │",
+		"│  11  (Exchange)                Massive Attack     Mezzanine             4:12 │",
+		"│* 12  Glory Box                 Portishead         Dummy                 5:06 │",
+		"│  13  Roads                     Portishead         Dummy                 5:05 │",
+		"╰────────────────────────────────────────────────────── played 5 · up next 12 ─╯",
+	}
+
+	assert.Equal(t, want, got)
+}
+
+// TestDrawScrollsToCursor covers a cursor below the visible rows scrolling the list, and
+// a scroll position past the end of a shrunken queue showing its last rows.
+func TestDrawScrollsToCursor(t *testing.T) {
+	t.Parallel()
+
+	// panel shows six entries below its header.
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
+	st := designtest.QueueState()
+
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state.Resize(area.Height)
+	state.place(&st, len(st.Queue)-1)
+
+	got := drawn(t, area.Width, area.Height, &area, &st, state)
+	assert.Contains(t, got[3], " 13  Roads")
+	assert.Contains(t, got[8], " 18  All I Need")
+
+	// A queue cut to three entries shows all of them from the top, whatever the old offset.
+	state.offset = 12
+	st.Queue = st.Queue[:3]
+
+	got = drawn(t, area.Width, area.Height, &area, &st, state)
+	assert.Contains(t, got[3], "  1  Angel")
+	assert.Contains(t, got[5], "  3  Teardrop")
+	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[6])
+}
+
+// TestDrawToolbar covers the toolbar naming the repeat mode, and a panel too narrow for it
+// showing the title alone.
+func TestDrawToolbar(t *testing.T) {
+	t.Parallel()
+
+	// cases pairs a panel width and repeat mode with the top border they draw.
+	cases := []struct {
+		name   string
+		want   string
+		repeat playback.Repeat
+		width  int
+	}{
+		{
+			name:   "repeat off",
+			want:   "╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat off ─ Clear  ─────╮",
+			repeat: playback.RepeatOff,
+			width:  80,
+		},
+		{
+			name:   "repeat one",
+			want:   "╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat one ─ Clear  ─────╮",
+			repeat: playback.RepeatOne,
+			width:  80,
+		},
+		{
+			name:   "too narrow",
+			want:   "╭─ Queue 18 tracks · 1 h 38 min ─────────────────────────────────╮",
+			repeat: playback.RepeatAll,
+			width:  66,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			area := layout.Rect{Col: 0, Row: 0, Width: tc.width, Height: 6}
+			st := designtest.QueueState()
+			st.Repeat = tc.repeat
+
+			got := drawn(t, area.Width, area.Height, &area, &st, nil)
+			assert.Equal(t, tc.want, got[0])
+		})
+	}
+}
+
+// TestDrawEmpty covers an empty queue: the title alone, the header and no rows or footer.
+func TestDrawEmpty(t *testing.T) {
+	t.Parallel()
+
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
+	st := playback.State{}
+
+	got := drawn(t, area.Width, area.Height, &area, &st, New(Deps{Ctrl: nil, Call: nil, Gone: nil}))
+
+	assert.True(t, strings.HasPrefix(got[0], "╭─ Queue ───"), got[0])
+	assert.Contains(t, got[1], "#  Title")
+	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[3])
+	assert.Equal(t, "╰"+strings.Repeat("─", area.Width-2)+"╯", got[5])
+}

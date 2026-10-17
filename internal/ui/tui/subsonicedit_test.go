@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -25,7 +26,7 @@ import (
 // Returns:
 //   - Source: the server.
 func boardServer() Source {
-	return Source{Key: boardServerKey, Name: boardServerName, Kind: accounts.KindSubsonic}
+	return Source{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic}
 }
 
 // subsonicEdit returns the Edit dialog of the board's Navidrome server with editor, its address
@@ -155,7 +156,7 @@ func TestSubsonicEditSave(t *testing.T) {
 	d.url = form.NewInput("https://music.home.lan")
 	d.password.Insert(boardPassword)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
+	editor.EXPECT().EditSubsonic(mock.Anything, designtest.ServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
 		return edit.URL == "https://music.home.lan" && edit.User == "nick" && edit.Password.Reveal() == boardPassword
 	})).Return(accounts.Connection{}, accounts.ErrExists).Once()
 
@@ -166,7 +167,7 @@ func TestSubsonicEditSave(t *testing.T) {
 	assert.False(t, dialogLanded(t, d, save))
 	assert.Equal(t, form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.Anything).
+	editor.EXPECT().EditSubsonic(mock.Anything, designtest.ServerKey, "Home", mock.Anything).
 		Return(accounts.Connection{}, nil).Once()
 
 	d.focus.At = subsonicEditPasswordControl
@@ -182,7 +183,7 @@ func TestSubsonicEditTest(t *testing.T) {
 	editor := mocks.NewMockSourceEditor(t)
 	d := subsonicEdit(t, editor)
 
-	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
+	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
 		Return(subsonic.Login{Software: subsonic.Software{Type: "navidrome", Version: "0.58"}, Albums: 1}, nil).Once()
 
 	d.focus.At = subsonicEditTestControl
@@ -191,7 +192,7 @@ func TestSubsonicEditTest(t *testing.T) {
 	assert.False(t, dialogLanded(t, d, cmd))
 	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
-	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
+	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
 		Return(subsonic.Login{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()

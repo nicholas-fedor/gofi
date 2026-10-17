@@ -33,9 +33,16 @@ type sortMenu struct {
 	liked bool
 }
 
-// favoritesOnlyCopy is the sort menu's entry, and the sort picker's name, of a listing of the
-// favorites alone, from the sort menu and favorites boards.
-const favoritesOnlyCopy = "Favorites only"
+// Names of the sort menu's entries and of the sort picker.
+const (
+	// favoritesOnlyCopy is the sort menu's entry, and the sort picker's name, of a listing of the
+	// favorites alone, from the sort menu and favorites boards.
+	favoritesOnlyCopy = "Favorites only"
+	// trackSortLabel names the order of the Tracks view's listing: the local files by each track's
+	// own artist, as the Artist column shows it, and a server's tracks in the server's own order,
+	// as [sources.TrackBrowser] describes.
+	trackSortLabel = "Artist"
+)
 
 // newSortMenu returns the sort menu closed, with no orders offered yet, and the session's orders
 // at their defaults: recently added for every album, and year for an artist's albums, as the

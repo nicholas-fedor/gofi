@@ -36,6 +36,8 @@ const (
 	playlistLengthWidth = 9
 	// videoNoun counts a playlist's videos, as in 412 videos.
 	videoNoun = "video"
+	// trackNoun counts a playlist's tracks, as in 18 tracks.
+	trackNoun = "track"
 	// loadingPlaylistsCopy follows style.GlyphLoading while the first playlists load, before the name
 	// of the source. No board shows it.
 	loadingPlaylistsCopy = " loading playlists from "
@@ -89,7 +91,7 @@ func playlistColumns(area *layout.Rect, key string) []table.Column {
 func playlistRow(playlist *sources.Album, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells: []string{
-			playlist.Title, playlist.Artist, videosText(playlist.Tracks), trackLength(playlist.Duration),
+			playlist.Title, playlist.Artist, videosText(playlist.Tracks), format.Length(playlist.Duration),
 		},
 		Note:     nil,
 		Playing:  playsFromPlaylist(playing, playlist),

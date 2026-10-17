@@ -1,0 +1,198 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package queue
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// Look is what the Queue panel draws with beside the playback state and its own state: which
+// entries are favorites, and the zones of the parts whose clicks the caller acts on.
+type Look struct {
+	// Favorite reports whether an entry is a favorite, which marks it where no playing marker
+	// shows.
+	Favorite func(item *playback.Item) bool
+	// Zones are the zones of the parts the caller acts on.
+	Zones *Zones
+}
+
+// Queue panel copy and toolbar geometry, from the design board.
+const (
+	// panelTitle is the panel name.
+	panelTitle = "Queue"
+	// toolbarInset is how far the toolbar ends from the right edge: the corner, five rule cells
+	// and a space, as the board places it.
+	toolbarInset = 7
+	// toolbarDashes is the shortest rule kept between the title and the toolbar.
+	toolbarDashes = 2
+)
+
+// Draw draws the Queue panel: the track count and total time in the top border with the
+// toolbar, the played and up next counts in the bottom border, and the visible entries with the
+// cursor row highlighted and the favorites marked. It changes nothing in s: the cursor and
+// scroll position change only in the update loop, and drawing only makes sure the cursor row
+// shows. A click on a row selects it, a double-click plays it, and a click on a toolbar button
+// does what its key does.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: where the panel goes, including its border.
+//   - st: the playback state whose queue shows.
+//   - state: the cursor and scroll position.
+//   - look: which entries are favorites, and the zones the caller acts on.
+//   - pal: the styles to draw with.
+func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
+	count := countText(st.Queue)
+
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title:      panelTitle,
+		Count:      count,
+		Footer:     footerText(len(st.Queue), st.Index()),
+		Toolbar:    nil,
+		Menus:      nil,
+		Background: theme.Background,
+		CountCells: 0,
+		Dashes:     0,
+		Focused:    true,
+	}, pal)
+
+	titleEnd := area.Col + layout.Margin + canvas.Width(" "+panelTitle) + 1
+	if count != "" {
+		titleEnd += canvas.Width(" " + count)
+	}
+
+	toolbar := toolbarSegments(st, pal)
+	markToolbar(cv, area.Row, drawToolbar(cv, area, titleEnd, toolbar, pal), toolbar, look.Zones)
+	drawList(cv, &inside, st, state, look, pal)
+}
+
+// toolbarSegments returns the buttons of the Queue toolbar: shuffle, the repeat mode and clear,
+// joined by rule cells.
+//
+// Parameters:
+//   - st: the playback state, whose repeat mode the repeat button names.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - []style.Segment: the buttons and the rules between them.
+func toolbarSegments(st *playback.State, pal *style.Palette) []style.Segment {
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	rule := pal.Style(theme.BorderFocus, theme.Background, false)
+
+	return []style.Segment{
+		{Style: button, Text: " " + style.GlyphShuffle + " Shuffle "},
+		{Style: rule, Text: style.GlyphRule},
+		{Style: button, Text: " " + style.GlyphRepeat + " Repeat " + st.Repeat.String() + " "},
+		{Style: rule, Text: style.GlyphRule},
+		{Style: button, Text: " Clear "},
+	}
+}
+
+// drawToolbar draws the toolbar into the top border, ending toolbarInset cells from the right
+// edge with a space either side. A panel too narrow to keep a short rule between the title and
+// the toolbar shows no toolbar.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the panel area.
+//   - titleEnd: the column just right of the title, its count and the space after them.
+//   - toolbar: the buttons and the rules between them.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - int: the column of the toolbar's first button, or -1 when the toolbar does not show.
+func drawToolbar(cv *canvas.Canvas, area *layout.Rect, titleEnd int, toolbar []style.Segment, pal *style.Palette) int {
+	start := area.Col + area.Width - toolbarInset - style.MenusWidth(toolbar)
+	if start-1-titleEnd < toolbarDashes {
+		return -1
+	}
+
+	cv.Text(start-1, area.Row, " ", pal.Base, 1)
+
+	col := start
+	for _, seg := range toolbar {
+		col += cv.Text(col, area.Row, seg.Text, seg.Style, -1)
+	}
+
+	cv.Text(col, area.Row, " ", pal.Base, 1)
+
+	return start
+}
+
+// drawHeader draws the column titles and the rule below them.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - cols: the columns of the list.
+//   - pal: the styles to draw with.
+func drawHeader(cv *canvas.Canvas, inside *layout.Rect, cols *columns, pal *style.Palette) {
+	row, header := inside.Row, pal.MutedBold
+
+	cv.Text(cols.indexEnd-1, row, "#", header, 1)
+	cv.Text(cols.title, row, "Title", header, cols.titleWidth)
+	cv.Text(cols.artist, row, "Artist", header, cols.artistWidth)
+	cv.Text(cols.album, row, "Album", header, cols.albumWidth)
+	cv.Text(cols.lengthEnd-table.LengthWidth, row, table.LengthTitle, header, table.LengthWidth)
+
+	// The rule leaves the last inside cell free, as the design does.
+	style.DrawRule(cv, inside.Col, row+1, inside.Width-1, pal.Border)
+}
+
+// drawList draws the header and the visible entries below it, with the cursor row highlighted,
+// the playing entry marked, and the favorites marked where no playing marker shows. An entry its
+// source found cannot play is dim, with unavailable in place of its length. The cursor row marks
+// where its title shows, for the Add to playlist menu.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - st: the playback state whose queue shows.
+//   - state: the cursor and scroll position.
+//   - look: which entries are favorites.
+//   - pal: the styles to draw with.
+func drawList(
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
+) {
+	entries, playing := st.Queue, st.Index()
+	cols := columnsOf(inside, len(entries))
+	visible := inside.Height - table.HeaderRows
+	cursor := state.Position(st)
+	first := state.top(st, visible)
+
+	drawHeader(cv, inside, &cols, pal)
+
+	for at := first; at < first+visible && at < len(entries); at++ {
+		row, item := inside.Row+table.HeaderRows+at-first, &entries[at].Item
+		length := lengthText(item)
+
+		styles := rowStyles(roleOf(at, playing), pal)
+		if state.unavailable(item) {
+			styles, length = goneStyles(pal), table.Unavailable
+		}
+
+		if at == cursor {
+			styles = cursorStyles(pal)
+			cv.Fill(inside.Col, row, inside.Width-1, 1, styles.other)
+			table.MarkCursor(cv, cols.title, row)
+		}
+
+		switch {
+		case at == playing:
+			cv.Text(cols.marker, row, style.GlyphPlaying, styles.marker, 1)
+		case look.Favorite(item):
+			cv.Text(cols.marker, row, style.GlyphFavorite, styles.favorite, 1)
+		default:
+			// The marker cell stays blank.
+		}
+
+		cols.drawEntry(cv, row, at, item, length, &styles)
+		cv.Mark(inside.Col, row, inside.Width-1, 1, RowZone{Index: at})
+	}
+}

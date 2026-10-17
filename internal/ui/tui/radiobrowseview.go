@@ -92,7 +92,7 @@ func drawBrowse(
 	}
 
 	if length > 0 {
-		spec.Footer = rangeText(offset, visible, length, countText(bs.results))
+		spec.Footer = paging.RangeText(offset, visible, length, paging.CountText(bs.results))
 	}
 
 	inside := style.DrawPanel(cv, area, &spec, pal)
@@ -148,7 +148,7 @@ func browseCount(bs *browseState) string {
 		return ""
 	}
 
-	return countText(bs.results) + " " + format.Noun(length, "station")
+	return paging.CountText(bs.results) + " " + format.Noun(length, "station")
 }
 
 // browseSortMenus returns the sort picker of the panel's top border, in the accent color while

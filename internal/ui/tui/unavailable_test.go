@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestUnavailableRows covers a YouTube playlist's videos its source found unavailable: their
@@ -27,8 +28,8 @@ func TestUnavailableRows(t *testing.T) {
 
 	row := detailRow(detail, 1, "2", &playback.Item{})
 	assert.True(t, row.Pending, "the row dims")
-	assert.Equal(t, unavailableCopy, row.Cells[2])
-	assert.Contains(t, plainFrame(m), unavailableCopy)
+	assert.Equal(t, table.Unavailable, row.Cells[2])
+	assert.Contains(t, plainFrame(m), table.Unavailable)
 
 	lister.reset()
 	send(m, keyRune('j'))

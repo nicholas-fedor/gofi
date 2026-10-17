@@ -23,8 +23,6 @@ type rowBuilder func(album *sources.Album) table.Row
 
 // Album table columns, from the 80x24, 120x36 and 200x50 design boards.
 const (
-	// firstYear is the earliest year shown. Earlier years come from broken tags.
-	firstYear = 1000
 	// tracksWidth is the width of the track count column, which wide panels add between the year
 	// and the length.
 	tracksWidth = 3
@@ -167,7 +165,7 @@ func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palet
 func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table.Row {
 	return table.Row{
 		Cells: []string{
-			album.Title, album.Artist, yearText(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
+			album.Title, album.Artist, format.Year(album.Year), albumLength(album.Duration), tracksText(album.Tracks),
 			album.Genre, addedText(album.Added, now),
 		},
 		Note:     nil,
@@ -206,42 +204,6 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
 }
 
-// countText formats how many rows a listing holds, such as "1,046", or "500+" while more rows
-// may follow the 500 loaded so far.
-//
-// Parameters:
-//   - win: the listing.
-//
-// Returns:
-//   - string: the count, or "" while nothing has loaded.
-func countText[T any](win *paging.Window[T]) string {
-	length, more := win.Length()
-
-	switch {
-	case !more:
-		return format.Thousands(length)
-	case length == 0:
-		return ""
-	default:
-		return format.Thousands(length) + "+"
-	}
-}
-
-// yearText formats a year, or nothing when it is unknown or comes from a broken tag.
-//
-// Parameters:
-//   - year: the year, or 0.
-//
-// Returns:
-//   - string: the year, or "".
-func yearText(year int) string {
-	if year < firstYear {
-		return ""
-	}
-
-	return strconv.Itoa(year)
-}
-
 // tracksText formats an album's track count, or nothing when it is unknown.
 //
 // Parameters:
@@ -269,25 +231,4 @@ func albumLength(length time.Duration) string {
 	seconds := int(length % time.Minute / time.Second)
 
 	return fmt.Sprintf("%d:%02d", minutes, seconds)
-}
-
-// rangeText describes the visible rows as "1–13 of 1,046". Rows past the known ones are left
-// out of the range.
-//
-// Parameters:
-//   - first: the first visible row, from zero.
-//   - visible: how many rows fit.
-//   - length: how many rows are known.
-//   - count: the listing's count, as countText formats it.
-//
-// Returns:
-//   - string: the range, or "" when no rows are known.
-func rangeText(first, visible, length int, count string) string {
-	if length == 0 {
-		return ""
-	}
-
-	last := min(first+visible, length)
-
-	return fmt.Sprintf("%s–%s of %s", format.Thousands(first+1), format.Thousands(last), count)
 }

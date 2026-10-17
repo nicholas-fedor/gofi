@@ -12,18 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// queueRowZone is a row of the Queue view.
-type queueRowZone struct {
-	// index is the entry's position in play order.
-	index int
-}
-
-// queueToolZone is a button of the Queue view's toolbar that does what its key does.
-type queueToolZone struct {
-	// key is the Queue view's key the button stands for.
-	key string
-}
-
 // radioRowZone is a station row of the Radio view.
 type radioRowZone struct {
 	// index is the station's place in the list.
@@ -64,10 +52,6 @@ type cardButtonZone struct {
 
 // The panels' rows take clicks, double-clicks and the wheel, and their buttons take clicks.
 var (
-	_ clicker  = queueRowZone{index: 0}
-	_ opener   = queueRowZone{index: 0}
-	_ scroller = queueRowZone{index: 0}
-	_ clicker  = queueToolZone{key: ""}
 	_ clicker  = radioRowZone{index: 0}
 	_ opener   = radioRowZone{index: 0}
 	_ scroller = radioRowZone{index: 0}
@@ -80,61 +64,6 @@ var (
 	_ scroller = sourceCardZone{index: 0}
 	_ clicker  = cardButtonZone{label: "", index: 0}
 )
-
-// click selects the entry.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z queueRowZone) click(model *Model) tea.Cmd {
-	model.view.queue.point(&model.state, z.index)
-
-	return nil
-}
-
-// open plays the entry, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the jump command, or nil.
-func (z queueRowZone) open(model *Model) tea.Cmd {
-	z.click(model)
-
-	cmd, _ := model.view.queue.key(keymap.Enter, &model.state)
-
-	return cmd
-}
-
-// scroll moves the cursor, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (queueRowZone) scroll(model *Model, key string) tea.Cmd {
-	cmd, _ := model.view.queue.key(key, &model.state)
-
-	return cmd
-}
-
-// click does what the button's key does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the controller command.
-func (z queueToolZone) click(model *Model) tea.Cmd {
-	cmd, _ := model.view.queue.key(z.key, &model.state)
-
-	return cmd
-}
 
 // click selects the station.
 //

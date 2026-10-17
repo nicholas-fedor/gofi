@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -90,7 +91,8 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 
 	if detail.sourced() {
 		source := table.Column{
-			Title: nowViewSourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth, AlignRight: false,
+			Title: nowplaying.SourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth,
+			AlignRight: false,
 		}
 
 		origin, end = []table.Column{source}, source.Col
@@ -136,15 +138,15 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 
 	switch {
 	case detail.entries != nil:
-		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), trackLength(track.Duration)}
+		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), format.Length(track.Duration)}
 		row.Pending = detail.entries[at].Availability != playlists.Available
 	case detail.playlist && isGone(detail.gone, track):
 		why := availabilityOf(detail.gone, track).String()
 
-		row.Cells = []string{number, track.Title, why, trackLength(track.Duration)}
+		row.Cells = []string{number, track.Title, why, format.Length(track.Duration)}
 		row.Pending = true
 	case detail.playlist:
-		row.Cells = []string{number, track.Title, track.Artist, trackLength(track.Duration)}
+		row.Cells = []string{number, track.Title, track.Artist, format.Length(track.Duration)}
 	default:
 		// An album's track shows its number, title and length.
 	}
@@ -174,13 +176,13 @@ func detailOrigin(detail *albumDetailState, at int) string {
 //   - detail: the view's state, which says whether it shows a playlist.
 //
 // Returns:
-//   - string: loadingVideosCopy for a YouTube playlist, or loadingTracksCopy.
+//   - string: loadingVideosCopy for a YouTube playlist, or table.LoadingTracks.
 func detailLoadingCopy(detail *albumDetailState) string {
 	if detail.playlist && videoSource(detail.album.Source) {
 		return loadingVideosCopy
 	}
 
-	return loadingTracksCopy
+	return table.LoadingTracks
 }
 
 // playlistFooter describes the tracks of a playlist's detail that show, such as 1–15 of 412,
@@ -196,7 +198,7 @@ func playlistFooter(detail *albumDetailState, visible int) string {
 	count := len(detail.tracks)
 	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, count)
 
-	return rangeText(offset, visible, count, format.Thousands(count))
+	return paging.RangeText(offset, visible, count, format.Thousands(count))
 }
 
 // openPlaylist opens the detail of the playlist under the Playlists view's cursor and asks its

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
-// queuer is the part of the playback controller that plays and adds items, which the Radio and
-// Tracks views drive.
+// queuer is the part of the playback controller that plays and adds items, which the Radio view
+// and Browse drive.
 type queuer interface {
 	// Play replaces the queue with items and plays the one at start.
 	Play(ctx context.Context, items []playback.Item, start int) error
@@ -77,11 +77,11 @@ func (m *Model) openTab(next tab) tea.Cmd {
 func (m *Model) readyTab(next tab) tea.Cmd {
 	switch next {
 	case tabArtists:
-		return m.view.artists.open()
+		return m.openArtists()
 	case tabTracks:
-		return m.view.tracks.open()
+		return m.openTracks()
 	case tabQueue:
-		m.view.queue.open(&m.state)
+		m.view.queue.Open(&m.state)
 	case tabRadio:
 		if !m.view.radio.loaded {
 			return m.view.radio.load()
@@ -189,7 +189,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 
 	switch m.view.tab {
 	case tabArtists:
-		return m.view.artists.key(key)
+		return m.view.artists.Key(key)
 	case tabPlaylists:
 		return m.playlistsViewKey(key)
 	case tabAlbums:
@@ -294,7 +294,11 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was the Artists, Tracks, Now playing or Settings view's,
 //     Browse's, or the art tiles'.
 func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, ok := m.view.artists.update(msg); ok {
+	if cmd, ok := m.view.artists.Update(msg); ok {
+		return cmd, true
+	}
+
+	if cmd, ok := m.view.tracks.Update(msg); ok {
 		return cmd, true
 	}
 
@@ -311,8 +315,6 @@ func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg := msg.(type) {
-	case trackPageMsg:
-		return m.view.tracks.land(&msg), true
 	case scrobbleStatusMsg:
 		return m.scrobbled(&msg), true
 	case settingsSavedMsg:
@@ -374,9 +376,7 @@ func (m *Model) tabKey(key string) tea.Cmd {
 	case tabTracks:
 		return m.trackKey(key)
 	case tabQueue:
-		cmd, _ := m.view.queue.key(key, &m.state)
-
-		return cmd
+		return m.queueKey(key)
 	case tabArtists, tabRadio, tabSources:
 		return nil
 	default:

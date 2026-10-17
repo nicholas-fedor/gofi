@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // drawnThemeImport draws the Import theme dialog over the rows above the player at 120x36.
@@ -27,9 +28,9 @@ func drawnThemeImport(t *testing.T, d *themeImportDialog) (*canvas.Canvas, []str
 	t.Helper()
 
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
+	cv := canvas.New(area.Width, area.Height, designtest.Palette(t).Base)
 
-	d.Draw(cv, &area, gofiPalette(t))
+	d.Draw(cv, &area, designtest.Palette(t))
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -40,7 +41,7 @@ func drawnThemeImport(t *testing.T, d *themeImportDialog) (*canvas.Canvas, []str
 func TestThemeImportDraw(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv, rows := drawnThemeImport(t, themeImportBoard(t))
 
 	for row, want := range map[int]string{

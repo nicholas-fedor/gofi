@@ -199,7 +199,8 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 }
 
 // clickTag clicks a zone. A second click on the same zone within doubleClick of the first opens
-// it when it opens, and starts the count over.
+// it when it opens, and starts the count over. The zones of the views that own their zones take
+// their clicks and double-clicks through the views.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
@@ -208,11 +209,20 @@ func (m *Model) mouseDown(at tea.Mouse) tea.Cmd {
 //   - tea.Cmd: the command the click starts, or nil.
 func (m *Model) clickTag(tag any) tea.Cmd {
 	now := m.pointer.clock()
+	again := now.Sub(m.pointer.at) <= doubleClick
 
-	if op, ok := tag.(opener); ok && tag == m.pointer.last && now.Sub(m.pointer.at) <= doubleClick {
+	if op, ok := tag.(opener); ok && tag == m.pointer.last && again {
 		m.pointer.last = nil
 
 		return op.open(m)
+	}
+
+	if _, root := tag.(clicker); !root && tag != nil && tag == m.pointer.last && again {
+		if cmd, ok := m.viewDoubleClick(tag); ok {
+			m.pointer.last = nil
+
+			return cmd
+		}
 	}
 
 	m.pointer.last, m.pointer.at = tag, now
@@ -221,7 +231,72 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 		return cl.click(m)
 	}
 
-	return nil
+	cmd, _ := m.viewClick(tag)
+
+	return cmd
+}
+
+// viewClick hands a click to the view whose zone it hit, among the views that own their zones.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether the zone is a view's.
+func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
+	clicks := []func(tag any) (tea.Cmd, bool){m.queueClick, m.artistsClick, m.tracksClick}
+
+	for _, click := range clicks {
+		if cmd, ok := click(tag); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// viewDoubleClick hands a double-click to the view whose zone it hit, among the views that own
+// their zones, when the zone is one a double-click opens.
+//
+// Parameters:
+//   - tag: the tag of the zone the double-click hit.
+//
+// Returns:
+//   - tea.Cmd: the command the double-click starts, or nil.
+//   - bool: whether the zone is one a view opens.
+func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
+	opens := []func(tag any) (tea.Cmd, bool){m.queueDoubleClick, m.artistsDoubleClick, m.tracksDoubleClick}
+
+	for _, open := range opens {
+		if cmd, ok := open(tag); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
+}
+
+// viewScroll hands a step of the wheel to the view whose zone it turned over, among the views
+// that own their zones.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - tea.Cmd: the command the step starts, or nil.
+//   - bool: whether the zone is one a view scrolls.
+func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
+	scrolls := []func(tag any, key string) (tea.Cmd, bool){m.queueScroll, m.artistsScroll, m.tracksScroll}
+
+	for _, scroll := range scrolls {
+		if cmd, ok := scroll(tag, key); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
@@ -256,7 +331,9 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 		return sc.scroll(m, key)
 	}
 
-	return nil
+	cmd, _ := m.viewScroll(zone.Tag, key)
+
+	return cmd
 }
 
 // inMenu reports whether a zone belongs to the open source, sort or add source menu.

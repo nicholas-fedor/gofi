@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -59,7 +60,7 @@ func settingsBoardPanel(t *testing.T) string {
 
 	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: settingsPanelWidth, Height: settingsPanelHeight}
 
-	return strings.Join(frameRegion(t, settingsBoard, &area), "\n")
+	return strings.Join(designtest.Region(t, settingsBoard, &area), "\n")
 }
 
 // drawBoardSettings draws the Settings view the board shows, with the cursor moved to Catppuccin
@@ -67,7 +68,7 @@ func settingsBoardPanel(t *testing.T) string {
 func drawBoardSettings(t *testing.T, rig *settingsRig) *canvas.Canvas {
 	t.Helper()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
 
 	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state, pal)
@@ -101,7 +102,7 @@ func TestSettingsMatchesBoard(t *testing.T) {
 func TestSettingsStyles(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	rows := strings.Split(drawBoardSettings(t, boardCursorRig(t)).Render(), "\n")
 
 	// tests lists texts on panel rows and the style each is drawn in.
@@ -132,7 +133,7 @@ func TestSettingsStyles(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, styleCode(t, tt.style), styleAt(t, rows[tt.row], tt.text))
+			assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text))
 		})
 	}
 }
@@ -142,7 +143,7 @@ func TestSettingsStyles(t *testing.T) {
 func TestSettingsAppearanceFocus(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	rig := boardCursorRig(t)
 	rig.state.focus = focusAppearance
 
@@ -150,9 +151,9 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 	rows := strings.Split(cv.Render(), "\n")
 
 	assert.Equal(t, settingsBoardPanel(t), cv.Plain(), "focus changes no text")
-	assert.Equal(t, styleCode(t, pal.CursorBold), styleAt(t, rows[19], "Appearance"))
-	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
-	assert.Equal(t, styleCode(t, pal.Style(theme.TextDim, theme.SurfaceAlt, false)), styleAt(t, rows[10], "dark"))
+	assert.Equal(t, designtest.StyleCode(t, pal.CursorBold), designtest.StyleAt(t, rows[19], "Appearance"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), designtest.StyleAt(t, rows[10], "Catppuccin"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.TextDim, theme.SurfaceAlt, false)), designtest.StyleAt(t, rows[10], "dark"))
 }
 
 // TestDrawSections covers the selected section filling the section list's width with the
@@ -162,7 +163,7 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 func TestDrawSections(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 
 	// tests lists whether the list has focus, and the fill, marker and name styles it selects
 	// with.
@@ -209,18 +210,18 @@ func TestDrawSections(t *testing.T) {
 func TestSettingsListFocusLook(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 
 	state := settingsBoardState(t, "settings-playback-120x36")
 	state.listFocus = true
 	rows := strings.Split(drawnSettingsBoard(t, state).Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, rows[11], "ReplayGain"), "no row takes the cursor")
+	assert.Equal(t, designtest.StyleCode(t, pal.Text), designtest.StyleAt(t, rows[11], "ReplayGain"), "no row takes the cursor")
 
 	rig := boardCursorRig(t)
 	rig.state.listFocus = true
 	rows = strings.Split(drawBoardSettings(t, rig).Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
-	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, rows[19], "Appearance"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), designtest.StyleAt(t, rows[10], "Catppuccin"))
+	assert.Equal(t, designtest.StyleCode(t, pal.Text), designtest.StyleAt(t, rows[19], "Appearance"))
 }
 
 // TestSettingsShortPanel covers a panel too short for every theme, such as the compact
@@ -229,7 +230,7 @@ func TestSettingsListFocusLook(t *testing.T) {
 func TestSettingsShortPanel(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	rig := newBoardRig(t)
 	rig.state.resize(17)
 	rig.pressAll("G")
@@ -253,7 +254,7 @@ func TestSettingsShortPanel(t *testing.T) {
 func TestSettingsNoThemes(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	rig := newSettingsRig(t, nil, themePick{name: "gofi", mode: appearanceAuto})
 
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
@@ -288,7 +289,7 @@ func TestSettingsScroll(t *testing.T) {
 	require.Equal(t, last, rig.state.list.Cursor, "One Light is the last theme")
 	require.Equal(t, last-3+1, rig.state.list.Offset)
 
-	pal := gofiPalette(t)
+	pal := designtest.Palette(t)
 	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
 	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state, pal)
 

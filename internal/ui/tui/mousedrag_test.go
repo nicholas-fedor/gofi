@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -124,7 +125,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 		}}},
 		Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	}
-	unknown := designState()
+	unknown := designtest.State()
 	unknown.Duration = 0
 
 	for name, st := range map[string]playback.State{"idle": {}, "no length": unknown, "station": station} {
