@@ -18,12 +18,22 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 
 ## Contents
 
+- [Contents](#contents)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Install](#install)
+  - [Release archives](#release-archives)
+  - [Linux packages](#linux-packages)
+  - [Verify a download](#verify-a-download)
+  - [Go](#go)
+  - [From source](#from-source)
 - [Quick start](#quick-start)
 - [Remote control](#remote-control)
 - [Configuration](#configuration)
+  - [Files](#files)
+  - [Credentials](#credentials)
+  - [Scrobbling](#scrobbling)
+  - [Themes](#themes)
 - [Key bindings](#key-bindings)
 - [Documentation](#documentation)
 - [License](#license)
