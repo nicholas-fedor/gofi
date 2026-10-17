@@ -213,7 +213,7 @@ func TestSourceSetReport(t *testing.T) {
 	}{
 		{name: "success", key: "s1", err: nil, want: []Status{StatusUnchecked, StatusConnected}},
 		{
-			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", remote.ErrSignIn, subsonic.ErrBadCredentials),
+			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", sources.ErrSignIn, subsonic.ErrBadCredentials),
 			want: []Status{StatusUnchecked, StatusSignIn},
 		},
 		{

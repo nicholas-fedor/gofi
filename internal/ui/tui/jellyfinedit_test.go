@@ -28,7 +28,7 @@ import (
 func jellyfinEdit(t *testing.T, editor SourceEditor) *jellyfinDialog {
 	t.Helper()
 
-	src := Source{Key: boardJellyfinKey, Name: "Jellyfin", Kind: remote.KindJellyfin}
+	src := Source{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin}
 
 	return newJellyfinEdit(&jellyfinEditDeps{
 		parent: t.Context(), editor: editor, run: testRun(t), src: &src,

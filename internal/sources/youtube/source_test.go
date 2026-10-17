@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestMain runs the test binary as the fake yt-dlp when a test starts it as one, through the
@@ -189,7 +188,7 @@ func TestConnect(t *testing.T) {
 	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, FieldRefreshToken)))
 
 	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}

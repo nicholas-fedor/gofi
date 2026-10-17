@@ -61,10 +61,10 @@ func TestCookiePlaylists(t *testing.T) {
 	assert.Equal(t, Home+"/feed/playlists", runs[0][len(runs[0])-1])
 
 	_, err = src.Playlists(ctx, sources.ListQuery{Offset: -1, Limit: 3})
-	require.ErrorIs(t, err, ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 
 	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 }
 
 // TestCookieFeedPlaylists covers the videos of Watch later and History, which yt-dlp reads

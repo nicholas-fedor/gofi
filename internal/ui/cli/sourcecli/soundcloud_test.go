@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
@@ -187,7 +187,7 @@ func TestAddSoundCloud(t *testing.T) {
 	fake.DropAccess()
 
 	err = Test(t.Context(), &out, sess, soundcloud.Name, opts)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	assert.Contains(t, err.Error(), "gofi source edit SoundCloud --sign-in")
 	assertNoSoundCloudSecrets(t, err.Error())
 }

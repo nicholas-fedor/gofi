@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -39,7 +38,7 @@ func newArtistsTest(t *testing.T, rows int, browsers ...sources.Browser) (*artis
 
 	list := make([]Source, 0, len(browsers))
 	for i, browser := range browsers {
-		key, name := local.Name, localName
+		key, name := sources.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
@@ -172,7 +171,7 @@ func TestArtistsOpen(t *testing.T) {
 	src, _ := s.lineup.active()
 	assert.Equal(t, StatusConnected, src.Status)
 
-	_, counted := s.lineup.total(local.Name)
+	_, counted := s.lineup.total(sources.LocalKey)
 	assert.False(t, counted, "the source counts albums, not artists")
 }
 
@@ -200,7 +199,7 @@ func TestArtistsReopen(t *testing.T) {
 func TestArtistsUnlisted(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(local.Name, 10, 10)
+	files := listingBrowser(sources.LocalKey, 10, 10)
 	s, _ := newArtistsTest(t, artistsRows(36), files)
 
 	assert.False(t, s.unlisted(), "nothing is listed before the first open")
@@ -316,7 +315,7 @@ func TestArtistsInModel(t *testing.T) {
 	}{
 		{keys: []tea.KeyPressMsg{keyRune(']')}, key: "server:1"},
 		{keys: []tea.KeyPressMsg{ctrlKey('r')}, key: "server:1"},
-		{keys: []tea.KeyPressMsg{ctrlKey('s'), keyRune('k'), keyCode(tea.KeyEnter)}, key: local.Name},
+		{keys: []tea.KeyPressMsg{ctrlKey('s'), keyRune('k'), keyCode(tea.KeyEnter)}, key: sources.LocalKey},
 	}
 
 	for _, step := range steps {

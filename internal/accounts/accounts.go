@@ -45,9 +45,14 @@ type Account struct {
 	InSearch bool
 }
 
-// The kinds of the sources that are streaming services rather than library servers, which
-// register through their own source packages.
+// Source kinds, which name the service an account reaches.
 const (
+	// KindSubsonic is the kind of a Subsonic-compatible server, such as Navidrome.
+	KindSubsonic = "subsonic"
+	// KindJellyfin is the kind of a Jellyfin server.
+	KindJellyfin = "jellyfin"
+	// KindPlex is the kind of a Plex Media Server.
+	KindPlex = "plex"
 	// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
 	// yt-dlp. Its details record how it reaches the user's account, and only a Google account
 	// keeps credentials.

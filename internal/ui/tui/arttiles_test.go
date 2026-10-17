@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -102,7 +102,7 @@ func TestWantedArt(t *testing.T) {
 			m := artModel(t, tt.width, tt.height, nil, "gofi", coverSource(t, coverAlbums(1)))
 
 			if !tt.idle {
-				landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+				landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 			}
 
 			for _, key := range tt.keys {
@@ -149,19 +149,19 @@ func TestLoadArt(t *testing.T) {
 	m := artModel(t, 120, 36, covers, "gofi", src)
 	truecolor(t, m)
 
-	_, cmd := m.Update(stateMsg(playingAlbum(local.Name, coverRef)))
+	_, cmd := m.Update(stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.NotNil(t, cmd)
 
-	_, again := m.Update(stateMsg(playingAlbum(local.Name, coverRef)))
+	_, again := m.Update(stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	assert.Nil(t, again, "a cover in flight is not asked for again")
 
 	drain(t, m, cmd)
 	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
 	assert.Same(t, src.Art, covers.srcs[0], "the cover comes from the album's own source")
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
-	landing(t, m, stateMsg(playingAlbum(local.Name, bareRef)))
-	landing(t, m, stateMsg(playingAlbum(local.Name, bareRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, bareRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, bareRef)))
 	assert.Equal(t, []string{"local/" + coverRef, "local/" + bareRef}, covers.loads,
 		"a drawn cover and an album without one are not loaded again")
 
@@ -172,7 +172,7 @@ func TestLoadArt(t *testing.T) {
 	bare.Art = nil
 	none := artModel(t, 120, 36, covers, "gofi", bare)
 	truecolor(t, none)
-	landing(t, none, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, none, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	assert.Len(t, covers.loads, 2, "a source without covers keeps the placeholder")
 
 	unloaded := artModel(t, 120, 36, nil, "gofi", src)
@@ -194,16 +194,16 @@ func TestLoadArtRetriesFailedCover(t *testing.T) {
 	clock := time.Unix(1_000, 0)
 	m.view.artwork.now = func() time.Time { return clock }
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.Equal(t, []string{"local/" + coverRef}, covers.loads)
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	assert.Len(t, covers.loads, 1, "the cover is not asked again while it waits")
 
 	covers.err = nil
 	clock = clock.Add(coverRetryWait)
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	assert.Len(t, covers.loads, 2, "the cover is asked again once the wait is over")
 	assert.Equal(t, 1, m.view.artwork.memo.count(), "and draws")
 }
@@ -217,13 +217,13 @@ func TestLoadArtNewTheme(t *testing.T) {
 	m := artModel(t, 120, 36, covers, "gofi", coverSource(t, coverAlbums(0)))
 	truecolor(t, m)
 
-	_, stale := m.Update(stateMsg(playingAlbum(local.Name, coverRef)))
+	_, stale := m.Update(stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.NotNil(t, stale)
 
 	m.opts.Theme = "catppuccin"
 	m.repaint()
 
-	_, fresh := m.Update(stateMsg(playingAlbum(local.Name, coverRef)))
+	_, fresh := m.Update(stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.NotNil(t, fresh, "the new theme asks for the cover again")
 
 	drain(t, m, stale)
@@ -236,7 +236,7 @@ func TestLoadArtNewTheme(t *testing.T) {
 	surface, ok := m.palette.theme.RGB(theme.Surface)
 	require.True(t, ok)
 
-	key, ok := m.view.artwork.key(local.Name, coverRef, playerTile(), surface)
+	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), surface)
 	require.True(t, ok)
 
 	_, drawn := m.view.artwork.memo.get(key)

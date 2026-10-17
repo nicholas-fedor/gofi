@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -32,11 +31,11 @@ func boardTrackView(t *testing.T) *trackState {
 	browser := &fakeTracks{
 		Browser: sourcemocks.NewMockBrowser(t), err: nil, listing: boardTracks(), queries: nil, total: boardTrackTotal,
 	}
-	state, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(local.Name, localName, browser))
+	state, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
 
 	require.NotNil(t, state.open())
 	require.Nil(t, state.land(&trackPageMsg{
-		err: nil, key: local.Name, page: sources.Page[sources.Track]{Items: boardTracks(), Total: boardTrackTotal},
+		err: nil, key: sources.LocalKey, page: sources.Page[sources.Track]{Items: boardTracks(), Total: boardTrackTotal},
 		index: 0, gen: 1,
 	}), "the rows around the cursor have loaded")
 

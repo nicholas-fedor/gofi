@@ -13,8 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -140,7 +139,7 @@ func (s *sourcesState) cards() []sourceCard {
 		var card sourceCard
 
 		switch {
-		case src.Key == local.Name:
+		case src.Key == sources.LocalKey:
 			card = s.localCard(src)
 		case src.Kind == accounts.KindYouTube:
 			card = s.youtubeCard(src)
@@ -221,7 +220,7 @@ func (s *sourcesState) serverCard(src *Source) sourceCard {
 	if src.Status == StatusSignIn {
 		button = signInButtonCopy
 
-		if src.Kind == remote.KindPlex {
+		if src.Kind == accounts.KindPlex {
 			details = joinDetails(notLinkedLead, searchWord(src))
 		}
 	}
@@ -255,7 +254,7 @@ func (s *sourcesState) statusOf(src *Source) cardStatus {
 		return cardStatus{mark: glyphStatus, word: connectedCopy, tone: theme.Success}
 	case StatusSignIn:
 		word := signInCopy
-		if src.Kind == remote.KindPlex {
+		if src.Kind == accounts.KindPlex {
 			word = notLinkedCopy
 		}
 
@@ -318,13 +317,13 @@ func homeShort(path string) string {
 //     know.
 func kindCopy(kind string) string {
 	switch kind {
-	case local.Name:
+	case sources.LocalKey:
 		return filesCopy
-	case remote.KindSubsonic:
+	case accounts.KindSubsonic:
 		return "Subsonic"
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		return "Jellyfin"
-	case remote.KindPlex:
+	case accounts.KindPlex:
 		return "Plex"
 	case accounts.KindYouTube:
 		return "YouTube"

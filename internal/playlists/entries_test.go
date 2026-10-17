@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // songs returns a song's item for each title, in order.
@@ -268,7 +269,7 @@ func TestKeeps(t *testing.T) {
 	episode.Source, episode.Ref = "podcast", "42"
 
 	nested := song("Nested")
-	nested.Source = SourceName
+	nested.Source = sources.PlaylistsKey
 
 	empty := song("Empty")
 	empty.Ref = ""

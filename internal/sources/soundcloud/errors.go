@@ -10,8 +10,8 @@ import (
 	"net/http"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/hls"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
 )
 
@@ -34,7 +34,7 @@ const messageLimit = 200
 
 var (
 	// ErrSignedOut is returned when SoundCloud no longer accepts the account's sign-in. It is
-	// wrapped with [remote.ErrSignIn], since signing in again fixes it.
+	// wrapped with [sources.ErrSignIn], since signing in again fixes it.
 	ErrSignedOut = oauth.ErrSignedOut
 	// ErrRateLimited is returned for an answer of HTTP 429: the app has made too many requests
 	// for now, or played its 15,000 streams for the day.
@@ -111,7 +111,7 @@ func apiAnswer(status int, body []byte) error {
 	}
 }
 
-// signedOut marks a failure that signing in again fixes with [remote.ErrSignIn], so the Sources
+// signedOut marks a failure that signing in again fixes with [sources.ErrSignIn], so the Sources
 // view shows the source's sign-in status as it does a server's: a sign-in SoundCloud no longer
 // accepts, or a credential missing from the secrets store.
 //
@@ -119,14 +119,14 @@ func apiAnswer(status int, body []byte) error {
 //   - err: the failure, or nil.
 //
 // Returns:
-//   - error: err, wrapped with [remote.ErrSignIn] when signing in again fixes it.
+//   - error: err, wrapped with [sources.ErrSignIn] when signing in again fixes it.
 func signedOut(err error) error {
-	if err == nil || errors.Is(err, remote.ErrSignIn) {
+	if err == nil || errors.Is(err, sources.ErrSignIn) {
 		return err
 	}
 
 	if errors.Is(err, ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
-		return fmt.Errorf("%w: %w", remote.ErrSignIn, err)
+		return fmt.Errorf("%w: %w", sources.ErrSignIn, err)
 	}
 
 	return err

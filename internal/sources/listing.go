@@ -3,7 +3,11 @@
 
 package sources
 
-import "context"
+import (
+	"context"
+	"errors"
+	"fmt"
+)
 
 // ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
 // The TUI's Artists view asks for it, and a source that cannot list its artists leaves it out.
@@ -52,3 +56,13 @@ type ListQuery struct {
 	// Limit is the most entries the page holds.
 	Limit int
 }
+
+var (
+	// ErrBadListQuery is returned by a listing, such as [ArtistBrowser.Artists], for a negative
+	// offset or a limit below 1.
+	ErrBadListQuery = errors.New("invalid list query")
+	// ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every
+	// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
+	// [errors.ErrUnsupported].
+	ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)
+)

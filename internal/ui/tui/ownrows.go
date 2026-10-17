@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
@@ -45,7 +45,7 @@ func builtinRow(detail *albumDetailState, at int, number string, raw *playback.I
 		row.cells[len(row.cells)-1] = playedText(play.Started, detail.now())
 		row.pending = at < len(detail.plays.found) && detail.plays.found[at] != playlists.Available
 		row.playing = at == 0 && raw.Source == play.Source &&
-			(raw.Ref == play.Ref || (play.Source == radio.Name && raw.Title == play.Title))
+			(raw.Ref == play.Ref || (play.Source == sources.RadioKey && raw.Title == play.Title))
 	default:
 		// The row's list has not loaded with it.
 	}
@@ -87,7 +87,7 @@ func favoritePlays(fav *favorites.Favorite, raw *playback.Item) bool {
 	case favorites.KindTrack:
 		return raw.Ref != "" && raw.Source == fav.Source && raw.Ref == fav.Ref
 	case favorites.KindStation:
-		return raw.Source == radio.Name && raw.Title == fav.Title
+		return raw.Source == sources.RadioKey && raw.Title == fav.Title
 	case favorites.AnyKind, favorites.KindAlbum, favorites.KindArtist:
 		return false
 	default:
@@ -226,7 +226,7 @@ func kindIcon(kind favorites.Kind) string {
 // Returns:
 //   - string: the icon.
 func playIcon(source string) string {
-	if source == radio.Name {
+	if source == sources.RadioKey {
 		return tabRadio.icon()
 	}
 

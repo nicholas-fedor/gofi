@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestSearchSeeAll covers the see all key: in a search of every source, the right arrow scopes
@@ -58,7 +57,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 
 	// Local finds two tracks only, so every kind of Navidrome's matches fits the panel.
 	found := sources.Results{Artists: nil, Albums: nil, Tracks: boardResults().Tracks[:2]}
-	fakes.searchers[local.Name].reply = answerWith(0, found, nil)
+	fakes.searchers[sources.LocalKey].reply = answerWith(0, found, nil)
 	fakes.searchers[navidromeKey].reply = answerWith(0, navidromeResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
@@ -82,7 +81,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, album).Return(nil).Once(),
 	)
 
-	m.view.search.cursor = searchPick{key: local.Name, kind: kindTrack, index: 0}
+	m.view.search.cursor = searchPick{key: sources.LocalKey, kind: kindTrack, index: 0}
 
 	_, ok = m.view.search.selectedTrack()
 	require.True(t, ok)
@@ -102,14 +101,14 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	assert.Equal(t, done, press(t, m, keyCode(tea.KeyEnter)))
 	assert.Equal(t, done, press(t, m, keyRune('a')))
 	assert.Equal(t, []string{"al-1", "al-1"}, navidrome.refs)
-	assert.Empty(t, fakes.browsers[local.Name].refs)
+	assert.Empty(t, fakes.browsers[sources.LocalKey].refs)
 
 	m.view.search.cursor = searchPick{key: navidromeKey, kind: kindArtist, index: 0}
 	assert.Nil(t, send(m, keyRune('a')))
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, local.Name, src.Key)
+	assert.Equal(t, sources.LocalKey, src.Key)
 	assert.True(t, m.view.searching)
 }
 

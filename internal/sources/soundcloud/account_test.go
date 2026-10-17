@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
 
@@ -31,7 +31,7 @@ func TestConnect(t *testing.T) {
 	assert.Zero(t, fake.Refreshes())
 
 	_, err = Connect(t.Context(), secretstest.NewMemory(), &acct, fake.Client())
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	_, err = Connect(t.Context(), nil, &acct, fake.Client())

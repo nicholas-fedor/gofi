@@ -175,7 +175,7 @@ func TestAddAndRelinkJellyfin(t *testing.T) {
 
 	added, err := AddJellyfin(ctx, db, creds, "Jellyfin", &login)
 	require.NoError(t, err)
-	assert.Equal(t, KindJellyfin, added.Kind)
+	assert.Equal(t, accounts.KindJellyfin, added.Kind)
 	assert.Equal(t, "dev-1", added.Extra[ExtraJellyfinDevice])
 	assert.Equal(t, []string{FieldJellyfinToken}, added.Fields)
 

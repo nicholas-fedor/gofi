@@ -149,7 +149,7 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 //   - sources.Album: the album, whose ref is the podcast's ID.
 func albumOf(podcast *podcasts.Podcast) sources.Album {
 	return sources.Album{
-		Added: podcast.Added, Source: Name, Ref: podcasts.Ref(podcast.ID), Title: podcast.Title,
+		Added: podcast.Added, Source: sources.PodcastKey, Ref: podcasts.Ref(podcast.ID), Title: podcast.Title,
 		Artist: podcast.Author, Genre: "", Year: 0, Tracks: podcast.Episodes, Duration: 0,
 	}
 }

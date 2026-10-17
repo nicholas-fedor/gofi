@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -72,7 +72,7 @@ func TestRadioStyles(t *testing.T) {
 	pal := gofiPalette(t)
 	station := radioBoardStations()[0]
 	playing := playback.Item{
-		Source: radio.Name, Ref: station.url, Title: station.name, Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: sources.RadioKey, Ref: station.url, Title: station.name, Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 	none := playback.Item{}
 
@@ -121,7 +121,7 @@ func TestRadioPlays(t *testing.T) {
 
 	stations := radioBoardStations()
 	playing := playback.Item{
-		Source: radio.Name, Ref: radioBoardURL, Title: "", Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: sources.RadioKey, Ref: radioBoardURL, Title: "", Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 
 	assert.True(t, radioPlays(&playing, &stations[0]))

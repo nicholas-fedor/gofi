@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestAlbumQueue covers the queue items of the album detail board's tracks: the tracks' order,
@@ -33,7 +32,7 @@ func TestAlbumQueue(t *testing.T) {
 	}
 
 	assert.Equal(t, playback.Item{
-		Source: local.Name, Ref: "mezzanine/06", Title: "Dissolved Girl", Artist: "Massive Attack",
+		Source: sources.LocalKey, Ref: "mezzanine/06", Title: "Dissolved Girl", Artist: "Massive Attack",
 		Album: "Mezzanine", Format: playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, Year: 1998,
 		Number: 6, TrackCount: 11, Duration: mmss(6, 5),
 	}, items[5])
@@ -92,7 +91,7 @@ func TestAlbumQueuePlaces(t *testing.T) {
 
 			tracks := make([]sources.Track, 0, len(tt.tracks))
 			for _, track := range tt.tracks {
-				tracks = append(tracks, sources.Track{Source: local.Name, Ref: "r", Disc: track[0], Number: track[1]})
+				tracks = append(tracks, sources.Track{Source: sources.LocalKey, Ref: "r", Disc: track[0], Number: track[1]})
 			}
 
 			got := make([]place, 0, len(tracks))

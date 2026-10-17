@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // Edit is what source edit changes. Every field left empty or false keeps what the source has.
@@ -169,7 +168,7 @@ func checkEdit(ctx context.Context, sess *session.Session, acct *accounts.Accoun
 //   - error: [ErrNewUserSignsIn], or as [checkYouTubeEdit] returns.
 func checkKind(acct *accounts.Account, edit *Edit) error {
 	switch acct.Kind {
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		if edit.User != "" && !edit.Password && !edit.QuickConnect {
 			return ErrNewUserSignsIn
 		}
@@ -212,9 +211,9 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 	var applies []string
 
 	switch acct.Kind {
-	case remote.KindSubsonic:
+	case accounts.KindSubsonic:
 		applies = []string{"url", "user", "password"}
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		applies = []string{"url", "user", "password", "quick-connect"}
 	case accounts.KindYouTube:
 		applies = []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"}
@@ -260,9 +259,9 @@ func editKind(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, edit *Edit, opts *Options,
 ) (string, error) {
 	switch acct.Kind {
-	case remote.KindSubsonic:
+	case accounts.KindSubsonic:
 		return editSubsonic(ctx, out, sess, acct, edit, opts)
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		return editJellyfin(ctx, out, sess, acct, edit, opts)
 	case accounts.KindYouTube:
 		return editYouTube(ctx, out, sess, acct, edit, opts)

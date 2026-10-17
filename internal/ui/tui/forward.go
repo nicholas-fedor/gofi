@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
@@ -55,7 +56,7 @@ func forwardTitles(ctx context.Context, titles *radio.Titles, ctrl *playback.Con
 		}
 
 		// A controller that takes no more commands has stopped, and the run is ending.
-		err := ctrl.SetStreamTitle(ctx, radio.Name, ref, title)
+		err := ctrl.SetStreamTitle(ctx, sources.RadioKey, ref, title)
 		if err != nil {
 			return
 		}

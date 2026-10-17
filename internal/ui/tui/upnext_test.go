@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestQueueAreaRightEdge covers the title bar, the up next header and the queue lengths
@@ -48,7 +48,7 @@ func TestLiveEntryLength(t *testing.T) {
 
 	st := designState()
 	station := playback.Entry{
-		Item: playback.Item{Source: radio.Name, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
+		Item: playback.Item{Source: sources.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
 	}
 	st.Queue = append(st.Queue[:st.Index()+1:st.Index()+1], station)
 	pal := gofiPalette(t)

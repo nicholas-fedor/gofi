@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // fixedReader is settings that hold one text for every key.
@@ -64,7 +64,7 @@ func TestLocalSearchInModel(t *testing.T) {
 	_, cmd := m.Update(localSearchMsg{on: false})
 	assert.Nil(t, cmd)
 
-	src, ok := m.lineup.byKey(local.Name)
+	src, ok := m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 	assert.False(t, src.InSearch)
 	assert.False(t, m.view.search.members[0].InSearch, "the search leaves the music folders out")

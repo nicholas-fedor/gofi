@@ -19,27 +19,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// signInServer is a server whose failures that signing in again fixes also match [ErrSignIn].
+// signInServer is a server whose failures that signing in again fixes also match [sources.ErrSignIn].
 type signInServer struct {
 	// server is the server of the account's kind.
 	server Server
 }
 
 // signInSource is a playback source whose failures that signing in again fixes also match
-// [ErrSignIn].
+// [sources.ErrSignIn].
 type signInSource struct {
 	// source is the server's own playback source.
 	source sources.Source
 }
-
-// ErrSignIn is matched by every failure that signing in to the source again fixes: credentials
-// missing from the secrets store, credentials the server refuses, a Plex token that renewing
-// could not fix, a revoked Plex sign-in, and a Plex server kept at a plain http address on a
-// public network, which a new sign-in replaces with one that may carry the token. [Connect],
-// [Register], and the servers and playback sources they build return such failures wrapped with
-// it, as the youtube source does for a Google sign-in Google no longer accepts, so callers tell
-// them apart with [errors.Is] whatever the source's kind.
-var ErrSignIn = errors.New("sign in again")
 
 var (
 	_ Server          = signInServer{server: nil}
@@ -56,7 +47,7 @@ var (
 //
 // Returns:
 //   - []sources.Track: the playable tracks.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
 	return marked(s.server.AlbumTracks(ctx, album))
 }
@@ -69,7 +60,7 @@ func (s signInServer) AlbumTracks(ctx context.Context, album string) ([]sources.
 //
 // Returns:
 //   - sources.Page[sources.Album]: the albums.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	return marked(s.server.Albums(ctx, query))
 }
@@ -81,7 +72,7 @@ func (s signInServer) Albums(ctx context.Context, query sources.AlbumQuery) (sou
 //
 // Returns:
 //   - string: the server software, such as navidrome, or "".
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) Describe(ctx context.Context) (string, error) {
 	return marked(s.server.Describe(ctx))
 }
@@ -95,7 +86,7 @@ func (s signInServer) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - sources.Results: the matches by kind.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	return marked(s.server.Search(ctx, query, limit))
 }
@@ -104,7 +95,7 @@ func (s signInServer) Search(ctx context.Context, query string, limit int) (sour
 //
 // Returns:
 //   - sources.Source: the server's source, whose failures that signing in again fixes match
-//     [ErrSignIn].
+//     [sources.ErrSignIn].
 func (s signInServer) Source() sources.Source { //nolint:ireturn // The Server interface returns it.
 	return signInSource{source: s.server.Source()}
 }
@@ -117,7 +108,7 @@ func (s signInServer) Source() sources.Source { //nolint:ireturn // The Server i
 //
 // Returns:
 //   - *sources.Stream: the stream.
-//   - error: the source's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the source's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInSource) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 	return marked(s.source.Open(ctx, ref))
 }
@@ -133,7 +124,7 @@ func (s signInSource) Open(ctx context.Context, ref string) (*sources.Stream, er
 // Returns:
 //   - *sources.Stream: the stream.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a source that cannot, or the source's
-//     failure, matching [ErrSignIn] when signing in again fixes it.
+//     failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInSource) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
 	seeker, ok := s.source.(sources.Seeker)
 	if !ok {
@@ -190,19 +181,19 @@ func needsSignIn(err error) bool {
 	}, func(target error) bool { return errors.Is(err, target) })
 }
 
-// signIn wraps a failure that signing in to the source again fixes with [ErrSignIn], so that
+// signIn wraps a failure that signing in to the source again fixes with [sources.ErrSignIn], so that
 // it matches both, and returns any other error as it is.
 //
 // Parameters:
 //   - err: the failure, or nil.
 //
 // Returns:
-//   - error: err wrapped with [ErrSignIn] when it needs a new sign-in and does not match
-//     [ErrSignIn] yet, or else err itself.
+//   - error: err wrapped with [sources.ErrSignIn] when it needs a new sign-in and does not match
+//     [sources.ErrSignIn] yet, or else err itself.
 func signIn(err error) error {
-	if err == nil || errors.Is(err, ErrSignIn) || !needsSignIn(err) {
+	if err == nil || errors.Is(err, sources.ErrSignIn) || !needsSignIn(err) {
 		return err
 	}
 
-	return fmt.Errorf("%w: %w", ErrSignIn, err)
+	return fmt.Errorf("%w: %w", sources.ErrSignIn, err)
 }

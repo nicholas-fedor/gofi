@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli/mocks"
 )
@@ -139,7 +138,7 @@ func TestYouTubeLifecycle(t *testing.T) {
 
 	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
 	queued := playback.Saved{
-		Items:   []playback.Item{{Source: remote.Key(&acct), Ref: "dQw4w9WgXcQ", Title: "b"}, local},
+		Items:   []playback.Item{{Source: acct.Key(), Ref: "dQw4w9WgXcQ", Title: "b"}, local},
 		Order:   []int{0, 1},
 		Current: 1,
 		Volume:  1,

@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -116,7 +116,7 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 	station := playback.State{
 		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
-			Source: radio.Name, Ref: "http://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
+			Source: sources.RadioKey, Ref: "http://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
 			Year: 0, Duration: 0,
 		}}},
 		Current: 1, Status: playback.StatusPlaying, Volume: 1,

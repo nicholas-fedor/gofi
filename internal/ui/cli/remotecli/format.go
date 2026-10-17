@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Output text.
@@ -124,7 +124,7 @@ func WriteQueue(out io.Writer, st *ipc.Status) error {
 		}
 
 		length := clock(entry.DurationMs)
-		if entry.Source == radio.Name {
+		if entry.Source == sources.RadioKey {
 			length = liveLength
 		}
 

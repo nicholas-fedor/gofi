@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -26,7 +25,7 @@ import (
 // Returns:
 //   - favorites.Key: the key.
 func streamMark(rawURL string) favorites.Key {
-	return favorites.Key{Source: radio.Name, Ref: rawURL, Kind: favorites.KindStation}
+	return favorites.Key{Source: sources.RadioKey, Ref: rawURL, Kind: favorites.KindStation}
 }
 
 // queueFavorite reports whether a queue entry is a favorite, as the marks last answered: a radio
@@ -39,7 +38,7 @@ func streamMark(rawURL string) favorites.Key {
 // Returns:
 //   - bool: whether it is.
 func queueFavorite(item *playback.Item, marks *favoriteMarks) bool {
-	if item.Source == radio.Name {
+	if item.Source == sources.RadioKey {
 		return marks.is(streamMark(item.Ref))
 	}
 
@@ -74,7 +73,7 @@ func queueKeys(keys []favorites.Key, vw *view, st *playback.State) []favorites.K
 	}
 
 	for i := range st.Queue {
-		if item := &st.Queue[i].Item; item.Source != radio.Name {
+		if item := &st.Queue[i].Item; item.Source != sources.RadioKey {
 			keys = append(keys, trackMark(item.Source, item.Ref))
 		}
 	}
@@ -100,7 +99,7 @@ func (m *Model) askStreams(lib *favorites.Library) tea.Cmd {
 	var wanted []favorites.Key
 
 	for i := range m.state.Queue {
-		if item := &m.state.Queue[i].Item; item.Source == radio.Name {
+		if item := &m.state.Queue[i].Item; item.Source == sources.RadioKey {
 			wanted = append(wanted, streamMark(item.Ref))
 		}
 	}

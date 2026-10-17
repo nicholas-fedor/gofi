@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestOpen covers opening a local file as a seekable stream and the paths Open rejects.
@@ -77,7 +79,7 @@ func TestItem(t *testing.T) {
 	t.Parallel()
 
 	item := Item("/music/Air/Moon Safari/01 La femme d'argent.flac")
-	assert.Equal(t, Name, item.Source)
+	assert.Equal(t, sources.LocalKey, item.Source)
 	assert.Equal(t, "/music/Air/Moon Safari/01 La femme d'argent.flac", item.Ref)
 	assert.Equal(t, "01 La femme d'argent.flac", item.Title)
 }

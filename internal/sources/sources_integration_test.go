@@ -45,7 +45,7 @@ func TestRegistryOpen(t *testing.T) {
 	t.Parallel()
 
 	reg := sources.NewRegistry()
-	reg.Register(local.Name, &local.Source{})
+	reg.Register(sources.LocalKey, &local.Source{})
 	reg.Register("remote", failingSource{})
 
 	t.Run("decodes a local file", func(t *testing.T) {
@@ -124,7 +124,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 	item := local.Item(fixture(t, "aac-44k.m4a"))
 
 	registry := sources.NewRegistry()
-	registry.Register(local.Name, &local.Source{})
+	registry.Register(sources.LocalKey, &local.Source{})
 
 	_, err := registry.Open(t.Context(), &item)
 	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)

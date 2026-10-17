@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -34,7 +33,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 
 	for _, fav := range []favorites.Favorite{
 		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.listing[1]),
-		favorites.FromArtist(&sources.Artist{Source: local.Name, Ref: "Air", Name: "Air", Albums: 1}),
+		favorites.FromArtist(&sources.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
 	} {
 		r.favor(t, fav)
 	}

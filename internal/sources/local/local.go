@@ -17,9 +17,6 @@ import (
 // Source opens local files. References are absolute paths.
 type Source struct{}
 
-// Name is the source name used in queue items.
-const Name = "local"
-
 var (
 	// ErrRelativePath is returned for a reference that is not an absolute path.
 	ErrRelativePath = errors.New("path is not absolute")
@@ -32,7 +29,7 @@ var _ sources.Source = (*Source)(nil)
 // Item returns a queue item for the file at path, which must be absolute.
 func Item(path string) playback.Item {
 	return playback.Item{
-		Source:     Name,
+		Source:     sources.LocalKey,
 		Ref:        path,
 		Title:      filepath.Base(path),
 		Artist:     "",

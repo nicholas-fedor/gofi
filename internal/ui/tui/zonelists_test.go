@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestListPoint covers moving a cursor to a clicked row: the rows that show stay where they are,
@@ -89,7 +89,7 @@ func TestTrackRowZones(t *testing.T) {
 	t.Parallel()
 
 	r := rigOver(t, 120, 36, &fakeTracks{
-		Browser: listingBrowser(local.Name, 30, 30), err: nil, listing: boardTracks(), queries: nil,
+		Browser: listingBrowser(sources.LocalKey, 30, 30), err: nil, listing: boardTracks(), queries: nil,
 		total: boardTrackTotal,
 	}, nil)
 

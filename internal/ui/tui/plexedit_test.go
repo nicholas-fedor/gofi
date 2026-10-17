@@ -27,7 +27,7 @@ import (
 func plexEdit(t *testing.T, editor SourceEditor) *plexEditDialog {
 	t.Helper()
 
-	src := Source{Key: boardPlexKey, Name: "Plex", Kind: remote.KindPlex}
+	src := Source{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex}
 
 	return newPlexEdit(editor, testRun(t), &src)
 }

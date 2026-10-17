@@ -17,8 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -102,20 +101,20 @@ func newAdminFixture(t *testing.T) *adminFixture {
 	keys := make([]string, 0, 2)
 
 	for _, acct := range []accounts.Account{
-		{Kind: remote.KindSubsonic, Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Server: "navidrome"},
-		{Kind: remote.KindJellyfin, Name: "Jellyfin", URL: "https://jellyfin.home.lan", User: "", Server: ""},
+		{Kind: accounts.KindSubsonic, Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Server: "navidrome"},
+		{Kind: accounts.KindJellyfin, Name: "Jellyfin", URL: "https://jellyfin.home.lan", User: "", Server: ""},
 	} {
 		added, addErr := accounts.Add(ctx, db, creds, &acct, map[string]secrets.Secret{"token": secrets.New("t")})
 		require.NoError(t, addErr)
 
-		keys = append(keys, remote.Key(&added))
+		keys = append(keys, added.Key())
 	}
 
 	queue := &fakeQueue{
 		stateErr: nil, removeErr: nil, gone: map[uint64]bool{}, removed: nil,
 		state: playback.State{
 			Queue: []playback.Entry{
-				{ID: 1, Item: playback.Item{Source: local.Name}},
+				{ID: 1, Item: playback.Item{Source: sources.LocalKey}},
 				{ID: 2, Item: playback.Item{Source: keys[0]}},
 				{ID: 3, Item: playback.Item{Source: keys[1]}},
 				{ID: 4, Item: playback.Item{Source: keys[0]}},
@@ -150,7 +149,7 @@ func TestAccountAdminDetails(t *testing.T) {
 
 	names := make([]string, 0, len(all))
 	for i := range all {
-		names = append(names, remote.Key(&all[i])+" "+all[i].URL)
+		names = append(names, all[i].Key()+" "+all[i].URL)
 	}
 
 	assert.Equal(t, []string{f.jellyfin + " https://jellyfin.home.lan", f.navidrome + " https://music.home.lan"}, names)
@@ -172,7 +171,7 @@ func TestAccountAdminSetInSearch(t *testing.T) {
 	f := newAdminFixture(t)
 	ctx := t.Context()
 
-	require.NoError(t, f.admin.SetInSearch(ctx, local.Name, false))
+	require.NoError(t, f.admin.SetInSearch(ctx, sources.LocalKey, false))
 
 	on, err := f.cfg.Bool(ctx, searchLocalKey)
 	require.NoError(t, err)

@@ -8,7 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // actionRow is the row under the cursor of the open view, which the favorite and add to playlist
@@ -141,7 +140,7 @@ func queueRow(st *playback.State, queue *queueState) (actionRow, bool) {
 //   - actionRow: the row.
 func itemRow(item playback.Item) actionRow {
 	kind := favorites.KindTrack
-	if item.Source == radio.Name {
+	if item.Source == sources.RadioKey {
 		kind = favorites.KindStation
 	}
 
@@ -218,7 +217,7 @@ func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
 	case recentRef:
 		if at < len(detail.plays.plays) {
 			row.play = &detail.plays.plays[at]
-			if row.play.Source == radio.Name {
+			if row.play.Source == sources.RadioKey {
 				row.kind = favorites.KindStation
 			}
 		}

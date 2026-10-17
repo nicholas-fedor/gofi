@@ -145,8 +145,8 @@ func AddJellyfin(
 	ctx context.Context, db *store.Store, creds secrets.Store, name string, login *JellyfinLogin,
 ) (accounts.Account, error) {
 	acct := accounts.Account{
-		Added: time.Time{}, Kind: KindJellyfin, Name: name, URL: login.URL, User: login.Login.UserName,
-		Server: KindJellyfin, Fields: nil, ID: 0, InSearch: true,
+		Added: time.Time{}, Kind: accounts.KindJellyfin, Name: name, URL: login.URL, User: login.Login.UserName,
+		Server: accounts.KindJellyfin, Fields: nil, ID: 0, InSearch: true,
 		Extra: map[string]string{ExtraJellyfinUser: login.Login.UserID, ExtraJellyfinDevice: login.DeviceID},
 	}
 

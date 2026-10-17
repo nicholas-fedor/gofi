@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // listing remembers the last listing of the account's playlists, so the pages after the first
@@ -90,10 +89,10 @@ func (s *Source) PlaylistTracks(ctx context.Context, ref string) ([]sources.Trac
 //
 // Returns:
 //   - sources.Page[sources.Playlist]: the playlists, with the listing's full count.
-//   - error: [remote.ErrBadListQuery], or as the API calls return.
+//   - error: [sources.ErrBadListQuery], or as the API calls return.
 func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Playlist], error) {
 	if query.Offset < 0 || query.Limit < 1 {
-		return sources.Page[sources.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", remote.ErrBadListQuery,
+		return sources.Page[sources.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadListQuery,
 			query.Offset, query.Limit)
 	}
 

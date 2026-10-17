@@ -61,7 +61,7 @@ func TestNewJellyfinServer(t *testing.T) {
 	t.Parallel()
 
 	acct := accounts.Account{
-		Kind: KindJellyfin, Name: "den", URL: "https://jf.example",
+		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
 		Extra: map[string]string{ExtraJellyfinUser: "u1", ExtraJellyfinDevice: "d1"},
 	}
 	fields := map[string]secrets.Secret{FieldJellyfinToken: secrets.New("tok")}
@@ -89,7 +89,7 @@ func TestJellyfinDescribe(t *testing.T) {
 
 	software, err := server.Describe(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, KindJellyfin, software)
+	assert.Equal(t, accounts.KindJellyfin, software)
 
 	refused, _ := jellyfinBrowser(t, jellyfinCatalog{albums: 2}, "wrong")
 
@@ -139,11 +139,11 @@ func TestJellyfinAlbums(t *testing.T) {
 		},
 		{
 			name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -2, Limit: 2},
-			wantErr: ErrBadAlbumQuery,
+			wantErr: sources.ErrBadAlbumQuery,
 		},
 		{
 			name: "empty page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
-			wantErr: ErrBadAlbumQuery,
+			wantErr: sources.ErrBadAlbumQuery,
 		},
 	}
 

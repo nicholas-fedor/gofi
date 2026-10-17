@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -31,8 +31,8 @@ func editRig(t *testing.T) *flowRig {
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
 	for _, src := range []Source{
-		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: remote.KindJellyfin, Status: StatusConnected},
-		{Key: boardPlexKey, Name: "Plex", Kind: remote.KindPlex, Status: StatusConnected},
+		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusConnected},
+		{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusConnected},
 		{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected},
 	} {
 		rig.model.lineup.add(src)
@@ -49,7 +49,7 @@ func TestOpenEdit(t *testing.T) {
 
 	rig := editRig(t)
 
-	rig.send(t, editSourceMsg{key: local.Name})
+	rig.send(t, editSourceMsg{key: sources.LocalKey})
 	require.NotNil(t, rig.model.view.settings)
 	assert.Equal(t, sectionLibrary, rig.model.view.settings.section)
 	assert.False(t, rig.model.view.settings.listFocus)

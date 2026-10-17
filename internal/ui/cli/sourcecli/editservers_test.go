@@ -56,7 +56,7 @@ func TestEditSubsonic(t *testing.T) {
 	renamed, err := accounts.Find(ctx, sess.Store, "den")
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, renamed.ID)
-	assert.Equal(t, remote.Key(&added), remote.Key(&renamed))
+	assert.Equal(t, added.Key(), renamed.Key())
 	assert.Equal(t, second.URL, renamed.URL)
 
 	_, err = accounts.Find(ctx, sess.Store, "home")

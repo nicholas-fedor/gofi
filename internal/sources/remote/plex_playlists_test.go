@@ -45,7 +45,7 @@ func TestPlexPlaylists(t *testing.T) {
 	before := count.total()
 
 	_, err = server.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 	assert.Equal(t, before, count.total())
 }
 

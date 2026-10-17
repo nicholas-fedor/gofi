@@ -96,7 +96,7 @@ func Run(ctx context.Context, opts Options) error {
 	}
 
 	registry := sources.NewRegistry()
-	registry.Register(local.Name, &local.Source{})
+	registry.Register(sources.LocalKey, &local.Source{})
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

@@ -51,7 +51,7 @@ func (unreachable) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, errUnreachable
 }
 
-// TestSignIn covers which failures signIn wraps with ErrSignIn: missing and refused credentials,
+// TestSignIn covers which failures signIn wraps with sources.ErrSignIn: missing and refused credentials,
 // a Plex token renewing could not fix, a revoked Plex sign-in, and a Plex address the token may
 // not travel to, which a new sign-in replaces. A Plex request refused for
 // its token, a server that does not answer, incomplete source details and a secrets store that
@@ -95,19 +95,19 @@ func TestSignIn(t *testing.T) {
 			err := signIn(failure)
 
 			require.ErrorIs(t, err, tt.err, "the original failure stays in the chain")
-			assert.Equal(t, tt.signIn, errors.Is(err, ErrSignIn))
+			assert.Equal(t, tt.signIn, errors.Is(err, sources.ErrSignIn))
 			assert.ErrorContains(t, err, failure.Error())
 		})
 	}
 }
 
-// TestSignInWrapsOnce covers nil staying nil, ErrSignedOut matching ErrSignIn by itself, and a
-// failure that already matches ErrSignIn coming back as it is instead of wrapped twice.
+// TestSignInWrapsOnce covers nil staying nil, ErrSignedOut matching sources.ErrSignIn by itself, and a
+// failure that already matches sources.ErrSignIn coming back as it is instead of wrapped twice.
 func TestSignInWrapsOnce(t *testing.T) {
 	t.Parallel()
 
 	require.NoError(t, signIn(nil))
-	require.ErrorIs(t, ErrSignedOut, ErrSignIn)
+	require.ErrorIs(t, ErrSignedOut, sources.ErrSignIn)
 
 	revoked := fmt.Errorf("den: %w", ErrSignedOut)
 	assert.Equal(t, revoked, signIn(revoked))
@@ -116,7 +116,7 @@ func TestSignInWrapsOnce(t *testing.T) {
 }
 
 // TestConnectSignIn covers a credential missing from the secrets store, for each kind and
-// field: connecting and registering fail with a failure that matches ErrSignIn and still says
+// field: connecting and registering fail with a failure that matches sources.ErrSignIn and still says
 // the secret was not found.
 func TestConnectSignIn(t *testing.T) {
 	t.Parallel()
@@ -165,20 +165,20 @@ func TestConnectSignIn(t *testing.T) {
 			require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, tt.field)))
 
 			_, err := Connect(ctx, creds, &acct, httpx.NewClient())
-			require.ErrorIs(t, err, ErrSignIn)
+			require.ErrorIs(t, err, sources.ErrSignIn)
 			require.ErrorIs(t, err, secrets.ErrNotFound)
 
 			conns, err := Register(ctx, db, creds, recorder{}, httpx.NewClient())
 			require.NoError(t, err)
 			require.Len(t, conns, 1)
-			require.ErrorIs(t, conns[0].Err, ErrSignIn)
+			require.ErrorIs(t, conns[0].Err, sources.ErrSignIn)
 			require.ErrorIs(t, conns[0].Err, secrets.ErrNotFound)
 		})
 	}
 }
 
 // TestServerSignIn covers which failures of a connected server's calls, playback included,
-// match ErrSignIn for each kind. Refused credentials, whether a server says so with HTTP 401 or
+// match sources.ErrSignIn for each kind. Refused credentials, whether a server says so with HTTP 401 or
 // with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
 // do. A server error, an unreachable server, and a Plex server that
 // refuses transient tokens and then the request itself do not. Every failure still carries
@@ -193,7 +193,7 @@ func TestServerSignIn(t *testing.T) {
 		want error
 		// name names the case.
 		name string
-		// signIn reports whether the failures match ErrSignIn.
+		// signIn reports whether the failures match sources.ErrSignIn.
 		signIn bool
 	}{
 		{
@@ -359,7 +359,7 @@ func TestServerSignIn(t *testing.T) {
 				err := call()
 
 				require.ErrorIs(t, err, tt.want, name)
-				assert.Equal(t, tt.signIn, errors.Is(err, ErrSignIn), name)
+				assert.Equal(t, tt.signIn, errors.Is(err, sources.ErrSignIn), name)
 			}
 		})
 	}
@@ -380,12 +380,12 @@ func (refusingSeeker) OpenAt(context.Context, string, time.Duration) (*sources.S
 }
 
 // TestSignInSourceOpenAt covers opening partway through a source wrapped for sign-in failures: a
-// refused token matches ErrSignIn, and a source that cannot open partway through says so.
+// refused token matches sources.ErrSignIn, and a source that cannot open partway through says so.
 func TestSignInSourceOpenAt(t *testing.T) {
 	t.Parallel()
 
 	_, err := signInSource{source: refusingSeeker{}}.OpenAt(t.Context(), "song", time.Second)
-	require.ErrorIs(t, err, ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 
 	_, err = signInSource{source: plainSource{}}.OpenAt(t.Context(), "song", time.Second)
 	require.ErrorIs(t, err, audio.ErrNotSeekable)

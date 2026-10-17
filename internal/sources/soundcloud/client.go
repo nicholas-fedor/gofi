@@ -83,7 +83,7 @@ func newAPI(client *http.Client, session *oauth.Session, base string) (*api, err
 //
 // Returns:
 //   - error: the call's failure, the renewal's, or [ErrSignedOut] when no new token fixes a
-//     refusal, wrapped with [remote.ErrSignIn] when signing in again fixes it.
+//     refusal, wrapped with [sources.ErrSignIn] when signing in again fixes it.
 func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) error) error {
 	access, err := a.session.Access(ctx, secrets.Secret{})
 	if err != nil {
@@ -134,7 +134,7 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [remote.ErrSignIn],
+//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [sources.ErrSignIn],
 //     [ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the request failure
 //     with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {

@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // errWrite is the error failWriter returns.
@@ -109,7 +109,7 @@ func TestWriteQueue(t *testing.T) {
 	assert.Equal(t, "   9  Angel · Massive Attack · Mezzanine  6:19\n▶ 10  untitled  1:02:05\n", out.String())
 
 	live := designStatus()
-	live.Queue = append(live.Queue, ipc.Entry{Source: radio.Name, Title: "Groove Salad", ID: 11})
+	live.Queue = append(live.Queue, ipc.Entry{Source: sources.RadioKey, Title: "Groove Salad", ID: 11})
 	out.Reset()
 	require.NoError(t, WriteQueue(&out, &live))
 	assert.Contains(t, out.String(), "  11  Groove Salad  live\n")

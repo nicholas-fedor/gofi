@@ -149,7 +149,7 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	err = resume.Forget(ctx, sess.Store, remote.Key(&acct))
+	err = resume.Forget(ctx, sess.Store, acct.Key())
 	if err != nil {
 		return fmt.Errorf("remove %s songs from the queue: %w", name, err)
 	}

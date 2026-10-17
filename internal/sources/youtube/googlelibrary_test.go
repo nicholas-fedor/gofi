@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
@@ -185,20 +184,20 @@ func TestGoogleSignedOut(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, google.ErrSignedOut)
 
 	_, err = src.PlaylistTracks(ctx, LikedVideos)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 
 	_, err = src.Describe(ctx)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
 
 	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, google.ErrAPIDisabled)
-	require.NotErrorIs(t, err, remote.ErrSignIn)
+	require.NotErrorIs(t, err, sources.ErrSignIn)
 }
 
 // TestGoogleDescribe covers the source test of a Google account: yt-dlp's version, the account

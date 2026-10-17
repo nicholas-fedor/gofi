@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestItem covers the queue item of an episode: the podcast source with the episode's ID as its
@@ -28,7 +29,7 @@ func TestItem(t *testing.T) {
 	item := Item(&podcast, &episode)
 
 	assert.Equal(t, playback.Item{
-		Source: SourceName, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
+		Source: sources.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
 		AlbumRef: "4", Format: playback.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
 	}, item)
 

@@ -8,8 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // eventKind is what happened to a play.
@@ -139,13 +138,13 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 //   - *play: the play, which has not begun.
 func newPlay(st *playback.State, idx int, now time.Time) *play {
 	item := &st.Queue[idx].Item
-	if item.Source == podcasts.SourceName {
+	if item.Source == sources.PodcastKey {
 		return nil
 	}
 
 	track := Track{
 		Source: item.Source, Ref: item.Ref, Artist: item.Artist, Title: item.Title, Album: item.Album,
-		Length: lengthOf(st, item), Radio: item.Source == radio.Name,
+		Length: lengthOf(st, item), Radio: item.Source == sources.RadioKey,
 	}
 
 	if track.Radio {

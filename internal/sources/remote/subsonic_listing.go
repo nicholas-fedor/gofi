@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - sources.Page[sources.Artist]: the artists, each with the album count the server sends,
 //     and how many the index holds.
-//   - error: [ErrBadListQuery], or the call failure.
+//   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	err := checkListQuery(query)
 	if err != nil {
@@ -53,7 +53,7 @@ func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (
 // Returns:
 //   - sources.Page[sources.Track]: the playable songs as tracks, with [sources.TotalUnknown],
 //     because search3 does not count its matches.
-//   - error: [ErrBadListQuery], [ErrNoTrackListing] for a server without the OpenSubsonic
+//   - error: [sources.ErrBadListQuery], [sources.ErrNoTrackListing] for a server without the OpenSubsonic
 //     extensions, or the ping or call failure.
 func (s *subsonicServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	err := checkListQuery(query)
@@ -70,7 +70,7 @@ func (s *subsonicServer) Tracks(ctx context.Context, query sources.ListQuery) (s
 	}
 
 	if !open {
-		return sources.Page[sources.Track]{}, ErrNoTrackListing
+		return sources.Page[sources.Track]{}, sources.ErrNoTrackListing
 	}
 
 	return s.songs(ctx, query)

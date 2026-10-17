@@ -12,8 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -134,7 +133,7 @@ func (k *instanceKeeper) ScanLibrary(ctx context.Context, progress func(found, t
 //   - string: local, or the server's name.
 //   - error: [accounts.ErrNoAccount], or the settings or database failure.
 func (k *instanceKeeper) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
-	key, shown := local.Name, accounts.LocalName
+	key, shown := sources.LocalKey, accounts.LocalName
 
 	if !strings.EqualFold(name, accounts.LocalName) {
 		acct, err := accounts.Find(ctx, k.library.db, name)
@@ -142,7 +141,7 @@ func (k *instanceKeeper) SetInSearch(ctx context.Context, name string, on bool) 
 			return "", err //nolint:wrapcheck // accounts errors already say what failed.
 		}
 
-		key, shown = remote.Key(&acct), acct.Name
+		key, shown = acct.Key(), acct.Name
 	}
 
 	err := k.accounts.SetInSearch(ctx, key, on)

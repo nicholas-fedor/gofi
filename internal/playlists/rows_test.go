@@ -81,7 +81,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := range want {
-		want[i].From = playback.Origin{Source: SourceName, Ref: strconv.FormatInt(playlist.ID, 10)}
+		want[i].From = playback.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
 	}
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)

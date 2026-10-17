@@ -7,8 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -28,7 +27,7 @@ const (
 // Returns:
 //   - string: favoritesRef, recentRef, or "" for any other album or playlist.
 func (s *albumDetailState) builtin() string {
-	if s.playlist && s.album.Source == gofi.Name && builtIn(s.album.Ref) {
+	if s.playlist && s.album.Source == sources.PlaylistsKey && builtIn(s.album.Ref) {
 		return s.album.Ref
 	}
 
@@ -40,7 +39,7 @@ func (s *albumDetailState) builtin() string {
 // Returns:
 //   - bool: whether it does.
 func (s *albumDetailState) own() bool {
-	return s.playlist && s.album.Source == gofi.Name && !builtIn(s.album.Ref)
+	return s.playlist && s.album.Source == sources.PlaylistsKey && !builtIn(s.album.Ref)
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists
@@ -193,7 +192,7 @@ func (s *albumDetailState) playPlays(at int) bool {
 		return false
 	}
 
-	return s.plays.plays[at].Source != radio.Name && s.plays.found[at] == playlists.Available
+	return s.plays.plays[at].Source != sources.RadioKey && s.plays.found[at] == playlists.Available
 }
 
 // builtinStart returns the queue items that play Favorites or Recently played from a row: the

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
@@ -109,11 +109,11 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 
-	signedOut := fmt.Errorf("%w: %w", remote.ErrSignIn, google.ErrSignedOut)
+	signedOut := fmt.Errorf("%w: %w", sources.ErrSignIn, google.ErrSignedOut)
 	opts.YouTube = describing(t, "", signedOut, func(secrets.Store) {})
 
 	err = Test(ctx, &out, sess, YouTubeName, opts)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	assert.Contains(t, err.Error(), "sign in again on its card in gofi's Sources view, or run gofi source edit "+
 		"YouTube --google")
 

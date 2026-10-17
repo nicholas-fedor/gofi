@@ -16,8 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -73,10 +72,10 @@ func ownEntries() []playback.Item {
 	}
 
 	return []playback.Item{
-		entry(local.Name, "/music/angel.flac", "Angel"),
+		entry(sources.LocalKey, "/music/angel.flac", "Angel"),
 		entry("navidrome:9", "gone-1", "Risingson"),
-		entry(local.Name, "missing-1", "Teardrop"),
-		entry(local.Name, "/music/dissolved.flac", "Dissolved Girl"),
+		entry(sources.LocalKey, "missing-1", "Teardrop"),
+		entry(sources.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
 	}
 }
 
@@ -239,7 +238,7 @@ func TestOwnSource(t *testing.T) {
 
 	src := ownSource(&Options{Playlists: ownLibrary(t)})
 	require.NotNil(t, src)
-	assert.Equal(t, gofi.Name, src.Key)
+	assert.Equal(t, sources.PlaylistsKey, src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
 	assert.NotNil(t, src.Lists)

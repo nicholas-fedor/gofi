@@ -14,8 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -375,7 +374,7 @@ func TestLiveReconnecting(t *testing.T) {
 func TestUnlistedStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, StatusConnected, unlistedStatus(radio.Name))
-	assert.Equal(t, StatusUnchecked, unlistedStatus(local.Name))
+	assert.Equal(t, StatusConnected, unlistedStatus(sources.RadioKey))
+	assert.Equal(t, StatusUnchecked, unlistedStatus(sources.LocalKey))
 	assert.Equal(t, StatusUnchecked, unlistedStatus("navidrome:9"))
 }

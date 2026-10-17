@@ -30,7 +30,7 @@ func TestAccountAdminEditSubsonic(t *testing.T) {
 	second, _, err := admin.AddSubsonic(ctx, server.URL, "nick", boardSecret())
 	require.NoError(t, err)
 
-	key := remote.Key(&first.Acct)
+	key := first.Acct.Key()
 	kept := remote.SubsonicEdit{Password: secrets.Secret{}, URL: server.URL, User: "nick"}
 
 	login, err := admin.TestSubsonicEdit(ctx, key, &kept)
@@ -46,7 +46,7 @@ func TestAccountAdminEditSubsonic(t *testing.T) {
 	edited, err := admin.EditSubsonic(ctx, key, "Home", &kept)
 	require.NoError(t, err)
 	assert.Equal(t, "Home", edited.Acct.Name)
-	assert.Equal(t, key, remote.Key(&edited.Acct), "the key stays")
+	assert.Equal(t, key, edited.Acct.Key(), "the key stays")
 	assert.Contains(t, sources, key, "the server is registered again")
 
 	_, err = admin.EditSubsonic(ctx, key, second.Acct.Name, &kept)
@@ -76,7 +76,7 @@ func TestAccountAdminEditJellyfin(t *testing.T) {
 	added, err := admin.AddJellyfinPassword(ctx, server.URL, "nick", boardSecret())
 	require.NoError(t, err)
 
-	key := remote.Key(&added.Acct)
+	key := added.Acct.Key()
 
 	renamed, err := admin.EditJellyfin(ctx, key, "Den", server.URL)
 	require.NoError(t, err)
@@ -93,7 +93,7 @@ func TestAccountAdminEditJellyfin(t *testing.T) {
 	quick, err := admin.EditJellyfinQuick(ctx, key, "Attic", qc)
 	require.NoError(t, err)
 	assert.Equal(t, "Attic", quick.Acct.Name)
-	assert.Equal(t, key, remote.Key(&quick.Acct))
+	assert.Equal(t, key, quick.Acct.Key())
 
 	_, err = admin.EditJellyfin(ctx, key, "local", server.URL)
 	require.ErrorIs(t, err, accounts.ErrReservedName)
@@ -116,12 +116,12 @@ func TestAccountAdminRenameSource(t *testing.T) {
 	added, _, err := admin.AddSubsonic(ctx, server.URL, "nick", boardSecret())
 	require.NoError(t, err)
 
-	key := remote.Key(&added.Acct)
+	key := added.Acct.Key()
 
 	renamed, err := admin.RenameSource(ctx, key, "Upstairs")
 	require.NoError(t, err)
 	assert.Equal(t, "Upstairs", renamed.Acct.Name)
-	assert.Equal(t, key, remote.Key(&renamed.Acct))
+	assert.Equal(t, key, renamed.Acct.Key())
 
 	_, err = admin.RenameSource(ctx, key, "no spaces")
 	require.ErrorIs(t, err, accounts.ErrBadName)

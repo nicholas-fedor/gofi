@@ -63,8 +63,6 @@ type plexServer struct {
 
 // Plex source details.
 const (
-	// KindPlex names Plex Media Servers.
-	KindPlex = "plex"
 	// FieldPlexToken is the credential field holding the server's access token.
 	FieldPlexToken = FieldJellyfinToken
 	// FieldPlexAccount is the credential field holding the account token.
@@ -84,8 +82,8 @@ const (
 )
 
 // ErrSignedOut is returned when plex.tv no longer accepts gofi's sign-in, such as after the
-// user removed gofi from the account's authorized devices. It matches [ErrSignIn].
-var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", ErrSignIn)
+// user removed gofi from the account's authorized devices. It matches [sources.ErrSignIn].
+var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", sources.ErrSignIn)
 
 var (
 	_ Server                  = (*plexServer)(nil)
@@ -132,7 +130,7 @@ func newPlexServer(
 
 	return &plexServer{
 		tv: tv, account: fields[FieldPlexAccount], creds: creds, http: client, stored: pms, server: nil,
-		acct: *acct, key: Key(acct), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
+		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
 		playlistArt: make(map[string]string), mu: sync.Mutex{},
 	}, nil
@@ -205,7 +203,7 @@ func (s *plexServer) Describe(ctx context.Context) (string, error) {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return KindPlex, nil
+	return accounts.KindPlex, nil
 }
 
 // Refresh gets a working token after the server refused the one in use: a new transient token

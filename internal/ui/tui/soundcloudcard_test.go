@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 )
 
@@ -67,7 +67,7 @@ func TestSoundCloudCards(t *testing.T) {
 	s.lineup.tallied(boardSoundCloudKey, kindPlaylists, 4)
 	assert.Equal(t, "soundcloud.com · nick · 4 playlists · in search", s.soundcloudCard(&src).details)
 
-	src.Err = fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound)
+	src.Err = fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound)
 	assert.Equal(t, noCredentialsCopy, s.soundcloudCard(&src).stored)
 
 	cards := s.cards()
@@ -94,7 +94,7 @@ func TestSoundCloudTest(t *testing.T) {
 	assert.Zero(t, server.tests, "the summary is the test")
 	assert.Equal(t, "soundcloud.com · sarah · 1 playlist · in search", s.soundcloudCard(&src).details)
 
-	server.err = remote.ErrSignIn
+	server.err = sources.ErrSignIn
 	msg, _ = s.testKey(boardSoundCloudKey)().(sourceTestedMsg)
 	s.landTest(&msg)
 	assert.Equal(t, soundcloud.Summary{User: "sarah", Playlists: 1}, s.summaries[boardSoundCloudKey])

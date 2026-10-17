@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -165,7 +164,7 @@ func discsDetail(t *testing.T) *albumDetailState {
 	for disc, songs := range discs {
 		for i, song := range songs {
 			tracks = append(tracks, sources.Track{
-				Source: local.Name, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
+				Source: sources.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
 				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: format,
 				Year: 2017, Disc: disc + 1, Number: i + 1, Duration: song.length,
 			})
@@ -174,14 +173,14 @@ func discsDetail(t *testing.T) *albumDetailState {
 	}
 
 	album := sources.Album{
-		Source: local.Name, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
+		Source: sources.LocalKey, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 
 	detail := newAlbumDetail(&album, mocks.NewMockControls(t), nil)
 	detail.resize(panelHeight(36))
 
-	detail.land(&albumTracksMsg{key: local.Name, ref: boardDiscsRef, tracks: tracks})
+	detail.land(&albumTracksMsg{key: sources.LocalKey, ref: boardDiscsRef, tracks: tracks})
 	require.True(t, detail.loaded)
 
 	return detail

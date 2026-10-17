@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -136,7 +135,7 @@ func boardTracks() []sources.Track {
 		{"So What", "Miles Davis", "Kind of Blue", mmss(9, 22)},
 	}
 
-	tracks := trackListing(local.Name, defaultPageSize)
+	tracks := trackListing(sources.LocalKey, defaultPageSize)
 	for i, track := range named {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
 		tracks[i].Duration = track.length
@@ -208,8 +207,8 @@ func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
 func shownTracks(t *testing.T, n, total int) (*trackState, *fakeTracks, *mocks.MockControls) {
 	t.Helper()
 
-	browser := listingTracks(t, local.Name, n, total)
-	state, _, ctrl := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(local.Name, localName, browser))
+	browser := listingTracks(t, sources.LocalKey, n, total)
+	state, _, ctrl := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
 
 	landTrackPages(t, state, state.open())
 

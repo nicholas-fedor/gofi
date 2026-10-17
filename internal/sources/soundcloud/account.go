@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
 )
 
@@ -46,7 +45,7 @@ var fields = []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
 // The keeper stores the session's refresh tokens.
 var _ oauth.Keeper = storeKeeper{creds: nil, item: ""}
 
-// Connect returns the source of a SoundCloud account, keyed by its [remote.Key], from its
+// Connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
 // stored credentials. It sends no request: the first call renews the access token.
 //
 // Parameters:
@@ -58,7 +57,7 @@ var _ oauth.Keeper = storeKeeper{creds: nil, item: ""}
 // Returns:
 //   - *Source: the source.
 //   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure, which
-//     matches [remote.ErrSignIn] when signing in again fixes it, such as a missing credential.
+//     matches [sources.ErrSignIn] when signing in again fixes it, such as a missing credential.
 func Connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client) (*Source, error) {
 	if creds == nil {
 		return nil, fmt.Errorf("connect %s: read the SoundCloud sign-in: %w", acct.Name, secrets.ErrUnavailable)
@@ -80,7 +79,7 @@ func Connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 	keeper := storeKeeper{creds: creds, item: secrets.Item(acct.ID, FieldRefreshToken)}
 	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
 
-	return newSource(client, app.Session(keeper, token), base, remote.Key(acct))
+	return newSource(client, app.Session(keeper, token), base, acct.Key())
 }
 
 // Keep stores the refresh token that replaced the one a renewal spent.

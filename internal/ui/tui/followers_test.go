@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/podcast"
 )
 
 // TestRegisterPodcasts covers readying the podcasts at startup: the source registers, a row that
@@ -65,7 +64,7 @@ func TestRegisterPodcasts(t *testing.T) {
 	require.Len(t, all, 1)
 	assert.True(t, all[0].Private)
 
-	item := playback.Item{Source: podcast.Name, Ref: "1"}
+	item := playback.Item{Source: sources.PodcastKey, Ref: "1"}
 	assert.True(t, registry.Reopens(&item), "the podcast source is registered")
 }
 

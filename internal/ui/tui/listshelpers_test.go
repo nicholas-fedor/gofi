@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -143,15 +142,15 @@ func newListsRig(t *testing.T) *listsRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(local.Name, 0, designAlbumCount)
+	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
 	files.listing = designAlbums()
 
 	ctrl := mocks.NewMockControls(t)
 	plays := history.NewLog(db)
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{{
-			Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: local.Name,
-			Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: true,
+			Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
+			Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		}},
 		Playlists: own, Favorites: favs, History: plays, Store: db, Themes: themes, Theme: "gofi",
 		Appearance: "dark", Log: zerolog.Nop(),
@@ -216,7 +215,7 @@ func (r *listsRig) playlist(t *testing.T, name string, items ...playback.Item) {
 //   - sources.Track: the track.
 func localTrack(title string) sources.Track {
 	return sources.Track{
-		Source: local.Name, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
+		Source: sources.LocalKey, Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Duration: mmss(5, 0),
 	}
 }

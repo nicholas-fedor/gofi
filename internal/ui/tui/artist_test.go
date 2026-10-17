@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // boardArtist is the artist the artist albums board lists, whose name is also its local Ref.
@@ -28,7 +27,7 @@ func artistAlbums() []sources.Album {
 		{"Tomorrow’s Harvest", boardArtist, mmss(62, 0), 2013},
 	}
 
-	return boardListing(local.Name, len(named), 0, named)
+	return boardListing(sources.LocalKey, len(named), 0, named)
 }
 
 // artistModel builds an 80x24 model over the local files and one server, with the local artist
@@ -37,13 +36,13 @@ func artistAlbums() []sources.Album {
 func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
-	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30)
-	files.byArtist = map[string][]sources.Album{boardArtist: boardListing(local.Name, count, 0, nil)}
+	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
+	files.byArtist = map[string][]sources.Album{boardArtist: boardListing(sources.LocalKey, count, 0, nil)}
 
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
-	drain(t, m, m.openArtist(&sources.Artist{Source: local.Name, Ref: boardArtist, Name: boardArtist, Albums: count}))
+	drain(t, m, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: boardArtist, Name: boardArtist, Albums: count}))
 
 	return m, files, server
 }
@@ -81,7 +80,7 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Equal(t, 0, m.view.shelf.albumList.cursor)
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
-	total, ok := m.lineup.total(local.Name)
+	total, ok := m.lineup.total(sources.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 40, total, "the artist's total does not count the source")
 }
@@ -153,11 +152,11 @@ func TestArtistViewSourceKeys(t *testing.T) {
 func TestOpenArtistNeedsSource(t *testing.T) {
 	t.Parallel()
 
-	m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 	_, gen := m.lineup.generation()
 
 	assert.Nil(t, m.openArtist(&sources.Artist{Source: "gone:9", Ref: "ar-1", Name: boardArtist, Albums: 0}))
-	assert.Nil(t, m.openArtist(&sources.Artist{Source: local.Name, Ref: "", Name: boardArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: "", Name: boardArtist, Albums: 0}))
 	assert.False(t, m.view.artist.set())
 
 	_, after := m.lineup.generation()

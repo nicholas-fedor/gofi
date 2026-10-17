@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -66,7 +65,7 @@ func registerSoundCloud(
 }
 
 // soundcloudSource returns the source the TUI lists for a SoundCloud account, keyed by the
-// account's [remote.Key] and named as soundcloudName names it, and the playback source the
+// account's [accounts.Account.Key] and named as soundcloudName names it, and the playback source the
 // registry takes. A source whose sign-in cannot be read fails every call with the reason, and its
 // status follows the reason, so a sign-in the store does not hold asks to sign in again.
 //
@@ -84,7 +83,7 @@ func soundcloudSource(
 ) (Source, *soundcloud.Source) {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: nil, Sorts: []sources.AlbumSort{sources.SortAdded},
-		Key: remote.Key(acct), Name: soundcloudName(acct.Name), Kind: acct.Kind, Host: soundcloudHost,
+		Key: acct.Key(), Name: soundcloudName(acct.Name), Kind: acct.Kind, Host: soundcloudHost,
 		Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 

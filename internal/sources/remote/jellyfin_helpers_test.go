@@ -74,7 +74,7 @@ func jellyfinBrowser(t *testing.T, catalog jellyfinCatalog, token string) (*jell
 
 	client, count := countingClient()
 	acct := accounts.Account{
-		Kind: KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
+		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
 		Extra: map[string]string{ExtraJellyfinUser: jellyfinUser, ExtraJellyfinDevice: "device-1"},
 	}
 
@@ -106,7 +106,7 @@ func jellyfinFixture(t *testing.T, url, token string) (*store.Store, *secretstes
 
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
-		Kind: KindJellyfin, Name: "den", URL: url, Server: KindJellyfin,
+		Kind: accounts.KindJellyfin, Name: "den", URL: url, Server: accounts.KindJellyfin,
 		Extra: map[string]string{ExtraJellyfinUser: jellyfinUser, ExtraJellyfinDevice: "device-1"},
 	}
 

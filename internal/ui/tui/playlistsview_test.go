@@ -12,8 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does,
@@ -70,12 +68,12 @@ func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
-	files := Source{Browser: listingBrowser(local.Name, 0, 0), Key: local.Name, Name: localName}
+	files := Source{Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName}
 	set := newSourceSet(t.Context(), []Source{
 		files, youtubeLister(newFakePlaylists()), {Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"},
 	})
 
-	assert.NotEqual(t, gofi.Name, set.playlistSources()[0].Key, "no gofi without its library")
+	assert.NotEqual(t, sources.PlaylistsKey, set.playlistSources()[0].Key, "no gofi without its library")
 
 	set.own = ownSource(&Options{Playlists: ownLibrary(t)})
 
@@ -84,13 +82,13 @@ func TestPlaylistSourceSet(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{gofi.Name, "subsonic:1", boardYouTubeKey}, keys, "the local files keep no playlists")
+	assert.Equal(t, []string{sources.PlaylistsKey, "subsonic:1", boardYouTubeKey}, keys, "the local files keep no playlists")
 
 	src, ok := set.playlistSource(boardYouTubeKey)
 	require.True(t, ok)
 	assert.Equal(t, youtubeDisplay, src.Name)
 
-	_, ok = set.playlistSource(local.Name)
+	_, ok = set.playlistSource(sources.LocalKey)
 	assert.False(t, ok)
 
 	set.tallied("subsonic:1", kindPlaylists, 11)

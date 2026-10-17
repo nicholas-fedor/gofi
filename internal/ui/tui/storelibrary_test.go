@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -83,7 +83,7 @@ func TestStoreLibraryStation(t *testing.T) {
 
 	item, err := lib.Station(t.Context(), "Groove Salad")
 	require.NoError(t, err)
-	assert.Equal(t, radio.Name, item.Source)
+	assert.Equal(t, sources.RadioKey, item.Source)
 	assert.Equal(t, groove, item.Ref)
 	assert.Equal(t, "Groove Salad", item.Title)
 	assert.Equal(t, playback.Format{}, item.Format, "nothing is known of the stream before it plays")

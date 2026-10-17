@@ -3,7 +3,10 @@
 
 package sources
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Browser lists a source's albums and their tracks live, one page at a time. Every source that
 // can be browsed implements it.
@@ -66,3 +69,6 @@ type Page[T any] struct {
 
 // TotalUnknown is the [Page.Total] of a listing whose source does not report its size.
 const TotalUnknown = -1
+
+// ErrBadAlbumQuery is returned by [Browser.Albums] for a negative offset or a limit below 1.
+var ErrBadAlbumQuery = errors.New("invalid album query")

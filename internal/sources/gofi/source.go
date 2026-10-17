@@ -20,13 +20,8 @@ type Source struct {
 	lib *playlists.Library
 }
 
-// Names of the source.
-const (
-	// Name is the key the source registers under, which no account may take.
-	Name = playlists.SourceName
-	// Owner is the owner of every playlist the source lists.
-	Owner = "gofi"
-)
+// Owner is the owner of every playlist the source lists.
+const Owner = "gofi"
 
 var (
 	// ErrNotPlayable is returned by [Source.Open], since every entry plays under its own source.
@@ -162,7 +157,7 @@ func Ref(id int64) string {
 //   - sources.Playlist: the listing.
 func playlistOf(playlist *playlists.Playlist) sources.Playlist {
 	return sources.Playlist{
-		Source: Name, Ref: Ref(playlist.ID), Title: playlist.Name, Owner: Owner, Count: playlist.Count,
+		Source: sources.PlaylistsKey, Ref: Ref(playlist.ID), Title: playlist.Name, Owner: Owner, Count: playlist.Count,
 		Duration: playlist.Duration,
 	}
 }

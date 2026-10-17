@@ -43,8 +43,8 @@ func TestSubsonicArtists(t *testing.T) {
 		},
 		{name: "short last page", query: sources.ListQuery{Offset: 2, Limit: 2}, want: []string{"ar2"}, calls: 1},
 		{name: "past the end", query: sources.ListQuery{Offset: 5, Limit: 2}, want: []string{}, calls: 1},
-		{name: "negative offset", query: sources.ListQuery{Offset: -1, Limit: 2}, wantErr: ErrBadListQuery},
-		{name: "empty page", query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: ErrBadListQuery},
+		{name: "negative offset", query: sources.ListQuery{Offset: -1, Limit: 2}, wantErr: sources.ErrBadListQuery},
+		{name: "empty page", query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery},
 	}
 
 	for _, tt := range tests {
@@ -126,9 +126,9 @@ func TestSubsonicTracks(t *testing.T) {
 		},
 		{
 			name: "negative offset", albums: 3, query: sources.ListQuery{Offset: -1, Limit: 2},
-			wantErr: ErrBadListQuery,
+			wantErr: sources.ErrBadListQuery,
 		},
-		{name: "empty page", albums: 3, query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: ErrBadListQuery},
+		{name: "empty page", albums: 3, query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery},
 	}
 
 	for _, tt := range tests {
@@ -189,8 +189,8 @@ func TestSubsonicTracksSplitsLargePages(t *testing.T) {
 }
 
 // TestSubsonicTracksNeedOpenSubsonic covers the ping that decides whether a server can list
-// every track. A server without the OpenSubsonic extensions fails with ErrNoTrackListing, which
-// matches errors.ErrUnsupported and not ErrSignIn, without being asked for songs. Later calls,
+// every track. A server without the OpenSubsonic extensions fails with sources.ErrNoTrackListing, which
+// matches errors.ErrUnsupported and not sources.ErrSignIn, without being asked for songs. Later calls,
 // and calls after Describe, reuse what a ping found, and a failed ping is tried again.
 func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()
@@ -204,9 +204,9 @@ func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
-			require.ErrorIs(t, err, ErrNoTrackListing)
+			require.ErrorIs(t, err, sources.ErrNoTrackListing)
 			require.ErrorIs(t, err, errors.ErrUnsupported)
-			require.NotErrorIs(t, err, ErrSignIn)
+			require.NotErrorIs(t, err, sources.ErrSignIn)
 		}
 
 		assert.Equal(t, 1, count.calls("/rest/ping"), "the first ping's answer is kept")

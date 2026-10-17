@@ -11,7 +11,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
@@ -30,7 +29,7 @@ type localCountMsg struct {
 // Returns:
 //   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
 func (m *Model) countLocal() tea.Cmd {
-	src, ok := m.lineup.byKey(local.Name)
+	src, ok := m.lineup.byKey(sources.LocalKey)
 	if !ok || src.Browser == nil {
 		return nil
 	}
@@ -87,7 +86,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 		}
 
 		for kind, total := range msg.counts {
-			m.lineup.tallied(local.Name, kind, total)
+			m.lineup.tallied(sources.LocalKey, kind, total)
 		}
 	default:
 		return false
@@ -106,7 +105,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 //     while the local files are not the active source.
 func (m *Model) relistLocal() tea.Cmd {
 	src, ok := m.lineup.active()
-	if !ok || src.Key != local.Name {
+	if !ok || src.Key != sources.LocalKey {
 		return nil
 	}
 

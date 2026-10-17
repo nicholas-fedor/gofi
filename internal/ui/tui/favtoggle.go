@@ -13,7 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -63,7 +63,7 @@ func (m *Model) toggleFavorite() tea.Cmd {
 	}
 
 	db, stream := m.opts.Store, ""
-	if row.item != nil && row.item.Source == radio.Name {
+	if row.item != nil && row.item.Source == sources.RadioKey {
 		stream = row.item.Ref
 	}
 

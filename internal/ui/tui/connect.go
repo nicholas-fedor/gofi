@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -162,13 +161,14 @@ func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Log
 //   - inSearch: whether a search of every source asks the local files.
 //
 // Returns:
-//   - Source: the source, registered under [local.Name].
+//   - Source: the source, registered under [sources.LocalKey].
 func localSource(db *store.Store, inSearch bool) Source {
-	catalog := library.NewCatalog(db, local.Name)
+	catalog := library.NewCatalog(db, sources.LocalKey)
 
 	return Source{
 		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(),
-		Key: local.Name, Name: localName, Kind: local.Name, Host: "", Status: StatusConnected, InSearch: inSearch,
+		Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
+		Status: StatusConnected, InSearch: inSearch,
 		PlaylistsOnly: false,
 	}
 }
@@ -184,11 +184,11 @@ func localSource(db *store.Store, inSearch bool) Source {
 //   - conn: the server's connection.
 //
 // Returns:
-//   - Source: the source, registered under the account's [remote.Key].
+//   - Source: the source, registered under the account's [accounts.Account.Key].
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(),
-		Key: remote.Key(&conn.Acct), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
+		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
 		Status: StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}
 
@@ -219,14 +219,14 @@ func serverSource(conn *remote.Connection) Source {
 //
 // Returns:
 //   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
-//     [StatusSignIn] for an error that signing in again fixes ([remote.ErrSignIn], or a keyring
+//     [StatusSignIn] for an error that signing in again fixes ([sources.ErrSignIn], or a keyring
 //     that cannot be reached, [secrets.ErrUnavailable]), and
 //     [StatusOffline] for any other error.
 func statusOf(err error) Status {
 	switch {
 	case err == nil:
 		return StatusConnected
-	case errors.Is(err, remote.ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
+	case errors.Is(err, sources.ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
 		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
 		// ones where they can be reached.
 		return StatusSignIn

@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestPlaylistDetailInModel covers enter on a playlist, which opens its detail and loads its
@@ -112,10 +111,10 @@ func TestPlaylistHelpers(t *testing.T) {
 	assert.False(t, playsFromPlaylist(&playback.Item{}, &sources.Album{}), "nothing plays from no playlist")
 
 	m, _ := playlistsModel(t, newFakePlaylists())
-	files, _ := m.lineup.byKey(local.Name)
+	files, _ := m.lineup.byKey(sources.LocalKey)
 	assert.Nil(t, m.loadPlaylist(&files, "PL1", addAll), "the local files list no playlists")
 	assert.Nil(t, m.fetchPlaylists([]int{0}), "the Playlists view lists no source before it opens")
 	assert.Nil(t, m.foundPlaylist("gone:1", "PL1", addAll), "no source has the key")
-	assert.Nil(t, m.choosePlaylists(local.Name), "the local files are no playlist source")
+	assert.Nil(t, m.choosePlaylists(sources.LocalKey), "the local files are no playlist source")
 	assert.Nil(t, m.refreshPlaylists(), "nothing to refresh before the view opens")
 }

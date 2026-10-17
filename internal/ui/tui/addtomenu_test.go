@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -140,7 +140,7 @@ func TestAddToRows(t *testing.T) {
 	r.key(t, "o")
 
 	request, ok := r.m.addRequest(&actionRow{
-		kind: favorites.KindTrack, play: &history.Play{Source: local.Name, Ref: angel.Ref, Title: "Angel"},
+		kind: favorites.KindTrack, play: &history.Play{Source: sources.LocalKey, Ref: angel.Ref, Title: "Angel"},
 	})
 	require.True(t, ok)
 	assert.Equal(t, "Angel", request.body(1))

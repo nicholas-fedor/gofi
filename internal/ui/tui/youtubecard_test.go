@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -100,7 +100,7 @@ func TestYouTubeCards(t *testing.T) {
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtube.Login{Google: true},
-			err:     fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound),
+			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},

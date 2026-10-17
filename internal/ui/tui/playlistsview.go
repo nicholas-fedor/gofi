@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
 // playlistsState is the state of the Playlists view: the source it lists, which it chooses apart
@@ -78,7 +77,7 @@ func (s *playlistsState) generation() (context.Context, uint64) {
 // Parameters:
 //   - src: the source.
 func (s *playlistsState) show(src *Source) {
-	s.key, s.shelf.source, s.shelf.creates = src.Key, src.Name, src.Key == gofi.Name
+	s.key, s.shelf.source, s.shelf.creates = src.Key, src.Name, src.Key == sources.PlaylistsKey
 	s.shelf.albums.reset()
 
 	s.shelf.albumList = list{cursor: 0, offset: 0}

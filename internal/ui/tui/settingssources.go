@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -46,7 +46,7 @@ func (s *settingsState) sourcesLines() []paneLine {
 			key := src.Key
 
 			status := view.statusOf(src)
-			if key == local.Name {
+			if key == sources.LocalKey {
 				status = view.localCard(src).status
 			}
 

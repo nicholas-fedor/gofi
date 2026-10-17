@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Queue text no board shows, for a live stream such as a radio station, which has no length.
@@ -150,5 +150,5 @@ func entryLength(item *playback.Item) string {
 // Returns:
 //   - bool: whether the item comes from internet radio.
 func isLive(item *playback.Item) bool {
-	return item.Source == radio.Name
+	return item.Source == sources.RadioKey
 }

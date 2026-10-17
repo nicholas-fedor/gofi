@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -140,7 +140,7 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 	item := heard.Item
 	ref, title := safeRef(item.Ref), item.Title
 
-	if item.Source == radio.Name {
+	if item.Source == sources.RadioKey {
 		station, err := stations.FindURL(ctx, l.db, item.Ref)
 
 		switch {

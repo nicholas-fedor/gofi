@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // The library tells the playback controller where episodes resume.
@@ -27,7 +28,7 @@ var _ playback.Resumer = (*Library)(nil)
 //   - [time.Duration]: where the episode resumes.
 //   - bool: whether it resumes partway through.
 func (l *Library) ResumeAt(ctx context.Context, item *playback.Item) (time.Duration, bool) {
-	if item.Source != SourceName {
+	if item.Source != sources.PodcastKey {
 		return 0, false
 	}
 

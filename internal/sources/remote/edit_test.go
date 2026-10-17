@@ -75,7 +75,7 @@ func TestUpdateSubsonicRefusals(t *testing.T) {
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 
-	acct := accounts.Account{Kind: KindSubsonic, Name: "keyed", URL: "https://music.example", InSearch: true}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "keyed", URL: "https://music.example", InSearch: true}
 	keyed := subsonic.APIKeyAuth(secrets.New("k3y"))
 
 	added, err := accounts.Add(ctx, db, creds, &acct, keyed.Fields())

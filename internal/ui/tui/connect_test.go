@@ -84,7 +84,7 @@ func shown(list []Source) []listed {
 func TestConnectSources(t *testing.T) {
 	t.Parallel()
 
-	signedOut := fmt.Errorf("connect den: %w: %w", remote.ErrSignIn, secrets.ErrNotFound)
+	signedOut := fmt.Errorf("connect den: %w: %w", sources.ErrSignIn, secrets.ErrNotFound)
 	unknown := fmt.Errorf("connect attic: %w", remote.ErrUnknownKind)
 
 	// localListed is the local files in search, as the sidebar shows them.
@@ -326,7 +326,7 @@ func TestServerSource(t *testing.T) {
 	t.Run("failed", func(t *testing.T) {
 		t.Parallel()
 
-		refused := fmt.Errorf("connect parlor: %w: %w", remote.ErrSignIn, subsonic.ErrBadCredentials)
+		refused := fmt.Errorf("connect parlor: %w: %w", sources.ErrSignIn, subsonic.ErrBadCredentials)
 		conn := connection(t, 3, "parlor", "subsonic", false, refused)
 		conn.Acct.URL = "http://192.168.1.10:4533"
 		src := serverSource(&conn)
@@ -367,11 +367,11 @@ func TestStatusOf(t *testing.T) {
 		want Status
 	}{
 		{name: "success", err: nil, want: StatusConnected},
-		{name: "sign in again", err: fmt.Errorf("albums: %w", remote.ErrSignIn), want: StatusSignIn},
+		{name: "sign in again", err: fmt.Errorf("albums: %w", sources.ErrSignIn), want: StatusSignIn},
 		{name: "plex signed out", err: fmt.Errorf("den: %w", remote.ErrSignedOut), want: StatusSignIn},
 		{name: "keyring out of reach", err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable), want: StatusSignIn},
 		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
-		{name: "no track listing", err: fmt.Errorf("tracks: %w", remote.ErrNoTrackListing), want: StatusConnected},
+		{name: "no track listing", err: fmt.Errorf("tracks: %w", sources.ErrNoTrackListing), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
 		{name: "unknown kind", err: remote.ErrUnknownKind, want: StatusOffline},

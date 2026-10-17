@@ -58,6 +58,12 @@ type wholeReader struct {
 // ErrUnknownSource is returned for an item whose source is not registered.
 var ErrUnknownSource = errors.New("unknown source")
 
+// ErrSignIn is matched by every failure that signing in to a source again fixes, such as
+// credentials missing from the secrets store, credentials the service refuses, or a sign-in the
+// service revoked. Sources wrap such failures with it, so callers tell them apart with
+// [errors.Is] whatever the source's kind.
+var ErrSignIn = errors.New("sign in again")
+
 var _ playback.Opener = (*Registry)(nil)
 
 // NewRegistry returns an empty registry.

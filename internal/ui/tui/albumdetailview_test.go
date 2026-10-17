@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -107,7 +107,7 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 	t.Parallel()
 
 	want := detailBoardRows(t)
-	st := detailPlaying(local.Name)
+	st := detailPlaying(sources.LocalKey)
 	s := detailBoardState(t)
 
 	t.Run("at the origin", func(t *testing.T) {
@@ -149,7 +149,7 @@ func TestDrawAlbumDetailStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	st := detailPlaying(local.Name)
+	st := detailPlaying(sources.LocalKey)
 	rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, detailPanelWidth, detailPanelHeight).Render(), "\n")
 
 	header := pal.style(theme.TextMuted, theme.Background, true)
@@ -200,7 +200,7 @@ func TestDrawAlbumDetailMarksOnlyThePlayingSource(t *testing.T) {
 		source string
 		marked bool
 	}{
-		{"same source", local.Name, true},
+		{"same source", sources.LocalKey, true},
 		{"another source", "navidrome:3", false},
 	}
 
@@ -271,7 +271,7 @@ func TestDrawAlbumDetailStaysInside(t *testing.T) {
 			t.Parallel()
 
 			pal := gofiPalette(t)
-			st := detailPlaying(local.Name)
+			st := detailPlaying(sources.LocalKey)
 			cv := canvas.New(size.width+4, size.height+4, pal.base)
 			area := rect{col: 2, row: 2, width: size.width, height: size.height}
 
@@ -310,7 +310,7 @@ func TestDetailTrackRows(t *testing.T) {
 func TestDrawAlbumDetailNarrow(t *testing.T) {
 	t.Parallel()
 
-	st := detailPlaying(local.Name)
+	st := detailPlaying(sources.LocalKey)
 	narrowest := minDetailWidth + borderCells
 
 	rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, narrowest, detailPanelHeight).Plain(), "\n")

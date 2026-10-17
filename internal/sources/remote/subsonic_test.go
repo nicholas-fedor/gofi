@@ -173,7 +173,7 @@ func TestSubsonicSearchFailure(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(subsonicCatalog{albums: 1, total: true}.serve))
 	t.Cleanup(fake.Close)
 
-	acct := accounts.Account{Kind: KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}
 
 	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, fake.Client())
 	require.NoError(t, err)

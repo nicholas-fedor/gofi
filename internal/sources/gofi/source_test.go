@@ -110,7 +110,7 @@ func TestPlaylists(t *testing.T) {
 	chill, err := lib.Find(ctx, "chill")
 	require.NoError(t, err)
 	assert.Equal(t, sources.Playlist{
-		Source: Name, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
+		Source: sources.PlaylistsKey, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
 	}, all.Items[0])
 
 	page, err := src.Playlists(ctx, sources.ListQuery{Offset: 1, Limit: 1})

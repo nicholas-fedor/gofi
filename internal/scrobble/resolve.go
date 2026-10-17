@@ -229,7 +229,7 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	idx := slices.IndexFunc(all, func(acct accounts.Account) bool { return remote.Key(&acct) == key })
+	idx := slices.IndexFunc(all, func(acct accounts.Account) bool { return acct.Key() == key })
 	if idx < 0 {
 		return nil, fmt.Errorf("%w: %s", errGone, key)
 	}

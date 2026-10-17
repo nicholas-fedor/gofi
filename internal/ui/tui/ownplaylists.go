@@ -23,7 +23,7 @@ type playlistsChangedMsg struct{}
 const (
 	// ownName is what the Playlists view's source picker and source menu call gofi's own
 	// playlists.
-	ownName = gofi.Name
+	ownName = sources.PlaylistsKey
 	// sourceWidth is the width of the Source column, which holds source removed.
 	sourceWidth = 14
 )
@@ -46,8 +46,8 @@ func ownSource(opts *Options) *Source {
 	lists := ownLists{own: lib, lists: gofi.NewSource(lib), favs: opts.Favorites, plays: opts.History}
 
 	return &Source{
-		Browser: nil, Lists: lists, Searcher: nil, Art: nil, Err: nil, Key: gofi.Name, Name: ownName,
-		Kind: gofi.Name, Host: "", Sorts: nil, Status: StatusConnected, InSearch: false, PlaylistsOnly: true,
+		Browser: nil, Lists: lists, Searcher: nil, Art: nil, Err: nil, Key: sources.PlaylistsKey, Name: ownName,
+		Kind: sources.PlaylistsKey, Host: "", Sorts: nil, Status: StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}
 }
 
@@ -245,12 +245,12 @@ func nowViewSourceName(lineup []menuEntry, key string) string {
 //     view lists another source.
 func (m *Model) playlistsChanged() tea.Cmd {
 	lists := m.view.lists
-	if lists.key != gofi.Name {
+	if lists.key != sources.PlaylistsKey {
 		return nil
 	}
 
 	pos, detail := lists.shelf.albumList, lists.shelf.detail
-	src, _ := m.lineup.playlistSource(gofi.Name)
+	src, _ := m.lineup.playlistSource(sources.PlaylistsKey)
 
 	lists.show(&src)
 

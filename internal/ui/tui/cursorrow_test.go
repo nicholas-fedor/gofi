@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
@@ -67,7 +67,7 @@ func TestActionRow(t *testing.T) {
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
-	assert.Equal(t, radio.Name, row.item.Source)
+	assert.Equal(t, sources.RadioKey, row.item.Source)
 }
 
 // TestArtistsActionRow covers the Artists view's row under the cursor of its column in focus: an

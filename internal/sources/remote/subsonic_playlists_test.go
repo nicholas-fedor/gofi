@@ -67,7 +67,7 @@ func subsonicPlaylistBrowser(t *testing.T, none bool) (*subsonicServer, *counter
 	t.Cleanup(fake.Close)
 
 	client, count := countingClient()
-	acct := accounts.Account{Kind: KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
 	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, client)
 	require.NoError(t, err)
@@ -119,7 +119,7 @@ func TestSubsonicPlaylists(t *testing.T) {
 	assert.Equal(t, 3, count.calls("/rest/getPlaylists"))
 
 	_, err = server.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := subsonicPlaylistBrowser(t, true)

@@ -130,7 +130,7 @@ func TestOwnListsPlay(t *testing.T) {
 		require.NoError(t, err)
 		r.favor(t, fav)
 
-		item.From = playback.Origin{Source: gofi.Name, Ref: favoritesRef}
+		item.From = playback.Origin{Source: sources.PlaylistsKey, Ref: favoritesRef}
 		queued = append([]playback.Item{item}, queued...)
 	}
 

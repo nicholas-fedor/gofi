@@ -23,7 +23,7 @@ import (
 // Returns:
 //   - Source: the server.
 func boardServer() Source {
-	return Source{Key: boardServerKey, Name: boardServerName, Kind: remote.KindSubsonic}
+	return Source{Key: boardServerKey, Name: boardServerName, Kind: accounts.KindSubsonic}
 }
 
 // subsonicEdit returns the Edit dialog of the board's Navidrome server with editor, its address

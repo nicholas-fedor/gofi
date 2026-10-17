@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -108,7 +107,7 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{
 			{
-				Browser: browser, Searcher: nil, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
+				Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 				Sorts: library.AlbumSorts(), Status: StatusConnected, InSearch: true,
 			},
 			{

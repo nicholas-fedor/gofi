@@ -29,7 +29,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -179,7 +178,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		auth := subsonic.APIKeyAuth(secrets.New(leakServerKey))
 		acct, err := accounts.Add(ctx, db, creds, &accounts.Account{
-			Kind: remote.KindSubsonic, Name: "den", URL: "http://navidrome.invalid", Server: "navidrome",
+			Kind: accounts.KindSubsonic, Name: "den", URL: "http://navidrome.invalid", Server: "navidrome",
 			InSearch: true,
 		}, auth.Fields())
 		require.NoError(t, err)
@@ -204,7 +203,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		queue := []playback.Entry{
 			{ID: 1, Item: playback.Item{
-				Source: remote.Key(&acct), Ref: "song-1", Title: "Angel", Artist: "Massive Attack",
+				Source: acct.Key(), Ref: "song-1", Title: "Angel", Artist: "Massive Attack",
 				Album: "Mezzanine", Duration: 40 * time.Second,
 			}},
 			{ID: 2, Item: playback.Item{

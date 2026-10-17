@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
 
@@ -38,7 +38,7 @@ func TestGetRenews(t *testing.T) {
 	fake.DropAccess()
 
 	err := src.api.get(t.Context(), src.api.path(nil, "me"), &me)
-	require.ErrorIs(t, err, remote.ErrSignIn)
+	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, ErrSignedOut)
 	assertNoSecrets(t, err.Error())
 }

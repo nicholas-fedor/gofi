@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -33,7 +32,7 @@ func TestUpdateWays(t *testing.T) {
 	added, err := AddAnonymous(ctx, db, "YouTube")
 	require.NoError(t, err)
 
-	key := remote.Key(&added)
+	key := added.Key()
 
 	cookies, err := Update(ctx, db, &added, Login{
 		Cookies: &Cookies{Browser: "Zen", Profile: " Work "}, Channel: "", Google: false,
@@ -109,7 +108,7 @@ func TestUpdateWays(t *testing.T) {
 	found, err = accounts.Find(ctx, db, "YouTube")
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, found.ID)
-	assert.Equal(t, key, remote.Key(&found), "queued and playlist entries keep their source")
+	assert.Equal(t, key, found.Key(), "queued and playlist entries keep their source")
 	assert.Empty(t, found.Extra)
 	assert.Empty(t, found.User)
 	assert.Empty(t, found.Fields)

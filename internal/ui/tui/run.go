@@ -288,8 +288,8 @@ func localRegistry(titles *radio.Titles, streams *radio.Streams) *sources.Regist
 	stationSource := radio.NewSource(httpx.NewClient(), titles)
 	stationSource.UseStreams(streams)
 
-	registry.Register(local.Name, &local.Source{})
-	registry.Register(radio.Name, stationSource)
+	registry.Register(sources.LocalKey, &local.Source{})
+	registry.Register(sources.RadioKey, stationSource)
 
 	return registry
 }

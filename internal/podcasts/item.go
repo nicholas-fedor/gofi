@@ -10,11 +10,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
-
-// SourceName names the podcast source in queue items, where an episode's ref is its ID.
-const SourceName = "podcast"
 
 // ErrBadRef is returned for a queue item's ref that is no episode's ID.
 var ErrBadRef = errors.New("not an episode reference")
@@ -40,7 +38,7 @@ func Item(podcast *Podcast, episode *Episode) playback.Item {
 	}
 
 	return playback.Item{
-		Source: SourceName, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
+		Source: sources.PodcastKey, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
 		Album: podcast.Title, AlbumRef: Ref(podcast.ID), From: playback.Origin{Source: "", Ref: ""},
 		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Gain:   playback.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,

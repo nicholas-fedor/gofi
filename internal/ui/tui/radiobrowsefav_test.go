@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -70,8 +70,8 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 
 	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: []Source{{
-			Browser: &fakeBrowser{listing: designAlbums(), total: designAlbumCount}, Key: local.Name,
-			Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: true,
+			Browser: &fakeBrowser{listing: designAlbums(), total: designAlbumCount}, Key: sources.LocalKey,
+			Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		}},
 		Favorites: favs, Store: db, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -81,7 +80,7 @@ func TestLibraryAdminKeepAndScan(t *testing.T) {
 	require.NoError(t, err)
 	assert.Positive(t, res.Added)
 
-	page, err := library.NewCatalog(db, local.Name).Albums(ctx, sources.AlbumQuery{
+	page, err := library.NewCatalog(db, sources.LocalKey).Albums(ctx, sources.AlbumQuery{
 		Sort: sources.SortAdded, Artist: "", Offset: 0, Limit: 10,
 	})
 	require.NoError(t, err)

@@ -5,7 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // findKey opens the Search view as a find in the open list: scoped to the source the list shows
@@ -26,7 +26,7 @@ func (m *Model) openFind() bool {
 	}
 
 	key := m.listedKey()
-	if key == "" || key == gofi.Name {
+	if key == "" || key == sources.PlaylistsKey {
 		return false
 	}
 

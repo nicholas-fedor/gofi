@@ -58,7 +58,7 @@ func TestAlbums(t *testing.T) {
 	assert.Equal(t, 1, page.Total)
 
 	album := page.Items[0]
-	assert.Equal(t, Name, album.Source)
+	assert.Equal(t, sources.PodcastKey, album.Source)
 	assert.Equal(t, "Hrishikesh Hirway", album.Artist)
 	assert.Equal(t, 5, album.Tracks)
 
@@ -108,7 +108,7 @@ func TestAlbumTracks(t *testing.T) {
 
 	assert.Equal(t, "Ranged", tracks[0].Title)
 	assert.Equal(t, podcasts.Ref(episodes["Ranged"].ID), tracks[0].Ref)
-	assert.Equal(t, Name, tracks[0].Source)
+	assert.Equal(t, sources.PodcastKey, tracks[0].Source)
 	assert.Equal(t, "Song Exploder", tracks[0].Album)
 	assert.Equal(t, page.Items[0].Ref, tracks[0].AlbumRef)
 	assert.Equal(t, tracks[0].Item(), podcasts.Item(&podcasts.Podcast{

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // PodcastKeeper adds, refreshes and removes the podcasts of the instance, and finds the episode
@@ -342,7 +343,7 @@ func resumedAt(st *playback.State, episode *podcasts.Episode) time.Duration {
 	}
 
 	item := st.Queue[idx].Item
-	if item.Source != podcasts.SourceName || item.Ref != podcasts.Ref(episode.ID) || st.Position < episode.Position {
+	if item.Source != sources.PodcastKey || item.Ref != podcasts.Ref(episode.ID) || st.Position < episode.Position {
 		return 0
 	}
 

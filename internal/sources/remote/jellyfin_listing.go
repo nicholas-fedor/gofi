@@ -19,7 +19,7 @@ import (
 //
 // Returns:
 //   - sources.Page[sources.Artist]: the artists, and how many the listing holds.
-//   - error: [ErrBadListQuery], or the call failure.
+//   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	err := checkListQuery(query)
 	if err != nil {
@@ -46,7 +46,7 @@ func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (
 //
 // Returns:
 //   - sources.Page[sources.Track]: the playable tracks, and how many the listing holds.
-//   - error: [ErrBadListQuery], or the call failure.
+//   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *jellyfinServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	err := checkListQuery(query)
 	if err != nil {

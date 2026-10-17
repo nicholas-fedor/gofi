@@ -12,8 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -133,10 +132,10 @@ func TestSourcesOpen(t *testing.T) {
 
 	admin.accounts = []accounts.Account{
 		{
-			ID: 3, Kind: remote.KindSubsonic, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
+			ID: 3, Kind: accounts.KindSubsonic, Name: boardServerName, URL: "https://music.home.lan", User: "nick",
 			Server: "navidrome",
 		},
-		{ID: 4, Kind: remote.KindPlex, Name: "Plex", URL: "https://plex.home.lan:32400", User: "", Server: ""},
+		{ID: 4, Kind: accounts.KindPlex, Name: "Plex", URL: "https://plex.home.lan:32400", User: "", Server: ""},
 		{
 			ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home,
 			Extra: map[string]string{"mode": "cookies", "browser": "firefox"},
@@ -215,5 +214,5 @@ func TestSourcesFocused(t *testing.T) {
 	}
 
 	assert.Empty(t, empty.removing)
-	assert.Equal(t, local.Name, boardLineup(nil)[0].Key)
+	assert.Equal(t, sources.LocalKey, boardLineup(nil)[0].Key)
 }

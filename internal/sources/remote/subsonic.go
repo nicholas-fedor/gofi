@@ -72,7 +72,7 @@ func newSubsonicServer(
 	}
 
 	return &subsonicServer{
-		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: Key(acct),
+		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: acct.Key(),
 		mu: sync.Mutex{},
 	}, nil
 }

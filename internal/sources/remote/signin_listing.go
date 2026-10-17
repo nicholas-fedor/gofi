@@ -10,14 +10,14 @@ import (
 )
 
 // signInArtists lists a server's artists, and its failures that signing in again fixes also
-// match [ErrSignIn].
+// match [sources.ErrSignIn].
 type signInArtists struct {
 	// artists is the server's own artist listing.
 	artists sources.ArtistBrowser
 }
 
 // signInTracks lists a server's tracks, and its failures that signing in again fixes also
-// match [ErrSignIn].
+// match [sources.ErrSignIn].
 type signInTracks struct {
 	// tracks is the server's own track listing.
 	tracks sources.TrackBrowser
@@ -67,7 +67,7 @@ var (
 //
 // Returns:
 //   - sources.Page[sources.Artist]: the artists.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInArtists) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	return marked(s.artists.Artists(ctx, query))
 }
@@ -80,13 +80,13 @@ func (s signInArtists) Artists(ctx context.Context, query sources.ListQuery) (so
 //
 // Returns:
 //   - sources.Page[sources.Track]: the tracks.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInTracks) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	return marked(s.tracks.Tracks(ctx, query))
 }
 
 // withSignIn wraps a server so that its failures, and its playback source's, that signing in
-// again fixes also match [ErrSignIn]. The wrapper offers exactly the optional listings the
+// again fixes also match [sources.ErrSignIn]. The wrapper offers exactly the optional listings the
 // server offers, so asserting [sources.ArtistBrowser], [sources.TrackBrowser] or
 // [sources.PlaylistBrowser] on it succeeds when, and only when, it succeeds on the server.
 //

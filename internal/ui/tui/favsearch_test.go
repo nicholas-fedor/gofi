@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -36,7 +35,7 @@ func favSearchRig(t *testing.T) (*listsRig, sources.Results) {
 	r := newListsRig(t)
 	found := boardResults()
 
-	src, ok := r.m.lineup.byKey(local.Name)
+	src, ok := r.m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*fakeSearcher)
@@ -219,7 +218,7 @@ func TestSearchKeys(t *testing.T) {
 	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
 	assert.Contains(t, keys, albumMark(&found.Albums[0]))
 	assert.Contains(t, keys, trackMark(found.Tracks[0].Source, found.Tracks[0].Ref))
-	assert.NotContains(t, keys, favorites.Key{Source: local.Name, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
+	assert.NotContains(t, keys, favorites.Key{Source: sources.LocalKey, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
 }
 
 // cellStyle returns the style of the cell left of a title in the model's frame, the Search
@@ -260,7 +259,7 @@ func TestSearchMarksLoad(t *testing.T) {
 	r.favor(t, fav)
 	r.favor(t, favorites.FromArtist(&found.Artists[0]))
 
-	src, ok := r.m.lineup.byKey(local.Name)
+	src, ok := r.m.lineup.byKey(sources.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*fakeSearcher)

@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // openAddSource opens the Add Navidrome / Subsonic dialog, the add source flow, unless the
@@ -81,15 +80,15 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 	details := m.view.sources.details.servers[key]
 
 	switch src.Kind {
-	case remote.KindPlex:
+	case accounts.KindPlex:
 		return m.openPlexLink(key)
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		if m.opts.Jellyfin != nil {
 			m.openDialog(newJellyfinDialog(&jellyfinDeps{
 				parent: m.ctx, adder: m.opts.Jellyfin, run: m.run, src: &src, details: details,
 			}))
 		}
-	case remote.KindSubsonic:
+	case accounts.KindSubsonic:
 		if m.opts.Adder != nil {
 			m.openDialog(newSubsonicSignIn(m.opts.Adder, m.run, &src, details))
 		}

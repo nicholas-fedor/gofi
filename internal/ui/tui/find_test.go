@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestFindKind covers the kind of match a find asks for on each view: the kind the view lists,
@@ -73,7 +73,7 @@ func TestFind(t *testing.T) {
 				t.Parallel()
 
 				m, _, fakes := searchModel(t)
-				fakes.searchers[local.Name].reply = answerWith(0, boardResults(), nil)
+				fakes.searchers[sources.LocalKey].reply = answerWith(0, boardResults(), nil)
 
 				drain(t, m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]}))
 				pressAndLoad(t, m, keyRune(tt.key))
@@ -81,7 +81,7 @@ func TestFind(t *testing.T) {
 
 				require.True(t, m.view.searching)
 				assert.True(t, m.view.typing, "the input has focus")
-				assert.Equal(t, local.Name, m.view.search.scope)
+				assert.Equal(t, sources.LocalKey, m.view.search.scope)
 				assert.Equal(t, tt.kind, m.view.search.kind)
 				assert.Contains(t, headerRow(m), tt.scope)
 
@@ -129,7 +129,7 @@ func TestFindScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[local.Name].reply = answerWith(0, boardResults(), nil)
+	fakes.searchers[sources.LocalKey].reply = answerWith(0, boardResults(), nil)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	m.view.search.setScope(navidromeKey)
@@ -173,8 +173,8 @@ func TestFindOverFind(t *testing.T) {
 	s := newSearchState(t.Context(), idleMembers(t))
 	s.setScope(navidromeKey)
 
-	s.find(local.Name, search.KindAlbums)
-	s.find(local.Name, search.KindTracks)
+	s.find(sources.LocalKey, search.KindAlbums)
+	s.find(sources.LocalKey, search.KindTracks)
 	assert.Equal(t, "Local", s.scopeName())
 	assert.Equal(t, "tracks", s.kindName())
 

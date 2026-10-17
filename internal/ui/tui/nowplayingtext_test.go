@@ -10,8 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestTrackPlace covers where a track sits on its album: its number and its disc's count, the
@@ -51,11 +50,11 @@ func TestNowViewSource(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]string{
-		boardServerKey: "Navidrome · music.home.lan",
-		local.Name:     "Local",
-		"jellyfin:1":   "Jellyfin",
-		radio.Name:     "Internet radio",
-		"plex:9":       "Plex",
+		boardServerKey:   "Navidrome · music.home.lan",
+		sources.LocalKey: "Local",
+		"jellyfin:1":     "Jellyfin",
+		sources.RadioKey: "Internet radio",
+		"plex:9":         "Plex",
 	}
 
 	for key, want := range tests {

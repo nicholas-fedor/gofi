@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
 
@@ -60,7 +59,7 @@ func TestPlaylists(t *testing.T) {
 	assert.Empty(t, past.Items)
 
 	_, err = src.Playlists(t.Context(), sources.ListQuery{Offset: -1, Limit: 3})
-	require.ErrorIs(t, err, remote.ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 }
 
 // TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist, read across pages

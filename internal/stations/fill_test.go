@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations/mocks"
 )
@@ -145,7 +146,7 @@ func TestForwardStreams(t *testing.T) {
 	streams.Set(grooveURL, grooveReport)
 
 	player := mocks.NewMockPlayer(t)
-	player.EXPECT().SetStream(mock.Anything, radio.Name, grooveURL, grooveReport).
+	player.EXPECT().SetStream(mock.Anything, sources.RadioKey, grooveURL, grooveReport).
 		RunAndReturn(func(ctx context.Context, _, _ string, _ playback.Stream) error {
 			// ForwardStreams calls the player on the test's own goroutine, so require may stop it.
 			station, findErr := Find(ctx, db, "Groove Salad")
@@ -173,7 +174,7 @@ func TestForwardStreamsFailures(t *testing.T) {
 	streams.Set(grooveURL, grooveReport)
 
 	player := mocks.NewMockPlayer(t)
-	player.EXPECT().SetStream(mock.Anything, radio.Name, grooveURL, grooveReport).Return(playback.ErrClosed).Once()
+	player.EXPECT().SetStream(mock.Anything, sources.RadioKey, grooveURL, grooveReport).Return(playback.ErrClosed).Once()
 
 	var logged bytes.Buffer
 

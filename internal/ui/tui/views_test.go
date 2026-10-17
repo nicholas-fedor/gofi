@@ -13,10 +13,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -117,7 +116,7 @@ func TestRadioViewInModel(t *testing.T) {
 
 	m, ctrl, db := radioModel(t)
 	station := playback.Item{
-		Source: radio.Name, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
+		Source: sources.RadioKey, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
 		Format: playback.Format{}, Year: 0, Duration: 0,
 	}
 
@@ -167,12 +166,12 @@ func sourcesModel(t *testing.T) (*Model, *fakeAdmin) {
 	admin := &fakeAdmin{backend: keyringBackend, folders: []string{"/music"}}
 	lineup := []Source{
 		{
-			Browser: listingBrowser(local.Name, 2, 2), Searcher: nil, Err: nil, Key: local.Name, Name: localName,
-			Kind: local.Name, Status: StatusConnected, InSearch: true,
+			Browser: listingBrowser(sources.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
+			Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser(boardServerKey, 3, 3), Searcher: &testedServer{}, Err: nil, Key: boardServerKey,
-			Name: boardServerName, Kind: remote.KindSubsonic, Status: StatusUnchecked, InSearch: true,
+			Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusUnchecked, InSearch: true,
 		},
 	}
 

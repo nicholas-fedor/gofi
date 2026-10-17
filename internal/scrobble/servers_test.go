@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -117,7 +116,7 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	}, auth.Fields())
 	require.NoError(t, err)
 
-	return acct, remote.Key(&acct)
+	return acct, acct.Key()
 }
 
 // TestServerReports covers a music server's own tracks: it hears of a play that starts, then of

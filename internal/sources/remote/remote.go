@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -23,7 +22,7 @@ type Registrar interface {
 }
 
 // Server is a library server gofi browses, searches and plays from live, whatever its kind.
-// Every artist, album, playlist and track it lists carries the server's [Key] as its Source.
+// Every artist, album, playlist and track it lists carries the server's [accounts.Account.Key] as its Source.
 // Every kind of server keeps cover art and hears of the plays of its own tracks, so fetching
 // art and reporting plays are part of the contract rather than optional interfaces the sign-in
 // wrapper would have to mirror.
@@ -55,66 +54,27 @@ type Server interface {
 type Connection struct {
 	// Server is the account's server, or nil when Err is set.
 	Server Server
-	// Err is why the server could not be built, or nil. It matches [ErrSignIn] when signing in
+	// Err is why the server could not be built, or nil. It matches [sources.ErrSignIn] when signing in
 	// again fixes it.
 	Err error
 	// Acct is the account.
 	Acct accounts.Account
 }
 
-// Source kinds.
-const (
-	// KindSubsonic names Subsonic-compatible sources, such as Navidrome.
-	KindSubsonic = "subsonic"
-	// KindJellyfin names Jellyfin servers.
-	KindJellyfin = "jellyfin"
-)
-
-var (
-	// ErrUnknownKind is returned for a source kind gofi cannot connect to.
-	ErrUnknownKind = errors.New("unknown source kind")
-	// ErrBadAlbumQuery is returned by a server's Albums for a negative offset or a limit below 1.
-	ErrBadAlbumQuery = errors.New("invalid album query")
-	// ErrBadListQuery is returned by a server's Artists and Tracks for a negative offset or a
-	// limit below 1.
-	ErrBadListQuery = errors.New("invalid list query")
-	// ErrNoTrackListing is returned by a server's Tracks when the server cannot list every
-	// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
-	// [errors.ErrUnsupported].
-	ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)
-)
+// ErrUnknownKind is returned for a source kind gofi cannot connect to.
+var ErrUnknownKind = errors.New("unknown source kind")
 
 // Kinds returns every source kind gofi can connect to.
 //
 // Returns:
 //   - []string: the kinds.
 func Kinds() []string {
-	return []string{KindSubsonic, KindJellyfin, KindPlex}
-}
-
-// Key names an account's songs in queue items and the interface, such as "navidrome:3": the
-// server software recorded when the account was added, or its kind when the server did not say,
-// then a colon and the account's ID. Only adding an account records the software, and account
-// IDs are never reused, so a key stays the same while the account exists and never names
-// another account.
-//
-// Parameters:
-//   - acct: the account.
-//
-// Returns:
-//   - string: the key.
-func Key(acct *accounts.Account) string {
-	label := acct.Server
-	if label == "" {
-		label = acct.Kind
-	}
-
-	return label + ":" + strconv.FormatInt(acct.ID, 10)
+	return []string{accounts.KindSubsonic, accounts.KindJellyfin, accounts.KindPlex}
 }
 
 // Connect builds the server of an account from its stored credentials. It reads the
 // credentials but sends no request to the server. The failures of the server and of its
-// playback source that signing in again fixes match [ErrSignIn].
+// playback source that signing in again fixes match [sources.ErrSignIn].
 //
 // Parameters:
 //   - ctx: bounds reading the credentials.
@@ -123,10 +83,10 @@ func Key(acct *accounts.Account) string {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - Server: the server, whose items carry the account's [Key]. It is also a
+//   - Server: the server, whose items carry the account's [accounts.Account.Key]. It is also a
 //     [sources.ArtistBrowser], a [sources.TrackBrowser] or a [sources.PlaylistBrowser] exactly
 //     when the server of its kind is.
-//   - error: [ErrUnknownKind], or the credentials failure, which matches [ErrSignIn] for
+//   - error: [ErrUnknownKind], or the credentials failure, which matches [sources.ErrSignIn] for
 //     credentials missing from the store.
 //
 //nolint:ireturn // Callers get the Server contract, not the wrapper around each kind's server.
@@ -145,11 +105,11 @@ func Connect(
 	var server Server
 
 	switch acct.Kind {
-	case KindSubsonic:
+	case accounts.KindSubsonic:
 		server, err = newSubsonicServer(acct, fields, client)
-	case KindJellyfin:
+	case accounts.KindJellyfin:
 		server, err = newJellyfinServer(acct, fields, client)
-	case KindPlex:
+	case accounts.KindPlex:
 		server, err = newPlexServer(acct, fields, creds, client)
 	default:
 		err = fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
@@ -163,7 +123,7 @@ func Connect(
 }
 
 // Register builds the server of every account and adds its playback source to registrar under
-// the account's [Key]. Building a server sends it no request. An account whose server cannot be
+// the account's [accounts.Account.Key]. Building a server sends it no request. An account whose server cannot be
 // built is still returned, with the reason, and the others still register. A YouTube or
 // SoundCloud account ([accounts.IsService]) is no server, so it is left out, and its own source
 // package registers it.
@@ -177,7 +137,7 @@ func Connect(
 //
 // Returns:
 //   - []Connection: one connection for each server account, in the order [accounts.List] gives,
-//     whose Err matches [ErrSignIn] when signing in again fixes it.
+//     whose Err matches [sources.ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
@@ -201,7 +161,7 @@ func Register(
 }
 
 // Enlist builds the server of one account and adds its playback source to registrar under the
-// account's [Key], as [Register] does for each account at startup and as adding a server while
+// account's [accounts.Account.Key], as [Register] does for each account at startup and as adding a server while
 // gofi runs does for the new one. Building the server sends it no request.
 //
 // Parameters:
@@ -213,7 +173,7 @@ func Register(
 //
 // Returns:
 //   - Connection: the account's connection, whose Err says why its server could not be built
-//     and matches [ErrSignIn] when signing in again fixes it. Nothing registers then.
+//     and matches [sources.ErrSignIn] when signing in again fixes it. Nothing registers then.
 func Enlist(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, registrar Registrar, client *http.Client,
 ) Connection {
@@ -222,7 +182,7 @@ func Enlist(
 		return Connection{Server: nil, Err: fmt.Errorf("connect %s: %w", acct.Name, err), Acct: *acct}
 	}
 
-	registrar.Register(Key(acct), server.Source())
+	registrar.Register(acct.Key(), server.Source())
 
 	return Connection{Server: server, Err: nil, Acct: *acct}
 }
@@ -234,10 +194,10 @@ func Enlist(
 //   - query: the page.
 //
 // Returns:
-//   - error: [ErrBadAlbumQuery], [sources.ErrUnsupportedSort], or nil.
+//   - error: [sources.ErrBadAlbumQuery], [sources.ErrUnsupportedSort], or nil.
 func checkAlbumQuery(query sources.AlbumQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
+		return fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadAlbumQuery, query.Offset, query.Limit)
 	}
 
 	if !slices.Contains(AlbumSorts(), query.Sort) {
@@ -253,10 +213,10 @@ func checkAlbumQuery(query sources.AlbumQuery) error {
 //   - query: the page.
 //
 // Returns:
-//   - error: [ErrBadListQuery], or nil.
+//   - error: [sources.ErrBadListQuery], or nil.
 func checkListQuery(query sources.ListQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
+		return fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadListQuery, query.Offset, query.Limit)
 	}
 
 	return nil

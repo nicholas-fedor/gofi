@@ -7,8 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the
@@ -49,7 +48,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 	switch {
 	case !ok:
 		return nil
-	case src.Key == local.Name:
+	case src.Key == sources.LocalKey:
 		return m.openLibrarySettings()
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)
@@ -90,13 +89,13 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 	details := m.view.sources.details.servers[key]
 
 	switch src.Kind {
-	case remote.KindSubsonic:
+	case accounts.KindSubsonic:
 		m.openDialog(newSubsonicEdit(editor, m.run, &src, details))
-	case remote.KindJellyfin:
+	case accounts.KindJellyfin:
 		m.openDialog(newJellyfinEdit(&jellyfinEditDeps{
 			parent: m.ctx, editor: editor, run: m.run, src: &src, details: details,
 		}))
-	case remote.KindPlex:
+	case accounts.KindPlex:
 		m.openDialog(newPlexEdit(editor, m.run, &src))
 	default:
 		// No other kind of server is edited.

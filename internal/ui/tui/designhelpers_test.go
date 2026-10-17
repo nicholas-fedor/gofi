@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
@@ -260,7 +259,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // and Plex waiting to be signed in to.
 func designMenu() []menuEntry {
 	return []menuEntry{
-		{key: local.Name, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
+		{key: sources.LocalKey, name: localName, count: menuLocalCount, status: StatusConnected, counted: true},
 		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: StatusUnchecked, counted: false},
 		{
 			key: boardServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,

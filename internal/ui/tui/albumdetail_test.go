@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -27,7 +26,7 @@ var errDetailGone = errors.New("album gone")
 // detailAlbum returns the album the album detail board shows, as the local files list it.
 func detailAlbum() sources.Album {
 	return sources.Album{
-		Source:   local.Name,
+		Source:   sources.LocalKey,
 		Ref:      "mezzanine",
 		Title:    "Mezzanine",
 		Artist:   "Massive Attack",
@@ -62,7 +61,7 @@ func detailTracks() []sources.Track {
 	tracks := make([]sources.Track, 0, len(rows))
 	for i, row := range rows {
 		tracks = append(tracks, sources.Track{
-			Source:   local.Name,
+			Source:   sources.LocalKey,
 			Ref:      fmt.Sprintf("mezzanine/%02d", i+1),
 			Title:    row.title,
 			Artist:   "Massive Attack",
@@ -148,7 +147,7 @@ func TestAlbumDetailLoadsUnderItsGeneration(t *testing.T) {
 
 	assert.Equal(t, "mezzanine", asked)
 	require.ErrorIs(t, msg.err, context.Canceled, "the request runs under the generation's context")
-	assert.Equal(t, local.Name, msg.key)
+	assert.Equal(t, sources.LocalKey, msg.key)
 	assert.Equal(t, uint64(2), msg.gen)
 
 	// tests lists answers that land or are dropped.
@@ -157,10 +156,10 @@ func TestAlbumDetailLoadsUnderItsGeneration(t *testing.T) {
 		msg  albumTracksMsg
 		want bool
 	}{
-		{"older generation", albumTracksMsg{err: nil, key: local.Name, ref: "mezzanine", tracks: nil, gen: 1}, false},
-		{"other album", albumTracksMsg{err: nil, key: local.Name, ref: "dummy", tracks: nil, gen: 2}, false},
+		{"older generation", albumTracksMsg{err: nil, key: sources.LocalKey, ref: "mezzanine", tracks: nil, gen: 1}, false},
+		{"other album", albumTracksMsg{err: nil, key: sources.LocalKey, ref: "dummy", tracks: nil, gen: 2}, false},
 		{"other source", albumTracksMsg{err: nil, key: "navidrome:3", ref: "mezzanine", tracks: nil, gen: 2}, false},
-		{"open album", albumTracksMsg{err: nil, key: local.Name, ref: "mezzanine", tracks: detailTracks(), gen: 2}, true},
+		{"open album", albumTracksMsg{err: nil, key: sources.LocalKey, ref: "mezzanine", tracks: detailTracks(), gen: 2}, true},
 	}
 
 	for _, tt := range tests {

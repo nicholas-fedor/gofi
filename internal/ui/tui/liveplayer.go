@@ -5,7 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -181,7 +181,7 @@ func liveBadgeStyle(pal *palette) canvas.Style {
 //   - Status: [StatusConnected] for internet radio, whose station plays, so it is reachable,
 //     and [StatusUnchecked] for any other source.
 func unlistedStatus(source string) Status {
-	if source == radio.Name {
+	if source == sources.RadioKey {
 		return StatusConnected
 	}
 

@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -278,7 +279,7 @@ func currentEpisode(state *playback.State) (int64, *playback.Item, bool) {
 	}
 
 	item := &state.Queue[idx].Item
-	if item.Source != SourceName {
+	if item.Source != sources.PodcastKey {
 		return 0, nil, false
 	}
 

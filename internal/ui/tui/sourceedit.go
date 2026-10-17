@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // add puts a server the user added into the set, after the local files and among the other
@@ -69,7 +69,7 @@ func (s *sourceSet) replace(src Source) bool {
 //   - int: the position.
 func (s *sourceSet) place(src *Source) int {
 	for i := range s.list {
-		if s.list[i].Key != local.Name && compareServers(*src, s.list[i]) < 0 {
+		if s.list[i].Key != sources.LocalKey && compareServers(*src, s.list[i]) < 0 {
 			return i
 		}
 	}

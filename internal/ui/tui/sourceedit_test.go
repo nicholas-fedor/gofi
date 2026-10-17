@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -77,7 +77,7 @@ func TestSourceSetAdd(t *testing.T) {
 	}
 
 	set := newSourceSet(t.Context(), []Source{
-		{Key: local.Name, Name: localName, Kind: local.Name}, server("b:1", "beta"), server("d:2", "Delta"),
+		{Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey}, server("b:1", "beta"), server("d:2", "Delta"),
 	})
 	require.True(t, set.activate("d:2"))
 
@@ -91,7 +91,7 @@ func TestSourceSetAdd(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{local.Name, "a:3", "b:1", "c:4", "d:2", "z:5"}, keys)
+	assert.Equal(t, []string{sources.LocalKey, "a:3", "b:1", "c:4", "d:2", "z:5"}, keys)
 
 	active, ok := set.active()
 	require.True(t, ok)
@@ -174,7 +174,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 	t.Parallel()
 
 	set := newSourceSet(t.Context(), []Source{
-		{Key: local.Name, Name: localName},
+		{Key: sources.LocalKey, Name: localName},
 		{Key: "a:1", Name: "Alpha"},
 		{Key: "m:2", Name: "Mid"},
 		{Key: "z:3", Name: "Zulu"},
@@ -188,7 +188,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{local.Name, "m:2", "a:1", "z:3"}, keys)
+	assert.Equal(t, []string{sources.LocalKey, "m:2", "a:1", "z:3"}, keys)
 
 	active, ok := set.active()
 	require.True(t, ok)

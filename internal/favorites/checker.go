@@ -12,8 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -91,7 +90,7 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]playlists.
 	return found, nil
 }
 
-// accountKeys returns the source keys of the accounts the database keeps, as [remote.Key] names
+// accountKeys returns the source keys of the accounts the database keeps, as [accounts.Account.Key] names
 // them in the registry.
 //
 // Parameters:
@@ -108,7 +107,7 @@ func (c *StoreChecker) accountKeys(ctx context.Context) (map[string]bool, error)
 
 	keys := make(map[string]bool, len(accts))
 	for i := range accts {
-		keys[remote.Key(&accts[i])] = true
+		keys[accts[i].Key()] = true
 	}
 
 	return keys, nil
@@ -219,7 +218,7 @@ func availability(fav *Favorite, keys map[string]bool, added map[string]int64) p
 
 		return playlists.Missing
 	case KindAlbum, KindArtist:
-		if fav.Source == local.Name || keys[fav.Source] {
+		if fav.Source == sources.LocalKey || keys[fav.Source] {
 			return playlists.Available
 		}
 

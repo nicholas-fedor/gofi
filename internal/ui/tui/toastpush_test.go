@@ -15,9 +15,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestFailureToast covers the toast each failure shows: fixed copy for the audio device and a
@@ -158,8 +159,8 @@ func TestSignInToasts(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser("local", 5, 5), listingBrowser("server:1", 5, 5),
 		listingBrowser("server:2", 5, 5))
 
-	m.lineup.list[1].Status, m.lineup.list[1].Kind = StatusSignIn, remote.KindPlex
-	m.lineup.list[2].Kind = remote.KindSubsonic
+	m.lineup.list[1].Status, m.lineup.list[1].Kind = StatusSignIn, accounts.KindPlex
+	m.lineup.list[2].Kind = accounts.KindSubsonic
 	m.listSources()
 
 	require.NotNil(t, m.Init(), "the warnings have timers")
@@ -168,13 +169,13 @@ func TestSignInToasts(t *testing.T) {
 	_, gen := m.lineup.generation()
 
 	_, cmd := m.Update(tracksMsg{
-		loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
+		loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.NotNil(t, cmd, "the new warning has a timer")
 	assert.Equal(t, []string{toastPlexTitle, toastAlbumTitle, "server 2" + toastSignInSuffix}, titlesOf(&m.view.toasts))
 
 	_, cmd = m.Update(tracksMsg{
-		loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
+		loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")
 }

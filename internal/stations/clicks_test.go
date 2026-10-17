@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations/mocks"
 )
 
@@ -42,8 +42,8 @@ func playing(current uint64, status playback.Status) playback.State {
 	return playback.State{
 		Queue: []playback.Entry{
 			{ID: 1, Item: playback.Item{Source: "local", Ref: fipURL, Title: "Track"}},
-			{ID: 2, Item: playback.Item{Source: radio.Name, Ref: fipURL, Title: "FIP"}},
-			{ID: 3, Item: playback.Item{Source: radio.Name, Ref: plainURL, Title: "Plain"}},
+			{ID: 2, Item: playback.Item{Source: sources.RadioKey, Ref: fipURL, Title: "FIP"}},
+			{ID: 3, Item: playback.Item{Source: sources.RadioKey, Ref: plainURL, Title: "Plain"}},
 		},
 		Current: current, Status: status,
 	}

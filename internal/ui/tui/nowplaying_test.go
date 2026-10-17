@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -126,7 +126,7 @@ func TestNowPlayingFormat(t *testing.T) {
 
 	server, station, live := serverState(), historyState(), flacState()
 	server.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
-	station.Queue[5].Item.Source = radio.Name
+	station.Queue[5].Item.Source = sources.RadioKey
 	station.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
 	live.Stream = playback.Stream{
 		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,

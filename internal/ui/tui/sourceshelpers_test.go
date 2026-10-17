@@ -18,8 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // fakeAdmin is a source admin that records what it is asked and answers from memory.
@@ -184,21 +182,21 @@ func loggedSources(t *testing.T, list []Source) (*sourcesState, *fakeAdmin, *byt
 func boardLineup(server *testedServer) []Source {
 	return []Source{
 		{
-			Browser: nil, Searcher: nil, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
+			Browser: nil, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 			Status: StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: boardJellyfinKey, Name: "Jellyfin",
-			Kind: remote.KindJellyfin, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindJellyfin, Status: StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: boardServerKey, Name: boardServerName,
-			Kind: remote.KindSubsonic, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: StatusConnected, InSearch: true,
 		},
 		{
 			Browser: unavailable{err: nil}, Searcher: unavailable{err: nil},
-			Err: fmt.Errorf("connect Plex: %w: %w", remote.ErrSignIn, secrets.ErrNotFound), Key: boardPlexKey,
-			Name: "Plex", Kind: remote.KindPlex, Status: StatusSignIn, InSearch: false,
+			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: boardPlexKey,
+			Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn, InSearch: false,
 		},
 	}
 }
@@ -210,7 +208,7 @@ func boardSources(t *testing.T) *sourcesState {
 
 	s := testSources(t, boardLineup(&testedServer{err: nil, tests: 0}))
 
-	s.lineup.tallied(local.Name, kindAlbums, designAlbumCount)
+	s.lineup.tallied(sources.LocalKey, kindAlbums, designAlbumCount)
 	s.lineup.tallied(boardJellyfinKey, kindAlbums, boardJellyfinCount)
 	s.lineup.tallied(boardServerKey, kindAlbums, menuServerCount)
 

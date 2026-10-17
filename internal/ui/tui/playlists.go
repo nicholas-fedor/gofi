@@ -211,7 +211,7 @@ func playlistItems(
 // Returns:
 //   - *playlists.Library: the playlists, or nil for another source or while gofi keeps none.
 func (m *Model) ownPlaylists(src *Source) *playlists.Library {
-	if src.Key != gofi.Name {
+	if src.Key != sources.PlaylistsKey {
 		return nil
 	}
 

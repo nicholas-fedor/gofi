@@ -43,7 +43,7 @@ type listingServer struct {
 
 // TestWithSignIn covers the wrapper offering exactly the listings of the server it wraps, for
 // each mix of them, passing each listing's page through, and marking a listing's failure with
-// ErrSignIn only when signing in again fixes it.
+// sources.ErrSignIn only when signing in again fixes it.
 func TestWithSignIn(t *testing.T) {
 	t.Parallel()
 
@@ -120,12 +120,12 @@ func TestWithSignIn(t *testing.T) {
 				assert.Equal(t, page, got)
 
 				_, err = listArtists(t.Context(), server, query)
-				require.ErrorIs(t, err, ErrSignIn)
+				require.ErrorIs(t, err, sources.ErrSignIn)
 				require.ErrorIs(t, err, subsonic.ErrBadCredentials)
 
 				_, err = listArtists(t.Context(), server, query)
 				require.ErrorIs(t, err, errUnreachable)
-				require.NotErrorIs(t, err, ErrSignIn)
+				require.NotErrorIs(t, err, sources.ErrSignIn)
 			}
 
 			if tt.tracks {
@@ -135,19 +135,19 @@ func TestWithSignIn(t *testing.T) {
 
 				tracks.EXPECT().Tracks(mock.Anything, query).Return(page, nil).Once()
 				tracks.EXPECT().Tracks(mock.Anything, query).Return(sources.Page[sources.Track]{}, secrets.ErrNotFound).Once()
-				tracks.EXPECT().Tracks(mock.Anything, query).Return(sources.Page[sources.Track]{}, ErrNoTrackListing).Once()
+				tracks.EXPECT().Tracks(mock.Anything, query).Return(sources.Page[sources.Track]{}, sources.ErrNoTrackListing).Once()
 
 				got, err := listTracks(t.Context(), server, query)
 				require.NoError(t, err)
 				assert.Equal(t, page, got)
 
 				_, err = listTracks(t.Context(), server, query)
-				require.ErrorIs(t, err, ErrSignIn)
+				require.ErrorIs(t, err, sources.ErrSignIn)
 				require.ErrorIs(t, err, secrets.ErrNotFound)
 
 				_, err = listTracks(t.Context(), server, query)
-				require.ErrorIs(t, err, ErrNoTrackListing)
-				require.NotErrorIs(t, err, ErrSignIn)
+				require.ErrorIs(t, err, sources.ErrNoTrackListing)
+				require.NotErrorIs(t, err, sources.ErrSignIn)
 			}
 		})
 	}
@@ -155,7 +155,7 @@ func TestWithSignIn(t *testing.T) {
 
 // TestConnectListings covers the server Connect returns for each kind offering both listings
 // through its wrapper, every listed artist and track carrying the account's key, and a Subsonic
-// server without the OpenSubsonic extensions failing its track listing with ErrNoTrackListing,
+// server without the OpenSubsonic extensions failing its track listing with sources.ErrNoTrackListing,
 // which signing in again does not fix.
 func TestConnectListings(t *testing.T) {
 	t.Parallel()
@@ -180,7 +180,7 @@ func TestConnectListings(t *testing.T) {
 			},
 		},
 		{
-			name: "plain Subsonic", wantErr: ErrNoTrackListing,
+			name: "plain Subsonic", wantErr: sources.ErrNoTrackListing,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
 				t.Helper()
 
@@ -230,13 +230,13 @@ func TestConnectListings(t *testing.T) {
 			require.NotEmpty(t, artists.Items)
 
 			for _, artist := range artists.Items {
-				assert.Equal(t, Key(&acct), artist.Source)
+				assert.Equal(t, acct.Key(), artist.Source)
 			}
 
 			tracks, err := listTracks(t.Context(), server, query)
 			if tt.wantErr != nil {
 				require.ErrorIs(t, err, tt.wantErr)
-				require.NotErrorIs(t, err, ErrSignIn, "signing in again does not fix it")
+				require.NotErrorIs(t, err, sources.ErrSignIn, "signing in again does not fix it")
 
 				return
 			}
@@ -245,7 +245,7 @@ func TestConnectListings(t *testing.T) {
 			require.NotEmpty(t, tracks.Items)
 
 			for _, track := range tracks.Items {
-				assert.Equal(t, Key(&acct), track.Source)
+				assert.Equal(t, acct.Key(), track.Source)
 			}
 		})
 	}

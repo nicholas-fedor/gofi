@@ -78,15 +78,6 @@ func TestConnect(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestKey covers a source keyed by the server software recorded when it was added, and by its
-// kind when the server did not say what it runs.
-func TestKey(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "navidrome:3", Key(&accounts.Account{Kind: "subsonic", Server: "navidrome", ID: 3}))
-	assert.Equal(t, "subsonic:4", Key(&accounts.Account{Kind: "subsonic", ID: 4}))
-}
-
 // TestRegister covers every server account coming back in name order with its server or the
 // reason it has none, a YouTube account left out, only the servers that connect registering
 // their playback sources under their keys, no server being contacted, and a database that
@@ -109,14 +100,14 @@ func TestRegister(t *testing.T) {
 		return added
 	}
 
-	home := add(&accounts.Account{Kind: KindSubsonic, Name: "home", URL: "http://music.invalid", Server: "navidrome"},
+	home := add(&accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: "http://music.invalid", Server: "navidrome"},
 		map[string]secrets.Secret{"apikey": secrets.New(testKey)})
 	add(&accounts.Account{
-		Kind: KindJellyfin, Name: "den", URL: "http://jellyfin.invalid",
+		Kind: accounts.KindJellyfin, Name: "den", URL: "http://jellyfin.invalid",
 		Extra: map[string]string{ExtraJellyfinDevice: "device-1"},
 	}, map[string]secrets.Secret{FieldJellyfinToken: secrets.New("tok")})
 	attic := add(&accounts.Account{
-		Kind: KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: KindPlex,
+		Kind: accounts.KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: accounts.KindPlex,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: "machine-1"},
 	}, map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")})
 	// A YouTube or SoundCloud account is no server, so it is left out.
@@ -163,7 +154,7 @@ func TestCheckAlbumQuery(t *testing.T) {
 		name string
 		// query is the page to check.
 		query sources.AlbumQuery
-		// wantErr is whether the page is refused with ErrBadAlbumQuery.
+		// wantErr is whether the page is refused with sources.ErrBadAlbumQuery.
 		wantErr bool
 	}{
 		{name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1}},
@@ -179,7 +170,7 @@ func TestCheckAlbumQuery(t *testing.T) {
 
 			err := checkAlbumQuery(tt.query)
 			if tt.wantErr {
-				require.ErrorIs(t, err, ErrBadAlbumQuery)
+				require.ErrorIs(t, err, sources.ErrBadAlbumQuery)
 
 				return
 			}

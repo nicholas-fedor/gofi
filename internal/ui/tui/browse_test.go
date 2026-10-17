@@ -14,8 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -33,7 +31,7 @@ import (
 func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(local.Name, 0, designAlbumCount)
+	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
 	files.listing = designAlbums()
 
 	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
@@ -92,7 +90,7 @@ func TestBrowseKeys(t *testing.T) {
 func TestEndKeyLoadsLastPage(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(local.Name, 1090, 1090)
+	files := listingBrowser(sources.LocalKey, 1090, 1090)
 	m, _ := browsingModel(t, files)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -129,7 +127,7 @@ func TestSwitchSource(t *testing.T) {
 	pressAndLoad(t, m, keyRune('['))
 	assert.Equal(t, localName, m.view.shelf.source)
 
-	alone, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+	alone, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 	_, gen := alone.lineup.generation()
 
 	assert.Nil(t, alone.browse("]"))
@@ -146,7 +144,7 @@ func TestAlbumActions(t *testing.T) {
 
 	m, ctrl, files := newCompactModel(t)
 	files.tracks = []sources.Track{{
-		Source: local.Name, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
+		Source: sources.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
 		Year: 1998, Duration: mmss(7, 11),
 	}}
 	items := albumQueue(files.tracks)
@@ -164,7 +162,7 @@ func TestAlbumActions(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 
-	done := tracksMsg{loadErr: nil, playErr: nil, key: local.Name, gen: gen}
+	done := tracksMsg{loadErr: nil, playErr: nil, key: sources.LocalKey, gen: gen}
 	assert.Equal(t, done, play())
 	assert.Equal(t, done, add())
 	assert.Equal(t, []string{"2", "2"}, files.refs, "Moon Safari is the third album")
@@ -187,7 +185,7 @@ func TestAlbumActions(t *testing.T) {
 func TestRefreshSource(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(local.Name, 40, 40)
+	files := listingBrowser(sources.LocalKey, 40, 40)
 	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
 	m, _ := browsingModel(t, files)
 	m.lineup.list[0].Browser = cached
@@ -211,7 +209,7 @@ func TestRefreshSource(t *testing.T) {
 
 	for _, msg := range []tea.Msg{
 		stale,
-		albumPageMsg{err: nil, key: local.Name, page: listingPage(files.listing, 0, 40), index: 0, gen: gen},
+		albumPageMsg{err: nil, key: sources.LocalKey, page: listingPage(files.listing, 0, 40), index: 0, gen: gen},
 	} {
 		_, cmd := m.Update(msg)
 		assert.Nil(t, cmd)
@@ -234,7 +232,7 @@ func TestRefreshSource(t *testing.T) {
 func TestRefreshRetriesFailure(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	server.err = errRefused
 
 	m, _ := browsingModel(t, files, server)
@@ -267,7 +265,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 	t.Parallel()
 
-	m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 
 	assert.Nil(t, m.openDetail())
 	assert.Nil(t, m.addAlbum())
@@ -331,7 +329,7 @@ func TestTrackReports(t *testing.T) {
 			toasts: []string{toastPlayTitle},
 		},
 		{
-			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", remote.ErrSignIn), want: StatusSignIn,
+			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: StatusSignIn,
 			toasts: []string{toastAlbumTitle, localName + toastSignInSuffix},
 		},
 		{
@@ -346,14 +344,14 @@ func TestTrackReports(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			m, _ := browsingModel(t, listingBrowser(local.Name, 5, 5))
+			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {
 				m.lineup.bump()
 			}
 
-			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: local.Name, gen: gen})
+			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: sources.LocalKey, gen: gen})
 			assert.Equal(t, tt.want == StatusSignIn, cmd != nil, "only the warning has a timer")
 			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 

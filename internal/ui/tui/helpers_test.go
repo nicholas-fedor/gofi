@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	searchmocks "github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -51,7 +50,7 @@ func designState() playback.State {
 	queue := make([]playback.Entry, 0, len(tracks))
 	for i, t := range tracks {
 		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
-			Source:   local.Name,
+			Source:   sources.LocalKey,
 			Ref:      "",
 			Title:    t.title,
 			Artist:   "Massive Attack",
@@ -258,7 +257,7 @@ func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockCo
 
 	srcs := make([]Source, 0, len(browsers))
 	for i, browser := range browsers {
-		key, name := local.Name, localName
+		key, name := sources.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}

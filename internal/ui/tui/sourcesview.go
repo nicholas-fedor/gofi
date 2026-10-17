@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/watch"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
@@ -28,7 +28,7 @@ type SourceAdmin interface {
 	// Folders reads the music folders.
 	Folders(ctx context.Context) ([]string, error)
 	// SetInSearch records whether a search of every source asks the source with key, which is
-	// [local.Name] for the music folders.
+	// [sources.LocalKey] for the music folders.
 	SetInSearch(ctx context.Context, key string, on bool) error
 	// Remove deletes the server with key, its credentials and its songs in the queue.
 	Remove(ctx context.Context, key string) error
@@ -198,7 +198,7 @@ func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zer
 // be removed, or a change of it is in flight.
 func (s *sourcesState) ask() {
 	src, ok := s.focused()
-	if !ok || src.Key == local.Name {
+	if !ok || src.Key == sources.LocalKey {
 		return
 	}
 

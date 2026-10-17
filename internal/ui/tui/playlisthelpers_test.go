@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -120,12 +119,12 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(local.Name, 0, designAlbumCount)
+	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
 	files.listing = designAlbums()
 
 	srcs := append([]Source{{
-		Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: local.Name,
-		Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: true,
+		Browser: files, Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
+		Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 	}}, more...)
 
 	ctrl := mocks.NewMockControls(t)

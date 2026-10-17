@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // featureBoard sets up the TUI state of the add source menu, YouTube card, find, sidebar focus and
@@ -70,24 +69,24 @@ func findBoardState(t *testing.T, rows int) *searchState {
 	t.Helper()
 
 	found := sources.Results{
-		Artists: []sources.Artist{{Source: local.Name, Ref: "Blue", Name: "Blue", Albums: 1}},
+		Artists: []sources.Artist{{Source: sources.LocalKey, Ref: "Blue", Name: "Blue", Albums: 1}},
 		Albums: []sources.Album{
-			{Source: local.Name, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
-			{Source: local.Name, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
+			{Source: sources.LocalKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
+			{Source: sources.LocalKey, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
 		},
-		Tracks: []sources.Track{{Source: local.Name, Ref: "/music/blue.flac", Title: "Blue", Duration: mmss(3, 0)}},
+		Tracks: []sources.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: mmss(3, 0)}},
 	}
 
 	members := idleMembers(t)
 	for i := range members {
-		if members[i].Key == local.Name {
+		if members[i].Key == sources.LocalKey {
 			members[i].Searcher = &fakeSearcher{reply: answerWith(0, found, nil)}
 		}
 	}
 
 	s := newSearchState(t.Context(), members)
 	s.resize(rows)
-	s.find(local.Name, search.KindAlbums)
+	s.find(sources.LocalKey, search.KindAlbums)
 	require.NotNil(t, s.setQuery("blue"))
 
 	answers := answersOf(t, s.tick(searchTickMsg{gen: s.gen}))

@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestStoreChecker covers telling which entries can still play from the database and the local
@@ -58,8 +57,8 @@ func TestStoreChecker(t *testing.T) {
 		// want is its availability.
 		want Availability
 	}{
-		{source: remote.Key(&kept), ref: "tr-1", want: Available},
-		{source: remote.Key(&removed), ref: "tr-2", want: SourceGone},
+		{source: kept.Key(), ref: "tr-1", want: Available},
+		{source: removed.Key(), ref: "tr-2", want: SourceGone},
 		{source: "podcast", ref: "7", want: Available},
 		{source: "podcast", ref: "8", want: Missing},
 		{source: "podcast", ref: "not-an-id", want: Missing},

@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -294,7 +295,7 @@ func newFakePlex(t *testing.T) *fakePlex {
 // jellyfinConn returns the connection of the Jellyfin server the fakes add.
 func jellyfinConn() remote.Connection {
 	conn := remote.Connection{Server: nil, Err: nil}
-	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 5, remote.KindJellyfin, "Jellyfin", "jellyfin"
+	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 5, accounts.KindJellyfin, "Jellyfin", "jellyfin"
 	conn.Acct.InSearch = true
 
 	return conn
@@ -303,7 +304,7 @@ func jellyfinConn() remote.Connection {
 // plexConn returns the connection of the Plex server the fakes add.
 func plexConn() remote.Connection {
 	conn := remote.Connection{Server: nil, Err: nil}
-	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 6, remote.KindPlex, "Plex", remote.KindPlex
+	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 6, accounts.KindPlex, "Plex", accounts.KindPlex
 	conn.Acct.InSearch = true
 
 	return conn

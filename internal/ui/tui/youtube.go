@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -132,11 +131,11 @@ func registerYouTube(
 //   - kit: the secrets store, yt-dlp or why it is missing, and the HTTP client.
 //
 // Returns:
-//   - Source: the source, keyed by the account's [remote.Key].
+//   - Source: the source, keyed by the account's [accounts.Account.Key].
 func youtubeSource(ctx context.Context, acct *accounts.Account, kit *youtubeKit) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: kit.missing,
-		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: remote.Key(acct), Name: youtubeName(acct.Name),
+		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: acct.Key(), Name: youtubeName(acct.Name),
 		Kind: acct.Kind, Host: youtubeHost, Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 

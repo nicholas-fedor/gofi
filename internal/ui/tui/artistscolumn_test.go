@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -49,7 +48,7 @@ func TestArtistsNotes(t *testing.T) {
 	})
 	settleArtists(t, failed, failed.open())
 
-	unlisted, _ := newArtistsTest(t, artistsRows(36), listingBrowser(local.Name, 1, 1))
+	unlisted, _ := newArtistsTest(t, artistsRows(36), listingBrowser(sources.LocalKey, 1, 1))
 	unlisted.open()
 
 	// tests lists a view and the start of the first line of its Artists column.

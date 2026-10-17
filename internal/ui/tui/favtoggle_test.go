@@ -14,8 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -132,17 +130,17 @@ func TestFavoriteOf(t *testing.T) {
 	station, err := stations.Add(ctx, r.db, "NTS Radio 1", "https://nts.example/1")
 	require.NoError(t, err)
 
-	track := playItem(&history.Play{Source: local.Name, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
+	track := playItem(&history.Play{Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
 
 	row := rowOf(favorites.KindTrack)
 	row.play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
 	fav, err := favoriteOf(ctx, r.favs, r.db, &row)
 	require.NoError(t, err)
-	assert.Equal(t, favorites.Key{Source: local.Name, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
+	assert.Equal(t, favorites.Key{Source: sources.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
 	row = rowOf(favorites.KindStation)
-	row.play = &history.Play{Source: radio.Name, Ref: "1", Title: station.Name}
+	row.play = &history.Play{Source: sources.RadioKey, Ref: "1", Title: station.Name}
 
 	fav, err = favoriteOf(ctx, r.favs, r.db, &row)
 	require.NoError(t, err)
@@ -163,7 +161,7 @@ func TestFavoriteOf(t *testing.T) {
 	assert.Equal(t, station.Name, fav.Title)
 
 	artist := rowOf(favorites.KindArtist)
-	artist.artist = sources.Artist{Source: local.Name, Ref: "Air", Name: "Air"}
+	artist.artist = sources.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = listedFavorite(&artist)
 	require.NoError(t, err)

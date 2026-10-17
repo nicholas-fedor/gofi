@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -70,7 +69,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, -1
-	vw.lists.key, vw.lists.shelf.source, vw.lists.shelf.creates = gofi.Name, ownName, true
+	vw.lists.key, vw.lists.shelf.source, vw.lists.shelf.creates = sources.PlaylistsKey, ownName, true
 	vw.lists.shelf.albumList.cursor = boardOwnCursor
 
 	deliver(vw.lists.shelf.albums, 0, boardOwnPage())
@@ -99,7 +98,7 @@ func lateNightDialogs(vw *view, board string) {
 			focus: focusRing{at: nameFieldControl, count: nameControls}, gen: 0,
 		}
 	case "playlist-detail-120x36-delete":
-		line := joinDetails(playlistCount(gofi.Name, detail.album.Tracks), playlistLength(detail.album.Duration))
+		line := joinDetails(playlistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
 		vw.dialog = panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+detail.album.Title, deleteCopy,
 			[]confirmLine{{text: line, tone: theme.TextMuted}}, nil)}
 	default:
@@ -129,7 +128,7 @@ func boardOwnPage() sources.Page[sources.Album] {
 
 	for _, each := range mine {
 		rows = append(rows, playlistAlbum(&sources.Playlist{
-			Source: gofi.Name, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner, Count: each.tracks,
+			Source: sources.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner, Count: each.tracks,
 			Duration: each.length,
 		}))
 	}
@@ -151,17 +150,17 @@ func boardLateNight(t *testing.T) *albumDetailState {
 		{"Teardrop", "Massive Attack", boardYouTubeKey, mmss(5, 29)},
 		{"Roads", "Portishead", boardServerKey, mmss(5, 5)},
 		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, mmss(6, 5)},
-		{"Pink Moon", "Nick Drake", local.Name, mmss(2, 4)},
+		{"Pink Moon", "Nick Drake", sources.LocalKey, mmss(2, 4)},
 		{"Glory Box", "Portishead", "navidrome:9", mmss(5, 6)},
 		{"Kiara", "Bonobo", boardYouTubeKey, mmss(3, 51)},
 		{"Black Steel", "Tricky", boardYouTubeKey, mmss(5, 39)},
 		{"Hyperballad", "Björk", boardYouTubeKey, mmss(5, 21)},
-		{"Unfinished Sympathy", "Massive Attack", local.Name, mmss(5, 8)},
+		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, mmss(5, 8)},
 		{"Archangel", "Burial", boardServerKey, mmss(3, 58)},
 		{"Avril 14th", "Aphex Twin", boardYouTubeKey, mmss(2, 5)},
-		{"Roygbiv", "Boards of Canada", local.Name, mmss(2, 31)},
-		{"So What", "Miles Davis", local.Name, mmss(9, 22)},
-		{"Cherry-coloured Funk", "Cocteau Twins", local.Name, mmss(3, 12)}, //nolint:misspell // The song's title.
+		{"Roygbiv", "Boards of Canada", sources.LocalKey, mmss(2, 31)},
+		{"So What", "Miles Davis", sources.LocalKey, mmss(9, 22)},
+		{"Cherry-coloured Funk", "Cocteau Twins", sources.LocalKey, mmss(3, 12)}, //nolint:misspell // The song's title.
 		{"Breathe Me", "Sia", boardYouTubeKey, mmss(4, 31)},
 	}
 
@@ -190,7 +189,7 @@ func boardLateNight(t *testing.T) *albumDetailState {
 
 	row := boardOwnPage().Items[boardOwnCursor]
 	detail := favoritesDetail(t, &row, &albumTracksMsg{
-		key: gofi.Name, ref: row.Ref, tracks: tracks, entries: entries, gen: 0, playlist: true,
+		key: sources.PlaylistsKey, ref: row.Ref, tracks: tracks, entries: entries, gen: 0, playlist: true,
 	}, 6)
 	detail.origins = entryOrigins(detail.entries, playlistsLineup())
 

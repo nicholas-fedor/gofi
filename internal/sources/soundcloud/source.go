@@ -142,7 +142,7 @@ func (s *Source) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - Summary: the username and the count.
-//   - error: the calls' failure, which matches [remote.ErrSignIn] when signing in again fixes
+//   - error: the calls' failure, which matches [sources.ErrSignIn] when signing in again fixes
 //     it, or the secrets store's failure to keep a renewed refresh token, which leaves the
 //     account working until gofi quits.
 func (s *Source) Summary(ctx context.Context) (Summary, error) {

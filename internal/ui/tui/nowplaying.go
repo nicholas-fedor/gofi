@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -179,7 +179,7 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 //     known.
 func trackFormat(st *playback.State) string {
 	item, ok := current(st)
-	if !ok || item.Source == radio.Name || st.Stream != (playback.Stream{}) {
+	if !ok || item.Source == sources.RadioKey || st.Stream != (playback.Stream{}) {
 		return ""
 	}
 

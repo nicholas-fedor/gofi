@@ -13,8 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube: the Playlists
@@ -50,7 +48,7 @@ func TestPlaylistsView(t *testing.T) {
 	assert.Contains(t, rows[fullTop+10], "         3 │", "the sidebar counts the playlists")
 
 	src, _ := m.lineup.active()
-	assert.Equal(t, local.Name, src.Key, "the active source stays the local files")
+	assert.Equal(t, sources.LocalKey, src.Key, "the active source stays the local files")
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('a'))
@@ -66,7 +64,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	src, _ = m.lineup.active()
-	assert.Equal(t, local.Name, src.Key, "] passes over YouTube, which lists no albums")
+	assert.Equal(t, sources.LocalKey, src.Key, "] passes over YouTube, which lists no albums")
 }
 
 // TestPlaylistsEmptyAndFailed covers a source with no playlists, which reads No playlists yet,
@@ -140,12 +138,12 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, "subsonic:1", m.view.lists.key)
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, gofi.Name, m.view.lists.key)
+	assert.Equal(t, sources.PlaylistsKey, m.view.lists.key)
 	pressAndLoad(t, m, keyRune('['))
 	assert.Equal(t, boardYouTubeKey, m.view.lists.key, "[ wraps around to the last source")
 
 	src, _ := m.lineup.active()
-	assert.Equal(t, local.Name, src.Key, "the Albums tab's source stays")
+	assert.Equal(t, sources.LocalKey, src.Key, "the Albums tab's source stays")
 }
 
 // TestStalePlaylistPages covers pages that no longer belong to a listing: a page of playlists of

@@ -14,8 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -116,11 +115,11 @@ func (c *StoreChecker) Check(ctx context.Context, items []playback.Item) ([]Avai
 		item := &items[i]
 
 		switch {
-		case item.Source == local.Name:
+		case item.Source == sources.LocalKey:
 			found = append(found, c.file(item.Ref))
-		case item.Source == podcasts.SourceName && episodes[item.Ref]:
+		case item.Source == sources.PodcastKey && episodes[item.Ref]:
 			found = append(found, Available)
-		case item.Source == podcasts.SourceName:
+		case item.Source == sources.PodcastKey:
 			found = append(found, Missing)
 		case keys[item.Source]:
 			found = append(found, Available)
@@ -132,7 +131,7 @@ func (c *StoreChecker) Check(ctx context.Context, items []playback.Item) ([]Avai
 	return found, nil
 }
 
-// accountKeys returns the source keys of the accounts the database keeps, as [remote.Key] names
+// accountKeys returns the source keys of the accounts the database keeps, as [accounts.Account.Key] names
 // them in the registry.
 //
 // Parameters:
@@ -149,7 +148,7 @@ func (c *StoreChecker) accountKeys(ctx context.Context) (map[string]bool, error)
 
 	keys := make(map[string]bool, len(accts))
 	for i := range accts {
-		keys[remote.Key(&accts[i])] = true
+		keys[accts[i].Key()] = true
 	}
 
 	return keys, nil
@@ -168,7 +167,7 @@ func (c *StoreChecker) episodes(ctx context.Context, items []playback.Item) (map
 	ids := make([]string, 0, len(items))
 
 	for i := range items {
-		if items[i].Source != podcasts.SourceName {
+		if items[i].Source != sources.PodcastKey {
 			continue
 		}
 

@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // searchStatus is where one source's part of a search stands.
@@ -331,7 +330,7 @@ func compareParticipants(left, right search.Participant) int {
 // Returns:
 //   - int: 0 for Local and 1 for any other source.
 func localRank(member search.Participant) int {
-	if member.Key == local.Name {
+	if member.Key == sources.LocalKey {
 		return 0
 	}
 

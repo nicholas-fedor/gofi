@@ -69,7 +69,7 @@ func jellyfinPlaylistBrowser(t *testing.T, lists []jellyfin.Item) (*jellyfinServ
 
 	client, count := countingClient()
 	acct := accounts.Account{
-		Kind: KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
+		Kind: accounts.KindJellyfin, Name: "den", URL: fake.URL, ID: 7,
 		Extra: map[string]string{ExtraJellyfinUser: jellyfinUser, ExtraJellyfinDevice: "device-1"},
 	}
 
@@ -128,7 +128,7 @@ func TestJellyfinPlaylists(t *testing.T) {
 	assert.Equal(t, sources.Page[sources.Playlist]{Items: []sources.Playlist{}, Total: 2}, page)
 
 	_, err = server.Playlists(t.Context(), sources.ListQuery{Offset: -1, Limit: 5})
-	require.ErrorIs(t, err, ErrBadListQuery)
+	require.ErrorIs(t, err, sources.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := jellyfinPlaylistBrowser(t, nil)

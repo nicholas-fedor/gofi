@@ -13,8 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -107,7 +106,7 @@ func TestArtTilesDrawn(t *testing.T) {
 
 			m := artModel(t, 120, 36, knownCovers(), "gofi", coverSource(t, coverAlbums(3)))
 			truecolor(t, m)
-			landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+			landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
 			for _, key := range tt.keys {
 				landing(t, m, key)
@@ -153,27 +152,27 @@ func TestArtTilesPlaceholder(t *testing.T) {
 		land bool
 	}{
 		{
-			name: "loading", theme: "gofi", source: local.Name, album: coverRef, profile: colorprofile.TrueColor,
+			name: "loading", theme: "gofi", source: sources.LocalKey, album: coverRef, profile: colorprofile.TrueColor,
 			loader: true, land: false, wantLoads: nil,
 		},
 		{
-			name: "no cover", theme: "gofi", source: local.Name, album: bareRef, profile: colorprofile.TrueColor,
+			name: "no cover", theme: "gofi", source: sources.LocalKey, album: bareRef, profile: colorprofile.TrueColor,
 			loader: true, land: true, wantLoads: []string{"local/" + bareRef},
 		},
 		{
-			name: "radio", theme: "gofi", source: radio.Name, album: "", profile: colorprofile.TrueColor,
+			name: "radio", theme: "gofi", source: sources.RadioKey, album: "", profile: colorprofile.TrueColor,
 			loader: true, land: true, wantLoads: nil,
 		},
 		{
-			name: "no loader", theme: "gofi", source: local.Name, album: coverRef, profile: colorprofile.TrueColor,
+			name: "no loader", theme: "gofi", source: sources.LocalKey, album: coverRef, profile: colorprofile.TrueColor,
 			loader: false, land: true, wantLoads: nil,
 		},
 		{
-			name: "terminal theme", theme: theme.TerminalID, source: local.Name, album: coverRef,
+			name: "terminal theme", theme: theme.TerminalID, source: sources.LocalKey, album: coverRef,
 			profile: colorprofile.TrueColor, loader: true, land: true, wantLoads: nil,
 		},
 		{
-			name: "16 colors", theme: "gofi", source: local.Name, album: coverRef, profile: colorprofile.ANSI,
+			name: "16 colors", theme: "gofi", source: sources.LocalKey, album: coverRef, profile: colorprofile.ANSI,
 			loader: true, land: true, wantLoads: nil,
 		},
 	}
@@ -238,7 +237,7 @@ func TestArtTiles256(t *testing.T) {
 
 	m := artModel(t, 120, 36, knownCovers(), "gofi", coverSource(t, coverAlbums(0)))
 	landing(t, m, tea.ColorProfileMsg{Profile: colorprofile.ANSI256})
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
 	surface, ok := m.palette.theme.RGB(theme.Surface)
 	require.True(t, ok)

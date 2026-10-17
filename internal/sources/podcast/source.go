@@ -54,9 +54,6 @@ type enclosure struct {
 	address string
 }
 
-// Name names the podcast source in queue items.
-const Name = podcasts.SourceName
-
 // userAgent names gofi to podcast hosts.
 const userAgent = "gofi"
 

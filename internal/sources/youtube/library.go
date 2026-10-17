@@ -5,7 +5,6 @@ package youtube
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -32,13 +31,8 @@ type library struct {
 // libraryLimit is the most playlists, and the most videos of a playlist, a listing reads.
 const libraryLimit = 1000
 
-var (
-	// ErrBadListQuery is returned for a page of playlists that starts before the first or holds
-	// none.
-	ErrBadListQuery = errors.New("a page of playlists starts at 0 or later and holds 1 or more")
-	// hiddenTitles are the titles the Data API gives a video of a playlist that no one can play.
-	hiddenTitles = []string{"Private video", "Deleted video"}
-)
+// hiddenTitles are the titles the Data API gives a video of a playlist that no one can play.
+var hiddenTitles = []string{"Private video", "Deleted video"}
 
 // Playlists returns one page of the playlists of the account: Liked Music and Liked Videos
 // first, as YouTube Music and cliamp list them, then, with browser cookies, Watch later and
@@ -52,11 +46,11 @@ var (
 //
 // Returns:
 //   - sources.Page[sources.Playlist]: the playlists, with the listing's full count.
-//   - error: [ErrBadListQuery], or the listing's failure, which matches [remote.ErrSignIn] when
+//   - error: [sources.ErrBadListQuery], or the listing's failure, which matches [sources.ErrSignIn] when
 //     signing in again fixes it.
 func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Playlist], error) {
 	if query.Offset < 0 || query.Limit < 1 {
-		return sources.Page[sources.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery,
+		return sources.Page[sources.Playlist]{}, fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadListQuery,
 			query.Offset, query.Limit)
 	}
 
@@ -92,7 +86,7 @@ func (s *Source) Playlists(ctx context.Context, query sources.ListQuery) (source
 //
 // Returns:
 //   - []sources.Track: the playable videos, in playlist order.
-//   - error: [ErrBadRef], or the listing's failure, which matches [remote.ErrSignIn] when
+//   - error: [ErrBadRef], or the listing's failure, which matches [sources.ErrSignIn] when
 //     signing in again fixes it.
 func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	if !s.viaAPI(playlist) {
@@ -161,7 +155,7 @@ func (s *Source) keptListing(ctx context.Context) ([]sources.Playlist, error) {
 //
 // Returns:
 //   - []sources.Playlist: the listing, which the caller does not change.
-//   - error: the listing's failure, which matches [remote.ErrSignIn] when signing in again fixes
+//   - error: the listing's failure, which matches [sources.ErrSignIn] when signing in again fixes
 //     it.
 func (s *Source) listing(ctx context.Context) ([]sources.Playlist, error) {
 	var (

@@ -18,8 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in
@@ -127,7 +125,7 @@ func TestModelSearchDebounce(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		m, _, fakes := searchModel(t)
-		fakes.searchers[local.Name].reply = answerWith(18*time.Millisecond, boardResults(), nil)
+		fakes.searchers[sources.LocalKey].reply = answerWith(18*time.Millisecond, boardResults(), nil)
 		fakes.searchers[jellyfinKey].reply = answerWith(30*time.Millisecond, sources.Results{}, errHTTP500)
 		fakes.searchers[navidromeKey].reply = answerWith(41*time.Millisecond, navidromeResults(), nil)
 
@@ -149,7 +147,7 @@ func TestModelSearchDebounce(t *testing.T) {
 		drain(t, m, last)
 
 		// Each source in search is asked once, with the last query.
-		for _, key := range []string{local.Name, jellyfinKey, navidromeKey} {
+		for _, key := range []string{sources.LocalKey, jellyfinKey, navidromeKey} {
 			queries, limits := fakes.searchers[key].asked()
 			assert.Equal(t, []string{"boards"}, queries, key)
 			assert.Equal(t, []int{searchLimitAll}, limits, key)
@@ -158,7 +156,7 @@ func TestModelSearchDebounce(t *testing.T) {
 		queries, _ := fakes.searchers[plexKey].asked()
 		assert.Empty(t, queries, "Plex is not in search")
 
-		assert.Equal(t, StatusConnected, statusOfSource(t, m, local.Name))
+		assert.Equal(t, StatusConnected, statusOfSource(t, m, sources.LocalKey))
 		assert.Equal(t, StatusOffline, statusOfSource(t, m, jellyfinKey))
 		assert.Equal(t, StatusConnected, statusOfSource(t, m, navidromeKey))
 		assert.Equal(t, StatusUnchecked, statusOfSource(t, m, plexKey))
@@ -197,7 +195,7 @@ func TestSearchStatusReports(t *testing.T) {
 		{name: "matches", want: StatusConnected},
 		{name: "failed", err: errHTTP500, want: StatusOffline},
 		{name: "failed while connected", err: errHTTP500, before: []error{nil}, want: StatusOffline},
-		{name: "refused credentials", err: fmt.Errorf("search3: %w", remote.ErrSignIn), want: StatusSignIn},
+		{name: "refused credentials", err: fmt.Errorf("search3: %w", sources.ErrSignIn), want: StatusSignIn},
 		{name: "timed out", err: timedOut, want: StatusUnchecked},
 		{name: "timed out while connected", err: timedOut, before: []error{nil}, want: StatusConnected},
 		{name: "timed out while offline", err: timedOut, before: []error{errHTTP500}, want: StatusOffline},
@@ -244,7 +242,7 @@ func TestSearchFocus(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[local.Name].reply = answerWith(0, boardResults(), nil)
+	fakes.searchers[sources.LocalKey].reply = answerWith(0, boardResults(), nil)
 
 	searched(t, m, "boards")
 
@@ -290,7 +288,7 @@ func TestSearchScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[local.Name].reply = answerWith(0, boardResults(), nil)
+	fakes.searchers[sources.LocalKey].reply = answerWith(0, boardResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
@@ -327,7 +325,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, fakes := searchModel(t)
-	fakes.searchers[local.Name].reply = answerWith(0, boardResults(), nil)
+	fakes.searchers[sources.LocalKey].reply = answerWith(0, boardResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))

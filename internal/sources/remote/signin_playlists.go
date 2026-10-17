@@ -10,7 +10,7 @@ import (
 )
 
 // signInPlaylists lists a server's playlists, and its failures that signing in again fixes also
-// match [ErrSignIn].
+// match [sources.ErrSignIn].
 type signInPlaylists struct {
 	// playlists is the server's own playlist listing.
 	playlists sources.PlaylistBrowser
@@ -72,7 +72,7 @@ var _ sources.PlaylistBrowser = signInPlaylists{playlists: nil}
 //
 // Returns:
 //   - []sources.Track: the playable tracks.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	return marked(s.playlists.PlaylistTracks(ctx, playlist))
 }
@@ -85,7 +85,7 @@ func (s signInPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([
 //
 // Returns:
 //   - sources.Page[sources.Playlist]: the playlists.
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInPlaylists) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {

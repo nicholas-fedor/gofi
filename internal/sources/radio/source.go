@@ -50,9 +50,6 @@ type stream struct {
 	io.Closer
 }
 
-// Name names radio as a source in queue items.
-const Name = "radio"
-
 var (
 	// ErrBadURL is returned for a station URL that is not http or https.
 	ErrBadURL = errors.New("station URL must start with http:// or https://")

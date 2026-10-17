@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestQueueText covers the title count, the footer and the lengths, including the empty queue,
@@ -19,7 +19,7 @@ func TestQueueText(t *testing.T) {
 	t.Parallel()
 
 	board := queueBoardState()
-	station := playback.Item{Source: radio.Name, Ref: "http://radio.example/groove", Title: "Groove Salad"}
+	station := playback.Item{Source: sources.RadioKey, Ref: "http://radio.example/groove", Title: "Groove Salad"}
 	stations := []playback.Entry{{Item: station, ID: 1}, {Item: station, ID: 2}}
 	mixed := []playback.Entry{board.Queue[0], {Item: station, ID: 99}, board.Queue[1]}
 

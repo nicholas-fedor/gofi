@@ -20,7 +20,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
@@ -133,8 +132,8 @@ func coverSource(t *testing.T, albums []sources.Album) Source {
 	browser := &fakeBrowser{listing: albums, total: len(albums)}
 
 	return Source{
-		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: local.Name,
-		Name: localName, Kind: local.Name, Status: StatusConnected, InSearch: true,
+		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: sources.LocalKey,
+		Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 	}
 }
 
@@ -149,13 +148,13 @@ func coverSource(t *testing.T, albums []sources.Album) Source {
 func coverAlbums(n int) []sources.Album {
 	albums := make([]sources.Album, 0, 2+n)
 	albums = append(albums,
-		sources.Album{Source: local.Name, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
-		sources.Album{Source: local.Name, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
+		sources.Album{Source: sources.LocalKey, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
+		sources.Album{Source: sources.LocalKey, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
 	)
 
 	for i := range n {
 		albums = append(albums, sources.Album{
-			Source: local.Name, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler", Artist: "Filler",
+			Source: sources.LocalKey, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler", Artist: "Filler",
 		})
 	}
 

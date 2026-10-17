@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -284,7 +283,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		// inSearch is whether a search of every source asks it.
 		inSearch bool
 	}{
-		{local.Name, localName, true},
+		{sources.LocalKey, localName, true},
 		{jellyfinKey, "Jellyfin", true},
 		{navidromeKey, "Navidrome", true},
 		{plexKey, "Plex", false},

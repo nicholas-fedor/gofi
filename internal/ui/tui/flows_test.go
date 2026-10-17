@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -44,12 +44,12 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	rig := &flowRig{model: nil, adder: newFakeAdder(), setup: newFakeSetup(), log: &strings.Builder{}}
 	srcs := []Source{
 		{
-			Browser: listingBrowser(local.Name, 0, 0), Searcher: nil, Err: nil, Key: local.Name, Name: localName,
-			Kind: local.Name, Status: StatusConnected, InSearch: true,
+			Browser: listingBrowser(sources.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
+			Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",
-			Kind: remote.KindSubsonic, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: StatusConnected, InSearch: true,
 		},
 	}
 
@@ -59,7 +59,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 
 	rig.adder.conn = remote.Connection{
 		Server: nil, Err: nil,
-		Acct: accounts.Account{ID: 4, Kind: remote.KindSubsonic, Name: "Navidrome", Server: "navidrome", InSearch: true},
+		Acct: accounts.Account{ID: 4, Kind: accounts.KindSubsonic, Name: "Navidrome", Server: "navidrome", InSearch: true},
 	}
 
 	_, admin, _ := loggedSources(t, nil)
@@ -123,7 +123,7 @@ func TestAddSourceFlow(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{local.Name, "navidrome:4", "zed:9"}, keys)
+	assert.Equal(t, []string{sources.LocalKey, "navidrome:4", "zed:9"}, keys)
 
 	total, ok := rig.model.lineup.total("navidrome:4")
 	assert.True(t, ok)

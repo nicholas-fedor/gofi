@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -94,7 +95,7 @@ func ForwardStreams(
 		}
 
 		// A player that takes no more commands has stopped, and the run is ending.
-		err = player.SetStream(ctx, radio.Name, ref, stream)
+		err = player.SetStream(ctx, sources.RadioKey, ref, stream)
 		if err != nil {
 			return
 		}

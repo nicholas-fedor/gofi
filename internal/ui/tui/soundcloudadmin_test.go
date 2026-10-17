@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
@@ -106,7 +105,7 @@ func TestAccountAdminRelinkSoundCloud(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	key := remote.Key(&added)
+	key := added.Key()
 
 	link, err := admin.StartSoundCloudAgain(ctx, key)
 	require.NoError(t, err)
@@ -127,7 +126,7 @@ func TestAccountAdminRelinkSoundCloud(t *testing.T) {
 	renamed, err := admin.RenameSoundCloud(ctx, key, "work")
 	require.NoError(t, err)
 	assert.Equal(t, "work", renamed.Name)
-	assert.Equal(t, key, remote.Key(&renamed))
+	assert.Equal(t, key, renamed.Key())
 
 	_, err = accounts.Add(ctx, admin.db, nil, &accounts.Account{
 		Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com", InSearch: true,

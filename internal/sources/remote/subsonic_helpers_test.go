@@ -86,7 +86,7 @@ func subsonicBrowserWithKey(t *testing.T, catalog subsonicCatalog, key string) (
 	t.Cleanup(fake.Close)
 
 	client, count := countingClient()
-	acct := accounts.Account{Kind: KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
 	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(key)}, client)
 	require.NoError(t, err)

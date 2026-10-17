@@ -84,7 +84,7 @@ func TestJellyfinReports(t *testing.T) {
 }
 
 // TestSignInReports covers the sign-in wrapper's play reports: a refused credential matches
-// [ErrSignIn], any other failure passes through as it is, and a report that works stays nil.
+// [sources.ErrSignIn], any other failure passes through as it is, and a report that works stays nil.
 func TestSignInReports(t *testing.T) {
 	t.Parallel()
 
@@ -98,7 +98,7 @@ func TestSignInReports(t *testing.T) {
 		"playing": func() error { return wrapped.ReportPlaying(ctx, play) },
 		"played":  func() error { return wrapped.ReportPlayed(ctx, play) },
 	} {
-		require.ErrorIs(t, report(), ErrSignIn, name)
+		require.ErrorIs(t, report(), sources.ErrSignIn, name)
 	}
 
 	require.NoError(t, wrapped.ReportStopped(ctx, play))
@@ -110,7 +110,7 @@ func TestSignInReports(t *testing.T) {
 		Length: 0,
 	})
 	require.ErrorIs(t, err, sources.ErrUnknownTrack)
-	require.NotErrorIs(t, err, ErrSignIn, "an unknown track needs no new sign-in")
+	require.NotErrorIs(t, err, sources.ErrSignIn, "an unknown track needs no new sign-in")
 	require.NoError(t, withSignIn(working).ReportPlayed(ctx, play))
 }
 

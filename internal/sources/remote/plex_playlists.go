@@ -29,7 +29,7 @@ const plexEntries = 500
 // Returns:
 //   - sources.Page[sources.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds.
-//   - error: [ErrBadListQuery], or the call failure.
+//   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *plexServer) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {

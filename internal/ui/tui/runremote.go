@@ -97,7 +97,7 @@ func newAdmins(
 		history:   historyWrites{Log: history.NewLog(sess.Store), send: send},
 	}
 
-	registry.Register(gofi.Name, gofi.NewSource(admins.playlists.Library))
+	registry.Register(sources.PlaylistsKey, gofi.NewSource(admins.playlists.Library))
 
 	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}
 

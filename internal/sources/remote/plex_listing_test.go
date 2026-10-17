@@ -79,12 +79,12 @@ func TestPlexListings(t *testing.T) {
 		},
 		{
 			name: "artists with a negative offset", list: plexArtistRefs,
-			query: sources.ListQuery{Offset: -1, Limit: 2}, wantErr: ErrBadListQuery,
+			query: sources.ListQuery{Offset: -1, Limit: 2}, wantErr: sources.ErrBadListQuery,
 			first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "empty page of tracks", list: plexTrackRefs,
-			query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: ErrBadListQuery,
+			query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery,
 			first: [][2]string{}, second: [][2]string{},
 		},
 	}

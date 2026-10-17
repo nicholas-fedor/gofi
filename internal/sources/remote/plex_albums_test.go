@@ -86,11 +86,11 @@ func TestPlexAlbums(t *testing.T) {
 		},
 		{
 			name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 5},
-			wantErr: ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
+			wantErr: sources.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
 		},
 		{
 			name: "empty page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
-			wantErr: ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
+			wantErr: sources.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
 		},
 	}
 

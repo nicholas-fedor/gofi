@@ -24,7 +24,7 @@ import (
 // Returns:
 //   - sources.Page[sources.Album]: the albums, and how many the libraries hold together, how
 //     many the artist has, or how many a random sample holds.
-//   - error: [ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
+//   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
 //     [plex.ErrBadKey] for an artist that is not a rating key, [plex.ErrNotFound] for an artist
 //     the server does not have, or the call failure.
 func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {

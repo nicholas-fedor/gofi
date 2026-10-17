@@ -61,11 +61,11 @@ func TestJellyfinListings(t *testing.T) {
 		},
 		{
 			name: "artists with a negative offset", list: jellyfinArtistRefs,
-			query: sources.ListQuery{Offset: -1, Limit: 3}, wantErr: ErrBadListQuery,
+			query: sources.ListQuery{Offset: -1, Limit: 3}, wantErr: sources.ErrBadListQuery,
 		},
 		{
 			name: "empty page of tracks", list: jellyfinTrackRefs,
-			query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: ErrBadListQuery,
+			query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery,
 		},
 	}
 

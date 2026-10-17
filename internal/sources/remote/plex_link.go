@@ -301,7 +301,8 @@ func (l *PlexLink) reach(
 	}
 
 	acct := accounts.Account{
-		Added: time.Time{}, Kind: KindPlex, Name: "", URL: address, User: "", Server: KindPlex, Extra: extra,
+		Added: time.Time{}, Kind: accounts.KindPlex, Name: "", URL: address, User: "",
+		Server: accounts.KindPlex, Extra: extra,
 		Fields: nil, ID: 0, InSearch: true,
 	}
 

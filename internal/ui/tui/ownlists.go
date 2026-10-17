@@ -213,7 +213,7 @@ func (o ownLists) recent(ctx context.Context) (heardPlays, error) {
 //   - sources.Playlist: the row, owned by gofi.
 func ownList(ref, title string, count int, length time.Duration) sources.Playlist {
 	return sources.Playlist{
-		Source: gofi.Name, Ref: ref, Title: title, Owner: gofi.Owner, Count: count, Duration: length,
+		Source: sources.PlaylistsKey, Ref: ref, Title: title, Owner: gofi.Owner, Count: count, Duration: length,
 	}
 }
 

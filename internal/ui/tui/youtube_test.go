@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
@@ -179,7 +178,7 @@ func TestRegisterYouTubeGoogleSignIn(t *testing.T) {
 		name  string
 	}{
 		{name: "no store", creds: nil, want: secrets.ErrUnavailable},
-		{name: "lost token", creds: lost, want: remote.ErrSignIn},
+		{name: "lost token", creds: lost, want: sources.ErrSignIn},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -356,7 +355,7 @@ func TestAccountAdminRemoveYouTube(t *testing.T) {
 	added, err := accounts.Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)
 	require.NoError(t, err)
 
-	require.NoError(t, f.admin.Remove(t.Context(), remote.Key(&added)))
+	require.NoError(t, f.admin.Remove(t.Context(), added.Key()))
 
 	_, err = accounts.Find(t.Context(), f.db, "youtube")
 	require.ErrorIs(t, err, accounts.ErrNoAccount)

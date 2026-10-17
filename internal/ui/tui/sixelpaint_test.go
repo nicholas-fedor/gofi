@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -101,7 +101,7 @@ func TestSixelCovers(t *testing.T) {
 
 	m := sixelModel(t, false)
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
 	cv := m.frame()
 	assert.Equal(t, sixelBlank, textAt(t, cv, playerArtCol, playerArtRow))
@@ -115,7 +115,7 @@ func TestSixelCovers(t *testing.T) {
 	assert.True(t, strings.HasPrefix(paint, at), "8x4 cells of 10x20, %.40q", paint)
 	assert.True(t, strings.HasSuffix(paint, "\x1b8"))
 
-	m.Update(stateMsg(playingAlbum(local.Name, coverRef)))
+	m.Update(stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	assert.Nil(t, m.planSixels(nil), "the same frame plans nothing")
 
 	gen := m.sixel.gen
@@ -130,7 +130,7 @@ func TestSixelStalePaint(t *testing.T) {
 
 	m := sixelModel(t, false)
 
-	landing(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.NotEmpty(t, m.sixel.shown)
 
 	assert.Nil(t, m.paintSixels(sixelPaintMsg{gen: m.sixel.gen - 1}), "a stale paint")

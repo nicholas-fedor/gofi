@@ -14,8 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // TestFavoriteMarks covers the marks on their own: a key never answered is no favorite, each key
@@ -63,7 +61,7 @@ func TestFavoriteMarks(t *testing.T) {
 	assert.True(t, marks.playingIs(&item))
 	assert.False(t, marks.playing.asking)
 
-	assert.Equal(t, favorites.Key{Source: radio.Name, Ref: "7", Kind: favorites.KindStation}, stationMark(7))
+	assert.Equal(t, favorites.Key{Source: sources.RadioKey, Ref: "7", Kind: favorites.KindStation}, stationMark(7))
 }
 
 // TestLoadMarks covers the marks following what the views hold: the Albums tab's favorite album
@@ -128,7 +126,7 @@ func TestLoadMarksWithout(t *testing.T) {
 func TestWantedMarks(t *testing.T) {
 	t.Parallel()
 
-	album := sources.Album{Source: local.Name, Ref: "al", Title: "Mezzanine"}
+	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
 	track := localTrack("Angel")
 	detail := &albumDetailState{album: album, tracks: []sources.Track{track}}
 

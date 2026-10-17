@@ -36,7 +36,7 @@ func TestAccountAdminPlex(t *testing.T) {
 	added, err := admin.AddPlex(ctx, link, &choices[0])
 	require.NoError(t, err)
 	assert.Equal(t, plexSourceName, added.Acct.Name)
-	assert.Contains(t, sources, remote.Key(&added.Acct))
+	assert.Contains(t, sources, added.Acct.Key())
 	assert.Len(t, creds.Items(), 2)
 
 	again, err := admin.StartPlex(ctx)
@@ -45,7 +45,7 @@ func TestAccountAdminPlex(t *testing.T) {
 	_, err = admin.WaitPlex(ctx, again)
 	require.NoError(t, err)
 
-	relinked, err := admin.RelinkPlex(ctx, remote.Key(&added.Acct), again)
+	relinked, err := admin.RelinkPlex(ctx, added.Acct.Key(), again)
 	require.NoError(t, err)
 	assert.Equal(t, added.Acct.ID, relinked.Acct.ID)
 
@@ -60,9 +60,9 @@ func TestAccountAdminPlex(t *testing.T) {
 	_, err = admin.WaitPlex(ctx, gone)
 	require.NoError(t, err)
 
-	_, err = admin.RelinkPlex(ctx, remote.Key(&added.Acct), gone)
+	_, err = admin.RelinkPlex(ctx, added.Acct.Key(), gone)
 	require.ErrorIs(t, err, errPlexServerGone)
 
-	_, err = admin.RelinkPlex(ctx, remote.Key(&added.Acct), link)
+	_, err = admin.RelinkPlex(ctx, added.Acct.Key(), link)
 	require.ErrorIs(t, err, remote.ErrNotLinked, "a link whose server was added holds no token")
 }

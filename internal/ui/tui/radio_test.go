@@ -14,8 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // fakeRadioLister serves stations from memory.
@@ -214,7 +213,7 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	assert.Nil(t, cmd())
 
 	want := playback.Item{
-		Source: radio.Name, Ref: radioBoardStations()[1].url, Title: "Radio Paradise · Main Mix", Artist: "",
+		Source: sources.RadioKey, Ref: radioBoardStations()[1].url, Title: "Radio Paradise · Main Mix", Artist: "",
 		Album: "", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
 		Duration: 0,
 	}
@@ -320,7 +319,7 @@ func TestRadioObserve(t *testing.T) {
 	assert.Equal(t, start.Add(3*time.Minute), rs.since, "the same title on another entry restarts the age")
 
 	st.Queue[0].Item = playback.Item{
-		Source: local.Name, Ref: "/music/a.flac", Title: "A", Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A", Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 	rs.observe(&st)
 	assert.False(t, rs.streaming, "a local track is not a station")

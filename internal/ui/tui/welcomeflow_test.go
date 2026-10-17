@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -117,7 +117,7 @@ func TestWelcomeStartScans(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, true)
-	browser := listingBrowser(local.Name, 3, 3)
+	browser := listingBrowser(sources.LocalKey, 3, 3)
 	rig.model.lineup.list[0].Browser = browser
 
 	focusWelcome(t, rig.model.view.welcome, welcomeStart)
@@ -134,7 +134,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: false}), "a scan that changed nothing")
 
-	rig.model.lineup.choose(local.Name)
+	rig.model.lineup.choose(sources.LocalKey)
 	rig.model.lineup.add(Source{Key: "zed:9", Name: "Zed"})
 	rig.model.lineup.choose("zed:9")
 
@@ -146,7 +146,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Len(t, browser.queries, before+1, "a server that is active lists nothing, and the files are counted")
 
-	total, ok := rig.model.lineup.total(local.Name)
+	total, ok := rig.model.lineup.total(sources.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 3, total, "the sidebar counts the local files")
 }
@@ -176,13 +176,13 @@ func TestWelcomeDue(t *testing.T) {
 	require.NoError(t, err)
 
 	cfg := settings.New(db, settings.Builtin())
-	alone := []Source{{Key: local.Name}}
+	alone := []Source{{Key: sources.LocalKey}}
 
 	due, err := welcomeDue(ctx, cfg, alone)
 	require.NoError(t, err)
 	assert.True(t, due)
 
-	due, err = welcomeDue(ctx, cfg, []Source{{Key: local.Name}, {Key: "navidrome:1"}})
+	due, err = welcomeDue(ctx, cfg, []Source{{Key: sources.LocalKey}, {Key: "navidrome:1"}})
 	require.NoError(t, err)
 	assert.False(t, due, "a server is there")
 

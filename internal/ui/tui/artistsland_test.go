@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestArtistsStaleAnswers covers answers from an older generation, another source or an
@@ -29,16 +28,16 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		msg  tea.Msg
 	}{
 		{name: "older generation", msg: artistsPageMsg{
-			err: errWindowLoad, key: local.Name, page: sources.Page[sources.Artist]{}, index: 0, gen: gen - 1,
+			err: errWindowLoad, key: sources.LocalKey, page: sources.Page[sources.Artist]{}, index: 0, gen: gen - 1,
 		}},
 		{name: "other source", msg: artistsPageMsg{
 			err: errWindowLoad, key: "server:1", page: sources.Page[sources.Artist]{}, index: 0, gen: gen,
 		}},
 		{name: "earlier artist pick", msg: artistsAlbumsMsg{
-			err: nil, key: local.Name, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
+			err: nil, key: sources.LocalKey, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
 		}},
 		{name: "earlier album pick", msg: artistsTracksMsg{
-			err: errWindowLoad, key: local.Name, tracks: nil, gen: gen, seq: s.album.seq - 1,
+			err: errWindowLoad, key: sources.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
 		}},
 	}
 
@@ -63,7 +62,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
 	cmd, _ := s.update(artistsPageMsg{
-		err: errWindowLoad, key: local.Name, page: sources.Page[sources.Artist]{}, index: 2, gen: gen,
+		err: errWindowLoad, key: sources.LocalKey, page: sources.Page[sources.Artist]{}, index: 2, gen: gen,
 	})
 	assert.Nil(t, cmd)
 	assert.NoError(t, s.artists.err, "the answer for the listing's own generation is dropped once it is old")

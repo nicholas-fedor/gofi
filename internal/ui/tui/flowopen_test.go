@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // signInRig returns a flow rig whose model lists a Plex, a Jellyfin and a Subsonic server, with
@@ -23,9 +23,9 @@ func signInRig(t *testing.T) (*flowRig, *fakeJellyfin, *fakePlex) {
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = jellyfinAdder, plexLinker
 
 	for _, src := range []Source{
-		{Key: boardPlexKey, Name: "Plex", Kind: remote.KindPlex, Status: StatusSignIn},
-		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: remote.KindJellyfin, Status: StatusSignIn},
-		{Key: boardServerKey, Name: boardServerName, Kind: remote.KindSubsonic, Status: StatusSignIn},
+		{Key: boardPlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn},
+		{Key: boardJellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusSignIn},
+		{Key: boardServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: StatusSignIn},
 	} {
 		rig.model.lineup.add(src)
 	}
@@ -67,7 +67,7 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Equal(t, subsonicPasswordControl, subsonicDlg.focus.at)
 
 	rig.model.closeDialog()
-	rig.send(t, signInMsg{key: local.Name})
+	rig.send(t, signInMsg{key: sources.LocalKey})
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.send(t, signInMsg{key: "nowhere:1"})
@@ -130,5 +130,5 @@ func TestAddedServerTested(t *testing.T) {
 
 	_, cmd := rig.model.Update(serverAddedMsg{err: nil, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: false})
 	assert.NotNil(t, cmd)
-	assert.Contains(t, rig.model.view.sources.testing, remote.Key(&conn.Acct))
+	assert.Contains(t, rig.model.view.sources.testing, conn.Acct.Key())
 }

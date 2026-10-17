@@ -92,7 +92,7 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error
 //
 // Returns:
 //   - []sources.Track: the playable videos, in playlist order.
-//   - error: the calls' failure, which matches [remote.ErrSignIn] when signing in again fixes
+//   - error: the calls' failure, which matches [sources.ErrSignIn] when signing in again fixes
 //     it.
 func (s *Source) googleTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	items, err := s.googleItems(ctx, playlist)

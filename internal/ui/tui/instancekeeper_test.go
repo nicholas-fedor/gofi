@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -75,7 +75,7 @@ func TestKeeperSetInSearch(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	assert.Equal(t, []tea.Msg{
-		sourceSearchMsg{err: nil, key: local.Name, on: false},
+		sourceSearchMsg{err: nil, key: sources.LocalKey, on: false},
 		sourceSearchMsg{err: nil, key: f.navidrome, on: false},
 	}, rig.sent)
 }

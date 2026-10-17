@@ -23,7 +23,7 @@ import (
 // Returns:
 //   - sources.Page[sources.Playlist]: the playlists, each with its owner, song count and length
 //     when the server sends them, and how many the list holds.
-//   - error: [ErrBadListQuery], or the call failure.
+//   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *subsonicServer) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {

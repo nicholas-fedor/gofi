@@ -33,7 +33,7 @@ type Reporter interface {
 //   - play: the play.
 //
 // Returns:
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) ReportPlaying(ctx context.Context, play *sources.Play) error {
 	return signIn(s.server.ReportPlaying(ctx, play))
 }
@@ -45,7 +45,7 @@ func (s signInServer) ReportPlaying(ctx context.Context, play *sources.Play) err
 //   - play: the play.
 //
 // Returns:
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) ReportPlayed(ctx context.Context, play *sources.Play) error {
 	return signIn(s.server.ReportPlayed(ctx, play))
 }
@@ -57,7 +57,7 @@ func (s signInServer) ReportPlayed(ctx context.Context, play *sources.Play) erro
 //   - play: the play.
 //
 // Returns:
-//   - error: the server's failure, matching [ErrSignIn] when signing in again fixes it.
+//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) ReportStopped(ctx context.Context, play *sources.Play) error {
 	return signIn(s.server.ReportStopped(ctx, play))
 }

@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // heardPlays are the plays of the history, newest first, each with whether it can still play.
@@ -76,9 +75,9 @@ func playsAvailable(
 		play := &plays[i]
 
 		switch {
-		case play.Source == radio.Name && play.Ref == "":
+		case play.Source == sources.RadioKey && play.Ref == "":
 			found = append(found, playlists.SourceGone)
-		case play.Source == radio.Name:
+		case play.Source == sources.RadioKey:
 			found = append(found, playlists.Available)
 		default:
 			found = append(found, checked[places[history.Key{Source: play.Source, Ref: play.Ref}]])
@@ -105,7 +104,7 @@ func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
 	for i := range plays {
 		key := history.Key{Source: plays[i].Source, Ref: plays[i].Ref}
 
-		if _, ok := places[key]; ok || plays[i].Source == radio.Name {
+		if _, ok := places[key]; ok || plays[i].Source == sources.RadioKey {
 			continue
 		}
 
@@ -182,7 +181,7 @@ func playTracks(plays []history.Play, found []playlists.Availability) []sources.
 	tracks := make([]sources.Track, 0, len(plays))
 
 	for i := range plays {
-		if plays[i].Source != radio.Name && i < len(found) && found[i] == playlists.Available {
+		if plays[i].Source != sources.RadioKey && i < len(found) && found[i] == playlists.Available {
 			tracks = append(tracks, playTrack(&plays[i]))
 		}
 	}
@@ -201,7 +200,7 @@ func playTracks(plays []history.Play, found []playlists.Availability) []sources.
 //   - sources.Track: the track, under the play's source and ref.
 func playTrack(play *history.Play) sources.Track {
 	title, artist := play.Title, play.Artist
-	if play.Source == radio.Name && play.StreamTitle != "" {
+	if play.Source == sources.RadioKey && play.StreamTitle != "" {
 		title, artist = play.StreamTitle, play.Title
 	}
 

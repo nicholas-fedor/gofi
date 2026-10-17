@@ -75,7 +75,7 @@ func newJellyfinServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &jellyfinServer{client: jf, userID: userID, key: Key(acct)}, nil
+	return &jellyfinServer{client: jf, userID: userID, key: acct.Key()}, nil
 }
 
 // AlbumTracks returns an album's tracks, by disc and then by track. Each track's Ref is its
@@ -113,7 +113,7 @@ func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 // Returns:
 //   - sources.Page[sources.Album]: the albums, and how many the listing or a random sample
 //     holds.
-//   - error: [ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call, or the call
+//   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call, or the call
 //     failure.
 func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := checkAlbumQuery(query)
@@ -157,7 +157,7 @@ func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return KindJellyfin, nil
+	return accounts.KindJellyfin, nil
 }
 
 // Source returns the playback source.

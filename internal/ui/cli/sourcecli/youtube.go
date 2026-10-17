@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -205,7 +205,7 @@ func checkYouTube(
 //   - opts: builds the source, and opens the secrets store for a Google account.
 //
 // Returns:
-//   - error: [youtube.ErrNoYtdlp], a failure matching [remote.ErrSignIn] that names the commands
+//   - error: [youtube.ErrNoYtdlp], a failure matching [sources.ErrSignIn] that names the commands
 //     that sign in again, or the check's failure.
 func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opts *Options) error {
 	var creds secrets.Store
@@ -229,7 +229,7 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 		}
 	}
 
-	if errors.Is(err, remote.ErrSignIn) {
+	if errors.Is(err, sources.ErrSignIn) {
 		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
 			"source edit %s --google)", acct.Name, err, acct.Name)
 	}

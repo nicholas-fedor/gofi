@@ -11,7 +11,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -62,10 +61,6 @@ type querier interface {
 	// QueryContext runs a query, as [sql.DB.QueryContext] does.
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
-
-// SourceName names gofi's own playlists as a source, beside the sources that play their entries.
-// No account may take it, as [accounts.CheckName] refuses.
-const SourceName = accounts.PlaylistsName
 
 // Limits of a playlist.
 const (

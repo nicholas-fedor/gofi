@@ -203,7 +203,7 @@ func fixture(t *testing.T, url string) (*store.Store, *secretstest.Memory, accou
 	t.Cleanup(func() { _ = db.Close() })
 
 	creds := secretstest.NewMemory()
-	acct := accounts.Account{Kind: KindSubsonic, Name: "home", URL: url}
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: url}
 
 	added, err := accounts.Add(t.Context(), db, creds, &acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)})
 	require.NoError(t, err)

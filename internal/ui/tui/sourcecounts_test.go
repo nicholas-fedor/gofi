@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // countedBrowser is a browser whose albums, artists and tracks report their sizes, as the local
@@ -239,7 +238,7 @@ func TestLocalCounts(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[countKind]int{kindAlbums: 12, kindArtists: 3}, counts)
 
-	counts, err = localCounts(t.Context(), listingBrowser(local.Name, 2, 2))
+	counts, err = localCounts(t.Context(), listingBrowser(sources.LocalKey, 2, 2))
 	require.NoError(t, err)
 	assert.Equal(t, map[countKind]int{kindAlbums: 2}, counts)
 
@@ -261,7 +260,7 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 
 	drain(t, m, m.Init())
 
-	_, counted := m.lineup.tally(local.Name, kindTracks)
+	_, counted := m.lineup.tally(sources.LocalKey, kindTracks)
 	require.True(t, counted, "the local files are counted before any view lists them")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
@@ -323,7 +322,7 @@ func TestArtistListingCounts(t *testing.T) {
 
 			settleArtists(t, s, first)
 
-			count, counted := s.lineup.tally(local.Name, kindArtists)
+			count, counted := s.lineup.tally(sources.LocalKey, kindArtists)
 			if !counted {
 				count = -1
 			}
@@ -339,25 +338,25 @@ func TestArtistListingCounts(t *testing.T) {
 func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, local.Name, 30, sources.TotalUnknown)
-	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(local.Name, localName, browser))
+	browser := listingTracks(t, sources.LocalKey, 30, sources.TotalUnknown)
+	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
 
 	landTrackPages(t, state, state.open())
 
-	count, counted := lineup.tally(local.Name, kindTracks)
+	count, counted := lineup.tally(sources.LocalKey, kindTracks)
 	require.True(t, counted)
 	assert.Equal(t, 30, count)
 
-	lineup.forget(local.Name)
+	lineup.forget(sources.LocalKey)
 
 	state.favorites = true
-	page := sources.Page[sources.Track]{Items: trackListing(local.Name, 3), Total: 3}
-	msg := trackPageMsg{err: nil, key: local.Name, page: page, index: 0, gen: state.gen}
+	page := sources.Page[sources.Track]{Items: trackListing(sources.LocalKey, 3), Total: 3}
+	msg := trackPageMsg{err: nil, key: sources.LocalKey, page: page, index: 0, gen: state.gen}
 
 	state.tracks.reset()
 	state.tracks.missing(0, listRows(36))
 	state.land(&msg)
 
-	_, counted = lineup.tally(local.Name, kindTracks)
+	_, counted = lineup.tally(sources.LocalKey, kindTracks)
 	assert.False(t, counted, "the favorites alone are no track count")
 }

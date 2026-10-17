@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // jellyfinServerToken is the token the fake Jellyfin hands out.
@@ -102,7 +101,7 @@ func TestAccountAdminJellyfin(t *testing.T) {
 		assert.Equal(t, jellyfinServerToken, value.Reveal(), "only the token is stored, %s", item)
 	}
 
-	key := remote.Key(&first.Acct)
+	key := first.Acct.Key()
 
 	again, err := admin.StartJellyfin(ctx, server.URL)
 	require.NoError(t, err)
@@ -133,11 +132,11 @@ func TestAccountAdminRelinkSubsonic(t *testing.T) {
 	added, _, err := admin.AddSubsonic(ctx, server.URL, "nick", boardSecret())
 	require.NoError(t, err)
 
-	relinked, err := admin.RelinkSubsonic(ctx, remote.Key(&added.Acct), server.URL, "nick", boardSecret())
+	relinked, err := admin.RelinkSubsonic(ctx, added.Acct.Key(), server.URL, "nick", boardSecret())
 	require.NoError(t, err)
 	assert.Equal(t, added.Acct.ID, relinked.Acct.ID)
 
-	_, err = admin.RelinkSubsonic(ctx, remote.Key(&added.Acct), server.URL, "nick", secrets.New("wrong"))
+	_, err = admin.RelinkSubsonic(ctx, added.Acct.Key(), server.URL, "nick", secrets.New("wrong"))
 	require.Error(t, err)
 }
 

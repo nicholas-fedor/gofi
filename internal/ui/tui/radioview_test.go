@@ -17,7 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -107,7 +107,7 @@ func radioBoardPlayback() playback.State {
 	return playback.State{
 		Err: nil, StreamTitle: radioBoardTitle,
 		Queue: []playback.Entry{{Item: playback.Item{
-			Source: radio.Name, Ref: radioBoardURL, Title: "SomaFM · Groove Salad", Artist: "", Album: "", Year: 0,
+			Source: sources.RadioKey, Ref: radioBoardURL, Title: "SomaFM · Groove Salad", Artist: "", Album: "", Year: 0,
 			Duration: 0,
 		}, ID: radioBoardEntry}},
 		Version: 1, Current: radioBoardEntry, Position: 0, Duration: 0, Volume: 0.72, Status: playback.StatusPlaying,

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // designAlbum is an album the Albums boards name, with the columns the 120x36 and 200x50 boards
@@ -88,7 +87,7 @@ func designAlbums() []sources.Album {
 		rows = append(rows, named[i].boardAlbum)
 	}
 
-	albums := boardListing(local.Name, designAlbumCount, 0, rows)
+	albums := boardListing(sources.LocalKey, designAlbumCount, 0, rows)
 	for i := range named {
 		albums[i].Genre, albums[i].Tracks = named[i].genre, named[i].tracks
 		albums[i].Added = designNow().Add(-named[i].age)

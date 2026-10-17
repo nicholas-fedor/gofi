@@ -12,9 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -35,7 +33,7 @@ const addressMark = "://"
 //   - error: [stations.ErrNotAdded] for a station the user did not add, the errors [FromItem]
 //     returns, or the lookup failure.
 func (l *Library) Current(ctx context.Context, item *playback.Item, kind Kind) (Favorite, error) {
-	if item.Source != radio.Name {
+	if item.Source != sources.RadioKey {
 		return FromItem(item, kind)
 	}
 
@@ -161,7 +159,8 @@ func FromArtist(artist *sources.Artist) Favorite {
 //   - Favorite: the favorite.
 func FromStation(station *stations.Station) Favorite {
 	return Favorite{
-		Added: time.Time{}, StationAdded: station.Added, Source: radio.Name, Ref: strconv.FormatInt(station.ID, 10),
+		Added: time.Time{}, StationAdded: station.Added, Source: sources.RadioKey,
+		Ref:   strconv.FormatInt(station.ID, 10),
 		Title: station.Name, Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindStation,
 		Availability: playlists.Available,
 	}
@@ -180,7 +179,7 @@ func check(fav *Favorite) error {
 	switch {
 	case fav.Kind < KindTrack || fav.Kind > KindStation:
 		return ErrBadKind
-	case fav.Source == "" || fav.Source == playlists.SourceName || fav.Ref == "":
+	case fav.Source == "" || fav.Source == sources.PlaylistsKey || fav.Ref == "":
 		return fmt.Errorf("%w: it names no source", ErrNotKept)
 	case strings.Contains(fav.Ref, addressMark):
 		return ErrAddress
@@ -201,14 +200,14 @@ func checkKind(fav *Favorite) error {
 	switch {
 	case fav.Kind == KindStation:
 		id, err := strconv.ParseInt(fav.Ref, 10, 64)
-		if fav.Source != radio.Name || err != nil || id <= 0 {
+		if fav.Source != sources.RadioKey || err != nil || id <= 0 {
 			return fmt.Errorf("%w: a station is one of your stations", ErrNotKept)
 		}
 
 		return nil
-	case fav.Source == radio.Name:
+	case fav.Source == sources.RadioKey:
 		return fmt.Errorf("%w: a radio stream is a station", ErrNotKept)
-	case fav.Source == podcasts.SourceName && fav.Kind != KindTrack:
+	case fav.Source == sources.PodcastKey && fav.Kind != KindTrack:
 		return fmt.Errorf("%w: a podcast episode is a track", ErrNotKept)
 	default:
 		return nil

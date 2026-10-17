@@ -87,11 +87,11 @@ func TestSubsonicAlbums(t *testing.T) {
 		},
 		{
 			name: "negative offset", catalog: subsonicCatalog{albums: 5, total: true},
-			query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 2}, wantErr: ErrBadAlbumQuery,
+			query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 2}, wantErr: sources.ErrBadAlbumQuery,
 		},
 		{
 			name: "empty page", catalog: subsonicCatalog{albums: 5, total: true},
-			query: sources.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 0}, wantErr: ErrBadAlbumQuery,
+			query: sources.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 0}, wantErr: sources.ErrBadAlbumQuery,
 		},
 	}
 

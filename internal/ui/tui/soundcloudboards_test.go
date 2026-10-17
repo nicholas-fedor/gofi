@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 )
 
@@ -80,7 +79,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	if vw.searching {
 		// The search counts albums, which SoundCloud lists none of.
-		vw.lineup = withCounts(vw.lineup, map[string]int{local.Name: menuLocalCount, boardServerKey: menuServerCount})
+		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, boardServerKey: menuServerCount})
 		markSoundCloudSearch(vw)
 	}
 
@@ -246,12 +245,12 @@ func soundcloudSearchState(t *testing.T, rows int) *searchState {
 	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 4)
 
 	teardrop := sources.Results{Tracks: []sources.Track{{
-		Source: local.Name, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
+		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: mmss(5, 29),
 	}}}
 
 	for _, msg := range []searchAnswerMsg{
-		{key: local.Name, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: sources.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
 		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
 		{
 			key: boardSoundCloudKey, gen: s.gen,

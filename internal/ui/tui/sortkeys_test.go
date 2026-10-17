@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -74,12 +73,12 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(local.Name, 40, 40)
+	files := listingBrowser(sources.LocalKey, 40, 40)
 	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: defaultPageSize, refreshes: 0}
 	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: []Source{
 			{
-				Browser: files, Sorts: library.AlbumSorts(), Key: local.Name, Name: localName, Kind: local.Name,
+				Browser: files, Sorts: library.AlbumSorts(), Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 				Status: StatusConnected, InSearch: true,
 			},
 			{
@@ -233,8 +232,8 @@ func TestSortArtist(t *testing.T) {
 	t.Parallel()
 
 	m, files, _ := sortModel(t)
-	files.byArtist = map[string][]sources.Album{"ar-1": boardListing(local.Name, 5, 0, nil)}
-	artist := sources.Artist{Source: local.Name, Ref: "ar-1", Name: boardArtist}
+	files.byArtist = map[string][]sources.Album{"ar-1": boardListing(sources.LocalKey, 5, 0, nil)}
+	artist := sources.Artist{Source: sources.LocalKey, Ref: "ar-1", Name: boardArtist}
 
 	drain(t, m, m.openArtist(&artist))
 	assert.Equal(t, sources.SortYear, lastQuery(t, files).Sort)

@@ -48,7 +48,7 @@ type fullServer struct {
 
 // TestWithSignInPlaylists covers the wrapper offering the playlist listing beside exactly the
 // other listings of the server it wraps, passing pages and tracks through, and marking a
-// playlist call's failure with ErrSignIn only when signing in again fixes it.
+// playlist call's failure with sources.ErrSignIn only when signing in again fixes it.
 func TestWithSignInPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -130,12 +130,12 @@ func TestWithSignInPlaylists(t *testing.T) {
 			assert.Equal(t, page, got)
 
 			_, err = listPlaylists(t.Context(), server, query)
-			require.ErrorIs(t, err, ErrSignIn)
+			require.ErrorIs(t, err, sources.ErrSignIn)
 			require.ErrorIs(t, err, subsonic.ErrBadCredentials)
 
 			_, err = listPlaylists(t.Context(), server, query)
 			require.ErrorIs(t, err, errUnreachable)
-			require.NotErrorIs(t, err, ErrSignIn)
+			require.NotErrorIs(t, err, sources.ErrSignIn)
 
 			songs := []sources.Track{{Source: "navidrome:3", Ref: "s1", Title: "Roads"}}
 
@@ -148,25 +148,25 @@ func TestWithSignInPlaylists(t *testing.T) {
 			assert.Equal(t, songs, gotTracks)
 
 			_, err = playlistTracks(t.Context(), server, "pl1")
-			require.ErrorIs(t, err, ErrSignIn)
+			require.ErrorIs(t, err, sources.ErrSignIn)
 			require.ErrorIs(t, err, secrets.ErrNotFound)
 
 			_, err = playlistTracks(t.Context(), server, "pl1")
 			require.ErrorIs(t, err, plex.ErrNotFound)
-			require.NotErrorIs(t, err, ErrSignIn)
+			require.NotErrorIs(t, err, sources.ErrSignIn)
 
 			if tt.artists {
 				artists.EXPECT().Artists(mock.Anything, query).Return(sources.Page[sources.Artist]{}, plex.ErrExpired).Once()
 
 				_, err = listArtists(t.Context(), server, query)
-				require.ErrorIs(t, err, ErrSignIn)
+				require.ErrorIs(t, err, sources.ErrSignIn)
 			}
 
 			if tt.tracks {
 				tracks.EXPECT().Tracks(mock.Anything, query).Return(sources.Page[sources.Track]{}, plex.ErrInsecure).Once()
 
 				_, err = listTracks(t.Context(), server, query)
-				require.ErrorIs(t, err, ErrSignIn)
+				require.ErrorIs(t, err, sources.ErrSignIn)
 			}
 		})
 	}

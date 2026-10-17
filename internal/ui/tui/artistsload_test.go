@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // artistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
@@ -164,7 +163,7 @@ func artistsBoardBrowser() *artistsBrowser {
 			name = names[i]
 		}
 
-		artists = append(artists, sources.Artist{Source: local.Name, Ref: "artist-" + strconv.Itoa(i), Name: name})
+		artists = append(artists, sources.Artist{Source: sources.LocalKey, Ref: "artist-" + strconv.Itoa(i), Name: name})
 	}
 
 	// named lists Massive Attack's albums with their years.
@@ -182,7 +181,7 @@ func artistsBoardBrowser() *artistsBrowser {
 	albums := make([]sources.Album, 0, len(named))
 	for i, album := range named {
 		albums = append(albums, sources.Album{
-			Source: local.Name, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: "Massive Attack",
+			Source: sources.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: "Massive Attack",
 			Year: album.year,
 		})
 	}
@@ -218,7 +217,7 @@ func artistsMezzanineTracks() []sources.Track {
 	tracks := make([]sources.Track, 0, len(lengths))
 	for i, track := range lengths {
 		tracks = append(tracks, sources.Track{
-			Source: local.Name, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: "Massive Attack",
+			Source: sources.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: "Massive Attack",
 			Album: "Mezzanine", Year: 1998, Disc: 1, Number: i + 1, Duration: mmss(track.m, track.s),
 		})
 	}
@@ -239,7 +238,7 @@ func TestArtistsAsk(t *testing.T) {
 	require.True(t, ok)
 	require.NoError(t, page.err)
 	assert.Equal(t, "Artist 100", page.page.Items[0].Name)
-	assert.Equal(t, artistsPageMsg{err: nil, key: local.Name, page: page.page, index: 1, gen: s.gen}, page)
+	assert.Equal(t, artistsPageMsg{err: nil, key: sources.LocalKey, page: page.page, index: 1, gen: s.gen}, page)
 	assert.Equal(t, sources.ListQuery{Offset: defaultPageSize, Limit: defaultPageSize}, files.artistQueries[1])
 
 	albums, ok := s.askAlbums(0)().(artistsAlbumsMsg)

@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
@@ -33,9 +32,9 @@ func TestEditRefusals(t *testing.T) {
 	}
 
 	for _, acct := range []accounts.Account{
-		{Kind: remote.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true},
-		{Kind: remote.KindJellyfin, Name: "den", URL: "https://jf.example", User: "nick", InSearch: true},
-		{Kind: remote.KindPlex, Name: "plex", URL: "https://plex.example", InSearch: true},
+		{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true},
+		{Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example", User: "nick", InSearch: true},
+		{Kind: accounts.KindPlex, Name: "plex", URL: "https://plex.example", InSearch: true},
 		{Kind: accounts.KindYouTube, Name: "yt", URL: youtube.Home, InSearch: true},
 	} {
 		_, err := accounts.Add(ctx, sess.Store, nil, &acct, nil)
@@ -151,6 +150,6 @@ func TestEditYouTube(t *testing.T) {
 	found, err := accounts.Find(ctx, sess.Store, YouTubeName)
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, found.ID)
-	assert.Equal(t, remote.Key(&added), remote.Key(&found))
+	assert.Equal(t, added.Key(), found.Key())
 	assert.Empty(t, found.Fields)
 }

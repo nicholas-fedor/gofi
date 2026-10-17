@@ -94,7 +94,7 @@ func registerPodcasts(
 
 	creds = podcastSecrets(ctx, sess, pods, creds, log)
 
-	registry.Register(podcast.Name, podcast.NewSource(sess.Store, client, pods))
+	registry.Register(sources.PodcastKey, podcast.NewSource(sess.Store, client, pods))
 
 	sealed, err := pods.Seal(ctx)
 

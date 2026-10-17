@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -91,9 +89,9 @@ func pressAndLoad(t *testing.T, m *Model, key tea.KeyPressMsg) {
 func TestAskAlbums(t *testing.T) {
 	t.Parallel()
 
-	browser := listingBrowser(local.Name, 250, 250)
+	browser := listingBrowser(sources.LocalKey, 250, 250)
 	src := Source{
-		Browser: browser, Searcher: nil, Err: nil, Key: local.Name, Name: localName, Kind: local.Name,
+		Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 		Status: StatusConnected, InSearch: true,
 	}
 
@@ -103,7 +101,7 @@ func TestAskAlbums(t *testing.T) {
 	require.True(t, ok)
 	require.NoError(t, msg.err)
 	assert.Equal(t, uint64(7), msg.gen)
-	assert.Equal(t, local.Name, msg.key)
+	assert.Equal(t, sources.LocalKey, msg.key)
 	assert.Equal(t, 2, msg.index)
 	assert.Len(t, msg.page.Items, 50, "the last page is short")
 	assert.Equal(t, []sources.AlbumQuery{third}, browser.queries)
@@ -153,14 +151,14 @@ func TestAlbumItems(t *testing.T) {
 func TestNoLoadBeforeResize(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 10, 10), listingBrowser("server:1", 10, 10)
+	files, server := listingBrowser(sources.LocalKey, 10, 10), listingBrowser("server:1", 10, 10)
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, m.Init())
 	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
 
-	count, counted := m.lineup.total(local.Name)
+	count, counted := m.lineup.total(sources.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 10, count, "the local files count their albums from the start")
 
@@ -176,7 +174,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 func TestResizeLoadsFirstPage(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 10, 10)
+	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 10, 10)
 	m, _ := browsingModel(t, files, server)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -203,7 +201,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 func TestScrollPrefetches(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(local.Name, 450, 450)
+	files := listingBrowser(sources.LocalKey, 450, 450)
 	m, _ := browsingModel(t, files)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -226,7 +224,7 @@ func TestScrollPrefetches(t *testing.T) {
 func TestSwitchDropsStalePages(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	m, _ := browsingModel(t, files, server)
 
 	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -244,7 +242,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 
 	_, gen := m.lineup.generation()
 	_, cmd = m.Update(albumPageMsg{
-		err: nil, key: local.Name, page: listingPage(files.listing, 0, 40), index: 0, gen: gen,
+		err: nil, key: sources.LocalKey, page: listingPage(files.listing, 0, 40), index: 0, gen: gen,
 	})
 	assert.Nil(t, cmd)
 
@@ -269,7 +267,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 func TestLoadFailure(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	server.err = errRefused
 
 	m, _ := browsingModel(t, files, server)
@@ -307,7 +305,7 @@ func TestNoSources(t *testing.T) {
 func TestPageReports(t *testing.T) {
 	t.Parallel()
 
-	signIn := fmt.Errorf("load albums: %w", remote.ErrSignIn)
+	signIn := fmt.Errorf("load albums: %w", sources.ErrSignIn)
 	refused := fmt.Errorf("load albums: %w", errRefused)
 	canceled := fmt.Errorf("load albums: %w", context.Canceled)
 
@@ -336,7 +334,7 @@ func TestPageReports(t *testing.T) {
 		{name: "other failure", key: "server:1", err: refused, want: StatusOffline},
 		{name: "canceled", key: "server:1", err: canceled, want: StatusUnchecked},
 		{name: "old generation", key: "server:1", total: 30, stale: true, want: StatusUnchecked},
-		{name: "another source", key: local.Name, total: 30, want: StatusUnchecked},
+		{name: "another source", key: sources.LocalKey, total: 30, want: StatusUnchecked},
 	}
 
 	for _, tt := range tests {
@@ -344,7 +342,7 @@ func TestPageReports(t *testing.T) {
 			t.Parallel()
 
 			server := listingBrowser("server:1", 150, 150)
-			m, _ := browsingModel(t, listingBrowser(local.Name, 0, 0), server)
+			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 0, 0), server)
 
 			require.True(t, m.lineup.next())
 

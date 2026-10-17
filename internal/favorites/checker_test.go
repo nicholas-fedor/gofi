@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -56,8 +55,8 @@ func TestStoreChecker(t *testing.T) {
 	favs := []Favorite{
 		{Kind: KindTrack, Source: "local", Ref: file},
 		{Kind: KindTrack, Source: "local", Ref: filepath.Join(dir, "moved.flac")},
-		{Kind: KindAlbum, Source: remote.Key(&kept), Ref: "al-1"},
-		{Kind: KindArtist, Source: remote.Key(&removed), Ref: "ar-1"},
+		{Kind: KindAlbum, Source: kept.Key(), Ref: "al-1"},
+		{Kind: KindArtist, Source: removed.Key(), Ref: "ar-1"},
 		{Kind: KindArtist, Source: "local", Ref: "Massive Attack"},
 		FromStation(&salad),
 		FromStation(&gone),

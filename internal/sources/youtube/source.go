@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -79,7 +78,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 	}
 }
 
-// Connect returns the source of a YouTube account, keyed by its [remote.Key], which reaches the
+// Connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which reaches the
 // account as its [Login] says. It sends no request. Only a Google account reads the secrets
 // store: its client ID, client secret and refresh token. An account with no account or with
 // cookies alone never opens it, so creds may be nil for them. A source with cookies resolves
@@ -95,7 +94,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 // Returns:
 //   - *Source: the source.
 //   - error: [ErrBadLogin], [ErrBadBrowser] or [ErrBadProfile] for an account gofi cannot read,
-//     or the credential read's failure, which matches [remote.ErrSignIn] when signing in again
+//     or the credential read's failure, which matches [sources.ErrSignIn] when signing in again
 //     fixes it, such as a missing credential or an unavailable store.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *Runner, client *http.Client,
@@ -105,7 +104,7 @@ func Connect(
 		return nil, err
 	}
 
-	src := New(runner, client, remote.Key(acct))
+	src := New(runner, client, acct.Key())
 
 	src.login = login
 
@@ -159,7 +158,7 @@ func (s *Source) Albums(_ context.Context, query sources.AlbumQuery) (sources.Pa
 // Returns:
 //   - string: such as yt-dlp 2026.08.19, or yt-dlp 2026.08.19, cookies from Firefox, 14
 //     playlists.
-//   - error: the run's failure, or the listing's, which matches [remote.ErrSignIn] when signing
+//   - error: the run's failure, or the listing's, which matches [sources.ErrSignIn] when signing
 //     in again fixes it.
 func (s *Source) Describe(ctx context.Context) (string, error) {
 	version, err := s.runner.Version(ctx)
@@ -284,7 +283,7 @@ func (s *Source) locked() []string {
 //
 // Returns:
 //   - *google.Session: the session, which renews its access token on its first call.
-//   - error: the read's failure, matching [remote.ErrSignIn], or [secrets.ErrUnavailable] for a
+//   - error: the read's failure, matching [sources.ErrSignIn], or [secrets.ErrUnavailable] for a
 //     nil store.
 func googleSession(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
@@ -309,7 +308,7 @@ func googleSession(
 	return google.NewClient(client, values[FieldClientID], values[FieldClientSecret]).Session(&token), nil
 }
 
-// signedOut marks a failure that signing in again fixes with [remote.ErrSignIn], so the Sources
+// signedOut marks a failure that signing in again fixes with [sources.ErrSignIn], so the Sources
 // view shows the source's sign-in status as it does a server's: a sign-in Google no longer
 // accepts, or a credential missing from the secrets store.
 //
@@ -317,14 +316,14 @@ func googleSession(
 //   - err: the failure, or nil.
 //
 // Returns:
-//   - error: err, wrapped with [remote.ErrSignIn] when signing in again fixes it.
+//   - error: err, wrapped with [sources.ErrSignIn] when signing in again fixes it.
 func signedOut(err error) error {
-	if err == nil || errors.Is(err, remote.ErrSignIn) {
+	if err == nil || errors.Is(err, sources.ErrSignIn) {
 		return err
 	}
 
 	if errors.Is(err, google.ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
-		return fmt.Errorf("%w: %w", remote.ErrSignIn, err)
+		return fmt.Errorf("%w: %w", sources.ErrSignIn, err)
 	}
 
 	return err

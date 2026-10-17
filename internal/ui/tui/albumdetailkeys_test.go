@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -29,7 +29,7 @@ import (
 func detailModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(local.Name, 0, designAlbumCount)
+	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
 	files.listing = designAlbums()
 	files.tracks = detailTracks()
 

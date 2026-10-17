@@ -97,8 +97,9 @@ func AddSubsonic(
 	}
 
 	acct := accounts.Account{
-		Added: time.Time{}, Kind: KindSubsonic, Name: name, URL: rawURL, User: auth.User, Server: login.Server.Type,
-		Extra: nil, Fields: nil, ID: 0, InSearch: true,
+		Added: time.Time{}, Kind: accounts.KindSubsonic, Name: name, URL: rawURL, User: auth.User,
+		Server: login.Server.Type,
+		Extra:  nil, Fields: nil, ID: 0, InSearch: true,
 	}
 
 	added, err := accounts.Add(ctx, db, creds, &acct, auth.Fields())

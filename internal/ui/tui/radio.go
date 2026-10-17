@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // radioLister lists the radio stations the Radio view shows.
@@ -365,7 +365,7 @@ func radioItem(station *radioStation) playback.Item {
 //   - playback.Item: the item.
 func stationItem(name, url, codec string, kbps int) playback.Item {
 	return playback.Item{
-		Source: radio.Name, Ref: url, Title: name, Artist: "", Album: "", AlbumRef: "",
+		Source: sources.RadioKey, Ref: url, Title: name, Artist: "", Album: "", AlbumRef: "",
 		From:   playback.Origin{Source: "", Ref: ""},
 		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: playback.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
@@ -383,7 +383,7 @@ func stationItem(name, url, codec string, kbps int) playback.Item {
 //   - bool: whether a radio station is current.
 func radioCurrent(st *playback.State) (playback.Item, bool) {
 	idx := st.Index()
-	if idx < 0 || st.Queue[idx].Item.Source != radio.Name {
+	if idx < 0 || st.Queue[idx].Item.Source != sources.RadioKey {
 		return playback.Item{}, false
 	}
 

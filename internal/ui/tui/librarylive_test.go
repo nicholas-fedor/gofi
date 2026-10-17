@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
@@ -30,7 +29,7 @@ func scanned(t *testing.T, m *Model) {
 func TestRelistLocalKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
-	browser := listingBrowser(local.Name, 30, 30)
+	browser := listingBrowser(sources.LocalKey, 30, 30)
 	m, _ := tabsModel(t, 80, 24, browser)
 
 	for range 5 {
@@ -39,7 +38,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 	require.Equal(t, 5, m.view.shelf.albumList.cursor)
 
-	added := sources.Album{Source: local.Name, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
+	added := sources.Album{Source: sources.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
 	browser.listing = append([]sources.Album{added}, browser.listing...)
 	browser.total = 31
 
@@ -51,7 +50,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 	assert.Equal(t, 6, m.view.shelf.albumList.cursor)
 	assert.Empty(t, m.view.shelf.held)
 
-	total, ok := m.lineup.total(local.Name)
+	total, ok := m.lineup.total(sources.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 31, total)
 }
@@ -61,7 +60,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 func TestRelistLocalAlbumGone(t *testing.T) {
 	t.Parallel()
 
-	browser := listingBrowser(local.Name, 30, 30)
+	browser := listingBrowser(sources.LocalKey, 30, 30)
 	m, _ := tabsModel(t, 80, 24, browser)
 
 	for range 3 {
@@ -83,7 +82,7 @@ func TestRelistLocalAlbumGone(t *testing.T) {
 func TestRelistLocalElsewhere(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(local.Name, 3, 3), listingBrowser("server:1", 4, 4)
+	files, server := listingBrowser(sources.LocalKey, 3, 3), listingBrowser("server:1", 4, 4)
 	m, _ := tabsModel(t, 80, 24, files, server)
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: ']', Text: "]"})
@@ -95,7 +94,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 
 	assert.Len(t, server.queries, before, "the server is not listed again")
 
-	total, ok := m.lineup.total(local.Name)
+	total, ok := m.lineup.total(sources.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 5, total)
 
@@ -103,7 +102,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 
 	scanned(t, m)
 
-	total, _ = m.lineup.total(local.Name)
+	total, _ = m.lineup.total(sources.LocalKey)
 	assert.Equal(t, 5, total, "a failed count keeps the count")
 	assert.Nil(t, m.relistLocal())
 }
@@ -113,7 +112,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 func TestLandLibrary(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tabsModel(t, 80, 24, listingBrowser(local.Name, 3, 3))
+	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 3, 3))
 
 	m.Update(scanProgressMsg{percent: 62, running: true})
 	assert.Equal(t, localActivity{percent: 62, poll: 0, scanning: true, watching: false, missing: false},
@@ -136,7 +135,7 @@ func TestLandLibrary(t *testing.T) {
 func TestKeyDropsHeldAlbum(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tabsModel(t, 80, 24, listingBrowser(local.Name, 30, 30))
+	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 30, 30))
 	m.view.shelf.held = "7"
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})

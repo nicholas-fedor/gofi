@@ -15,8 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // countingChecker tells whether tracks can play as refChecker does, and counts the tracks it is
@@ -102,11 +101,11 @@ func TestPlaysAvailable(t *testing.T) {
 	t.Parallel()
 
 	plays := []history.Play{
-		{Source: local.Name, Ref: "/music/a.flac", Title: "A"},
-		{Source: local.Name, Ref: "/music/a.flac", Title: "A"},
+		{Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A"},
+		{Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A"},
 		{Source: "navidrome:9", Ref: "gone-1", Title: "B"},
-		{Source: radio.Name, Ref: "3", Title: "NTS Radio 1", StreamTitle: "Four Tet - Baby"},
-		{Source: radio.Name, Ref: "", Title: "Unknown FM"},
+		{Source: sources.RadioKey, Ref: "3", Title: "NTS Radio 1", StreamTitle: "Four Tet - Baby"},
+		{Source: sources.RadioKey, Ref: "", Title: "Unknown FM"},
 	}
 
 	checker := &countingChecker{err: nil, asked: 0}

@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // landDetails takes in the details the cards show. Details that could not be read are logged,
@@ -104,7 +104,7 @@ func (s *sourcesState) landTest(msg *sourceTestedMsg) {
 //   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
 func (s *sourcesState) press() tea.Cmd {
 	src, ok := s.focused()
-	if !ok || src.Key == local.Name {
+	if !ok || src.Key == sources.LocalKey {
 		return nil
 	}
 
@@ -135,7 +135,7 @@ func (s *sourcesState) pressButton(label string) tea.Cmd {
 	switch {
 	case label == editButtonCopy:
 		return func() tea.Msg { return editSourceMsg{key: key} }
-	case src.Key == local.Name:
+	case src.Key == sources.LocalKey:
 		return nil
 	case label == signInButtonCopy:
 		return func() tea.Msg { return signInMsg{key: key} }
@@ -189,7 +189,7 @@ func (s *sourcesState) test() tea.Cmd {
 //   - tea.Cmd: the command that tests the server and delivers a sourceTestedMsg, or nil.
 func (s *sourcesState) testKey(key string) tea.Cmd {
 	src, ok := s.lineup.byKey(key)
-	if !ok || src.Key == local.Name {
+	if !ok || src.Key == sources.LocalKey {
 		return nil
 	}
 

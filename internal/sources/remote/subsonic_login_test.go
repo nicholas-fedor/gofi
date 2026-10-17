@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -199,13 +200,13 @@ func TestEnlist(t *testing.T) {
 	require.NoError(t, conn.Err)
 	assert.NotNil(t, conn.Server)
 	assert.Equal(t, acct.ID, conn.Acct.ID)
-	assert.Contains(t, registered, Key(&acct))
+	assert.Contains(t, registered, acct.Key())
 
 	require.NoError(t, creds.Delete(t.Context(), secrets.Item(acct.ID, "apikey")))
 
 	missing := recorder{}
 	conn = Enlist(t.Context(), creds, &acct, missing, httpx.NewClient())
-	require.ErrorIs(t, conn.Err, ErrSignIn)
+	require.ErrorIs(t, conn.Err, sources.ErrSignIn)
 	assert.Nil(t, conn.Server)
 	assert.Empty(t, missing)
 }

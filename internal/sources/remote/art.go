@@ -36,7 +36,7 @@ var (
 //   - [io.ReadCloser]: the image, read whole.
 //   - string: the media type the server sent.
 //   - error: [sources.ErrNoArt] for an album without a cover, or the server's failure,
-//     matching [ErrSignIn] when signing in again fixes it.
+//     matching [sources.ErrSignIn] when signing in again fixes it.
 func (s signInServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	body, mediaType, err := s.server.Art(ctx, album)
 	if err != nil {

@@ -8,7 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -129,7 +128,7 @@ func readLogins(all []accounts.Account) map[string]youtube.Login {
 
 		login, err := youtube.LoginOf(&all[i])
 		if err == nil {
-			logins[remote.Key(&all[i])] = login
+			logins[all[i].Key()] = login
 		}
 	}
 
@@ -149,7 +148,7 @@ func keptGoogles(all []accounts.Account) map[string]bool {
 
 	for i := range all {
 		if all[i].Kind == accounts.KindYouTube && youtube.KeepsGoogle(&all[i]) {
-			kept[remote.Key(&all[i])] = true
+			kept[all[i].Key()] = true
 		}
 	}
 

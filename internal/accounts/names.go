@@ -7,15 +7,19 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// Names gofi keeps for its own sources, so no account may take them, in any case.
+// Names gofi keeps for its own sources, so no account may take them, in any case. The source
+// commands address those sources by their keys.
 const (
 	// LocalName is the name the source commands give the local music folders.
-	LocalName = "local"
+	LocalName = sources.LocalKey
 	// PlaylistsName is the name gofi's own playlists go by as a source.
-	PlaylistsName = "gofi"
+	PlaylistsName = sources.PlaylistsKey
 )
 
 // ErrReservedName is returned for [LocalName], which means the local music folders, and for
@@ -44,4 +48,21 @@ func CheckName(name string) error {
 	}
 
 	return nil
+}
+
+// Key names the account's source in queue items and the interface, such as "navidrome:3": the
+// server software recorded when the account was added, or its kind when the server did not say,
+// then a colon and the account's ID. Only adding an account records the software, and account
+// IDs are never reused, so a key stays the same while the account exists and never names
+// another account.
+//
+// Returns:
+//   - string: the key.
+func (a *Account) Key() string {
+	label := a.Server
+	if label == "" {
+		label = a.Kind
+	}
+
+	return label + ":" + strconv.FormatInt(a.ID, 10)
 }

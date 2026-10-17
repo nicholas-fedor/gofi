@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
@@ -42,8 +43,8 @@ func TestResumeAt(t *testing.T) {
 
 	// others lists items that start from their start whatever was saved.
 	others := []playback.Item{
-		{Source: SourceName, Ref: Ref(id + 100), Title: "Gone"},
-		{Source: SourceName, Ref: "not-an-id", Title: "Bad"},
+		{Source: sources.PodcastKey, Ref: Ref(id + 100), Title: "Gone"},
+		{Source: sources.PodcastKey, Ref: "not-an-id", Title: "Bad"},
 		{Source: "local", Ref: item.Ref, Title: "Song"},
 	}
 

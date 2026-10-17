@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/hls"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // TestAPIAnswer covers reading the API's error answers: the statuses gofi tells apart, and any
@@ -43,8 +43,8 @@ func TestSignedOut(t *testing.T) {
 	t.Parallel()
 
 	require.NoError(t, signedOut(nil))
-	require.ErrorIs(t, signedOut(ErrSignedOut), remote.ErrSignIn)
-	require.ErrorIs(t, signedOut(fmt.Errorf("read: %w", secrets.ErrNotFound)), remote.ErrSignIn)
+	require.ErrorIs(t, signedOut(ErrSignedOut), sources.ErrSignIn)
+	require.ErrorIs(t, signedOut(fmt.Errorf("read: %w", secrets.ErrNotFound)), sources.ErrSignIn)
 
 	marked := signedOut(ErrSignedOut)
 	assert.Equal(t, marked, signedOut(marked), "a marked failure stays as it is")

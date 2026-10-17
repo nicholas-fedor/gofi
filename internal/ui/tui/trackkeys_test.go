@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 )
 
@@ -166,7 +165,7 @@ func TestTrackNothingToPlay(t *testing.T) {
 	t.Parallel()
 
 	loading, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
-		trackSource(local.Name, localName, listingTracks(t, local.Name, 250, 250)))
+		trackSource(sources.LocalKey, localName, listingTracks(t, sources.LocalKey, 250, 250)))
 	require.NotNil(t, loading.open(), "the first page is in flight")
 
 	unlisted, _, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
@@ -188,10 +187,10 @@ func TestTrackNothingToPlay(t *testing.T) {
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, local.Name, 250, 250)
+	browser := listingTracks(t, sources.LocalKey, 250, 250)
 	other := listingTracks(t, boardServerKey, 10, 10)
 	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
-		trackSource(local.Name, localName, browser), trackSource(boardServerKey, boardServerName, other))
+		trackSource(sources.LocalKey, localName, browser), trackSource(boardServerKey, boardServerName, other))
 
 	landTrackPages(t, state, state.open())
 	require.True(t, lineup.next())

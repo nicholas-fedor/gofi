@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // Toast copy, from the notifications and toast component boards. It is fixed, and never the
@@ -137,7 +137,7 @@ func failureToast(err error, title string) (head, body string, ok bool) {
 // Returns:
 //   - string: the title.
 func signInTitle(src *Source) string {
-	if src.Kind == remote.KindPlex {
+	if src.Kind == accounts.KindPlex {
 		return toastPlexTitle
 	}
 

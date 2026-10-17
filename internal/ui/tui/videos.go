@@ -31,7 +31,7 @@ func youtubeName(name string) string {
 }
 
 // videoSource reports whether a source's tracks are videos, as a YouTube source's are, by the
-// kind its key starts with, as [remote.Key] makes it.
+// kind its key starts with, as [accounts.Account.Key] makes it.
 //
 // Parameters:
 //   - key: the source's key, such as youtube:4.

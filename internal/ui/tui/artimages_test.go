@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
@@ -219,10 +219,10 @@ func TestKittyCovers(t *testing.T) {
 
 	m := kittyModel(t)
 
-	upload := collect(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	upload := collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.Contains(t, upload, "a=T")
 
-	key, ok := m.view.artwork.key(local.Name, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
+	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
 	require.True(t, ok)
 	assert.Equal(t, graphics.Size{Width: 10, Height: 20}, key.cell)
 
@@ -237,7 +237,7 @@ func TestKittyCovers(t *testing.T) {
 	assert.Equal(t, tile.ink, cv.StyleAt(playerArtCol, playerArtRow).FG)
 	assert.Equal(t, m.palette.theme.Color(theme.ArtPlaceholder), cv.StyleAt(playerArtCol, playerArtRow).BG)
 
-	assert.Empty(t, collect(t, m, stateMsg(playingAlbum(local.Name, coverRef))), "an uploaded cover is not sent again")
+	assert.Empty(t, collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef))), "an uploaded cover is not sent again")
 
 	again := collect(t, m, tea.WindowSizeMsg{Width: 121, Height: 36})
 	assert.Equal(t, graphics.CellQuery, again, "a resize asks the cell size again")
@@ -256,9 +256,9 @@ func TestKittyEviction(t *testing.T) {
 
 	m := kittyModel(t)
 
-	collect(t, m, stateMsg(playingAlbum(local.Name, coverRef)))
+	collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
-	key, ok := m.view.artwork.key(local.Name, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
+	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
 	require.True(t, ok)
 
 	tile, _ := m.view.artwork.memo.get(key)

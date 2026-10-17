@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestFavoriteAlbums covers the listing of Favorites only on the Albums tab: the source's favorite
@@ -30,7 +29,7 @@ func TestFavoriteAlbums(t *testing.T) {
 
 	r.favor(t, favorites.FromAlbum(&sources.Album{Source: "navidrome:3", Ref: "al-9", Title: "Elsewhere"}))
 
-	listing := favoriteAlbums{lib: r.favs, browser: r.files, key: local.Name}
+	listing := favoriteAlbums{lib: r.favs, browser: r.files, key: sources.LocalKey}
 
 	page, err := listing.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
 	require.NoError(t, err)
@@ -58,7 +57,7 @@ func TestFavoriteAlbums(t *testing.T) {
 	_, err = listing.Albums(t.Context(), sources.AlbumQuery{})
 	require.Error(t, err)
 
-	_, err = favoriteTracks{lib: r.favs, key: local.Name}.Tracks(t.Context(), sources.ListQuery{})
+	_, err = favoriteTracks{lib: r.favs, key: sources.LocalKey}.Tracks(t.Context(), sources.ListQuery{})
 	require.Error(t, err)
 }
 

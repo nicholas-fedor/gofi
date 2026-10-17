@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // favoriteMarks is which of the rows the views show are favorites, as the favorites answered for
@@ -115,7 +114,7 @@ func artistMark(artist *sources.Artist) favorites.Key {
 // Returns:
 //   - favorites.Key: the key.
 func stationMark(id int64) favorites.Key {
-	return favorites.Key{Source: radio.Name, Ref: strconv.FormatInt(id, 10), Kind: favorites.KindStation}
+	return favorites.Key{Source: sources.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: favorites.KindStation}
 }
 
 // changed starts a new generation after the favorites changed: every key is asked about again,

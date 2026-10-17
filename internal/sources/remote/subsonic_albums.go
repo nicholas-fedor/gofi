@@ -26,7 +26,7 @@ import (
 //   - sources.Page[sources.Album]: the albums, with the total Navidrome sends or
 //     [sources.TotalUnknown], the artist's album count for an artist's albums, or the size of
 //     a random sample.
-//   - error: [ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
+//   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
 //     [subsonic.ErrNotFound] for an artist the server does not have, or the call failure.
 func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := checkAlbumQuery(query)

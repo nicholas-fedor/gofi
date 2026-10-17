@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
 )
@@ -134,7 +134,7 @@ func testSoundCloud(ctx context.Context, out io.Writer, acct *accounts.Account, 
 		}
 	}
 
-	if errors.Is(err, remote.ErrSignIn) {
+	if errors.Is(err, sources.ErrSignIn) {
 		return fmt.Errorf("test %s: %w (sign in again with gofi source edit %s --sign-in)", acct.Name, err,
 			acct.Name)
 	}

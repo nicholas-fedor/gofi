@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -146,7 +146,7 @@ func click(
 	ctx context.Context, db *store.Store, clicker Clicker, picks *Picks, cfg SettingReader, state *playback.State,
 ) error {
 	i := state.Index()
-	if i < 0 || state.Queue[i].Item.Source != radio.Name {
+	if i < 0 || state.Queue[i].Item.Source != sources.RadioKey {
 		return nil
 	}
 

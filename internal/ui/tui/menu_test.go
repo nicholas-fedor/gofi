@@ -12,8 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // ctrlKey builds the key press for ctrl and a letter.
@@ -31,7 +30,7 @@ func menuModel(t *testing.T) (*Model, []*fakeBrowser) {
 	t.Helper()
 
 	browsers := []*fakeBrowser{
-		listingBrowser(local.Name, 40, 40), listingBrowser("server:1", 30, 30), listingBrowser("server:2", 20, 20),
+		listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30), listingBrowser("server:2", 20, 20),
 	}
 
 	m, _ := browsingModel(t, browsers...)
@@ -204,7 +203,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 	// clock as the commands drain.
 	synctest.Test(t, func(t *testing.T) {
 		m, browsers := menuModel(t)
-		browsers[1].err = fmt.Errorf("albums: %w", remote.ErrSignIn)
+		browsers[1].err = fmt.Errorf("albums: %w", sources.ErrSignIn)
 
 		press(t, m, ctrlKey('s'))
 		press(t, m, keyRune('j'))

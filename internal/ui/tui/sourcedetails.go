@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -62,7 +61,7 @@ func readDetails(ctx context.Context, admin SourceAdmin) (sourceDetails, error) 
 
 	servers := make(map[string]serverDetails, len(all))
 	for i := range all {
-		servers[remote.Key(&all[i])] = serverDetails{url: all[i].URL, user: all[i].User}
+		servers[all[i].Key()] = serverDetails{url: all[i].URL, user: all[i].User}
 	}
 
 	return sourceDetails{

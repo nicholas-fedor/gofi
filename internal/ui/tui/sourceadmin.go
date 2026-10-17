@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -218,13 +218,13 @@ func (a *accountAdmin) Remove(ctx context.Context, key string) error {
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - key: [local.Name] for the music folders, or the server's key.
+//   - key: [sources.LocalKey] for the music folders, or the server's key.
 //   - on: whether the source is in search.
 //
 // Returns:
 //   - error: [accounts.ErrNoAccount], or the database failure.
 func (a *accountAdmin) SetInSearch(ctx context.Context, key string, on bool) error {
-	if key == local.Name {
+	if key == sources.LocalKey {
 		_, err := a.cfg.Set(ctx, searchLocalKey, []string{strconv.FormatBool(on)})
 		if err != nil {
 			return fmt.Errorf("set %s in search: %w", key, err)
@@ -257,7 +257,7 @@ func (a *accountAdmin) find(ctx context.Context, key string) (accounts.Account, 
 	}
 
 	for i := range all {
-		if remote.Key(&all[i]) == key {
+		if all[i].Key() == key {
 			return all[i], nil
 		}
 	}

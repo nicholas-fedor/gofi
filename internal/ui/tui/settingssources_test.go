@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -21,7 +21,7 @@ func TestSourcesLines(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-sources-120x36")
-	sources := rig.state.live.sources
+	view := rig.state.live.sources
 	lines := rig.state.sourcesLines()
 
 	assert.Equal(t, []string{"Sources", localName, "Jellyfin", boardServerName, "Plex"}, labels(lines))
@@ -34,12 +34,12 @@ func TestSourcesLines(t *testing.T) {
 	}, plex.cells)
 	assert.Equal(t, notInSearchCopy, plex.value.text)
 
-	sources.local.scanning, sources.local.percent = true, 40
+	view.local.scanning, view.local.percent = true, 40
 	assert.Equal(t, "● scanning 40%", rig.state.sourcesLines()[6].cells[1].text)
 
 	msgs := runCmds(lines[6].act.press(0))
 	require.Len(t, msgs, 1)
-	assert.Equal(t, sourceSearchMsg{err: nil, key: local.Name, on: false}, msgs[0])
+	assert.Equal(t, sourceSearchMsg{err: nil, key: sources.LocalKey, on: false}, msgs[0])
 }
 
 // TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists

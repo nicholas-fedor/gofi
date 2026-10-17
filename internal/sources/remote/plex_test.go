@@ -45,7 +45,7 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
-		Kind: KindPlex, Name: "den", URL: fake.URL(), Server: KindPlex,
+		Kind: accounts.KindPlex, Name: "den", URL: fake.URL(), Server: accounts.KindPlex,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine, ExtraPlexTV: fake.URL()},
 	}
 
@@ -332,7 +332,7 @@ func TestPlexRefusesPublicHTTP(t *testing.T) {
 	transport := &offline{sent: atomic.Int32{}}
 	client := &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}
 	acct := accounts.Account{
-		Kind: KindPlex, Name: "den", URL: "http://203.0.113.7:32400", Server: KindPlex, ID: 2,
+		Kind: accounts.KindPlex, Name: "den", URL: "http://203.0.113.7:32400", Server: accounts.KindPlex, ID: 2,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine},
 	}
 	fields := map[string]secrets.Secret{
@@ -344,7 +344,7 @@ func TestPlexRefusesPublicHTTP(t *testing.T) {
 
 	_, err = server.Describe(t.Context())
 	require.ErrorIs(t, err, plex.ErrInsecure)
-	require.ErrorIs(t, signIn(err), ErrSignIn, "a new sign-in fixes it")
+	require.ErrorIs(t, signIn(err), sources.ErrSignIn, "a new sign-in fixes it")
 
 	for name, call := range plexCalls(t.Context(), server) {
 		require.ErrorIs(t, call(), plex.ErrInsecure, name)
@@ -358,7 +358,7 @@ func TestNewPlexServer(t *testing.T) {
 	t.Parallel()
 
 	acct := accounts.Account{
-		Kind: KindPlex, Name: "den", URL: "https://den.example:32400",
+		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
 		Extra: map[string]string{ExtraPlexClient: "c", ExtraPlexMachine: "m"},
 	}
 	fields := map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")}

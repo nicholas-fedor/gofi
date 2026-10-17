@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -23,7 +22,7 @@ func TestDetailText(t *testing.T) {
 
 	// short is a track shorter than a minute, whose length rounds up to one minute.
 	short := sources.Track{
-		Source: local.Name, Ref: "single/1", Title: "Intro", Artist: "", Album: "", Year: 0, Duration: 45 * time.Second,
+		Source: sources.LocalKey, Ref: "single/1", Title: "Intro", Artist: "", Album: "", Year: 0, Duration: 45 * time.Second,
 	}
 
 	// tests lists each album, its tracks once loaded, and the text it shows.
@@ -36,16 +35,16 @@ func TestDetailText(t *testing.T) {
 		loaded bool
 	}{
 		{"board", detailAlbum(), detailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
-		{"unknown while loading", sources.Album{Source: local.Name, Ref: "x", Title: "X"}, nil, "", "", false},
+		{"unknown while loading", sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
 		{
 			"summed once loaded",
-			sources.Album{Source: local.Name, Ref: "x", Title: "X", Year: 12},
+			sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 12},
 			[]sources.Track{short},
 			"1 track  ·  1 min", "1 track · 0:45", true,
 		},
 		{
 			"empty album",
-			sources.Album{Source: local.Name, Ref: "x", Title: "X", Year: 2001},
+			sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 2001},
 			nil,
 			"2001  ·  0 tracks", "0 tracks", true,
 		},

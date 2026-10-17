@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
 )
 
@@ -60,7 +60,7 @@ func TestSourcesTest(t *testing.T) {
 	}{
 		{name: "connected", err: nil, cursor: 2, want: StatusConnected, requests: 1},
 		{name: "unreachable", err: errUnreachable, cursor: 2, want: StatusOffline, requests: 1},
-		{name: "refused", err: fmt.Errorf("log in: %w", remote.ErrSignIn), cursor: 1, want: StatusSignIn, requests: 1},
+		{name: "refused", err: fmt.Errorf("log in: %w", sources.ErrSignIn), cursor: 1, want: StatusSignIn, requests: 1},
 		{name: "not built", err: nil, cursor: 3, want: StatusSignIn, requests: 0},
 	}
 
@@ -125,7 +125,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn := connection(t, 3, boardServerName, remote.KindSubsonic, true, nil)
+			conn := connection(t, 3, boardServerName, accounts.KindSubsonic, true, nil)
 
 			server, ok := conn.Server.(*remotemocks.MockServer)
 			require.True(t, ok)
@@ -194,7 +194,7 @@ func TestSourcesToggle(t *testing.T) {
 	require.NotNil(t, next)
 	assert.Equal(t, sourcesChangedMsg{switched: false}, next())
 
-	src, _ := s.lineup.byKey(local.Name)
+	src, _ := s.lineup.byKey(sources.LocalKey)
 	assert.False(t, src.InSearch)
 
 	s.cursor = 3
@@ -233,7 +233,7 @@ func TestSourcesRemove(t *testing.T) {
 		// switched is whether the active source changes.
 		switched bool
 	}{
-		{name: "another source", confirm: confirmKey, active: local.Name, switched: false},
+		{name: "another source", confirm: confirmKey, active: sources.LocalKey, switched: false},
 		{name: "the active source", confirm: enterKey, active: boardPlexKey, switched: true},
 	}
 
@@ -262,7 +262,7 @@ func TestSourcesRemove(t *testing.T) {
 			assert.Equal(t, 2, s.cursor)
 
 			active, _ := s.lineup.active()
-			assert.Equal(t, local.Name, active.Key)
+			assert.Equal(t, sources.LocalKey, active.Key)
 		})
 	}
 
@@ -297,7 +297,7 @@ func TestSourcesButtons(t *testing.T) {
 	cmd, ok := pressKey(s, editSourceKey)
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, editSourceMsg{key: local.Name}, cmd(), "the local files' Edit")
+	assert.Equal(t, editSourceMsg{key: sources.LocalKey}, cmd(), "the local files' Edit")
 	assert.Nil(t, s.pressButton(removeCopy), "the local files cannot be removed")
 
 	s.cursor = 2

@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -166,7 +165,7 @@ func TestSourceLifecycle(t *testing.T) {
 
 	local := playback.Item{Source: "local", Ref: "/music/a.flac", Title: "a"}
 	queued := playback.Saved{
-		Items:   []playback.Item{{Source: remote.Key(&acct), Ref: "s1", Title: "b"}, local},
+		Items:   []playback.Item{{Source: acct.Key(), Ref: "s1", Title: "b"}, local},
 		Order:   []int{0, 1},
 		Current: 1,
 		Volume:  1,
@@ -200,7 +199,7 @@ func TestListNotInSearch(t *testing.T) {
 	for _, acct := range []accounts.Account{
 		{Kind: KindSubsonic, Name: "home", URL: "https://music.example", User: "nick", InSearch: true},
 		{Kind: KindSubsonic, Name: "attic", URL: "https://attic.example", User: "nick", InSearch: false},
-		{Kind: remote.KindPlex, Name: "plex", URL: "https://plex.example", User: "", InSearch: false},
+		{Kind: accounts.KindPlex, Name: "plex", URL: "https://plex.example", User: "", InSearch: false},
 	} {
 		_, err := accounts.Add(ctx, sess.Store, store, &acct, map[string]secrets.Secret{"apikey": secrets.New("k")})
 		require.NoError(t, err)

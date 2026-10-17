@@ -66,7 +66,7 @@ func plexBrowser(t *testing.T, sizes [2]int) (*plexServer, *counter) {
 	fake := plextest.New(t, 0, sizes)
 	client, count := countingClient()
 	acct := accounts.Account{
-		Kind: KindPlex, Name: "den", URL: fake.URL(), Server: KindPlex, ID: 2,
+		Kind: accounts.KindPlex, Name: "den", URL: fake.URL(), Server: accounts.KindPlex, ID: 2,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: plextest.Machine, ExtraPlexTV: fake.URL()},
 	}
 	fields := map[string]secrets.Secret{

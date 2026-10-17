@@ -72,7 +72,7 @@ func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery
 // Returns:
 //   - playback.Origin: the origin.
 func Origin(id int64) playback.Origin {
-	return playback.Origin{Source: SourceName, Ref: strconv.FormatInt(id, 10)}
+	return playback.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
 // Items returns the items that play the playlist whose ID is id, in playlist order, each under

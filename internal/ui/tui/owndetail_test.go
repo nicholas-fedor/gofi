@@ -12,8 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -67,7 +65,7 @@ func TestBuiltinQueue(t *testing.T) {
 	item, ok := favs.builtinItem(0)
 	require.True(t, ok)
 	assert.Equal(t, "Reckoner", item.Title)
-	assert.Equal(t, playback.Origin{Source: gofi.Name, Ref: favoritesRef}, item.From)
+	assert.Equal(t, playback.Origin{Source: sources.PlaylistsKey, Ref: favoritesRef}, item.From)
 
 	for _, at := range []int{1, 3, 5, -1, len(favs.tracks)} {
 		_, ok = favs.builtinItem(at)
@@ -104,7 +102,7 @@ func TestDrawDetailTitle(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	album := sources.Album{Source: local.Name, Ref: "al", Title: "Mezzanine"}
+	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
 	detail := &albumDetailState{album: album}
 	marks := &favoriteMarks{}
 

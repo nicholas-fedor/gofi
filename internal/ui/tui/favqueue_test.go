@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -230,6 +229,6 @@ func TestQueueKeys(t *testing.T) {
 	assert.Equal(t, []favorites.Key{trackMark(angel.Source, angel.Ref)}, queueKeys(nil, &vw, &st))
 
 	assert.Equal(t, favorites.Key{
-		Source: radio.Name, Ref: "https://groove.example/stream", Kind: favorites.KindStation,
+		Source: sources.RadioKey, Ref: "https://groove.example/stream", Kind: favorites.KindStation,
 	}, streamMark("https://groove.example/stream"))
 }

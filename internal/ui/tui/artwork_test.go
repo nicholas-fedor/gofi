@@ -20,7 +20,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
@@ -91,13 +90,13 @@ func TestArtworkKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			key, ok := tt.covers.key(local.Name, tt.album, cardTile(), tt.bg)
+			key, ok := tt.covers.key(sources.LocalKey, tt.album, cardTile(), tt.bg)
 			assert.Equal(t, tt.ok, ok)
-			assert.Nil(t, tt.covers.tile(local.Name, tt.album, cardTile(), tt.bg), "nothing is drawn yet")
+			assert.Nil(t, tt.covers.tile(sources.LocalKey, tt.album, cardTile(), tt.bg), "nothing is drawn yet")
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: local.Name, album: coverRef, size: cardTile(), profile: art.TrueColor, bg: panelColor,
+					source: sources.LocalKey, album: coverRef, size: cardTile(), profile: art.TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -185,7 +184,7 @@ func TestArtworkLoad(t *testing.T) {
 	covers := knownCovers()
 	a := truecolorArt(t, covers)
 	src := sourcemocks.NewMockArtFetcher(t)
-	key, ok := a.key(local.Name, coverRef, nowViewTile(), panelColor)
+	key, ok := a.key(sources.LocalKey, coverRef, nowViewTile(), panelColor)
 	require.True(t, ok)
 
 	cmd := a.load(key, src)
@@ -281,8 +280,8 @@ func TestArtworkPlaying(t *testing.T) {
 	t.Parallel()
 
 	a := truecolorArt(t, knownCovers())
-	st := playingAlbum(local.Name, coverRef)
-	key, ok := a.key(local.Name, coverRef, playerTile(), panelColor)
+	st := playingAlbum(sources.LocalKey, coverRef)
+	key, ok := a.key(sources.LocalKey, coverRef, playerTile(), panelColor)
 	require.True(t, ok)
 
 	assert.Nil(t, a.playing(&st, playerTile(), panelColor), "nothing is drawn before the cover loads")
@@ -349,12 +348,12 @@ func TestArtworkKittyLoad(t *testing.T) {
 	a.gfx.protocol = graphics.Kitty
 	src := sourcemocks.NewMockArtFetcher(t)
 
-	key, ok := a.key(local.Name, coverRef, playerTile(), panelColor)
+	key, ok := a.key(sources.LocalKey, coverRef, playerTile(), panelColor)
 	require.True(t, ok)
 	assert.Equal(t, defaultCell, key.cell)
 
 	a.gfx.answers.CellSize(9, 19)
-	key, _ = a.key(local.Name, coverRef, playerTile(), panelColor)
+	key, _ = a.key(sources.LocalKey, coverRef, playerTile(), panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
 	msg, isCover := a.load(key, src)().(coverMsg)
@@ -389,7 +388,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 		narrow.images.live[id] = true
 	}
 
-	key, _ = narrow.key(local.Name, coverRef, playerTile(), panelColor)
+	key, _ = narrow.key(sources.LocalKey, coverRef, playerTile(), panelColor)
 	assert.Nil(t, narrow.load(key, src), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
 }

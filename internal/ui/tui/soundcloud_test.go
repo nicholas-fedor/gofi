@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
@@ -57,7 +56,7 @@ func TestRegisterSoundCloud(t *testing.T) {
 	src := list[0]
 	require.NoError(t, src.Err)
 	assert.Equal(t, "SoundCloud", src.Name)
-	assert.Equal(t, remote.Key(&added), src.Key)
+	assert.Equal(t, added.Key(), src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Equal(t, "soundcloud.com", src.Host)
 

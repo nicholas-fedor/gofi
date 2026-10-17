@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 )
 
@@ -40,7 +39,7 @@ func TestTrackOpen(t *testing.T) {
 			source: func(t *testing.T) Source {
 				t.Helper()
 
-				return trackSource(local.Name, localName, listingTracks(t, local.Name, 250, 250))
+				return trackSource(sources.LocalKey, localName, listingTracks(t, sources.LocalKey, 250, 250))
 			},
 			offsets: []int{0},
 			want:    "Track 0",
@@ -103,10 +102,10 @@ func TestTrackOpenNoSource(t *testing.T) {
 func TestTrackOpenFollows(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, local.Name, 250, 250)
+	browser := listingTracks(t, sources.LocalKey, 250, 250)
 	other := listingTracks(t, boardServerKey, 10, 10)
 	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
-		trackSource(local.Name, localName, browser), trackSource(boardServerKey, boardServerName, other))
+		trackSource(sources.LocalKey, localName, browser), trackSource(boardServerKey, boardServerName, other))
 
 	landTrackPages(t, state, state.open())
 
@@ -135,10 +134,10 @@ func TestTrackOpenFollows(t *testing.T) {
 func TestTrackResizeStartsNothing(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, local.Name, 250, 250)
+	browser := listingTracks(t, sources.LocalKey, 250, 250)
 	other := listingTracks(t, boardServerKey, 10, 10)
 	state, lineup, _ := newTestTracks(t, listRows(36), &bytes.Buffer{},
-		trackSource(local.Name, localName, browser), trackSource(boardServerKey, boardServerName, other))
+		trackSource(sources.LocalKey, localName, browser), trackSource(boardServerKey, boardServerName, other))
 
 	assert.Nil(t, state.resize(100))
 	assert.Empty(t, browser.queries)
@@ -163,10 +162,10 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 
 	var logs bytes.Buffer
 
-	browser := listingTracks(t, local.Name, 250, 250)
+	browser := listingTracks(t, sources.LocalKey, 250, 250)
 	other := listingTracks(t, boardServerKey, 10, 10)
 	state, lineup, _ := newTestTracks(t, listRows(36), &logs,
-		trackSource(local.Name, localName, browser), trackSource(boardServerKey, boardServerName, other))
+		trackSource(sources.LocalKey, localName, browser), trackSource(boardServerKey, boardServerName, other))
 
 	inFlight := state.open()
 	require.NotNil(t, inFlight)
@@ -189,7 +188,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
-	page := sources.Page[sources.Track]{Items: trackListing(local.Name, 3), Total: 3}
+	page := sources.Page[sources.Track]{Items: trackListing(sources.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
 	// tests lists the page that lands, the first row it leaves, the source's status after it
@@ -202,11 +201,11 @@ func TestTrackLand(t *testing.T) {
 		logged bool
 	}{
 		{
-			name: "lands", msg: trackPageMsg{err: nil, key: local.Name, page: page, index: 0, gen: 1},
+			name: "lands", msg: trackPageMsg{err: nil, key: sources.LocalKey, page: page, index: 0, gen: 1},
 			want: "Track 0", status: StatusConnected,
 		},
 		{
-			name: "older generation", msg: trackPageMsg{err: errTrackLoad, key: local.Name, page: page, index: 0, gen: 0},
+			name: "older generation", msg: trackPageMsg{err: errTrackLoad, key: sources.LocalKey, page: page, index: 0, gen: 0},
 			want: "◐ loading tracks from Local…", status: StatusUnchecked,
 		},
 		{
@@ -214,11 +213,11 @@ func TestTrackLand(t *testing.T) {
 			want: "◐ loading tracks from Local…", status: StatusUnchecked,
 		},
 		{
-			name: "unsupported", msg: trackPageMsg{err: unsupported, key: local.Name, page: page, index: 0, gen: 1},
+			name: "unsupported", msg: trackPageMsg{err: unsupported, key: sources.LocalKey, page: page, index: 0, gen: 1},
 			want: "no track listing on Local", status: StatusConnected,
 		},
 		{
-			name: "failed", msg: trackPageMsg{err: errTrackLoad, key: local.Name, page: page, index: 0, gen: 1},
+			name: "failed", msg: trackPageMsg{err: errTrackLoad, key: sources.LocalKey, page: page, index: 0, gen: 1},
 			want: "× load failed · ctrl+r", status: StatusOffline, logged: true,
 		},
 	}
@@ -229,7 +228,7 @@ func TestTrackLand(t *testing.T) {
 
 			var logs bytes.Buffer
 
-			src := trackSource(local.Name, localName, listingTracks(t, local.Name, 3, 3))
+			src := trackSource(sources.LocalKey, localName, listingTracks(t, sources.LocalKey, 3, 3))
 			src.Status = StatusUnchecked
 			state, lineup, _ := newTestTracks(t, listRows(36), &logs, src)
 
@@ -275,7 +274,7 @@ func TestTracksInModel(t *testing.T) {
 	const total = 150
 
 	files := &fakeTracks{
-		Browser: listingBrowser(local.Name, 3, 3), err: nil, listing: trackListing(local.Name, total), queries: nil,
+		Browser: listingBrowser(sources.LocalKey, 3, 3), err: nil, listing: trackListing(sources.LocalKey, total), queries: nil,
 		total: total,
 	}
 	server := &fakeTracks{
@@ -319,12 +318,12 @@ func TestTracksInModel(t *testing.T) {
 func TestTracksAddAlbum(t *testing.T) {
 	t.Parallel()
 
-	albums := listingBrowser(local.Name, 3, 3)
-	albums.tracks = trackListing(local.Name, 2)
+	albums := listingBrowser(sources.LocalKey, 3, 3)
+	albums.tracks = trackListing(sources.LocalKey, 2)
 	albums.tracks[0].Number, albums.tracks[1].Number = 1, 2
 
 	files := &fakeTracks{
-		Browser: albums, err: nil, listing: trackListing(local.Name, 3), queries: nil, total: 3,
+		Browser: albums, err: nil, listing: trackListing(sources.LocalKey, 3), queries: nil, total: 3,
 	}
 	files.listing[1].AlbumRef = "al-1"
 
