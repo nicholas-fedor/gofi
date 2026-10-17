@@ -138,6 +138,8 @@ A change to the layout, copy, keys or colours goes in this order:
 2. Re-export `docs/design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
+`task generate` builds the built-in themes from `tokens.json`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
+
 Code follows the design, never the other way round. [docs/design/README.md](docs/design/README.md) describes the cell grid, the breakpoints and the tokens.
 
 ## Commit messages

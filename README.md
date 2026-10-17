@@ -329,7 +329,7 @@ Press `?` in gofi for the main keys. This table also has a few that the overlay 
 The full user guide is at **[gofi.nickfedor.com](https://gofi.nickfedor.com/)**: installing, the TUI and every key, each source, playback, settings, themes, remote control, security, and troubleshooting.
 
 - [CLI reference](https://gofi.nickfedor.com/cli-reference/): every command and flag, generated from gofi itself. Its source is in [`docs/content/cli-reference/`](docs/content/cli-reference/_index.md), part of the Hugo site in `docs/`, which you can preview with `hugo server --source docs`.
-- [Themes](https://gofi.nickfedor.com/themes/): the built-in themes, the colour tokens and importing. [THEMES.md](THEMES.md) sums them up and points there.
+- [Themes](https://gofi.nickfedor.com/themes/): the built-in themes, the colour tokens and importing.
 - [Security](SECURITY.md): what gofi stores, and how to report a vulnerability.
 - [Contributing](CONTRIBUTING.md): the development workflow and checks.
 - [TUI design](docs/design/README.md): the layout rules and tokens the interface is built to.
