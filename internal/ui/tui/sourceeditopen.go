@@ -53,7 +53,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)
 	default:
-		return m.withSecrets(serverFlow{key: key, kind: flowEdit})
+		return m.withSecrets(serverFlow{form: nil, key: key, kind: flowEdit})
 	}
 }
 
@@ -127,7 +127,7 @@ func (m *Model) sourcesMsg(msg tea.Msg) (tea.Cmd, bool) {
 	case addSourceMsg:
 		return m.openAddMenu(), true
 	case signInMsg:
-		return m.withSecrets(serverFlow{key: msg.key, kind: flowSignIn}), true
+		return m.withSecrets(serverFlow{form: nil, key: msg.key, kind: flowSignIn}), true
 	case editSourceMsg:
 		return m.openEdit(msg.key), true
 	default:

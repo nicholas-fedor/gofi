@@ -30,6 +30,8 @@ type serverFlowKind int
 
 // serverFlow is a flow that keeps credentials, which opens once they have somewhere to go.
 type serverFlow struct {
+	// form is what the Add YouTube dialog's form held as it handed over, or nil.
+	form *youtubeForm
 	// key is the server a sign-in is for, or "" for an add.
 	key string
 	// kind is the flow.
@@ -210,8 +212,8 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 }
 
 // openYouTubeFlow opens a YouTube dialog that waited for the secrets store: Add YouTube, with
-// the Google account row checked for flowYouTubeGoogle, or the Edit dialog of the source the
-// flow's key names with the Google account row checked.
+// the Google account row checked and what its form held before for flowYouTubeGoogle, or the
+// Edit dialog of the source the flow's key names with the Google account row checked.
 //
 // Parameters:
 //   - flow: the flow, flowYouTube, flowYouTubeGoogle or flowEditYouTubeGoogle.
@@ -221,7 +223,7 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 func (m *Model) openYouTubeFlow(flow serverFlow) tea.Cmd {
 	switch flow.kind {
 	case flowYouTubeGoogle:
-		return m.openYouTube(youtube.ModeGoogle)
+		return m.openYouTubeAgain(flow.form)
 	case flowEditYouTubeGoogle:
 		return m.openYouTubeEditGoogle(flow.key)
 	default:
@@ -280,15 +282,22 @@ func (m *Model) withSecrets(flow serverFlow) tea.Cmd {
 }
 
 // withSecretsChoosing opens a flow once the secrets store is open, as withSecrets does, with the
-// choice the No keyring available dialog opens with when the keyring cannot be reached.
+// choice the No keyring available dialog opens with when the keyring cannot be reached. A hidden
+// theme editor with unsaved edits refuses the flow before the store is asked, so no passphrase
+// prompt takes the terminal for a dialog that cannot open.
 //
 // Parameters:
 //   - flow: the flow.
 //   - choice: the dialog's choice.
 //
 // Returns:
-//   - tea.Cmd: the check, which delivers a secretsCheckedMsg, or the command the flow starts.
+//   - tea.Cmd: the check, which delivers a secretsCheckedMsg, the command the flow starts, or nil
+//     for a refused flow.
 func (m *Model) withSecretsChoosing(flow serverFlow, choice int) tea.Cmd {
+	if m.refuseFlow() {
+		return nil
+	}
+
 	keeper := m.opts.Secrets
 	if keeper == nil {
 		return m.openServerFlow(flow)

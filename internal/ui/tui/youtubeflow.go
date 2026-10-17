@@ -79,7 +79,9 @@ func (m *Model) openYouTube(mode youtube.Mode) tea.Cmd {
 	}
 
 	dialog := newYouTubeDialog(m.ctx, m.opts.YouTube, m.run, m.view.now, mode)
-	m.openDialog(dialog)
+	if !m.openDialog(dialog) {
+		return nil
+	}
 
 	return dialog.open()
 }
@@ -98,7 +100,9 @@ func (m *Model) openYouTubeSignIn(src *Source) tea.Cmd {
 	}
 
 	dialog := newYouTubeSignIn(m.ctx, m.opts.YouTube, m.run, m.view.now, src)
-	m.openDialog(dialog)
+	if !m.openDialog(dialog) {
+		return nil
+	}
 
 	return dialog.open()
 }

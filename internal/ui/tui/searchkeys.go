@@ -116,7 +116,8 @@ func (m *Model) endSearch() {
 	m.view.searching, m.view.typing = false, false
 }
 
-// searchKey handles a key press while the Search view shows. Ctrl+c quits from either focus.
+// searchKey handles a key press while the Search view shows. Ctrl+c quits from either focus, and
+// the Add to playlist menu takes every key while it is open.
 //
 // Parameters:
 //   - msg: the key press.
@@ -127,6 +128,8 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	key := msg.String()
 
 	switch {
+	case m.view.addTo.open:
+		return m.addToPress(key)
 	case key == "ctrl+c":
 		return tea.Quit
 	case m.view.typing:
@@ -201,9 +204,11 @@ func (m *Model) resultKey(key string) tea.Cmd {
 	return nil
 }
 
-// resultAction handles the keys of the results that act: enter and a, the tab keys, which close
-// the Search view, and the global keys that quit and drive playback. Ctrl+r and ctrl+s refresh
-// and pick the source of the Albums tab, so they do nothing here.
+// resultAction handles the keys of the results that act: enter and a, the favorite key, which
+// marks or unmarks the artist, album or track under the cursor, the add to playlist key, which
+// opens the Add to playlist menu for the album or track under it, the tab keys, which close the
+// Search view, and the global keys that quit and drive playback. Ctrl+r and ctrl+s refresh and
+// pick the source of the Albums tab, so they do nothing here.
 //
 // Parameters:
 //   - key: the key press.
@@ -216,6 +221,10 @@ func (m *Model) resultAction(key string) tea.Cmd {
 		return m.searchEnter()
 	case key == "a":
 		return m.searchAdd()
+	case key == favoriteKey:
+		return m.toggleFavorite()
+	case key == addToKey, key == addToShiftKey:
+		return m.openAddTo()
 	case isTabKey(key):
 		return tea.Batch(m.closeSearch(), m.browse(key))
 	case passesSearch(key):

@@ -28,10 +28,11 @@ func (c *Controller) Jump(ctx context.Context, id uint64) error {
 	})
 }
 
-// Next plays the following entry where its item resumes, or stops at the end of the queue.
+// Next plays the following entry where its item resumes, passing over the entries known to be
+// unavailable, or stops at the end of the queue.
 func (c *Controller) Next(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
-		next := c.queue.following(c.state.Current, c.state.Repeat, false)
+		next := c.playable(c.queue.following(c.state.Current, c.state.Repeat, false), 0)
 		if next == 0 {
 			c.stopPlayback()
 

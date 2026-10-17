@@ -77,7 +77,7 @@ The dialog has two checkboxes, **Browser cookies** and **Google account**, which
 
 The dialog names the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
 
-A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and its fields empty. No account and browser cookies alone never open the secrets store.
+A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and the rest as you left it: **Browser cookies** checked or not, with its browser and profile, and the client ID. The client secret never leaves the dialog you typed it in, so its field is empty, has the focus and reads `Enter the client secret`. No account and browser cookies alone never open the secrets store.
 
 #### Choosing the browser and profile
 

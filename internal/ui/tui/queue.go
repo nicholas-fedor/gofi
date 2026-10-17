@@ -33,6 +33,8 @@ type queueState struct {
 	ctrl queueControls
 	// call runs a controller call outside the update loop.
 	call callFunc
+	// gone reports which entries their source found cannot play, or is nil.
+	gone goneFunc
 	// cursor is the ID of the highlighted entry, so the cursor stays on it while the queue is
 	// shuffled or entries above it are removed. It is 0 before the view first opens.
 	cursor uint64
@@ -82,7 +84,7 @@ var _ queueControls = (*playback.Controller)(nil)
 // Returns:
 //   - *queueState: the state, with the cursor on the first entry.
 func newQueueState(ctrl queueControls, call callFunc) *queueState {
-	return &queueState{ctrl: ctrl, call: call, cursor: 0, at: 0, offset: 0, rows: 0}
+	return &queueState{ctrl: ctrl, call: call, gone: nil, cursor: 0, at: 0, offset: 0, rows: 0}
 }
 
 // fit takes how many entries a list without a header shows at once, such as the Up next panel.

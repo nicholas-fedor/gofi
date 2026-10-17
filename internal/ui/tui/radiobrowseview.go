@@ -55,7 +55,7 @@ const (
 )
 
 // browseHints are the view keys at the right of the search row, the back hint last.
-var browseHints = []string{"enter play", "a add to stations", browseBackHint}
+var browseHints = []string{"enter play", "a add to stations", favoriteKey + " favorite", browseBackHint}
 
 // drawBrowse draws Browse in the Radio panel's place: the search field and the view keys, the
 // filter pickers, the stations found, the count in the title, the visible range in the bottom
@@ -68,8 +68,11 @@ var browseHints = []string{"enter play", "a add to stations", browseBackHint}
 //   - area: where the panel goes, including its border.
 //   - st: the playback state, which marks the playing station.
 //   - bs: Browse's state.
+//   - streams: the favorite stations' stream addresses, which mark their stations.
 //   - pal: the styles to draw with.
-func drawBrowse(cv *canvas.Canvas, area *rect, st *playback.State, bs *browseState, pal *palette) {
+func drawBrowse(
+	cv *canvas.Canvas, area *rect, st *playback.State, bs *browseState, streams map[string]bool, pal *palette,
+) {
 	length, _ := bs.results.length()
 	visible := max(area.height-borderCells-browseHead, 0)
 	offset := scrolled(bs.pos.offset, bs.pos.cursor, visible, bs.results.bound())
@@ -98,7 +101,7 @@ func drawBrowse(cv *canvas.Canvas, area *rect, st *playback.State, bs *browseSta
 		playing, _ := radioCurrent(st)
 
 		drawTable(cv, &head, &table{columns: cols.all(), rows: nil, markerCol: inside.col, cursor: 0, others: 1}, pal)
-		drawBrowseRows(cv, &rows, bs, offset, &playing, pal)
+		drawBrowseRows(cv, &rows, bs, offset, &browseMarks{playing: &playing, streams: streams}, pal)
 	}
 
 	switch {

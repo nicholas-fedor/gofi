@@ -10,20 +10,28 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
+// browseMarks is what marks a station row of Browse: the station that plays, and the favorites.
+type browseMarks struct {
+	// playing is the current station's item, or the zero item.
+	playing *playback.Item
+	// streams are the favorite stations' stream addresses.
+	streams map[string]bool
+}
+
 // drawBrowseRows draws the visible stations, or the row that says they are loading, failed to
 // load or that the query found none. A station still loading shows a dim ellipsis, and the first
-// one that failed to load says so. A click on a station selects it, and a double-click plays it.
+// one that failed to load says so. The station that plays shows the playing marker, and a
+// favorite the favorite's mark in its place. A click on a station selects it, and a double-click
+// plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - rows: where the stations go, the full width of the inside of the panel.
 //   - bs: Browse's state.
 //   - offset: the first visible station.
-//   - playing: the current station's item, or the zero item, which marks its row.
+//   - marks: the station that plays and the favorites.
 //   - pal: the styles to draw with.
-func drawBrowseRows(
-	cv *canvas.Canvas, rows *rect, bs *browseState, offset int, playing *playback.Item, pal *palette,
-) {
+func drawBrowseRows(cv *canvas.Canvas, rows *rect, bs *browseState, offset int, marks *browseMarks, pal *palette) {
 	cols := browseLayout(rows)
 
 	for i := range rows.height {
@@ -41,15 +49,14 @@ func drawBrowseRows(
 			continue
 		}
 
-		styles := browseRowStyles(&found, playing, pal)
+		styles := browseRowStyles(&found, marks.playing, pal)
 		if index == bs.pos.cursor {
 			styles = radioCursorStyles(pal)
 			cv.Fill(rows.col, row, rows.width-1, 1, styles.other)
 		}
 
-		if browsePlays(playing, &found) {
-			cv.Text(rows.col, row, glyphPlaying, styles.marker, 1)
-		}
+		drawRadioMarker(cv, rows.col, row, browsePlays(marks.playing, &found), browseFavorite(&found, marks.streams),
+			&styles)
 
 		drawBrowseCells(cv, row, &cols, &found, &styles)
 		cv.Mark(rows.col, row, rows.width-1, 1, browseRowZone{index: index})

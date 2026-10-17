@@ -68,7 +68,10 @@ func (m *Model) openYouTubeEdit(src *Source) tea.Cmd {
 	details := &m.view.sources.details
 	dialog := newYouTubeEdit(m.ctx, m.opts.YouTube, m.run, m.view.now, src, details.logins[src.Key],
 		details.googles[src.Key])
-	m.openDialog(dialog)
+
+	if !m.openDialog(dialog) {
+		return nil
+	}
 
 	return dialog.open()
 }

@@ -48,7 +48,7 @@ const (
 //   - pal: the styles to draw with.
 func drawRadio(cv *canvas.Canvas, area *rect, st *playback.State, rs *radioState, pal *palette) {
 	if rs.browsing() {
-		drawBrowse(cv, area, st, rs.browse, pal)
+		drawBrowse(cv, area, st, rs.browse, favoriteStreams(rs.stations), pal)
 
 		return
 	}

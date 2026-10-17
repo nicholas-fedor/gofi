@@ -33,7 +33,7 @@ func drawnBrowse(t *testing.T, bs *browseState, width int) (*canvas.Canvas, []st
 	cv := canvas.New(width, radioBoardHeight, pal.base)
 	st := playback.State{}
 
-	drawBrowse(cv, &rect{col: 0, row: 0, width: width, height: radioBoardHeight}, &st, bs, pal)
+	drawBrowse(cv, &rect{col: 0, row: 0, width: width, height: radioBoardHeight}, &st, bs, nil, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }

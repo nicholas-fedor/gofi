@@ -111,6 +111,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	}
 
 	model.view.queue = newQueueState(ctrl, model.call)
+	model.view.queue.gone = model.unavailable
 	model.view.nextList = newQueueState(ctrl, model.call)
 	model.view.search.gone = model.unavailable
 
@@ -210,7 +211,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(
 		cmd, m.signInToasts(before), m.loadArt(), m.loadMarks(), m.askCellSize(msg), m.planSixels(msg),
-		m.followWarm(),
+		m.followWarm(), m.refusedToast(),
 	)
 }
 

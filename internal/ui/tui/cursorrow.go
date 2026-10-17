@@ -13,13 +13,14 @@ import (
 
 // actionRow is the row under the cursor of the open view, which the favorite and add to playlist
 // keys act on: a track, an album, an artist, a station, a row of Favorites or of Recently played,
-// or the current item while the Now playing view shows.
+// a queue entry, or the current item while the Now playing view shows.
 type actionRow struct {
 	// favorite is the row of Favorites, or nil.
 	favorite *favorites.Favorite
 	// play is the row of Recently played, or nil.
 	play *history.Play
-	// item is the current item, which the Now playing view shows, or nil.
+	// item is a queue item: the current one, which the Now playing view shows, or the one under
+	// the Queue view's cursor, or nil.
 	item *playback.Item
 	// artist is the artist, for a row of an artist.
 	artist sources.Artist
@@ -33,8 +34,9 @@ type actionRow struct {
 	kind favorites.Kind
 }
 
-// actionRow returns the row under the cursor of the open view of the compact and full layouts,
-// or the current item while the Now playing view shows it.
+// actionRow returns the row under the cursor of the open view of the compact and full layouts:
+// the current item while the Now playing view shows it, a match of the Search view, an entry of
+// the Queue view, or a row of the open tab.
 //
 // Returns:
 //   - actionRow: the row.
@@ -45,8 +47,12 @@ func (m *Model) actionRow() (actionRow, bool) {
 	switch {
 	case vw.nowPlaying.open:
 		return playingRow(&m.state)
-	case vw.settings != nil, vw.searching, vw.welcome != nil:
+	case vw.settings != nil, vw.welcome != nil:
 		return actionRow{}, false
+	case vw.searching:
+		return vw.search.actionRow()
+	case vw.tab == tabQueue:
+		return queueRow(&m.state, vw.queue)
 	default:
 		return vw.tabRow()
 	}
@@ -83,6 +89,7 @@ func (vw *view) tabRow() (actionRow, bool) {
 
 		return row, true
 	case tabQueue, tabSources:
+		// The Queue view's entries are in the playback state, where actionRow finds them.
 		return actionRow{}, false
 	default:
 		return actionRow{}, false
@@ -104,6 +111,35 @@ func playingRow(st *playback.State) (actionRow, bool) {
 		return actionRow{}, false
 	}
 
+	return itemRow(item), true
+}
+
+// queueRow returns the entry under the Queue view's cursor as the row the keys act on.
+//
+// Parameters:
+//   - st: the playback state whose queue shows.
+//   - queue: the Queue view's cursor.
+//
+// Returns:
+//   - actionRow: the row.
+//   - bool: whether the queue holds an entry.
+func queueRow(st *playback.State, queue *queueState) (actionRow, bool) {
+	if len(st.Queue) == 0 {
+		return actionRow{}, false
+	}
+
+	return itemRow(st.Queue[queue.position(st)].Item), true
+}
+
+// itemRow returns a queue item as the row the keys act on: its station for a radio stream, or
+// its track.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - actionRow: the row.
+func itemRow(item playback.Item) actionRow {
 	kind := favorites.KindTrack
 	if item.Source == radio.Name {
 		kind = favorites.KindStation
@@ -113,7 +149,7 @@ func playingRow(st *playback.State) (actionRow, bool) {
 
 	row.item = &item
 
-	return row, true
+	return row
 }
 
 // shelfRow returns the row under the cursor of the Albums tab: the track under the album

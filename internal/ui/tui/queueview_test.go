@@ -6,6 +6,8 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -80,7 +82,7 @@ func queueBoardState() playback.State {
 	for i, track := range tracks {
 		queue = append(queue, playback.Entry{ID: uint64(queueBoardFirstID + i), Item: playback.Item{
 			Source:   boardServerKey,
-			Ref:      "",
+			Ref:      "song-" + strconv.Itoa(i+1),
 			Title:    track.title,
 			Artist:   track.artist,
 			Album:    track.album,
@@ -98,6 +100,29 @@ func queueBoardState() playback.State {
 		Status:   playback.StatusPlaying,
 		Repeat:   playback.RepeatAll,
 	}
+}
+
+// queueBoardMarks returns the marks of the Queue board: Black Milk, Glory Box and Kelly Watch
+// the Stars are favorites.
+//
+// Parameters:
+//   - st: the board's playback state.
+//
+// Returns:
+//   - *favoriteMarks: the marks.
+func queueBoardMarks(st *playback.State) *favoriteMarks {
+	marks := &favoriteMarks{
+		known: nil, asked: nil, gen: 0,
+		playing: playingMark{source: "", ref: "", gen: 0, asking: false, favorite: false},
+	}
+
+	for _, entry := range st.Queue {
+		if slices.Contains([]string{"Black Milk", "Glory Box", "Kelly Watch the Stars"}, entry.Item.Title) {
+			marks.set(trackMark(entry.Item.Source, entry.Item.Ref), true)
+		}
+	}
+
+	return marks
 }
 
 // boardQueueState returns the Queue view state the board shows: opened on the playing entry,
@@ -121,7 +146,8 @@ func boardQueueState(st *playback.State, height int) *queueState {
 	return state
 }
 
-// drawnQueue draws the Queue panel into area on a canvas of width by height cells.
+// drawnQueue draws the Queue panel into area on a canvas of width by height cells, with the
+// board's favorites marked.
 //
 // Parameters:
 //   - t: the test.
@@ -143,7 +169,7 @@ func drawnQueue(t *testing.T, width, height int, area *rect, st *playback.State,
 	pal := gofiPalette(t)
 	cv := canvas.New(width, height, pal.base)
 
-	drawQueue(cv, area, st, state, pal)
+	drawQueue(cv, area, st, state, queueBoardMarks(st), pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
@@ -187,8 +213,8 @@ func TestDrawQueueMatchesBoard(t *testing.T) {
 
 // TestDrawQueueCompact covers the same queue drawn in the main panel of the compact layout at
 // 80x24, 80 cells wide and 17 rows high. No 80x24 Queue board exists, so the expected rows
-// follow the 120-column board's rules: the title, artist and album narrow, and the toolbar and
-// the lengths keep their places from the right edge.
+// follow the 120-column board's rules: the title, artist and album narrow, the toolbar and the
+// lengths keep their places from the right edge, and the favorites keep their marks.
 func TestDrawQueueCompact(t *testing.T) {
 	t.Parallel()
 
@@ -208,11 +234,11 @@ func TestDrawQueueCompact(t *testing.T) {
 		"│   5  Exchange                  Massive Attack     Mezzanine             4:11 │",
 		"│▶  6  Dissolved Girl            Massive Attack     Mezzanine             6:05 │",
 		"│   7  Man Next Door             Massive Attack     Mezzanine             5:55 │",
-		"│   8  Black Milk                Massive Attack     Mezzanine             6:20 │",
+		"│*  8  Black Milk                Massive Attack     Mezzanine             6:20 │",
 		"│   9  Mezzanine                 Massive Attack     Mezzanine             5:54 │",
 		"│  10  Group Four                Massive Attack     Mezzanine             8:13 │",
 		"│  11  (Exchange)                Massive Attack     Mezzanine             4:12 │",
-		"│  12  Glory Box                 Portishead         Dummy                 5:06 │",
+		"│* 12  Glory Box                 Portishead         Dummy                 5:06 │",
 		"│  13  Roads                     Portishead         Dummy                 5:05 │",
 		"╰────────────────────────────────────────────────────── played 5 · up next 12 ─╯",
 	}

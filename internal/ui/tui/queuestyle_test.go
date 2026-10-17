@@ -12,7 +12,8 @@ import (
 )
 
 // TestQueueRowStyles covers the styles of played, playing and up next rows, and of the cursor
-// row, as the list rows component board shows them.
+// row, as the list rows component board shows them, with the favorite's mark in the accent away
+// from the cursor and in the selection colors on it, and the rows an unavailable entry dims.
 func TestQueueRowStyles(t *testing.T) {
 	t.Parallel()
 
@@ -28,17 +29,25 @@ func TestQueueRowStyles(t *testing.T) {
 	}{
 		{
 			name: "played",
-			want: queueStyles{marker: playing, index: pal.dim, title: pal.dim, other: pal.dim, length: pal.dim},
+			want: queueStyles{
+				marker: playing, index: pal.dim, title: pal.dim, other: pal.dim, length: pal.dim, favorite: pal.accent,
+			},
 			role: queuePlayed,
 		},
 		{
 			name: "playing",
-			want: queueStyles{marker: playing, index: pal.dim, title: playingBold, other: pal.text, length: pal.muted},
+			want: queueStyles{
+				marker: playing, index: pal.dim, title: playingBold, other: pal.text, length: pal.muted,
+				favorite: pal.accent,
+			},
 			role: queuePlaying,
 		},
 		{
 			name: "up next",
-			want: queueStyles{marker: playing, index: pal.dim, title: pal.text, other: pal.text, length: pal.muted},
+			want: queueStyles{
+				marker: playing, index: pal.dim, title: pal.text, other: pal.text, length: pal.muted,
+				favorite: pal.accent,
+			},
 			role: queueUpNext,
 		},
 	}
@@ -55,6 +64,12 @@ func TestQueueRowStyles(t *testing.T) {
 	assert.Equal(t, pal.cursorBold, cursor.title)
 	assert.Equal(t, pal.cursor, cursor.other)
 	assert.Equal(t, pal.cursor, cursor.index)
+	assert.Equal(t, pal.cursor, cursor.favorite)
+
+	gone := queueGoneStyles(pal)
+	assert.Equal(t, queueStyles{
+		marker: playing, index: pal.dim, title: pal.dim, other: pal.dim, length: pal.dim, favorite: pal.accent,
+	}, gone)
 }
 
 // TestQueueRoleOf covers the roles around the playing entry, and every entry being up next

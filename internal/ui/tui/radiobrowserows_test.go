@@ -35,7 +35,7 @@ func drawnBrowseRows(t *testing.T, bs *browseState, playing *playback.Item) (*ca
 	cv := canvas.New(radioBoardWidth, bs.rows, pal.base)
 	rows := rect{col: 1, row: 0, width: radioBoardWidth - borderCells, height: bs.rows}
 
-	drawBrowseRows(cv, &rows, bs, 0, playing, pal)
+	drawBrowseRows(cv, &rows, bs, 0, &browseMarks{playing: playing, streams: nil}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }

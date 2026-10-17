@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -21,6 +22,9 @@ import (
 type favoriteToggledMsg struct {
 	// err is why the favorites did not change, or nil.
 	err error
+	// stream is the address of the queued radio stream the press marked as its station, or "",
+	// whose mark follows at once.
+	stream string
 	// fav is the favorite the press marked or unmarked.
 	fav favorites.Favorite
 	// added reports whether the press marked it, rather than unmarked it.
@@ -43,8 +47,8 @@ const (
 var errNoStation = errors.New("the station is gone")
 
 // toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one: a
-// track, an album, an artist or a station, a row of Favorites or Recently played, or what plays
-// while the Now playing view shows. The favorites say what the row is now, so the press never
+// track, an album, an artist or a station, a row of Favorites or Recently played, a queue entry,
+// or what plays while the Now playing view shows. The favorites say what the row is now, so the press never
 // acts on a mark that is out of date.
 //
 // Returns:
@@ -58,29 +62,49 @@ func (m *Model) toggleFavorite() tea.Cmd {
 		return nil
 	}
 
-	db := m.opts.Store
+	db, stream := m.opts.Store, ""
+	if row.item != nil && row.item.Source == radio.Name {
+		stream = row.item.Ref
+	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		fav, err := favoriteOf(ctx, lib, db, &row)
 		if err != nil {
-			return favoriteToggledMsg{err: err, fav: fav, added: false}
+			return favoriteToggledMsg{err: err, fav: fav, stream: stream, added: false}
 		}
 
-		key := fav.Key()
+		msg := toggle(ctx, lib, &fav)
 
-		found, err := lib.Is(ctx, []favorites.Key{key})
-		if err != nil {
-			return favoriteToggledMsg{err: fmt.Errorf("find favorite: %w", err), fav: fav, added: false}
-		}
+		msg.stream = stream
 
-		if found[key] {
-			_, err = lib.Remove(ctx, key)
-		} else {
-			_, err = lib.Add(ctx, &fav)
-		}
-
-		return favoriteToggledMsg{err: err, fav: fav, added: !found[key]}
+		return msg
 	})
+}
+
+// toggle marks a favorite, or unmarks it when it is one, as the favorites say it is now.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - lib: the favorites.
+//   - fav: the favorite.
+//
+// Returns:
+//   - favoriteToggledMsg: how the change went.
+func toggle(ctx context.Context, lib *favorites.Library, fav *favorites.Favorite) favoriteToggledMsg {
+	key := fav.Key()
+
+	found, err := lib.Is(ctx, []favorites.Key{key})
+	if err != nil {
+		return favoriteToggledMsg{err: fmt.Errorf("find favorite: %w", err), fav: *fav, stream: "", added: false}
+	}
+
+	if found[key] {
+		_, err = lib.Remove(ctx, key)
+	} else {
+		_, err = lib.Add(ctx, fav)
+	}
+
+	return favoriteToggledMsg{err: err, fav: *fav, stream: "", added: !found[key]}
 }
 
 // landFavorite takes in a press of the favorite key: the row's mark follows at once, the views
@@ -99,6 +123,10 @@ func (m *Model) landFavorite(msg *favoriteToggledMsg) tea.Cmd {
 	}
 
 	m.view.marks.set(msg.fav.Key(), msg.added)
+
+	if msg.stream != "" {
+		m.view.marks.set(streamMark(msg.stream), msg.added)
+	}
 
 	title := toastUnfavoredTitle
 	if msg.added {

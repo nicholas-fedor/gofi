@@ -56,17 +56,21 @@ const (
 
 // drawQueue draws the Queue panel: the track count and total time in the top border with the
 // toolbar, the played and up next counts in the bottom border, and the visible entries with the
-// cursor row highlighted. It changes nothing in state: the cursor and scroll position change
-// only in the update loop, and drawing only makes sure the cursor row shows. A click on a row
-// selects it, a double-click plays it, and a click on a toolbar button does what its key does.
+// cursor row highlighted and the favorites marked. It changes nothing in state: the cursor and
+// scroll position change only in the update loop, and drawing only makes sure the cursor row
+// shows. A click on a row selects it, a double-click plays it, and a click on a toolbar button
+// does what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state whose queue shows.
 //   - state: the cursor and scroll position.
+//   - marks: which entries are favorites.
 //   - pal: the styles to draw with.
-func drawQueue(cv *canvas.Canvas, area *rect, st *playback.State, state *queueState, pal *palette) {
+func drawQueue(
+	cv *canvas.Canvas, area *rect, st *playback.State, state *queueState, marks *favoriteMarks, pal *palette,
+) {
 	count := queueCount(st.Queue)
 
 	inside := drawPanel(cv, area, &panelSpec{
@@ -88,7 +92,7 @@ func drawQueue(cv *canvas.Canvas, area *rect, st *playback.State, state *queueSt
 
 	toolbar := queueToolbar(st, pal)
 	markQueueToolbar(cv, area.row, drawQueueToolbar(cv, area, titleEnd, toolbar, pal), toolbar)
-	drawQueueList(cv, &inside, st, state, pal)
+	drawQueueList(cv, &inside, st, state, marks, pal)
 }
 
 // queueLayout returns the columns of the Queue list inside a panel. The playing marker takes
@@ -229,15 +233,20 @@ func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *p
 }
 
 // drawQueueList draws the header and the visible entries below it, with the cursor row
-// highlighted and the playing entry marked.
+// highlighted, the playing entry marked, and the favorites marked where no playing marker shows.
+// An entry its source found cannot play is dim, with unavailable in place of its length. The
+// cursor row marks where its title shows, for the Add to playlist menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state whose queue shows.
 //   - state: the cursor and scroll position.
+//   - marks: which entries are favorites.
 //   - pal: the styles to draw with.
-func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *queueState, pal *palette) {
+func drawQueueList(
+	cv *canvas.Canvas, inside *rect, st *playback.State, state *queueState, marks *favoriteMarks, pal *palette,
+) {
 	entries, playing := st.Queue, st.Index()
 	cols := queueLayout(inside, len(entries))
 	visible := inside.height - headerRows
@@ -247,19 +256,30 @@ func drawQueueList(cv *canvas.Canvas, inside *rect, st *playback.State, state *q
 	drawQueueHeader(cv, inside, &cols, pal)
 
 	for at := first; at < first+visible && at < len(entries); at++ {
-		row := inside.row + headerRows + at - first
+		row, item := inside.row+headerRows+at-first, &entries[at].Item
+		length := queueLength(item)
 
 		styles := queueRowStyles(queueRoleOf(at, playing), pal)
+		if state.unavailable(item) {
+			styles, length = queueGoneStyles(pal), unavailableCopy
+		}
+
 		if at == cursor {
 			styles = queueCursorStyles(pal)
 			cv.Fill(inside.col, row, inside.width-1, 1, styles.other)
+			markCursor(cv, cols.title, row)
 		}
 
-		if at == playing {
+		switch {
+		case at == playing:
 			cv.Text(cols.marker, row, glyphPlaying, styles.marker, 1)
+		case queueFavorite(item, marks):
+			cv.Text(cols.marker, row, glyphFavorite, styles.favorite, 1)
+		default:
+			// The marker cell stays blank.
 		}
 
-		cols.drawEntry(cv, row, at, &entries[at].Item, &styles)
+		cols.drawEntry(cv, row, at, item, length, &styles)
 		cv.Mark(inside.col, row, inside.width-1, 1, queueRowZone{index: at})
 	}
 }
@@ -288,21 +308,25 @@ func (s *queueState) point(st *playback.State, at int) {
 	s.place(st, at)
 }
 
-// drawEntry draws the number, title, artist, album and length of one entry in the columns.
+// drawEntry draws the number, title, artist, album and length of one entry in the columns. A
+// length wider than the column, such as unavailable, cuts the album short of it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - row: the canvas row.
 //   - at: the entry's position in play order, from zero.
 //   - item: the entry's item.
+//   - length: what the length column reads, such as 6:05.
 //   - styles: the styles of the row.
-func (c *queueColumns) drawEntry(cv *canvas.Canvas, row, at int, item *playback.Item, styles *queueStyles) {
+func (c *queueColumns) drawEntry(
+	cv *canvas.Canvas, row, at int, item *playback.Item, length string, styles *queueStyles,
+) {
 	num := strconv.Itoa(at + 1)
-	length := queueLength(item)
+	albumWidth := max(min(c.albumWidth, c.lengthEnd-canvas.Width(length)-margin-c.album), 0)
 
 	cv.Text(c.indexEnd-canvas.Width(num), row, num, styles.index, -1)
 	cv.Text(c.title, row, canvas.Fit(item.Title, c.titleWidth), styles.title, -1)
 	cv.Text(c.artist, row, canvas.Fit(item.Artist, c.artistWidth), styles.other, -1)
-	cv.Text(c.album, row, canvas.Fit(item.Album, c.albumWidth), styles.other, -1)
+	cv.Text(c.album, row, canvas.Fit(item.Album, albumWidth), styles.other, -1)
 	cv.Text(c.lengthEnd-canvas.Width(length), row, length, styles.length, -1)
 }

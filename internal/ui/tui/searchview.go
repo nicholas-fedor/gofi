@@ -30,6 +30,8 @@ type itemStyles struct {
 	muted canvas.Style
 	// dim styles an artist's album count and a track's length.
 	dim canvas.Style
+	// mark styles the favorite's mark in the gutter left of the title.
+	mark canvas.Style
 }
 
 // Search panel layout, from the design boards.
@@ -55,17 +57,19 @@ const (
 	noResultsCopy = "No results"
 )
 
-// drawSearch draws the Search panel: its title and counts, and the results of every group, with
-// one dim row below the groups once the search has found nothing. A click on a result selects it
-// and a double-click plays or opens it, and a click on a group's header searches its source
-// alone, or every source again while one is searched.
+// drawSearch draws the Search panel: its title and counts, and the results of every group, the
+// favorite albums and tracks marked, with one dim row below the groups once the search has found
+// nothing. A click on a result selects it and a double-click plays or opens it, and a click on a
+// group's header searches its source alone, or every source again while one is searched. The
+// cursor row marks where its title shows, for the Add to playlist menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - state: the search to show.
+//   - marks: which matches are favorites.
 //   - pal: the styles to draw with.
-func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette) {
+func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, marks *favoriteMarks, pal *palette) {
 	rows := area.height - borderCells
 	lines, at := state.frame(rows)
 	first := scrollTo(state.offset, at, rows, len(lines))
@@ -83,23 +87,27 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 	}, pal)
 
 	cols := columnsFor(&inside)
-	plain := itemStyles{primary: pal.text, muted: pal.muted, dim: pal.dim}
-	selected := itemStyles{primary: pal.cursorBold, muted: pal.cursorBold, dim: pal.cursorBold}
+	plain := itemStyles{primary: pal.text, muted: pal.muted, dim: pal.dim, mark: pal.accent}
+	selected := itemStyles{primary: pal.cursorBold, muted: pal.cursorBold, dim: pal.cursorBold, mark: pal.cursor}
 
 	for i := 0; i < inside.height && first+i < len(lines); i++ {
 		row, line := inside.row+i, &lines[first+i]
 
+		if first+i == at {
+			drawSearchCursor(cv, &inside, row, &cols, state, line, marks, &selected)
+
+			continue
+		}
+
 		markSearchLine(cv, &inside, row, state, line)
 
-		switch {
-		case first+i == at:
-			cv.Fill(inside.col, row, inside.width-1, 1, pal.cursorBold)
-			drawSearchItem(cv, row, &cols, state, line, &selected)
-		case line.what == lineItem:
+		switch line.what {
+		case lineItem:
 			drawSearchItem(cv, row, &cols, state, line, &plain)
-		case line.what == lineHeader:
+			drawSearchMark(cv, row, &cols, state, line, marks, &plain)
+		case lineHeader:
 			drawSearchHeader(cv, row, &cols, state, &state.groups[line.group], pal)
-		case line.what == lineLabel:
+		case lineLabel:
 			drawSearchLabel(cv, row, &cols, state, line, pal)
 		default:
 			// Blank lines stay empty.
@@ -109,6 +117,30 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, pal *palette)
 	if row := inside.row + len(lines) - first; state.nothingFound() && row < inside.row+inside.height {
 		drawNote(cv, cols.first, row, emptyRow(noResultsCopy, pal).note)
 	}
+}
+
+// drawSearchCursor draws the match under the cursor in the selection colors across the panel,
+// with its favorite's mark, and marks where its title shows, for the Add to playlist menu, under
+// the row's own zone, which takes the clicks on the title.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the panel.
+//   - row: the canvas row of the line.
+//   - cols: the columns of the results.
+//   - state: the search the line belongs to.
+//   - line: the line.
+//   - marks: which matches are favorites.
+//   - selected: the styles of the cursor row.
+func drawSearchCursor(cv *canvas.Canvas, inside *rect, row int, cols *searchColumns, state *searchState,
+	line *searchLine, marks *favoriteMarks, selected *itemStyles,
+) {
+	markCursor(cv, cols.first, row)
+	markSearchLine(cv, inside, row, state, line)
+
+	cv.Fill(inside.col, row, inside.width-1, 1, selected.primary)
+	drawSearchItem(cv, row, cols, state, line, selected)
+	drawSearchMark(cv, row, cols, state, line, marks, selected)
 }
 
 // markSearchLine marks a line of the results that takes clicks: a result, or a group's header.
@@ -271,7 +303,8 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 
 		title, detail, length = track.Title, trackDetail(&state.groups[line.group], track), trackLength(track.Duration)
 		if isGone(state.gone, track) {
-			length, styles = unavailableCopy, &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim}
+			length = unavailableCopy
+			styles = &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim, mark: styles.mark}
 			detailStyle = styles.dim
 		}
 	case kindPlaylist:
@@ -287,6 +320,25 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 
 	if length != "" {
 		cv.Text(cols.end-canvas.Width(length), row, length, styles.dim, -1)
+	}
+}
+
+// drawSearchMark draws the favorite's mark in the one-cell gutter left of a match's title, on a
+// favorite album or track.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the canvas row.
+//   - cols: the columns of the results.
+//   - state: the search the match belongs to.
+//   - line: the match's line.
+//   - marks: which matches are favorites.
+//   - styles: the styles of the row.
+func drawSearchMark(cv *canvas.Canvas, row int, cols *searchColumns, state *searchState, line *searchLine,
+	marks *favoriteMarks, styles *itemStyles,
+) {
+	if searchFavorite(state, line, marks) {
+		cv.Text(cols.first-resultInset, row, glyphFavorite, styles.mark, 1)
 	}
 }
 

@@ -132,9 +132,9 @@ func (m *Model) settingsAct(msg *settingsActionMsg) tea.Cmd {
 	case actionRescan:
 		return m.rescanLibrary()
 	case actionLink:
-		return m.withSecrets(serverFlow{key: msg.arg, kind: flowScrobbleLink})
+		return m.withSecrets(serverFlow{form: nil, key: msg.arg, kind: flowScrobbleLink})
 	case actionUnlink:
-		return m.withSecrets(serverFlow{key: msg.arg, kind: flowScrobbleUnlink})
+		return m.withSecrets(serverFlow{form: nil, key: msg.arg, kind: flowScrobbleUnlink})
 	default:
 		// Every action is listed above.
 	}

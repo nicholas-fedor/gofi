@@ -68,7 +68,7 @@ func (m *Model) removeFavorite(fav favorites.Favorite) tea.Cmd {
 			err = fmt.Errorf("remove favorite: %w", err)
 		}
 
-		return favoriteToggledMsg{err: err, fav: fav, added: false}
+		return favoriteToggledMsg{err: err, fav: fav, stream: "", added: false}
 	})
 }
 

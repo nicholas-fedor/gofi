@@ -55,10 +55,11 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 }
 
 // openAhead makes sure the entry to follow the decoding track is queued or opening: want, or
-// the first entry after it that has not failed to open, starting where aheadOffset says. The
-// track queued for another entry is dropped at once, so it never plays while the right one
-// opens. An open already under way for the right entry goes on. Once maxFailures entries in a
-// row have failed, nothing is queued and playback ends after the decoding track.
+// the first entry after it that has not failed to open and is not known to be unavailable,
+// starting where aheadOffset says. The track queued for another entry is dropped at once, so it
+// never plays while the right one opens. An open already under way for the right entry goes on.
+// Once maxFailures entries in a row have failed, nothing is queued and playback ends after the
+// decoding track.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open.
@@ -72,7 +73,7 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 			break
 		}
 
-		if _, known := c.failures[want]; !known {
+		if !c.passed(want) {
 			switch {
 			case next != nil && c.loaded[next] == want:
 				c.cancelAhead()

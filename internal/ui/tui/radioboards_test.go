@@ -156,10 +156,25 @@ func browseBoard(t *testing.T, rs *radioState, board string) {
 		}
 
 		bs.pos = list{cursor: browseBoardCursor, offset: 0}
+		favorBrowseBoard(rs, &found[browseBoardCursor])
 	case "radio-120x36-browse-loading":
 		bs.results.missing(0, bs.rows)
 	default:
 		bs.results.missing(0, bs.rows)
 		bs.results.fail(0, errBrowseBoard)
+	}
+}
+
+// favorBrowseBoard makes the station under the Browse board's cursor, NTS Radio 1, a favorite
+// station the user added, with the stream address the directory lists for it.
+//
+// Parameters:
+//   - rs: the Radio view.
+//   - found: the station, as the directory lists it.
+func favorBrowseBoard(rs *radioState, found *browser.Station) {
+	for i := range rs.stations {
+		if rs.stations[i].name == found.Name {
+			rs.stations[i].url, rs.stations[i].favorite = found.StreamURL(), true
+		}
 	}
 }

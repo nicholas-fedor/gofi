@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // playColumns lists the columns scanPlay reads, in order.
@@ -71,7 +72,8 @@ func (l *Log) List(ctx context.Context, query sources.ListQuery) (sources.Page[P
 
 // LastPlayed returns when each of a page of rows last started a play that counted, in one query
 // however many there are, so a listing can show it as it shows them. A station is found by its
-// ID, as a play keeps it.
+// ID, as a play keeps it, and only its plays since the station with that ID was added count, so
+// a station that takes the ID of a removed one never shows the removed one's plays.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -96,8 +98,10 @@ func (l *Log) LastPlayed(ctx context.Context, keys []Key) (map[Key]time.Time, er
 	list, _ := json.Marshal(pairs)
 
 	rows, err := l.db.Read().QueryContext(ctx, `SELECT source, ref, max(started) FROM plays
-		WHERE ref != X'' AND (source, ref) IN (SELECT value ->> 0, unhex(value ->> 1) FROM json_each(?))
-		GROUP BY source, ref`, string(list))
+		WHERE ref != X'' AND (source, ref) IN (SELECT value ->> 0, unhex(value ->> 1) FROM json_each(?1))
+			AND (source != ?2 OR EXISTS (SELECT 1 FROM radio_stations r
+				WHERE CAST(r.id AS TEXT) = CAST(plays.ref AS TEXT) AND r.added <= plays.started))
+		GROUP BY source, ref`, string(list), radio.Name)
 	if err != nil {
 		return nil, fmt.Errorf("find plays: %w", err)
 	}

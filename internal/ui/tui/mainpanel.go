@@ -54,7 +54,7 @@ func drawTabPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, p
 	case tabTracks:
 		drawTracks(cv, area, st, vw, pal)
 	case tabQueue:
-		drawQueue(cv, area, st, vw.queue, pal)
+		drawQueue(cv, area, st, vw.queue, &vw.marks, pal)
 	case tabRadio:
 		drawRadio(cv, area, st, vw.radio, pal)
 	case tabSources:
@@ -82,7 +82,7 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 			countCells: 0, dashes: 0, focused: false,
 		}, pal)
 	case vw.searching:
-		drawSearch(cv, area, vw.search, pal)
+		drawSearch(cv, area, vw.search, &vw.marks, pal)
 	case vw.nowPlaying.open:
 		cover := vw.artwork.playing(st, nowViewTile(), pal.theme.Color(theme.Background))
 		from := nowViewSources{scrobble: &vw.scrobble.report, lineup: vw.lineup, output: vw.nowPlaying.output}

@@ -92,6 +92,7 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **Saved theme** and the theme's name, with the file's path       | The [theme editor](/themes/#making-a-theme) saved the theme                                                                    |
 | **Could not save theme**, **Details in gofi.log**                | The theme editor could not write the theme. The editor keeps your changes                                                      |
 | **Theme editor needs 120×28**, **This window is 80×24**          | `n`, `e` or **New theme…** in a window too small for the editor, which the toast names                                         |
+| **Finish the theme first**, **Make the window larger**           | A dialog would take the place of a theme editor the small window hides, which holds changes not saved yet                      |
 | **Added to stations** and the station's name                     | `a` in the Radio view's [Browse](/tui/radio/#browse) added the station                                                         |
 | **Already in stations** and the station's name                   | A station of yours has that name already                                                                                       |
 | **Could not add station**, **Details in gofi.log**               | Browse could not add the station                                                                                               |

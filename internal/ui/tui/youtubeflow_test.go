@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -195,18 +196,25 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 // TestYouTubeKeyringFlow covers a Google account's add while no keyring answers: the No keyring
 // available dialog opens in the dialog's place, and its retry, once a keyring answers, opens the
-// dialog again on the Google account.
+// dialog again with every field the user had, the Browser cookies row with its browser and
+// profile, and the client ID, but the client secret, which it asks for again.
 func TestYouTubeKeyringFlow(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := youtubeRig(t)
 	adder.startErr = fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)
 
-	drain(t, rig.model, rig.model.openYouTube(youtube.ModeGoogle))
+	drain(t, rig.model, rig.model.openYouTube(youtube.ModeBoth))
 
 	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
 
+	zen := slices.IndexFunc(dialog.browsers, func(choice browserChoice) bool { return choice.name == "zen" })
+	require.GreaterOrEqual(t, zen, 0)
+	require.NotEmpty(t, dialog.browsers[zen].profiles)
+
+	profile := dialog.browsers[zen].profiles[0]
+	dialog.browser, dialog.profile, dialog.picked = zen, 1, true
 	dialog.clientID, dialog.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
 	dialog.focus = youtubeAddControl
 
@@ -214,15 +222,23 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	keyring, ok := rig.model.view.dialog.(*keyringDialog)
 	require.True(t, ok, "the keyring dialog takes the dialog's place")
-	assert.Equal(t, serverFlow{key: "", kind: flowYouTubeGoogle}, keyring.flow)
+	assert.Equal(t, flowYouTubeGoogle, keyring.flow.kind)
 	assert.True(t, dialog.clientSecret.empty(), "the closed dialog wiped the secret")
+	require.NotNil(t, keyring.flow.form)
+	assert.NotContains(t, fmt.Sprintf("%v %+v %#v", keyring.flow.form, *keyring.flow.form, keyring.flow.form),
+		boardClientSecret, "the flow keeps no client secret")
 
 	drain(t, rig.model, rig.model.openServerFlow(keyring.flow))
 
 	again, ok := rig.model.view.dialog.(*youtubeDialog)
 	require.True(t, ok)
-	assert.Equal(t, youtube.ModeGoogle, checks(again))
-	assert.Equal(t, youtubeClientIDControl, again.focus)
+	assert.Equal(t, youtube.ModeBoth, checks(again))
+	assert.Equal(t, "zen", again.browserName())
+	assert.Equal(t, profile, again.profileName(), "the profile stays once the browsers are found")
+	assert.Equal(t, boardClientID, again.clientID.text())
+	assert.True(t, again.clientSecret.empty())
+	assert.Equal(t, youtubeSecretControl, again.focus)
+	assert.Equal(t, flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}, again.status)
 }
 
 // TestLandYouTube covers the outcomes the model takes in whatever dialog shows: a failed add is

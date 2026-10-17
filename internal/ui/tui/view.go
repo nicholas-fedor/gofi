@@ -120,6 +120,9 @@ type view struct {
 	searching bool
 	// typing reports whether the search input has focus, rather than the results.
 	typing bool
+	// refused reports whether a flow dialog was refused since the last update, which a toast
+	// says.
+	refused bool
 }
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
@@ -177,5 +180,6 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		sidebar:   0,
 		searching: false,
 		typing:    false,
+		refused:   false,
 	}
 }

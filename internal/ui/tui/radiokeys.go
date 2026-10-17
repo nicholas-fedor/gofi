@@ -52,8 +52,9 @@ func (m *Model) radioKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// browseKey handles a key press while Browse shows: esc goes back to the list, and Browse takes
-// its own keys. The main panel takes the focus as the search field does.
+// browseKey handles a key press while Browse shows: esc goes back to the list, the favorite key
+// marks or unmarks the station under the cursor, adding it to the stations first, and Browse
+// takes its own keys. The main panel takes the focus as the search field does.
 //
 // Parameters:
 //   - key: the key press.
@@ -64,10 +65,14 @@ func (m *Model) radioKey(key string) (tea.Cmd, bool) {
 func (m *Model) browseKey(key string) (tea.Cmd, bool) {
 	radio := m.view.radio
 
-	if key == escKey {
+	switch key {
+	case escKey:
 		radio.closeBrowse()
 
 		return nil, true
+	case favoriteKey:
+		return m.favoriteFound(), true
+	default:
 	}
 
 	cmd, ok := radio.browse.key(key)

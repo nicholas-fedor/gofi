@@ -136,7 +136,7 @@ func (m *Model) addPress(key string) tea.Cmd {
 	case enterKey:
 		menu.open = false
 
-		flow := serverFlow{key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow}
+		flow := serverFlow{form: nil, key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow}
 		if flow.kind == flowYouTube {
 			return m.openServerFlow(flow)
 		}

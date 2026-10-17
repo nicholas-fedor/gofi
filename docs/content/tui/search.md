@@ -28,17 +28,21 @@ A search of every source shows at most 3 artists, 5 albums and 10 tracks from ea
 
 ## Keys in the results
 
-| Key                      | Does                                                                                         |
-|--------------------------|----------------------------------------------------------------------------------------------|
-| `↑` `↓`, `j` `k`         | Move between results, skipping headers                                                       |
-| `g` `G`, `pgup` `pgdown` | Jump to the first or last result, or by a page                                               |
-| `tab`                    | Jumps to the next source's results                                                           |
-| `→`                      | Shows every result of the source under the cursor                                            |
-| `←`                      | Goes back to every source                                                                    |
-| `[`, `]`                 | Steps the scope through every source, then each source in turn                               |
-| `enter`                  | Plays a track on its own, or an album from its first track. On an artist, opens their albums |
-| `a`                      | Adds a track or an album to the queue                                                        |
-| `1` to `6`               | Closes Search and opens that view                                                            |
+| Key                      | Does                                                                                          |
+|--------------------------|-----------------------------------------------------------------------------------------------|
+| `↑` `↓`, `j` `k`         | Move between results, skipping headers                                                        |
+| `g` `G`, `pgup` `pgdown` | Jump to the first or last result, or by a page                                                |
+| `tab`                    | Jumps to the next source's results                                                            |
+| `→`                      | Shows every result of the source under the cursor                                             |
+| `←`                      | Goes back to every source                                                                     |
+| `[`, `]`                 | Steps the scope through every source, then each source in turn                                |
+| `enter`                  | Plays a track on its own, or an album from its first track. On an artist, opens their albums  |
+| `a`                      | Adds a track or an album to the queue                                                         |
+| `*`                      | Marks the artist, the album or the track as a [favorite](/playback/favorites/), or unmarks it |
+| `P`                      | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the album or the track    |
+| `1` to `6`               | Closes Search and opens that view                                                             |
+
+A `*` before an album's or a track's title marks a favorite. A playlist takes neither `*` nor `P`.
 
 The playback keys keep working while the results have focus: `space`, `n`, `p`, `s`, `r`, `+`, `-`, `m` and `shift+←` `shift+→`. `?` opens the help.
 

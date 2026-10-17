@@ -1,6 +1,6 @@
   gofi › Radio › Browse                / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Browse ──────────────────────────────────────────────────────────────────── sort Popular ▾ ─╮
-│  ♫ Artists         1 ││  / Search stations…                                enter play · a add to stations · esc back │
+│  ♫ Artists         1 ││  / Search stations…                   enter play · a add to stations · * favorite · esc back │
 │  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
 │  ♪ Tracks          3 ││                                                                                              │
 │  ◇ Playlists       7 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │

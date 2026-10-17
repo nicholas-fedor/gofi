@@ -91,7 +91,7 @@ func drawn(t *testing.T, s *searchState, width, height int) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.base)
 	area := rect{col: 0, row: 0, width: width, height: height}
 
-	drawSearch(cv, &area, s, pal)
+	drawSearch(cv, &area, s, &favoriteMarks{}, pal)
 
 	return cv
 }
@@ -111,7 +111,7 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	cv := canvas.New(80, 24, pal.base)
 	area := rect{col: 0, row: 2, width: 80, height: 17}
-	drawSearch(cv, &area, s, pal)
+	drawSearch(cv, &area, s, &favoriteMarks{}, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, boardPanel, strings.Join(plain[2:19], "\n"))

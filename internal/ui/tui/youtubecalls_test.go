@@ -147,7 +147,9 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			msg, ok := handover().(secretsCheckedMsg)
 			require.True(t, ok)
 			require.ErrorIs(t, msg.err, cause)
-			assert.Equal(t, serverFlow{key: "", kind: flowYouTubeGoogle}, msg.flow)
+			assert.Equal(t, flowYouTubeGoogle, msg.flow.kind)
+			require.NotNil(t, msg.flow.form, "the flow carries the form")
+			assert.Equal(t, boardClientID, msg.flow.form.clientID.Reveal())
 			assert.Equal(t, keyringFileControl, msg.choice)
 
 			src := Source{Key: boardYouTubeKey, Name: youtubeDisplay}

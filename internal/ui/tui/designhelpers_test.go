@@ -147,6 +147,7 @@ func designView(t *testing.T, file string) view {
 		st := queueBoardState()
 		vw.tab = tabQueue
 		vw.queue = boardQueueState(&st, panelHeight(36))
+		vw.marks = *queueBoardMarks(&st)
 	case "album-detail-120x36":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		vw.shelf.detail = detailBoardState(t)
@@ -174,6 +175,10 @@ func designView(t *testing.T, file string) view {
 		// The boards highlight the first album, one row below the artist.
 		vw.search.move("down")
 		vw.searching = true
+
+		if board == "search-120x36" {
+			markSearchBoard(&vw)
+		}
 	case "artists-120x36":
 		vw.tab = tabArtists
 		vw.artists, _, _ = artistsBoardState(t)
@@ -290,6 +295,29 @@ func wideSearchState(t *testing.T, rows int) *searchState {
 	}
 
 	return s
+}
+
+// markSearchBoard marks the favorites of the 120x36 Search board: the albums Music Has the
+// Right to Children and Tomorrow’s Harvest, and the tracks Roygbiv and Music Is Math.
+//
+// Parameters:
+//   - vw: the state to set up, which shows the board's search.
+func markSearchBoard(vw *view) {
+	for i := range vw.search.groups {
+		results := &vw.search.groups[i].results
+
+		for j := range results.Albums {
+			if slices.Contains([]string{"Music Has the Right to Children", "Tomorrow’s Harvest"}, results.Albums[j].Title) {
+				vw.marks.set(albumMark(&results.Albums[j]), true)
+			}
+		}
+
+		for j := range results.Tracks {
+			if slices.Contains([]string{"Roygbiv", "Music Is Math"}, results.Tracks[j].Title) {
+				vw.marks.set(trackMark(results.Tracks[j].Source, results.Tracks[j].Ref), true)
+			}
+		}
+	}
 }
 
 // scopedBoardState returns the search the 120x36 single-source board shows for "boards", scoped

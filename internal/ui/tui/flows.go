@@ -313,14 +313,27 @@ func (m *Model) joinSource(src Source) tea.Cmd {
 		m.view.sources.testKey(src.Key))
 }
 
-// openDialog opens a flow dialog over the screen, in place of one already open.
+// openDialog opens a flow dialog over the screen, in place of one already open, unless a theme
+// editor hidden below the full layout holds unsaved edits, which refuses the dialog and drops
+// it, as refuseFlow says.
 //
 // Parameters:
 //   - dialog: the dialog.
-func (m *Model) openDialog(dialog flowDialog) {
+//
+// Returns:
+//   - bool: whether the dialog opened, so its caller starts what it asks for as it opens.
+func (m *Model) openDialog(dialog flowDialog) bool {
+	if m.refuseFlow() {
+		dialog.release()
+
+		return false
+	}
+
 	m.closeDialog()
 
 	m.view.dialog = dialog
+
+	return true
 }
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in

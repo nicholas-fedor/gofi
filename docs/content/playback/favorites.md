@@ -8,7 +8,7 @@ gofi keeps your favorites in its database: tracks and podcast episodes, albums a
 
 ## In the TUI
 
-`*` marks the row under the cursor as a favorite, or unmarks it when it is one: a track, an album or an artist in the [library views](/tui/library/), a station in the [Radio view](/tui/radio/), or what plays in the [Now playing view](/tui/now-playing/). A toast says what changed, such as `Added to favorites` over `Reckoner · Radiohead`. Every list marks its favorites with a `*` where the `▶` of what plays shows, the player follows a favorite's title with a `*`, the Radio view lists the favorite stations first, and the Albums and Tracks views' sort menus offer **Favorites only**.
+`*` marks the row under the cursor as a favorite, or unmarks it when it is one: a track, an album or an artist in the [library views](/tui/library/) and in [Search](/tui/search/), an entry of the [Queue view](/tui/queue/), a station in the [Radio view](/tui/radio/) or in [Browse](/tui/radio/#browse), which adds it to your stations first, or what plays in the [Now playing view](/tui/now-playing/). A toast says what changed, such as `Added to favorites` over `Reckoner · Radiohead`. Every list marks its favorites with a `*` where the `▶` of what plays shows, Search marks its favorite albums and tracks before their titles, the player follows a favorite's title with a `*`, the Radio view lists the favorite stations first, and the Albums and Tracks views' sort menus offer **Favorites only**.
 
 [Favorites](/tui/library/#favorites), the first of gofi's own lists in the Playlists view, lists every favorite, newest first, with its kind's icon and its source. `enter` plays a track or a station, or opens an album or an artist on its source, and `x` removes the favorite under the cursor. A change `gofi favorite` makes while gofi runs shows at once.
 
@@ -33,7 +33,7 @@ gofi favorite add --station "Groove Salad"
 gofi favorite list --kind album
 ```
 
-`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it with [`gofi radio add`](/cli-reference/radio/add/).
+`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it, with `*` in Browse or with [`gofi radio add`](/cli-reference/radio/add/).
 
 Marking a favorite twice keeps the first, and says so: `The track Angel by Massive Attack is already a favorite.` Unmarking one that is not a favorite says that too. Neither is an error.
 

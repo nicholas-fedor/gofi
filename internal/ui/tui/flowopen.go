@@ -54,7 +54,9 @@ func (m *Model) openPlexLink(relink string) tea.Cmd {
 	}
 
 	dialog := newPlexDialog(m.ctx, m.opts.Plex, m.run, m.view.now, relink)
-	m.openDialog(dialog)
+	if !m.openDialog(dialog) {
+		return nil
+	}
 
 	return dialog.start()
 }

@@ -23,6 +23,8 @@ type queueStyles struct {
 	other canvas.Style
 	// length styles the length.
 	length canvas.Style
+	// favorite styles the favorite's mark.
+	favorite canvas.Style
 }
 
 // Roles of a Queue entry.
@@ -67,11 +69,12 @@ func queueRoleOf(at, playing int) queueRole {
 //   - queueStyles: the row's styles.
 func queueRowStyles(role queueRole, pal *palette) queueStyles {
 	styles := queueStyles{
-		marker: pal.style(theme.Playing, theme.Background, false),
-		index:  pal.dim,
-		title:  pal.text,
-		other:  pal.text,
-		length: pal.muted,
+		marker:   pal.style(theme.Playing, theme.Background, false),
+		index:    pal.dim,
+		title:    pal.text,
+		other:    pal.text,
+		length:   pal.muted,
+		favorite: pal.accent,
 	}
 
 	switch role {
@@ -86,6 +89,26 @@ func queueRowStyles(role queueRole, pal *palette) queueStyles {
 	return styles
 }
 
+// queueGoneStyles returns the styles of a row away from the cursor whose entry its source found
+// cannot play: dim throughout, as a YouTube playlist's detail draws such a video, with the
+// playing marker and the favorite's mark in their own colors.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - queueStyles: the row's styles.
+func queueGoneStyles(pal *palette) queueStyles {
+	return queueStyles{
+		marker:   pal.style(theme.Playing, theme.Background, false),
+		index:    pal.dim,
+		title:    pal.dim,
+		other:    pal.dim,
+		length:   pal.dim,
+		favorite: pal.accent,
+	}
+}
+
 // queueCursorStyles returns the styles of the row under the cursor, whatever its role.
 //
 // Parameters:
@@ -95,10 +118,11 @@ func queueRowStyles(role queueRole, pal *palette) queueStyles {
 //   - queueStyles: the row's styles, with a bold title.
 func queueCursorStyles(pal *palette) queueStyles {
 	return queueStyles{
-		marker: pal.cursor,
-		index:  pal.cursor,
-		title:  pal.cursorBold,
-		other:  pal.cursor,
-		length: pal.cursor,
+		marker:   pal.cursor,
+		index:    pal.cursor,
+		title:    pal.cursorBold,
+		other:    pal.cursor,
+		length:   pal.cursor,
+		favorite: pal.cursor,
 	}
 }

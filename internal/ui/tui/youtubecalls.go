@@ -109,7 +109,8 @@ func (d *youtubeDialog) client() (id, secret secrets.Secret, ok bool) {
 // fail shows why the call or the sign-in stopped, unless the dialog stopped it itself. A secrets
 // store that does not answer, or a secrets file that is locked, hands over to the flow that
 // opens it, which opens the dialog again after, with its Google account row checked when it was
-// signing in to Google. Otherwise the status line
+// signing in to Google, and a new source's form as it was but for the client secret. Otherwise
+// the status line
 // says why: on the form, whose fields stay, for a new source, and in place of the code for a
 // source signed in to again.
 //
@@ -263,20 +264,20 @@ func (d *youtubeDialog) open() tea.Cmd {
 // reopen returns the flow that opens the dialog again once the secrets store opens: the sign-in
 // of the source signed in to again, the Edit dialog of the source edited, with its Google account
 // row checked while the edit signs in to Google, and Add YouTube with the Google account row
-// checked for a new source.
+// checked and what its form holds but the client secret for a new source.
 //
 // Returns:
 //   - serverFlow: the flow.
 func (d *youtubeDialog) reopen() serverFlow {
 	switch {
 	case d.relink != "":
-		return serverFlow{key: d.relink, kind: flowSignIn}
+		return serverFlow{form: nil, key: d.relink, kind: flowSignIn}
 	case d.editing != "" && d.signsIn():
-		return serverFlow{key: d.editing, kind: flowEditYouTubeGoogle}
+		return serverFlow{form: nil, key: d.editing, kind: flowEditYouTubeGoogle}
 	case d.editing != "":
-		return serverFlow{key: d.editing, kind: flowEdit}
+		return serverFlow{form: nil, key: d.editing, kind: flowEdit}
 	default:
-		return serverFlow{key: "", kind: flowYouTubeGoogle}
+		return serverFlow{form: d.form(), key: "", kind: flowYouTubeGoogle}
 	}
 }
 

@@ -79,27 +79,30 @@ A click on a station checks or unchecks it. The playlist is read as [`gofi radio
 
 Browse opens on the directory's most popular stations. From the top down it has:
 
-- **The search field**, `Search stations…`, which matches part of a station's name. The keys of the view, `enter play · a add to stations · esc back`, sit at its right.
+- **The search field**, `Search stations…`, which matches part of a station's name. The keys of the view, `enter play · a add to stations · * favorite · esc back`, sit at its right.
 - **The filters**: `tag`, `country`, `language` and `codec`, each reading `any` until you pick one.
-- **The stations**, with the columns **Station**, **Codec**, **kbps**, **Ctry**, **Tags** and **Votes**. A station that streams HLS reads `HLS` in the Codec column. The station that plays shows in the playing colour.
+- **The stations**, with the columns **Station**, **Codec**, **kbps**, **Ctry**, **Tags** and **Votes**. A station that streams HLS reads `HLS` in the Codec column. The station that plays shows in the playing colour, and a station that is one of your favorite stations shows a `*` where the `▶` of the station playing shows.
 
 The sort picker sits in the panel's top border, the number of stations found in its title, such as `250 stations`, or `100+ stations` while more may follow, and the rows in view in its bottom border. More stations load as you scroll.
 
 ### Keys in Browse
 
-| Key      | Does                                   |
-|----------|----------------------------------------|
-| `enter`  | Plays the station, replacing the queue |
-| `a`      | Adds the station to your stations      |
-| `/`      | Moves the focus to the search field    |
-| `f`      | Opens the tag picker                   |
-| `ctrl+o` | Opens the sort picker                  |
-| `ctrl+r` | Asks the directory again               |
-| `esc`    | Goes back to the Radio list            |
+| Key      | Does                                           |
+|----------|------------------------------------------------|
+| `enter`  | Plays the station, replacing the queue         |
+| `a`      | Adds the station to your stations              |
+| `*`      | Marks the station as a favorite, or unmarks it |
+| `/`      | Moves the focus to the search field            |
+| `f`      | Opens the tag picker                           |
+| `ctrl+o` | Opens the sort picker                          |
+| `ctrl+r` | Asks the directory again                       |
+| `esc`    | Goes back to the Radio list                    |
 
 The list keys move the cursor, and the playback keys keep working, `n` and the arrows too.
 
 `a` adds the station to your stations, not to the queue, with what the directory knows of it, as [`gofi radio add --from-browser`](/sources/radio/#adding-a-station-from-the-directory) does. A toast reads **Added to stations** and the station's name, or **Already in stations** when a station has that name, or **Could not add station**. `enter` plays the station without adding it.
+
+`*` marks the station as a [favorite](/playback/favorites/). A station that is not one of your stations is added to them first, in one step, and the toast reads **Added to favorites** and its name. On one of your stations, `*` marks or unmarks it and keeps it in your stations. A station whose name another of your stations has reads **Already in stations**, as `a` does. `P` adds nothing in Browse.
 
 Browse keeps its search, its filters and its stations when you go back to the list, and shows them again the next time it opens.
 

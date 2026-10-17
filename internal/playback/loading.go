@@ -12,10 +12,11 @@ import (
 )
 
 // failLoad records why the current entry failed to open and opens the entry after it in play
-// order where its item resumes, which the state shows as current while it opens. Playback gives
-// up at the end of the queue, back at the entry it was asked to start, or once maxFailures
-// entries in a row failed. It then stops with the chosen entry current and the failures in the
-// state, and Resume tries that entry again. A chosen entry that left the queue meanwhile leaves
+// order where its item resumes, which the state shows as current while it opens, passing over
+// the entries known to be unavailable without counting them. Playback gives up at the end of the
+// queue, back at the entry it was asked to start, or once maxFailures entries in a row failed.
+// It then stops with the chosen entry current and the failures in the state, and Resume tries
+// that entry again. A chosen entry that left the queue meanwhile leaves
 // none current.
 //
 // Parameters:
@@ -29,7 +30,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 	c.failures[at] = err
 	c.state.Err = joined(failures)
 
-	next := c.queue.following(at, c.state.Repeat, false)
+	next := c.playable(c.queue.following(at, c.state.Repeat, false), pending.chosen)
 	if next == 0 || next == pending.chosen || len(failures) >= maxFailures {
 		c.resumeAt = atResume
 		c.state.Status = StatusStopped

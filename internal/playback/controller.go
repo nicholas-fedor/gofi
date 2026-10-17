@@ -58,6 +58,8 @@ type Controller struct {
 	opener Opener
 	// reopener opens tracks partway through for seeks they cannot make in place, or is nil.
 	reopener Reopener
+	// skipper reports the entries playback passes over as it moves forward, or is nil.
+	skipper Skipper
 	// resumer says where items resume, or is nil.
 	resumer Resumer
 	engine  *audio.Engine
@@ -149,6 +151,11 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		reopener = nil
 	}
 
+	skipper, ok := opener.(Skipper)
+	if !ok {
+		skipper = nil
+	}
+
 	return &Controller{
 		sink:      sink,
 		opener:    opener,
@@ -172,6 +179,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		resumeAt:  atResume,
 		gain:      opts.Gain.sanitized(),
 		reopener:  reopener,
+		skipper:   skipper,
 		resumer:   opts.Resumer,
 		reopening: nil,
 		reopened:  make(chan reopenResult),

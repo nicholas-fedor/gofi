@@ -295,7 +295,8 @@ func (m *Model) askPlaying(lib *favorites.Library) tea.Cmd {
 }
 
 // loadMarks asks the favorites which of the rows the views hold are, for the rows not asked
-// about yet, and whether the current item is one when that was not asked yet.
+// about yet, whether the current item is one when that was not asked yet, and which of the
+// queued radio streams are.
 //
 // Returns:
 //   - tea.Cmd: the questions, or nil when gofi keeps no favorites or nothing is left to ask.
@@ -322,12 +323,13 @@ func (m *Model) loadMarks() tea.Cmd {
 		}))
 	}
 
-	return tea.Batch(append(cmds, m.askPlaying(lib))...)
+	return tea.Batch(append(cmds, m.askPlaying(lib), m.askStreams(lib))...)
 }
 
 // wantedMarks returns the keys of the rows the views hold that show a favorite's mark: the
 // Albums tab's albums, the album detail's album and tracks, the Tracks view's tracks, the Artists
-// view's artists, albums and tracks, and the tracks of a playlist's detail.
+// view's artists, albums and tracks, the tracks of a playlist's detail, the Queue view's tracks,
+// and the Search view's albums and tracks.
 //
 // Returns:
 //   - []favorites.Key: the keys, perhaps with some twice.
@@ -346,6 +348,8 @@ func (m *Model) wantedMarks() []favorites.Key {
 	for track := range vw.tracks.tracks.all() {
 		keys = append(keys, trackMark(track.Source, track.Ref))
 	}
+
+	keys = vw.searchKeys(queueKeys(keys, vw, &m.state))
 
 	return vw.artists.favoriteKeys(keys)
 }
