@@ -62,6 +62,7 @@ func TestEditRefusals(t *testing.T) {
 		{name: "cookies on and off", source: "yt", edit: Edit{Cookies: "zen", NoCookies: true}, want: ErrYouTubeEditModes},
 		{name: "google on and off", source: "yt", edit: Edit{Google: true, NoGoogle: true}, want: ErrYouTubeEditModes},
 		{name: "no google and no account", source: "yt", edit: Edit{NoGoogle: true, NoAccount: true}, want: ErrYouTubeEditModes},
+		{name: "google and forget it", source: "yt", edit: Edit{Google: true, ForgetGoogle: true}, want: ErrYouTubeEditModes},
 		{name: "no cookies for jellyfin", source: "den", edit: Edit{NoCookies: true}, want: ErrEditFlag},
 		{name: "unknown browser", source: "yt", edit: Edit{Cookies: "netscape"}, want: youtube.ErrBadBrowser},
 		{name: "fork path", source: "yt", edit: Edit{Cookies: "zen:/home/me/.zen/x"}, want: youtube.ErrForkProfilePath},
@@ -83,9 +84,10 @@ func TestEditRefusals(t *testing.T) {
 // TestEditYouTube covers turning a YouTube source's ways on and off, each on its own: cookies
 // and a new browser, which never open the secrets store, then a Google account beside them,
 // signed in again with the client it keeps, cookies off and on again while the Google account
-// stays, which never opens the store either, then the Google account off, which deletes its
-// client and refresh token and keeps the cookies, and both on again and off at once with no
-// account. The source keeps its ID and key throughout.
+// stays, then the Google account off and no account, which keep its client and refresh token,
+// and --google, which turns the kept sign-in on again with no device step, none of which opens
+// the store, then --forget-google, alone and with no account, which deletes them, after which
+// --google signs in again. The source keeps its ID and key throughout.
 func TestEditYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -126,12 +128,24 @@ func TestEditYouTube(t *testing.T) {
 	edit(&Edit{Cookies: "zen"}, unopened, "cookies from Zen · Google account · nick")
 	assert.Len(t, store.Items(), 3, "the Google account keeps its client and refresh token")
 
-	edit(&Edit{NoGoogle: true}, googleOptions(t, fake, store), "cookies from Zen")
-	assert.Empty(t, store.Items(), "the client and the refresh token are deleted")
+	edit(&Edit{NoGoogle: true}, unopened, "cookies from Zen")
+	assert.Len(t, store.Items(), 3, "turning Google off keeps its client and refresh token")
+
+	edit(google, unopened, "cookies from Zen · Google account · nick")
+	assert.NotContains(t, out.String(), "GQVQ-JKEC", "the kept sign-in turns on again with no device step")
+
+	edit(&Edit{NoAccount: true}, unopened, "no account")
+	assert.Len(t, store.Items(), 3, "no account keeps the Google sign-in too")
+
+	edit(google, unopened, "Google account · nick")
+	edit(&Edit{ForgetGoogle: true}, googleOptions(t, fake, store), "no account")
+	assert.Empty(t, store.Items(), "forgetting deletes the client and the refresh token")
 
 	edit(google, googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret),
-		"cookies from Zen · Google account · nick")
-	edit(&Edit{NoAccount: true}, googleOptions(t, fake, store), "no account")
+		"Google account · nick")
+	assert.Contains(t, out.String(), "GQVQ-JKEC", "a forgotten Google account signs in again")
+
+	edit(&Edit{NoAccount: true, ForgetGoogle: true}, googleOptions(t, fake, store), "no account")
 	assert.Empty(t, store.Items(), "the client and the refresh token are deleted")
 
 	found, err := accounts.Find(ctx, sess.Store, YouTubeName)

@@ -49,6 +49,8 @@ type albumDetailState struct {
 	plays heardPlays
 	// now reads the clock, which the Recently played detail's Played column counts from.
 	now func() time.Time
+	// gone reports which of a playlist's tracks their source found cannot play, or is nil.
+	gone goneFunc
 	// album is the album the view shows.
 	album sources.Album
 	// pos is the cursor and the first visible track.
@@ -112,6 +114,7 @@ func newAlbumDetail(album *sources.Album, ctrl Controls, call callFunc) *albumDe
 		favorites: nil,
 		plays:     heardPlays{plays: nil, found: nil},
 		now:       time.Now,
+		gone:      nil,
 		pos:       list{cursor: 0, offset: 0},
 		rows:      0,
 		gen:       0,
@@ -149,6 +152,10 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 
 	items, ctrl := s.trackQueue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
 	if s.pos.cursor < len(s.entries) && s.entries[s.pos.cursor].Availability != playlists.Available {
+		return nil
+	}
+
+	if s.playlist && isGone(s.gone, &s.tracks[s.pos.cursor]) {
 		return nil
 	}
 
@@ -240,7 +247,8 @@ func (s *albumDetailState) load(ctx context.Context, gen uint64, loader albumTra
 
 // play replaces the queue with the album and plays it from the track under the cursor. A gofi
 // playlist's detail queues the entries that can still play, from the one under the cursor or the
-// first after it that can.
+// first after it that can, and another playlist's detail leaves out the tracks its source found
+// cannot play the same way, so playing it runs nothing for them.
 //
 // Returns:
 //   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
@@ -257,8 +265,10 @@ func (s *albumDetailState) play() tea.Cmd {
 		items, start = ownQueue(s.entries, s.pos.cursor)
 	case s.builtin() != "":
 		items, start = s.builtinStart(s.pos.cursor)
+	case s.playlist:
+		items, start = availableQueue(s.trackQueue(), s.tracks, s.pos.cursor, s.gone)
 	default:
-		// An album or another playlist plays from the track under the cursor.
+		// An album plays from the track under the cursor.
 	}
 
 	if start >= len(items) {
@@ -276,7 +286,8 @@ func (s *albumDetailState) play() tea.Cmd {
 }
 
 // queue returns the queue items that play the view's tracks: an album's, as albumQueue makes
-// them, a playlist's, as playlistQueue makes them, the entries of one of gofi's own playlists
+// them, a playlist's that its source does not know to be unavailable, as playlistQueue makes
+// them, the entries of one of gofi's own playlists
 // that can still play, as they are, or the tracks of Favorites or Recently played that can.
 //
 // Returns:
@@ -290,6 +301,12 @@ func (s *albumDetailState) queue() []playback.Item {
 
 	if s.entries != nil {
 		items, _ := ownQueue(s.entries, 0)
+
+		return items
+	}
+
+	if s.playlist {
+		items, _ := availableQueue(s.trackQueue(), s.tracks, 0, s.gone)
 
 		return items
 	}

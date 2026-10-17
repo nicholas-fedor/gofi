@@ -220,3 +220,25 @@ func TestGoogleDescribe(t *testing.T) {
 	assert.Equal(t, "yt-dlp 2026.08.19, Google account, 1 playlist", described,
 		"an account without a channel has no likes, and LM is what the API gives")
 }
+
+// TestGoogleGoneVideos covers a video a playlist lists under its title that videos.list leaves
+// out, as it does one deleted or made private: it stays in the playlist and is marked
+// unavailable, while the others are not.
+func TestGoogleGoneVideos(t *testing.T) {
+	t.Parallel()
+
+	gone := googletest.VideoID(1, 3)
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 5, Gone: []string{gone}})
+	src := newGoogleSource(t, newFake(t), api)
+
+	_, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 10})
+	require.NoError(t, err)
+
+	tracks, err := src.PlaylistTracks(t.Context(), googletest.PlaylistID(1))
+	require.NoError(t, err)
+	require.Len(t, tracks, 4, "only the private title is left out")
+
+	for i := range tracks {
+		assert.Equal(t, tracks[i].Ref == gone, src.Unavailable(tracks[i].Ref), tracks[i].Ref)
+	}
+}

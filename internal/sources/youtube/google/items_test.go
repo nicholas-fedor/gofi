@@ -4,6 +4,8 @@
 package google
 
 import (
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -40,6 +42,13 @@ func TestItems(t *testing.T) {
 	assert.Equal(t, map[string]time.Duration{
 		googletest.VideoID(0, 1): 3*time.Minute + 5*time.Second, googletest.VideoID(0, 2): 3*time.Minute + 5*time.Second,
 	}, lengths)
+
+	missing := googletest.New(t, &googletest.Options{Channel: "nick", Items: 5, Gone: []string{googletest.VideoID(0, 2)}})
+
+	gone, err := newTestClient(missing).Session(refreshOnly()).
+		Durations(ctx, []string{googletest.VideoID(0, 1), googletest.VideoID(0, 2)})
+	require.NoError(t, err)
+	assert.Equal(t, []string{googletest.VideoID(0, 1)}, slices.Collect(maps.Keys(gone)), "a video the API leaves out is absent")
 
 	empty, err := session.Durations(ctx, nil)
 	require.NoError(t, err)

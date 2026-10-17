@@ -40,14 +40,22 @@ type youtubeAdder interface {
 	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
 	// computer, the ones found first.
 	FoundBrowsers(ctx context.Context) ([]youtube.FoundBrowser, error)
+	// youtubeEditor edits a source in place.
+	youtubeEditor
+}
+
+// youtubeEditor is the part of a YouTube adder that edits a source the Edit dialog opened on.
+type youtubeEditor interface {
 	// EditYouTube gives the source with key a new name, turns its browser's cookies on, off or to
-	// another browser, and keeps or leaves the Google account it has.
+	// another browser, and turns the Google account it keeps on or off.
 	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error)
 	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
 	// a new name, the Google account, and a browser's cookies beside it or none.
 	EditYouTubeGoogle(
 		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *youtube.Cookies,
 	) (Source, error)
+	// YouTubeClient reads the OAuth client ID the source with key keeps.
+	YouTubeClient(ctx context.Context, key string) (secrets.Secret, error)
 }
 
 // videoTools is what the account admin adds YouTube sources with.

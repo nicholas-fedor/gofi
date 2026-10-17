@@ -56,14 +56,27 @@ func (r *rangedReader) open() error {
 	return err
 }
 
-// renew resolves the same format of the video again for a fresh signed URL.
+// renew replaces the refused URL with a fresh one of the same format: the one the cache keeps
+// when another open renewed it already, or a new resolve, which the cache then keeps. The
+// refused URL leaves the cache.
 //
 // Returns:
 //   - error: [ErrFormatChanged] when the format now serves another file, or the run's failure.
 func (r *rangedReader) renew() error {
-	fresh, err := r.src.resolve(r.ctx, r.ref, r.file.formatID)
-	if err != nil {
-		return fmt.Errorf("renew audio link: %w", err)
+	cache := r.src.cache
+
+	cache.drop(r.ref, r.file)
+
+	fresh, ok := cache.fresh(r.ref)
+	if !ok || fresh.formatID != r.file.formatID {
+		var err error
+
+		fresh, err = r.src.resolvePlay(r.ctx, r.ref, r.file.formatID)
+		if err != nil {
+			return fmt.Errorf("renew audio link: %w", err)
+		}
+
+		cache.keep(r.ref, fresh)
 	}
 
 	if !fresh.fetchable() || (r.size >= 0 && fresh.size >= 0 && fresh.size != r.size) {
@@ -76,8 +89,9 @@ func (r *rangedReader) renew() error {
 }
 
 // request asks once for the next range, with the URL the reader holds. The first request of an
-// open makes it alone, since a URL resolved a moment ago that YouTube refuses would be refused
-// again, and the stream falls back to yt-dlp's download instead.
+// open makes it alone: the open resolves a cached URL YouTube refuses once more, and falls back
+// to yt-dlp's download for a fresh one, since a URL resolved a moment ago that YouTube refuses
+// would be refused again.
 //
 // Returns:
 //   - error: a bare [io.EOF] for a file of unknown size that ended with the range before, or

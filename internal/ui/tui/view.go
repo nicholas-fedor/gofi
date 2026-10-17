@@ -72,6 +72,9 @@ type view struct {
 	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
 	// of the active source.
 	artist artistFilter
+	// warm readies the item under the cursor, and an open playlist's first entry, to start
+	// sooner.
+	warm warmState
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts toastState
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
@@ -156,6 +159,7 @@ func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 		artists:    nil,
 		tracks:     nil,
 		help:       helpState{open: false},
+		warm:       newWarmState(),
 		artist:     artistFilter{ref: "", name: ""},
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},

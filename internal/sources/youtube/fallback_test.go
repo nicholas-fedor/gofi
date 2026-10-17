@@ -56,7 +56,8 @@ func readAll(t *testing.T, body io.ReadCloser, data []byte) {
 
 // TestOpenWithCookies covers a source with browser cookies playing as one without does: gofi
 // fetches the signed media URL itself, in ranges, without a cookie, so playing and seeking each
-// run yt-dlp once, for the resolve, which reads the cookies, and never for a download.
+// run yt-dlp once, for the resolve, which reads no cookies for a video that plays without them,
+// and never for a download.
 func TestOpenWithCookies(t *testing.T) {
 	t.Parallel()
 
@@ -78,7 +79,7 @@ func TestOpenWithCookies(t *testing.T) {
 	require.Len(t, runs, 2, "one resolve for each open")
 
 	for _, run := range runs {
-		assertCookies(t, run, testCookies)
+		assert.NotContains(t, run, "--cookies-from-browser", "a video that plays without cookies resolves without them")
 		assert.NotContains(t, run, "--output", "no run downloads")
 	}
 

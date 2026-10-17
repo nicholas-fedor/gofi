@@ -25,7 +25,8 @@ import (
 // Google that GOFI_E2E_GOOGLE names: the Playlists view lists Liked Music, Liked Videos and the
 // user's own playlist through the Data API, and Watch later and History through the cookies,
 // without listing the account's playlists through yt-dlp. Opening Watch later lists its videos
-// through yt-dlp with the browser's cookies. No secret reaches the log or a run's arguments.
+// through yt-dlp with the browser's cookies, and warms its first video through a resolve without
+// them, since it plays without cookies. No secret reaches the log or a run's arguments.
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -78,6 +79,12 @@ func TestYouTubeBoth(t *testing.T) {
 
 	for _, run := range runs {
 		if slices.Contains(run, "--version") {
+			continue
+		}
+
+		if resolves(run) {
+			assert.NotContains(t, run, "--cookies-from-browser", "a video that plays without cookies resolves without them")
+
 			continue
 		}
 

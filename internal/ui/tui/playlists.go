@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -162,7 +163,7 @@ func (m *Model) loadPlaylist(src *Source, ref string, fn albumAction) tea.Cmd {
 
 // playlistItems loads the queue items that play a playlist: the entries of one of gofi's own
 // playlists that can play, as [playlists.Library.Items] gives them, or another source's tracks as
-// playlistQueue queues them.
+// playlistQueue queues them, without the ones the source found cannot play.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -193,6 +194,10 @@ func playlistItems(
 	tracks, err := lister.PlaylistTracks(ctx, from.Ref)
 	if err != nil {
 		return nil, fmt.Errorf("load playlist: %w", err)
+	}
+
+	if warmer, ok := lister.(sources.Warmer); ok {
+		tracks = slices.DeleteFunc(tracks, func(track sources.Track) bool { return warmer.Unavailable(track.Ref) })
 	}
 
 	return playlistQueue(tracks, from), nil

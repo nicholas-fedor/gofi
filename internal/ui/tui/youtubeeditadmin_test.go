@@ -37,8 +37,8 @@ func loginOfSource(t *testing.T, src *Source) string {
 // TestAccountAdminEditYouTube covers editing a YouTube source in place: a source with no account
 // renamed and switched to Brave's cookies, keeping its key and registering again, then to a
 // Google account alone, which signs in through the device flow, then renamed while it keeps the
-// Google account, given Zen's cookies beside it, and back to no account, which deletes its
-// credentials. A source that does not sign in to Google yet cannot keep a Google account.
+// Google account, given Zen's cookies beside it, and back to no account, which keeps its
+// credentials, unused. A source that keeps no Google sign-in cannot turn one on.
 func TestAccountAdminEditYouTube(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +84,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	none, err := f.admin.EditYouTube(ctx, added.Key, "Ours", youtube.Login{})
 	require.NoError(t, err)
 	assert.Equal(t, "no account", loginOfSource(t, &none))
-	assert.Empty(t, f.creds.Items(), "leaving the Google account deletes its credentials")
+	assert.Len(t, f.creds.Items(), 3, "no account keeps the Google sign-in, unused")
 
 	_, err = f.admin.EditYouTube(ctx, "youtube:99", "Ours", cookies)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
@@ -93,8 +93,9 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 // TestAccountAdminEditYouTubeBoth covers a source with browser cookies and a Google account: a
 // sign-in from its card adds the Google account beside the cookies, and the Edit dialog keeps
 // both when it saves unchanged and when it signs in to Google again with the cookies checked,
-// and keeps the cookies alone once the Google account is unchecked, which deletes its
-// credentials.
+// and keeps the cookies alone once the Google account is unchecked, which keeps its credentials
+// in the secrets store, so checking it again uses them with no new sign-in, and its client ID
+// reads back for the dialog. Removing the source deletes them, as the account lists them still.
 func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -130,7 +131,21 @@ func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	left, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Cookies: brave, Google: false})
 	require.NoError(t, err)
 	assert.Equal(t, "cookies from Brave", loginOfSource(t, &left))
-	assert.Empty(t, f.creds.Items(), "leaving the Google account deletes its credentials")
+	assert.Len(t, f.creds.Items(), 3, "unchecking the Google account keeps its credentials")
+
+	id, err := f.admin.YouTubeClient(ctx, added.Key)
+	require.NoError(t, err)
+	assert.Equal(t, googletest.ClientID, id.Reveal())
+
+	back, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Cookies: brave, Google: true})
+	require.NoError(t, err, "checking it again needs no sign-in")
+	assert.Equal(t, both, loginOfSource(t, &back))
+	assert.Len(t, f.creds.Items(), 3)
+
+	acct, err := f.admin.find(ctx, added.Key)
+	require.NoError(t, err)
+	require.NoError(t, accounts.Remove(ctx, f.admin.db, f.creds, &acct))
+	assert.Empty(t, f.creds.Items(), "removing the source deletes everything")
 }
 
 // TestAccountAdminFoundBrowsers covers the browsers the admin finds on a computer with none

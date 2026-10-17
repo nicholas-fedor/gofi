@@ -269,6 +269,7 @@ func (d *youtubeDialog) drawClient(cv *canvas.Canvas, box *rect, pal *palette) {
 	drawChoiceLabel(cv, &right, clientSecretCopy, tones.label, youtubeSecretControl, pal)
 	d.drawChoiceField(cv, &left, &d.clientID, youtubeClientIDControl, tones.value, pal)
 	d.drawChoiceField(cv, &right, &d.clientSecret, youtubeSecretControl, tones.value, pal)
+	d.drawKeptSecret(cv, &right, pal)
 }
 
 // drawChoiceField draws a text field of a row below its label: with the caret and its line while

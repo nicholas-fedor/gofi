@@ -16,8 +16,10 @@ import (
 )
 
 // media is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives
-// in memory for one open, and is never stored, logged or passed in argv. Only the yt-dlp
-// download that takes over from gofi's fetch reads it back, on its stdin.
+// in memory only, in the open that uses it and in the resolve cache until a margin before it
+// expires, and is never written to disk, logged, sent over IPC or passed in argv. Only the
+// yt-dlp download that takes over from gofi's fetch reads it back, on its stdin. No one changes
+// a media once it is resolved, so the opens of a video share it.
 type media struct {
 	// header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	header http.Header
@@ -31,7 +33,7 @@ type media struct {
 	protocol string
 	// info is the video with the format alone, as yt-dlp's --load-info-json reads it, for a
 	// download that skips extracting the video again, or nil when yt-dlp printed too little to
-	// build it. It holds the signed URL, so it lives as long as the URL does.
+	// build it. It holds the signed URL, so it lives in memory as the URL does.
 	info []byte
 	// size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	size int64
@@ -129,17 +131,19 @@ func (m *media) name() string {
 	return "youtube." + ext
 }
 
-// resolve asks yt-dlp for a video's audio format and its media URL, without downloading.
+// resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with
+// the cookie pair args holds or none.
 //
 // Parameters:
 //   - ctx: bounds the run.
 //   - ref: the video ID.
 //   - selector: the format selector, such as audioFormat or a format ID to renew.
+//   - args: the run's arguments, with the source's cookie pair or without one.
 //
 // Returns:
 //   - *media: the format.
 //   - error: [ErrBadRef], [ErrBadOutput], or the run's failure.
-func (s *Source) resolve(ctx context.Context, ref, selector string) (*media, error) {
+func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs) (*media, error) {
 	page, err := videoPage(ref)
 	if err != nil {
 		return nil, err
@@ -149,11 +153,6 @@ func (s *Source) resolve(ctx context.Context, ref, selector string) (*media, err
 	// for long. The stream itself outlives this bound.
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
-
-	args, err := s.args()
-	if err != nil {
-		return nil, err
-	}
 
 	out, err := s.runner.output(ctx, args.resolve(page, selector))
 	if err != nil {

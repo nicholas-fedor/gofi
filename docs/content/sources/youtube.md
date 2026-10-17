@@ -138,7 +138,19 @@ With no flag, gofi reads YouTube as an anonymous viewer: search, links and publi
 
 A playlist plays its first 1,000 videos. gofi leaves out premieres yet to start and the placeholders of private and deleted videos, and, without browser cookies, the videos that need an account, a membership or Premium.
 
-gofi fetches a video's audio itself, in ranges of at most 10 MB, from the address yt-dlp resolves, and ffmpeg decodes it. YouTube signs that address, so gofi fetches it without cookies, with browser cookies on the source too, and playing or seeking a video runs yt-dlp once, with cookies as without them. Seeking finds the new position in the file's index, a WebM file's Cues or an MP4 file's sidx, and asks for the range from there. Live streams, and audio YouTube refuses to gofi, play through yt-dlp's own download instead, where a seek decodes from the start. That download starts from what yt-dlp resolved a moment before rather than reading the video again, reads the video again only when YouTube refuses that, and sends your browser's cookies when the source reads them, as a members-only video may need. Thumbnails are the cover art: a YouTube Music song's square cover when it has one, and the video's or the playlist's thumbnail otherwise.
+gofi fetches a video's audio itself, in ranges of at most 10 MB, from the address yt-dlp resolves, and ffmpeg decodes it. YouTube signs that address, so gofi fetches it without cookies, with browser cookies on the source too. Seeking finds the new position in the file's index, a WebM file's Cues or an MP4 file's sidx, and asks for the range from there. Live streams, and audio YouTube refuses to gofi, play through yt-dlp's own download instead, where a seek decodes from the start. That download starts from what yt-dlp resolved a moment before rather than reading the video again, reads the video again only when YouTube refuses that, and sends your browser's cookies when the source reads them, as a members-only video may need. Thumbnails are the cover art: a YouTube Music song's square cover when it has one, and the video's or the playlist's thumbnail otherwise.
+
+### Starting quickly
+
+Resolving a video takes yt-dlp a second or two, so gofi keeps what it resolved in memory, by video, until ten minutes before YouTube's signed address expires, a few hours on. Playing a video again, seeking in it, or renewing its address while it plays runs no yt-dlp while that lasts. gofi keeps the last 64 videos it resolved and never writes them to disk. When YouTube refuses a kept address, gofi drops it and resolves the video once more.
+
+gofi also resolves a video before you play it. In a YouTube playlist, in the YouTube group of a search and in the Queue view, the video under the cursor resolves once the cursor rests on it for 400 ms, and the first video of a playlist resolves as the playlist opens. Moving on cancels the video the cursor left, so scrolling past a list resolves only where you stop, and gofi resolves two videos at a time at most. Resolving ahead plays nothing and fetches no audio. The next video in the queue opens before the one playing ends, so a playlist that plays on starts each video without a wait.
+
+A source that reads your browser's cookies resolves each video without them first, since yt-dlp then reads no cookies and asks YouTube less. It uses the cookies only when YouTube asks to sign in: an age-restricted, members-only or private video, or YouTube's check that you are not a bot. A video that needed them resolves with them from then on, while gofi runs, and after the bot check every video does for ten minutes. Searches, links, your playlists, Watch later and History read the cookies.
+
+### Videos YouTube will not play
+
+A playlist can list a video YouTube no longer plays: removed, made private, or blocked where you are. When yt-dlp reports one, with `Video unavailable`, `Private video` or `This video is not available`, gofi marks it unavailable while it runs. A Google account's playlist marks the videos the Data API leaves out the same way. A YouTube playlist then shows the video dimmed, with `unavailable` in place of its channel, and a YouTube search with `unavailable` in place of its length. Playing the list skips it without running yt-dlp, and gofi does not resolve it ahead. A video that asks to sign in, such as an age-restricted one on a source without cookies, is not marked: it fails with YouTube's reason each time you play it.
 
 ## What each way lists
 
@@ -290,7 +302,7 @@ gofi source add youtube --cookies-from-browser brave --google
 - **Your playlists** list through the Data API, fast and with their counts: Liked Music, when the API has it, Liked Videos and the playlists you made, their videos and their thumbnails.
 - **Watch later and History** list after the liked playlists, through your browser's cookies, which reach them alone. They cost no run of yt-dlp until you open them.
 - **Liked Music** comes through your browser's cookies when the Data API does not list it, or fails to read it.
-- **Search, links and playback** run yt-dlp with your browser's cookies, so the videos that need an account play.
+- **Search and links** run yt-dlp with your browser's cookies, and so does playback for the videos that need an account, as [Starting quickly](#starting-quickly) explains.
 
 gofi asks for the client and shows Google's code as a [Google account](#signing-in) alone does, then keeps the browser and profile names in the database, and the client and the refresh token in the secrets store. It prints `Added YouTube (cookies from Brave · Google account · nick), which plays YouTube through yt-dlp 2026.08.19.`, and `gofi source test YouTube` prints `YouTube works (yt-dlp 2026.08.19, cookies from Brave · Google account · nick, 16 playlists).`
 
@@ -321,7 +333,7 @@ gofi asks for the client and shows Google's code as a [Google account](#signing-
 ╰──────────────────────────────────────────────────────────────╯
 ```
 
-**Save** changes the source in place, so it keeps its playlists and its videos in the queue. Checking, unchecking or changing **Browser cookies** saves at once, and a source with a Google account keeps it while its row stays checked and no client is typed in. Checking **Google account** for a source without one, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit with the cookies checked beside it. Unchecking **Google account** deletes its client and refresh token from the secrets store. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
+**Save** changes the source in place, so it keeps its playlists and its videos in the queue. Checking, unchecking or changing **Browser cookies** saves at once. A source that keeps a Google sign-in shows its client ID in **Client ID** and `unchanged` in **Client secret**, and saves at once while you type no new client. Unchecking **Google account** keeps its client and refresh token in the secrets store, unused, so checking it again later uses them with no new sign-in. Checking **Google account** for a source that keeps none, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit with the cookies checked beside it. **Sign in** on the card signs in again whenever you want a new sign-in. Removing the source deletes its client and refresh token. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
 
 From the shell, `gofi source edit` changes how a YouTube source reaches your account in place, with gofi closed, so its videos in the queue and in playlists stay its own:
 
@@ -330,21 +342,23 @@ gofi source edit YouTube --cookies-from-browser brave
 gofi source edit YouTube --cookies-from-browser zen:Work --google
 gofi source edit YouTube --no-cookies
 gofi source edit YouTube --no-google
+gofi source edit YouTube --forget-google
 gofi source edit YouTube --no-account
 gofi source edit YouTube --name yt
 ```
 
 Each way turns on and off on its own, and a way no flag names stays as it is:
 
-| Flag                                       | Does                                                                                                                               |
-|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `--cookies-from-browser BROWSER[:PROFILE]` | Reads that browser's cookies, or changes the browser or the profile                                                                |
-| `--no-cookies`                             | Stops reading a browser's cookies                                                                                                  |
-| `--google`                                 | Signs in through the device flow, with the client the source keeps when it already has a Google account, or asks for one otherwise |
-| `--no-google`                              | Leaves the Google account, and deletes its client and refresh token from the secrets store                                         |
-| `--no-account`                             | Leaves both, for no account                                                                                                        |
+| Flag                                       | Does                                                                                                                                                                                              |
+|--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--cookies-from-browser BROWSER[:PROFILE]` | Reads that browser's cookies, or changes the browser or the profile                                                                                                                               |
+| `--no-cookies`                             | Stops reading a browser's cookies                                                                                                                                                                 |
+| `--google`                                 | Turns a kept Google sign-in back on with no new sign-in, or signs in through the device flow, with the client the source keeps when it uses its Google account already, or asks for one otherwise |
+| `--no-google`                              | Stops using the Google account, and keeps its client and refresh token in the secrets store for `--google`                                                                                        |
+| `--forget-google`                          | Leaves the Google account, and deletes its client and refresh token from the secrets store                                                                                                        |
+| `--no-account`                             | Leaves both, for no account, keeping a Google sign-in unless `--forget-google` goes with it                                                                                                       |
 
-A flag and its `--no-` form never go together, and `--no-account` goes alone. Only `--google`, and leaving a Google account, open the secrets store. Turning cookies on or off beside a Google account keeps its client and refresh token as they are. It prints `Updated YouTube (cookies from Zen (Work) · Google account · nick).`
+A flag and its `--no-` form never go together, `--google` never goes with `--forget-google`, and `--no-account` goes alone or with `--forget-google`. Only `--google` that signs in, and `--forget-google`, open the secrets store. Turning cookies on or off beside a Google account keeps its client and refresh token as they are. It prints `Updated YouTube (cookies from Zen (Work) · Google account · nick).`
 
 ## In the Sources view
 
@@ -368,6 +382,6 @@ A YouTube source's card shows its host, how it reaches your account, the playlis
 
 ## Risks
 
-- **Your account.** yt-dlp's own guide warns: "By using your account with yt-dlp, you run the risk of it being banned (temporarily or permanently)." Browser cookies sign every search and video in as you, so keep the request rate low, or use an account you can lose. A Google account alone carries no such risk for playback, which stays anonymous, but its Data API calls are signed in.
+- **Your account.** yt-dlp's own guide warns: "By using your account with yt-dlp, you run the risk of it being banned (temporarily or permanently)." Browser cookies sign every search, listing and video that needs them in as you, so keep the request rate low, or use an account you can lose. A Google account alone carries no such risk for playback, which stays anonymous, but its Data API calls are signed in.
 - **YouTube's terms.** YouTube's terms and developer policies do not allow playing its audio apart from its video, outside its own players.
-- **No secret reaches yt-dlp.** Its command line holds fixed options, the browser and profile names when the source reads cookies, and the link or search after `--`, so neither a link nor a search can read as an option. The OAuth client, the tokens and the signed media addresses never appear in its arguments, in gofi's logs, in errors or over the remote control socket, and errors name a link's host at most. When yt-dlp's own download takes over from gofi's, the address it resolved goes back to it through a private pipe on its standard input, never its arguments, without a cookie, and gofi never sends a cookie itself.
+- **No secret reaches yt-dlp.** Its command line holds fixed options, the browser and profile names when the source reads cookies, and the link or search after `--`, so neither a link nor a search can read as an option. The OAuth client, the tokens and the signed media addresses never appear in its arguments, in gofi's logs, in errors or over the remote control socket, and errors name a link's host at most. A signed address lives in memory alone, in the stream that plays it and in the resolves gofi keeps until it expires, and never on disk. When yt-dlp's own download takes over from gofi's, the address it resolved goes back to it through a private pipe on its standard input, never its arguments, without a cookie, and gofi never sends a cookie itself.

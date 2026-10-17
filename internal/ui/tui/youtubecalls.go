@@ -211,6 +211,12 @@ func (d *youtubeDialog) landLookup(msg tea.Msg) bool {
 		}
 
 		return msg.owner == d
+	case youtubeClientMsg:
+		if msg.owner == d {
+			d.landClient(&msg)
+		}
+
+		return msg.owner == d
 	default:
 		return false
 	}
@@ -227,12 +233,13 @@ func (d *youtubeDialog) nextTick() tea.Cmd {
 }
 
 // open returns what the dialog starts as it opens: the check of yt-dlp and the search for the
-// browsers on this computer for a new source or an edit, and the new sign-in for a source signed
-// in to again.
+// browsers on this computer for a new source or an edit, with the read of the client ID an
+// edited source keeps, and the new sign-in for a source signed in to again.
 //
 // Returns:
-//   - tea.Cmd: the check and the search, which deliver a youtubeProbedMsg and a
-//     youtubeBrowsersMsg, or the start, which delivers a youtubeStartedMsg.
+//   - tea.Cmd: the check, the search and the read, which deliver a youtubeProbedMsg, a
+//     youtubeBrowsersMsg and a youtubeClientMsg, or the start, which delivers a
+//     youtubeStartedMsg.
 func (d *youtubeDialog) open() tea.Cmd {
 	adder, gen, key := d.adder, d.gen, d.relink
 
@@ -250,7 +257,7 @@ func (d *youtubeDialog) open() tea.Cmd {
 		found, err := adder.FoundBrowsers(ctx)
 
 		return youtubeBrowsersMsg{err: err, owner: d, found: found}
-	}))
+	}), d.readClient())
 }
 
 // reopen returns the flow that opens the dialog again once the secrets store opens: the sign-in

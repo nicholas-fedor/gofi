@@ -97,3 +97,23 @@ func readLogins(all []accounts.Account) map[string]youtube.Login {
 
 	return logins
 }
+
+// keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
+// not, by key, for the Edit dialog.
+//
+// Parameters:
+//   - all: the accounts.
+//
+// Returns:
+//   - map[string]bool: the keys of the accounts that keep one.
+func keptGoogles(all []accounts.Account) map[string]bool {
+	kept := map[string]bool{}
+
+	for i := range all {
+		if all[i].Kind == accounts.KindYouTube && youtube.KeepsGoogle(&all[i]) {
+			kept[remote.Key(&all[i])] = true
+		}
+	}
+
+	return kept
+}

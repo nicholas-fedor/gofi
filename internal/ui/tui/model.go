@@ -112,6 +112,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 
 	model.view.queue = newQueueState(ctrl, model.call)
 	model.view.nextList = newQueueState(ctrl, model.call)
+	model.view.search.gone = model.unavailable
 
 	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
 
@@ -209,6 +210,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(
 		cmd, m.signInToasts(before), m.loadArt(), m.loadMarks(), m.askCellSize(msg), m.planSixels(msg),
+		m.followWarm(),
 	)
 }
 

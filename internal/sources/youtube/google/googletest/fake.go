@@ -40,6 +40,9 @@ type Fake struct {
 type Options struct {
 	// Channel is the account's channel name, or "" for an account without a channel.
 	Channel string
+	// Gone lists the video IDs videos.list leaves out, as it does a deleted or private video
+	// that a playlist still lists under its title.
+	Gone []string
 	// Pending is how many checks of the sign-in stay pending before approval.
 	Pending int
 	// SlowDowns is how many checks of the sign-in are told to slow down first.

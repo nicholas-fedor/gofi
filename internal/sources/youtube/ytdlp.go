@@ -28,7 +28,8 @@ type Runner struct {
 type RunError struct {
 	// Err is how the run ended, such as its exit status.
 	Err error
-	// kind is [ErrUnavailable] or [ErrSignIn] when the message says which, or nil.
+	// kind is the kind of failure the message names, such as [ErrUnavailable] or [ErrSignIn],
+	// or nil.
 	kind error
 	// Message is yt-dlp's last error line, with each link cut to its host, or "".
 	Message string
@@ -79,15 +80,36 @@ var (
 	// ErrSignIn is matched by a run that failed because YouTube asks to sign in, such as for an
 	// age-restricted video or a check that the viewer is not a bot.
 	ErrSignIn = errors.New("YouTube asks to sign in")
+	// ErrBotCheck is matched by a run that failed because YouTube asks to sign in to confirm the
+	// viewer is not a bot. It matches [ErrSignIn].
+	ErrBotCheck = fmt.Errorf("YouTube checks for bots: %w", ErrSignIn)
+	// ErrPrivate is matched by a run that failed on a private video, which only an account it is
+	// shared with plays. It matches [ErrUnavailable].
+	ErrPrivate = fmt.Errorf("private video: %w", ErrUnavailable)
 )
 
-// What yt-dlp's messages say, in lower case, by the kind of failure they name.
+// What yt-dlp's messages say, in lower case, by the kind of failure they name, in the order
+// they are checked: a private video's message also asks to sign in.
 var (
-	// signInPhrases name a failure that signing in fixes.
-	signInPhrases = []string{"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only"}
-	// unavailablePhrases name a video or playlist that is not there to play.
+	// botPhrases name YouTube's check that the viewer is not a bot.
+	botPhrases = []string{"not a bot"}
+	// privatePhrases name a private video.
+	privatePhrases = []string{"private video", "this video is private"}
+	// signInPhrases name a failure that signing in fixes, such as an age-restricted or
+	// members-only video, or any reason YouTube gives that yt-dlp follows with its hint to pass
+	// cookies.
+	signInPhrases = []string{
+		"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only",
+		"--cookies for the authentication", "login details are needed", "available for registered users",
+	}
+	// transientPhrases name a refusal that passes, such as YouTube's rate limit, which no video
+	// is marked unavailable for.
+	transientPhrases = []string{"try again later", "rate-limited"}
+	// unavailablePhrases name a video or playlist that is not there to play: removed, or blocked
+	// where the user is.
 	unavailablePhrases = []string{
-		"video unavailable", "private video", "has been removed", "is not available", "does not exist",
+		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",
+		"available in your country", "not available from your location", "blocked it in your country",
 	}
 )
 
@@ -329,14 +351,20 @@ func lastError(stderr string) string {
 //   - msg: the message.
 //
 // Returns:
-//   - error: [ErrSignIn], [ErrUnavailable], or nil.
+//   - error: [ErrBotCheck], [ErrSignIn], [ErrPrivate], [ErrUnavailable], or nil.
 func failureKind(msg string) error {
 	lower := strings.ToLower(msg)
 	has := func(phrase string) bool { return strings.Contains(lower, phrase) }
 
 	switch {
+	case slices.ContainsFunc(botPhrases, has):
+		return ErrBotCheck
+	case slices.ContainsFunc(privatePhrases, has):
+		return ErrPrivate
 	case slices.ContainsFunc(signInPhrases, has):
 		return ErrSignIn
+	case slices.ContainsFunc(transientPhrases, has):
+		return nil
 	case slices.ContainsFunc(unavailablePhrases, has):
 		return ErrUnavailable
 	default:

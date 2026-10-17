@@ -81,7 +81,10 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error
 }
 
 // googleTracks reads a playlist's videos through the Data API, 50 to a call, up to the first
-// thousand, and their lengths, 50 to a call. Private and deleted videos are left out.
+// thousand, and their lengths, 50 to a call. The videos the playlist lists as private or
+// deleted are left out. A video videos.list leaves out, as it does one deleted or made private
+// since, stays in the playlist under its title, and is marked unavailable, as
+// [Source.Unavailable] reports.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -117,6 +120,10 @@ func (s *Source) googleTracks(ctx context.Context, playlist string) ([]sources.T
 
 	for i := range items {
 		s.thumbs.keep(items[i].Video, thumbnailsOf(items[i].Thumbnails))
+
+		if _, listed := lengths[items[i].Video]; !listed {
+			s.cache.markGone(items[i].Video)
+		}
 
 		tracks = append(tracks, s.googleTrack(&items[i], lengths[items[i].Video]))
 	}

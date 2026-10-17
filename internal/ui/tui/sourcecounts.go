@@ -149,7 +149,7 @@ func (vw *view) countKind() countKind {
 //     reported its size.
 //   - error: the failure to count one of them.
 func localCounts(ctx context.Context, browser sources.Browser) (map[countKind]int, error) {
-	counts := map[countKind]int{}
+	counts := make(map[countKind]int)
 
 	albums, err := browser.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded})
 	if err != nil {

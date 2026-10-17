@@ -81,7 +81,7 @@ func TestLibraryUpkeep(t *testing.T) {
 	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, sent[len(sent)-1])
 	assert.Contains(t, logs.String(), "rescanned the music folders")
 	assert.Contains(t, logs.String(), `"failed":1`, "the fixture's broken flac")
-	assert.Contains(t, logs.String(), `"level":"debug"`)
+	assert.Contains(t, logs.String(), `"level":"warn"`, "a full rescan's failures show at the default level")
 	assert.Contains(t, logs.String(), "could not index a file")
 	assert.Contains(t, logs.String(), "broken.flac")
 
@@ -122,8 +122,9 @@ func TestLibraryUpkeep(t *testing.T) {
 	assert.Equal(t, []tea.Msg{libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}}}, sent)
 
 	logs.Reset()
-	upkeep.logFailures(&library.Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4})
+	upkeep.logFailures(&library.Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
 	assert.Contains(t, logs.String(), os.ErrPermission.Error())
+	assert.Contains(t, logs.String(), `"level":"warn"`, "a full rescan's failures show at the default level")
 	assert.Contains(t, logs.String(), `"more":3`, "the failures past the errors the result keeps")
 
 	assert.False(t, changedIndex(&library.Result{Errors: nil, Missing: nil, Unchanged: 3}))

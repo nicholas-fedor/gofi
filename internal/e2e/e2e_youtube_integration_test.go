@@ -139,12 +139,12 @@ func TestYouTubePlaylists(t *testing.T) {
 
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
 // gofi source add youtube --cookies-from-browser firefox, inside the running gofi: the search of
-// the running TUI and the resolve of the video it plays both run yt-dlp with
-// --cookies-from-browser firefox, and the Playlists view lists the account's Liked Music, Liked
-// Videos, Watch later and History, then its own playlist. The TUI's other runs, such as the
-// listing of the playlists and the lookups of their thumbnails, read the cookies too, and no
-// run's arguments hold a secret: no media URL or signature, and none of the options that pass a
-// password, a cookie file or a header.
+// the running TUI runs yt-dlp with --cookies-from-browser firefox, the resolve of the video it
+// plays runs without it, since the video plays without cookies, and the Playlists view lists the
+// account's Liked Music, Liked Videos, Watch later and History, then its own playlist. The TUI's
+// other runs, such as the listing of the playlists and the lookups of their thumbnails, read the
+// cookies too, and no run's arguments hold a secret: no media URL or signature, and none of the
+// options that pass a password, a cookie file or a header.
 func TestYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -197,6 +197,12 @@ func TestYouTubeCookies(t *testing.T) {
 			continue
 		}
 
+		if resolves(run) {
+			assert.NotContains(t, run, "--cookies-from-browser", "a video that plays without cookies resolves without them")
+
+			continue
+		}
+
 		at := slices.Index(run, "--cookies-from-browser")
 		require.GreaterOrEqual(t, at, 0, "every run reaching YouTube reads the browser's session: %q", run)
 		require.Less(t, at+1, len(run))
@@ -230,4 +236,16 @@ func ytdlpRun(runs [][]string, mark string) []string {
 	}
 
 	return nil
+}
+
+// resolves reports whether a run of yt-dlp resolves a video for playback, through gofi's media
+// template.
+//
+// Parameters:
+//   - run: the run's arguments.
+//
+// Returns:
+//   - bool: whether it prints the media template.
+func resolves(run []string) bool {
+	return slices.ContainsFunc(run, func(arg string) bool { return strings.HasPrefix(arg, `{"video":%(`) })
 }

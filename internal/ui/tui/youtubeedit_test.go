@@ -14,7 +14,7 @@ import (
 )
 
 // youtubeEdit returns the Edit YouTube dialog of the board's YouTube source signing in as login,
-// with the browsers on the computer found.
+// with the browsers on the computer found, and with a Google account, the sign-in it keeps read.
 //
 // Parameters:
 //   - t: the test.
@@ -27,7 +27,7 @@ func youtubeEdit(t *testing.T, adder *fakeYouTube, login youtube.Login) *youtube
 	t.Helper()
 
 	src := Source{Key: boardYouTubeKey, Name: youtubeDisplay}
-	d := newYouTubeEdit(t.Context(), adder, testRun(t), designNow, &src, login)
+	d := newYouTubeEdit(t.Context(), adder, testRun(t), designNow, &src, login, login.Google)
 	landOpen(t, d)
 
 	t.Cleanup(d.release)

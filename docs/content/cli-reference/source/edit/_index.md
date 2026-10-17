@@ -11,7 +11,7 @@ Rename a source, or change its address or how it signs in. The source keeps its 
 
 A Subsonic server takes --url, --user and --password, which asks for the password on the terminal and keeps only a new salted token. Without --password, its stored token logs in at the new address. A Jellyfin server keeps its token for a new --url, and signs in again with --password or --quick-connect, which a new --user needs. A Plex server takes --name alone, and signs in again from gofi's Sources view.
 
-A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and --google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays as it is. --no-account turns both off. Leaving a Google account deletes its client and refresh token from the secrets store.
+A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and --google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays as it is. --no-account turns both off. A Google account turned off keeps its client and refresh token in the secrets store, and --google turns it on again with them, without signing in. --google on a source that uses its Google account, or keeps none, signs in again. --forget-google turns it off and deletes its client and refresh token.
 
 ## Usage
 
@@ -27,6 +27,7 @@ gofi source edit den --url https://music.example.com --password
 gofi source edit YouTube --cookies-from-browser zen
 gofi source edit YouTube --cookies-from-browser brave:"Profile 1" --google
 gofi source edit YouTube --no-google
+gofi source edit YouTube --forget-google
 gofi source edit YouTube --no-account
 ```
 
@@ -35,11 +36,12 @@ gofi source edit YouTube --no-account
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--cookies-from-browser` | string | | Have a YouTube source read your YouTube session from a browser, as BROWSER[:PROFILE] |
-| `--google` | bool | | Have a YouTube source list your playlists through a Google account, keeping its cookies |
+| `--forget-google` | bool | | Have a YouTube source leave its Google account, deleting its client and refresh token |
+| `--google` | bool | | Have a YouTube source list your playlists through a Google account, keeping its cookies, with the sign-in it kept or a new one |
 | `--name` | string | | New name for the source |
-| `--no-account` | bool | | Have a YouTube source read YouTube as an anonymous viewer, keeping no credentials |
+| `--no-account` | bool | | Have a YouTube source read YouTube as an anonymous viewer, keeping a Google sign-in unless --forget-google |
 | `--no-cookies` | bool | | Have a YouTube source stop reading a browser's cookies, keeping its Google account |
-| `--no-google` | bool | | Have a YouTube source leave its Google account, deleting its client and refresh token, keeping its cookies |
+| `--no-google` | bool | | Have a YouTube source stop using its Google account, keeping its client and refresh token for --google |
 | `--password` | bool | | Ask for a new password on the terminal, for Subsonic and Jellyfin servers |
 | `--quick-connect` | bool | | Sign in to a Jellyfin server again with a code you approve in its Quick Connect |
 | `--url` | string | | New server address, for Subsonic and Jellyfin servers |

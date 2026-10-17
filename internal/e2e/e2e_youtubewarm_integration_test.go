@@ -1,0 +1,122 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/e2e"
+)
+
+// warmTimeout bounds waiting for the warm of the row under the cursor, which starts once the row
+// has rested 400 ms.
+const warmTimeout = 10 * time.Second
+
+// TestYouTubeWarm covers a YouTube playlist's videos warming before they play: opening Watch
+// later resolves its first video, moving the cursor to its last video resolves that one once
+// the cursor rests on it, and enter then plays it with no new resolve, since its format is in
+// memory.
+func TestYouTubeWarm(t *testing.T) {
+	t.Parallel()
+
+	yt, err := e2e.NewYouTube()
+	if errors.Is(err, e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	require.NoError(t, err)
+	t.Cleanup(yt.Close)
+
+	tui := e2e.Start(t, e2e.Options{
+		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
+			seedErr := e2e.SeedLibrary(ctx, sb, e2e.DefaultLibrary())
+			if seedErr != nil {
+				return seedErr
+			}
+
+			return e2e.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
+		},
+		Binary: binary, Passphrase: "", Args: nil, Env: yt.Env(), Width: fullWidth, Height: fullHeight, Keep: false,
+	})
+	tui.WaitFor(t, "Mezzanine", startTimeout)
+
+	tui.Press("7")
+	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
+
+	tui.Press("]")
+	tui.WaitForFunc(t, "the account's playlists", containsAll("source YouTube ▾", "Watch later"), screenTimeout)
+
+	tui.Press("j", "j", "enter")
+	tui.WaitForFunc(t, "Watch later's videos", containsAll("Watch later", e2e.YouTubeFirstTitle, e2e.YouTubeSecondTitle),
+		screenTimeout)
+
+	waitResolve(t, tui.Sandbox(), e2e.YouTubeFirst)
+
+	tui.Press("j")
+	waitResolve(t, tui.Sandbox(), e2e.YouTubeSecond)
+
+	before := resolveCount(t, tui.Sandbox())
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the last video playing",
+		func(screen []string) bool {
+			return containsAll(e2e.YouTubeSecondTitle)(screen) && elapsedAtLeast(time.Second, 10*time.Second)(screen)
+		}, screenTimeout)
+
+	assert.Equal(t, before, resolveCount(t, tui.Sandbox()), "the warmed video plays with no new resolve")
+}
+
+// waitResolve waits until yt-dlp has resolved a video for playback.
+//
+// Parameters:
+//   - t: the test.
+//   - sb: the sandbox whose runs are counted.
+//   - video: the video ID.
+func waitResolve(t *testing.T, sb *e2e.Sandbox, video string) {
+	t.Helper()
+
+	page := "https://www.youtube.com/watch?v=" + video
+
+	require.Eventually(t, func() bool {
+		runs, err := e2e.YtdlpRuns(sb)
+
+		return err == nil && slices.ContainsFunc(runs, func(run []string) bool {
+			return resolves(run) && run[len(run)-1] == page
+		})
+	}, warmTimeout, 50*time.Millisecond, "%s resolved", video)
+}
+
+// resolveCount counts the runs of yt-dlp that resolved a video for playback.
+//
+// Parameters:
+//   - t: the test.
+//   - sb: the sandbox whose runs are counted.
+//
+// Returns:
+//   - int: how many.
+func resolveCount(t *testing.T, sb *e2e.Sandbox) int {
+	t.Helper()
+
+	runs, err := e2e.YtdlpRuns(sb)
+	require.NoError(t, err)
+
+	count := 0
+
+	for _, run := range runs {
+		if resolves(run) {
+			count++
+		}
+	}
+
+	return count
+}

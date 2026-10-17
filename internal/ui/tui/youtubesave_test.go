@@ -237,11 +237,14 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 	_, closed = ytLanded(t, left, left.add())
 	assert.True(t, closed)
 
-	assert.Equal(t, "probe\nedit "+boardYouTubeKey+" YouTube cookies from Zen · Google account\n"+
-		"probe\nedit "+boardYouTubeKey+" YouTube cookies from Brave", adder.called())
+	assert.Equal(t, "probe\nclient "+boardYouTubeKey+"\nedit "+boardYouTubeKey+" YouTube cookies from Zen · Google account\n"+
+		"probe\nclient "+boardYouTubeKey+"\nedit "+boardYouTubeKey+" YouTube cookies from Brave", adder.called())
 
 	again := newFakeYouTube(t)
 	client := youtubeEdit(t, again, both)
+	assert.Equal(t, boardClientID, client.clientID.text(), "the kept client ID shows")
+
+	client.clientID.wipe()
 	client.clientSecret = newTextField(boardClientSecret)
 	assert.Nil(t, client.add())
 	assert.Equal(t, flowStatus{text: "Enter the client ID", tone: toneFailed}, client.status)
@@ -249,6 +252,6 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 	client.clientID = newTextField(boardClientID)
 
 	assert.True(t, approveGoogle(t, client, client.add()))
-	assert.Equal(t, "probe\nstart "+boardClientID+" "+boardClientSecret+"\n"+
+	assert.Equal(t, "probe\nclient "+boardYouTubeKey+"\nstart "+boardClientID+" "+boardClientSecret+"\n"+
 		"edit google "+boardYouTubeKey+" YouTube brave", again.called())
 }

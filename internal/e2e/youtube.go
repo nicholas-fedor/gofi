@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec" //nolint:depguard // The harness checks for ffmpeg, which YouTube's audio needs.
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -60,6 +61,8 @@ const (
 	youtubeMedia = "internal/sources/youtube/testdata/dash.webm"
 	// youtubeLength is the fixture's length in seconds.
 	youtubeLength = 45.0
+	// youtubeURLLife is how long the fake's media URL lasts, as YouTube's signed URLs do.
+	youtubeURLLife = 6 * time.Hour
 	// youtubeChunk is the most bytes yt-dlp says one media request may ask for.
 	youtubeChunk = 10 << 20
 	// scriptMode is the mode of the fake yt-dlp, which runs.
@@ -299,13 +302,16 @@ func (y *YouTube) script() (string, error) {
 		},
 	}
 
+	// The media URL expires as YouTube's do, hours on, so gofi keeps it for the opens after.
+	expires := strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10)
+
 	resolve := map[string]any{
 		"video": map[string]any{
 			"id": YouTubeFirst, infoTitle: YouTubeFirstTitle, "extractor": "youtube", "extractor_key": "Youtube",
 			"webpage_url": "https://www.youtube.com/watch?v=" + YouTubeFirst, "is_live": false,
 		},
 		"format": map[string]any{
-			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=1&sig=fake", "ext": "webm",
+			"format_id": "251", infoURL: y.server.URL + "/videoplayback?expire=" + expires + "&sig=fake", "ext": "webm",
 			"acodec": "opus", "container": "webm_dash", "protocol": "http", "filesize": len(y.data),
 			"duration": youtubeLength, "http_headers": map[string]string{"User-Agent": "gofi-e2e"},
 			"downloader_options": map[string]int{"http_chunk_size": youtubeChunk},

@@ -148,7 +148,7 @@ var (
 //   - *browseState: the state, which asks nothing until start is called.
 func newBrowseState(finder *radioFinder, player queuer, run runFunc) *browseState {
 	return &browseState{
-		finder: *finder, player: player, run: run, ctx: nil, cancel: nil, lists: map[pickKind]*browseList{},
+		finder: *finder, player: player, run: run, ctx: nil, cancel: nil, lists: make(map[pickKind]*browseList),
 		results: newWindow[browser.Station](defaultPageSize), asked: "", query: newTextField(""),
 		filters: browseFilters{tag: "", country: "", language: "", codec: "", sort: browsePopular},
 		picker:  browsePicker{kind: pickTag, cursor: 0, open: false}, pos: list{cursor: 0, offset: 0}, rows: 0,

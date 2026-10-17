@@ -21,7 +21,9 @@ const (
 
 // newYouTubeEdit returns the Edit dialog of a YouTube source: the Add YouTube dialog with the
 // source's name first, the rows it reaches the account through checked, its browser and profile
-// on their pickers, Save in place of Add source, and the focus on the name.
+// on their pickers, Save in place of Add source, and the focus on the name. A source that keeps
+// a Google sign-in shows its client ID once the dialog reads it, and its client secret as
+// unchanged.
 //
 // Parameters:
 //   - parent: the context the wait for approval derives from.
@@ -30,15 +32,17 @@ const (
 //   - now: reads the clock the countdown counts with.
 //   - src: the source, by key and name.
 //   - login: how the source reaches the account.
+//   - kept: whether the source keeps a Google sign-in, in use or not.
 //
 // Returns:
 //   - *youtubeDialog: the dialog, titled Edit and the source's name.
 func newYouTubeEdit(
 	parent context.Context, adder youtubeAdder, run runFunc, now func() time.Time, src *Source, login youtube.Login,
+	kept bool,
 ) *youtubeDialog {
 	dialog := newYouTubeDialog(parent, adder, run, now, login.Mode())
 
-	dialog.editing, dialog.title, dialog.had = src.Key, editTitleCopy+src.Name, login
+	dialog.editing, dialog.title, dialog.had, dialog.kept = src.Key, editTitleCopy+src.Name, login, kept
 	dialog.name, dialog.focus = newTextField(src.Name), youtubeNameControl
 
 	if login.Cookies != nil {
@@ -61,7 +65,9 @@ func (m *Model) openYouTubeEdit(src *Source) tea.Cmd {
 		return nil
 	}
 
-	dialog := newYouTubeEdit(m.ctx, m.opts.YouTube, m.run, m.view.now, src, m.view.sources.details.logins[src.Key])
+	details := &m.view.sources.details
+	dialog := newYouTubeEdit(m.ctx, m.opts.YouTube, m.run, m.view.now, src, details.logins[src.Key],
+		details.googles[src.Key])
 	m.openDialog(dialog)
 
 	return dialog.open()

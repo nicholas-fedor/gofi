@@ -44,6 +44,8 @@ type searchState struct {
 	derive func() (context.Context, context.CancelFunc)
 	// cancel ends the requests of the generation in flight, or is nil when none is.
 	cancel context.CancelFunc
+	// gone reports which tracks their source found cannot play, or is nil.
+	gone goneFunc
 	// query is the search text as typed.
 	query string
 	// scope is the Key of the one source to search, or "" for every source in search. A scope
@@ -129,6 +131,7 @@ func newSearchState(ctx context.Context, all []search.Participant) *searchState 
 	return &searchState{
 		derive:  func() (context.Context, context.CancelFunc) { return context.WithCancel(ctx) },
 		cancel:  nil,
+		gone:    nil,
 		query:   "",
 		scope:   "",
 		before:  "",

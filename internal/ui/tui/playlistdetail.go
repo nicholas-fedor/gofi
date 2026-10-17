@@ -104,7 +104,8 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 // detailRow returns the table row of a track of the album detail, or of a playlist's detail,
 // which shows its artist, or its channel, before its length. A gofi playlist's entry shows the
 // name of its source before its length, and one that cannot play is dimmed, its source naming
-// why. A playlist's track shows the playing marker only while the current item was queued from
+// why. Another playlist's track its source found cannot play is dimmed, with unavailable in
+// place of its channel. A playlist's track shows the playing marker only while the current item was queued from
 // the playlist. Favorites and Recently played show their rows as builtinRow gives them.
 //
 // Parameters:
@@ -131,6 +132,9 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 	case detail.entries != nil:
 		row.cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), trackLength(track.Duration)}
 		row.pending = detail.entries[at].Availability != playlists.Available
+	case detail.playlist && isGone(detail.gone, track):
+		row.cells = []string{number, track.Title, unavailableCopy, trackLength(track.Duration)}
+		row.pending = true
 	case detail.playlist:
 		row.cells = []string{number, track.Title, track.Artist, trackLength(track.Duration)}
 	default:
@@ -204,6 +208,7 @@ func (m *Model) openPlaylist() tea.Cmd {
 	lists.shelf.detail = newAlbumDetail(&playlist, m.ctrl, m.call)
 	lists.shelf.detail.playlist = true
 	lists.shelf.detail.now = m.view.now
+	lists.shelf.detail.gone = m.unavailable
 	lists.shelf.detail.resize(panelHeight(m.height))
 
 	return m.reloadPlaylist()

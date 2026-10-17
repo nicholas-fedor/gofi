@@ -97,8 +97,8 @@ func TestYouTubeFailedStatus(t *testing.T) {
 		assert.Equal(t, flowStatus{text: tt.want, tone: toneFailed}, youtubeFailedStatus(tt.err), "%v", tt.err)
 	}
 
-	for _, copy := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
-		assert.LessOrEqual(t, len([]rune(copy)), youtubeWidth-dialogInsets-borderCells, "%q fits the line", copy)
+	for _, text := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
+		assert.LessOrEqual(t, len([]rune(text)), youtubeWidth-dialogInsets-borderCells, "%q fits the line", text)
 	}
 }
 

@@ -6,6 +6,7 @@ package googletest
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -191,11 +192,16 @@ func (f *Fake) items(resp http.ResponseWriter, playlist string, from, size int) 
 	reply(resp, http.StatusOK, page(items, from+size, f.opts.Items))
 }
 
-// videos answers videos.list with every video's length.
+// videos answers videos.list with every video's length, leaving out the videos the options
+// name gone.
 func (f *Fake) videos(resp http.ResponseWriter, ids []string) {
 	items := make([]any, 0, len(ids))
 
 	for _, id := range ids {
+		if slices.Contains(f.opts.Gone, id) {
+			continue
+		}
+
 		items = append(items, map[string]any{"id": id, "contentDetails": map[string]any{"duration": VideoLength}})
 	}
 

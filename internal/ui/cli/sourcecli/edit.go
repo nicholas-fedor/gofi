@@ -38,8 +38,12 @@ type Edit struct {
 	QuickConnect bool
 	// Google signs a YouTube source in to a Google account.
 	Google bool
-	// NoGoogle has a YouTube source leave its Google account.
+	// NoGoogle has a YouTube source stop using its Google account, which keeps its client and
+	// refresh token in the secrets store.
 	NoGoogle bool
+	// ForgetGoogle has a YouTube source leave its Google account and delete its client and
+	// refresh token.
+	ForgetGoogle bool
 	// NoCookies has a YouTube source stop reading a browser's cookies.
 	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
@@ -65,8 +69,9 @@ var (
 // salted token, and with none its stored token logs in at the new address. A Jellyfin server
 // keeps its token for a new address, and a new password or Quick Connect sign-in replaces it.
 // A Plex server takes a new name alone, and signs in again from the Sources view. A YouTube
-// source turns a browser's cookies and a Google account on or off, each on its own, and leaving a
-// Google account deletes its client and refresh token. Nothing is stored unless every check and
+// source turns a browser's cookies and a Google account on or off, each on its own. Turning a
+// Google account off keeps its client and refresh token for when it turns on again, and
+// forgetting it deletes them. Nothing is stored unless every check and
 // sign-in passes, and the secrets store opens only when a change reads or writes credentials.
 //
 // Parameters:
@@ -195,6 +200,7 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 		{name: "cookies-from-browser", set: edit.Cookies != ""},
 		{name: "google", set: edit.Google},
 		{name: "no-google", set: edit.NoGoogle},
+		{name: "forget-google", set: edit.ForgetGoogle},
 		{name: "no-cookies", set: edit.NoCookies},
 		{name: "no-account", set: edit.NoAccount},
 	}
@@ -207,7 +213,7 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 	case remote.KindJellyfin:
 		applies = []string{"url", "user", "password", "quick-connect"}
 	case accounts.KindYouTube:
-		applies = []string{"cookies-from-browser", "google", "no-google", "no-cookies", "no-account"}
+		applies = []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"}
 	default:
 		// A Plex server, and any other kind, takes a new name alone.
 	}

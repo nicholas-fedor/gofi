@@ -48,7 +48,9 @@ const (
 // [sources.Registry] decodes and drops the rest of the way to offset. A file without an index
 // reads from its start, and so does the yt-dlp download a stream falls back to for a live stream
 // or when YouTube refuses its head or the cut, both decoded and dropped up to offset. gofi
-// fetches the head and the cut without cookies, whether or not the source reads them.
+// fetches the head and the cut without cookies, whether or not the source reads them. The format
+// comes from the cache while its URL is fresh, so a seek soon after an open runs no yt-dlp, and
+// a video marked unavailable fails at once.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -57,50 +59,35 @@ const (
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, starting at or before offset.
-//   - error: [ErrBadRef], or the resolve or start failure.
+//   - error: [ErrBadRef], [ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
-	file, err := s.resolve(ctx, ref, audioFormat)
-	if err != nil {
-		return nil, err
-	}
-
-	if !file.fetchable() {
-		return s.openPipe(ctx, ref, file)
-	}
-
-	head, err := s.fetch(ctx, file, 0, headBytes)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
+	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
+		head, err := s.fetch(ctx, file, 0, headBytes)
+		if err != nil {
+			return nil, err
 		}
 
-		return s.openPipe(ctx, ref, file)
-	}
+		found := s.findCut(ctx, file, head, offset)
+		body := newRangedReader(ctx, s, ref, file, found.pos)
 
-	found := s.findCut(ctx, file, head, offset)
-	body := newRangedReader(ctx, s, ref, file, found.pos)
+		err = body.request()
+		if err != nil {
+			_ = body.Close()
 
-	err = body.request()
-	if err != nil {
-		_ = body.Close()
-
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
+			return nil, err
 		}
 
-		return s.openPipe(ctx, ref, file)
-	}
+		stream := io.ReadCloser(body)
 
-	stream := io.ReadCloser(body)
+		if len(found.header) > 0 {
+			stream = spliced{Reader: io.MultiReader(bytes.NewReader(found.header), body), Closer: body}
+		}
 
-	if len(found.header) > 0 {
-		stream = spliced{Reader: io.MultiReader(bytes.NewReader(found.header), body), Closer: body}
-	}
-
-	return &sources.Stream{
-		Body: httpx.NewReadAhead(stream, 0), Redial: nil, Name: file.name(), Start: found.start,
-		Length: file.duration,
-	}, nil
+		return &sources.Stream{
+			Body: httpx.NewReadAhead(stream, 0), Redial: nil, Name: file.name(), Start: found.start,
+			Length: file.duration,
+		}, nil
+	})
 }
 
 // findCut finds where to start a file to reach offset: the last cue point or fragment at or

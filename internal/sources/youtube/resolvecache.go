@@ -1,0 +1,305 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"net/url"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// resolveCache keeps the formats yt-dlp resolved, by video ID, in memory only, until a margin
+// before their signed URLs expire, so a video that plays, seeks or renews again soon runs no
+// second yt-dlp. It holds at most [cacheEntries] formats and drops the oldest first. It also
+// holds the resolves in flight, so a second caller for the same video waits for the first one,
+// and, for the session, the videos YouTube reports unavailable and the videos that resolve only
+// with the source's browser cookies. It is safe for concurrent use.
+type resolveCache struct {
+	// botUntil is when resolves try without cookies again after YouTube's bot check, or the zero
+	// time.
+	botUntil time.Time
+	// now reads the clock the expiries count with.
+	now func() time.Time
+	// entries holds the formats by video ID.
+	entries map[string]cacheEntry
+	// flights holds the resolves in flight by video ID.
+	flights map[string]*flight
+	// gone holds the IDs of the videos YouTube reports unavailable.
+	gone map[string]bool
+	// cookied holds the IDs of the videos that resolve only with the browser cookies.
+	cookied map[string]bool
+	// seq numbers the entries in the order they were kept, so the oldest goes first.
+	seq uint64
+	// mu guards every field but now.
+	mu sync.Mutex
+}
+
+// cacheEntry is one kept format.
+type cacheEntry struct {
+	// expires is when the signed URL stops working.
+	expires time.Time
+	// file is the format, which no one changes once it is kept.
+	file *media
+	// seq is when the entry was kept, in the cache's numbering.
+	seq uint64
+}
+
+// flight is a resolve in flight, which callers for the same video wait for.
+type flight struct {
+	// err is why the resolve failed, set before done closes.
+	err error
+	// done closes once the resolve ends.
+	done chan struct{}
+	// file is the resolved format, set before done closes.
+	file *media
+	// abandoned reports whether the resolve ended because its own caller stopped waiting, so a
+	// caller still waiting resolves again itself.
+	abandoned bool
+}
+
+// Keeping resolves.
+const (
+	// cacheEntries is the most formats the cache keeps.
+	cacheEntries = 64
+	// freshMargin is how long before its URL expires an entry stops being used, so a stream
+	// opened from it has time for its first requests.
+	freshMargin = 10 * time.Minute
+	// expireParam is the query parameter of a signed media URL that says when it expires, in
+	// Unix seconds.
+	expireParam = "expire"
+)
+
+// newResolveCache returns an empty cache whose expiries count with now.
+//
+// Parameters:
+//   - now: reads the clock, [time.Now] outside tests.
+//
+// Returns:
+//   - *resolveCache: the cache.
+func newResolveCache(now func() time.Time) *resolveCache {
+	return &resolveCache{
+		botUntil: time.Time{}, now: now, entries: map[string]cacheEntry{}, flights: map[string]*flight{},
+		gone: map[string]bool{}, cookied: map[string]bool{}, seq: 0, mu: sync.Mutex{},
+	}
+}
+
+// begin returns the video's fresh format, or the resolve in flight for it, or starts one that
+// the caller runs and ends with finish.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - *media: the fresh format, or nil.
+//   - *flight: the resolve to wait for or to run, or nil with a fresh format.
+//   - bool: whether the caller runs the resolve.
+func (c *resolveCache) begin(ref string) (*media, *flight, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if kept, ok := c.freshLocked(ref); ok {
+		return kept, nil, false
+	}
+
+	if running, ok := c.flights[ref]; ok {
+		return nil, running, false
+	}
+
+	running := &flight{err: nil, done: make(chan struct{}), file: nil, abandoned: false}
+
+	c.flights[ref] = running
+
+	return nil, running, true
+}
+
+// drop forgets the video's format when it is file, as for a URL YouTube refused. A newer format
+// another open kept stays.
+//
+// Parameters:
+//   - ref: the video ID.
+//   - file: the format whose URL was refused.
+func (c *resolveCache) drop(ref string, file *media) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if kept, ok := c.entries[ref]; ok && kept.file == file {
+		delete(c.entries, ref)
+	}
+}
+
+// finish ends a resolve the caller ran: it keeps the format, and wakes the callers waiting.
+//
+// Parameters:
+//   - ref: the video ID.
+//   - run: the resolve begin started.
+//   - file: the format, or nil.
+//   - err: why the resolve failed, or nil.
+//   - abandoned: whether it failed because its caller stopped waiting.
+func (c *resolveCache) finish(ref string, run *flight, file *media, err error, abandoned bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.flights[ref] == run {
+		delete(c.flights, ref)
+	}
+
+	if err == nil {
+		c.keepLocked(ref, file)
+	}
+
+	run.file, run.err, run.abandoned = file, err, abandoned
+
+	close(run.done)
+}
+
+// fresh returns the video's format while its URL has more than [freshMargin] left.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - *media: the format.
+//   - bool: whether a fresh one is kept.
+func (c *resolveCache) fresh(ref string) (*media, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.freshLocked(ref)
+}
+
+// freshLocked is fresh, with mu held. A stale entry is dropped.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - *media: the format.
+//   - bool: whether a fresh one is kept.
+func (c *resolveCache) freshLocked(ref string) (*media, bool) {
+	kept, ok := c.entries[ref]
+	if !ok {
+		return nil, false
+	}
+
+	if !c.now().Add(freshMargin).Before(kept.expires) {
+		delete(c.entries, ref)
+
+		return nil, false
+	}
+
+	return kept.file, true
+}
+
+// isGone reports whether YouTube reported the video unavailable this session.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - bool: whether it is marked.
+func (c *resolveCache) isGone(ref string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.gone[ref]
+}
+
+// keep keeps a video's format, as a renewal resolves it.
+//
+// Parameters:
+//   - ref: the video ID.
+//   - file: the format.
+func (c *resolveCache) keep(ref string, file *media) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.keepLocked(ref, file)
+}
+
+// keepLocked keeps a format whose URL says when it expires and has more than [freshMargin]
+// left, dropping the oldest entry beyond [cacheEntries]. A format whose URL says nothing of its
+// expiry is not kept.
+//
+// Parameters:
+//   - ref: the video ID.
+//   - file: the format.
+func (c *resolveCache) keepLocked(ref string, file *media) {
+	expires, ok := urlExpiry(file.url)
+	if !ok || !c.now().Add(freshMargin).Before(expires) {
+		return
+	}
+
+	c.seq++
+
+	c.entries[ref] = cacheEntry{expires: expires, file: file, seq: c.seq}
+
+	for len(c.entries) > cacheEntries {
+		oldest, first := "", uint64(0)
+
+		for id, entry := range c.entries {
+			if oldest == "" || entry.seq < first {
+				oldest, first = id, entry.seq
+			}
+		}
+
+		delete(c.entries, oldest)
+	}
+}
+
+// markGone records that YouTube reports the video unavailable, for the session.
+//
+// Parameters:
+//   - ref: the video ID.
+func (c *resolveCache) markGone(ref string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.gone[ref] = true
+	delete(c.entries, ref)
+}
+
+// pending reports whether the video has a fresh format or a resolve in flight, which a warm
+// joins without a slot of its own.
+//
+// Parameters:
+//   - ref: the video ID.
+//
+// Returns:
+//   - bool: whether either is there.
+func (c *resolveCache) pending(ref string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	_, running := c.flights[ref]
+	_, kept := c.freshLocked(ref)
+
+	return running || kept
+}
+
+// urlExpiry reads when a signed media URL expires from its expire parameter.
+//
+// Parameters:
+//   - raw: the URL, or "".
+//
+// Returns:
+//   - [time.Time]: the expiry.
+//   - bool: whether the URL says it.
+func urlExpiry(raw string) (time.Time, bool) {
+	if raw == "" {
+		return time.Time{}, false
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	unix, err := strconv.ParseInt(parsed.Query().Get(expireParam), 10, 64)
+	if err != nil || unix <= 0 {
+		return time.Time{}, false
+	}
+
+	return time.Unix(unix, 0), true
+}

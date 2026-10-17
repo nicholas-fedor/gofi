@@ -238,7 +238,8 @@ func drawSearchHeader(cv *canvas.Canvas, row int, cols *searchColumns, state *se
 }
 
 // drawSearchItem draws one match: its name or title, its details and, for a track, its length. A
-// playlist's details are its owner and its video count.
+// playlist's details are its owner and its video count. A video its source found cannot play is
+// dim, with unavailable in place of its length.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -269,6 +270,10 @@ func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 		track := &results.Tracks[line.index]
 
 		title, detail, length = track.Title, trackDetail(&state.groups[line.group], track), trackLength(track.Duration)
+		if isGone(state.gone, track) {
+			length, styles = unavailableCopy, &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim}
+			detailStyle = styles.dim
+		}
 	case kindPlaylist:
 		playlist := &results.Playlists[line.index]
 

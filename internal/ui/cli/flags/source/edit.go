@@ -25,8 +25,12 @@ type EditFlags struct {
 	QuickConnect bool
 	// Google signs a YouTube source in to a Google account through the user's own OAuth client.
 	Google bool
-	// NoGoogle has a YouTube source leave its Google account.
+	// NoGoogle has a YouTube source stop using its Google account, keeping its client and
+	// refresh token.
 	NoGoogle bool
+	// ForgetGoogle has a YouTube source leave its Google account and delete its client and
+	// refresh token.
+	ForgetGoogle bool
 	// NoCookies has a YouTube source stop reading a browser's cookies.
 	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
@@ -48,8 +52,10 @@ const (
 	// NoAccountFlag names the flag that has a YouTube source read YouTube as an anonymous
 	// viewer.
 	NoAccountFlag = "no-account"
-	// NoGoogleFlag names the flag that has a YouTube source leave its Google account.
+	// NoGoogleFlag names the flag that has a YouTube source stop using its Google account.
 	NoGoogleFlag = "no-google"
+	// ForgetGoogleFlag names the flag that has a YouTube source forget its Google account.
+	ForgetGoogleFlag = "forget-google"
 	// NoCookiesFlag names the flag that has a YouTube source stop reading a browser's cookies.
 	NoCookiesFlag = "no-cookies"
 )
@@ -71,9 +77,12 @@ func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
 	flags.BoolVarP(&ef.NoCookies, NoCookiesFlag, "", false,
 		"Have a YouTube source stop reading a browser's cookies, keeping its Google account")
 	flags.BoolVarP(&ef.Google, GoogleFlag, "", false,
-		"Have a YouTube source list your playlists through a Google account, keeping its cookies")
+		"Have a YouTube source list your playlists through a Google account, keeping its cookies, "+
+			"with the sign-in it kept or a new one")
 	flags.BoolVarP(&ef.NoGoogle, NoGoogleFlag, "", false,
-		"Have a YouTube source leave its Google account, deleting its client and refresh token, keeping its cookies")
+		"Have a YouTube source stop using its Google account, keeping its client and refresh token for --google")
+	flags.BoolVarP(&ef.ForgetGoogle, ForgetGoogleFlag, "", false,
+		"Have a YouTube source leave its Google account, deleting its client and refresh token")
 	flags.BoolVarP(&ef.NoAccount, NoAccountFlag, "", false,
-		"Have a YouTube source read YouTube as an anonymous viewer, keeping no credentials")
+		"Have a YouTube source read YouTube as an anonymous viewer, keeping a Google sign-in unless --forget-google")
 }

@@ -155,6 +155,7 @@ func TestSourcesOpen(t *testing.T) {
 		logins: map[string]youtube.Login{
 			"youtube:5": {Cookies: &youtube.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
 		},
+		googles: map[string]bool{},
 		backend: keyringBackend, folders: []string{"/music"},
 	}
 

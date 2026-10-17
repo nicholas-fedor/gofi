@@ -16,8 +16,8 @@ import (
 
 // ErrYouTubeEditModes is returned when source edit is asked to both set and clear a way to reach
 // a YouTube account, or for --no-account with another way.
-var ErrYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cookies, --google or --no-google, " +
-	"and --no-account alone")
+var ErrYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cookies, --google or --no-google " +
+	"or --forget-google, and --no-account alone or with --forget-google")
 
 // checkYouTubeEdit refuses a YouTube edit that both sets and clears a way to reach the account,
 // or names a browser or profile gofi does not read, before anything is asked.
@@ -44,7 +44,7 @@ func checkYouTubeEdit(edit *Edit) error {
 }
 
 // youTubeEditClashes reports whether a YouTube edit both sets and clears a way to reach the
-// account, or names --no-account with another way.
+// account, or names --no-account with another way but --forget-google.
 //
 // Parameters:
 //   - edit: what changes.
@@ -55,7 +55,7 @@ func youTubeEditClashes(edit *Edit) bool {
 	cookies := edit.Cookies != ""
 
 	switch {
-	case cookies && edit.NoCookies, edit.Google && edit.NoGoogle:
+	case cookies && edit.NoCookies, edit.Google && (edit.NoGoogle || edit.ForgetGoogle):
 		return true
 	case edit.NoAccount:
 		return cookies || edit.NoCookies || edit.Google || edit.NoGoogle
@@ -72,19 +72,20 @@ func youTubeEditClashes(edit *Edit) bool {
 // Returns:
 //   - bool: whether any of its YouTube flags is set.
 func editsYouTubeLogin(edit *Edit) bool {
-	return edit.Cookies != "" || edit.NoCookies || edit.Google || edit.NoGoogle || edit.NoAccount
+	return edit.Cookies != "" || edit.NoCookies || edit.Google || edit.NoGoogle || edit.ForgetGoogle ||
+		edit.NoAccount
 }
 
 // editedLogin returns how a YouTube source reaches the account after an edit that names no new
 // Google sign-in: the cookies it names, or none when it clears them, and the Google account the
-// source has unless it leaves it. A way the edit does not name stays as it is.
+// source uses unless it turns it off or forgets it. A way the edit does not name stays as it is.
 //
 // Parameters:
 //   - acct: the source.
 //   - edit: what changes, checked by checkYouTubeEdit.
 //
 // Returns:
-//   - youtube.Login: the sign-in, whose Google is set to keep the source's Google account.
+//   - youtube.Login: the sign-in, whose Google is set to use the source's Google account.
 //   - error: as [youtube.ParseCookies] returns.
 func editedLogin(acct *accounts.Account, edit *Edit) (youtube.Login, error) {
 	// An account that records a sign-in gofi cannot read starts again from no account.
@@ -93,7 +94,8 @@ func editedLogin(acct *accounts.Account, edit *Edit) (youtube.Login, error) {
 		was = youtube.Login{Cookies: nil, Channel: "", Google: false}
 	}
 
-	login := youtube.Login{Cookies: was.Cookies, Channel: "", Google: was.Google && !edit.NoGoogle && !edit.NoAccount}
+	off := edit.NoGoogle || edit.ForgetGoogle || edit.NoAccount
+	login := youtube.Login{Cookies: was.Cookies, Channel: "", Google: was.Google && !off}
 
 	switch {
 	case edit.Cookies != "":
@@ -114,8 +116,10 @@ func editedLogin(acct *accounts.Account, edit *Edit) (youtube.Login, error) {
 
 // editYouTube changes how a YouTube source reaches the account, in place. A browser's cookies
 // and a Google account each turn on or off on their own, and a way the edit does not name stays
-// as it is. The secrets store opens only to sign in to a Google account, or to delete one's
-// client and refresh token when the source leaves it.
+// as it is. A Google account turned off keeps its client and refresh token, unused, and --google
+// turns it on again with them, with no new sign-in. The secrets store opens only to sign in to a
+// Google account the source keeps no sign-in for, or uses already, and to delete a forgotten
+// one's client and refresh token.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -140,25 +144,57 @@ func editYouTube(
 		return "", err
 	}
 
-	if edit.Google {
+	var updated accounts.Account
+
+	switch {
+	case edit.Google && (login.Google || !youtube.KeepsGoogle(acct)):
 		return editGoogle(ctx, out, sess, acct, edit, login.Cookies, opts)
+	case edit.Google:
+		login.Google = true
+
+		updated, err = youtube.Update(ctx, sess.Store, acct, login)
+	case edit.ForgetGoogle:
+		updated, err = forgetGoogle(ctx, sess, acct, login, opts)
+	default:
+		updated, err = youtube.Update(ctx, sess.Store, acct, login)
 	}
 
-	var store secrets.Store
-
-	if len(acct.Fields) > 0 && !login.Google {
-		store, err = opts.Secrets(ctx)
-		if err != nil {
-			return "", err
-		}
-	}
-
-	updated, err := youtube.Update(ctx, sess.Store, store, acct, login)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
 
 	return summary(&updated)
+}
+
+// forgetGoogle records a YouTube source's new sign-in without its Google account, and deletes
+// the account's client and refresh token, opening the secrets store only when the source keeps
+// them.
+//
+// Parameters:
+//   - ctx: bounds the write and the deletes.
+//   - sess: the session.
+//   - acct: the source.
+//   - login: the new sign-in.
+//   - opts: opens the secrets store.
+//
+// Returns:
+//   - accounts.Account: the account as stored.
+//   - error: the secrets store failure, or as [youtube.ForgetGoogle] returns.
+func forgetGoogle(
+	ctx context.Context, sess *session.Session, acct *accounts.Account, login youtube.Login, opts *Options,
+) (accounts.Account, error) {
+	var store secrets.Store
+
+	if len(acct.Fields) > 0 {
+		opened, err := opts.Secrets(ctx)
+		if err != nil {
+			return accounts.Account{}, err
+		}
+
+		store = opened
+	}
+
+	return youtube.ForgetGoogle(ctx, sess.Store, store, acct, login) //nolint:wrapcheck // The caller names the source.
 }
 
 // editGoogle signs a YouTube source in to a Google account through the device flow, with the

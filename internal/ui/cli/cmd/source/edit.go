@@ -34,13 +34,16 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 			"from gofi's Sources view.\n\n" +
 			"A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and " +
 			"--google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays " +
-			"as it is. --no-account turns both off. Leaving a Google account deletes its client and refresh " +
-			"token from the secrets store.",
+			"as it is. --no-account turns both off. A Google account turned off keeps its client and refresh " +
+			"token in the secrets store, and --google turns it on again with them, without signing in. " +
+			"--google on a source that uses its Google account, or keeps none, signs in again. " +
+			"--forget-google turns it off and deletes its client and refresh token.",
 		Example: "  gofi source edit home --name den\n" +
 			"  gofi source edit den --url https://music.example.com --password\n" +
 			"  gofi source edit YouTube --cookies-from-browser zen\n" +
 			"  gofi source edit YouTube --cookies-from-browser brave:\"Profile 1\" --google\n" +
 			"  gofi source edit YouTube --no-google\n" +
+			"  gofi source edit YouTube --forget-google\n" +
 			"  gofi source edit YouTube --no-account",
 		Args: cobra.ExactArgs(1),
 		RunE: withSession(rootFlags, sourcecli.ErrEditWhileRunning,
@@ -49,7 +52,7 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 					Name: editFlags.Name, URL: editFlags.URL, User: editFlags.User, Cookies: editFlags.Cookies,
 					Poll: 0, Wait: 0, Password: editFlags.Password, QuickConnect: editFlags.QuickConnect,
 					Google: editFlags.Google, NoGoogle: editFlags.NoGoogle, NoCookies: editFlags.NoCookies,
-					NoAccount: editFlags.NoAccount,
+					NoAccount: editFlags.NoAccount, ForgetGoogle: editFlags.ForgetGoogle,
 				}
 
 				return sourcecli.EditSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &edit, options(cmd, sess))
@@ -60,6 +63,7 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 	editFlags.Bind(cmd.Flags())
 	cmd.MarkFlagsMutuallyExclusive(source.CookiesFlag, source.NoCookiesFlag)
 	cmd.MarkFlagsMutuallyExclusive(source.GoogleFlag, source.NoGoogleFlag)
+	cmd.MarkFlagsMutuallyExclusive(source.GoogleFlag, source.ForgetGoogleFlag)
 
 	for _, way := range []string{source.CookiesFlag, source.NoCookiesFlag, source.GoogleFlag, source.NoGoogleFlag} {
 		cmd.MarkFlagsMutuallyExclusive(source.NoAccountFlag, way)

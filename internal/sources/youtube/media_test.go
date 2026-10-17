@@ -23,7 +23,7 @@ func TestResolve(t *testing.T) {
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
 	src := newTestSource(t, yt, nil)
 
-	found, err := src.resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	found, err := src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
 	require.NoError(t, err)
 
 	assert.Equal(t, "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=1", found.url)
@@ -52,7 +52,7 @@ func TestResolveUnsized(t *testing.T) {
 
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveLine(t, format)})
 
-	found, err := newTestSource(t, yt, nil).resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	found, err := newTestSource(t, yt, nil).resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
 	require.NoError(t, err)
 
 	assert.True(t, found.fetchable())
@@ -71,14 +71,14 @@ func TestResolveFails(t *testing.T) {
 		fakeRule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
 	src := newTestSource(t, yt, nil)
 
-	_, err := src.resolve(t.Context(), "-x", audioFormat)
+	_, err := src.resolvePlay(t.Context(), "-x", audioFormat)
 	require.ErrorIs(t, err, ErrBadRef)
 	assert.Empty(t, yt.runs(t))
 
-	_, err = src.resolve(t.Context(), "badoutput0x", audioFormat)
+	_, err = src.resolvePlay(t.Context(), "badoutput0x", audioFormat)
 	require.ErrorIs(t, err, ErrBadOutput)
 
-	_, err = src.resolve(t.Context(), "dQw4w9WgXcQ", audioFormat)
+	_, err = src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
 	require.ErrorIs(t, err, ErrUnavailable)
 }
 

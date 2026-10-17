@@ -110,7 +110,8 @@ func editYouTubeBoard(t *testing.T, s *sourcesState) *youtubeDialog {
 	src, ok := s.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok)
 
-	d := newYouTubeEdit(t.Context(), newFakeYouTube(t), testRun(t), designNow, &src, s.details.logins[src.Key])
+	d := newYouTubeEdit(t.Context(), newFakeYouTube(t), testRun(t), designNow, &src, s.details.logins[src.Key],
+		s.details.googles[src.Key])
 	landOpen(t, d)
 
 	d.check(youtubeGoogleControl)

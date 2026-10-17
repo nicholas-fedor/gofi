@@ -60,10 +60,10 @@ func (d *youtubeDialog) add() tea.Cmd {
 }
 
 // save starts saving an edit through the checked rows, unless the name is empty or yt-dlp cannot
-// read the profile. A Google account the source does not have yet, or a client typed into the
-// checked Google account row, asks Google for a code first, whose approval saves the edit with
-// the cookies checked beside it. Every other edit saves at once: it keeps the Google account the
-// source has while its row stays checked, and deletes its credentials once the row is unchecked.
+// read the profile. A checked Google account the source keeps no sign-in for, or a new client
+// typed into its row, asks Google for a code first, whose approval saves the edit with the
+// cookies checked beside it. Every other edit saves at once: a checked Google account uses the
+// sign-in the source keeps, and an unchecked one keeps it in the secrets store, unused.
 //
 // Returns:
 //   - tea.Cmd: the save, which delivers a youtubeAddedMsg, the start, which delivers a
@@ -121,12 +121,19 @@ func (d *youtubeDialog) startGoogle(cookies *youtube.Cookies) tea.Cmd {
 }
 
 // signsIn reports whether saving an edit signs in to Google: while the Google account row is
-// checked for a source without a Google account, or with a client typed into it.
+// checked for a source that keeps no Google sign-in, or with a new client typed into it, a
+// client secret or a client ID other than the one kept.
 //
 // Returns:
 //   - bool: whether the save asks Google for a code first.
 func (d *youtubeDialog) signsIn() bool {
-	return d.google && (!d.had.Google || !d.clientID.empty() || !d.clientSecret.empty())
+	if !d.google {
+		return false
+	}
+
+	newID := !d.clientID.empty() && d.clientID.text() != d.keptID.Reveal()
+
+	return !d.kept || newID || !d.clientSecret.empty()
 }
 
 // chosenCookies returns the browser and profile of the checked Browser cookies row, or puts in

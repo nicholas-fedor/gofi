@@ -128,10 +128,10 @@ func trackRefs(tracks []sources.Track) []string {
 }
 
 // TestCookiesEveryRun covers a cookie account end to end: every run that reaches YouTube, for
-// a search, a link to a video and to a playlist, the resolves of playing and seeking a video,
-// whose media gofi then fetches itself, a playlist's videos and its art, Watch later and
-// History, the playlists and the source test, carries the cookie option once, before "--",
-// while asking yt-dlp for its version reads no cookies.
+// a search, a link to a video and to a playlist, a playlist's videos and its art, Watch later
+// and History, the playlists and the source test, carries the cookie option once, before "--",
+// while asking yt-dlp for its version, and the resolves of playing and seeking a video that
+// plays without cookies, whose media gofi then fetches itself, read no cookies.
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +197,8 @@ func TestCookiesEveryRun(t *testing.T) {
 	}
 
 	for _, run := range runs {
-		if slices.Contains(run, "--version") {
-			assert.NotContains(t, run, "--cookies-from-browser")
+		if slices.Contains(run, "--version") || slices.Contains(run, mediaTemplate) {
+			assert.NotContains(t, run, "--cookies-from-browser", "versions and playback resolves read no cookies")
 
 			continue
 		}

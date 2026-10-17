@@ -37,6 +37,11 @@ type Source struct {
 	session *google.Session
 	// library remembers the account's last listing of playlists.
 	library *library
+	// cache keeps the resolved formats while their URLs are fresh, and the videos YouTube reports
+	// unavailable.
+	cache *resolveCache
+	// slots holds a token for each warm that resolves, [warmSlots] at most.
+	slots chan struct{}
 	// where finds the browser profile a source that reads cookies reads them from, for each run.
 	where places
 	// key is the source's key in a [sources.Registry], such as youtube:4.
@@ -51,6 +56,7 @@ var (
 	_ sources.Browser         = (*Source)(nil)
 	_ sources.PlaylistBrowser = (*Source)(nil)
 	_ sources.ArtFetcher      = (*Source)(nil)
+	_ sources.Warmer          = (*Source)(nil)
 	_ search.KindSearcher     = (*Source)(nil)
 )
 
@@ -67,6 +73,9 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
 		login: Login{Cookies: nil, Channel: "", Google: false}, where: systemPlaces(),
+		cache: newResolveCache(time.Now),
+		// The buffer is the cap on the warms that resolve at once.
+		slots: make(chan struct{}, warmSlots),
 	}
 }
 
@@ -187,7 +196,8 @@ func (s *Source) Login() Login {
 	return login
 }
 
-// Open resolves a video's audio and starts its stream. The audio is fetched in ranges by gofi
+// Open resolves a video's audio, or takes it from the cache while its URL is fresh, and starts
+// its stream. A video marked unavailable fails at once, without yt-dlp. The audio is fetched in ranges by gofi
 // itself, without cookies, when yt-dlp gives a plain HTTPS media URL and the first range
 // answers, which it does for a signed URL whether or not yt-dlp holds cookies for its host.
 // Otherwise, as for a live stream or a URL YouTube refuses without cookies, yt-dlp downloads the
@@ -200,33 +210,22 @@ func (s *Source) Login() Login {
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
-//   - error: [ErrBadRef], or the resolve or start failure.
+//   - error: [ErrBadRef], [ErrUnavailable], or the resolve or start failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	file, err := s.resolve(ctx, ref, audioFormat)
-	if err != nil {
-		return nil, err
-	}
+	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
+		body := newRangedReader(ctx, s, ref, file, 0)
 
-	if !file.fetchable() {
-		return s.openPipe(ctx, ref, file)
-	}
+		err := body.request()
+		if err != nil {
+			_ = body.Close()
 
-	body := newRangedReader(ctx, s, ref, file, 0)
-
-	err = body.request()
-	if err != nil {
-		_ = body.Close()
-
-		if ctx.Err() != nil {
-			return nil, fmt.Errorf("open %s: %w", ref, context.Cause(ctx))
+			return nil, err
 		}
 
-		return s.openPipe(ctx, ref, file)
-	}
-
-	return &sources.Stream{
-		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
-	}, nil
+		return &sources.Stream{
+			Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
+		}, nil
+	})
 }
 
 // list runs yt-dlp for a flat listing and remembers the thumbnails of its entries.

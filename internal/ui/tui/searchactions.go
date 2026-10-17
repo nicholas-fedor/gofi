@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// searchEnter plays the track under the cursor, loads and plays the album or the playlist
-// under it, or opens the albums of the artist under it.
+// searchEnter plays the track under the cursor, unless its source found it cannot play, loads
+// and plays the album or the playlist under it, or opens the albums of the artist under it.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no result.
@@ -20,6 +20,10 @@ func (m *Model) searchEnter() tea.Cmd {
 	search := m.view.search
 
 	if track, ok := search.selectedTrack(); ok {
+		if isGone(search.gone, &track) {
+			return nil
+		}
+
 		items, ctrl := []playback.Item{track.Item()}, m.ctrl
 
 		return m.call(func(ctx context.Context) error { return playAll(ctx, ctrl, items) })
@@ -40,8 +44,8 @@ func (m *Model) searchEnter() tea.Cmd {
 	return nil
 }
 
-// searchAdd appends the track under the cursor, or the tracks of the album or the videos of the
-// playlist under it, to the queue.
+// searchAdd appends the track under the cursor, unless its source found it cannot play, or the
+// tracks of the album or the videos of the playlist under it, to the queue.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on none of them.
@@ -49,6 +53,10 @@ func (m *Model) searchAdd() tea.Cmd {
 	search := m.view.search
 
 	if track, ok := search.selectedTrack(); ok {
+		if isGone(search.gone, &track) {
+			return nil
+		}
+
 		items, ctrl := []playback.Item{track.Item()}, m.ctrl
 
 		return m.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })

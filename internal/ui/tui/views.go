@@ -244,6 +244,10 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
+	if cmd, ok := m.landWarm(msg); ok {
+		return cmd, true
+	}
+
 	switch msg := msg.(type) {
 	case radioStationsMsg:
 		if msg.err != nil {

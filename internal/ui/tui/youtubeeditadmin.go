@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -13,30 +14,29 @@ import (
 
 // EditYouTube edits a YouTube source in place, keeping its key: it checks the new name, records
 // the new sign-in through [youtube.Update], which turns the browser's cookies on, off or to
-// another browser and keeps the Google account the source has while login keeps it or deletes
-// its credentials once login leaves it, renames the source when the name changed, and builds and
-// registers its source again. The secrets store opens only for a source that keeps credentials.
+// another browser and the Google account on or off, keeping its credentials while it is off, so
+// turning it on again uses them with no new sign-in, renames the source when the name changed,
+// and builds and registers its source again. The secrets store opens only for a source that
+// uses its Google account after the edit, whose source reads the credentials.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - key: the source's key.
 //   - name: the new name, or the current one.
-//   - login: the new sign-in, whose Google is set to keep the Google account the source has.
+//   - login: the new sign-in, whose Google is set to use the Google account the source keeps.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], a name [accounts.CheckRename]
-//     refuses, [youtube.ErrGoogleLink] for a Google account the source does not have yet, or the
-//     update's or the rename's failure.
+//     refuses, [youtube.ErrGoogleLink] for a Google account the source keeps no sign-in for, or
+//     the update's or the rename's failure.
 func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
-	acct, err := a.find(ctx, key)
-	if err != nil {
-		return Source{}, err
-	}
+	var (
+		creds secrets.Store
+		err   error
+	)
 
-	var creds secrets.Store
-
-	if len(acct.Fields) > 0 {
+	if login.Google {
 		creds, err = a.creds.get(ctx)
 		if err != nil {
 			return Source{}, err
@@ -44,18 +44,43 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 	}
 
 	edited, err := a.editAccount(ctx, key, name, creds,
-		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-			return youtube.Update(ctx, a.db, creds, acct, login)
+		func(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
+			return youtube.Update(ctx, a.db, acct, login)
 		})
 	if err != nil {
 		return Source{}, err
 	}
 
-	if len(edited.Fields) == 0 {
-		creds = nil
+	return a.enlistYouTube(ctx, &edited, creds), nil
+}
+
+// YouTubeClient reads the OAuth client ID a YouTube source keeps, for the Edit dialog to show in
+// its Client ID field, while the client secret stays in the store.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - key: the source's key.
+//
+// Returns:
+//   - secrets.Secret: the client ID.
+//   - error: the secrets store failure, [accounts.ErrNoAccount], or [secrets.ErrNotFound].
+func (a *accountAdmin) YouTubeClient(ctx context.Context, key string) (secrets.Secret, error) {
+	acct, err := a.find(ctx, key)
+	if err != nil {
+		return secrets.Secret{}, err
 	}
 
-	return a.enlistYouTube(ctx, &edited, creds), nil
+	creds, err := a.creds.get(ctx)
+	if err != nil {
+		return secrets.Secret{}, err
+	}
+
+	id, err := creds.Get(ctx, secrets.Item(acct.ID, youtube.FieldClientID))
+	if err != nil {
+		return secrets.Secret{}, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
+	}
+
+	return id, nil
 }
 
 // EditYouTubeGoogle waits for the user to approve the Google sign-in, then keeps the new sign-in

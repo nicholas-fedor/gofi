@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -44,6 +45,9 @@ type youtubeDialog struct {
 	// keep is the browser cookies the Google sign-in in flight keeps beside the Google account,
 	// or nil for none.
 	keep *youtube.Cookies
+	// keptID is the client ID the edited source keeps, as the store gave it, or empty until it
+	// is read.
+	keptID secrets.Secret
 	// relink is the key of the source the dialog signs in to again, or "" for a new source.
 	relink string
 	// editing is the key of the source the dialog edits, or "" outside an edit.
@@ -85,6 +89,9 @@ type youtubeDialog struct {
 	// picked reports whether the user chose a browser, which the browsers found then leave as
 	// it is.
 	picked bool
+	// kept reports whether an edited source keeps a Google sign-in in the secrets store, in use
+	// or not, which a save with the Google account row checked uses again.
+	kept bool
 }
 
 // Phases of the Add YouTube dialog.
@@ -163,7 +170,8 @@ func newYouTubeDialog(
 		focus: youtubeCookiesControl, had: youtube.Login{Cookies: nil, Channel: "", Google: false}, gen: 0,
 		phase:   youtubeChoosing,
 		cookies: mode == youtube.ModeCookies || mode == youtube.ModeBoth,
-		google:  mode == youtube.ModeGoogle || mode == youtube.ModeBoth, picked: false,
+		google:  mode == youtube.ModeGoogle || mode == youtube.ModeBoth, picked: false, kept: false,
+		keptID: secrets.Secret{},
 	}
 
 	if dialog.google {
@@ -278,6 +286,8 @@ func (d *youtubeDialog) release() {
 	d.stopWait()
 	d.clientID.wipe()
 	d.clientSecret.wipe()
+
+	d.keptID = secrets.Secret{}
 }
 
 // showsCode reports whether the dialog shows the Google code in place of the form: while the
