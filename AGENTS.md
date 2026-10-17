@@ -13,9 +13,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 | Need                   | See                                                        |
 |------------------------|------------------------------------------------------------|
-| Status and next steps  | `TODO/ROADMAP.md`                                          |
 | UI design and tokens   | `docs/design/README.md`                                    |
-| Old plans (superseded) | `TODO/archive/`                                            |
 | Go house style         | the Code Style section                                     |
 | Uber style guide       | `https://github.com/uber-go/guide/blob/master/style.md`    |
 | AdGuard Go rules       | `https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md` |
@@ -25,7 +23,7 @@ gofi is a terminal music player for any music source: local files, media servers
 ## Working Agreements
 
 1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and no stubs: delete rather than stub.
-2. **Done means proven.** A step is done only when `task check` passes and the user has run the demo. `TODO/ROADMAP.md` records only verified status, with the command that proves it.
+2. **Done means proven.** A step is done only when `task check` passes and the user has run the demo.
 3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser and theme parsing.
 4. **Commits.** During greenfield development on the private remote, commit verified slices to `main`. Never force-push, tag, rewrite history or publish without the user's approval.
 

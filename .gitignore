@@ -44,9 +44,6 @@ go.work.sum
 # .idea/
 .vscode/
 
-# Development
-TODO/
-
 # Test files
 *.mp3
 *.flac
