@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/notify/mocks"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 

@@ -17,11 +17,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/logging"
-	"github.com/nicholas-fedor/gofi/internal/notify"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"

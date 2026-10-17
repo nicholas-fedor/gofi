@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/mpris/mocks"
+	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sessionbus/sessionbustest"
 )
 
 // fixture is a player served on a private bus for a mock controller, with a client to call it.

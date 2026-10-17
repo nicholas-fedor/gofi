@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/mpris/mocks"
+	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
 )
 
 // TestRunOther covers the systems without MPRIS, where Run returns at once and never touches

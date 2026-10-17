@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/notify"
-	"github.com/nicholas-fedor/gofi/internal/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 )
 
 // TestCheckDesktop covers the desktop check for each probe result. Only a working bus and

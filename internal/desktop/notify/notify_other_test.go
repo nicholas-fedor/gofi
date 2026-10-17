@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/notify/mocks"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
 )
 
 // TestRunOther covers the systems without desktop notifications, where Run returns at once and

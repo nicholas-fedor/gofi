@@ -18,8 +18,8 @@ import (
 	"github.com/godbus/dbus/v5/introspect"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sessionbus"
 )
 
 // server exports one player on a bus connection.

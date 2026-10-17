@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/notify"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 )
 
 // DesktopProbe checks the session bus and its notification service, and names the service.

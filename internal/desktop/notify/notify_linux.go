@@ -11,7 +11,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 )
 
 // Run shows a desktop notification for each new track until ctx is canceled.

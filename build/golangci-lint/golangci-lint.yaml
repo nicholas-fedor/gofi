@@ -91,7 +91,7 @@ linters:
             # yt-dlp resolves and downloads YouTube's audio, and only these files run it.
             - "!**/internal/sources/youtube/ytdlp*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
-            - "!**/internal/sessionbus/sessionbustest/*.go"
+            - "!**/internal/desktop/sessionbus/sessionbustest/*.go"
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp*.go

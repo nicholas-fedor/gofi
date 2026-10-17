@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 )
 
 // TestDesktopSend covers the Notify call: gofi's name, no icon, actions or hints, the service's
