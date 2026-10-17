@@ -85,6 +85,7 @@ const (
 var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", sources.ErrSignIn)
 
 var (
+	_ accounts.Opener         = Open
 	_ sources.Server          = (*server)(nil)
 	_ Connector               = (*server)(nil)
 	_ search.Searcher         = (*server)(nil)
@@ -93,7 +94,32 @@ var (
 	_ sources.PlaylistBrowser = (*server)(nil)
 )
 
-// Open builds a Plex server from an account's tokens, key and details.
+// Open builds a Plex server from an account's credential fields, without contacting it. It
+// is the [accounts.Opener] for [accounts.KindPlex].
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - creds: the secrets store, which keeps renewed tokens.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - sources.Server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad address.
+//
+//nolint:ireturn // Open is an accounts.Opener, which returns the sources.Server contract.
+func Open(
+	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+) (sources.Server, error) {
+	server, err := newServer(acct, fields, creds, client)
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
+}
+
+// newServer builds a Plex server from an account's tokens, key and details.
 //
 // Parameters:
 //   - acct: the account.
@@ -104,7 +130,7 @@ var (
 // Returns:
 //   - *server: the server.
 //   - error: [accounts.ErrMissingDetails], or a bad address.
-func Open(
+func newServer(
 	acct *accounts.Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
 ) (*server, error) {
 	clientID, machineID := acct.Extra[ExtraClient], acct.Extra[ExtraMachine]

@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // fakeJellyfin is a Jellyfin adder whose sign-ins start against a fake Quick Connect server and
@@ -30,7 +29,7 @@ type fakeJellyfin struct {
 	// server is the fake Quick Connect server the sign-ins start against.
 	server *httptest.Server
 	// conn is what the adds return.
-	conn remote.Connection
+	conn accounts.Connection
 	// calls records each call, as its name, then the key or user, then the password.
 	calls []string
 	// hold makes the waits for approval last until their context ends.
@@ -47,7 +46,7 @@ type fakePlex struct {
 	// fake is the fake plex.tv the sign-ins start against.
 	fake *plextest.Fake
 	// conn is what the adds return.
-	conn remote.Connection
+	conn accounts.Connection
 	// choices are what the waits return.
 	choices []plex.Resource
 	// calls records each call, as its name, then the key or the server.
@@ -77,9 +76,9 @@ var (
 // AddJellyfin records the call and waits, then returns conn, or err.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: err, or the end of a held wait.
-func (f *fakeJellyfin) AddJellyfin(ctx context.Context, _ *jellyfin.QuickConnect) (remote.Connection, error) {
+func (f *fakeJellyfin) AddJellyfin(ctx context.Context, _ *jellyfin.QuickConnect) (accounts.Connection, error) {
 	return f.finish(ctx, "add")
 }
 
@@ -90,11 +89,11 @@ func (f *fakeJellyfin) AddJellyfin(ctx context.Context, _ *jellyfin.QuickConnect
 //   - password: the password.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: err.
 func (f *fakeJellyfin) AddJellyfinPassword(
 	_ context.Context, _, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	f.record("password " + user + " " + password.Reveal())
 
 	return f.conn, f.err
@@ -107,11 +106,11 @@ func (f *fakeJellyfin) AddJellyfinPassword(
 //   - key: the server's key.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: err, or the end of a held wait.
 func (f *fakeJellyfin) RelinkJellyfin(
 	ctx context.Context, key string, _ *jellyfin.QuickConnect,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	return f.finish(ctx, "relink "+key)
 }
 
@@ -123,11 +122,11 @@ func (f *fakeJellyfin) RelinkJellyfin(
 //   - password: the password.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: err.
 func (f *fakeJellyfin) RelinkJellyfinPassword(
 	_ context.Context, key, _, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	f.record("relink-password " + key + " " + user + " " + password.Reveal())
 
 	return f.conn, f.err
@@ -154,15 +153,15 @@ func (f *fakeJellyfin) StartJellyfin(ctx context.Context, _ string) (*jellyfin.Q
 //   - call: the call's record.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: err, or the end of a held wait.
-func (f *fakeJellyfin) finish(ctx context.Context, call string) (remote.Connection, error) {
+func (f *fakeJellyfin) finish(ctx context.Context, call string) (accounts.Connection, error) {
 	f.record(call)
 
 	if f.hold {
 		<-ctx.Done()
 
-		return remote.Connection{}, ctx.Err()
+		return accounts.Connection{}, ctx.Err()
 	}
 
 	return f.conn, f.err
@@ -185,9 +184,9 @@ func (f *fakeJellyfin) record(call string) {
 //   - server: the server.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: nil.
-func (f *fakePlex) AddPlex(_ context.Context, _ *plex.Link, server *plex.Resource) (remote.Connection, error) {
+func (f *fakePlex) AddPlex(_ context.Context, _ *plex.Link, server *plex.Resource) (accounts.Connection, error) {
 	f.record("add " + server.Name)
 
 	return f.conn, nil
@@ -199,9 +198,9 @@ func (f *fakePlex) AddPlex(_ context.Context, _ *plex.Link, server *plex.Resourc
 //   - key: the source's key.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: nil.
-func (f *fakePlex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (remote.Connection, error) {
+func (f *fakePlex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (accounts.Connection, error) {
 	f.record("relink " + key)
 
 	return f.conn, nil
@@ -294,8 +293,8 @@ func newFakePlex(t *testing.T) *fakePlex {
 }
 
 // jellyfinConn returns the connection of the Jellyfin server the fakes add.
-func jellyfinConn() remote.Connection {
-	conn := remote.Connection{Server: nil, Err: nil}
+func jellyfinConn() accounts.Connection {
+	conn := accounts.Connection{Server: nil, Err: nil}
 	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 5, accounts.KindJellyfin, "Jellyfin", "jellyfin"
 	conn.Acct.InSearch = true
 
@@ -303,8 +302,8 @@ func jellyfinConn() remote.Connection {
 }
 
 // plexConn returns the connection of the Plex server the fakes add.
-func plexConn() remote.Connection {
-	conn := remote.Connection{Server: nil, Err: nil}
+func plexConn() accounts.Connection {
+	conn := accounts.Connection{Server: nil, Err: nil}
 	conn.Acct.ID, conn.Acct.Kind, conn.Acct.Name, conn.Acct.Server = 6, accounts.KindPlex, "Plex", accounts.KindPlex
 	conn.Acct.InSearch = true
 

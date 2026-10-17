@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -35,7 +34,9 @@ type queueEditor interface {
 // over.
 type accountAdmin struct {
 	// registry receives the playback source of each source the add flows add.
-	registry remote.Registrar
+	registry accounts.Registrar
+	// connector builds the servers the add flows add.
+	connector accounts.Connector
 	// queue is the playback controller.
 	queue queueEditor
 	// creds holds the secrets store.
@@ -67,7 +68,9 @@ type adminDeps struct {
 	// creds is the secrets store opened at startup, or nil when it was not opened.
 	creds secrets.Store
 	// registry receives the playback source of each server the add flows add.
-	registry remote.Registrar
+	registry accounts.Registrar
+	// connector builds the servers the add flows add.
+	connector accounts.Connector
 	// queue is the playback controller.
 	queue queueEditor
 	// open opens the secrets store when startup did not, without asking for anything on the
@@ -118,14 +121,15 @@ var (
 // newAccountAdmin returns the admin of the running gofi's sources.
 //
 // Parameters:
-//   - deps: the secrets store or how to open it, the registry, the HTTP client, the playback
-//     controller, the store and the settings.
+//   - deps: the secrets store or how to open it, the registry, the connector, the HTTP client,
+//     the playback controller, the store and the settings.
 //
 // Returns:
 //   - *accountAdmin: the admin.
 func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
-		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
+		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, connector: deps.connector,
+		http: deps.http, queue: deps.queue,
 		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV, scrobble: deps.scrobble,
 		lastfmPoll: deps.lastfmPoll, videos: deps.videos, soundcloudListen: deps.soundcloudListen,
 	}

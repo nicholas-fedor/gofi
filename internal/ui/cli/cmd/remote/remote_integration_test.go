@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -46,7 +47,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd()
+	root := cmd.NewRootCmd(accounts.Connector{})
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -198,7 +199,7 @@ func TestStatusFollowStops(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		root := cmd.NewRootCmd()
+		root := cmd.NewRootCmd(accounts.Connector{})
 		root.SetArgs(append([]string{"--data-dir", t.TempDir()}, args...))
 		root.SetOut(io.Discard)
 		root.SetErr(io.Discard)

@@ -218,7 +218,7 @@ func TestRegisterRemoteSkipsYouTube(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	conns, creds := registerRemote(t.Context(), sess, sources.NewRegistry(), &log)
+	conns, creds := registerServers(t.Context(), sess, sources.NewRegistry(), testConnector(), &log)
 	assert.Nil(t, conns)
 	assert.Nil(t, creds)
 }
@@ -249,7 +249,7 @@ func TestRegisterRemoteOpensForGoogle(t *testing.T) {
 
 	log := zerolog.New(&logged)
 
-	conns, creds := registerRemote(t.Context(), sess, sources.NewRegistry(), &log)
+	conns, creds := registerServers(t.Context(), sess, sources.NewRegistry(), testConnector(), &log)
 	assert.Empty(t, conns, "the YouTube source is no server")
 	assert.Nil(t, creds)
 	assert.Contains(t, logged.String(), "sources with credentials are off")

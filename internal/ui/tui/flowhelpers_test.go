@@ -11,10 +11,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -28,7 +28,7 @@ type fakeAdder struct {
 	// addErr fails AddSubsonic when set.
 	addErr error
 	// conn is what AddSubsonic returns.
-	conn remote.Connection
+	conn accounts.Connection
 	// login is what TestSubsonic and AddSubsonic return.
 	login subsonic.Login
 	// forms records each form asked about, in order.
@@ -86,12 +86,12 @@ var errFake = errors.New("fake failure")
 //   - password: the password.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - subsonic.Login: login.
 //   - error: addErr.
 func (f *fakeAdder) AddSubsonic(
 	_ context.Context, rawURL, user string, password secrets.Secret,
-) (remote.Connection, subsonic.Login, error) {
+) (accounts.Connection, subsonic.Login, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -108,11 +108,11 @@ func (f *fakeAdder) AddSubsonic(
 //   - password: the password.
 //
 // Returns:
-//   - remote.Connection: conn.
+//   - accounts.Connection: conn.
 //   - error: addErr.
 func (f *fakeAdder) RelinkSubsonic(
 	_ context.Context, key, rawURL, _ string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -217,7 +217,7 @@ func (f *fakeSetup) Scan(context.Context) (library.Result, error) {
 // Add Navidrome / Subsonic board shows.
 func newFakeAdder() *fakeAdder {
 	return &fakeAdder{
-		testErr: nil, addErr: nil, conn: remote.Connection{Server: nil, Err: nil},
+		testErr: nil, addErr: nil, conn: accounts.Connection{Server: nil, Err: nil},
 		login: subsonic.Login{
 			Software: subsonic.Software{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
 			Albums:   menuServerCount,

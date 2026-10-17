@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // added takes in the end of an add or a sign-in: a success closes the dialog, a wait the dialog
@@ -75,7 +75,7 @@ func (d *jellyfinDialog) login() tea.Cmd {
 
 	return d.run(func(ctx context.Context) tea.Msg {
 		var (
-			conn remote.Connection
+			conn accounts.Connection
 			err  error
 		)
 
@@ -164,7 +164,7 @@ func (d *jellyfinDialog) wait(qc *jellyfin.QuickConnect) tea.Cmd {
 
 	return func() tea.Msg {
 		var (
-			conn remote.Connection
+			conn accounts.Connection
 			err  error
 		)
 

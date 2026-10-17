@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -43,7 +44,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd()
+	root := cmd.NewRootCmd(accounts.Connector{})
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)

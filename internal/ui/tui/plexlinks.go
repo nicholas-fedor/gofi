@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // AddPlex adds a server of the approved account as Plex, or with the first number from two that
@@ -21,27 +20,27 @@ import (
 //   - server: the server.
 //
 // Returns:
-//   - remote.Connection: the new server's connection.
+//   - accounts.Connection: the new server's connection.
 //   - error: the secrets store failure, [plex.ErrUnreachable], or the add's failure.
 func (a *accountAdmin) AddPlex(
 	ctx context.Context, link *plex.Link, server *plex.Resource,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	name, err := a.freeName(ctx, plexSourceName)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	added, err := link.Add(ctx, a.db, creds, name, server)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	return remote.Enlist(ctx, creds, &added, a.registry, a.http), nil
+	return a.connector.Enlist(ctx, creds, &added, a.registry, a.http), nil
 }
 
 // RelinkPlex stores the approved account's new tokens for the Plex source with key, reaching
@@ -53,12 +52,12 @@ func (a *accountAdmin) AddPlex(
 //   - link: the approved sign-in.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: errPlexServerGone, [plex.ErrUnreachable], or the relink's failure.
-func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error) {
+func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error) {
 	servers, err := link.Servers(ctx)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {

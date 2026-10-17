@@ -35,7 +35,7 @@ func scrobbleAdmin(t *testing.T, creds secrets.Store) (*accountAdmin, *lastfmtes
 	fm := lastfmtest.New(t, lastfmAccount)
 
 	return newAccountAdmin(&adminDeps{
-		creds: creds, open: nil, registry: nil, http: http.DefaultClient, queue: nil, db: db, cfg: cfg,
+		creds: creds, open: nil, registry: nil, connector: testConnector(), http: http.DefaultClient, queue: nil, db: db, cfg: cfg,
 		keepFile: nil, plexTV: "", scrobble: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
 		lastfmPoll: 10 * time.Millisecond,
 	}), fm

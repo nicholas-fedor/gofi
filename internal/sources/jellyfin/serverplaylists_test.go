@@ -72,7 +72,7 @@ func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 		Extra: map[string]string{ExtraUser: serverUserID, ExtraDevice: "device-1"},
 	}
 
-	server, err := Open(&acct, map[string]secrets.Secret{FieldToken: secrets.New(serverToken)},
+	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(serverToken)},
 		client)
 	require.NoError(t, err)
 

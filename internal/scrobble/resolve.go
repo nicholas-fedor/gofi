@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // resolver finds the sender of each service, with its credentials read afresh each time.
@@ -244,7 +243,7 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 		return nil, err
 	}
 
-	server, err := remote.Connect(ctx, creds, &all[idx], r.deps.HTTP)
+	server, err := r.deps.Connector.Connect(ctx, creds, &all[idx], r.deps.HTTP)
 	if err != nil {
 		return nil, fmt.Errorf("connect %s: %w", all[idx].Name, err)
 	}

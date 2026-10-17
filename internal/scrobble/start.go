@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -32,18 +33,19 @@ var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter it
 //   - ctrl: the controller to watch.
 //   - sess: the session with the database, the settings and the secrets settings.
 //   - creds: the secrets store startup opened, or nil.
+//   - connector: builds the music servers that hear of plays.
 //   - feed: receives the scrobbler's reports.
 //   - log: receives the failures.
 //
 // Returns:
 //   - func(): runs the scrobbler until ctx is canceled, and logs why it stopped if it failed.
 func Start(
-	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, feed *Feed,
-	log *zerolog.Logger,
+	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, connector accounts.Connector,
+	feed *Feed, log *zerolog.Logger,
 ) func() {
 	deps := &Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: sessionSecrets(ctx, sess, creds, log),
-		HTTP: httpx.NewClient(), Log: log, Feed: feed, Endpoints: DefaultEndpoints(),
+		HTTP: httpx.NewClient(), Connector: connector, Log: log, Feed: feed, Endpoints: DefaultEndpoints(),
 	}
 
 	return func() {

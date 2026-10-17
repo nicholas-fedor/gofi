@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
@@ -45,7 +46,7 @@ func (failWriter) Write([]byte) (int, error) {
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
-	root := cmd.NewRootCmd()
+	root := cmd.NewRootCmd(accounts.Connector{})
 	root.SetArgs(append([]string{"--data-dir", dataDir}, args...))
 	root.SetOut(out)
 	root.SetErr(io.Discard)

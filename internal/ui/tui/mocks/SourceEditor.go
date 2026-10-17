@@ -10,9 +10,9 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -54,22 +54,22 @@ func (_m *MockSourceEditor) EXPECT() *MockSourceEditor_Expecter {
 }
 
 // EditJellyfin provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditJellyfin(ctx context.Context, key string, name string, rawURL string) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditJellyfin(ctx context.Context, key string, name string, rawURL string) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, name, rawURL)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EditJellyfin")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, name, rawURL)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, name, rawURL)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string) error); ok {
 		r1 = returnFunc(ctx, key, name, rawURL)
@@ -121,33 +121,33 @@ func (_c *MockSourceEditor_EditJellyfin_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfin_Call) Return(connection remote.Connection, err error) *MockSourceEditor_EditJellyfin_Call {
+func (_c *MockSourceEditor_EditJellyfin_Call) Return(connection accounts.Connection, err error) *MockSourceEditor_EditJellyfin_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfin_Call) RunAndReturn(run func(ctx context.Context, key string, name string, rawURL string) (remote.Connection, error)) *MockSourceEditor_EditJellyfin_Call {
+func (_c *MockSourceEditor_EditJellyfin_Call) RunAndReturn(run func(ctx context.Context, key string, name string, rawURL string) (accounts.Connection, error)) *MockSourceEditor_EditJellyfin_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // EditJellyfinPassword provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditJellyfinPassword(ctx context.Context, key string, name string, rawURL string, user string, password secrets.Secret) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditJellyfinPassword(ctx context.Context, key string, name string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, name, rawURL, user, password)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EditJellyfinPassword")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, secrets.Secret) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, secrets.Secret) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, name, rawURL, user, password)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, secrets.Secret) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, string, secrets.Secret) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, name, rawURL, user, password)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, string, secrets.Secret) error); ok {
 		r1 = returnFunc(ctx, key, name, rawURL, user, password)
@@ -211,33 +211,33 @@ func (_c *MockSourceEditor_EditJellyfinPassword_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfinPassword_Call) Return(connection remote.Connection, err error) *MockSourceEditor_EditJellyfinPassword_Call {
+func (_c *MockSourceEditor_EditJellyfinPassword_Call) Return(connection accounts.Connection, err error) *MockSourceEditor_EditJellyfinPassword_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfinPassword_Call) RunAndReturn(run func(ctx context.Context, key string, name string, rawURL string, user string, password secrets.Secret) (remote.Connection, error)) *MockSourceEditor_EditJellyfinPassword_Call {
+func (_c *MockSourceEditor_EditJellyfinPassword_Call) RunAndReturn(run func(ctx context.Context, key string, name string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error)) *MockSourceEditor_EditJellyfinPassword_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // EditJellyfinQuick provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditJellyfinQuick(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditJellyfinQuick(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, name, qc)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EditJellyfinQuick")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, name, qc)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *jellyfin.QuickConnect) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, name, qc)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *jellyfin.QuickConnect) error); ok {
 		r1 = returnFunc(ctx, key, name, qc)
@@ -289,33 +289,33 @@ func (_c *MockSourceEditor_EditJellyfinQuick_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfinQuick_Call) Return(connection remote.Connection, err error) *MockSourceEditor_EditJellyfinQuick_Call {
+func (_c *MockSourceEditor_EditJellyfinQuick_Call) Return(connection accounts.Connection, err error) *MockSourceEditor_EditJellyfinQuick_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_EditJellyfinQuick_Call) RunAndReturn(run func(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (remote.Connection, error)) *MockSourceEditor_EditJellyfinQuick_Call {
+func (_c *MockSourceEditor_EditJellyfinQuick_Call) RunAndReturn(run func(ctx context.Context, key string, name string, qc *jellyfin.QuickConnect) (accounts.Connection, error)) *MockSourceEditor_EditJellyfinQuick_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // EditSubsonic provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditSubsonic(ctx context.Context, key string, name string, edit *subsonic.Edit) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditSubsonic(ctx context.Context, key string, name string, edit *subsonic.Edit) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, name, edit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for EditSubsonic")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, name, edit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, name, edit)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *subsonic.Edit) error); ok {
 		r1 = returnFunc(ctx, key, name, edit)
@@ -367,33 +367,33 @@ func (_c *MockSourceEditor_EditSubsonic_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockSourceEditor_EditSubsonic_Call) Return(connection remote.Connection, err error) *MockSourceEditor_EditSubsonic_Call {
+func (_c *MockSourceEditor_EditSubsonic_Call) Return(connection accounts.Connection, err error) *MockSourceEditor_EditSubsonic_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_EditSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, name string, edit *subsonic.Edit) (remote.Connection, error)) *MockSourceEditor_EditSubsonic_Call {
+func (_c *MockSourceEditor_EditSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, name string, edit *subsonic.Edit) (accounts.Connection, error)) *MockSourceEditor_EditSubsonic_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RenameSource provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) RenameSource(ctx context.Context, key string, name string) (remote.Connection, error) {
+func (_mock *MockSourceEditor) RenameSource(ctx context.Context, key string, name string) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, name)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RenameSource")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, name)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, name)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
 		r1 = returnFunc(ctx, key, name)
@@ -439,12 +439,12 @@ func (_c *MockSourceEditor_RenameSource_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockSourceEditor_RenameSource_Call) Return(connection remote.Connection, err error) *MockSourceEditor_RenameSource_Call {
+func (_c *MockSourceEditor_RenameSource_Call) Return(connection accounts.Connection, err error) *MockSourceEditor_RenameSource_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (remote.Connection, error)) *MockSourceEditor_RenameSource_Call {
+func (_c *MockSourceEditor_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (accounts.Connection, error)) *MockSourceEditor_RenameSource_Call {
 	_c.Call.Return(run)
 	return _c
 }

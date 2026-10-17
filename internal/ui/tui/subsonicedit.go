@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -55,7 +55,7 @@ type sourceEditedMsg struct {
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
 	// conn is the server's new connection.
-	conn remote.Connection
+	conn accounts.Connection
 	// gen is the call's number in its dialog.
 	gen uint64
 }

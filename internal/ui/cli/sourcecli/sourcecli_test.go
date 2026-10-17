@@ -25,6 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -128,6 +130,9 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 		},
 		Ask:  answers(replies...),
 		HTTP: httpx.NewClient(),
+		Connector: accounts.NewConnector(map[string]accounts.Opener{
+			accounts.KindSubsonic: subsonic.Open, accounts.KindJellyfin: jellyfin.Open, accounts.KindPlex: plex.Open,
+		}),
 	}
 
 	return sess, store, opts

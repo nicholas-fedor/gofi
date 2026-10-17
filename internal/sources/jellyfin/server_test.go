@@ -66,16 +66,16 @@ func TestOpen(t *testing.T) {
 	}
 	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
 
-	server, err := Open(&acct, fields, httpx.NewClient())
+	server, err := Open(&acct, fields, nil, httpx.NewClient())
 	require.NoError(t, err)
 	assert.NotNil(t, server.Source())
 
-	_, err = Open(&acct, map[string]secrets.Secret{}, httpx.NewClient())
+	_, err = Open(&acct, map[string]secrets.Secret{}, nil, httpx.NewClient())
 	require.ErrorIs(t, err, accounts.ErrMissingDetails)
 
 	bad := acct
 	bad.URL = "jf.example"
-	_, err = Open(&bad, fields, httpx.NewClient())
+	_, err = Open(&bad, fields, nil, httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadURL)
 }
 

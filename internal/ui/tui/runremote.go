@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -66,27 +65,28 @@ type programSender struct {
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
-//   - creds: the secrets store opened at startup, or nil when it was not opened.
-//   - registry: receives the playback source of each source the add flows add, and the gofi
-//     source of gofi's own playlists.
+//   - srcs: the sources startup registered. Their registry receives the playback source of each
+//     source the add flows add, built with their connector, and the gofi source of gofi's own
+//     playlists. Their secrets store, or nil, holds the credentials, and the first YouTube
+//     source the add flow adds plays links while none does.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
 //   - radio: the radio-browser.info client and the stations played from Browse.
-//   - paste: takes the first YouTube source the add flow adds while none plays links.
 //
 // Returns:
 //   - *instanceAdmins: the admins.
 func newAdmins(
-	sess *session.Session, creds secrets.Store, registry *sources.Registry, ctrl *playback.Controller,
-	ff *audio.FFmpeg, send func(tea.Msg), radio radioLinks, paste *linkHolder,
+	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, send func(tea.Msg),
+	radio radioLinks,
 ) *instanceAdmins {
 	admins := &instanceAdmins{
 		accounts: newAccountAdmin(&adminDeps{
-			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
+			creds: srcs.creds, open: openSecretsLater(sess), registry: srcs.registry, connector: srcs.connector,
+			http: httpx.NewClient(), queue: ctrl,
 			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
-			videos:           videoTools{find: ytdlp.FindRunner, probe: ytdlp.Probe, paste: paste, poll: 0},
+			videos:           videoTools{find: ytdlp.FindRunner, probe: ytdlp.Probe, paste: srcs.videos.paste, poll: 0},
 			soundcloudListen: soundcloud.ListenAddress,
 		}),
 		library:   newLibraryAdmin(sess.Store, sess.Settings, ff),
@@ -97,7 +97,7 @@ func newAdmins(
 		history:   historyWrites{Log: history.NewLog(sess.Store), send: send},
 	}
 
-	registry.Register(sources.PlaylistsKey, gofi.NewSource(admins.playlists.Library))
+	srcs.registry.Register(sources.PlaylistsKey, gofi.NewSource(admins.playlists.Library))
 
 	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}
 

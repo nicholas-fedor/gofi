@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -37,7 +37,7 @@ type serverAddedMsg struct {
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
 	// conn is the server's connection.
-	conn remote.Connection
+	conn accounts.Connection
 	// albums is how many albums the server holds, or noCount when it did not say.
 	albums int
 	// gen is the call's number in its dialog.

@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // add adds the chosen server, or links the source again, under the context of the work that
@@ -32,7 +32,7 @@ func (d *plexDialog) add(server *plex.Resource) tea.Cmd {
 		defer cancel()
 
 		var (
-			conn remote.Connection
+			conn accounts.Connection
 			err  error
 		)
 

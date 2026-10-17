@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,22 +52,22 @@ func (_m *MockPlexLinker) EXPECT() *MockPlexLinker_Expecter {
 }
 
 // AddPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error) {
+func (_mock *MockPlexLinker) AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, link, server)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddPlex")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, link, server)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *plex.Link, *plex.Resource) accounts.Connection); ok {
 		r0 = returnFunc(ctx, link, server)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *plex.Link, *plex.Resource) error); ok {
 		r1 = returnFunc(ctx, link, server)
@@ -113,33 +113,33 @@ func (_c *MockPlexLinker_AddPlex_Call) Run(run func(ctx context.Context, link *p
 	return _c
 }
 
-func (_c *MockPlexLinker_AddPlex_Call) Return(connection remote.Connection, err error) *MockPlexLinker_AddPlex_Call {
+func (_c *MockPlexLinker_AddPlex_Call) Return(connection accounts.Connection, err error) *MockPlexLinker_AddPlex_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockPlexLinker_AddPlex_Call) RunAndReturn(run func(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error)) *MockPlexLinker_AddPlex_Call {
+func (_c *MockPlexLinker_AddPlex_Call) RunAndReturn(run func(ctx context.Context, link *plex.Link, server *plex.Resource) (accounts.Connection, error)) *MockPlexLinker_AddPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RelinkPlex provides a mock function for the type MockPlexLinker
-func (_mock *MockPlexLinker) RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error) {
+func (_mock *MockPlexLinker) RelinkPlex(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, link)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RelinkPlex")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, link)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *plex.Link) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, link)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *plex.Link) error); ok {
 		r1 = returnFunc(ctx, key, link)
@@ -185,12 +185,12 @@ func (_c *MockPlexLinker_RelinkPlex_Call) Run(run func(ctx context.Context, key 
 	return _c
 }
 
-func (_c *MockPlexLinker_RelinkPlex_Call) Return(connection remote.Connection, err error) *MockPlexLinker_RelinkPlex_Call {
+func (_c *MockPlexLinker_RelinkPlex_Call) Return(connection accounts.Connection, err error) *MockPlexLinker_RelinkPlex_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockPlexLinker_RelinkPlex_Call) RunAndReturn(run func(ctx context.Context, key string, link *plex.Link) (remote.Connection, error)) *MockPlexLinker_RelinkPlex_Call {
+func (_c *MockPlexLinker_RelinkPlex_Call) RunAndReturn(run func(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error)) *MockPlexLinker_RelinkPlex_Call {
 	_c.Call.Return(run)
 	return _c
 }

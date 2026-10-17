@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -28,10 +27,10 @@ type ServerAdder interface {
 	// source has, and registers its playback source.
 	AddSubsonic(
 		ctx context.Context, rawURL, user string, password secrets.Secret,
-	) (remote.Connection, subsonic.Login, error)
+	) (accounts.Connection, subsonic.Login, error)
 	// RelinkSubsonic logs in to the Subsonic server with key again and stores the new
 	// credentials for it.
-	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (remote.Connection, error)
+	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
 }
 
 // secretsHolder holds the secrets store of the running gofi: the one opened at startup, or the
@@ -79,40 +78,40 @@ func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secre
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.Connection: the new server's connection, which carries why its server could not be
+//   - accounts.Connection: the new server's connection, which carries why its server could not be
 //     built when that failed after the add.
 //   - subsonic.Login: what the server reported.
 //   - error: errNoSecrets or the failure to open the secrets store, a login failure such as
 //     [subsonic.ErrBadCredentials], or the database or secrets failure. Nothing is stored then.
 func (a *accountAdmin) AddSubsonic(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (remote.Connection, subsonic.Login, error) {
+) (accounts.Connection, subsonic.Login, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, subsonic.Login{}, err
+		return accounts.Connection{}, subsonic.Login{}, err
 	}
 
 	auth, err := subsonic.TokenAuth(user, password)
 	if err != nil {
-		return remote.Connection{}, subsonic.Login{}, fmt.Errorf("log in: %w", err)
+		return accounts.Connection{}, subsonic.Login{}, fmt.Errorf("log in: %w", err)
 	}
 
 	login, err := subsonic.LogIn(ctx, rawURL, auth, a.http)
 	if err != nil {
-		return remote.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	name, err := a.freeName(ctx, serverName(login.Software.Type, subsonicName))
 	if err != nil {
-		return remote.Connection{}, subsonic.Login{}, err
+		return accounts.Connection{}, subsonic.Login{}, err
 	}
 
 	added, login, err := subsonic.Add(ctx, a.db, creds, name, rawURL, auth, a.http)
 	if err != nil {
-		return remote.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	return remote.Enlist(ctx, creds, &added, a.registry, a.http), login, nil
+	return a.connector.Enlist(ctx, creds, &added, a.registry, a.http), login, nil
 }
 
 // RelinkSubsonic logs in to the Subsonic server with key again with a salted token made from the
@@ -126,14 +125,14 @@ func (a *accountAdmin) AddSubsonic(
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the secrets store failure, a login failure, or the relink's failure.
 func (a *accountAdmin) RelinkSubsonic(
 	ctx context.Context, key, rawURL, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	auth, err := subsonic.TokenAuth(user, password)
 	if err != nil {
-		return remote.Connection{}, fmt.Errorf("log in: %w", err)
+		return accounts.Connection{}, fmt.Errorf("log in: %w", err)
 	}
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {

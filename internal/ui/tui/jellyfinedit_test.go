@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -83,7 +82,7 @@ func TestJellyfinEditSave(t *testing.T) {
 	d.name = newTextField("Den")
 
 	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Den", boardJellyfinURL).
-		Return(remote.Connection{}, accounts.ErrReservedName).Once()
+		Return(accounts.Connection{}, accounts.ErrReservedName).Once()
 
 	assert.False(t, dialogLanded(t, d, d.save()))
 	assert.Equal(t, flowStatus{text: reservedNameCopy, tone: toneFailed}, d.status)

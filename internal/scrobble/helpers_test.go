@@ -16,12 +16,14 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -137,6 +139,7 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 	return &rig{
 		deps: &Deps{
 			Store: db, Settings: cfg, HTTP: client, Log: &log,
+			Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open}),
 			Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
 			Endpoints: Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
 		},

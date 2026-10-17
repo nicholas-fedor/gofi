@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -155,7 +154,7 @@ func TestSourceSetRefresh(t *testing.T) {
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 
-		set := newSourceSet(t.Context(), connectSources(nil, []remote.Connection{{
+		set := newSourceSet(t.Context(), connectSources(nil, []accounts.Connection{{
 			Server: server, Err: nil, Acct: accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true},
 		}}, true))
 		require.True(t, set.next(), "the server follows the local files")

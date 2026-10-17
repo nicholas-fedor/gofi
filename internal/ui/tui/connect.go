@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -100,13 +99,13 @@ func (u unavailable) Search(context.Context, string, int) (sources.Results, erro
 //
 // Parameters:
 //   - db: the index of the local files.
-//   - conns: the servers, as [remote.Register] returns them.
+//   - conns: the servers, as [accounts.Connector.Register] returns them.
 //   - searchLocal: whether a search of every source asks the local files, from
 //     [localInSearch].
 //
 // Returns:
 //   - []Source: the sources, in display order.
-func connectSources(db *store.Store, conns []remote.Connection, searchLocal bool) []Source {
+func connectSources(db *store.Store, conns []accounts.Connection, searchLocal bool) []Source {
 	servers := make([]Source, 0, len(conns))
 	for i := range conns {
 		servers = append(servers, serverSource(&conns[i]))
@@ -186,7 +185,7 @@ func localSource(db *store.Store, inSearch bool) Source {
 //
 // Returns:
 //   - Source: the source, registered under the account's [accounts.Account.Key].
-func serverSource(conn *remote.Connection) Source {
+func serverSource(conn *accounts.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: listing.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
@@ -240,7 +239,7 @@ func statusOf(err error) Status {
 	}
 }
 
-// registerRemote registers the playback source of every server the user added, and opens the
+// registerServers registers the playback source of every server the user added, and opens the
 // secrets store for them and for the YouTube sources of a Google account, whose client and
 // sign-in it keeps. It runs before the TUI takes the screen, so the secrets file can ask for its
 // passphrase on the terminal. Playback carries on with local files when the secrets store or a
@@ -250,10 +249,11 @@ func statusOf(err error) Status {
 //   - ctx: bounds the queries and credential reads.
 //   - sess: the session with the sources and the secrets settings.
 //   - registry: receives the sources.
+//   - connector: builds the servers.
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []remote.Connection: one connection for each server account. When the secrets store or the
+//   - []accounts.Connection: one connection for each server account. When the secrets store or the
 //     servers cannot be opened, each account still comes back, with the reason as its error.
 //     It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, which the Sources view removes credentials
@@ -261,9 +261,10 @@ func statusOf(err error) Status {
 //     could not be opened.
 //
 //nolint:ireturn // The secrets backend is chosen at run time.
-func registerRemote(
-	ctx context.Context, sess *session.Session, registry *sources.Registry, log *zerolog.Logger,
-) ([]remote.Connection, secrets.Store) {
+func registerServers(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, connector accounts.Connector,
+	log *zerolog.Logger,
+) ([]accounts.Connection, secrets.Store) {
 	all, err := accounts.List(ctx, sess.Store)
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
@@ -289,7 +290,7 @@ func registerRemote(
 		return unreachable(servers, err), nil
 	}
 
-	conns, err := remote.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
+	conns, err := connector.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
@@ -336,11 +337,11 @@ func openSecretsLater(sess *session.Session) func(ctx context.Context) (secrets.
 //   - err: why no server could be built.
 //
 // Returns:
-//   - []remote.Connection: the connections, in the order of all.
-func unreachable(all []accounts.Account, err error) []remote.Connection {
-	conns := make([]remote.Connection, 0, len(all))
+//   - []accounts.Connection: the connections, in the order of all.
+func unreachable(all []accounts.Account, err error) []accounts.Connection {
+	conns := make([]accounts.Connection, 0, len(all))
 	for i := range all {
-		conns = append(conns, remote.Connection{Server: nil, Err: err, Acct: all[i]})
+		conns = append(conns, accounts.Connection{Server: nil, Err: err, Acct: all[i]})
 	}
 
 	return conns

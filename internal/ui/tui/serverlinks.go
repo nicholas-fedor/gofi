@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // JellyfinAdder signs in to the Jellyfin servers the flows ask for, adds them, and signs in to
@@ -21,17 +20,17 @@ type JellyfinAdder interface {
 	// StartJellyfin starts a Quick Connect sign-in to the server at rawURL.
 	StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error)
 	// AddJellyfin waits for the user to approve the Quick Connect code, then adds the server.
-	AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error)
+	AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (accounts.Connection, error)
 	// RelinkJellyfin waits for the user to approve the Quick Connect code, then stores the new
 	// token for the server with key.
-	RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (remote.Connection, error)
+	RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (accounts.Connection, error)
 	// AddJellyfinPassword logs in with a password and adds the server.
-	AddJellyfinPassword(ctx context.Context, rawURL, user string, password secrets.Secret) (remote.Connection, error)
+	AddJellyfinPassword(ctx context.Context, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
 	// RelinkJellyfinPassword logs in with a password and stores the new token for the server
 	// with key.
 	RelinkJellyfinPassword(
 		ctx context.Context, key, rawURL, user string, password secrets.Secret,
-	) (remote.Connection, error)
+	) (accounts.Connection, error)
 }
 
 // PlexLinker links the Plex servers the flows ask for through plex.tv, and links them again.
@@ -42,9 +41,9 @@ type PlexLinker interface {
 	// WaitPlex waits for the user to approve the code, then lists the servers to offer.
 	WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error)
 	// AddPlex adds a server of the approved account.
-	AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (remote.Connection, error)
+	AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (accounts.Connection, error)
 	// RelinkPlex stores the approved account's new tokens for the server with key.
-	RelinkPlex(ctx context.Context, key string, link *plex.Link) (remote.Connection, error)
+	RelinkPlex(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error)
 }
 
 // Timing and names of the sign-ins.
@@ -80,12 +79,12 @@ var (
 //   - qc: the sign-in.
 //
 // Returns:
-//   - remote.Connection: the new server's connection.
+//   - accounts.Connection: the new server's connection.
 //   - error: the wait's failure or end, or the add's failure.
-func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (remote.Connection, error) {
+func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (accounts.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	ctx, cancel := finishing(ctx)
@@ -104,14 +103,14 @@ func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnec
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.Connection: the new server's connection.
+//   - accounts.Connection: the new server's connection.
 //   - error: the secrets store or login failure, or the add's failure.
 func (a *accountAdmin) AddJellyfinPassword(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	login, err := a.loginJellyfin(ctx, rawURL, user, password)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	return a.enlistJellyfin(ctx, &login)
@@ -126,14 +125,14 @@ func (a *accountAdmin) AddJellyfinPassword(
 //   - qc: the sign-in.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the wait's failure or end, or the relink's failure.
 func (a *accountAdmin) RelinkJellyfin(
 	ctx context.Context, key string, qc *jellyfin.QuickConnect,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	ctx, cancel := finishing(ctx)
@@ -155,14 +154,14 @@ func (a *accountAdmin) RelinkJellyfin(
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the secrets store or login failure, or the relink's failure.
 func (a *accountAdmin) RelinkJellyfinPassword(
 	ctx context.Context, key, rawURL, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	login, err := a.loginJellyfin(ctx, rawURL, user, password)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
@@ -202,25 +201,25 @@ func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*jelly
 //   - login: the login.
 //
 // Returns:
-//   - remote.Connection: the new server's connection.
+//   - accounts.Connection: the new server's connection.
 //   - error: the secrets store or database failure.
-func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *jellyfin.Login) (remote.Connection, error) {
+func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *jellyfin.Login) (accounts.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	name, err := a.freeName(ctx, jellyfinSourceName)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	added, err := jellyfin.Add(ctx, a.db, creds, name, login)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	return remote.Enlist(ctx, creds, &added, a.registry, a.http), nil
+	return a.connector.Enlist(ctx, creds, &added, a.registry, a.http), nil
 }
 
 // loginJellyfin logs in to a Jellyfin server with a password as a new device, once the secrets
@@ -265,28 +264,28 @@ func (a *accountAdmin) loginJellyfin(
 //   - store: stores the credentials for the account, and returns it as stored.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or the failure of store.
 func (a *accountAdmin) relink(
 	ctx context.Context, key string,
 	store func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error),
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	acct, err := a.find(ctx, key)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	relinked, err := store(creds, &acct)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
-	return remote.Enlist(ctx, creds, &relinked, a.registry, a.http), nil
+	return a.connector.Enlist(ctx, creds, &relinked, a.registry, a.http), nil
 }
 
 // finishing returns the context of the work that follows an approval: ctx without its

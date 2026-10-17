@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -57,7 +56,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		srcs = srcs[:1]
 	}
 
-	rig.adder.conn = remote.Connection{
+	rig.adder.conn = accounts.Connection{
 		Server: nil, Err: nil,
 		Acct: accounts.Account{ID: 4, Kind: accounts.KindSubsonic, Name: "Navidrome", Server: "navidrome", InSearch: true},
 	}

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // Options holds what the source commands reach the outside world through.
@@ -27,6 +26,8 @@ type Options struct {
 	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
+	// Connector builds the music servers [Test] logs in to.
+	Connector accounts.Connector
 	// Ytdlp finds the yt-dlp a YouTube source runs, such as [FindYtdlp].
 	Ytdlp func() (Ytdlp, error)
 	// YouTube builds the source of a YouTube account, such as [ConnectYouTube] does, with the
@@ -194,7 +195,7 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 		return err
 	}
 
-	server, err := remote.Connect(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
+	server, err := opts.Connector.Connect(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("test %s: %w", name, err)
 	}

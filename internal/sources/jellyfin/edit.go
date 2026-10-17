@@ -66,7 +66,7 @@ func Update(
 		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	server, err := Open(&moved, fields, client)
+	server, err := newServer(&moved, fields, client)
 	if err != nil {
 		return accounts.Account{}, fmt.Errorf("%s: %w", acct.Name, err)
 	}

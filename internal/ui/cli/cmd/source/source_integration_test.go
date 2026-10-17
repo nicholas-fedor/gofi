@@ -52,7 +52,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd()
+	root := cmd.NewRootCmd(accounts.Connector{})
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)

@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -20,23 +19,23 @@ import (
 // server again. A new password outlives no call.
 type SourceEditor interface {
 	// EditSubsonic gives the Subsonic server with key its new name, address, user and password.
-	EditSubsonic(ctx context.Context, key, name string, edit *subsonic.Edit) (remote.Connection, error)
+	EditSubsonic(ctx context.Context, key, name string, edit *subsonic.Edit) (accounts.Connection, error)
 	// TestSubsonicEdit logs in to the Subsonic server with key as the edit would, storing nothing.
 	TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error)
 	// EditJellyfin gives the Jellyfin server with key its new name and address, keeping its token.
-	EditJellyfin(ctx context.Context, key, name, rawURL string) (remote.Connection, error)
+	EditJellyfin(ctx context.Context, key, name, rawURL string) (accounts.Connection, error)
 	// EditJellyfinPassword signs in to the Jellyfin server with key with a password, then gives it
 	// its new name and the new token.
 	EditJellyfinPassword(
 		ctx context.Context, key, name, rawURL, user string, password secrets.Secret,
-	) (remote.Connection, error)
+	) (accounts.Connection, error)
 	// StartJellyfinEdit starts a Quick Connect sign-in to the Jellyfin server with key at rawURL.
 	StartJellyfinEdit(ctx context.Context, key, rawURL string) (*jellyfin.QuickConnect, error)
 	// EditJellyfinQuick waits for the user to approve the Quick Connect code, then gives the
 	// Jellyfin server with key its new name and the new token.
-	EditJellyfinQuick(ctx context.Context, key, name string, qc *jellyfin.QuickConnect) (remote.Connection, error)
+	EditJellyfinQuick(ctx context.Context, key, name string, qc *jellyfin.QuickConnect) (accounts.Connection, error)
 	// RenameSource gives the server with key a new name, as the Plex edit does.
-	RenameSource(ctx context.Context, key, name string) (remote.Connection, error)
+	RenameSource(ctx context.Context, key, name string) (accounts.Connection, error)
 }
 
 // accountUpdate records the kind's part of an edit for an account, and returns it as stored.
@@ -55,9 +54,9 @@ var _ SourceEditor = (*accountAdmin)(nil)
 //   - rawURL: the new address, or the current one.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: a name [accounts.CheckRename] refuses, the update's failure, or the rename's.
-func (a *accountAdmin) EditJellyfin(ctx context.Context, key, name, rawURL string) (remote.Connection, error) {
+func (a *accountAdmin) EditJellyfin(ctx context.Context, key, name, rawURL string) (accounts.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		edit := jellyfin.Edit{Login: nil, URL: rawURL}
 
@@ -78,11 +77,11 @@ func (a *accountAdmin) EditJellyfin(ctx context.Context, key, name, rawURL strin
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: a name [accounts.CheckRename] refuses, the login failure, or the update's failure.
 func (a *accountAdmin) EditJellyfinPassword(
 	ctx context.Context, key, name, rawURL, user string, password secrets.Secret,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		device, err := jellyfin.Device(acct)
 		if err != nil {
@@ -108,15 +107,15 @@ func (a *accountAdmin) EditJellyfinPassword(
 //   - qc: the sign-in.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the wait's failure or end, a name [accounts.CheckRename] refuses, or the update's
 //     failure.
 func (a *accountAdmin) EditJellyfinQuick(
 	ctx context.Context, key, name string, qc *jellyfin.QuickConnect,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	login, err := qc.Wait(ctx, signInPoll)
 	if err != nil {
-		return remote.Connection{}, err //nolint:wrapcheck // The dialog names the server.
+		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	ctx, cancel := finishing(ctx)
@@ -138,12 +137,12 @@ func (a *accountAdmin) EditJellyfinQuick(
 //   - edit: the address, the user and the password after the edit.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: a name [accounts.CheckRename] refuses, or the update's failure, such as
 //     [subsonic.ErrBadCredentials].
 func (a *accountAdmin) EditSubsonic(
 	ctx context.Context, key, name string, edit *subsonic.Edit,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		return subsonic.Update(ctx, a.db, creds, acct, edit, a.http)
 	})
@@ -157,9 +156,9 @@ func (a *accountAdmin) EditSubsonic(
 //   - name: the new name.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: a name [accounts.CheckRename] refuses, or the rename's failure.
-func (a *accountAdmin) RenameSource(ctx context.Context, key, name string) (remote.Connection, error) {
+func (a *accountAdmin) RenameSource(ctx context.Context, key, name string) (accounts.Connection, error) {
 	return a.editServer(ctx, key, name, func(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 		return *acct, nil
 	})
@@ -293,21 +292,21 @@ func (a *accountAdmin) editAccount(
 //   - update: records the kind's part of the edit.
 //
 // Returns:
-//   - remote.Connection: the server's new connection.
+//   - accounts.Connection: the server's new connection.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], a name [accounts.CheckRename]
 //     refuses, or the failure of update or of the rename.
 func (a *accountAdmin) editServer(
 	ctx context.Context, key, name string, update accountUpdate,
-) (remote.Connection, error) {
+) (accounts.Connection, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
 	edited, err := a.editAccount(ctx, key, name, creds, update)
 	if err != nil {
-		return remote.Connection{}, err
+		return accounts.Connection{}, err
 	}
 
-	return remote.Enlist(ctx, creds, &edited, a.registry, a.http), nil
+	return a.connector.Enlist(ctx, creds, &edited, a.registry, a.http), nil
 }

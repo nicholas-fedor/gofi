@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -53,23 +53,23 @@ func (_m *MockServerAdder) EXPECT() *MockServerAdder_Expecter {
 }
 
 // AddSubsonic provides a mock function for the type MockServerAdder
-func (_mock *MockServerAdder) AddSubsonic(ctx context.Context, rawURL string, user string, password secrets.Secret) (remote.Connection, subsonic.Login, error) {
+func (_mock *MockServerAdder) AddSubsonic(ctx context.Context, rawURL string, user string, password secrets.Secret) (accounts.Connection, subsonic.Login, error) {
 	ret := _mock.Called(ctx, rawURL, user, password)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddSubsonic")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 subsonic.Login
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) (remote.Connection, subsonic.Login, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) (accounts.Connection, subsonic.Login, error)); ok {
 		return returnFunc(ctx, rawURL, user, password)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) accounts.Connection); ok {
 		r0 = returnFunc(ctx, rawURL, user, password)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, secrets.Secret) subsonic.Login); ok {
 		r1 = returnFunc(ctx, rawURL, user, password)
@@ -126,33 +126,33 @@ func (_c *MockServerAdder_AddSubsonic_Call) Run(run func(ctx context.Context, ra
 	return _c
 }
 
-func (_c *MockServerAdder_AddSubsonic_Call) Return(connection remote.Connection, login subsonic.Login, err error) *MockServerAdder_AddSubsonic_Call {
+func (_c *MockServerAdder_AddSubsonic_Call) Return(connection accounts.Connection, login subsonic.Login, err error) *MockServerAdder_AddSubsonic_Call {
 	_c.Call.Return(connection, login, err)
 	return _c
 }
 
-func (_c *MockServerAdder_AddSubsonic_Call) RunAndReturn(run func(ctx context.Context, rawURL string, user string, password secrets.Secret) (remote.Connection, subsonic.Login, error)) *MockServerAdder_AddSubsonic_Call {
+func (_c *MockServerAdder_AddSubsonic_Call) RunAndReturn(run func(ctx context.Context, rawURL string, user string, password secrets.Secret) (accounts.Connection, subsonic.Login, error)) *MockServerAdder_AddSubsonic_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // RelinkSubsonic provides a mock function for the type MockServerAdder
-func (_mock *MockServerAdder) RelinkSubsonic(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (remote.Connection, error) {
+func (_mock *MockServerAdder) RelinkSubsonic(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error) {
 	ret := _mock.Called(ctx, key, rawURL, user, password)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RelinkSubsonic")
 	}
 
-	var r0 remote.Connection
+	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) (accounts.Connection, error)); ok {
 		return returnFunc(ctx, key, rawURL, user, password)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) accounts.Connection); ok {
 		r0 = returnFunc(ctx, key, rawURL, user, password)
 	} else {
-		r0 = ret.Get(0).(remote.Connection)
+		r0 = ret.Get(0).(accounts.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, secrets.Secret) error); ok {
 		r1 = returnFunc(ctx, key, rawURL, user, password)
@@ -210,12 +210,12 @@ func (_c *MockServerAdder_RelinkSubsonic_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *MockServerAdder_RelinkSubsonic_Call) Return(connection remote.Connection, err error) *MockServerAdder_RelinkSubsonic_Call {
+func (_c *MockServerAdder_RelinkSubsonic_Call) Return(connection accounts.Connection, err error) *MockServerAdder_RelinkSubsonic_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockServerAdder_RelinkSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (remote.Connection, error)) *MockServerAdder_RelinkSubsonic_Call {
+func (_c *MockServerAdder_RelinkSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error)) *MockServerAdder_RelinkSubsonic_Call {
 	_c.Call.Return(run)
 	return _c
 }

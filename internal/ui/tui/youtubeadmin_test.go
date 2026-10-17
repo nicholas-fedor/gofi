@@ -58,7 +58,7 @@ func newYouTubeAdmin(t *testing.T, opts *googletest.Options) *youtubeAdminFixtur
 	paste := newLinkHolder(nil)
 
 	admin := newAccountAdmin(&adminDeps{
-		creds: creds, open: nil, registry: registry, http: api.Client(), queue: nil, db: db,
+		creds: creds, open: nil, registry: registry, connector: testConnector(), http: api.Client(), queue: nil, db: db,
 		cfg: settings.New(db, settings.Builtin()), plexTV: "",
 		videos: videoTools{find: anyYtdlp, probe: nil, paste: paste, poll: time.Millisecond},
 	})

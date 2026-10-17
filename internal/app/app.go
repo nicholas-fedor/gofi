@@ -24,7 +24,7 @@ func Run() int {
 	)
 	defer cancel()
 
-	err := cmd.NewRootCmd().ExecuteContext(ctx)
+	err := cmd.NewRootCmd(servers()).ExecuteContext(ctx)
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "gofi: %v\n", err)
 

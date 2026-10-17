@@ -12,10 +12,14 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	searchmocks "github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -297,4 +301,14 @@ func tabsModel(t *testing.T, width, height int, browsers ...sources.Browser) (*M
 	drain(t, m, cmd)
 
 	return m, ctrl
+}
+
+// testConnector returns a connector with the opener of every server kind, as gofi runs with.
+//
+// Returns:
+//   - accounts.Connector: the connector.
+func testConnector() accounts.Connector {
+	return accounts.NewConnector(map[string]accounts.Opener{
+		accounts.KindSubsonic: subsonic.Open, accounts.KindJellyfin: jellyfin.Open, accounts.KindPlex: plex.Open,
+	})
 }

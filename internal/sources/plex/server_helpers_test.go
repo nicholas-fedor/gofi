@@ -85,7 +85,7 @@ func countedServer(t *testing.T, sizes [2]int) (*server, *counter) {
 		FieldToken: secrets.New(fake.ServerToken()), FieldAccount: secrets.New("account-token-1"),
 	}
 
-	server, err := Open(&acct, fields, secretstest.NewMemory(), client)
+	server, err := newServer(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
 	return server, count
@@ -342,7 +342,7 @@ func connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 		return nil, err
 	}
 
-	return Open(acct, fields, creds, client)
+	return newServer(acct, fields, creds, client)
 }
 
 // refs returns the refs of albums, in order.

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
@@ -25,7 +26,7 @@ func TestMain(m *testing.M) {
 func TestNewRootCmd(t *testing.T) {
 	t.Parallel()
 
-	root := NewRootCmd()
+	root := NewRootCmd(accounts.Connector{})
 
 	assert.Equal(t, "gofi", root.Use)
 	assert.True(t, root.SilenceUsage)
@@ -57,7 +58,7 @@ func TestRootRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := NewRootCmd()
+			root := NewRootCmd(accounts.Connector{})
 			root.SetArgs(tt.args)
 			root.SetOut(io.Discard)
 			root.SetErr(io.Discard)
@@ -75,7 +76,7 @@ func TestRootHelp(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd()
+	root := NewRootCmd(accounts.Connector{})
 	root.SetArgs([]string{"--help"})
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -92,7 +93,7 @@ func TestRootRunsSubcommand(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd()
+	root := NewRootCmd(accounts.Connector{})
 	root.SetArgs([]string{"version"})
 	root.SetOut(&out)
 

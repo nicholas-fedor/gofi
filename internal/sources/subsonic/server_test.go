@@ -21,6 +21,42 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
+// TestOpen covers a server built from an API key, which sends no request until asked, then
+// checked, and the refusals: a key the server refuses on its first call, missing credentials
+// and a bad URL.
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
+	t.Cleanup(fake.Close)
+
+	client, count := countingClient()
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+
+	server, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
+	require.NoError(t, err)
+	assert.Zero(t, count.total(), "opening sends no request")
+
+	software, err := server.Describe(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "navidrome", software)
+
+	refused, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, nil, client)
+	require.NoError(t, err)
+
+	_, err = refused.Describe(t.Context())
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	_, err = Open(&acct, map[string]secrets.Secret{}, nil, client)
+	require.ErrorIs(t, err, ErrNoCredentials)
+
+	bad := acct
+	bad.URL = "music.example"
+
+	_, err = Open(&bad, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
+	require.ErrorIs(t, err, ErrBadURL)
+}
+
 // TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
 // the source key, their album's ID, their disc and track numbers, genre, format and replay gain,
 // and an album the server does not have.
@@ -174,7 +210,7 @@ func TestServerSearchFailure(t *testing.T) {
 
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}
 
-	server, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, fake.Client())
+	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, fake.Client())
 	require.NoError(t, err)
 	assert.Equal(t, "subsonic:3", server.key, "a server that has not said what it runs is keyed by its kind")
 

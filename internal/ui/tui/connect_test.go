@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -48,12 +47,12 @@ type listed struct {
 
 // connection returns the connection of the server with the given account ID, name, kind and
 // in-search setting. A nil err gives it a mock server with no expectations, so any request to
-// it fails the test. An err leaves the server out, as [remote.Register] does for a server it
+// it fails the test. An err leaves the server out, as [accounts.Connector.Register] does for a server it
 // could not build.
-func connection(t *testing.T, id int64, name, kind string, inSearch bool, err error) remote.Connection {
+func connection(t *testing.T, id int64, name, kind string, inSearch bool, err error) accounts.Connection {
 	t.Helper()
 
-	conn := remote.Connection{
+	conn := accounts.Connection{
 		Server: nil, Err: err, Acct: accounts.Account{ID: id, Name: name, Kind: kind, InSearch: inSearch},
 	}
 	if err == nil {
@@ -86,7 +85,7 @@ func TestConnectSources(t *testing.T) {
 	t.Parallel()
 
 	signedOut := fmt.Errorf("connect den: %w: %w", sources.ErrSignIn, secrets.ErrNotFound)
-	unknown := fmt.Errorf("connect attic: %w", remote.ErrUnknownKind)
+	unknown := fmt.Errorf("connect attic: %w", accounts.ErrUnknownKind)
 
 	// localListed is the local files in search, as the sidebar shows them.
 	localListed := listed{err: nil, key: "local", name: "Local", kind: "local", status: StatusConnected, inSearch: true}
@@ -98,7 +97,7 @@ func TestConnectSources(t *testing.T) {
 	// tests lists the connections of each case and the sources connectSources should list.
 	tests := []struct {
 		// conns builds the connections to list.
-		conns func(t *testing.T) []remote.Connection
+		conns func(t *testing.T) []accounts.Connection
 		// name names the case.
 		name string
 		// want is what the sidebar should show, in order.
@@ -108,22 +107,22 @@ func TestConnectSources(t *testing.T) {
 	}{
 		{
 			name:        "no servers lists the local files alone",
-			conns:       func(*testing.T) []remote.Connection { return nil },
+			conns:       func(*testing.T) []accounts.Connection { return nil },
 			want:        []listed{localListed},
 			searchLocal: true,
 		},
 		{
 			name:        "local files out of search",
-			conns:       func(*testing.T) []remote.Connection { return nil },
+			conns:       func(*testing.T) []accounts.Connection { return nil },
 			want:        []listed{localOut},
 			searchLocal: false,
 		},
 		{
 			name: "servers follow by name ignoring case",
-			conns: func(t *testing.T) []remote.Connection {
+			conns: func(t *testing.T) []accounts.Connection {
 				t.Helper()
 
-				return []remote.Connection{
+				return []accounts.Connection{
 					connection(t, 1, "zeta", "subsonic", true, nil),
 					connection(t, 2, "Alpha", "jellyfin", true, nil),
 					connection(t, 3, "parlor", "subsonic", true, nil),
@@ -141,10 +140,10 @@ func TestConnectSources(t *testing.T) {
 		},
 		{
 			name: "failed servers stay listed with their error",
-			conns: func(t *testing.T) []remote.Connection {
+			conns: func(t *testing.T) []accounts.Connection {
 				t.Helper()
 
-				return []remote.Connection{
+				return []accounts.Connection{
 					connection(t, 5, "den", "plex", false, signedOut),
 					connection(t, 6, "bar", "subsonic", false, nil),
 					connection(t, 7, "attic", "tape", true, unknown),
@@ -375,7 +374,7 @@ func TestStatusOf(t *testing.T) {
 		{name: "no track listing", err: fmt.Errorf("tracks: %w", sources.ErrNoTrackListing), want: StatusConnected},
 		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
 		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
-		{name: "unknown kind", err: remote.ErrUnknownKind, want: StatusOffline},
+		{name: "unknown kind", err: accounts.ErrUnknownKind, want: StatusOffline},
 	}
 
 	for _, tt := range tests {

@@ -15,6 +15,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
@@ -38,10 +39,28 @@ import (
 
 // RunOptions configures [Run].
 type RunOptions struct {
+	// Connector builds the music servers of the user's accounts.
+	Connector accounts.Connector
 	// DataDir replaces the data directory when not empty.
 	DataDir string
 	// LogLevel is the lowest level written to the log file.
 	LogLevel string
+}
+
+// playerSources are what the player plays from, registered before the TUI takes the screen.
+type playerSources struct {
+	// creds is the secrets store startup opened, or nil.
+	creds secrets.Store
+	// registry opens the queue's items from every source.
+	registry *sources.Registry
+	// pods are the podcasts.
+	pods *podcasts.Library
+	// connector builds the music servers, which the add flows enlist in the registry.
+	connector accounts.Connector
+	// conns are the music servers the user added.
+	conns []accounts.Connection
+	// videos are the YouTube and SoundCloud sources.
+	videos youtubeSet
 }
 
 // playerDevices are what the controller plays through, which the TUI shows: the ffmpeg decoder
@@ -113,7 +132,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 	// Libraries that print with the standard logger would draw over the TUI.
 	stopStd := logging.CaptureStd(ctx, &log)
 
-	err = runPlayer(log.WithContext(ctx), sess, coverCache, &log)
+	err = runPlayer(log.WithContext(ctx), sess, coverCache, opts.Connector, &log)
 
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
 	coverCache.Wait()
@@ -134,18 +153,19 @@ func Run(ctx context.Context, opts RunOptions) error {
 //   - ctx: cancellation for the player.
 //   - sess: the open session with the settings and the store.
 //   - coverCache: the art cache, which the TUI draws covers from and the media controls show.
+//   - connector: builds the music servers of the user's accounts.
 //   - log: the logger for background failures.
 //
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
-func runPlayer(ctx context.Context, sess *session.Session, coverCache *covers.Cache, log *zerolog.Logger) error {
+func runPlayer(
+	ctx context.Context, sess *session.Session, coverCache *covers.Cache, connector accounts.Connector,
+	log *zerolog.Logger,
+) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
-	registry := localRegistry(titles, streams)
-	conns, creds := registerRemote(ctx, sess, registry, log)
-	videos := registerVideos(ctx, sess, registry, creds, log)
-	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
+	srcs := registerSources(ctx, sess, localRegistry(titles, streams), connector, log)
 
-	ctrl, devices, err := newController(ctx, sess, registry, pods)
+	ctrl, devices, err := newController(ctx, sess, srcs.registry, srcs.pods)
 	if err != nil {
 		return err
 	}
@@ -172,13 +192,13 @@ func runPlayer(ctx context.Context, sess *session.Session, coverCache *covers.Ca
 	links := followStations(ctx, &wg, sess, streams, ctrl, log)
 
 	followers := playerFollowers{
-		sess: sess, ctrl: ctrl, titles: titles, covers: coverCache, creds: creds, feed: feed, pods: pods, log: log,
+		sess: sess, ctrl: ctrl, titles: titles, covers: coverCache, srcs: &srcs, feed: feed, log: log,
 	}
 	followers.follow(ctx, &wg)
 
-	lineup := withServices(connectSources(sess.Store, conns, localInSearch(ctx, sess.Settings, log)), videos.list)
+	lineup := srcs.lineup(ctx, sess, log)
 	sender := &programSender{program: nil}
-	admins := newAdmins(sess, creds, registry, ctrl, devices.ff, sender.send, links, videos.paste)
+	admins := newAdmins(sess, &srcs, ctrl, devices.ff, sender.send, links)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
@@ -192,7 +212,7 @@ func runPlayer(ctx context.Context, sess *session.Session, coverCache *covers.Ca
 
 	sender.program = program
 
-	srv := newServer(ctrl, sess, videos, admins, pods, log)
+	srv := newServer(ctrl, sess, srcs.videos, admins, srcs.pods, log)
 
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
@@ -241,6 +261,47 @@ func farewell(final tea.Model) {
 	if done, ok := final.(*Model); ok {
 		_, _ = os.Stdout.WriteString(done.Farewell()) //nolint:errcheck // Nothing is left to report to.
 	}
+}
+
+// registerSources registers every source the player plays from: the music servers, the YouTube
+// and SoundCloud sources and the podcasts, beside the local files and the radio registry holds.
+// It runs before the TUI takes the screen, so the secrets file can ask for its passphrase on
+// the terminal.
+//
+// Parameters:
+//   - ctx: bounds the queries and credential reads.
+//   - sess: the session with the sources and the secrets settings.
+//   - registry: the registry of the local files and the radio, which takes the other sources.
+//   - connector: builds the music servers.
+//   - log: the logger for failures.
+//
+// Returns:
+//   - playerSources: the sources.
+func registerSources(
+	ctx context.Context, sess *session.Session, registry *sources.Registry, connector accounts.Connector,
+	log *zerolog.Logger,
+) playerSources {
+	conns, creds := registerServers(ctx, sess, registry, connector, log)
+	videos := registerVideos(ctx, sess, registry, creds, log)
+	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
+
+	return playerSources{
+		creds: creds, registry: registry, pods: pods, connector: connector, conns: conns, videos: videos,
+	}
+}
+
+// lineup returns the sources the TUI lists: the local files, the music servers, and the YouTube
+// and SoundCloud sources.
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//   - sess: the session with the store and the settings.
+//   - log: the logger for failures.
+//
+// Returns:
+//   - []Source: the sources, in the sidebar's order.
+func (s *playerSources) lineup(ctx context.Context, sess *session.Session, log *zerolog.Logger) []Source {
+	return withServices(connectSources(sess.Store, s.conns, localInSearch(ctx, sess.Settings, log)), s.videos.list)
 }
 
 // registerVideos registers a YouTube source for every YouTube account, as registerYouTube does,

@@ -68,7 +68,7 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	client, count := countingClient()
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
-	server, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, client)
+	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, client)
 	require.NoError(t, err)
 
 	return server, count

@@ -1,0 +1,184 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"errors"
+	"maps"
+	"net/http"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+)
+
+// recorder collects registered sources by key.
+type recorder map[string]sources.Source
+
+// errRefused is the failure the refusing opener returns.
+var errRefused = errors.New("refused")
+
+// Register records a source.
+//
+// Parameters:
+//   - name: the source key.
+//   - src: the source.
+func (r recorder) Register(name string, src sources.Source) {
+	r[name] = src
+}
+
+// stubOpener returns an opener that hands out a server with its own playback source, and
+// records the details it was called with.
+//
+// Parameters:
+//   - t: the test.
+//   - got: receives the account and the token field each call opens with.
+//
+// Returns:
+//   - Opener: the opener.
+func stubOpener(t *testing.T, got *[]string) Opener {
+	t.Helper()
+
+	return func(acct *Account, fields map[string]secrets.Secret, _ secrets.Store, _ *http.Client) (sources.Server, error) {
+		*got = append(*got, acct.Name+"="+fields["token"].Reveal())
+
+		server := sourcemocks.NewMockServer(t)
+		server.EXPECT().Source().Return(sourcemocks.NewMockSource(t)).Maybe()
+
+		return server, nil
+	}
+}
+
+// refusingOpener is an opener that refuses every account.
+//
+// Returns:
+//   - sources.Server: nil.
+//   - error: [errRefused].
+func refusingOpener(*Account, map[string]secrets.Secret, secrets.Store, *http.Client) (sources.Server, error) {
+	return nil, errRefused
+}
+
+// TestConnect covers building a server with its kind's opener from the stored credentials, and
+// the failures: a kind with no opener, a credential missing from the store, which signing in
+// again fixes, and the opener's own refusal. The connector keeps its own copy of the openers.
+func TestConnect(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	acct, err := Add(ctx, db, creds, &Account{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"},
+		map[string]secrets.Secret{"token": secrets.New("tok")})
+	require.NoError(t, err)
+
+	var opened []string
+
+	openers := map[string]Opener{KindJellyfin: stubOpener(t, &opened)}
+	connector := NewConnector(openers)
+	openers[KindJellyfin] = refusingOpener
+
+	server, err := connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.NoError(t, err)
+	assert.NotNil(t, server)
+	assert.Equal(t, []string{"den=tok"}, opened)
+
+	_, err = Connector{openers: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, err, ErrUnknownKind, "the zero connector knows no kind")
+
+	_, err = NewConnector(map[string]Opener{KindJellyfin: refusingOpener}).Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, err, errRefused)
+
+	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "token")))
+
+	_, err = connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, err, sources.ErrSignIn)
+	require.ErrorIs(t, err, secrets.ErrNotFound)
+	assert.Len(t, opened, 1, "nothing opens without the credentials")
+}
+
+// TestEnlist covers an account joining the registrar under its key when its server builds, and
+// one whose server cannot be built coming back with the reason and registering nothing.
+func TestEnlist(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	acct, err := Add(ctx, db, creds, &Account{Kind: KindSubsonic, Name: "home", URL: "https://music.example"},
+		map[string]secrets.Secret{"token": secrets.New("key")})
+	require.NoError(t, err)
+
+	var opened []string
+
+	registered := recorder{}
+	conn := NewConnector(map[string]Opener{KindSubsonic: stubOpener(t, &opened)}).
+		Enlist(ctx, creds, &acct, registered, http.DefaultClient)
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, conn.Server)
+	assert.Equal(t, acct.ID, conn.Acct.ID)
+	assert.Contains(t, registered, acct.Key())
+
+	missing := recorder{}
+	conn = NewConnector(map[string]Opener{KindSubsonic: refusingOpener}).
+		Enlist(ctx, creds, &acct, missing, http.DefaultClient)
+	require.ErrorIs(t, conn.Err, errRefused)
+	require.ErrorContains(t, conn.Err, "connect home")
+	assert.Nil(t, conn.Server)
+	assert.Equal(t, acct.ID, conn.Acct.ID)
+	assert.Empty(t, missing)
+}
+
+// TestRegister covers every server account coming back in name order with its server or the
+// reason it has none, the YouTube and SoundCloud accounts left out, only the servers that build
+// registering their playback sources, and a database that cannot list the accounts.
+func TestRegister(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	add := func(acct *Account) Account {
+		added, err := Add(ctx, db, creds, acct, map[string]secrets.Secret{"token": secrets.New(acct.Name)})
+		require.NoError(t, err)
+
+		return added
+	}
+
+	home := add(&Account{Kind: KindSubsonic, Name: "home", URL: "https://music.example"})
+	add(&Account{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"})
+	add(&Account{Kind: KindYouTube, Name: "youtube", URL: "https://www.youtube.com"})
+	add(&Account{Kind: KindSoundCloud, Name: "soundcloud", URL: "https://soundcloud.com"})
+
+	var opened []string
+
+	connector := NewConnector(map[string]Opener{
+		KindSubsonic: stubOpener(t, &opened), KindJellyfin: refusingOpener,
+		KindYouTube: refusingOpener, KindSoundCloud: refusingOpener,
+	})
+	registered := recorder{}
+
+	conns, err := connector.Register(ctx, db, creds, registered, http.DefaultClient)
+	require.NoError(t, err)
+	require.Len(t, conns, 2)
+
+	assert.Equal(t, []string{"den", "home"}, []string{conns[0].Acct.Name, conns[1].Acct.Name})
+	require.ErrorIs(t, conns[0].Err, errRefused)
+	assert.Nil(t, conns[0].Server)
+	require.NoError(t, conns[1].Err)
+	assert.Equal(t, home.ID, conns[1].Acct.ID)
+	assert.Equal(t, []string{"home=home"}, opened)
+	assert.Equal(t, []string{home.Key()}, slices.Collect(maps.Keys(registered)))
+
+	require.NoError(t, db.Close())
+
+	conns, err = connector.Register(ctx, db, creds, recorder{}, http.DefaultClient)
+	require.Error(t, err)
+	assert.Nil(t, conns)
+}

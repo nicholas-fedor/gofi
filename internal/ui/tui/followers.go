@@ -41,12 +41,11 @@ type playerFollowers struct {
 	titles *radio.Titles
 	// covers is the art cache, whose covers the media controls show.
 	covers *covers.Cache
-	// creds is the secrets store the scrobbler reads its links from, or nil.
-	creds secrets.Store
+	// srcs are the player's sources: the secrets store the scrobbler reads its links from, the
+	// connector that builds the music servers that hear of plays, and the podcasts.
+	srcs *playerSources
 	// feed carries the scrobbler's reports to the TUI.
 	feed *scrobble.Feed
-	// pods are the podcasts, whose feeds refresh and whose episodes' progress is kept.
-	pods *podcasts.Library
 	// log receives their failures.
 	log *zerolog.Logger
 }
@@ -63,9 +62,9 @@ func (f *playerFollowers) follow(ctx context.Context, wg *sync.WaitGroup) {
 	wg.Go(func() { forwardTitles(ctx, f.titles, f.ctrl) })
 	wg.Go(func() { desktopStopped(f.log, "media controls", mpris.Run(ctx, f.ctrl, f.covers.Path, f.log)) })
 	wg.Go(func() { desktopStopped(f.log, "notifications", notify.Run(ctx, f.ctrl, f.sess.Settings, f.log)) })
-	wg.Go(scrobble.Start(ctx, f.ctrl, f.sess, f.creds, f.feed, f.log))
+	wg.Go(scrobble.Start(ctx, f.ctrl, f.sess, f.srcs.creds, f.srcs.connector, f.feed, f.log))
 	wg.Go(func() { replaygain.Watch(ctx, f.sess.Settings, f.ctrl, f.log) })
-	followPodcasts(ctx, wg, f.pods, f.ctrl, f.sess, f.log)
+	followPodcasts(ctx, wg, f.srcs.pods, f.ctrl, f.sess, f.log)
 }
 
 // registerPodcasts registers the podcast source, which plays the episodes of the podcasts in the

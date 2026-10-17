@@ -6,6 +6,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/debug"
@@ -25,7 +26,12 @@ import (
 )
 
 // registerCmds registers all subcommands on the root command.
-func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
+//
+// Parameters:
+//   - rootCmd: the root command.
+//   - rootFlags: the root flags.
+//   - connector: builds the music servers source test logs in to.
+func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accounts.Connector) {
 	rootCmd.AddCommand(
 		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
@@ -38,7 +44,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags) {
 		podcast.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),
 		scrobble.NewCommand(rootFlags),
-		source.NewCommand(rootFlags),
+		source.NewCommand(rootFlags, connector),
 		theme.NewCommand(rootFlags),
 		version.NewCommand(),
 	)

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -137,7 +137,7 @@ func TestSubsonicDialogFailures(t *testing.T) {
 	assert.False(t, d.adding)
 	assert.Equal(t, flowStatus{text: noSecretsCopy, tone: toneFailed}, d.status)
 
-	_, closed, ok = d.land(serverAddedMsg{err: nil, conn: remote.Connection{}, owner: d, albums: 0, gen: d.gen - 1})
+	_, closed, ok = d.land(serverAddedMsg{err: nil, conn: accounts.Connection{}, owner: d, albums: 0, gen: d.gen - 1})
 	assert.True(t, ok)
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }

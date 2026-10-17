@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -95,10 +94,10 @@ func TestLandEdit(t *testing.T) {
 	rig.send(t, tabPress(tabSources))
 	rig.model.view.sources.cursor = 1
 
-	rig.send(t, sourceEditedMsg{err: errors.New("refused"), owner: nil, conn: remote.Connection{}, gen: 0})
+	rig.send(t, sourceEditedMsg{err: errors.New("refused"), owner: nil, conn: accounts.Connection{}, gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 
-	conn := remote.Connection{Server: nil, Err: nil, Acct: accounts.Account{
+	conn := accounts.Connection{Server: nil, Err: nil, Acct: accounts.Account{
 		ID: 5, Kind: accounts.KindYouTube, Name: "Aardvark", Server: "youtube", InSearch: true,
 	}}
 

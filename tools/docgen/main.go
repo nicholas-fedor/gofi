@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
@@ -78,7 +79,7 @@ func document(out string) error {
 		}
 	}
 
-	tree := cmd.NewRootCmd()
+	tree := cmd.NewRootCmd(accounts.Connector{})
 	tree.InitDefaultCompletionCmd()
 
 	return generate(tree, out)

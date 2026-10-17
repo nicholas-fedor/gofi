@@ -38,7 +38,7 @@ func newSoundCloudAdmin(t *testing.T) (*accountAdmin, *soundcloudtest.Fake, *sec
 	registry := sources.NewRegistry()
 
 	admin := newAccountAdmin(&adminDeps{
-		creds: creds, open: nil, registry: registry, http: fake.Client(), queue: nil, db: db,
+		creds: creds, open: nil, registry: registry, connector: testConnector(), http: fake.Client(), queue: nil, db: db,
 		cfg: settings.New(db, settings.Builtin()), plexTV: "", soundcloudListen: "127.0.0.1:0",
 	})
 

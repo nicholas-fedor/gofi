@@ -93,7 +93,7 @@ func connectedWithKey(t *testing.T, catalog fakeCatalog, key string) (*server, *
 	client, count := countingClient()
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 
-	server, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New(key)}, client)
+	server, err := newServer(&acct, map[string]secrets.Secret{"apikey": secrets.New(key)}, client)
 	require.NoError(t, err)
 
 	return server, count

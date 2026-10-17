@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -31,10 +32,11 @@ const (
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
+//   - connector: builds the music servers source test logs in to.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func NewCommand(rootFlags *root.Flags) *cobra.Command {
+func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
 		Short: "Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks",
@@ -63,7 +65,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 				return sourcecli.List(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
-		testCommand(rootFlags),
+		testCommand(rootFlags, connector),
 		&cobra.Command{
 			Use:   "remove NAME",
 			Short: "Remove a music server, its credentials and its songs in the queue",
@@ -226,10 +228,11 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - connector: builds the music servers it logs in to.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func testCommand(rootFlags *root.Flags) *cobra.Command {
+func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
 	return &cobra.Command{
 		Use:   "test NAME",
 		Short: "Log in to a source with its stored credentials",
@@ -238,7 +241,13 @@ func testCommand(rootFlags *root.Flags) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return sourcecli.TestSource(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0],
-				func(sess *session.Session) *sourcecli.Options { return options(cmd, sess) })
+				func(sess *session.Session) *sourcecli.Options {
+					opts := options(cmd, sess)
+
+					opts.Connector = connector
+
+					return opts
+				})
 		},
 	}
 }
@@ -277,7 +286,9 @@ func addSoundCloudCommand(rootFlags *root.Flags) *cobra.Command {
 }
 
 // options returns the outside world the source commands use: the terminal for questions, the
-// credential store the settings name, an HTTP client, and the yt-dlp a YouTube source runs.
+// credential store the settings name, an HTTP client, and the yt-dlp a YouTube source runs. Its
+// connector knows no server kind, since only source test connects to servers, and it sets its
+// own.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions.
@@ -291,7 +302,7 @@ func options(cmd *cobra.Command, sess *session.Session) *sourcecli.Options {
 
 	return &sourcecli.Options{
 		Secrets: sourcecli.OpenSecrets(sess, ask), Ask: ask, HTTP: client, Ytdlp: sourcecli.FindYtdlp,
-		YouTube: sourcecli.ConnectYouTube(client),
+		YouTube: sourcecli.ConnectYouTube(client), Connector: accounts.Connector{},
 	}
 }
 

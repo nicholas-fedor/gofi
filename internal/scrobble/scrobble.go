@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -38,6 +39,8 @@ type Deps struct {
 	Secrets func(ctx context.Context) (secrets.Store, error)
 	// HTTP sends the requests.
 	HTTP *http.Client
+	// Connector builds the music servers that hear of plays.
+	Connector accounts.Connector
 	// Log receives the failures.
 	Log *zerolog.Logger
 	// Feed receives the scrobbler's reports, or is nil for a scrobbler nothing shows.

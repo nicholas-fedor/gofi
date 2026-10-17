@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -58,7 +59,7 @@ func TestStart(t *testing.T) {
 	ctrl := &controller{states: make(chan playback.State), err: nil}
 	feed := NewFeed()
 
-	run := Start(t.Context(), ctrl, sess, creds, feed, log)
+	run := Start(t.Context(), ctrl, sess, creds, accounts.Connector{}, feed, log)
 	close(ctrl.states)
 	run()
 
@@ -74,7 +75,7 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, creds, opened)
 
-	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, nil, log)()
+	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, accounts.Connector{}, nil, log)()
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 

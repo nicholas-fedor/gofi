@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -155,7 +154,7 @@ func TestSubsonicEditSave(t *testing.T) {
 
 	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
 		return edit.URL == "https://music.home.lan" && edit.User == "nick" && edit.Password.Reveal() == boardPassword
-	})).Return(remote.Connection{}, accounts.ErrExists).Once()
+	})).Return(accounts.Connection{}, accounts.ErrExists).Once()
 
 	save := d.save()
 	assert.True(t, d.password.empty(), "the password leaves its field")
@@ -165,7 +164,7 @@ func TestSubsonicEditSave(t *testing.T) {
 	assert.Equal(t, flowStatus{text: nameTakenCopy, tone: toneFailed}, d.status)
 
 	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.Anything).
-		Return(remote.Connection{}, nil).Once()
+		Return(accounts.Connection{}, nil).Once()
 
 	d.focus.at = subsonicEditPasswordControl
 	cmd, _ = d.press()
@@ -196,11 +195,11 @@ func TestSubsonicEditTest(t *testing.T) {
 	assert.False(t, dialogLanded(t, d, d.test()))
 	assert.Equal(t, flowStatus{text: wrongLoginCopy, tone: toneFailed}, d.status)
 
-	_, _, ok := d.land(sourceEditedMsg{err: errors.New("late"), owner: d, conn: remote.Connection{}, gen: 0})
+	_, _, ok := d.land(sourceEditedMsg{err: errors.New("late"), owner: d, conn: accounts.Connection{}, gen: 0})
 	assert.True(t, ok, "an old outcome is the dialog's")
 	assert.NotNil(t, stale)
 
-	_, _, ok = d.land(sourceEditedMsg{err: nil, owner: nil, conn: remote.Connection{}, gen: d.gen})
+	_, _, ok = d.land(sourceEditedMsg{err: nil, owner: nil, conn: accounts.Connection{}, gen: d.gen})
 	assert.False(t, ok, "another dialog's outcome")
 
 	d.focus.at = subsonicEditCancelControl

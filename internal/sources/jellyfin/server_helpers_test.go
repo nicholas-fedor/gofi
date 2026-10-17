@@ -83,7 +83,7 @@ func connected(t *testing.T, catalog fakeCatalog, token string) (*server, *count
 		Extra: map[string]string{ExtraUser: serverUserID, ExtraDevice: "device-1"},
 	}
 
-	server, err := Open(&acct, map[string]secrets.Secret{FieldToken: secrets.New(token)}, client)
+	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(token)}, client)
 	require.NoError(t, err)
 
 	return server, count
