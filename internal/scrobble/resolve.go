@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
@@ -25,7 +26,7 @@ type resolver struct {
 	// opened is the secrets store once opened, or nil before.
 	opened secrets.Store
 	// servers holds the servers connected so far, by source key.
-	servers map[string]remote.Server
+	servers map[string]sources.Server
 }
 
 var (
@@ -44,7 +45,7 @@ var (
 // Returns:
 //   - *resolver: the resolver.
 func newResolver(deps *Deps) *resolver {
-	return &resolver{deps: deps, opened: nil, servers: map[string]remote.Server{}}
+	return &resolver{deps: deps, opened: nil, servers: map[string]sources.Server{}}
 }
 
 // credentials reads a linked service's credentials.

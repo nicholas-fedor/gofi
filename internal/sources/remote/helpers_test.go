@@ -6,6 +6,7 @@ package remote
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -255,7 +256,7 @@ func artistRefs(artists []sources.Artist) []string {
 // Returns:
 //   - sources.Page[sources.Artist]: the artists.
 //   - error: [errNotListed] when the server does not list its artists, or the listing's failure.
-func listArtists(ctx context.Context, server Server, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func listArtists(ctx context.Context, server sources.Server, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	artists, ok := server.(sources.ArtistBrowser)
 	if !ok {
 		return sources.Page[sources.Artist]{}, errNotListed
@@ -274,7 +275,7 @@ func listArtists(ctx context.Context, server Server, query sources.ListQuery) (s
 // Returns:
 //   - sources.Page[sources.Track]: the tracks.
 //   - error: [errNotListed] when the server does not list its tracks, or the listing's failure.
-func listTracks(ctx context.Context, server Server, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func listTracks(ctx context.Context, server sources.Server, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	tracks, ok := server.(sources.TrackBrowser)
 	if !ok {
 		return sources.Page[sources.Track]{}, errNotListed
@@ -295,7 +296,7 @@ func listTracks(ctx context.Context, server Server, query sources.ListQuery) (so
 //   - error: [errNotListed] when the server does not list its playlists, or the listing's
 //     failure.
 func listPlaylists(
-	ctx context.Context, server Server, query sources.ListQuery,
+	ctx context.Context, server sources.Server, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
 	lists, ok := server.(sources.PlaylistBrowser)
 	if !ok {
@@ -316,7 +317,7 @@ func listPlaylists(
 //   - []sources.Track: the tracks.
 //   - error: [errNotListed] when the server does not list its playlists, or the listing's
 //     failure.
-func playlistTracks(ctx context.Context, server Server, playlist string) ([]sources.Track, error) {
+func playlistTracks(ctx context.Context, server sources.Server, playlist string) ([]sources.Track, error) {
 	lists, ok := server.(sources.PlaylistBrowser)
 	if !ok {
 		return nil, errNotListed
@@ -359,4 +360,179 @@ func numbered(prefix string, first, end int) []string {
 	}
 
 	return out
+}
+
+// serverCalls returns one of each call of a connected server that sends it a request, opening a
+// track through its playback source included.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - server: the server.
+//
+// Returns:
+//   - map[string]func() error: the calls by name.
+func serverCalls(ctx context.Context, server sources.Server) map[string]func() error {
+	return map[string]func() error{
+		"describe": func() error {
+			_, err := server.Describe(ctx)
+
+			return err
+		},
+		"albums": func() error {
+			_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
+
+			return err
+		},
+		"album tracks": func() error {
+			_, err := server.AlbumTracks(ctx, "320")
+
+			return err
+		},
+		"search": func() error {
+			_, err := server.Search(ctx, "album", 5)
+
+			return err
+		},
+		"artists": func() error {
+			_, err := listArtists(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"tracks": func() error {
+			_, err := listTracks(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"playlists": func() error {
+			_, err := listPlaylists(ctx, server, sources.ListQuery{Offset: 0, Limit: 2})
+
+			return err
+		},
+		"playlist tracks": func() error {
+			// Plex refuses a key that is not all digits before any request, so the ref is one.
+			_, err := playlistTracks(ctx, server, "320")
+
+			return err
+		},
+		"open": func() error {
+			_, err := server.Source().Open(ctx, "330")
+
+			return err
+		},
+		"art": func() error {
+			_, _, err := server.Art(ctx, "320")
+
+			return err
+		},
+	}
+}
+
+// statusServer starts a server that answers every request with status, closed when the test
+// ends.
+//
+// Parameters:
+//   - t: the test.
+//   - status: the HTTP status of every response.
+//
+// Returns:
+//   - string: the server's address.
+func statusServer(t *testing.T, status int) string {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL
+}
+
+// subsonicAnswering returns how a sign-in case connects to a Subsonic server that answers every
+// request with status and the JSON body, as a server or the proxy in front of it refuses the
+// credentials.
+//
+// Parameters:
+//   - status: the HTTP status of every response.
+//   - body: the JSON body of every response, or "" for none.
+//
+// Returns:
+//   - func(t *testing.T) (secrets.Store, accounts.Account, *http.Client): the connect function.
+func subsonicAnswering(status int, body string) func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+	return func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+		t.Helper()
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(server.Close)
+
+		_, creds, acct := fixture(t, server.URL)
+
+		return creds, acct, httpx.NewClient()
+	}
+}
+
+// subsonicError returns the body of a Subsonic error response with code.
+//
+// Parameters:
+//   - code: the Subsonic error code, such as 40 for a wrong password.
+//
+// Returns:
+//   - string: the JSON body.
+func subsonicError(code int) string {
+	return fmt.Sprintf(`{"subsonic-response":{"status":"failed","error":{"code":%d,"message":"refused"}}}`, code)
+}
+
+// unreachableClient returns an HTTP client for remote sources whose requests never reach a
+// server.
+//
+// Returns:
+//   - *http.Client: the client, failing every request with [errUnreachable].
+func unreachableClient() *http.Client {
+	client := httpx.NewClient()
+	client.Transport = unreachable{}
+
+	return client
+}
+
+// unreachable is an HTTP transport for a server that never answers, as when it or the network
+// is down.
+type unreachable struct{}
+
+// errUnreachable is the transport failure of every request sent through [unreachable].
+var errUnreachable = errors.New("no route to the server")
+
+// RoundTrip fails the request.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *http.Response: always nil.
+//   - error: [errUnreachable].
+func (unreachable) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Body != nil {
+		_ = req.Body.Close()
+	}
+
+	return nil, errUnreachable
+}
+
+// subsonicFake starts a fake Subsonic server holding catalog, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - catalog: what the server holds.
+//
+// Returns:
+//   - string: the server's address.
+func subsonicFake(t *testing.T, catalog subsonicCatalog) string {
+	t.Helper()
+
+	fake := httptest.NewServer(http.HandlerFunc(catalog.serve))
+	t.Cleanup(fake.Close)
+
+	return fake.URL
 }

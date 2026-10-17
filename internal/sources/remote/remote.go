@@ -21,39 +21,11 @@ type Registrar interface {
 	Register(name string, src sources.Source)
 }
 
-// Server is a library server gofi browses, searches and plays from live, whatever its kind.
-// Every artist, album, playlist and track it lists carries the server's [accounts.Account.Key] as its Source.
-// Every kind of server keeps cover art and hears of the plays of its own tracks, so fetching
-// art and reporting plays are part of the contract rather than optional interfaces the sign-in
-// wrapper would have to mirror.
-type Server interface {
-	sources.Browser
-	sources.ArtFetcher
-	Reporter
-
-	// Describe checks the server and returns the software it runs, such as navidrome, or "".
-	Describe(ctx context.Context) (string, error)
-	// Search finds the artists, albums and tracks that match query, in the server's order of
-	// relevance. A blank query or a limit below 1 finds nothing.
-	//
-	// Parameters:
-	//   - ctx: bounds the requests.
-	//   - query: the words to match, as the user typed them.
-	//   - limit: the most artists, the most albums and the most tracks to return.
-	//
-	// Returns:
-	//   - sources.Results: the matches by kind, leaving out tracks the server cannot play.
-	//   - error: the failure to search.
-	Search(ctx context.Context, query string, limit int) (sources.Results, error)
-	// Source returns the playback source for the server's songs.
-	Source() sources.Source
-}
-
 // Connection is an account and the server built from its stored credentials, or the reason the
 // server could not be built.
 type Connection struct {
-	// Server is the account's server, or nil when Err is set.
-	Server Server
+	// sources.Server is the account's server, or nil when Err is set.
+	Server sources.Server
 	// Err is why the server could not be built, or nil. It matches [sources.ErrSignIn] when signing in
 	// again fixes it.
 	Err error
@@ -89,20 +61,25 @@ func Kinds() []string {
 //   - error: [ErrUnknownKind], or the credentials failure, which matches [sources.ErrSignIn] for
 //     credentials missing from the store.
 //
-//nolint:ireturn // Callers get the Server contract, not the wrapper around each kind's server.
+//nolint:ireturn // Callers get the sources.Server contract, whatever the account's kind.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
-) (Server, error) {
+) (sources.Server, error) {
 	if !slices.Contains(Kinds(), acct.Kind) {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
 
 	fields, err := accounts.Credentials(ctx, creds, acct)
-	if err != nil {
-		return nil, signIn(err)
+	if errors.Is(err, secrets.ErrNotFound) {
+		// A credential the store does not hold is one a new sign-in stores again.
+		return nil, fmt.Errorf("%w: %w", sources.ErrSignIn, err)
 	}
 
-	var server Server
+	if err != nil {
+		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	var server sources.Server
 
 	switch acct.Kind {
 	case accounts.KindSubsonic:
@@ -116,10 +93,10 @@ func Connect(
 	}
 
 	if err != nil {
-		return nil, signIn(err)
+		return nil, err
 	}
 
-	return withSignIn(server), nil
+	return server, nil
 }
 
 // Register builds the server of every account and adds its playback source to registrar under

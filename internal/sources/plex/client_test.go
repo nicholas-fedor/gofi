@@ -4,6 +4,8 @@
 package plex
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestRedirectsKeepTheToken covers the token staying on the server it was meant for: a redirect
@@ -181,5 +184,20 @@ func TestSecure(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, test.want, secure(target))
 		})
+	}
+}
+
+// TestErrorsSignIn covers which of Plex's failures a new sign-in fixes: a token that renewing
+// could not fix and an address the token may not travel to, but not a request refused for its
+// token, which the token still works for, an unreachable server, a missing item or a response
+// that is not Plex's.
+func TestErrorsSignIn(t *testing.T) {
+	t.Parallel()
+
+	for err, signIn := range map[error]bool{
+		ErrExpired: true, ErrInsecure: true, ErrForbidden: false, ErrUnreachable: false, ErrNotFound: false,
+		ErrBadResponse: false,
+	} {
+		assert.Equal(t, signIn, errors.Is(fmt.Errorf("sections: %w", err), sources.ErrSignIn), "%v", err)
 	}
 }

@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// plexServer is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
+// plexServer is a Plex Media sources.Server. When the server refuses its token, it asks plex.tv for the
 // server's current token with the account token and keeps it in the secrets store.
 type plexServer struct {
 	// refreshedAt is when the server token was last renewed, or the zero time.
@@ -86,7 +86,7 @@ const (
 var ErrSignedOut = fmt.Errorf("%w: signed out of plex.tv", sources.ErrSignIn)
 
 var (
-	_ Server                  = (*plexServer)(nil)
+	_ sources.Server          = (*plexServer)(nil)
 	_ plex.Connector          = (*plexServer)(nil)
 	_ search.Searcher         = (*plexServer)(nil)
 	_ sources.ArtistBrowser   = (*plexServer)(nil)
@@ -259,6 +259,6 @@ func (s *plexServer) Refresh(ctx context.Context) (*plex.Server, error) {
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *plexServer) Source() sources.Source { //nolint:ireturn // The Server interface returns it.
+func (s *plexServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
 	return plex.NewSource(s)
 }

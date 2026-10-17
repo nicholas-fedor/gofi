@@ -14,54 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// Reporter tells a server what its user plays, so the server's play counts and what it shows
-// as playing now follow gofi. Each kind of server hears what it understands, and leaves the
-// rest out.
-type Reporter interface {
-	// ReportPlaying tells the server that the track started playing, without counting a play.
-	ReportPlaying(ctx context.Context, play *sources.Play) error
-	// ReportPlayed tells the server that the play counts, which adds one to its play count.
-	ReportPlayed(ctx context.Context, play *sources.Play) error
-	// ReportStopped tells the server that the track stopped playing, without counting a play.
-	ReportStopped(ctx context.Context, play *sources.Play) error
-}
-
-// ReportPlaying tells the server that the track started playing.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - play: the play.
-//
-// Returns:
-//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
-func (s signInServer) ReportPlaying(ctx context.Context, play *sources.Play) error {
-	return signIn(s.server.ReportPlaying(ctx, play))
-}
-
-// ReportPlayed tells the server that the play counts.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - play: the play.
-//
-// Returns:
-//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
-func (s signInServer) ReportPlayed(ctx context.Context, play *sources.Play) error {
-	return signIn(s.server.ReportPlayed(ctx, play))
-}
-
-// ReportStopped tells the server that the track stopped playing.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - play: the play.
-//
-// Returns:
-//   - error: the server's failure, matching [sources.ErrSignIn] when signing in again fixes it.
-func (s signInServer) ReportStopped(ctx context.Context, play *sources.Play) error {
-	return signIn(s.server.ReportStopped(ctx, play))
-}
-
 // ReportPlaying shows the song as playing now on the server, through scrobble with
 // submission=false.
 //

@@ -41,7 +41,7 @@ type subsonicServer struct {
 const subsonicPage = 500
 
 var (
-	_ Server                  = (*subsonicServer)(nil)
+	_ sources.Server          = (*subsonicServer)(nil)
 	_ search.KindSearcher     = (*subsonicServer)(nil)
 	_ sources.ArtistBrowser   = (*subsonicServer)(nil)
 	_ sources.TrackBrowser    = (*subsonicServer)(nil)
@@ -168,7 +168,7 @@ func (s *subsonicServer) SearchKind(
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *subsonicServer) Source() sources.Source { //nolint:ireturn // The Server interface returns it.
+func (s *subsonicServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
 	return subsonic.NewSource(s.client)
 }
 

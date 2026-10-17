@@ -44,7 +44,7 @@ const (
 var ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
 
 var (
-	_ Server                = (*jellyfinServer)(nil)
+	_ sources.Server        = (*jellyfinServer)(nil)
 	_ search.KindSearcher   = (*jellyfinServer)(nil)
 	_ sources.ArtistBrowser = (*jellyfinServer)(nil)
 	_ sources.TrackBrowser  = (*jellyfinServer)(nil)
@@ -164,7 +164,7 @@ func (s *jellyfinServer) Describe(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *jellyfinServer) Source() sources.Source { //nolint:ireturn // The Server interface returns it.
+func (s *jellyfinServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
 	return jellyfin.NewSource(s.client, s.userID)
 }
 

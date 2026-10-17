@@ -4,6 +4,8 @@
 package jellyfin
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -134,5 +136,15 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 		unguarded.http = leaky.Client()
 		_, _ = unguarded.Info(t.Context())
 		assert.True(t, leaks.Carried(testToken))
+	}
+}
+
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: refused
+// credentials, but not a missing item or a response that is not the server's.
+func TestErrorsSignIn(t *testing.T) {
+	t.Parallel()
+
+	for err, signIn := range map[error]bool{ErrBadCredentials: true, ErrNotFound: false, ErrBadResponse: false} {
+		assert.Equal(t, signIn, errors.Is(fmt.Errorf("info: %w", err), sources.ErrSignIn), "%v", err)
 	}
 }

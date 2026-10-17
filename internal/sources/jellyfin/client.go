@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Client calls one Jellyfin server as one device.
@@ -46,8 +47,9 @@ const (
 var (
 	// ErrBadURL is returned by [New] for a server URL that is not http or https.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// ErrBadCredentials is returned when the server refuses the login or the token.
-	ErrBadCredentials = errors.New("the server refused the user name, password or token")
+	// ErrBadCredentials is returned when the server refuses the login or the token. It matches
+	// [sources.ErrSignIn].
+	ErrBadCredentials = sources.SignInError("the server refused the user name, password or token")
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
 	// ErrBadResponse is returned for a response that is not what Jellyfin sends.

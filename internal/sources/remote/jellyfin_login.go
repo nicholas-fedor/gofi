@@ -23,7 +23,7 @@ import (
 type JellyfinLogin struct {
 	// Login is the token and the user.
 	Login jellyfin.Login
-	// Server is the server's name and version.
+	// sources.Server is the server's name and version.
 	Server jellyfin.Server
 	// URL is the server address.
 	URL string

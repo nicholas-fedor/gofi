@@ -18,33 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// Every kind of server fetches cover art, and so does the sign-in wrapper around each.
+// Every kind of server fetches cover art.
 var (
-	_ sources.ArtFetcher = signInServer{server: nil}
 	_ sources.ArtFetcher = (*subsonicServer)(nil)
 	_ sources.ArtFetcher = (*jellyfinServer)(nil)
 	_ sources.ArtFetcher = (*plexServer)(nil)
 )
-
-// Art returns an album's cover image.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - album: the album's Ref.
-//
-// Returns:
-//   - [io.ReadCloser]: the image, read whole.
-//   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an album without a cover, or the server's failure,
-//     matching [sources.ErrSignIn] when signing in again fixes it.
-func (s signInServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
-	body, mediaType, err := s.server.Art(ctx, album)
-	if err != nil {
-		return nil, "", signIn(err)
-	}
-
-	return body, mediaType, nil
-}
 
 // Art returns an album's or a playlist's cover image through getCoverArt, scaled to
 // [sources.ArtSize] pixels a side: an album's by its ID, and a playlist's by the cover art ID

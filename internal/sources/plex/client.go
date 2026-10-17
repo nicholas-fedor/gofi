@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // identity is how gofi introduces itself in every Plex request.
@@ -44,8 +45,9 @@ const (
 )
 
 var (
-	// ErrExpired is returned when Plex refuses a token, which a refresh may fix.
-	ErrExpired = errors.New("the Plex token was refused or has expired")
+	// ErrExpired is returned when Plex refuses a token, which a refresh may fix. It matches
+	// [sources.ErrSignIn], for a token that renewing could not fix.
+	ErrExpired = sources.SignInError("the Plex token was refused or has expired")
 	// ErrForbidden is returned when Plex refuses the request for this token, such as a server
 	// that will not issue transient tokens to it.
 	ErrForbidden = errors.New("the Plex server refused the request for this token")
@@ -54,8 +56,11 @@ var (
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
 	// ErrInsecure is returned before a request would carry a token over plain http to an
-	// address that is not a private, loopback or link-local IP address.
-	ErrInsecure = errors.New("gofi sends a Plex token only over https, or over http to a private network address")
+	// address that is not a private, loopback or link-local IP address. It matches
+	// [sources.ErrSignIn], since a new sign-in finds an address that may carry the token.
+	ErrInsecure = sources.SignInError(
+		"gofi sends a Plex token only over https, or over http to a private network address",
+	)
 )
 
 // headers sets gofi's identity and, when given, the token on a request.

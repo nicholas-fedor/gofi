@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
 
 // outcome is what became of one queued play after a submission.
@@ -50,7 +49,7 @@ type lastfmSender struct {
 // serverSender reports to the music server the plays of its own tracks.
 type serverSender struct {
 	// server is the server.
-	server remote.Reporter
+	server sources.Reporter
 }
 
 // Outcomes.

@@ -13,8 +13,6 @@ import (
 //
 // The refs it returns are opaque to callers and never carry credentials. A source attaches its
 // credentials only when [Source.Open] opens a stream.
-//
-//nolint:iface // Browser is the plug-in contract. Its implementers and consumers live in other packages.
 type Browser interface {
 	// Albums returns one page of the source's albums, in the order q.Sort names. When q.Artist
 	// is set, the page holds only the albums of the artist whose Ref it is, in the same order. A

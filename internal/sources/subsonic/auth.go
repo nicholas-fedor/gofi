@@ -7,11 +7,11 @@ import (
 	"crypto/md5" //nolint:gosec // The Subsonic token is md5(password + salt) by specification.
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Auth is how requests prove who they are: a user with a salted token, or an API key.
@@ -39,8 +39,9 @@ const (
 // saltBytes is the size of a new salt before hex encoding.
 const saltBytes = 12
 
-// ErrNoCredentials is returned for an Auth with neither a token nor an API key.
-var ErrNoCredentials = errors.New("no credentials")
+// ErrNoCredentials is returned for an Auth with neither a token nor an API key. It matches
+// [sources.ErrSignIn].
+var ErrNoCredentials = sources.SignInError("no credentials")
 
 // TokenAuth turns a password into a salted token. The password itself is not kept.
 //

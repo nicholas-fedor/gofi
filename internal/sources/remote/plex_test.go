@@ -67,7 +67,7 @@ func plexFixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.
 //
 // Returns:
 //   - map[string]func() error: the calls by name.
-func plexCalls(ctx context.Context, server Server) map[string]func() error {
+func plexCalls(ctx context.Context, server sources.Server) map[string]func() error {
 	return map[string]func() error{
 		"albums": func() error {
 			_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2})
@@ -344,7 +344,7 @@ func TestPlexRefusesPublicHTTP(t *testing.T) {
 
 	_, err = server.Describe(t.Context())
 	require.ErrorIs(t, err, plex.ErrInsecure)
-	require.ErrorIs(t, signIn(err), sources.ErrSignIn, "a new sign-in fixes it")
+	require.ErrorIs(t, err, sources.ErrSignIn, "a new sign-in fixes it")
 
 	for name, call := range plexCalls(t.Context(), server) {
 		require.ErrorIs(t, call(), plex.ErrInsecure, name)

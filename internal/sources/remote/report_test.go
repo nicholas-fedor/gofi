@@ -83,35 +83,34 @@ func TestJellyfinReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportStopped(ctx, missing), sources.ErrUnknownTrack)
 }
 
-// TestSignInReports covers the sign-in wrapper's play reports: a refused credential matches
-// [sources.ErrSignIn], any other failure passes through as it is, and a report that works stays nil.
-func TestSignInReports(t *testing.T) {
+// TestReportsSignIn covers a server's play reports failing: a refused credential matches
+// [sources.ErrSignIn], an unknown track does not, and a report that works stays nil.
+func TestReportsSignIn(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	play := &sources.Play{At: reportedAt, Ref: "s0-1", Title: "Song 0-1", Position: 0, Length: 0}
 
 	refused, _ := subsonicBrowserWithKey(t, subsonicCatalog{albums: 1}, "wrong")
-	wrapped := withSignIn(refused)
 
 	for name, report := range map[string]func() error{
-		"playing": func() error { return wrapped.ReportPlaying(ctx, play) },
-		"played":  func() error { return wrapped.ReportPlayed(ctx, play) },
+		"playing": func() error { return refused.ReportPlaying(ctx, play) },
+		"played":  func() error { return refused.ReportPlayed(ctx, play) },
 	} {
 		require.ErrorIs(t, report(), sources.ErrSignIn, name)
 	}
 
-	require.NoError(t, wrapped.ReportStopped(ctx, play))
+	require.NoError(t, refused.ReportStopped(ctx, play))
 
 	working, _ := subsonicBrowser(t, subsonicCatalog{albums: 1})
 
-	err := withSignIn(working).ReportPlayed(ctx, &sources.Play{
+	err := working.ReportPlayed(ctx, &sources.Play{
 		At: reportedAt, Ref: "s4-1", Title: "", Position: 0,
 		Length: 0,
 	})
 	require.ErrorIs(t, err, sources.ErrUnknownTrack)
 	require.NotErrorIs(t, err, sources.ErrSignIn, "an unknown track needs no new sign-in")
-	require.NoError(t, withSignIn(working).ReportPlayed(ctx, play))
+	require.NoError(t, working.ReportPlayed(ctx, play))
 }
 
 // playReport answers a progress or stop report that names a track and its position, as

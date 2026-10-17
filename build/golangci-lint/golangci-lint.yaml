@@ -3744,6 +3744,8 @@ linters:
         - .WithMessage(
         - .WithMessagef(
         - .WithStack(
+        # sources.SignInError makes a source's sentinel errors, as errors.New does.
+        - .SignInError(
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

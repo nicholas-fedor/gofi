@@ -4,7 +4,10 @@
 package remote
 
 import (
+	"errors"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -17,6 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -243,4 +249,351 @@ func TestConverters(t *testing.T) {
 	assert.Equal(t, "1", tracks[0].Ref)
 	assert.Equal(t, "3", tracks[1].Ref)
 	assert.Empty(t, playable([]int(nil), odd))
+}
+
+// TestConnectSignIn covers a credential missing from the secrets store, for each kind and
+// field: connecting and registering fail with a failure that matches sources.ErrSignIn and still says
+// the secret was not found.
+func TestConnectSignIn(t *testing.T) {
+	t.Parallel()
+
+	plexSource := func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
+		t.Helper()
+
+		return plexFixture(t, plextest.New(t, 0, [2]int{1, 0}))
+	}
+
+	tests := []struct {
+		// add adds the source with every credential.
+		add func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account)
+		// name names the case.
+		name string
+		// field is the credential field missing from the store.
+		field string
+	}{
+		{
+			name: "Subsonic API key", field: "apikey",
+			add: func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
+				t.Helper()
+
+				return fixture(t, "http://music.invalid")
+			},
+		},
+		{
+			name: "Jellyfin token", field: FieldJellyfinToken,
+			add: func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
+				t.Helper()
+
+				return jellyfinFixture(t, "http://jellyfin.invalid", jellyfinToken)
+			},
+		},
+		{name: "Plex server token", field: FieldPlexToken, add: plexSource},
+		{name: "Plex account token", field: FieldPlexAccount, add: plexSource},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			db, creds, acct := tt.add(t)
+			ctx := t.Context()
+
+			require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, tt.field)))
+
+			_, err := Connect(ctx, creds, &acct, httpx.NewClient())
+			require.ErrorIs(t, err, sources.ErrSignIn)
+			require.ErrorIs(t, err, secrets.ErrNotFound)
+
+			conns, err := Register(ctx, db, creds, recorder{}, httpx.NewClient())
+			require.NoError(t, err)
+			require.Len(t, conns, 1)
+			require.ErrorIs(t, conns[0].Err, sources.ErrSignIn)
+			require.ErrorIs(t, conns[0].Err, secrets.ErrNotFound)
+		})
+	}
+}
+
+// TestServerSignIn covers which failures of a connected server's calls, playback included,
+// match sources.ErrSignIn for each kind. Refused credentials, whether a server says so with HTTP 401 or
+// with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
+// do. A server error, an unreachable server, and a Plex server that
+// refuses transient tokens and then the request itself do not. Every failure still carries
+// the original error.
+func TestServerSignIn(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		// connect connects to a server in the state the case covers.
+		connect func(t *testing.T) (secrets.Store, accounts.Account, *http.Client)
+		// want is the original failure every call carries.
+		want error
+		// name names the case.
+		name string
+		// signIn reports whether the failures match sources.ErrSignIn.
+		signIn bool
+	}{
+		{
+			name: "Subsonic refused key", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, navidrome(t).URL)
+				require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, "apikey"), secrets.New("wrong")))
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Subsonic HTTP 401", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusUnauthorized, ""),
+		},
+		{
+			name: "Subsonic HTTP 401 with code 40", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusUnauthorized, subsonicError(40)),
+		},
+		{
+			name: "Subsonic token unsupported", want: subsonic.ErrTokenUnsupported, signIn: true,
+			connect: subsonicAnswering(http.StatusOK, subsonicError(41)),
+		},
+		{
+			name: "Subsonic invalid API key", want: subsonic.ErrBadCredentials, signIn: true,
+			connect: subsonicAnswering(http.StatusOK, subsonicError(44)),
+		},
+		{
+			name: "Subsonic server error", want: subsonic.ErrBadResponse, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, statusServer(t, http.StatusInternalServerError))
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Subsonic unreachable", want: errUnreachable, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, "http://music.invalid")
+
+				return creds, acct, unreachableClient()
+			},
+		},
+		{
+			name: "Jellyfin refused token", want: jellyfin.ErrBadCredentials, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				fake := httptest.NewServer(http.HandlerFunc(jellyfinCatalog{albums: 2}.serve))
+				t.Cleanup(fake.Close)
+
+				_, creds, acct := jellyfinFixture(t, fake.URL, "wrong")
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Jellyfin HTTP 401", want: jellyfin.ErrBadCredentials, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := jellyfinFixture(t, statusServer(t, http.StatusUnauthorized), jellyfinToken)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Jellyfin server error", want: jellyfin.ErrBadResponse, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := jellyfinFixture(t, statusServer(t, http.StatusInternalServerError), jellyfinToken)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Jellyfin unreachable", want: errUnreachable, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := jellyfinFixture(t, "http://jellyfin.invalid", jellyfinToken)
+
+				return creds, acct, unreachableClient()
+			},
+		},
+		{
+			name: "Plex revoked sign-in", want: ErrSignedOut, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				fake := plextest.New(t, 0, [2]int{2, 0})
+				_, creds, acct := plexFixture(t, fake)
+
+				fake.Expire()
+				fake.Revoke()
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex token renewing cannot fix", want: plex.ErrExpired, signIn: true,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				// plex.tv hands out the server's token, which the server refuses all the same.
+				_, creds, acct := plexFixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusUnauthorized)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex transient token and request refused", want: plex.ErrForbidden, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := plexFixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusForbidden)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex server error", want: plex.ErrBadResponse, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := plexFixture(t, plextest.New(t, 0, [2]int{2, 0}))
+				acct.URL = statusServer(t, http.StatusInternalServerError)
+
+				return creds, acct, httpx.NewClient()
+			},
+		},
+		{
+			name: "Plex unreachable", want: errUnreachable, signIn: false,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
+				t.Helper()
+
+				_, creds, acct := plexFixture(t, plextest.New(t, 0, [2]int{2, 0}))
+
+				return creds, acct, unreachableClient()
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			creds, acct, client := tt.connect(t)
+
+			server, err := Connect(t.Context(), creds, &acct, client)
+			require.NoError(t, err)
+
+			for name, call := range serverCalls(t.Context(), server) {
+				err := call()
+
+				require.ErrorIs(t, err, tt.want, name)
+				assert.Equal(t, tt.signIn, errors.Is(err, sources.ErrSignIn), name)
+			}
+		})
+	}
+}
+
+// TestConnectListings covers the server Connect returns for each kind offering both listings, every listed artist and track carrying the account's key, and a Subsonic
+// server without the OpenSubsonic extensions failing its track listing with sources.ErrNoTrackListing,
+// which signing in again does not fix.
+func TestConnectListings(t *testing.T) {
+	t.Parallel()
+
+	// tests lists a connected account of each kind.
+	tests := []struct {
+		// connect adds the account for a fake server.
+		connect func(t *testing.T) (secrets.Store, accounts.Account)
+		// wantErr is the error the track listing should fail with, or nil.
+		wantErr error
+		// name names the case.
+		name string
+	}{
+		{
+			name: "OpenSubsonic",
+			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, subsonicFake(t, subsonicCatalog{albums: 3, total: true, openSubsonic: true}))
+
+				return creds, acct
+			},
+		},
+		{
+			name: "plain Subsonic", wantErr: sources.ErrNoTrackListing,
+			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
+				t.Helper()
+
+				_, creds, acct := fixture(t, subsonicFake(t, subsonicCatalog{albums: 3, total: true, openSubsonic: false}))
+
+				return creds, acct
+			},
+		},
+		{
+			name: "Jellyfin",
+			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
+				t.Helper()
+
+				fake := httptest.NewServer(http.HandlerFunc(jellyfinCatalog{albums: 3}.serve))
+				t.Cleanup(fake.Close)
+
+				_, creds, acct := jellyfinFixture(t, fake.URL, jellyfinToken)
+
+				return creds, acct
+			},
+		},
+		{
+			name: "Plex",
+			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
+				t.Helper()
+
+				_, creds, acct := plexFixture(t, plextest.New(t, 0, [2]int{2, 1}))
+
+				return creds, acct
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			creds, acct := tt.connect(t)
+
+			server, err := Connect(t.Context(), creds, &acct, httpx.NewClient())
+			require.NoError(t, err)
+
+			query := sources.ListQuery{Offset: 0, Limit: 10}
+
+			artists, err := listArtists(t.Context(), server, query)
+			require.NoError(t, err)
+			require.NotEmpty(t, artists.Items)
+
+			for _, artist := range artists.Items {
+				assert.Equal(t, acct.Key(), artist.Source)
+			}
+
+			tracks, err := listTracks(t.Context(), server, query)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				require.NotErrorIs(t, err, sources.ErrSignIn, "signing in again does not fix it")
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.NotEmpty(t, tracks.Items)
+
+			for _, track := range tracks.Items {
+				assert.Equal(t, acct.Key(), track.Source)
+			}
+		})
+	}
 }

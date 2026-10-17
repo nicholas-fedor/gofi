@@ -15,8 +15,6 @@ import (
 // The album refs it takes are the opaque refs [Browser.Albums] returns. A source attaches its
 // credentials only to the request it makes for the image, and never returns or keeps a URL that
 // carries them.
-//
-//nolint:iface // ArtFetcher is a plug-in contract. Its implementers and consumers live in other packages.
 type ArtFetcher interface {
 	// Art returns the cover image of the album whose Ref is album, as the source stores it or
 	// scaled down to about [ArtSize] pixels a side. The caller closes the image.

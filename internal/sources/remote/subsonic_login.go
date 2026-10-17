@@ -19,7 +19,7 @@ import (
 
 // SubsonicLogin is what a Subsonic server that accepted a login reports.
 type SubsonicLogin struct {
-	// Server is what the server says about itself.
+	// sources.Server is what the server says about itself.
 	Server subsonic.Server
 	// Albums is how many albums the server holds, or [subsonic.TotalUnknown] when it does not
 	// say.

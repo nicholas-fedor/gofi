@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Client calls one Subsonic server.
@@ -124,10 +125,12 @@ const (
 var (
 	// ErrBadURL is returned by [New] for a server URL that is not http or https.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// ErrBadCredentials is returned when the server refuses the credentials.
-	ErrBadCredentials = errors.New("the server refused the user name or password")
-	// ErrTokenUnsupported is returned when the server cannot check salted tokens.
-	ErrTokenUnsupported = errors.New("the server does not accept token logins (try an API key)")
+	// ErrBadCredentials is returned when the server refuses the credentials. It matches
+	// [sources.ErrSignIn].
+	ErrBadCredentials = sources.SignInError("the server refused the user name or password")
+	// ErrTokenUnsupported is returned when the server cannot check salted tokens. It matches
+	// [sources.ErrSignIn], since a sign-in with an API key fixes it.
+	ErrTokenUnsupported = sources.SignInError("the server does not accept token logins (try an API key)")
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
 	// ErrBadResponse is returned for a response that is not Subsonic JSON.
@@ -175,9 +178,9 @@ func (e *APIError) Error() string {
 func (e *APIError) Is(target error) bool {
 	switch e.Code {
 	case codeWrongCredentials, codeBadAPIKey, codeNotAuthorized:
-		return target == ErrBadCredentials
+		return target == ErrBadCredentials || target == sources.ErrSignIn
 	case codeTokenUnsupported:
-		return target == ErrTokenUnsupported
+		return target == ErrTokenUnsupported || target == sources.ErrSignIn
 	case codeNotFound:
 		return target == ErrNotFound
 	default:

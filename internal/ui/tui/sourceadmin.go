@@ -112,7 +112,7 @@ var errNoSecrets = errors.New("the secrets store is not open")
 var (
 	_ SourceAdmin = (*accountAdmin)(nil)
 	_ queueEditor = (*playback.Controller)(nil)
-	_ describer   = remote.Server(nil)
+	_ describer   = sources.Server(nil)
 )
 
 // newAccountAdmin returns the admin of the running gofi's sources.

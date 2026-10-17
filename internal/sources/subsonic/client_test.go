@@ -4,6 +4,8 @@
 package subsonic
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -14,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestNew covers accepted server URLs and the ones refused.
@@ -221,5 +224,27 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 			_, _ = unguarded.Ping(t.Context())
 			assert.True(t, leaks.Carried(auth.Token.Reveal()+auth.APIKey.Reveal()))
 		}
+	}
+}
+
+// TestErrorsSignIn covers which of the server's failures a new sign-in fixes: missing, refused
+// and unsupported credentials, whether named by their errors or by the server's error codes, but
+// not a missing item, a response that is not the server's, or an unknown error code.
+func TestErrorsSignIn(t *testing.T) {
+	t.Parallel()
+
+	for err, signIn := range map[error]bool{
+		ErrNoCredentials:                       true,
+		ErrBadCredentials:                      true,
+		ErrTokenUnsupported:                    true,
+		&APIError{Code: 40, Message: "wrong"}:  true,
+		&APIError{Code: 41, Message: "token"}:  true,
+		&APIError{Code: 44, Message: "apikey"}: true,
+		&APIError{Code: 70, Message: "gone"}:   false,
+		&APIError{Code: 0, Message: "other"}:   false,
+		ErrNotFound:                            false,
+		ErrBadResponse:                         false,
+	} {
+		assert.Equal(t, signIn, errors.Is(fmt.Errorf("ping: %w", err), sources.ErrSignIn), "%v", err)
 	}
 }
