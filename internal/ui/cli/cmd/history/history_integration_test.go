@@ -6,14 +6,12 @@ package history_test
 import (
 	"bytes"
 	"io"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -23,13 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/historycli"
+	historycmd "github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/history"
 )
-
-// TestMain runs the tests away from the real home directory and the desktop's session bus.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // started is when the tests' first play starts.
 var started = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
@@ -116,7 +109,7 @@ func TestHistoryCommands(t *testing.T) {
 	assert.Equal(t, at(1)+"  Groove Salad  Air - Alone in Kyoto    -\nThe 1 newest of 2 plays.\n", out)
 
 	_, err = gofi(t, data, "history", "clear")
-	require.ErrorIs(t, err, historycli.ErrNeedsYes)
+	require.ErrorIs(t, err, historycmd.ErrNeedsYes)
 
 	out, err = gofi(t, data, "history", "clear", "--yes")
 	require.NoError(t, err)

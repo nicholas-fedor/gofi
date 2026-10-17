@@ -1,5 +1,6 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package auth provides the CLI commands that set up and check the credential store.
+// Package auth holds the auth command, which chooses where credentials are stored, the OS keyring
+// or an encrypted file, and reports whether that store can be used without unlocking it.
 package auth

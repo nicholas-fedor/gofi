@@ -1,0 +1,65 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scrobble
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+)
+
+// showStatus writes one line per service: its name, the account it is linked to, whether its
+// setting is on, and how many plays wait for it. It reads only the database, so it never asks
+// for the secrets file's passphrase, and it shows no credential.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - out: where the status goes.
+//   - sess: the session.
+//
+// Returns:
+//   - error: the read or write failure.
+func showStatus(ctx context.Context, out io.Writer, sess *session.Session) error {
+	statuses, err := scrobble.Statuses(ctx, sess.Store)
+	if err != nil {
+		return err //nolint:wrapcheck // scrobble errors already say what failed.
+	}
+
+	table := output.NewTable(out)
+
+	for _, status := range statuses {
+		on, readErr := sess.Settings.Bool(ctx, "scrobble."+status.Service)
+		if readErr != nil {
+			return fmt.Errorf("read scrobble setting: %w", readErr)
+		}
+
+		table.Row(status.Service, account(&status), map[bool]string{true: "on", false: "off"}[on],
+			strconv.Itoa(status.Queued)+" queued")
+	}
+
+	return table.Flush()
+}
+
+// account describes what a service is linked to.
+//
+// Parameters:
+//   - status: the service's status.
+//
+// Returns:
+//   - string: linked as the account, not linked, or each server's own sign-in for the servers.
+func account(status *scrobble.Status) string {
+	switch {
+	case status.Service == scrobble.Servers:
+		return "each server's own sign-in"
+	case status.Linked:
+		return "linked as " + status.User
+	default:
+		return "not linked"
+	}
+}
