@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
-	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 )
 
 // Sample data of the settings section boards.

@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 var (

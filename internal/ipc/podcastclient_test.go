@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
 // TestClientPodcasts covers podcast.add, podcast.import, podcast.refresh and podcast.remove

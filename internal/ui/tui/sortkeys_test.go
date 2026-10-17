@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -78,7 +78,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: []Source{
 			{
-				Browser: files, Sorts: library.AlbumSorts(), Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
+				Browser: files, Sorts: local.AlbumSorts(), Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 				Status: StatusConnected, InSearch: true,
 			},
 			{
@@ -116,7 +116,7 @@ func TestSortMenuKeys(t *testing.T) {
 	press(t, m, ctrlKey('o'))
 	require.True(t, m.view.sort.open)
 	assert.Equal(t, 0, m.view.sort.cursor, "the cursor starts on the order in use")
-	assert.Equal(t, library.AlbumSorts(), m.view.sort.orders)
+	assert.Equal(t, local.AlbumSorts(), m.view.sort.orders)
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "│ Recently added │")

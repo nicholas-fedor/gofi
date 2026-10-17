@@ -10,13 +10,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // server is a Jellyfin server, seen as one user.

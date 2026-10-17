@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 )
 
 // TestNewSearchStateOrder covers the groups following the design's order, Local first and then

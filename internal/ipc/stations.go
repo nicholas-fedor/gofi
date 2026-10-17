@@ -6,7 +6,7 @@ package ipc
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
 // StationKeeper adds and removes the radio stations of the instance.

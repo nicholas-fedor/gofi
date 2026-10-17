@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // describe writes lines compactly: H and the group for a header, L and the kind's letter for a

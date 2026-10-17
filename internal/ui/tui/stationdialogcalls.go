@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
 // submit starts adding or saving the station, unless a call is in flight or a field it needs is

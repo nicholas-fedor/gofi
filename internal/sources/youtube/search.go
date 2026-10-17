@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 

@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library/watch"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 

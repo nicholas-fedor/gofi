@@ -1,0 +1,332 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package local
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// listOrder lists the paths of [listRows] in the order of the track listing: by each track's own
+// artist, so Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
+// track of Massive Attack rather than sitting in Mezzanine, the album it is filed under.
+var listOrder = []string{
+	"/music/Loose/untagged.wav",
+	"/music/Demos/a.wav",
+	"/music/Demos/b.wav",
+	"/music/AIR/Talkie Walkie/01 Venus.flac",
+	"/music/air/Moon Safari/01 La femme d'argent.flac",
+	"/music/Björk/Homogenic/02 Jóga.ogg",
+	"/music/Massive Attack/Blue Lines/01 Safe from Harm.flac",
+	"/music/Massive Attack/Blue Lines/02 One Love.flac",
+	"/music/Massive Attack/Mezzanine/1-01 Angel.flac",
+	"/music/Massive Attack/Mezzanine/1-03 Teardrop.flac",
+	"/music/Massive Attack/Mezzanine/2-01 Angel (Mad Professor Remix).flac",
+	"/music/Massive Attack/Protection/01 Protection.flac",
+	"/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+	"/music/Loose/jam.flac",
+	"/music/YOASOBI/THE BOOK/01 夜に駆ける.flac",
+	"/music/宇多田ヒカル/First Love/01 Automatic.flac",
+}
+
+// TestCatalogArtists covers paging through the local album artists: the order by name
+// ignoring case and then by the exact name, the album counts, the listing's total on every
+// page, short and empty pages at and past the end, and the artists left out: a guest artist,
+// an artist without albums, and an album without any artist.
+func TestCatalogArtists(t *testing.T) {
+	t.Parallel()
+
+	catalog := listCatalog(t)
+
+	// artists are the artists of [listRows] by name, as the catalog lists them.
+	artists := map[string]sources.Artist{}
+	for name, albums := range map[string]int{
+		"AIR": 1, "air": 1, "Björk": 1, "Massive Attack": 3, "YOASOBI": 1, "宇多田ヒカル": 1,
+	} {
+		artists[name] = sources.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
+	}
+
+	// tests lists each query and the names of the page it should return.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want lists the names of the page, in order.
+		want []string
+		// query is the page to ask for.
+		query sources.ListQuery
+	}{
+		{
+			name:  "whole listing",
+			query: sources.ListQuery{Offset: 0, Limit: 100},
+			want:  []string{"AIR", "air", "Björk", "Massive Attack", "YOASOBI", "宇多田ヒカル"},
+		},
+		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 2}, want: []string{"AIR", "air"}},
+		{
+			name:  "middle page",
+			query: sources.ListQuery{Offset: 2, Limit: 2},
+			want:  []string{"Björk", "Massive Attack"},
+		},
+		{name: "short last page", query: sources.ListQuery{Offset: 5, Limit: 2}, want: []string{"宇多田ヒカル"}},
+		{name: "offset at the end", query: sources.ListQuery{Offset: 6, Limit: 2}, want: nil},
+		{name: "offset past the end", query: sources.ListQuery{Offset: 50, Limit: 2}, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			page, err := catalog.Artists(t.Context(), tt.query)
+			require.NoError(t, err)
+			assert.Equal(t, 6, page.Total)
+
+			var names []string
+			for _, artist := range page.Items {
+				names = append(names, artist.Name)
+				assert.Equal(t, artists[artist.Name], artist)
+			}
+
+			assert.Equal(t, tt.want, names)
+		})
+	}
+}
+
+// TestCatalogArtistsSelectAlbums covers every listed artist's ref selecting its albums through
+// [Catalog.Albums], as many as the artist's album count.
+func TestCatalogArtistsSelectAlbums(t *testing.T) {
+	t.Parallel()
+
+	catalog := listCatalog(t)
+
+	page, err := catalog.Artists(t.Context(), sources.ListQuery{Offset: 0, Limit: 100})
+	require.NoError(t, err)
+	require.NotEmpty(t, page.Items)
+
+	for _, artist := range page.Items {
+		albums, err := catalog.Albums(t.Context(), sources.AlbumQuery{Artist: artist.Ref, Offset: 0, Limit: 100})
+		require.NoError(t, err)
+		assert.Equal(t, artist.Albums, albums.Total, "albums of %q", artist.Name)
+		assert.Len(t, albums.Items, artist.Albums, "albums of %q", artist.Name)
+	}
+}
+
+// TestCatalogTracks covers paging through every local track: the order by each track's own
+// artist, album, disc, track number and path, the listing's total on every page, and
+// short and empty pages at and past the end. Tracks without an album or an artist are listed.
+func TestCatalogTracks(t *testing.T) {
+	t.Parallel()
+
+	catalog := listCatalog(t)
+
+	// tests lists each query and the paths of the page it should return.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want lists the refs of the page, in order.
+		want []string
+		// query is the page to ask for.
+		query sources.ListQuery
+	}{
+		{name: "whole listing", query: sources.ListQuery{Offset: 0, Limit: 100}, want: listOrder},
+		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 5}, want: listOrder[:5]},
+		{name: "middle page", query: sources.ListQuery{Offset: 5, Limit: 5}, want: listOrder[5:10]},
+		{name: "short last page", query: sources.ListQuery{Offset: 15, Limit: 5}, want: listOrder[15:]},
+		{name: "offset at the end", query: sources.ListQuery{Offset: 16, Limit: 5}, want: nil},
+		{name: "offset past the end", query: sources.ListQuery{Offset: 50, Limit: 5}, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			page, err := catalog.Tracks(t.Context(), tt.query)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, trackRefs(page.Items))
+			assert.Equal(t, len(listOrder), page.Total)
+		})
+	}
+}
+
+// TestCatalogTracksFields covers the tags a listed track carries: the catalog's key, the file
+// path as the ref, the track's own artist rather than the album artist it is filed under, the
+// ref of the album it is filed under, its genre, disc and track number, and the format its
+// header declares.
+func TestCatalogTracksFields(t *testing.T) {
+	t.Parallel()
+
+	page, err := listCatalog(t).Tracks(t.Context(), sources.ListQuery{Offset: 12, Limit: 1})
+	require.NoError(t, err)
+	assert.Equal(t, sources.Page[sources.Track]{Items: []sources.Track{{
+		Source:   testKey,
+		Ref:      "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+		Title:    "Black Milk",
+		Artist:   "Massive Attack feat. Elizabeth Fraser",
+		Album:    "Mezzanine",
+		AlbumRef: "Massive Attack\x1fMezzanine",
+		Genre:    "Trip Hop",
+		Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+		Year:     1998,
+		Disc:     1,
+		Number:   2,
+		Duration: 380 * time.Second,
+	}}, Total: len(listOrder)}, page)
+}
+
+// TestCatalogListEmpty covers the listings of an empty index: an empty first page and an empty
+// page past the end, both with a total of zero.
+func TestCatalogListEmpty(t *testing.T) {
+	t.Parallel()
+
+	catalog := NewCatalog(newStore(t), testKey)
+
+	for _, offset := range []int{0, 10} {
+		query := sources.ListQuery{Offset: offset, Limit: 10}
+
+		artists, err := catalog.Artists(t.Context(), query)
+		require.NoError(t, err)
+		assert.Equal(t, sources.Page[sources.Artist]{Items: nil, Total: 0}, artists, "artists at %d", offset)
+
+		tracks, err := catalog.Tracks(t.Context(), query)
+		require.NoError(t, err)
+		assert.Empty(t, tracks.Items, "tracks at %d", offset)
+		assert.Zero(t, tracks.Total, "tracks at %d", offset)
+	}
+}
+
+// TestCatalogListBadQuery covers refusing a page that no listing has, before any query runs.
+func TestCatalogListBadQuery(t *testing.T) {
+	t.Parallel()
+
+	catalog := listCatalog(t)
+
+	// tests lists each query that should be refused.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the page to ask for.
+		query sources.ListQuery
+	}{
+		{name: "negative offset", query: sources.ListQuery{Offset: -1, Limit: 10}},
+		{name: "zero limit", query: sources.ListQuery{Offset: 0, Limit: 0}},
+		{name: "negative limit", query: sources.ListQuery{Offset: 5, Limit: -1}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			artists, err := catalog.Artists(t.Context(), tt.query)
+			require.ErrorIs(t, err, ErrBadListQuery)
+			assert.Empty(t, artists.Items)
+
+			tracks, err := catalog.Tracks(t.Context(), tt.query)
+			require.ErrorIs(t, err, ErrBadListQuery)
+			assert.Empty(t, tracks.Items)
+		})
+	}
+}
+
+// TestCatalogListClosedStore covers reporting a query failure from every listing call rather
+// than an empty page.
+func TestCatalogListClosedStore(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	catalog := NewCatalog(db, testKey)
+	require.NoError(t, db.Close())
+
+	// tests lists each call, made against the closed store.
+	tests := []struct {
+		// call makes the call and returns its error.
+		call func(ctx context.Context) error
+		// name names the case.
+		name string
+	}{
+		{
+			name: "artists",
+			call: func(ctx context.Context) error {
+				_, err := catalog.Artists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+
+				return err
+			},
+		},
+		{
+			name: "tracks",
+			call: func(ctx context.Context) error {
+				_, err := catalog.Tracks(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+
+				return err
+			},
+		},
+		{
+			name: "count artists",
+			call: func(ctx context.Context) error {
+				_, err := catalog.countArtists(ctx)
+
+				return err
+			},
+		},
+		{
+			name: "count tracks",
+			call: func(ctx context.Context) error {
+				_, err := catalog.countTracks(ctx)
+
+				return err
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := tt.call(t.Context())
+			require.Error(t, err)
+			require.NotErrorIs(t, err, ErrBadListQuery)
+		})
+	}
+}
+
+// listRows returns [catalogRows] with two more albums whose artists differ only in case, so
+// the listings show how they order names that tie when case is ignored. One of them is filed
+// under its track artist.
+//
+// Returns:
+//   - []indexRow: the rows.
+func listRows() []indexRow {
+	return append(catalogRows(),
+		indexRow{
+			path: "/music/air/Moon Safari/01 La femme d'argent.flac", title: "La femme d'argent",
+			artist: "air", album: "Moon Safari", mtime: 30, durationMS: 427_000, discNo: 1,
+			trackNo: 1, year: 1998,
+		},
+		indexRow{
+			path: "/music/AIR/Talkie Walkie/01 Venus.flac", title: "Venus", artist: "AIR",
+			album: "Talkie Walkie", albumArtist: "AIR", mtime: 20, durationMS: 240_000, discNo: 1,
+			trackNo: 1, year: 2004,
+		},
+	)
+}
+
+// listCatalog returns a catalog over an index holding [listRows].
+//
+// Parameters:
+//   - t: the test, which owns the store.
+//
+// Returns:
+//   - *Catalog: the catalog.
+func listCatalog(t *testing.T) *Catalog {
+	t.Helper()
+
+	db := newStore(t)
+	insertRows(t, db, listRows())
+
+	return NewCatalog(db, testKey)
+}

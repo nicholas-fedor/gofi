@@ -10,8 +10,8 @@ import (
 	"maps"
 	"math/rand/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playlists"
 )
 
 // PlaylistKeeper keeps the instance's own playlists. Nothing it takes or returns holds an

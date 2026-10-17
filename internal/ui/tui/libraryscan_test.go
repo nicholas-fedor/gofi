@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -53,7 +53,7 @@ func TestScanFolders(t *testing.T) {
 	require.NoError(t, setup.KeepFolders(ctx, nil))
 
 	_, err = setup.scanFolders(ctx, meter)
-	require.ErrorIs(t, err, library.ErrNoFolders, "the test's OS music folder is not there")
+	require.ErrorIs(t, err, local.ErrNoFolders, "the test's OS music folder is not there")
 }
 
 // TestScanAll covers the whole rescan gofi starts itself: it waits for the scan that holds the
@@ -76,7 +76,7 @@ func TestScanAll(t *testing.T) {
 
 	res, err := setup.scanAllSince(ctx, []string{tree}, meter, ended)
 	require.NoError(t, err)
-	assert.Equal(t, library.Result{}, res, "the scan that ended covered the folder")
+	assert.Equal(t, local.Result{}, res, "the scan that ended covered the folder")
 	assert.Empty(t, sent, "the card shows no scan")
 
 	other := filepath.Join(filepath.Dir(tree), "other")

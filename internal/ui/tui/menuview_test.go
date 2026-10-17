@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -233,7 +233,7 @@ func TestDrawSortMenu(t *testing.T) {
 
 	pal := gofiPalette(t)
 	menu := newSortMenu()
-	menu.offer(library.AlbumSorts())
+	menu.offer(local.AlbumSorts())
 	menu.cursor, menu.open = 1, true
 
 	cv := canvas.New(24, 8, pal.base)

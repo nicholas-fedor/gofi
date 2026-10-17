@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // TestSource opens the session source test needs and runs [Test]: a read-only one, which works

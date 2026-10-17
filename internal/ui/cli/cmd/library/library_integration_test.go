@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 }
 
 // fixtureDir is the tagged library fixture shared with the library package.
-const fixtureDir = "../../../../library/testdata/music"
+const fixtureDir = "../../../../sources/local/testdata/music"
 
 // errWrite is returned by failWriter.
 var errWrite = errors.New("write refused")
@@ -152,7 +152,7 @@ func TestLibraryErrors(t *testing.T) {
 		t.Parallel()
 
 		err := runTo(t, t.TempDir(), io.Discard, "library", "scan")
-		require.ErrorIs(t, err, library.ErrNoFolders)
+		require.ErrorIs(t, err, local.ErrNoFolders)
 		assert.Contains(t, err.Error(), "library scan")
 	})
 

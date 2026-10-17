@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -33,7 +33,7 @@ func TestMain(m *testing.M) {
 }
 
 // fixtureDir is the tagged library fixture shared with the library package.
-const fixtureDir = "../../../library/testdata/music"
+const fixtureDir = "../../../sources/local/testdata/music"
 
 // errWrite is returned by failWriter.
 var errWrite = errors.New("write refused")
@@ -127,7 +127,7 @@ func TestScanErrors(t *testing.T) {
 		t.Parallel()
 
 		var out bytes.Buffer
-		require.ErrorIs(t, scanSession(t, &out, openSession(t)), library.ErrNoFolders)
+		require.ErrorIs(t, scanSession(t, &out, openSession(t)), local.ErrNoFolders)
 		assert.Empty(t, out.String())
 	})
 
@@ -187,7 +187,7 @@ func TestScanNoMusicDir(t *testing.T) {
 
 	t.Cleanup(func() { xdg.UserDirs.Music = saved })
 
-	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), library.ErrNoFolders)
+	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), local.ErrNoFolders)
 }
 
 // TestScanWithoutInstance covers library scan without a running gofi, which opens the data
@@ -217,15 +217,15 @@ func TestScanWithInstance(t *testing.T) {
 	data := t.TempDir()
 	keeper := ipcmocks.NewMockKeeper(t)
 	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, progress func(found, total int)) (library.Result, error) {
+		RunAndReturn(func(_ context.Context, progress func(found, total int)) (local.Result, error) {
 			progress(1, 2)
 
-			return library.Result{
+			return local.Result{
 				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
 				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
 			}, nil
 		}).Once()
-	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(library.Result{}, library.ErrNoFolders).Once()
+	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, local.ErrNoFolders).Once()
 
 	ipctest.Serve(t, data, keeper)
 
@@ -237,7 +237,7 @@ func TestScanWithInstance(t *testing.T) {
 
 	err := Scan(t.Context(), &out, io.Discard, data)
 	require.Error(t, err)
-	assert.Equal(t, library.ErrNoFolders.Error(), err.Error())
+	assert.Equal(t, local.ErrNoFolders.Error(), err.Error())
 }
 
 // TestPrintResult covers the summary, missing folder, error and overflow lines.
@@ -247,17 +247,17 @@ func TestPrintResult(t *testing.T) {
 	// tests lists scan results and the lines printResult writes for each after 2ms.
 	tests := []struct {
 		name string
-		res  library.Result
+		res  local.Result
 		want string
 	}{
 		{
 			name: "counts only",
-			res:  library.Result{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
+			res:  local.Result{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
 			want: "6 tracks in 2ms: 1 added, 2 updated, 4 removed, 0 failed\n",
 		},
 		{
 			name: "missing and errors",
-			res: library.Result{
+			res: local.Result{
 				Missing: []string{"/gone"},
 				Errors:  []error{errors.New("bad file")},
 				Failed:  3,
@@ -333,17 +333,17 @@ func TestDescribe(t *testing.T) {
 	// tests lists tracks and the line describe renders for each.
 	tests := []struct {
 		name  string
-		track library.Track
+		track local.Track
 		want  string
 	}{
 		{
 			name:  "title only",
-			track: library.Track{Title: "demo", Duration: 5 * time.Second},
+			track: local.Track{Title: "demo", Duration: 5 * time.Second},
 			want:  "demo  0:05",
 		},
 		{
 			name: "full",
-			track: library.Track{
+			track: local.Track{
 				Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 				Duration: 5*time.Minute + 31*time.Second,
 			},

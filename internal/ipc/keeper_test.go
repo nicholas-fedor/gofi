@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestKeepError covers each refusal of a keeper read as the client's mistake with its own
@@ -23,7 +23,7 @@ func TestKeepError(t *testing.T) {
 
 	refusals := []error{
 		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, library.ErrNoFolders,
+		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, local.ErrNoFolders,
 	}
 
 	for _, refusal := range refusals {

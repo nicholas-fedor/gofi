@@ -11,12 +11,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -54,7 +54,7 @@ type fakeSetup struct {
 	// details records the details of each station added, in order.
 	details []stations.Details
 	// found is what CountFiles returns.
-	found library.FileCount
+	found local.FileCount
 	// scans counts the calls to Scan.
 	scans int
 	// mu guards the records.
@@ -168,16 +168,16 @@ func (f *fakeSetup) AddStation(_ context.Context, name, rawURL string, details s
 //   - folders: the folders.
 //
 // Returns:
-//   - library.FileCount: found.
+//   - local.FileCount: found.
 //   - error: countErr, or the cancellation of ctx.
-func (f *fakeSetup) CountFiles(ctx context.Context, folders []string) (library.FileCount, error) {
+func (f *fakeSetup) CountFiles(ctx context.Context, folders []string) (local.FileCount, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.counted = append(f.counted, folders)
 
 	if ctx.Err() != nil {
-		return library.FileCount{}, ctx.Err()
+		return local.FileCount{}, ctx.Err()
 	}
 
 	return f.found, f.countErr
@@ -202,15 +202,15 @@ func (f *fakeSetup) KeepFolders(_ context.Context, folders []string) error {
 // Scan counts the call.
 //
 // Returns:
-//   - library.Result: no changes.
+//   - local.Result: no changes.
 //   - error: nil.
-func (f *fakeSetup) Scan(context.Context) (library.Result, error) {
+func (f *fakeSetup) Scan(context.Context) (local.Result, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.scans++
 
-	return library.Result{}, nil
+	return local.Result{}, nil
 }
 
 // newFakeAdder returns an adder whose logins report Navidrome 0.58 with 2,104 albums, as the
@@ -230,7 +230,7 @@ func newFakeAdder() *fakeAdder {
 func newFakeSetup() *fakeSetup {
 	return &fakeSetup{
 		countErr: nil, keepErr: nil, stationErr: nil, counted: nil, kept: nil, stations: nil,
-		found: library.FileCount{Missing: nil, Files: boardFiles}, scans: 0, mu: sync.Mutex{},
+		found: local.FileCount{Missing: nil, Files: boardFiles}, scans: 0, mu: sync.Mutex{},
 	}
 }
 

@@ -4,7 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 )
 
 // actionRow returns the match under the Search view's cursor as the row the favorite and add to

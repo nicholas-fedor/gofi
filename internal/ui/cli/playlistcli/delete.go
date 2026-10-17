@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 

@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -102,7 +102,7 @@ func TestSettingsRescan(t *testing.T) {
 	var logs bytes.Buffer
 
 	scanner := mocks.NewMockLibraryScanner(t)
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(library.Result{}, errScanning).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, errScanning).Once()
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)
 

@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls

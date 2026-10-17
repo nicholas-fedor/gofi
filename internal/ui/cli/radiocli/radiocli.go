@@ -12,8 +12,8 @@ import (
 	"text/tabwriter"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"
 )
 

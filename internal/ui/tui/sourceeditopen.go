@@ -6,8 +6,8 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the

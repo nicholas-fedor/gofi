@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -36,7 +36,7 @@ func setupFixture(t *testing.T) (*libraryAdmin, *store.Store, string) {
 	t.Cleanup(func() { _ = os.RemoveAll(music) })
 
 	tree := filepath.Join(music, "tree")
-	require.NoError(t, os.CopyFS(tree, os.DirFS(filepath.Join("..", "..", "library", "testdata", "music"))))
+	require.NoError(t, os.CopyFS(tree, os.DirFS(filepath.Join("..", "..", "sources", "local", "testdata", "music"))))
 
 	return newLibraryAdmin(db, settings.New(db, settings.Builtin()), nil), db, tree
 }
@@ -80,7 +80,7 @@ func TestLibraryAdminKeepAndScan(t *testing.T) {
 	require.NoError(t, err)
 	assert.Positive(t, res.Added)
 
-	page, err := library.NewCatalog(db, sources.LocalKey).Albums(ctx, sources.AlbumQuery{
+	page, err := local.NewCatalog(db, sources.LocalKey).Albums(ctx, sources.AlbumQuery{
 		Sort: sources.SortAdded, Artist: "", Offset: 0, Limit: 10,
 	})
 	require.NoError(t, err)

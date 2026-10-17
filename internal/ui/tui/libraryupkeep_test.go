@@ -16,8 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/library/watch"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 )
 
 // TestScanMeter covers how far a whole scan has come: once as it starts, once per change of
@@ -122,13 +122,13 @@ func TestLibraryUpkeep(t *testing.T) {
 	assert.Equal(t, []tea.Msg{libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true}}}, sent)
 
 	logs.Reset()
-	upkeep.logFailures(&library.Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
+	upkeep.logFailures(&local.Result{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
 	assert.Contains(t, logs.String(), os.ErrPermission.Error())
 	assert.Contains(t, logs.String(), `"level":"warn"`, "a full rescan's failures show at the default level")
 	assert.Contains(t, logs.String(), `"more":3`, "the failures past the errors the result keeps")
 
-	assert.False(t, changedIndex(&library.Result{Errors: nil, Missing: nil, Unchanged: 3}))
-	assert.True(t, changedIndex(&library.Result{Errors: nil, Missing: nil, Removed: 1}))
+	assert.False(t, changedIndex(&local.Result{Errors: nil, Missing: nil, Unchanged: 3}))
+	assert.True(t, changedIndex(&local.Result{Errors: nil, Missing: nil, Removed: 1}))
 }
 
 // TestKeepLibrary covers the watch the running gofi keeps of the music folders: it reports

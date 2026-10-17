@@ -10,14 +10,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // LibraryScanner indexes the music folders of the instance.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders, handing progress how many audio files it has come
 	// to and how many there are as it goes, on the goroutine that called it.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (library.Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
 // scanProgress is how far a scan of the music folders has come.
@@ -68,9 +68,9 @@ const progressEvery = 250 * time.Millisecond
 //   - progress: receives how many audio files the scan has come to, and how many there are.
 //
 // Returns:
-//   - library.Result: what the scan found, with each failure's message.
+//   - local.Result: what the scan found, with each failure's message.
 //   - error: the call failure, a [CodeInvalidParams] error for no music folders to scan.
-func (c *Client) ScanLibrary(ctx context.Context, progress func(found, total int)) (library.Result, error) {
+func (c *Client) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
 	note := func(method string, params json.RawMessage) error {
 		if method != methodLibraryProgress {
 			return fmt.Errorf("read %s: %w", methodLibraryScan, errMismatch)
@@ -92,7 +92,7 @@ func (c *Client) ScanLibrary(ctx context.Context, progress func(found, total int
 
 	err := c.callNoted(ctx, methodLibraryScan, nil, &result, note)
 	if err != nil {
-		return library.Result{}, err
+		return local.Result{}, err
 	}
 
 	return result.libraryResult(), nil
@@ -140,17 +140,17 @@ func (s *Server) scanLibrary(ctx context.Context, _ json.RawMessage, notify noti
 	return scanResultOf(&res), nil
 }
 
-// libraryResult turns what a scan found back into a [library.Result].
+// libraryResult turns what a scan found back into a [local.Result].
 //
 // Returns:
-//   - library.Result: the result, with each failure an error carrying its message.
-func (r *scanResult) libraryResult() library.Result {
+//   - local.Result: the result, with each failure an error carrying its message.
+func (r *scanResult) libraryResult() local.Result {
 	errs := make([]error, 0, len(r.Errors))
 	for _, message := range r.Errors {
 		errs = append(errs, errors.New(message)) //nolint:err113 // The failure crossed the socket as its message.
 	}
 
-	return library.Result{
+	return local.Result{
 		Errors: errs, Missing: r.Missing, Added: r.Added, Updated: r.Updated, Removed: r.Removed,
 		Unchanged: r.Unchanged, Failed: r.Failed,
 	}
@@ -163,7 +163,7 @@ func (r *scanResult) libraryResult() library.Result {
 //
 // Returns:
 //   - scanResult: the wire form, with each failure as its message.
-func scanResultOf(res *library.Result) scanResult {
+func scanResultOf(res *local.Result) scanResult {
 	messages := make([]string, 0, len(res.Errors))
 	for _, err := range res.Errors {
 		messages = append(messages, err.Error())

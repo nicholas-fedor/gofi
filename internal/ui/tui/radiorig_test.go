@@ -10,8 +10,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -84,7 +84,7 @@ func radioRigModel(t *testing.T, radio RadioOptions) (*Model, *mocks.MockControl
 	ctrl := mocks.NewMockControls(t)
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{{
-			Browser: files, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Sorts: library.AlbumSorts(),
+			Browser: files, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Sorts: local.AlbumSorts(),
 			Status: StatusConnected, InSearch: true,
 		}},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radio,

@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // AddToPlaylist adds the instance's current item, or every item it queued, to the end of a

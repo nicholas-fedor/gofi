@@ -7,9 +7,9 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // Search finds the user's album artists, albums and tracks whose names match query. The client

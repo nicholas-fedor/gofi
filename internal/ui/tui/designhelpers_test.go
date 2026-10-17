@@ -13,10 +13,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // frameRegion returns the cells of a design frame under testdata/design that fall in area, one
@@ -89,7 +89,7 @@ func designView(t *testing.T, file string) view {
 		typing:    false,
 	}
 
-	vw.sort.offer(library.AlbumSorts())
+	vw.sort.offer(local.AlbumSorts())
 	vw.sort.liked = true
 
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")

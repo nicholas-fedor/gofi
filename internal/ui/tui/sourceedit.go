@@ -6,8 +6,8 @@ package tui
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // add puts a server the user added into the set, after the local files and among the other

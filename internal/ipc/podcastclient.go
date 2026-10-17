@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
 // AddPodcast subscribes the instance to a public podcast. A private feed's address, which

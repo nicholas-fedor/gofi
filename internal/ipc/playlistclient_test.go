@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // TestPlaylistOf covers reading a playlist's wire form: its name, count and length, with

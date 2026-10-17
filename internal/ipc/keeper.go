@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // Keeper changes what the instance keeps besides its settings, for the source, radio and library
@@ -34,7 +34,7 @@ type Keeper interface {
 func keepError(action string, err error) error {
 	refusals := []error{
 		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, stations.ErrBadDetails, library.ErrNoFolders,
+		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, stations.ErrBadDetails, local.ErrNoFolders,
 	}
 
 	for _, refusal := range refusals {

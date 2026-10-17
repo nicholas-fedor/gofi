@@ -17,10 +17,10 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
-	"github.com/nicholas-fedor/gofi/internal/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )

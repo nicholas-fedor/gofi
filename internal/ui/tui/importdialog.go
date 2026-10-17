@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
 // importDialog is the Import M3U/PLS dialog, which the Radio view's i opens: the playlist's path,

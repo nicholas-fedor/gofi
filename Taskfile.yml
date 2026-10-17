@@ -86,9 +86,9 @@ tasks:
     desc: "Regenerate the audio, library, ReplayGain, cover art and YouTube test fixtures (needs ffmpeg, flac, metaflac and python3)"
     cmds:
       - ./internal/audio/testdata/generate.sh
-      - ./internal/library/testdata/generate.sh
-      - ./internal/library/testdata/gain/generate.sh
-      - ./internal/library/testdata/art/generate.sh
+      - ./internal/sources/local/testdata/generate.sh
+      - ./internal/sources/local/testdata/gain/generate.sh
+      - ./internal/sources/local/testdata/art/generate.sh
       - ./internal/covers/testdata/generate.sh
       - ./internal/sources/youtube/cues/testdata/generate.sh
 

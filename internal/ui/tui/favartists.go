@@ -3,7 +3,7 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/favorites"
+import "github.com/nicholas-fedor/gofi/internal/library/favorites"
 
 // favored reports whether the row at a place of an Artists view column is a favorite.
 //

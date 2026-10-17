@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
 // Pick is a station the user picks from radio-browser.info to add.

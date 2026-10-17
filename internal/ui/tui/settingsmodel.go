@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // settingsAct names what a section asks of the model, beyond a change of a setting.
@@ -53,7 +53,7 @@ type SettingsHooks struct {
 // loop.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders unless a scan runs already.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (library.Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
 // What a section asks of the model.

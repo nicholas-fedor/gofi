@@ -13,9 +13,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser/browsertest"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
 // fipDetails are what radio-browser lists of FIP, as a pick adds it.

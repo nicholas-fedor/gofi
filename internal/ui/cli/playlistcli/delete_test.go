@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // answer returns a confirmation that gives a fixed answer and records the question.

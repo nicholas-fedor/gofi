@@ -12,8 +12,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // Edit is what source edit changes. Every field left empty or false keeps what the source has.

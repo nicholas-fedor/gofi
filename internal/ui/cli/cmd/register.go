@@ -6,7 +6,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/debug"

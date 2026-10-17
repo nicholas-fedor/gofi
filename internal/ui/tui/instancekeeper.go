@@ -9,11 +9,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // stationsChangedMsg tells the model that a gofi radio command changed the stations while the TUI
@@ -107,12 +107,12 @@ func (k *instanceKeeper) RemoveStation(ctx context.Context, name string) error {
 //   - progress: receives how many audio files the scan has come to, and how many there are.
 //
 // Returns:
-//   - library.Result: what the scan found.
-//   - error: a scan running already, [library.ErrNoFolders], or the count or scan failure.
-func (k *instanceKeeper) ScanLibrary(ctx context.Context, progress func(found, total int)) (library.Result, error) {
+//   - local.Result: what the scan found.
+//   - error: a scan running already, [local.ErrNoFolders], or the count or scan failure.
+func (k *instanceKeeper) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
 	res, err := k.library.scanFolders(ctx, newScanMeter(k.send, progress))
 	if err != nil {
-		return library.Result{}, err
+		return local.Result{}, err
 	}
 
 	k.send(libraryScannedMsg{err: nil, changed: changedIndex(&res)})

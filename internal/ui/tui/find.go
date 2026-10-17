@@ -4,8 +4,8 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // findKey opens the Search view as a find in the open list: scoped to the source the list shows

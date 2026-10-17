@@ -9,10 +9,9 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -43,10 +42,10 @@ func (l storeLibrary) Items(ctx context.Context, paths []string) ([]playback.Ite
 	items := make([]playback.Item, 0, len(paths))
 
 	for _, path := range paths {
-		track, err := library.TrackAt(ctx, l.db, path)
+		track, err := local.TrackAt(ctx, l.db, path)
 
 		switch {
-		case errors.Is(err, library.ErrNoTrack):
+		case errors.Is(err, local.ErrNoTrack):
 			items = append(items, local.Item(path))
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
@@ -85,7 +84,7 @@ func (l storeLibrary) Station(ctx context.Context, name string) (playback.Item, 
 // Returns:
 //   - playback.Item: the item, with the track's display metadata, the ref of its album and its
 //     ReplayGain data.
-func trackItem(track *library.Track) playback.Item {
+func trackItem(track *local.Track) playback.Item {
 	item := local.Item(track.Path)
 
 	item.Title = track.Title

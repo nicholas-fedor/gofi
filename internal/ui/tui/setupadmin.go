@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -19,11 +19,11 @@ import (
 // and the radio stations it adds. Its calls run outside the update loop.
 type LibrarySetup interface {
 	// CountFiles counts the audio files a scan of folders would read.
-	CountFiles(ctx context.Context, folders []string) (library.FileCount, error)
+	CountFiles(ctx context.Context, folders []string) (local.FileCount, error)
 	// KeepFolders records folders as the music folders.
 	KeepFolders(ctx context.Context, folders []string) error
 	// Scan indexes the music folders.
-	Scan(ctx context.Context) (library.Result, error)
+	Scan(ctx context.Context) (local.Result, error)
 	// AddStation adds an internet radio station with the details known of it.
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
 }
@@ -89,9 +89,9 @@ func (a *libraryAdmin) AddStation(ctx context.Context, name, rawURL string, deta
 //   - folders: the folders, such as ~/Music.
 //
 // Returns:
-//   - library.FileCount: the files and the missing folders.
+//   - local.FileCount: the files and the missing folders.
 //   - error: the cancellation of ctx.
-func (a *libraryAdmin) CountFiles(ctx context.Context, folders []string) (library.FileCount, error) {
+func (a *libraryAdmin) CountFiles(ctx context.Context, folders []string) (local.FileCount, error) {
 	roots := make([]string, 0, len(folders))
 	missing := make([]string, 0, len(folders))
 
@@ -108,7 +108,7 @@ func (a *libraryAdmin) CountFiles(ctx context.Context, folders []string) (librar
 
 	found, err := a.scanner().Count(ctx, roots)
 	if err != nil {
-		return library.FileCount{}, fmt.Errorf("count audio files: %w", err)
+		return local.FileCount{}, fmt.Errorf("count audio files: %w", err)
 	}
 
 	found.Missing = append(missing, found.Missing...)
@@ -139,12 +139,12 @@ func (a *libraryAdmin) KeepFolders(ctx context.Context, folders []string) error 
 //   - ctx: stops the scan.
 //
 // Returns:
-//   - library.Result: what the scan found.
+//   - local.Result: what the scan found.
 //   - error: errScanning, or the settings or scan failure.
-func (a *libraryAdmin) Scan(ctx context.Context) (library.Result, error) {
+func (a *libraryAdmin) Scan(ctx context.Context) (local.Result, error) {
 	roots, err := a.cfg.Paths(ctx, libraryPathsKey)
 	if err != nil {
-		return library.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
+		return local.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
 	}
 
 	return a.scanOnce(ctx, roots, nil)
@@ -153,9 +153,9 @@ func (a *libraryAdmin) Scan(ctx context.Context) (library.Result, error) {
 // scanner returns a scanner of the index that reads what ffmpeg decodes when it is installed.
 //
 // Returns:
-//   - *library.Scanner: the scanner.
-func (a *libraryAdmin) scanner() *library.Scanner {
-	scanner := library.NewScanner(a.db)
+//   - *local.Scanner: the scanner.
+func (a *libraryAdmin) scanner() *local.Scanner {
+	scanner := local.NewScanner(a.db)
 	if a.ff != nil {
 		scanner.UseFFmpeg(a.ff)
 	}

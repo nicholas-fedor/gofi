@@ -10,11 +10,11 @@ import (
 	"fmt"
 	"maps"
 
-	"github.com/nicholas-fedor/gofi/internal/favorites"
-	"github.com/nicholas-fedor/gofi/internal/history"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
 // FavoriteKeeper keeps the instance's favorites. Nothing it takes or returns holds an address or

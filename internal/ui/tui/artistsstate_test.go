@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -53,7 +53,7 @@ func newArtistsTest(t *testing.T, rows int, browsers ...sources.Browser) (*artis
 	log := zerolog.Nop()
 
 	menu := newSortMenu()
-	menu.offer(library.AlbumSorts())
+	menu.offer(local.AlbumSorts())
 
 	s := newArtistsState(newSourceSet(t.Context(), list), &menu, ctrl, testRun(t), testCall(t), &log)
 	s.resize(rows)

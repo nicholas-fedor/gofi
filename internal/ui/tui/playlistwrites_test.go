@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // TestPlaylistWrites covers the IPC server's keeper of gofi's own playlists: every change that

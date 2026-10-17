@@ -8,8 +8,8 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // Source is one source the TUI browses and searches: the local files, one server or YouTube

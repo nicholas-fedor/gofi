@@ -7,8 +7,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // AddFavorite marks what a target names as one of the instance's favorites: its current item,

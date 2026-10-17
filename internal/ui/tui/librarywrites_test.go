@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/favorites"
-	"github.com/nicholas-fedor/gofi/internal/history"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
 )
 
 // TestLibraryWrites covers the IPC server's keepers of the favorites and the history: every

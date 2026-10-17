@@ -15,14 +15,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
@@ -288,10 +288,10 @@ func TestLocalSource(t *testing.T) {
 		err: nil, key: "local", name: "Local", kind: "local", status: StatusConnected, inSearch: true,
 	}, shown([]Source{src})[0])
 	assert.False(t, localSource(db, false).InSearch)
-	assert.IsType(t, &library.Catalog{}, src.Browser)
+	assert.IsType(t, &local.Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
 	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
-	assert.Equal(t, library.AlbumSorts(), src.Sorts)
+	assert.Equal(t, local.AlbumSorts(), src.Sorts)
 	assert.Empty(t, src.Host, "the local files have no host")
 
 	page, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})

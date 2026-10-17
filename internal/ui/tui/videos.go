@@ -6,7 +6,7 @@ package tui
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // youtubeDisplay is what the TUI calls a YouTube source named after its kind.

@@ -13,16 +13,16 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -163,10 +163,10 @@ func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Log
 // Returns:
 //   - Source: the source, registered under [sources.LocalKey].
 func localSource(db *store.Store, inSearch bool) Source {
-	catalog := library.NewCatalog(db, sources.LocalKey)
+	catalog := local.NewCatalog(db, sources.LocalKey)
 
 	return Source{
-		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: library.AlbumSorts(),
+		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: local.AlbumSorts(),
 		Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
 		Status: StatusConnected, InSearch: inSearch,
 		PlaylistsOnly: false,

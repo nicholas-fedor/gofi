@@ -11,16 +11,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // fixtureMusic is the library package's tagged fixture folder.
-const fixtureMusic = "../../library/testdata/music"
+const fixtureMusic = "../../sources/local/testdata/music"
 
 // TestStoreLibrary covers the store-backed resolver turning paths into queue items, with
 // indexed tags and the ref of the album the catalog files them under or, for files the index
@@ -36,7 +35,7 @@ func TestStoreLibrary(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	_, err = library.NewScanner(db).Scan(t.Context(), []string{music})
+	_, err = local.NewScanner(db).Scan(t.Context(), []string{music})
 	require.NoError(t, err)
 
 	lib := storeLibrary{db: db}
@@ -44,7 +43,7 @@ func TestStoreLibrary(t *testing.T) {
 	indexed := filepath.Join(music, "Massive Attack", "Mezzanine", "03 Teardrop.mp3")
 	unindexed := filepath.Join(music, "elsewhere.flac")
 
-	track, err := library.TrackAt(t.Context(), db, indexed)
+	track, err := local.TrackAt(t.Context(), db, indexed)
 	require.NoError(t, err)
 
 	items, err := lib.Items(t.Context(), []string{indexed, unindexed})

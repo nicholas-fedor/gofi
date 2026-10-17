@@ -10,8 +10,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
 // StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the

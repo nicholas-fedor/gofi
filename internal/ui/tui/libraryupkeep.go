@@ -9,9 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 )
 
 // scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
@@ -160,7 +160,7 @@ func (u *libraryUpkeep) ScanDirs(ctx context.Context, root string, paths []strin
 //
 // Parameters:
 //   - res: what the rescan found.
-func (u *libraryUpkeep) landed(res *library.Result) {
+func (u *libraryUpkeep) landed(res *local.Result) {
 	if changedIndex(res) {
 		u.send(libraryScannedMsg{err: nil, changed: true})
 	}
@@ -172,7 +172,7 @@ func (u *libraryUpkeep) landed(res *library.Result) {
 // Parameters:
 //   - res: what the rescan found.
 //   - level: the level the failures are logged at.
-func (u *libraryUpkeep) logFailures(res *library.Result, level zerolog.Level) {
+func (u *libraryUpkeep) logFailures(res *local.Result, level zerolog.Level) {
 	for _, err := range res.Errors {
 		u.log.WithLevel(level).Err(err).Msg("could not index a file")
 	}
@@ -198,7 +198,7 @@ func (u *libraryUpkeep) report(status watch.Status) {
 //
 // Returns:
 //   - bool: whether the index's tracks changed.
-func changedIndex(res *library.Result) bool {
+func changedIndex(res *local.Result) bool {
 	return res.Added+res.Updated+res.Removed > 0
 }
 

@@ -10,9 +10,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -35,7 +35,7 @@ func TestSortMenuOrders(t *testing.T) {
 		samplesAll, sampleArt bool
 	}{
 		{
-			name: "defaults", offered: library.AlbumSorts(), want: library.AlbumSorts(), all: sources.SortAdded,
+			name: "defaults", offered: local.AlbumSorts(), want: local.AlbumSorts(), all: sources.SortAdded,
 			artist: sources.SortYear, wantAll: sources.SortAdded, wantArtist: sources.SortYear,
 		},
 		{
@@ -43,7 +43,7 @@ func TestSortMenuOrders(t *testing.T) {
 			artist: sources.SortPlays, wantAll: sources.SortRandom, wantArtist: sources.SortPlays, samplesAll: true,
 		},
 		{
-			name: "not offered", offered: library.AlbumSorts(), want: library.AlbumSorts(), all: sources.SortRandom,
+			name: "not offered", offered: local.AlbumSorts(), want: local.AlbumSorts(), all: sources.SortRandom,
 			artist: sources.SortPlays, wantAll: sources.SortAdded, wantArtist: sources.SortAdded,
 		},
 		{
@@ -123,7 +123,7 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 
 	pal := gofiPalette(t)
 	menu := newSortMenu()
-	menu.offer(library.AlbumSorts())
+	menu.offer(local.AlbumSorts())
 	menu.liked, menu.cursor, menu.open = true, 4, true
 
 	cv := canvas.New(24, 10, pal.base)

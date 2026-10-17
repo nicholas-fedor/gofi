@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -121,22 +121,22 @@ func (_c *MockLibrarySetup_AddStation_Call) RunAndReturn(run func(ctx context.Co
 }
 
 // CountFiles provides a mock function for the type MockLibrarySetup
-func (_mock *MockLibrarySetup) CountFiles(ctx context.Context, folders []string) (library.FileCount, error) {
+func (_mock *MockLibrarySetup) CountFiles(ctx context.Context, folders []string) (local.FileCount, error) {
 	ret := _mock.Called(ctx, folders)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CountFiles")
 	}
 
-	var r0 library.FileCount
+	var r0 local.FileCount
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) (library.FileCount, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) (local.FileCount, error)); ok {
 		return returnFunc(ctx, folders)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) library.FileCount); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) local.FileCount); ok {
 		r0 = returnFunc(ctx, folders)
 	} else {
-		r0 = ret.Get(0).(library.FileCount)
+		r0 = ret.Get(0).(local.FileCount)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
 		r1 = returnFunc(ctx, folders)
@@ -176,12 +176,12 @@ func (_c *MockLibrarySetup_CountFiles_Call) Run(run func(ctx context.Context, fo
 	return _c
 }
 
-func (_c *MockLibrarySetup_CountFiles_Call) Return(fileCount library.FileCount, err error) *MockLibrarySetup_CountFiles_Call {
+func (_c *MockLibrarySetup_CountFiles_Call) Return(fileCount local.FileCount, err error) *MockLibrarySetup_CountFiles_Call {
 	_c.Call.Return(fileCount, err)
 	return _c
 }
 
-func (_c *MockLibrarySetup_CountFiles_Call) RunAndReturn(run func(ctx context.Context, folders []string) (library.FileCount, error)) *MockLibrarySetup_CountFiles_Call {
+func (_c *MockLibrarySetup_CountFiles_Call) RunAndReturn(run func(ctx context.Context, folders []string) (local.FileCount, error)) *MockLibrarySetup_CountFiles_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -244,22 +244,22 @@ func (_c *MockLibrarySetup_KeepFolders_Call) RunAndReturn(run func(ctx context.C
 }
 
 // Scan provides a mock function for the type MockLibrarySetup
-func (_mock *MockLibrarySetup) Scan(ctx context.Context) (library.Result, error) {
+func (_mock *MockLibrarySetup) Scan(ctx context.Context) (local.Result, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Scan")
 	}
 
-	var r0 library.Result
+	var r0 local.Result
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (library.Result, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (local.Result, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) library.Result); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) local.Result); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(library.Result)
+		r0 = ret.Get(0).(local.Result)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -293,12 +293,12 @@ func (_c *MockLibrarySetup_Scan_Call) Run(run func(ctx context.Context)) *MockLi
 	return _c
 }
 
-func (_c *MockLibrarySetup_Scan_Call) Return(result library.Result, err error) *MockLibrarySetup_Scan_Call {
+func (_c *MockLibrarySetup_Scan_Call) Return(result local.Result, err error) *MockLibrarySetup_Scan_Call {
 	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *MockLibrarySetup_Scan_Call) RunAndReturn(run func(ctx context.Context) (library.Result, error)) *MockLibrarySetup_Scan_Call {
+func (_c *MockLibrarySetup_Scan_Call) RunAndReturn(run func(ctx context.Context) (local.Result, error)) *MockLibrarySetup_Scan_Call {
 	_c.Call.Return(run)
 	return _c
 }

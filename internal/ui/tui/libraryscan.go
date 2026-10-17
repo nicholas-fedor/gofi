@@ -10,7 +10,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // scanTurn lets one scan of the index run at a time. The scans the user asks for are refused
@@ -75,11 +75,11 @@ func (t scanTurn) wait(ctx context.Context) error {
 //     first.
 //
 // Returns:
-//   - library.Result: what the scan found.
+//   - local.Result: what the scan found.
 //   - error: the count or scan failure.
-func (a *libraryAdmin) fullScan(ctx context.Context, roots []string, meter *scanMeter) (library.Result, error) {
+func (a *libraryAdmin) fullScan(ctx context.Context, roots []string, meter *scanMeter) (local.Result, error) {
 	var (
-		res library.Result
+		res local.Result
 		err error
 	)
 
@@ -94,7 +94,7 @@ func (a *libraryAdmin) fullScan(ctx context.Context, roots []string, meter *scan
 	}
 
 	if err != nil {
-		return library.Result{}, fmt.Errorf("scan library: %w", err)
+		return local.Result{}, fmt.Errorf("scan library: %w", err)
 	}
 
 	a.lastFull = slices.Clone(roots)
@@ -113,9 +113,9 @@ func (a *libraryAdmin) fullScan(ctx context.Context, roots []string, meter *scan
 //   - meter: tells the TUI how far the scan has come.
 //
 // Returns:
-//   - library.Result: what the scan found, or nothing when it was not needed.
+//   - local.Result: what the scan found, or nothing when it was not needed.
 //   - error: the cancellation of ctx, or the count or scan failure.
-func (a *libraryAdmin) scanAll(ctx context.Context, roots []string, meter *scanMeter) (library.Result, error) {
+func (a *libraryAdmin) scanAll(ctx context.Context, roots []string, meter *scanMeter) (local.Result, error) {
 	return a.scanAllSince(ctx, roots, meter, a.fulls.Load())
 }
 
@@ -129,20 +129,20 @@ func (a *libraryAdmin) scanAll(ctx context.Context, roots []string, meter *scanM
 //   - ended: how many whole scans had ended when the scan was asked for.
 //
 // Returns:
-//   - library.Result: what the scan found, or nothing when it was not needed.
+//   - local.Result: what the scan found, or nothing when it was not needed.
 //   - error: the cancellation of ctx, or the count or scan failure.
 func (a *libraryAdmin) scanAllSince(
 	ctx context.Context, roots []string, meter *scanMeter, ended uint64,
-) (library.Result, error) {
+) (local.Result, error) {
 	err := a.scanning.wait(ctx)
 	if err != nil {
-		return library.Result{}, err
+		return local.Result{}, err
 	}
 
 	defer a.scanning.done()
 
 	if a.fulls.Load() != ended && slices.Equal(a.lastFull, roots) {
-		return library.Result{}, nil
+		return local.Result{}, nil
 	}
 
 	return a.fullScan(ctx, roots, meter)
@@ -157,19 +157,19 @@ func (a *libraryAdmin) scanAllSince(
 //   - paths: the folders and files that changed.
 //
 // Returns:
-//   - library.Result: what the scan found.
+//   - local.Result: what the scan found.
 //   - error: the cancellation of ctx, or the scan failure.
-func (a *libraryAdmin) scanDirs(ctx context.Context, root string, paths []string) (library.Result, error) {
+func (a *libraryAdmin) scanDirs(ctx context.Context, root string, paths []string) (local.Result, error) {
 	err := a.scanning.wait(ctx)
 	if err != nil {
-		return library.Result{}, err
+		return local.Result{}, err
 	}
 
 	defer a.scanning.done()
 
 	res, err := a.scanner().ScanDirs(ctx, root, paths)
 	if err != nil {
-		return library.Result{}, fmt.Errorf("scan %s: %w", root, err)
+		return local.Result{}, fmt.Errorf("scan %s: %w", root, err)
 	}
 
 	return res, nil
@@ -185,17 +185,17 @@ func (a *libraryAdmin) scanDirs(ctx context.Context, root string, paths []string
 //     that called scanFolders.
 //
 // Returns:
-//   - library.Result: what the scan found.
-//   - error: errScanning, [library.ErrNoFolders], or the settings, count or scan failure.
-func (a *libraryAdmin) scanFolders(ctx context.Context, meter *scanMeter) (library.Result, error) {
+//   - local.Result: what the scan found.
+//   - error: errScanning, [local.ErrNoFolders], or the settings, count or scan failure.
+func (a *libraryAdmin) scanFolders(ctx context.Context, meter *scanMeter) (local.Result, error) {
 	folders, err := a.cfg.Paths(ctx, libraryPathsKey)
 	if err != nil {
-		return library.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
+		return local.Result{}, fmt.Errorf("read %s: %w", libraryPathsKey, err)
 	}
 
-	roots, err := library.Roots(folders, dirs.Music())
+	roots, err := local.Roots(folders, dirs.Music())
 	if err != nil {
-		return library.Result{}, err //nolint:wrapcheck // The error says what to set.
+		return local.Result{}, err //nolint:wrapcheck // The error says what to set.
 	}
 
 	return a.scanOnce(ctx, roots, meter)
@@ -211,11 +211,11 @@ func (a *libraryAdmin) scanFolders(ctx context.Context, meter *scanMeter) (libra
 //     first.
 //
 // Returns:
-//   - library.Result: what the scan found.
+//   - local.Result: what the scan found.
 //   - error: errScanning, or the count or scan failure.
-func (a *libraryAdmin) scanOnce(ctx context.Context, roots []string, meter *scanMeter) (library.Result, error) {
+func (a *libraryAdmin) scanOnce(ctx context.Context, roots []string, meter *scanMeter) (local.Result, error) {
 	if !a.scanning.take() {
-		return library.Result{}, errScanning
+		return local.Result{}, errScanning
 	}
 
 	defer a.scanning.done()

@@ -10,7 +10,7 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/library/watch"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 )
 
 // TestLibraryLines covers the Library section: the buttons that ask the model for the Add

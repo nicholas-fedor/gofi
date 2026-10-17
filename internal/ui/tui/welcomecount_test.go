@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
 
 // TestWelcomeCount covers the count of the folders: the first one as the dialog opens, then an
@@ -62,11 +62,11 @@ func TestWelcomeCountOutcomes(t *testing.T) {
 	rig := newWelcomeRig(t)
 	w := rig.state
 
-	rig.setup.found = library.FileCount{Missing: nil, Files: 1}
+	rig.setup.found = local.FileCount{Missing: nil, Files: 1}
 	w.land(w.countNow()())
 	assert.Equal(t, "1 audio file found", w.count.countText())
 
-	rig.setup.found = library.FileCount{Missing: []string{"~/Music"}, Files: 0}
+	rig.setup.found = local.FileCount{Missing: []string{"~/Music"}, Files: 0}
 	w.land(w.countNow()())
 	assert.Equal(t, folderMissingCopy, w.count.countText())
 
