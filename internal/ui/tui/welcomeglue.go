@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
@@ -31,14 +33,8 @@ type welcomeDismissedMsg struct {
 	err error
 }
 
-// The first run's setting and its name in the breadcrumb.
-const (
-	// firstRunSetting records whether the first run shows, until Skip or Start turns it off.
-	firstRunSetting = "ui.first_run"
-	// welcomeCrumb names the first run in the breadcrumb and the Settings view's Advanced
-	// section.
-	welcomeCrumb = "Welcome"
-)
+// firstRunSetting records whether the first run shows, until Skip or Start turns it off.
+const firstRunSetting = "ui.first_run"
 
 // welcomeDue reports whether the first run shows at startup: while ui.first_run is on and gofi
 // has no music folders and no servers.
@@ -116,11 +112,11 @@ func (m *Model) openWelcome(ctx context.Context) {
 		return
 	}
 
-	resolver := themeResolver{themes: m.opts.Themes, detected: m.detected}
+	resolver := &theme.Resolver{Themes: m.opts.Themes, Detected: m.detected}
 	deps := welcomedialog.Deps{
-		Parent: ctx, Count: m.opts.Setup.CountFiles, Apply: m.applyTheme, Resolve: welcomeResolve(resolver),
-		Family: familyOf, Keep: m.keepFolders, KeepTheme: nil, Dismiss: nil, Folder: m.opts.Folder,
-		Kept: welcomedialog.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Appearances: welcomeAppearances(),
+		Parent: ctx, Count: m.opts.Setup.CountFiles, Apply: m.applyTheme, Resolve: resolver.Resolve,
+		Keep: m.keepFolders, KeepTheme: nil, Dismiss: nil, Folder: m.opts.Folder,
+		Kept: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Appearances: welcomeAppearances(),
 	}
 
 	if m.opts.Settings != nil {
@@ -136,27 +132,13 @@ func (m *Model) openWelcome(ctx context.Context) {
 // Returns:
 //   - []welcomedialog.Appearance: Auto, Dark and Light.
 func welcomeAppearances() []welcomedialog.Appearance {
-	appearances := make([]welcomedialog.Appearance, 0, len(appearanceModes()))
+	appearances := make([]welcomedialog.Appearance, 0, len(theme.Modes()))
 
-	for _, mode := range appearanceModes() {
-		appearances = append(appearances, welcomedialog.Appearance{Mode: mode, Label: appearanceLabel(mode)})
+	for _, mode := range theme.Modes() {
+		appearances = append(appearances, welcomedialog.Appearance{Mode: mode, Label: form.AppearanceLabel(mode)})
 	}
 
 	return appearances
-}
-
-// welcomeResolve returns how the Welcome dialog finds the theme a pick paints with.
-//
-// Parameters:
-//   - resolver: the themes and the terminal's appearance.
-//
-// Returns:
-//   - func(welcomedialog.Pick) (*theme.Theme, bool): the theme a pick paints with, and false when
-//     not even the gofi family has a theme.
-func welcomeResolve(resolver themeResolver) func(pick welcomedialog.Pick) (*theme.Theme, bool) {
-	return func(pick welcomedialog.Pick) (*theme.Theme, bool) {
-		return resolver.resolve(themePick{name: pick.Name, mode: pick.Mode})
-	}
 }
 
 // dismissWelcome records in ui.first_run that the first run was dismissed, so it shows at no
@@ -165,7 +147,7 @@ func welcomeResolve(resolver themeResolver) func(pick welcomedialog.Pick) (*them
 // Returns:
 //   - tea.Cmd: the write, which delivers a welcomeDismissedMsg.
 func (m *Model) dismissWelcome() tea.Cmd {
-	var store settingSetter = m.opts.Settings
+	var store settingsview.Setter = m.opts.Settings
 
 	return m.run(func(ctx context.Context) tea.Msg {
 		_, err := store.Set(ctx, firstRunSetting, []string{"false"})
@@ -206,11 +188,11 @@ func (m *Model) keepFolders(folders []string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the writes, which deliver a settingsSavedMsg.
-func (m *Model) keepWelcomeTheme(pick welcomedialog.Pick) tea.Cmd {
-	var store settingSetter = m.opts.Settings
+func (m *Model) keepWelcomeTheme(pick theme.Pick) tea.Cmd {
+	var store settingsview.Setter = m.opts.Settings
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		return settingsSavedMsg{err: savePick(ctx, store, themePick{name: pick.Name, mode: pick.Mode})}
+		return settingsSavedMsg{err: savePick(ctx, store, pick)}
 	})
 }
 

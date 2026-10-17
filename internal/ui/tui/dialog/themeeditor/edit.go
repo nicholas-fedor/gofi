@@ -1,0 +1,156 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeeditor
+
+import (
+	"image/color"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// changes returns how many tokens have a color other than the one the editor opened with.
+//
+// Returns:
+//   - int: the count.
+func (d *Dialog) changes() int {
+	count := 0
+
+	for _, tok := range theme.Tokens() {
+		if d.values[tok] != d.start[tok] {
+			count++
+		}
+	}
+
+	return count
+}
+
+// moveCursor puts the cursor on another token and shows its color in the hex field.
+//
+// Parameters:
+//   - at: the token's place in design order, kept within the list.
+func (d *Dialog) moveCursor(at int) {
+	d.cursor = min(max(at, 0), len(theme.Tokens())-1)
+	d.syncHex()
+}
+
+// nudge moves a channel of the color of the token under the cursor by step, within 0 to 255,
+// and shows the new color in the hex field. A color the terminal sets has no channels to move.
+//
+// Parameters:
+//   - channel: 0 for red, 1 for green, 2 for blue.
+//   - step: how far, -1 or 1.
+func (d *Dialog) nudge(channel, step int) {
+	rgb, ok := d.rgb()
+	if !ok {
+		return
+	}
+
+	channels := []*uint8{&rgb.R, &rgb.G, &rgb.B}
+
+	*channels[channel] = uint8(min(max(int(*channels[channel])+step, 0), channelMax))
+
+	if d.setValue(theme.Hex(rgb)) {
+		d.syncHex()
+	}
+}
+
+// redraft builds the draft from the name, the appearance and the colors.
+//
+// Returns:
+//   - bool: false when a color is not one a theme file takes, which leaves the draft as it was.
+func (d *Dialog) redraft() bool {
+	id := d.id
+	if id == "" {
+		id = theme.Slug(d.name.Text())
+	}
+
+	draft, err := theme.New(id, d.name.Text(), d.appearance, d.values)
+	if err != nil {
+		return false
+	}
+
+	d.draft = draft
+
+	return true
+}
+
+// rgb returns the fixed color of the token under the cursor.
+//
+// Returns:
+//   - [color.RGBA]: the color.
+//   - bool: false when the token takes a color the terminal sets.
+func (d *Dialog) rgb() (color.RGBA, bool) {
+	return d.draft.RGB(d.token())
+}
+
+// setValue gives the token under the cursor a color, when it is one a theme file takes, and
+// repaints the screen with it.
+//
+// Parameters:
+//   - value: the color, as "#RRGGBB" in either case, an ANSI color name or "default".
+//
+// Returns:
+//   - bool: whether the color was taken.
+func (d *Dialog) setValue(value string) bool {
+	tok := d.token()
+	before := d.values[tok]
+
+	d.values[tok] = value
+	if !d.redraft() {
+		d.values[tok] = before
+
+		return false
+	}
+
+	d.values[tok] = d.draft.Value(tok)
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
+
+	d.deps.Paint()
+
+	return true
+}
+
+// syncHex puts the color of the token under the cursor in the hex field, dropping what the
+// field held.
+func (d *Dialog) syncHex() {
+	d.hex = form.NewInput(d.values[d.token()])
+}
+
+// token returns the token under the cursor.
+//
+// Returns:
+//   - theme.Token: the token.
+func (d *Dialog) token() theme.Token {
+	return theme.Tokens()[d.cursor]
+}
+
+// choose picks an appearance by its place in the choice.
+//
+// Parameters:
+//   - at: the place, kept within the choice.
+func (d *Dialog) choose(at int) {
+	d.appearance = d.modes[min(max(at, 0), len(d.modes)-1)]
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
+	d.redraft()
+}
+
+// focusOn moves the focus to a control. The hex field shows the color of the token again as it
+// loses focus, dropping text that is no color.
+//
+// Parameters:
+//   - control: the control's place in the focus order.
+func (d *Dialog) focusOn(control int) {
+	if d.focus.At == HexControl && control != HexControl {
+		d.syncHex()
+	}
+
+	d.focus.At = control
+}
+
+// renamed takes in a change of the name, which clears a refused save's status line.
+func (d *Dialog) renamed() {
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
+	d.redraft()
+}

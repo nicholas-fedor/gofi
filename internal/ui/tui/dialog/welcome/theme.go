@@ -36,7 +36,7 @@ func (d *Dialog) cycleTheme(key string) {
 	at := slices.IndexFunc(families, func(family theme.Family) bool { return family.ID == d.pick.Name })
 
 	if chosen, ok := d.deps.Resolve(d.pick); ok && at < 0 {
-		family, found := d.deps.Family(chosen.ID)
+		family, found := theme.FamilyOf(chosen.ID)
 
 		at = slices.IndexFunc(families, func(each theme.Family) bool { return found && each.ID == family.ID })
 	}
@@ -47,14 +47,14 @@ func (d *Dialog) cycleTheme(key string) {
 	}
 
 	at = ((max(at, 0)+step)%len(families) + len(families)) % len(families)
-	d.repaint(Pick{Name: families[at].ID, Mode: d.pick.Mode})
+	d.repaint(theme.Pick{Name: families[at].ID, Mode: d.pick.Mode})
 }
 
 // repaint picks a theme and paints the screen with it at once, as the Settings view previews.
 //
 // Parameters:
 //   - pick: the theme and appearance.
-func (d *Dialog) repaint(pick Pick) {
+func (d *Dialog) repaint(pick theme.Pick) {
 	d.pick = pick
 	d.deps.Apply(pick.Name, pick.Mode)
 }

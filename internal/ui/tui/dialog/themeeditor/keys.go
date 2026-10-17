@@ -1,0 +1,196 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeeditor
+
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// Key handles a key press. While Discard changes shows, it takes every key. Otherwise esc
+// cancels, ctrl+s saves, tab and shift+tab move the focus, and every other key goes to the
+// control in focus.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the editor closed.
+func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+	if d.confirm != nil {
+		cmd, closed := d.confirm.Key(key, text)
+		if !closed {
+			return cmd, false
+		}
+
+		return cmd, d.closeConfirm()
+	}
+
+	switch key {
+	case keymap.Esc:
+		return d.cancel()
+	case editorSaveKey:
+		return d.save(), false
+	case keymap.NextFocus:
+		d.focusOn((d.focus.At + 1) % Controls)
+	case keymap.PrevFocus:
+		d.focusOn((d.focus.At + Controls - 1) % Controls)
+	default:
+		return d.controlKey(key, text)
+	}
+
+	return nil, false
+}
+
+// Paste puts pasted text into the field in focus. A color pasted into the hex field paints at
+// once.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *Dialog) Paste(text string) tea.Cmd {
+	switch {
+	case d.confirm != nil:
+	case d.focus.At == NameControl:
+		d.name.Insert(text)
+		d.renamed()
+	case d.focus.At == HexControl:
+		d.hex.Insert(text)
+		d.setValue(d.hex.Text())
+	default:
+		// No other control takes text.
+	}
+
+	return nil
+}
+
+// controlKey handles a key press for the control in focus.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the editor closed.
+func (d *Dialog) controlKey(key, text string) (tea.Cmd, bool) {
+	switch d.focus.At {
+	case NameControl:
+		d.fieldKey(&d.name, key, text, d.renamed)
+	case HexControl:
+		d.fieldKey(&d.hex, key, text, func() { d.setValue(d.hex.Text()) })
+	case ModeControl:
+		d.modeKey(key)
+	case ListControl:
+		d.listKey(key)
+	case RedControl, GreenControl, BlueControl:
+		d.stepKey(key)
+	case CancelControl, SaveControl:
+		if key == keymap.Enter {
+			return d.Press(d.focus.At, 0)
+		}
+	default:
+		// Every control is listed above.
+	}
+
+	return nil, false
+}
+
+// fieldKey handles a key press in a field: enter moves the focus to the token list, the cursor
+// keys move in the text, and every other key edits it.
+//
+// Parameters:
+//   - field: the field.
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//   - edited: takes in a change of the text.
+func (d *Dialog) fieldKey(field *form.Input, key, text string, edited func()) {
+	switch {
+	case key == keymap.Enter:
+		d.focusOn(ListControl)
+	case field.CursorKey(key):
+	case field.Edit(key, text):
+		edited()
+	default:
+		// The key changes nothing.
+	}
+}
+
+// listKey handles a key press while the token list has focus: up and down move between the
+// tokens in design order, from the bottom of the first column to the top of the second, left
+// and right move to the other column, and enter edits the color in the hex field.
+//
+// Parameters:
+//   - key: the key press.
+func (d *Dialog) listKey(key string) {
+	count := len(theme.Tokens())
+
+	switch key {
+	case keymap.Up, "k":
+		d.moveCursor(d.cursor - 1)
+	case keymap.Down, "j":
+		d.moveCursor(d.cursor + 1)
+	case keymap.Left, "h":
+		if d.cursor >= tokenColumnRows {
+			d.moveCursor(d.cursor - tokenColumnRows)
+		}
+	case keymap.Right, "l":
+		if d.cursor+tokenColumnRows < count {
+			d.moveCursor(d.cursor + tokenColumnRows)
+		}
+	case keymap.Enter:
+		d.focusOn(HexControl)
+	default:
+		// No other key moves in the list.
+	}
+}
+
+// modeKey handles a key press while the appearance choice has focus: left and right choose the
+// appearance beside, and enter moves the focus to the token list.
+//
+// Parameters:
+//   - key: the key press.
+func (d *Dialog) modeKey(key string) {
+	at := max(slices.Index(d.modes, d.appearance), 0)
+
+	switch key {
+	case keymap.Left, "h":
+		d.choose(at - 1)
+	case keymap.Right, "l":
+		d.choose(at + 1)
+	case keymap.Enter:
+		d.focusOn(ListControl)
+	default:
+		// No other key changes the choice.
+	}
+}
+
+// stepKey handles a key press while a stepper has focus: left and right step its channel by
+// one, and enter moves the focus to the token list.
+//
+// Parameters:
+//   - key: the key press.
+func (d *Dialog) stepKey(key string) {
+	channel := d.focus.At - RedControl
+
+	switch key {
+	case keymap.Left, "h":
+		d.nudge(channel, -1)
+	case keymap.Right, "l":
+		d.nudge(channel, 1)
+	case keymap.Enter:
+		d.focusOn(ListControl)
+	default:
+		// No other key steps.
+	}
+}

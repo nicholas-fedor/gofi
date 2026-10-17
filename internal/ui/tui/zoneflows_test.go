@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
@@ -181,7 +182,7 @@ func TestWelcomeClicks(t *testing.T) {
 	w := rig.model.view.welcome
 
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
-	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
+	assert.Equal(t, theme.ModeDark, rig.model.opts.Appearance)
 
 	rig.clickZone(t, welcomedialog.Zone{Index: 0})
 	assert.Equal(t, welcomedialog.Folder, w.Focused())

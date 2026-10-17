@@ -14,7 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/folder"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under
@@ -39,4 +43,43 @@ func TestOpenFolderDialog(t *testing.T) {
 	folders, err := cfg.Paths(t.Context(), libraryPathsKey)
 	require.NoError(t, err)
 	assert.Contains(t, folders, folder)
+}
+
+// TestSettingsRemoveFolder covers Remove on a music folder: the confirm dialog names the folder
+// and that its tracks leave the library, n keeps it, and y removes it from the settings. The
+// last folder's dialog says its tracks stay.
+func TestSettingsRemoveFolder(t *testing.T) {
+	t.Parallel()
+
+	m, cfg := settingsModel(t, nil)
+	music := filepath.Join(xdg.Home, "Music")
+
+	_, err := cfg.Set(t.Context(), libraryPathsKey, []string{music, designtest.BoardNASFolder})
+	require.NoError(t, err)
+	update(m, settingsChangedMsg{pick: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}})
+	require.Equal(t, []string{music, designtest.BoardNASFolder}, m.view.settings.Folders())
+
+	update(m, settingsview.ActionMsg{Arg: designtest.BoardNASFolder, Act: settingsview.ActionRemoveFolder})
+
+	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
+	require.True(t, ok)
+	assert.Equal(t, "Remove "+designtest.BoardNASFolder, dialog.Title())
+	assert.Equal(t, droppedTracksCopy, dialog.Lines()[1].Text)
+
+	update(m, keyRune('n'))
+	assert.Nil(t, m.view.dialog)
+
+	update(m, settingsview.ActionMsg{Arg: designtest.BoardNASFolder, Act: settingsview.ActionRemoveFolder})
+	update(m, keyRune('y'))
+	assert.Nil(t, m.view.dialog)
+
+	folders, err := cfg.Paths(t.Context(), libraryPathsKey)
+	require.NoError(t, err)
+	assert.Equal(t, []string{music}, folders)
+
+	update(m, settingsview.ActionMsg{Arg: music, Act: settingsview.ActionRemoveFolder})
+
+	dialog, ok = m.view.dialog.(*confirmdialog.Dialog)
+	require.True(t, ok)
+	assert.Equal(t, keptTracksCopy, dialog.Lines()[1].Text, "the last folder's tracks stay")
 }

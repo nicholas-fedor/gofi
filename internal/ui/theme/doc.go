@@ -15,6 +15,13 @@
 // the other. [Unmet] lists the pairs a theme falls short on, and [Adjust] moves each color that
 // falls short the least it must toward white or black, as the built-in themes' adjustments did.
 //
+// # Picks
+//
+// A [Pick] is a value of the ui.theme and ui.appearance settings. A [Resolver] finds the theme a
+// pick paints with given the terminal's appearance, falling back on [FallbackFamily], and the
+// pick that paints with a theme. [FamilyOf] names a built-in theme's family, and [With] puts a
+// theme in place of the one of its ID.
+//
 // # Imported themes
 //
 // [Import] reads a theme in gofi TOML, Ghostty or base16 or base24, names it apart from the

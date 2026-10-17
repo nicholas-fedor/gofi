@@ -1,0 +1,81 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package settings
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+)
+
+// ReadMsg delivers the settings the sections show, read as the view opens and after each change
+// of the settings. The caller logs Err whether the view still shows or not.
+type ReadMsg struct {
+	// Err is why the settings could not be read, or nil.
+	Err error
+	// values are the settings, in registry order.
+	values []settings.Value
+}
+
+// WrittenMsg delivers the outcome of a change a section made. The caller logs Err whether the
+// view still shows or not.
+type WrittenMsg struct {
+	// Err is the failed write, or nil.
+	Err error
+	// key is the setting.
+	key string
+	// value is the setting as it was stored.
+	value settings.Value
+}
+
+// LinksMsg delivers how the scrobbling services are linked. The caller logs Err whether the view
+// still shows or not.
+type LinksMsg struct {
+	// Err is why the links could not be read, or nil.
+	Err error
+	// statuses are ListenBrainz, Last.fm and the music servers.
+	statuses []scrobble.Status
+}
+
+// DesktopMsg delivers the doctor's check of the desktop.
+type DesktopMsg struct {
+	// check is the outcome.
+	check doctor.Check
+}
+
+// Update takes in the outcome of one of the view's calls: the settings it read, the outcome of a
+// change, how the scrobbling services are linked, and the desktop check. A failed read keeps
+// what the view shows, and a failed change reads the settings again, so the view shows what they
+// hold.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the write of a change that waited, the read after a failed change, or nil.
+//   - bool: whether the message was the view's to handle.
+func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case ReadMsg:
+		s.landValues(&msg)
+
+		return nil, true
+	case WrittenMsg:
+		return s.landWritten(&msg), true
+	case LinksMsg:
+		if msg.Err == nil {
+			s.links = msg.statuses
+		}
+
+		return nil, true
+	case DesktopMsg:
+		s.desktop.check, s.desktop.done = msg.check, true
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}

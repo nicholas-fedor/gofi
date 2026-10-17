@@ -8,20 +8,22 @@ import (
 
 	"github.com/rs/zerolog"
 
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -43,6 +45,27 @@ type StationDirectory interface {
 type ClickNoter interface {
 	// Note remembers the ID of the station a stream URL plays.
 	Note(rawURL, id string)
+}
+
+// SettingsHooks are what the Settings view reaches beyond the settings themselves. Each is nil,
+// or the zero value, for a model that has none, whose rows then show or do nothing.
+type SettingsHooks struct {
+	// Scanner scans the music folders for Rescan now.
+	Scanner LibraryScanner
+	// Scrobble links and unlinks ListenBrainz and Last.fm, and reads how they are linked.
+	Scrobble ScrobbleLinker
+	// Desktop checks the desktop's notification service, as gofi doctor does.
+	Desktop doctor.DesktopProbe
+	// Dirs are gofi's directories.
+	Dirs dirs.Dirs
+}
+
+// LibraryScanner scans the music folders of the running gofi, as gofi library scan does over
+// the socket, and tells the TUI how far the scan has come. Its calls run outside the update
+// loop.
+type LibraryScanner interface {
+	// ScanLibrary indexes the music folders unless a scan runs already.
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
 // RadioOptions configures the Radio view's dialogs and Browse for [NewModel].
@@ -136,8 +159,10 @@ type Options struct {
 	Welcome bool
 }
 
-// The radio-browser.info client finds the stations, and the picks count their plays.
+// The radio-browser.info client finds the stations, the picks count their plays, and the
+// running gofi's keeper scans the music folders for the Settings view.
 var (
 	_ StationDirectory = (*browser.Client)(nil)
 	_ ClickNoter       = (*stations.Picks)(nil)
+	_ LibraryScanner   = (*instanceKeeper)(nil)
 )

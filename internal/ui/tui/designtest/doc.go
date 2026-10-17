@@ -6,7 +6,10 @@
 // test draws alone, the palette of the theme the boards use, the playback states the boards
 // show, and the boards' dialogs: where they show, the clock their countdowns count with, how a
 // dialog's calls, keys and outcomes run in a test, the fakes of the adders, linkers and editors
-// the dialogs of the sources, the scrobbling services, the themes and the stations call, and the
+// the dialogs of the sources, the scrobbling services, the themes and the stations call, the
 // Sources view's admin, accounts and servers, which answer as the boards' servers, accounts,
-// files and library do.
+// files and library do, and what the Settings view and the theme editor show on their boards:
+// the settings, the scrobble links, the directories, the output and the desktop check, the
+// themes the theme list shows and where its panel lies, the fakes of the settings store and the
+// theme files, and the theme the user saved.
 package designtest

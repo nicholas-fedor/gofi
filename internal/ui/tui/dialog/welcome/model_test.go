@@ -48,7 +48,7 @@ type keptMsg struct {
 // themeKeptMsg is what the rig's keep of the theme delivers.
 type themeKeptMsg struct {
 	// pick is the pick kept.
-	pick Pick
+	pick theme.Pick
 }
 
 // dismissedMsg is what the rig's record of the dismissal delivers.
@@ -58,14 +58,6 @@ type dismissedMsg struct{}
 const (
 	// boardFiles is the number of audio files the first run board counts in ~/Music.
 	boardFiles = 8412
-	// gofiFamily is gofi's own theme family, which a pick that names no theme paints with.
-	gofiFamily = "gofi"
-	// modeAuto follows the terminal background.
-	modeAuto = "auto"
-	// modeDark uses the dark variant of a theme family.
-	modeDark = "dark"
-	// modeLight uses the light variant of a theme family.
-	modeLight = "light"
 )
 
 // newRig returns the Welcome dialog over ~/Music with gofi's theme following a dark terminal,
@@ -80,14 +72,13 @@ func newRig(t *testing.T) *rig {
 	r.dialog = New(&Deps{
 		Parent: t.Context(), Count: r.count,
 		Apply:   func(name, mode string) { r.applied = append(r.applied, name+"/"+mode) },
-		Resolve: func(pick Pick) (*theme.Theme, bool) { return resolve(themes, pick) },
-		Family:  familyOf,
+		Resolve: func(pick theme.Pick) (*theme.Theme, bool) { return resolve(themes, pick) },
 		Keep: func(folders []string) tea.Cmd {
 			r.kept = append(r.kept, folders)
 
 			return func() tea.Msg { return keptMsg{folders: folders} }
 		},
-		KeepTheme: func(pick Pick) tea.Cmd {
+		KeepTheme: func(pick theme.Pick) tea.Cmd {
 			r.themes = append(r.themes, pick.Name+"/"+pick.Mode)
 
 			return func() tea.Msg { return themeKeptMsg{pick: pick} }
@@ -97,9 +88,9 @@ func newRig(t *testing.T) *rig {
 
 			return func() tea.Msg { return dismissedMsg{} }
 		},
-		Folder: "~/Music", Kept: Pick{Name: gofiFamily, Mode: modeAuto},
+		Folder: "~/Music", Kept: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto},
 		Appearances: []Appearance{
-			{Mode: modeAuto, Label: "Auto"}, {Mode: modeDark, Label: "Dark"}, {Mode: modeLight, Label: "Light"},
+			{Mode: theme.ModeAuto, Label: "Auto"}, {Mode: theme.ModeDark, Label: "Dark"}, {Mode: theme.ModeLight, Label: "Light"},
 		},
 	})
 
@@ -133,31 +124,8 @@ func (r *rig) focusOn(t *testing.T, control Control) {
 
 // resolve finds the theme a pick paints with under a dark terminal, as the TUI does, falling
 // back on gofi's family.
-func resolve(themes []*theme.Theme, pick Pick) (*theme.Theme, bool) {
-	appearance := theme.Dark
-	if pick.Mode == modeLight {
-		appearance = theme.Light
-	}
-
-	chosen, err := theme.Resolve(themes, pick.Name, appearance)
-	if err == nil {
-		return chosen, true
-	}
-
-	chosen, err = theme.Resolve(themes, gofiFamily, appearance)
-
-	return chosen, err == nil
-}
-
-// familyOf returns the built-in family a theme is a variant of.
-func familyOf(id string) (theme.Family, bool) {
-	for _, family := range theme.Families() {
-		if family.Dark == id || family.Light == id {
-			return family, true
-		}
-	}
-
-	return theme.Family{ID: "", Name: "", Dark: "", Light: ""}, false
+func resolve(themes []*theme.Theme, pick theme.Pick) (*theme.Theme, bool) {
+	return (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve(pick)
 }
 
 // runBatch runs a command and the commands of the batches it returns, and returns what they
@@ -222,7 +190,7 @@ func TestWelcomeStored(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.dialog.Stored(Pick{Name: "nord", Mode: modeDark})
+	r.dialog.Stored(theme.Pick{Name: "nord", Mode: theme.ModeDark})
 
 	_, action := r.dialog.Key(keymap.Esc, "")
 	assert.Equal(t, Closes, action)

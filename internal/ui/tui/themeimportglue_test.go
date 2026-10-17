@@ -52,25 +52,6 @@ func TestImportThemeOpens(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// TestSettingsAdd covers a theme just imported joining the Settings view's list with the cursor
-// on it, painting the screen, and kept in the settings: ui.theme names it, and ui.appearance
-// keeps the appearance chosen.
-func TestSettingsAdd(t *testing.T) {
-	t.Parallel()
-
-	rig := newBoardRig(t)
-	kept := importedTheme(t)
-
-	cmd := rig.state.add(kept)
-	require.NotNil(t, cmd)
-	assert.IsType(t, settingsSavedMsg{}, cmd())
-
-	assert.Equal(t, []string{themeSetting + "=dusk", appearanceSetting + "=" + appearanceAuto}, rig.store.writes)
-	assert.Equal(t, "dusk/"+appearanceAuto, rig.applied[len(rig.applied)-1])
-	assert.Equal(t, kept, rig.state.choices[rig.state.list.Cursor].theme)
-	assert.Equal(t, rig.state.pick, rig.state.kept)
-}
-
 // TestThemeKept covers a kept theme joining the model's themes and the Settings view's list,
 // painting the screen and kept as the theme in use, a theme kept while Settings is closed
 // painting the screen, and a failed keep logged.
@@ -88,8 +69,13 @@ func TestThemeKept(t *testing.T) {
 
 	settings := rig.model.view.settings
 	require.NotNil(t, settings)
-	assert.Equal(t, kept.ID, settings.kept.name, "the import is kept, so esc keeps it")
-	assert.Equal(t, kept, settings.choices[len(settings.choices)-1].theme)
+
+	shown, ok := settings.Current()
+	require.True(t, ok)
+	assert.Same(t, kept, shown, "the cursor is on the import, at the end of the list")
+
+	rig.model.closeSettings()
+	assert.Equal(t, kept.ID, rig.model.opts.Theme, "the import is kept, so closing keeps it")
 
 	closed := newFlowRig(t, false)
 	closed.send(t, themeimportdialog.KeptMsg{Err: nil, Owner: nil, Kept: importedTheme(t), Gen: 0})

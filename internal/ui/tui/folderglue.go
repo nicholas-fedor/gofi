@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -36,10 +38,8 @@ func (m *Model) openFolderDialog() {
 
 	m.openDialog(folderdialog.New(folderdialog.Deps{
 		Check: settings.ExpandFolder,
-		Keep: func(root string) tea.Cmd {
-			return state.write(libraryPathsKey, append(state.values.folders(), root)...)
-		},
-		Run: m.run,
+		Keep:  state.AddFolder,
+		Run:   m.run,
 	}))
 }
 
@@ -56,7 +56,7 @@ func (m *Model) openRemoveFolder(folder string) {
 	}
 
 	note := keptTracksCopy
-	if len(withoutFolder(state.values.folders(), folder)) > 0 {
+	if slices.ContainsFunc(state.Folders(), func(each string) bool { return each != folder }) {
 		note = droppedTracksCopy
 	}
 
@@ -65,6 +65,6 @@ func (m *Model) openRemoveFolder(folder string) {
 	m.openDialog(confirmdialog.New(title, dialog.RemoveCopy, []confirmdialog.Line{
 		{Text: removeFolderCopy, Tone: theme.TextMuted}, {Text: note, Tone: theme.TextDim},
 	}, func() tea.Cmd {
-		return state.write(libraryPathsKey, withoutFolder(state.values.folders(), folder)...)
+		return state.RemoveFolder(folder)
 	}))
 }

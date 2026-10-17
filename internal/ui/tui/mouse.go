@@ -247,8 +247,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 //   - bool: whether the zone is a view's.
 func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 	clicks := []func(tag any) (tea.Cmd, bool){
-		m.dialogClick, m.welcomeClick, m.queueClick, m.artistsClick, m.tracksClick, m.radioClick, m.browseClick,
-		m.sourcesClick,
+		m.dialogClick, m.themeEditorClick, m.welcomeClick, m.queueClick, m.artistsClick, m.tracksClick, m.radioClick,
+		m.browseClick, m.sourcesClick, m.settingsClick,
 	}
 
 	for _, click := range clicks {
@@ -272,7 +272,7 @@ func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 	opens := []func(tag any) (tea.Cmd, bool){
 		m.queueDoubleClick, m.artistsDoubleClick, m.tracksDoubleClick, m.radioDoubleClick, m.browseDoubleClick,
-		m.sourcesDoubleClick,
+		m.sourcesDoubleClick, m.settingsDoubleClick,
 	}
 
 	for _, open := range opens {
@@ -297,6 +297,7 @@ func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
 	scrolls := []func(tag any, key string) (tea.Cmd, bool){
 		m.queueScroll, m.artistsScroll, m.tracksScroll, m.radioScroll, m.browseScroll, m.sourcesScroll,
+		m.settingsScroll,
 	}
 
 	for _, scroll := range scrolls {

@@ -3,5 +3,6 @@
 
 // Package form holds the controls the dialogs' forms draw with: one-line text inputs and the
 // focus order they share with the buttons, labeled fields laid out from the flow boards, the
-// buttons, the status line that reports a call, and the warning under a plain http address.
+// buttons, the status line that reports a call, the warning under a plain http address, and the
+// copy of the Auto, Dark and Light choice the forms and the Settings view share.
 package form

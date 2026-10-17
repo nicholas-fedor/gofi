@@ -7,13 +7,12 @@ import (
 	"context"
 	"time"
 
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
-
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
 
 // youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,

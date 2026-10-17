@@ -75,14 +75,14 @@ func TestServerCard(t *testing.T) {
 			name: "plex not linked", kind: accounts.KindPlex, state: StatusSignIn,
 			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
 			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
-			status: Badge{Mark: style.GlyphSignIn, Word: notLinkedCopy, Tone: theme.Warning},
+			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: StatusSignIn,
 			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
 			details: "Not linked · in search", stored: keyringCopy, button: signin.SignInCopy,
-			status: Badge{Mark: style.GlyphSignIn, Word: notLinkedCopy, Tone: theme.Warning},
+			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			name: "keyring out of reach", kind: accounts.KindJellyfin,
@@ -94,7 +94,7 @@ func TestServerCard(t *testing.T) {
 		{
 			name: "testing", kind: accounts.KindSubsonic, state: StatusOffline, testing: true,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
-			status: Badge{Mark: style.GlyphLoading, Word: checkingCopy, Tone: theme.Accent},
+			status: Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent},
 		},
 	}
 
@@ -247,10 +247,10 @@ func TestBadge(t *testing.T) {
 	list := s.Sources()
 
 	assert.Equal(t, Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, s.Badge(&list[0]))
-	assert.Equal(t, Badge{Mark: style.GlyphSignIn, Word: notLinkedCopy, Tone: theme.Warning}, s.Badge(&list[3]))
+	assert.Equal(t, Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning}, s.Badge(&list[3]))
 
 	s.testing[designtest.JellyfinKey] = struct{}{}
-	assert.Equal(t, Badge{Mark: style.GlyphLoading, Word: checkingCopy, Tone: theme.Accent}, s.Badge(&list[1]))
+	assert.Equal(t, Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent}, s.Badge(&list[1]))
 	assert.Equal(t, inSearchCopy, list[1].SearchWord())
 	assert.Equal(t, notInSearchCopy, list[3].SearchWord())
 }

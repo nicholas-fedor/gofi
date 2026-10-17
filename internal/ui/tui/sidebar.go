@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -43,8 +44,6 @@ const (
 	noSourcesCopy = "none yet"
 	// sourcesHeader heads the list of sources.
 	sourcesHeader = "SOURCES"
-	// settingsCopy names the settings, on the sidebar's last row.
-	settingsCopy = "Settings"
 	// glyphSettings marks the settings row.
 	glyphSettings = "⚙"
 	// sidebarIconInset is how far the icons start from the inside of the sidebar's border.
@@ -116,7 +115,7 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 	drawSources(cv, &inside, &rows, vw, cursor, pal)
 
 	gear := sidebarItem{
-		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.Muted,
+		icon: glyphSettings, name: settingsview.Title, note: "", label: "", iconStyle: surface.Muted,
 		nameStyle: surface.Text, noteStyle: surface.Dim, labelStyle: surface.Dim,
 	}
 

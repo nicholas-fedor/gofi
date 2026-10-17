@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the
@@ -113,5 +114,5 @@ func (m *Model) openLibrarySettings() tea.Cmd {
 
 	cmd := m.openSettings()
 
-	return tea.Batch(cmd, m.view.settings.openSection(sectionLibrary))
+	return tea.Batch(cmd, m.view.settings.OpenSection(settingsview.SectionLibrary))
 }

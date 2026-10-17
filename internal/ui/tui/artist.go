@@ -7,7 +7,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // artistFilter is the artist whose albums the Albums tab lists, on the active source.
@@ -123,13 +125,13 @@ func crumbsOf(vw *view) []string {
 func coverCrumbs(vw *view) ([]string, bool) {
 	switch {
 	case vw.welcome != nil:
-		return []string{welcomeCrumb}, true
+		return []string{welcomedialog.Crumb}, true
 	case vw.searching:
 		return []string{searchTitle}, true
 	case vw.nowPlaying.Open:
 		return []string{nowplaying.Title}, true
 	case vw.settings != nil:
-		return []string{settingsCopy, vw.settings.crumb()}, true
+		return []string{settingsview.Title, vw.settings.Crumb()}, true
 	default:
 		return nil, false
 	}

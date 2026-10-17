@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -62,7 +63,7 @@ func TestWelcomeStart(t *testing.T) {
 
 	msgs := runBatch(t, cmd)
 	assert.Contains(t, msgs, keptMsg{folders: []string{"~/Music", "/mnt/nas/music"}})
-	assert.Contains(t, msgs, themeKeptMsg{pick: Pick{Name: gofiFamily, Mode: modeLight}})
+	assert.Contains(t, msgs, themeKeptMsg{pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight}})
 	assert.Contains(t, msgs, dismissedMsg{})
 
 	assert.Equal(t, [][]string{{"~/Music", "/mnt/nas/music"}}, r.kept)

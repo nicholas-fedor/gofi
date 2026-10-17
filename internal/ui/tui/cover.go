@@ -92,7 +92,7 @@ func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, such as the write of a kept theme, or nil.
 //   - bool: whether the key goes no further.
 func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
-	if cmd, ok := m.view.settings.key(key); ok {
+	if cmd, ok := m.view.settings.Key(key); ok {
 		return cmd, true
 	}
 
@@ -108,52 +108,6 @@ func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
 	default:
 		return nil, !coverPasses(key)
 	}
-}
-
-// openSettings opens the Settings view on the theme settings in use, with its theme list fitted
-// to the main panel, and reads the settings its other sections show. A model without a settings
-// store keeps what is picked there for the session only.
-//
-// Returns:
-//   - tea.Cmd: the read of the settings, or nil without a store.
-func (m *Model) openSettings() tea.Cmd {
-	var (
-		store  settingSetter
-		lister settingLister
-		links  linkReader
-	)
-
-	if m.opts.Settings != nil {
-		store, lister = m.opts.Settings, m.opts.Settings
-	}
-
-	if m.opts.Hooks.Scrobble != nil {
-		links = m.opts.Hooks.Scrobble
-	}
-
-	m.view.settings = newSettingsState(&settingsDeps{
-		store: store, lister: lister, apply: m.applyTheme, run: m.run,
-		live: settingsLive{
-			sources: m.view.sources, scrobble: &m.view.scrobble, links: links, probe: m.opts.Hooks.Desktop,
-			output: m.view.nowPlaying.Output, dirs: m.opts.Hooks.Dirs, logLevel: m.opts.Log.GetLevel().String(),
-		},
-		kept: themePick{name: m.opts.Theme, mode: m.opts.Appearance}, themes: m.opts.Themes, detected: m.detected,
-	})
-	m.view.settings.resize(panelHeight(m.height))
-
-	return m.view.settings.load()
-}
-
-// closeSettings closes the Settings view, putting back the theme it previews when the preview
-// was not kept.
-func (m *Model) closeSettings() {
-	if m.view.settings == nil {
-		return
-	}
-
-	m.view.settings.revert()
-
-	m.view.settings = nil
 }
 
 // closeCovers closes the Now playing and Settings views, as a layout without a main panel does,
@@ -186,7 +140,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 	}
 
 	if m.view.settings != nil {
-		m.view.settings.detect(m.detected)
+		m.view.settings.Detect(m.detected)
 	}
 
 	m.repaint()

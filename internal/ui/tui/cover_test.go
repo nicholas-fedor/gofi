@@ -19,6 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
@@ -85,7 +87,7 @@ func TestSettingsInModel(t *testing.T) {
 
 	frame := strings.Split(plainFrame(m), "\n")
 
-	assert.Equal(t, []string{settingsCopy, appearanceTitle}, crumbsOf(&m.view))
+	assert.Equal(t, []string{settingsview.Title, form.AppearanceCopy}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Settings ")
 	assert.True(t, strings.HasPrefix(frame[panelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
@@ -99,7 +101,9 @@ func TestSettingsInModel(t *testing.T) {
 
 	press(t, m, keyCode(tea.KeyEscape))
 	require.NotNil(t, m.view.settings, "esc with nothing to put back goes back to the section list")
-	assert.True(t, m.view.settings.listFocus)
+
+	_, used := m.view.settings.Key(keymap.Esc)
+	assert.False(t, used, "the section list has focus, so the view leaves esc to the model")
 
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.Nil(t, m.view.settings, "esc in the section list closes the view")
@@ -117,7 +121,7 @@ func TestSettingsInModel(t *testing.T) {
 	press(t, m, keyRune(','))
 	assert.Nil(t, m.view.settings)
 	assert.Equal(t, "gofi-light", m.palette.Theme.ID, "the kept theme stays")
-	assert.Equal(t, themePick{name: "gofi", mode: appearanceLight}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
+	assert.Equal(t, theme.Pick{Name: "gofi", Mode: theme.ModeLight}, theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance})
 }
 
 // TestSettingsFollowsTheTerminal covers the Settings view while the terminal reports its
@@ -126,12 +130,16 @@ func TestSettingsFollowsTheTerminal(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fullTestModel(t)
+	m.opts.Appearance = theme.ModeAuto
 
 	press(t, m, keyRune(','))
 	m.Update(tea.BackgroundColorMsg{Color: color.White})
 
 	require.NotNil(t, m.view.settings)
-	assert.Equal(t, theme.Light, m.view.settings.resolver.detected)
+
+	shown, ok := m.view.settings.Current()
+	require.True(t, ok)
+	assert.Equal(t, "gofi-light", shown.ID, "the cursor follows auto to gofi Light")
 }
 
 // TestCoversCloseInTheMiniLayout covers a resize to the mini layout closing the Now playing and

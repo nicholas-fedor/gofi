@@ -114,36 +114,3 @@ func TestSearchGroupZones(t *testing.T) {
 	r.clickText(t, "Navidrome 4", 2)
 	assert.Empty(t, r.m.view.search.scope)
 }
-
-// TestSettingsZones covers the Settings view: a click on a theme previews it, a double-click
-// keeps it, the wheel moves the cursor and previews the theme under it, and a click on an
-// appearance choice previews that appearance.
-func TestSettingsZones(t *testing.T) {
-	t.Parallel()
-
-	r := newMouseRig(t, 120, 36)
-	r.clickText(t, "⚙ Settings", 0)
-
-	settings := r.m.view.settings
-	require.NotNil(t, settings)
-
-	r.clickText(t, "Catppuccin Latte", 0)
-	assert.Equal(t, focusThemes, settings.focus)
-	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name)
-	assert.NotEqual(t, settings.kept, settings.pick, "the click previews the theme")
-
-	col, row := r.cellOf(t, "Catppuccin Latte", 0)
-	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.NotEqual(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name, "the wheel moves the cursor")
-
-	r.doubleClick(t, col, row)
-	assert.Equal(t, settings.pick, settings.kept, "the double-click keeps the theme")
-	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name)
-
-	_, choice := r.cellOf(t, "Auto", 0)
-	col, row = r.cellIn(t, " Light ", choice, 0)
-	r.click(t, col, row)
-	assert.Equal(t, focusAppearance, settings.focus)
-	assert.Equal(t, appearanceLight, settings.pick.mode)
-	assert.Contains(t, r.rows()[choice], "Light")
-}

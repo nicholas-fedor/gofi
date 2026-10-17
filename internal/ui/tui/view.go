@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -73,7 +74,7 @@ type view struct {
 	sources *sourcesview.State
 	// settings is the Settings view, which shows in place of the open tab, or nil while it is
 	// closed.
-	settings *settingsState
+	settings *settingsview.State
 	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
 	// nil once it closed.
 	welcome *welcomedialog.Dialog

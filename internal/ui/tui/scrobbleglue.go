@@ -14,6 +14,7 @@ import (
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // scrobbleUnlinkedMsg delivers the outcome of unlinking a scrobbling service.
@@ -77,7 +78,7 @@ func (m *Model) openScrobbleUnlink(service string) {
 		return
 	}
 
-	_, user, queued := state.linkOf(service)
+	_, user, queued := state.Link(service)
 
 	drops := nothingQueuedCopy
 
@@ -92,14 +93,16 @@ func (m *Model) openScrobbleUnlink(service string) {
 
 	lines := []confirmdialog.Line{{Text: drops, Tone: theme.TextDim}}
 	if user != "" {
-		lines = append([]confirmdialog.Line{{Text: linkedAsCopy + user, Tone: theme.TextMuted}}, lines...)
+		lines = append([]confirmdialog.Line{{Text: settingsview.LinkedAsCopy + user, Tone: theme.TextMuted}}, lines...)
 	}
 
 	run := m.run
 
-	m.openDialog(confirmdialog.New(unlinkTitleCopy+scrobbleName(service), unlinkCopy, lines, func() tea.Cmd {
+	unlink := func() tea.Cmd {
 		return run(func(ctx context.Context) tea.Msg {
 			return scrobbleUnlinkedMsg{err: linker.UnlinkScrobble(ctx, service)}
 		})
-	}))
+	}
+
+	m.openDialog(confirmdialog.New(unlinkTitleCopy+scrobbleName(service), settingsview.UnlinkCopy, lines, unlink))
 }

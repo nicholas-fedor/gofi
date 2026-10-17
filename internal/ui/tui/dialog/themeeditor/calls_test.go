@@ -1,0 +1,88 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package themeeditor
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// TestThemeEditorSaveRefused covers a name left empty and a name another theme has refused in
+// the status line, with nothing saved.
+func TestThemeEditorSaveRefused(t *testing.T) {
+	t.Parallel()
+
+	keeper := designtest.NewThemeKeeper(nil)
+	editor := newBoardEditor(t, "gofi-dark")
+	editor.deps.Keeper = keeper
+
+	editor.focusOn(NameControl)
+	editor.Key(keymap.ClearLine, "")
+	assert.Nil(t, editor.save())
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, editor.status)
+
+	editor.Paste("Nord")
+	assert.Nil(t, editor.save())
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, editor.status)
+
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste("Catppuccin")
+	cmd, _ := editor.Key(editorSaveKey, "")
+	assert.Nil(t, cmd)
+	assert.Equal(t, status.NameTakenCopy, editor.status.Text, "a family's name is taken")
+	assert.Empty(t, keeper.Created)
+
+	editor.busy = true
+	editor.Key(keymap.ClearLine, "")
+	editor.Paste("Dusk")
+	assert.Nil(t, editor.save(), "a save in flight starts no other")
+}
+
+// TestThemeEditorSave covers a new theme saved in a new file and a theme the user saved going
+// over its own file, each delivering the theme saved, its file and the save's number.
+func TestThemeEditorSave(t *testing.T) {
+	t.Parallel()
+
+	keeper := designtest.NewThemeKeeper(nil)
+	keeper.SavePath = "/themes/gofi-dark-copy.toml"
+
+	editor := newBoardEditor(t, "gofi-dark")
+	editor.deps.Keeper = keeper
+
+	save := editor.save()
+	require.NotNil(t, save)
+	assert.True(t, editor.busy)
+
+	msg, ok := save().(SavedMsg)
+	require.True(t, ok)
+	assert.Equal(t, SavedMsg{Err: nil, Owner: editor, Saved: editor.draft, Path: keeper.SavePath, Gen: 1}, msg)
+	assert.Equal(t, []*theme.Theme{editor.draft}, keeper.Created)
+
+	own := designtest.UserTheme(t)
+	deps := boardDeps(t)
+	deps.Keeper = keeper
+
+	replaced := NewEdit(deps, own, append(designtest.BuiltinThemes(t), own))
+	replaced.save()()
+	assert.Equal(t, []*theme.Theme{replaced.draft}, keeper.Replaced)
+	assert.Len(t, keeper.Created, 1)
+}
+
+// TestSavedStatus covers a file another theme took saying the name is taken, and any other
+// failure leaving the status line to the contrast check.
+func TestSavedStatus(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, savedStatus(theme.ErrThemeTaken))
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, savedStatus(errors.New("disk full")))
+}

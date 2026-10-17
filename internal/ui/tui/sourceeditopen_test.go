@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 
@@ -61,8 +62,10 @@ func TestOpenEdit(t *testing.T) {
 
 	rig.send(t, sourcesview.EditAskMsg{Key: sources.LocalKey})
 	require.NotNil(t, rig.model.view.settings)
-	assert.Equal(t, sectionLibrary, rig.model.view.settings.section)
-	assert.False(t, rig.model.view.settings.listFocus)
+	assert.Equal(t, "Library", rig.model.view.settings.Crumb())
+
+	_, used := rig.model.view.settings.Key(keymap.Esc)
+	assert.True(t, used, "the section's controls have focus, so esc goes back to the section list")
 
 	rig.model.closeSettings()
 

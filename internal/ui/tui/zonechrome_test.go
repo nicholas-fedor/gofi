@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -36,18 +37,18 @@ func TestTabZoneLeavesCovers(t *testing.T) {
 	r.clickText(t, "⚙ Settings", 0)
 	require.NotNil(t, r.m.view.settings)
 
-	kept := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	kept := theme.Pick{Name: r.m.opts.Theme, Mode: r.m.opts.Appearance}
 	col, row := r.cellOf(t, "gofi Light", 0)
 
 	r.click(t, col, row)
 
-	previewed := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	previewed := theme.Pick{Name: r.m.opts.Theme, Mode: r.m.opts.Appearance}
 	require.NotEqual(t, kept, previewed, "the click previews")
 
 	r.clickText(t, "◉ Albums", 0)
 	assert.Nil(t, r.m.view.settings, "the Settings view closes")
 
-	back := themePick{name: r.m.opts.Theme, mode: r.m.opts.Appearance}
+	back := theme.Pick{Name: r.m.opts.Theme, Mode: r.m.opts.Appearance}
 	assert.Equal(t, kept, back, "and puts back the kept theme")
 	assert.Equal(t, tabAlbums, r.m.view.tab)
 }

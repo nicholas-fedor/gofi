@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // settingReader reads one setting, as [settings.Settings] does.
@@ -36,7 +36,7 @@ type interfaceSettings struct {
 // the running gofi writes itself.
 type settingsChangedMsg struct {
 	// pick is the theme and appearance the settings hold now.
-	pick themePick
+	pick theme.Pick
 }
 
 // coverArtMsg reports the ui.cover_art setting after a change of the settings, such as through
@@ -46,8 +46,13 @@ type coverArtMsg struct {
 	mode string
 }
 
-// coverArtKey is the setting of how covers draw.
-const coverArtKey = "ui.cover_art"
+// Settings of the ui the model starts with and follows.
+const (
+	// coverArtKey is the setting of how covers draw.
+	coverArtKey = "ui.cover_art"
+	// mouseKey is whether gofi takes the mouse.
+	mouseKey = "ui.mouse"
+)
 
 // The settings are what the TUI follows.
 var _ settingReader = (*settings.Settings)(nil)
@@ -100,20 +105,20 @@ func forwardSettings(
 //   - cfg: the settings.
 //
 // Returns:
-//   - themePick: the ui.theme and ui.appearance values.
+//   - theme.Pick: the ui.theme and ui.appearance values.
 //   - error: the read failure.
-func readPick(ctx context.Context, cfg settingReader) (themePick, error) {
+func readPick(ctx context.Context, cfg settingReader) (theme.Pick, error) {
 	name, err := cfg.Get(ctx, themeSetting)
 	if err != nil {
-		return themePick{name: "", mode: ""}, fmt.Errorf("read %s: %w", themeSetting, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", themeSetting, err)
 	}
 
 	mode, err := cfg.Get(ctx, appearanceSetting)
 	if err != nil {
-		return themePick{name: "", mode: ""}, fmt.Errorf("read %s: %w", appearanceSetting, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", appearanceSetting, err)
 	}
 
-	return themePick{name: name.Text, mode: mode.Text}, nil
+	return theme.Pick{Name: name.Text, Mode: mode.Text}, nil
 }
 
 // liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings
@@ -170,14 +175,14 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 
 	var read tea.Cmd
 
-	if m.knowsTheme(msg.pick.name) || m.opts.ThemeFiles == nil {
+	if m.knowsTheme(msg.pick.Name) || m.opts.ThemeFiles == nil {
 		m.takePick(msg.pick)
 	} else {
 		read = m.readThemes(msg.pick)
 	}
 
 	if m.view.settings != nil {
-		read = tea.Batch(read, m.view.settings.load())
+		read = tea.Batch(read, m.view.settings.Load())
 	}
 
 	if m.view.tab == tabSources {
@@ -193,26 +198,17 @@ func (m *Model) settingsChanged(msg *settingsChangedMsg) tea.Cmd {
 //
 // Parameters:
 //   - pick: the theme and appearance the settings hold.
-func (m *Model) takePick(pick themePick) {
+func (m *Model) takePick(pick theme.Pick) {
 	switch {
 	case m.view.settings != nil:
-		m.view.settings.stored(pick)
+		m.view.settings.Stored(pick)
 	case m.view.welcome != nil:
-		m.view.welcome.Stored(welcomedialog.Pick{Name: pick.name, Mode: pick.mode})
-	case pick != themePick{name: m.opts.Theme, mode: m.opts.Appearance}:
-		m.applyTheme(pick.name, pick.mode)
+		m.view.welcome.Stored(pick)
+	case pick != theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}:
+		m.applyTheme(pick.Name, pick.Mode)
 	default:
 		// The screen shows the pick already.
 	}
-}
-
-// stored takes the pick the settings hold after a change made elsewhere, such as through gofi
-// config set, as the one the view puts back when it closes without keeping another.
-//
-// Parameters:
-//   - pick: the pick the settings hold.
-func (s *settingsState) stored(pick themePick) {
-	s.kept = pick
 }
 
 // readInterface reads the ui settings the model starts with.

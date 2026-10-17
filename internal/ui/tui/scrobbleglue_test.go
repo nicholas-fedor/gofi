@@ -7,6 +7,16 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
+	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
+	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // TestScrobbleChanged covers the command that tells the Settings view a service was linked or
@@ -15,4 +25,99 @@ func TestScrobbleChanged(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, scrobbleChangedMsg{}, scrobbleChanged()())
+}
+
+// TestSettingsLinkDialogs covers Link… opening the service's link dialog once the secrets store
+// is open, and nothing for a model with nothing to link with.
+func TestSettingsLinkDialogs(t *testing.T) {
+	t.Parallel()
+
+	m, _ := settingsModel(t, nil)
+
+	update(m, settingsview.ActionMsg{Arg: scrobble.ListenBrainz, Act: settingsview.ActionLink})
+	assert.Nil(t, m.view.dialog, "nothing to link with")
+
+	m.opts.Hooks.Scrobble = mocks.NewMockScrobbleLinker(t)
+
+	update(m, settingsview.ActionMsg{Arg: scrobble.ListenBrainz, Act: settingsview.ActionLink})
+	assert.IsType(t, &listenbrainzdialog.Dialog{}, m.view.dialog)
+
+	update(m, settingsview.ActionMsg{Arg: scrobble.Lastfm, Act: settingsview.ActionLink})
+	assert.IsType(t, &lastfmdialog.Dialog{}, m.view.dialog)
+
+	m.closeDialog()
+	m.openScrobbleLink("spotify")
+	assert.Nil(t, m.view.dialog, "no other service links")
+}
+
+// TestSettingsUnlink covers Unlink: the confirm dialog names the account and the queued plays
+// it drops, and y unlinks the service and reads the links again.
+func TestSettingsUnlink(t *testing.T) {
+	t.Parallel()
+
+	linker := mocks.NewMockScrobbleLinker(t)
+	m, _ := settingsModel(t, func(opts *Options) { opts.Hooks.Scrobble = linker })
+
+	linked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 3, Linked: true}}
+	linker.EXPECT().ScrobbleStatuses(mock.Anything).Return(linked, nil).Once()
+	update(m, scrobbleChangedMsg{})
+
+	on, user, queued := m.view.settings.Link(scrobble.ListenBrainz)
+	require.True(t, on)
+	require.Equal(t, designtest.BoardUser, user)
+	require.Equal(t, 3, queued)
+
+	update(m, settingsview.ActionMsg{Arg: scrobble.ListenBrainz, Act: settingsview.ActionUnlink})
+
+	dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
+	require.True(t, ok)
+	assert.Equal(t, "Unlink ListenBrainz", dialog.Title())
+	assert.Equal(t, []confirmdialog.Line{
+		{Text: "linked as nick", Tone: dialog.Lines()[0].Tone}, {Text: "Drops 3 queued plays", Tone: dialog.Lines()[1].Tone},
+	}, dialog.Lines())
+
+	unlinked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}}
+
+	linker.EXPECT().UnlinkScrobble(mock.Anything, scrobble.ListenBrainz).Return(nil).Once()
+	linker.EXPECT().ScrobbleStatuses(mock.Anything).Return(unlinked, nil).Once()
+
+	update(m, keyRune('y'))
+	assert.Nil(t, m.view.dialog)
+
+	on, _, _ = m.view.settings.Link(scrobble.ListenBrainz)
+	assert.False(t, on, "the links are read again")
+}
+
+// TestUnlinkDrops covers the line of the unlink dialog that counts the plays it drops.
+func TestUnlinkDrops(t *testing.T) {
+	t.Parallel()
+
+	// tests lists queued plays and the line that counts them.
+	tests := []struct {
+		queued int
+		want   string
+	}{
+		{0, nothingQueuedCopy}, {1, "Drops 1 queued play"}, {1500, "Drops 1,500 queued plays"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.want, func(t *testing.T) {
+			t.Parallel()
+
+			linker := mocks.NewMockScrobbleLinker(t)
+			linker.EXPECT().ScrobbleStatuses(mock.Anything).Return([]scrobble.Status{
+				{Service: scrobble.Lastfm, User: "", Queued: tt.queued, Linked: true},
+			}, nil).Once()
+
+			m, _ := settingsModel(t, func(opts *Options) { opts.Hooks.Scrobble = linker })
+			update(m, scrobbleChangedMsg{})
+
+			m.openScrobbleUnlink(scrobble.Lastfm)
+
+			dialog, ok := m.view.dialog.(*confirmdialog.Dialog)
+			require.True(t, ok)
+			require.Len(t, dialog.Lines(), 1, "no account to name")
+			assert.Equal(t, tt.want, dialog.Lines()[0].Text)
+		})
+	}
 }

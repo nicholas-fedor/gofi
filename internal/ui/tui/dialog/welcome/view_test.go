@@ -61,7 +61,7 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	t.Parallel()
 
 	d := board(t)
-	d.pick.Mode = modeDark
+	d.pick.Mode = theme.ModeDark
 
 	pal := designtest.Palette(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}

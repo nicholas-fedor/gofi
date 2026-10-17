@@ -13,27 +13,20 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/dirs"
-	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/lastfm"
 	listenbrainzdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// Sample data of the settings section boards.
-const (
-	// boardNASFolder is the music folder on a network share the Library board lists.
-	boardNASFolder = "/mnt/nas/music"
-	// boardDesktop is what the desktop check reports on the Notifications board.
-	boardDesktop = "session bus, notifications by dunst 1.12.2"
-	// boardAPIKey is a Last.fm API key as long as the one the link board masks.
-	boardAPIKey = "0123456789abcdef0123456789abcdef"
-)
+// boardAPIKey is a Last.fm API key as long as the one the link board masks.
+const boardAPIKey = "0123456789abcdef0123456789abcdef"
 
 // settingsSectionBoard sets up the TUI state of the settings section boards and the Scrobbling link
 // boards: the Settings view on the board's section, its controls in focus with the cursor on
@@ -53,82 +46,83 @@ func settingsSectionBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.settings = settingsBoardState(t, board)
-	vw.sources = vw.settings.live.sources
+	vw.settings, vw.sources = settingsBoardState(t, board)
 	vw.dialog = settingsBoardDialog(t, board)
 
 	return true
 }
 
-// settingsBoardState returns the Settings view a settings section board shows.
+// settingsBoardState returns the Settings view a settings section board shows, through the
+// calls and clicks that lead there: the board's settings, links and desktop check read, the
+// board's section open with the cursor on the board's row, and the Sources view it reads.
 //
 // Parameters:
 //   - t: the test.
 //   - board: the board's name.
 //
 // Returns:
-//   - *settingsState: the view.
-func settingsBoardState(t *testing.T, board string) *settingsState {
+//   - *settingsview.State: the view.
+//   - *sourcesview.State: the Sources view it reads.
+func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourcesview.State) {
 	t.Helper()
 
-	state := newBoardRig(t).state
-	state.resize(settingsPanelHeight)
-	state.live = boardLive(t)
-
 	sections := map[string]struct {
-		section settingsSection
+		section settingsview.Section
 		stop    int
 	}{
-		"playback": {sectionPlayback, 1}, "library": {sectionLibrary, 2}, "sources": {sectionSources, 4},
-		"scrobbling": {sectionScrobbling, 2}, "notifications": {sectionNotifications, 0},
-		"advanced": {sectionAdvanced, 0},
+		"playback": {settingsview.SectionPlayback, 1}, "library": {settingsview.SectionLibrary, 2},
+		"sources": {settingsview.SectionSources, 4}, "scrobbling": {settingsview.SectionScrobbling, 2},
+		"notifications": {settingsview.SectionNotifications, 0}, "advanced": {settingsview.SectionAdvanced, 0},
 	}
 
 	name := strings.TrimPrefix(strings.SplitN(board, "-120x36", 2)[0], "settings-")
 	at, ok := sections[name]
 	require.True(t, ok, "board %s", board)
 
-	state.section, state.listFocus = at.section, false
-	state.stops[at.section] = at.stop
-
-	for key, text := range map[string]string{
-		replayGainKey: "album", fallbackGainKey: "-6", libraryPathsKey: `["` + filepath.Join(xdg.Home, "Music") +
-			`","` + boardNASFolder + `"]`,
-	} {
-		value := state.values[key]
-		value.Text, value.Default = text, false
-		state.values[key] = value
-	}
-
-	state.links = []scrobble.Status{
-		{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 0, Linked: true},
-		{Service: scrobble.Lastfm, User: "", Queued: 0, Linked: false},
-	}
-
+	links := designtest.BoardLinks()
 	if board == "settings-scrobbling-120x36-link-listenbrainz" {
-		state.links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
-		state.stops[sectionScrobbling] = 0
+		links[0] = scrobble.Status{Service: scrobble.ListenBrainz, User: "", Queued: 0, Linked: false}
+		at.stop = 0
 	}
 
-	state.desktop = desktopCheck{
-		check: doctor.Check{Err: nil, Name: "desktop", Detail: boardDesktop, Warn: ""},
-		asked: true, done: true,
+	sources := boardSettingsSources(t)
+	report := newScrobbleState()
+	state := settingsview.New(&settingsview.Deps{
+		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
+		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
+		Probe: designtest.BoardProbe, Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
+		Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
+		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
+		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
+	})
+	state.Resize(designtest.SettingsPanel().Height)
+
+	for _, cmd := range []tea.Cmd{
+		state.Load(), state.OpenSection(settingsview.SectionScrobbling),
+		state.OpenSection(settingsview.SectionNotifications), state.OpenSection(at.section),
+	} {
+		for _, msg := range runCmds(cmd) {
+			_, landed := state.Update(msg)
+			require.True(t, landed, "%T", msg)
+		}
 	}
 
-	return state
+	_, ok = state.Click(settingsview.LineZone{Stop: at.stop})
+	require.True(t, ok)
+
+	return state, sources
 }
 
-// boardLive returns what the settings section boards show that the rest of the model keeps:
-// the sources of the Sources board with Jellyfin not checked yet, the music folders kept current
-// as the Library board says, the output of a device that names no backend, gofi's directories
-// under the home directory, and the info log level.
+// boardSettingsSources returns the Sources view the settings section boards read: the sources
+// of the Sources board with Jellyfin not checked yet, and the music folders kept current as the
+// Library board says.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - settingsLive: the live data.
-func boardLive(t *testing.T) settingsLive {
+//   - *sourcesview.State: the Sources view.
+func boardSettingsSources(t *testing.T) *sourcesview.State {
 	t.Helper()
 
 	lineup := boardLineup(&designtest.TestedServer{Err: nil, Tests: 0})
@@ -138,23 +132,39 @@ func boardLive(t *testing.T) settingsLive {
 	sources.Watch(&watch.Status{
 		Folders: []watch.Folder{
 			{Root: filepath.Join(xdg.Home, "Music"), State: watch.FolderWatched},
-			{Root: boardNASFolder, State: watch.FolderPolled},
+			{Root: designtest.BoardNASFolder, State: watch.FolderPolled},
 		},
 		PollEvery: 15 * time.Minute, Watching: false, Missing: false,
 	})
 
-	report := newScrobbleState()
+	return sources
+}
 
-	return settingsLive{
-		sources: sources, scrobble: &report, links: nil, probe: nil,
-		output: audio.Device{Backend: "", Format: "float32", SampleRate: 44100},
-		dirs: dirs.Dirs{
-			Data: filepath.Join(xdg.Home, ".local", "share", "gofi"), Config: filepath.Join(xdg.Home, ".config", "gofi"),
-			Cache: filepath.Join(xdg.Home, ".cache", "gofi"), State: filepath.Join(xdg.Home, ".local", "state", "gofi"),
-			Runtime: "",
-		},
-		logLevel: "info",
+// boardSettings returns the Settings view the Settings › Appearance board shows: the board's
+// themes with gofi kept on auto, fitted to the board's main panel, and the cursor moved to
+// Catppuccin Mocha.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settingsview.State: the view.
+func boardSettings(t *testing.T) *settingsview.State {
+	t.Helper()
+
+	state := settingsview.New(&settingsview.Deps{
+		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil, KeepPick: nil,
+		ServiceName: scrobbleName, Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(),
+		LogLevel: designtest.BoardLogLevel, Output: designtest.BoardOutput(),
+		Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto}, Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
+	})
+	state.Resize(designtest.SettingsPanel().Height)
+
+	for range 3 {
+		state.Key(keymap.Down)
 	}
+
+	return state
 }
 
 // settingsBoardDialog returns the dialog a Scrobbling link board shows over the Scrobbling

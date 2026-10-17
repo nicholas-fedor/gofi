@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // failingReader is settings that cannot be read.
@@ -64,11 +65,11 @@ func TestForwardSettings(t *testing.T) {
 
 	changes <- struct{}{}
 
-	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceAuto}}, <-sent)
+	assert.Equal(t, settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeAuto}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: true}, <-sent, "the default")
 	assert.Equal(t, coverArtMsg{mode: "auto"}, <-sent, "the default")
 
-	_, err = cfg.Set(ctx, appearanceSetting, []string{appearanceLight})
+	_, err = cfg.Set(ctx, appearanceSetting, []string{theme.ModeLight})
 	require.NoError(t, err)
 
 	_, err = cfg.Set(ctx, searchLocalKey, []string{"false"})
@@ -79,7 +80,7 @@ func TestForwardSettings(t *testing.T) {
 
 	changes <- struct{}{}
 
-	assert.Equal(t, settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceLight}}, <-sent)
+	assert.Equal(t, settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeLight}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: false}, <-sent)
 	assert.Equal(t, coverArtMsg{mode: "sixel"}, <-sent)
 
@@ -109,12 +110,12 @@ func TestSettingsChanged(t *testing.T) {
 	m, _ := fullTestModel(t)
 	require.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
-	_, cmd := m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	_, cmd := m.Update(settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeDark}})
 	assert.Equal(t, "nord", m.palette.Theme.ID, "the whole TUI repaints")
-	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
+	assert.Equal(t, theme.Pick{Name: "nord", Mode: theme.ModeDark}, theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance})
 	assert.Nil(t, cmd)
 
-	m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	m.Update(settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeDark}})
 	assert.Equal(t, "nord", m.palette.Theme.ID, "the theme on screen stays")
 
 	press(t, m, keyRune(','))
@@ -123,12 +124,12 @@ func TestSettingsChanged(t *testing.T) {
 	preview := m.palette.Theme.ID
 	require.NotEqual(t, "nord", preview)
 
-	m.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
+	m.Update(settingsChangedMsg{pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}})
 	assert.Equal(t, preview, m.palette.Theme.ID, "the preview stays")
-	assert.Equal(t, themePick{name: "gofi", mode: appearanceDark}, m.view.settings.kept)
 
 	press(t, m, keyCode(tea.KeyEscape))
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "esc puts back the theme the settings hold")
+	assert.Equal(t, theme.Pick{Name: "gofi", Mode: theme.ModeDark}, theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance})
 }
 
 // TestSettingsChangedOverTheFirstRun covers a change while the first run previews a theme: the
@@ -141,11 +142,11 @@ func TestSettingsChangedOverTheFirstRun(t *testing.T) {
 
 	shown := rig.model.palette.Theme.ID
 
-	rig.model.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
+	rig.model.Update(settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeDark}})
 	assert.Equal(t, shown, rig.model.palette.Theme.ID)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Equal(t, "nord", rig.model.opts.Theme, "Skip puts back the theme the settings hold")
-	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
+	assert.Equal(t, theme.ModeDark, rig.model.opts.Appearance)
 }
 
 // TestSettingsChangedReadsSources covers the Sources view, while it is the open tab, reading its
@@ -156,7 +157,7 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.model.openTab(tabSources)
 
-	_, cmd := rig.model.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
+	_, cmd := rig.model.Update(settingsChangedMsg{pick: theme.Pick{Name: "gofi", Mode: theme.ModeDark}})
 	require.NotNil(t, cmd)
 
 	_, ok := rig.model.view.sources.Update(cmd())
@@ -178,10 +179,10 @@ func TestReadInterface(t *testing.T) {
 
 	ui, err := readInterface(ctx, cfg)
 	require.NoError(t, err)
-	assert.Equal(t, interfaceSettings{theme: "gofi", appearance: appearanceAuto, coverArt: "auto", mouse: true}, ui)
+	assert.Equal(t, interfaceSettings{theme: "gofi", appearance: theme.ModeAuto, coverArt: "auto", mouse: true}, ui)
 
 	for key, value := range map[string]string{
-		themeSetting: "nord", appearanceSetting: appearanceLight, coverArtKey: "sixel", mouseKey: "false",
+		themeSetting: "nord", appearanceSetting: theme.ModeLight, coverArtKey: "sixel", mouseKey: "false",
 	} {
 		_, err = cfg.Set(ctx, key, []string{value})
 		require.NoError(t, err)
@@ -189,5 +190,5 @@ func TestReadInterface(t *testing.T) {
 
 	ui, err = readInterface(ctx, cfg)
 	require.NoError(t, err)
-	assert.Equal(t, interfaceSettings{theme: "nord", appearance: appearanceLight, coverArt: "sixel", mouse: false}, ui)
+	assert.Equal(t, interfaceSettings{theme: "nord", appearance: theme.ModeLight, coverArt: "sixel", mouse: false}, ui)
 }

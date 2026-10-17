@@ -6,11 +6,10 @@ package tui
 import (
 	"context"
 
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
-
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 )
 
 // soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources

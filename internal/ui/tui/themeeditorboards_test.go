@@ -9,20 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// Sample data of the theme editor boards.
-const (
-	// boardAccent is the accent the boards give the copy of gofi Dark.
-	boardAccent = "#7BD88F"
-	// boardHardAccent is the accent of the contrast board, which falls short on the background.
-	boardHardAccent = "#33464D"
-	// boardAccentRow is the accent's place in design order.
-	boardAccentRow = 8
-	// boardSavedPath is the file the saved board's toast names.
-	boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
-)
+// boardSavedPath is the file the theme editor's saved board's toast names.
+const boardSavedPath = "~/.config/gofi/themes/gofi-dark-copy.toml"
 
 // themeEditorBoard sets up the TUI state of the theme editor boards over the Settings board:
 // the editor of a copy of gofi Dark with its accent typed into the hex field, which has focus,
@@ -42,16 +35,16 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "settings-appearance-120x36-new-theme":
-		vw.dialog = editorBoard(t, boardAccent)
+		vw.dialog = editorBoard(t, designtest.BoardAccent)
 	case "settings-appearance-120x36-theme-contrast":
-		vw.dialog = editorBoard(t, boardHardAccent)
+		vw.dialog = editorBoard(t, designtest.BoardHardAccent)
 	case "settings-appearance-120x36-theme-discard":
-		editor := editorBoard(t, boardAccent)
+		editor := editorBoard(t, designtest.BoardAccent)
 		editor.Key(keymap.Esc, "")
 		vw.dialog = editor
 	case "settings-appearance-120x36-theme-saved":
-		state := boardCursorRig(t).state
-		state.put(editorBoard(t, boardAccent).draft)
+		state := boardSettings(t)
+		state.Put(editorBoard(t, designtest.BoardAccent).Draft())
 		vw.settings = state
 		vw.toasts = boardToast(toastSavedTitle+"gofi Dark copy", boardSavedPath)
 
@@ -60,7 +53,7 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.settings = boardCursorRig(t).state
+	vw.settings = boardSettings(t)
 
 	return true
 }
@@ -73,20 +66,20 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 //   - accent: the color typed.
 //
 // Returns:
-//   - *themeEditor: the editor.
-func editorBoard(t *testing.T, accent string) *themeEditor {
+//   - *themeeditordialog.Dialog: the editor.
+func editorBoard(t *testing.T, accent string) *themeeditordialog.Dialog {
 	t.Helper()
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	for range boardAccentRow {
+	for range designtest.BoardAccentRow {
 		editor.Key(keymap.Down, "")
 	}
 
 	editor.Key(keymap.Enter, "")
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste(accent)
-	require.Equal(t, accent, editor.values[theme.Accent])
+	require.Equal(t, accent, editor.Draft().Value(theme.Accent))
 
 	return editor
 }
@@ -99,15 +92,14 @@ func editorBoard(t *testing.T, accent string) *themeEditor {
 //   - id: the theme's ID.
 //
 // Returns:
-//   - *themeEditor: the editor.
-func newBoardEditor(t *testing.T, id string) *themeEditor {
+//   - *themeeditordialog.Dialog: the editor.
+func newBoardEditor(t *testing.T, id string) *themeeditordialog.Dialog {
 	t.Helper()
 
-	from, err := theme.Resolve(boardThemes(t), id, theme.Dark)
+	from, err := theme.Resolve(designtest.SettingsThemes(t), id, theme.Dark)
 	require.NoError(t, err)
 
-	return newThemeEditor(&editorSeed{
-		keeper: &fakeThemeKeeper{}, run: testRun(t), paint: func() {}, from: from, themes: boardThemes(t),
-		replace: false,
-	})
+	deps := themeeditordialog.Deps{Keeper: designtest.NewThemeKeeper(nil), Run: testRun(t), Paint: func() {}}
+
+	return themeeditordialog.New(deps, from, designtest.SettingsThemes(t))
 }

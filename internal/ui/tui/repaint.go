@@ -5,14 +5,15 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // repaint picks the theme for the setting and appearance. While the theme editor is open, the
 // screen paints in the theme it edits instead.
 func (m *Model) repaint() {
-	if editor, ok := m.view.dialog.(*themeEditor); ok {
-		m.palette = style.New(editor.draft)
+	if editor, ok := m.view.dialog.(*themeeditordialog.Dialog); ok {
+		m.palette = style.New(editor.Draft())
 
 		return
 	}
@@ -20,9 +21,9 @@ func (m *Model) repaint() {
 	appearance := m.detected
 
 	switch m.opts.Appearance {
-	case appearanceDark:
+	case theme.ModeDark:
 		appearance = theme.Dark
-	case appearanceLight:
+	case theme.ModeLight:
 		appearance = theme.Light
 	default:
 		// Auto follows the detected terminal appearance.
@@ -32,7 +33,7 @@ func (m *Model) repaint() {
 	if err != nil {
 		m.log.Warn().Err(err).Msg("using the gofi theme")
 
-		chosen, err = theme.Resolve(m.opts.Themes, fallbackTheme, appearance)
+		chosen, err = theme.Resolve(m.opts.Themes, theme.FallbackFamily, appearance)
 		if err != nil {
 			return
 		}

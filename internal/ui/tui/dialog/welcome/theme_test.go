@@ -39,7 +39,7 @@ func TestWelcomeTheme(t *testing.T) {
 	r.dialog.Key(keymap.Enter, "")
 
 	assert.Equal(t, []string{"gofi/light", "gofi/dark", "gofi/auto"}, r.applied[4:])
-	assert.Equal(t, modeAuto, r.dialog.appearanceOf(Skip), "a control the row does not hold keeps the picked appearance")
+	assert.Equal(t, theme.ModeAuto, r.dialog.appearanceOf(Skip), "a control the row does not hold keeps the picked appearance")
 }
 
 // TestWelcomeThemeFromSingle covers a kept theme that names one theme rather than a family: the
@@ -48,7 +48,7 @@ func TestWelcomeThemeFromSingle(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t)
-	r.dialog.pick = Pick{Name: "catppuccin-latte", Mode: modeLight}
+	r.dialog.pick = theme.Pick{Name: "catppuccin-latte", Mode: theme.ModeLight}
 	r.focusOn(t, Theme)
 
 	r.dialog.Key(keymap.Right, "")

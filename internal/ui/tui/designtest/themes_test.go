@@ -38,3 +38,38 @@ func TestThemeKeeper(t *testing.T) {
 	assert.Equal(t, []*theme.Theme{imported.Adjusted, imported.Adjusted}, keeper.Kept)
 	assert.NotEmpty(t, BuiltinThemes(t))
 }
+
+// TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the
+// Settings view exports, answering with the paths it holds, or failing as it is told to.
+func TestThemeKeeperSaves(t *testing.T) {
+	t.Parallel()
+
+	th := UserTheme(t)
+	keeper := NewThemeKeeper(nil)
+	keeper.SavePath, keeper.ExportPath = "/themes/dusk.toml", "/themes/exported/dusk.toml"
+
+	path, err := keeper.CreateTheme(t.Context(), th)
+	require.NoError(t, err)
+	assert.Equal(t, keeper.SavePath, path)
+
+	path, err = keeper.ReplaceTheme(t.Context(), th)
+	require.NoError(t, err)
+	assert.Equal(t, keeper.SavePath, path)
+
+	path, err = keeper.ExportTheme(t.Context(), th)
+	require.NoError(t, err)
+	assert.Equal(t, keeper.ExportPath, path)
+
+	keeper.SaveErr, keeper.ExportErr = errTest, errTest
+
+	_, err = keeper.CreateTheme(t.Context(), th)
+	require.ErrorIs(t, err, errTest)
+	_, err = keeper.ReplaceTheme(t.Context(), th)
+	require.ErrorIs(t, err, errTest)
+	_, err = keeper.ExportTheme(t.Context(), th)
+	require.ErrorIs(t, err, errTest)
+
+	assert.Equal(t, []*theme.Theme{th, th}, keeper.Created)
+	assert.Equal(t, []*theme.Theme{th, th}, keeper.Replaced)
+	assert.Equal(t, []*theme.Theme{th, th}, keeper.Exported)
+}

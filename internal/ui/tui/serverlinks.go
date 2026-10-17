@@ -8,13 +8,11 @@ import (
 	"errors"
 	"time"
 
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 )
 
 // Timing and names of the sign-ins.

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
@@ -35,10 +36,10 @@ func TestWelcomeShows(t *testing.T) {
 	drain(t, rig.model, rig.model.Init())
 
 	frame := plainFrame(rig.model)
-	assert.Contains(t, frame, welcomeCrumb)
+	assert.Contains(t, frame, welcomedialog.Crumb)
 	assert.Contains(t, frame, noSourcesCopy)
 	assert.Contains(t, frame, "8,412 audio files found")
-	assert.Equal(t, []string{welcomeCrumb}, crumbsOf(&rig.model.view))
+	assert.Equal(t, []string{welcomedialog.Crumb}, crumbsOf(&rig.model.view))
 }
 
 // TestWelcomeHidden covers the first run not showing when the options do not ask for it, or
@@ -260,10 +261,10 @@ func TestWelcomeKeeps(t *testing.T) {
 	assert.False(t, on)
 
 	assert.Equal(t, settingsSavedMsg{err: nil},
-		rig.model.keepWelcomeTheme(welcomedialog.Pick{Name: fallbackTheme, Mode: appearanceLight})())
+		rig.model.keepWelcomeTheme(theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight})())
 	appearance, err := cfg.Get(t.Context(), appearanceSetting)
 	require.NoError(t, err)
-	assert.Equal(t, appearanceLight, appearance.Text)
+	assert.Equal(t, theme.ModeLight, appearance.Text)
 
 	scanned := rig.model.keepFolders([]string{"~/Music", "/mnt/nas/music"})()
 	assert.Equal(t, libraryScannedMsg{err: nil, changed: true}, scanned)

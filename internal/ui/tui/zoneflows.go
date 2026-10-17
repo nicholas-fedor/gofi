@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -37,7 +38,7 @@ func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
 	case dialog.BoxZone:
 		return true
-	case dialog.ControlZone, themeEditorZone:
+	case dialog.ControlZone, themeeditordialog.Zone:
 		return vw.dialog != nil
 	case welcomedialog.Zone:
 		return vw.dialog == nil

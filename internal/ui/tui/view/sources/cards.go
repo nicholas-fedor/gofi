@@ -85,12 +85,14 @@ const (
 	readyCopy = "ready"
 	// connectedCopy says a server answered its last call.
 	connectedCopy = "connected"
-	// notLinkedCopy says a Plex server needs linking again.
-	notLinkedCopy = "not linked"
+	// NotLinkedCopy says an account is not linked: a Plex server that needs linking again, or a
+	// scrobbling service on the Settings view.
+	NotLinkedCopy = "not linked"
 	// notCheckedCopy says nothing has been asked of a server yet.
 	notCheckedCopy = "not checked"
-	// checkingCopy says a server is being tested.
-	checkingCopy = "checking"
+	// CheckingCopy says a check runs: a server being tested, or the Settings view's check of
+	// the desktop.
+	CheckingCopy = "checking"
 )
 
 // BackendName names where the credentials are kept.
@@ -323,7 +325,7 @@ func (s *State) serverCard(src *Source) card {
 //   - Badge: the mark, the word and their color.
 func (s *State) statusOf(src *Source) Badge {
 	if _, running := s.testing[src.Key]; running {
-		return Badge{Mark: style.GlyphLoading, Word: checkingCopy, Tone: theme.Accent}
+		return Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent}
 	}
 
 	switch src.Status {
@@ -332,7 +334,7 @@ func (s *State) statusOf(src *Source) Badge {
 	case StatusSignIn:
 		word := SignInCopy
 		if src.Kind == accounts.KindPlex {
-			word = notLinkedCopy
+			word = NotLinkedCopy
 		}
 
 		return Badge{Mark: style.GlyphSignIn, Word: word, Tone: theme.Warning}

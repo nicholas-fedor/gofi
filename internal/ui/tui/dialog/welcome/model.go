@@ -21,14 +21,6 @@ type Control int
 // Action is what a key press or a click on the Welcome dialog asks of the caller.
 type Action int
 
-// Pick is a value of the ui.theme and ui.appearance settings.
-type Pick struct {
-	// Name is the ui.theme value: a theme family, such as gofi, or the ID of one theme.
-	Name string
-	// Mode is the ui.appearance value: auto, dark or light.
-	Mode string
-}
-
 // Appearance is one choice of the appearance row: a ui.appearance value and how the row names
 // it.
 type Appearance struct {
@@ -47,20 +39,18 @@ type Deps struct {
 	// Apply paints the screen with a theme and an appearance.
 	Apply func(name, mode string)
 	// Resolve finds the theme a pick paints with.
-	Resolve func(pick Pick) (*theme.Theme, bool)
-	// Family returns the built-in family a theme is a variant of.
-	Family func(id string) (theme.Family, bool)
+	Resolve func(pick theme.Pick) (*theme.Theme, bool)
 	// Keep keeps folders as the music folders and scans them.
 	Keep func(folders []string) tea.Cmd
 	// KeepTheme keeps a pick in the settings, or is nil to keep it for the session only.
-	KeepTheme func(pick Pick) tea.Cmd
+	KeepTheme func(pick theme.Pick) tea.Cmd
 	// Dismiss records that the first run was dismissed, or is nil to dismiss it for the session
 	// only.
 	Dismiss func() tea.Cmd
 	// Folder is the folder the first field holds, such as ~/Music, or "".
 	Folder string
 	// Kept is the theme the screen shows, which Skip puts back.
-	Kept Pick
+	Kept theme.Pick
 	// Appearances are the choices of the appearance row, Auto, Dark and Light in that order.
 	Appearances []Appearance
 }
@@ -76,9 +66,9 @@ type Dialog struct {
 	// cancel stops the count in flight, or is nil.
 	cancel context.CancelFunc
 	// kept is the theme the screen showed when the dialog opened, which Skip puts back.
-	kept Pick
+	kept theme.Pick
 	// pick is the theme picked.
-	pick Pick
+	pick theme.Pick
 	// folders are the Music folders fields.
 	folders []form.Input
 	// count is how many audio files the folders hold.
@@ -170,7 +160,7 @@ func (d *Dialog) Focused() Control {
 //
 // Parameters:
 //   - pick: the pick the settings hold.
-func (d *Dialog) Stored(pick Pick) {
+func (d *Dialog) Stored(pick theme.Pick) {
 	d.kept = pick
 }
 

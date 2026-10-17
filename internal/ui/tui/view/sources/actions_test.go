@@ -84,7 +84,7 @@ func TestSourcesTest(t *testing.T) {
 			cmd, taken := s.Key(testSourceKey)
 			require.True(t, taken)
 			require.NotNil(t, cmd)
-			assert.Equal(t, checkingCopy, s.statusOf(&src).Word)
+			assert.Equal(t, CheckingCopy, s.statusOf(&src).Word)
 
 			again, _ := s.Key(testSourceKey)
 			assert.Nil(t, again, "a running test is not started twice")
@@ -101,7 +101,7 @@ func TestSourcesTest(t *testing.T) {
 				require.ErrorIs(t, reported, tt.want)
 			}
 
-			assert.NotEqual(t, checkingCopy, s.statusOf(&src).Word)
+			assert.NotEqual(t, CheckingCopy, s.statusOf(&src).Word)
 			assert.Equal(t, tt.want != nil, out.Len() > 0, "failures are logged")
 		})
 	}

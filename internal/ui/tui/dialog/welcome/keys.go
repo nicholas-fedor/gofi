@@ -6,6 +6,7 @@ package welcome
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -103,7 +104,7 @@ func (d *Dialog) press() (tea.Cmd, Action) {
 	case Theme:
 		d.cycleTheme(keymap.Right)
 	case Auto, Dark, Light:
-		d.repaint(Pick{Name: d.pick.Name, Mode: d.appearanceOf(control)})
+		d.repaint(theme.Pick{Name: d.pick.Name, Mode: d.appearanceOf(control)})
 	case Skip:
 		return d.skip(), Closes
 	case Start:

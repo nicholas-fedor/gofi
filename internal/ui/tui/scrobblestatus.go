@@ -53,6 +53,15 @@ func newScrobbleState() scrobbleState {
 	}
 }
 
+// Report returns the scrobbler's latest report, which the Settings view's Scrobbling section
+// counts the queued plays from.
+//
+// Returns:
+//   - scrobble.Report: the report, or the zero report before the first one.
+func (s *scrobbleState) Report() scrobble.Report {
+	return s.report
+}
+
 // scrobbled keeps the scrobbler's latest report and pushes the info toast of each service that
 // fails while plays wait for it, once in each stretch it fails. A service that works again
 // toasts again the next time it fails with plays waiting. The count is the scrobbler's.

@@ -8,19 +8,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
-
-// importThemeMsg asks the model for the Import theme dialog.
-type importThemeMsg struct{}
 
 // themeImportZone is the Settings view's Import… button.
 type themeImportZone struct{}
-
-// themeImportKey opens the Import theme dialog from the Settings view, as i imports stations
-// on the Radio view.
-const themeImportKey = "i"
 
 // The Import… button takes clicks.
 var _ clicker = themeImportZone{}
@@ -36,24 +30,6 @@ func (themeImportZone) click(model *Model) tea.Cmd {
 	model.openThemeImport()
 
 	return nil
-}
-
-// add lists a theme just imported and previews it, then keeps it, as enter keeps a theme.
-//
-// Parameters:
-//   - th: the theme.
-//
-// Returns:
-//   - tea.Cmd: the command that keeps the pick, or nil.
-func (s *settingsState) add(th *theme.Theme) tea.Cmd {
-	s.choices = append(s.choices, themeChoice{theme: th, mode: th.Appearance.String()})
-	s.resolver.themes = append(slices.Clone(s.resolver.themes), th)
-	s.pick = s.resolver.pickFor(th, s.chosen)
-
-	s.follow()
-	s.apply(s.pick.name, s.pick.mode)
-
-	return s.keep()
 }
 
 // landThemeKept takes in a theme the Import theme dialog kept: the theme joins the themes the
@@ -80,8 +56,8 @@ func (m *Model) landThemeKept(msg *themeimportdialog.KeptMsg) tea.Cmd {
 		return nil
 	}
 
-	cmd := m.view.settings.add(msg.Kept)
-	m.view.settings.resize(panelHeight(m.height))
+	cmd := m.view.settings.Add(msg.Kept)
+	m.view.settings.Resize(panelHeight(m.height))
 
 	return cmd
 }
@@ -109,19 +85,19 @@ func (m *Model) openThemeImport() {
 //   - bool: whether the message was one of them.
 func (m *Model) themeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case importThemeMsg:
+	case settingsview.ImportAskMsg:
 		m.openThemeImport()
 
 		return nil, true
 	case themeimportdialog.KeptMsg:
 		return m.landThemeKept(&msg), true
-	case themeExportedMsg:
+	case settingsview.ExportedMsg:
 		return m.landThemeExported(&msg), true
-	case newThemeMsg:
+	case settingsview.NewThemeAskMsg:
 		return m.openNewTheme(), true
-	case editThemeMsg:
+	case settingsview.EditThemeAskMsg:
 		return m.openEditTheme(), true
-	case themeSavedMsg:
+	case themeeditordialog.SavedMsg:
 		return m.landThemeSaved(&msg), true
 	default:
 		return nil, false

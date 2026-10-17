@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -193,7 +194,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 	}
 
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Dark))
-	assert.Equal(t, appearanceDark, rig.model.opts.Appearance)
+	assert.Equal(t, theme.ModeDark, rig.model.opts.Appearance)
 
 	rig.model.keepZones()
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Skip))

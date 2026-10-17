@@ -153,9 +153,9 @@ func welcomeBoard(t *testing.T) *welcomedialog.Dialog {
 
 	w := welcomedialog.New(&welcomedialog.Deps{
 		Parent: t.Context(), Count: newFakeSetup().CountFiles, Apply: func(string, string) {},
-		Resolve: welcomeResolve(themeResolver{themes: themes, detected: theme.Dark}), Family: familyOf, Keep: nil,
-		KeepTheme: nil, Dismiss: nil, Folder: "~/Music",
-		Kept: welcomedialog.Pick{Name: fallbackTheme, Mode: appearanceAuto}, Appearances: welcomeAppearances(),
+		Resolve: (&theme.Resolver{Themes: themes, Detected: theme.Dark}).Resolve, Keep: nil, KeepTheme: nil,
+		Dismiss: nil, Folder: "~/Music",
+		Kept: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto}, Appearances: welcomeAppearances(),
 	})
 	w.Land(w.Count()())
 

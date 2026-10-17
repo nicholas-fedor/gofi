@@ -43,7 +43,7 @@ type Model struct {
 	// lineup holds the sources, which one is active, and the generation of its requests.
 	lineup *sourceSet
 	// held is the theme and appearance the settings hold, as their latest change reported them.
-	held themePick
+	held theme.Pick
 	// palette holds the styles of the current theme.
 	palette style.Palette
 	// opts holds the settings the model was built with.
@@ -69,9 +69,6 @@ type Model struct {
 const (
 	// appName is shown in the title bar and the window title.
 	appName = "gofi"
-	// fallbackTheme is used when ui.theme names no known theme. It is the theme family named
-	// after the app.
-	fallbackTheme = appName
 	// seekStep is the seek distance of an arrow key.
 	seekStep = 5 * time.Second
 	// seekJump is the seek distance of a shift+arrow key.
@@ -108,7 +105,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		view:     newView(ctx, opts, lineup),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
-		held:     themePick{name: opts.Theme, mode: opts.Appearance},
+		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
 		unmuted:  0,
 		width:    0,
 		height:   0,
@@ -149,7 +146,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 func (m *Model) Init() tea.Cmd {
 	warnings := tea.Batch(m.signInToasts(nil), m.countWelcome(), m.countLocal())
 
-	if m.opts.Appearance == appearanceAuto {
+	if m.opts.Appearance == theme.ModeAuto {
 		return tea.Batch(tea.RequestBackgroundColor, warnings)
 	}
 
@@ -341,7 +338,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	}
 
 	if m.view.settings != nil {
-		m.view.settings.resize(panelHeight(height))
+		m.view.settings.Resize(panelHeight(height))
 	}
 
 	m.view.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))

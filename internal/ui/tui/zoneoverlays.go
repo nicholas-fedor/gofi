@@ -37,20 +37,8 @@ type searchGroupZone struct {
 	key string
 }
 
-// themeRowZone is a row of the Settings view's theme list.
-type themeRowZone struct {
-	// index is the theme's place in the list.
-	index int
-}
-
-// appearanceZone is a choice of the Settings view's Auto, Dark and Light.
-type appearanceZone struct {
-	// mode is the ui.appearance value the choice stands for.
-	mode string
-}
-
-// The menus', the toasts', the dialogs', the Search view's and the Settings view's zones take
-// clicks, and their lists take double-clicks and the wheel.
+// The menus', the toasts', the dialogs' and the Search view's zones take clicks, and their lists
+// take double-clicks and the wheel.
 var (
 	_ clicker  = menuItemZone{index: 0}
 	_ scroller = menuItemZone{index: 0}
@@ -60,10 +48,6 @@ var (
 	_ opener   = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
 	_ scroller = searchRowZone{pick: searchPick{key: "", kind: 0, index: 0}}
 	_ clicker  = searchGroupZone{key: ""}
-	_ clicker  = themeRowZone{index: 0}
-	_ opener   = themeRowZone{index: 0}
-	_ scroller = themeRowZone{index: 0}
-	_ clicker  = appearanceZone{mode: ""}
 )
 
 // menuItem returns the zone of a menu's entry, for the menus to mark their entries with.
@@ -218,90 +202,4 @@ func (z searchGroupZone) click(model *Model) tea.Cmd {
 	}
 
 	return search.setScope(z.key)
-}
-
-// click moves the focus to the theme list and previews the theme, as moving the cursor to it
-// does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z themeRowZone) click(model *Model) tea.Cmd {
-	if model.view.settings != nil {
-		model.view.settings.point(z.index)
-	}
-
-	return nil
-}
-
-// open keeps the theme, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the write of the kept theme, or nil.
-func (z themeRowZone) open(model *Model) tea.Cmd {
-	if model.view.settings == nil {
-		return nil
-	}
-
-	model.view.settings.point(z.index)
-
-	return model.view.settings.keep()
-}
-
-// scroll moves the focus to the theme list and its cursor, previewing the theme under it, as
-// the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (themeRowZone) scroll(model *Model, key string) tea.Cmd {
-	if model.view.settings != nil {
-		model.view.settings.focus, model.view.settings.listFocus = focusThemes, false
-		model.view.settings.themeKey(key)
-	}
-
-	return nil
-}
-
-// click moves the focus to the choice and previews the appearance, as the arrow keys do there.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the terminal background request when auto is chosen, or nil.
-func (z appearanceZone) click(model *Model) tea.Cmd {
-	if model.view.settings == nil {
-		return nil
-	}
-
-	model.view.settings.focus, model.view.settings.listFocus = focusAppearance, false
-
-	return model.view.settings.choose(z.mode)
-}
-
-// point moves the focus to the theme list and the cursor to a row a click picked, and previews
-// its theme, as themeKey does for a row it moves to.
-//
-// Parameters:
-//   - at: the row.
-func (s *settingsState) point(at int) {
-	s.focus, s.listFocus = focusThemes, false
-
-	if at == s.list.Cursor || at < 0 || at >= len(s.choices) {
-		return
-	}
-
-	s.list.Cursor = at
-	s.list.Offset = s.scroll(s.rows)
-	s.pick = s.resolver.pickFor(s.choices[at].theme, s.chosen)
-	s.apply(s.pick.name, s.pick.mode)
 }

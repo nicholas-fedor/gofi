@@ -136,7 +136,7 @@ func designView(t *testing.T, file string) view {
 		vw.shelf.albumList.Cursor = 2
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36", "flow-import-theme-120x36":
-		vw.settings = boardCursorRig(t).state
+		vw.settings = boardSettings(t)
 		vw.dialog = flowBoardDialog(t, board)
 	case "search-120x36", "search-120x36-single-source":
 		vw.search = wideSearchState(t, searchRows(36))

@@ -163,7 +163,7 @@ func TestThemeFilesSave(t *testing.T) {
 
 	dir := filepath.Join(t.TempDir(), "themes")
 	files := themeFiles{dir: dir}
-	th := userTheme(t)
+	th := designtest.UserTheme(t)
 
 	path, err := files.CreateTheme(t.Context(), th)
 	require.NoError(t, err)
@@ -172,7 +172,7 @@ func TestThemeFilesSave(t *testing.T) {
 	_, err = files.CreateTheme(t.Context(), th)
 	require.ErrorIs(t, err, theme.ErrThemeTaken)
 
-	changed := newBoardEditor(t, "gofi-dark").draft
+	changed := newBoardEditor(t, "gofi-dark").Draft()
 	changed.ID, changed.Name = "dusk", "Dusk"
 
 	path, err = files.ReplaceTheme(t.Context(), changed)
