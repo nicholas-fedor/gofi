@@ -10,8 +10,8 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/playlists"
-	"github.com/nicholas-fedor/gofi/internal/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/remotecli"

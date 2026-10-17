@@ -75,8 +75,9 @@ func fixtures(t *testing.T, names ...string) []playback.Item {
 	items := make([]playback.Item, 0, len(names))
 
 	for _, name := range names {
-		path, err := filepath.Abs(filepath.Join("..", "audio", "testdata", name))
+		path, err := filepath.Abs(filepath.Join("..", "..", "audio", "testdata", name))
 		require.NoError(t, err)
+		require.FileExists(t, path)
 
 		items = append(items, local.Item(path))
 	}
