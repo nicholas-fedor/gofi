@@ -162,7 +162,7 @@ gofi follows its Go house style, which wins over the table below where they diff
 - **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
 - Packages that resolve real paths isolate `HOME` and the XDG variables in a `TestMain`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
-- TUI golden tests (teatest/v2) at 80×24, 120×36 and 200×50, compared against `design/`.
+- TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`.
 - Benchmarks for hot paths (decode, resample, queue streamer).
 - Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).
 
