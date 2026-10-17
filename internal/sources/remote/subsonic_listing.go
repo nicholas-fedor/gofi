@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // Artists returns one page of the server's artists, cut from the whole index one getArtists
@@ -23,7 +24,7 @@ import (
 //     and how many the index holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, err
 	}
@@ -37,7 +38,7 @@ func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (
 	}
 
 	return sources.Page[sources.Artist]{
-		Items: each(window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
+		Items: listing.Convert(listing.Window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
 	}, nil
 }
 
@@ -56,7 +57,7 @@ func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (
 //   - error: [sources.ErrBadListQuery], [sources.ErrNoTrackListing] for a server without the OpenSubsonic
 //     extensions, or the ping or call failure.
 func (s *subsonicServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Track]{}, err
 	}
@@ -121,7 +122,7 @@ func (s *subsonicServer) songs(ctx context.Context, query sources.ListQuery) (so
 			return sources.Page[sources.Track]{}, err //nolint:wrapcheck // The caller names the source.
 		}
 
-		page.Items = append(page.Items, playable(songs, s.track)...)
+		page.Items = append(page.Items, listing.Playable(songs, s.track)...)
 
 		listed += len(songs)
 

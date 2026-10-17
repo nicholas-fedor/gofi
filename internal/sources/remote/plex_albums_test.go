@@ -5,6 +5,7 @@ package remote
 
 import (
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -115,7 +116,7 @@ func TestPlexAlbums(t *testing.T) {
 			assert.Equal(t, tt.total, page.Total)
 
 			if tt.query.Artist == "" {
-				assert.Equal(t, 1, count.calls(plexSections), "each page lists the libraries once")
+				assert.Equal(t, 1, count.calls(plexSections), "listing.Convert page lists the libraries once")
 			}
 		})
 	}
@@ -280,7 +281,7 @@ func TestPlexAlbumsRandom(t *testing.T) {
 		require.Len(t, page.Items, 4)
 		assert.Equal(t, 4, page.Total)
 		assert.Subset(t, every, refs(page.Items))
-		assert.Len(t, uniq(refs(page.Items)), 4)
+		assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), 4, "no album twice")
 		assert.Equal(t, [][2]string{{"0", "4"}}, pageAt(t, count, plexFirst))
 		assert.Equal(t, [][2]string{{"0", "4"}}, pageAt(t, count, plexSecond))
 		assert.Equal(t, []string{"random"}, sortsAt(t, count, plexSecond))

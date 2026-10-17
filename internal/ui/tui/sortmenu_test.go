@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -39,7 +39,7 @@ func TestSortMenuOrders(t *testing.T) {
 			artist: sources.SortYear, wantAll: sources.SortAdded, wantArtist: sources.SortYear,
 		},
 		{
-			name: "offered", offered: remote.AlbumSorts(), want: remote.AlbumSorts(), all: sources.SortRandom,
+			name: "offered", offered: listing.AlbumSorts(), want: listing.AlbumSorts(), all: sources.SortRandom,
 			artist: sources.SortPlays, wantAll: sources.SortRandom, wantArtist: sources.SortPlays, samplesAll: true,
 		},
 		{
@@ -79,8 +79,8 @@ func TestSortMenuOrders(t *testing.T) {
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
-	names := make([]string, 0, len(remote.AlbumSorts()))
-	for _, order := range remote.AlbumSorts() {
+	names := make([]string, 0, len(listing.AlbumSorts()))
+	for _, order := range listing.AlbumSorts() {
 		names = append(names, sortName(order))
 	}
 

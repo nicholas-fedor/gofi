@@ -109,7 +109,7 @@ func TestPlexListings(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
 			assert.Equal(t, tt.total, total)
-			assert.Equal(t, 1, count.calls(plexSections), "each page lists the libraries once")
+			assert.Equal(t, 1, count.calls(plexSections), "listing.Convert page lists the libraries once")
 
 			for _, sent := range append(count.sent(plexFirst), count.sent(plexSecond)...) {
 				query, parseErr := url.ParseQuery(sent)

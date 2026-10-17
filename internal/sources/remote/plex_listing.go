@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
@@ -33,7 +34,7 @@ type sectionLister func(
 //     libraries hold together.
 //   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *plexServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, err
 	}
@@ -43,7 +44,7 @@ func (s *plexServer) Artists(ctx context.Context, query sources.ListQuery) (sour
 		return sources.Page[sources.Artist]{}, err
 	}
 
-	return sources.Page[sources.Artist]{Items: each(listed.Items, s.artist), Total: listed.Total}, nil
+	return sources.Page[sources.Artist]{Items: listing.Convert(listed.Items, s.artist), Total: listed.Total}, nil
 }
 
 // Tracks returns one page of the tracks of every music library, walked as [plexServer.walk]
@@ -60,7 +61,7 @@ func (s *plexServer) Artists(ctx context.Context, query sources.ListQuery) (sour
 //     together.
 //   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *plexServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Track]{}, err
 	}
@@ -70,7 +71,7 @@ func (s *plexServer) Tracks(ctx context.Context, query sources.ListQuery) (sourc
 		return sources.Page[sources.Track]{}, err
 	}
 
-	return sources.Page[sources.Track]{Items: playable(listed.Items, s.track), Total: listed.Total}, nil
+	return sources.Page[sources.Track]{Items: listing.Playable(listed.Items, s.track), Total: listed.Total}, nil
 }
 
 // musicSections lists the server's music libraries, renewing the token once when the server
@@ -177,7 +178,7 @@ func (s *plexServer) walk(
 
 		page.Total += listed.Total
 
-		page.Items = append(page.Items, window(listed.Items, 0, want)...)
+		page.Items = append(page.Items, listing.Window(listed.Items, 0, want)...)
 	}
 
 	return page, nil

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // The Jellyfin server lists its playlists.
@@ -29,7 +30,7 @@ var _ sources.PlaylistBrowser = (*jellyfinServer)(nil)
 func (s *jellyfinServer) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Playlist]{}, err
 	}
@@ -42,7 +43,7 @@ func (s *jellyfinServer) Playlists(
 		return sources.Page[sources.Playlist]{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return sources.Page[sources.Playlist]{Items: each(items, s.playlist), Total: total}, nil
+	return sources.Page[sources.Playlist]{Items: listing.Convert(items, s.playlist), Total: total}, nil
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an
@@ -66,7 +67,7 @@ func (s *jellyfinServer) PlaylistTracks(ctx context.Context, playlist string) ([
 		return nil, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return playable(items, s.track), nil
+	return listing.Playable(items, s.track), nil
 }
 
 // playlist turns a playlist item into a listed playlist.

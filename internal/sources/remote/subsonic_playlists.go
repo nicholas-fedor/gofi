@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -27,7 +28,7 @@ import (
 func (s *subsonicServer) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Playlist]{}, err
 	}
@@ -43,7 +44,7 @@ func (s *subsonicServer) Playlists(
 	s.keepCovers(lists)
 
 	return sources.Page[sources.Playlist]{
-		Items: each(window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
+		Items: listing.Convert(listing.Window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
 	}, nil
 }
 
@@ -67,7 +68,7 @@ func (s *subsonicServer) PlaylistTracks(ctx context.Context, playlist string) ([
 		return nil, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return playable(songs, s.track), nil
+	return listing.Playable(songs, s.track), nil
 }
 
 // coverID returns the cover art ID of an album or a playlist: the one the last playlist listing

@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -187,7 +188,7 @@ func localSource(db *store.Store, inSearch bool) Source {
 //   - Source: the source, registered under the account's [accounts.Account.Key].
 func serverSource(conn *remote.Connection) Source {
 	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: remote.AlbumSorts(),
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: listing.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
 		Status: StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}

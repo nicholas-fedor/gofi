@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -96,7 +97,7 @@ func (s *subsonicServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 		return nil, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return playable(songs, s.track), nil
+	return listing.Playable(songs, s.track), nil
 }
 
 // Describe pings the server, and records whether it reports the OpenSubsonic extensions.
@@ -242,9 +243,9 @@ func (s *subsonicServer) searchCounts(
 	}
 
 	return sources.Results{
-		Artists:   each(found.Artists, s.artist),
-		Albums:    each(found.Albums, s.album),
-		Tracks:    playable(found.Songs, s.track),
+		Artists:   listing.Convert(found.Artists, s.artist),
+		Albums:    listing.Convert(found.Albums, s.album),
+		Tracks:    listing.Playable(found.Songs, s.track),
 		Playlists: nil,
 	}, nil
 }

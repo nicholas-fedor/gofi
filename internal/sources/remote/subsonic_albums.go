@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -29,13 +30,13 @@ import (
 //   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
 //     [subsonic.ErrNotFound] for an artist the server does not have, or the call failure.
 func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	err := checkAlbumQuery(query)
+	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
-	if pastSample(query) {
-		return afterSample(), nil
+	if listing.PastSample(query) {
+		return listing.AfterSample(), nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -73,7 +74,7 @@ func (s *subsonicServer) albumList(ctx context.Context, query sources.AlbumQuery
 		}
 
 		// The client reports an unknown total as subsonic.TotalUnknown, which has the same value.
-		page.Items, page.Total = append(page.Items, each(albums, s.album)...), total
+		page.Items, page.Total = append(page.Items, listing.Convert(albums, s.album)...), total
 
 		if len(albums) < want {
 			break
@@ -102,7 +103,7 @@ func (s *subsonicServer) artistAlbums(
 		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return sortedPage(each(albums, s.played), query)
+	return listing.SortedPage(listing.Convert(albums, s.played), query)
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies
@@ -112,9 +113,9 @@ func (s *subsonicServer) artistAlbums(
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - playedAlbum: the album, whose Ref is its ID.
-func (s *subsonicServer) played(album *subsonic.Album) playedAlbum {
-	return playedAlbum{album: s.album(album), plays: album.PlayCount}
+//   - listing.PlayedAlbum: the album, whose Ref is its ID.
+func (s *subsonicServer) played(album *subsonic.Album) listing.PlayedAlbum {
+	return listing.PlayedAlbum{Album: s.album(album), Plays: album.PlayCount}
 }
 
 // sample returns a random sample of the server's albums through one getAlbumList2 call, which
@@ -134,5 +135,5 @@ func (s *subsonicServer) sample(ctx context.Context, limit int) (sources.Page[so
 		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return sampled(each(albums, s.album)), nil
+	return listing.Sample(listing.Convert(albums, s.album)), nil
 }

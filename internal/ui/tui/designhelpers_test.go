@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // frameRegion returns the cells of a design frame under testdata/design that fall in area, one
@@ -242,7 +242,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 		}
 
 		vw.shelf.source, vw.active = boardServerName, 2
-		vw.sort.offer(remote.AlbumSorts())
+		vw.sort.offer(listing.AlbumSorts())
 		deliver(vw.shelf.albums, 0, listingPage(albums, 0, menuServerCount))
 	default:
 		return false

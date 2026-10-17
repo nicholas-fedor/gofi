@@ -3755,6 +3755,10 @@ linters:
       # ignore-package-globs:
       #     - encoding/*
       #     - github.com/pkg/*
+      ignore-package-globs:
+        # The listing helpers' errors name the query they refuse, and the servers return them as
+        # their own.
+        - github.com/nicholas-fedor/gofi/internal/sources/listing
       # An array of strings that specify regular expressions of interfaces to ignore.
       # Default: []
       # ignore-interface-regexps:

@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -82,7 +82,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 				Status: StatusConnected, InSearch: true,
 			},
 			{
-				Browser: server, Sorts: remote.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
+				Browser: server, Sorts: listing.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
 				Status: StatusUnchecked, InSearch: true,
 			},
 		},
@@ -202,7 +202,7 @@ func TestSortFallback(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, remote.AlbumSorts(), m.view.sort.orders, "the server offers six orders")
+	assert.Equal(t, listing.AlbumSorts(), m.view.sort.orders, "the server offers six orders")
 
 	for range 4 {
 		press(t, m, keyRune('j'))

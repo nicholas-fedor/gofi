@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is
@@ -21,7 +22,7 @@ import (
 //   - sources.Page[sources.Artist]: the artists, and how many the listing holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, err
 	}
@@ -34,7 +35,7 @@ func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (
 		return sources.Page[sources.Artist]{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return sources.Page[sources.Artist]{Items: each(items, s.artist), Total: total}, nil
+	return sources.Page[sources.Artist]{Items: listing.Convert(items, s.artist), Total: total}, nil
 }
 
 // Tracks returns one page of the user's tracks, sorted by album artist, album, disc and track.
@@ -48,7 +49,7 @@ func (s *jellyfinServer) Artists(ctx context.Context, query sources.ListQuery) (
 //   - sources.Page[sources.Track]: the playable tracks, and how many the listing holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
 func (s *jellyfinServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Track]{}, err
 	}
@@ -61,5 +62,5 @@ func (s *jellyfinServer) Tracks(ctx context.Context, query sources.ListQuery) (s
 		return sources.Page[sources.Track]{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return sources.Page[sources.Track]{Items: playable(items, s.track), Total: total}, nil
+	return sources.Page[sources.Track]{Items: listing.Playable(items, s.track), Total: total}, nil
 }

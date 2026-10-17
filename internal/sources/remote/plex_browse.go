@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
@@ -39,7 +40,7 @@ func (s *plexServer) AlbumTracks(ctx context.Context, album string) ([]sources.T
 		return nil, err
 	}
 
-	listed := playable(tracks, s.track)
+	listed := listing.Playable(tracks, s.track)
 
 	for i := range listed {
 		listed[i].AlbumRef = cmp.Or(listed[i].AlbumRef, album)
@@ -81,7 +82,7 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
-	tracks := window(found[plex.ItemTrack], 0, limit)
+	tracks := listing.Window(found[plex.ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {
@@ -89,9 +90,9 @@ func (s *plexServer) Search(ctx context.Context, query string, limit int) (sourc
 	}
 
 	return sources.Results{
-		Artists:   each(window(found[plex.ItemArtist], 0, limit), s.artist),
-		Albums:    each(window(found[plex.ItemAlbum], 0, limit), s.album),
-		Tracks:    playable(tracks, s.track),
+		Artists:   listing.Convert(listing.Window(found[plex.ItemArtist], 0, limit), s.artist),
+		Albums:    listing.Convert(listing.Window(found[plex.ItemAlbum], 0, limit), s.album),
+		Tracks:    listing.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
 }

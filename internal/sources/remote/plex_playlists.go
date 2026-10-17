@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
@@ -33,7 +34,7 @@ const plexEntries = 500
 func (s *plexServer) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
-	err := checkListQuery(query)
+	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Playlist]{}, err
 	}
@@ -55,7 +56,7 @@ func (s *plexServer) Playlists(
 
 	s.keepPlaylistArt(listed.Items)
 
-	return sources.Page[sources.Playlist]{Items: each(listed.Items, s.playlist), Total: listed.Total}, nil
+	return sources.Page[sources.Playlist]{Items: listing.Convert(listed.Items, s.playlist), Total: listed.Total}, nil
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
@@ -93,7 +94,7 @@ func (s *plexServer) PlaylistTracks(ctx context.Context, playlist string) ([]sou
 		return nil, err
 	}
 
-	return playable(entries, s.track), nil
+	return listing.Playable(entries, s.track), nil
 }
 
 // keepPlaylistArt records the image path of each listed playlist that names one, for

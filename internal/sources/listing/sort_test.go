@@ -1,9 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package listing
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -18,16 +19,16 @@ import (
 // two albums tie on everything but their ID.
 //
 // Returns:
-//   - []playedAlbum: the albums.
-func artistDiscography() []playedAlbum {
+//   - []PlayedAlbum: the albums.
+func artistDiscography() []PlayedAlbum {
 	day := func(n int) time.Time { return time.Date(2024, time.May, n, 10, 0, 0, 0, time.UTC) }
 
-	return []playedAlbum{
-		{album: sources.Album{Ref: "a1", Title: "Mezzanine", Artist: "Massive Attack", Added: day(3), Year: 1998}, plays: 9},
-		{album: sources.Album{Ref: "a2", Title: "blue Lines", Artist: "Massive Attack", Added: day(1), Year: 1991}, plays: 0},
-		{album: sources.Album{Ref: "a3", Title: "Heligoland", Artist: "Massive Attack", Added: day(5), Year: 2010}, plays: 3},
-		{album: sources.Album{Ref: "a4", Title: "Collected", Artist: "massive attack", Added: day(4), Year: 0}, plays: 3},
-		{album: sources.Album{Ref: "a5", Title: "Collected", Artist: "massive attack", Added: day(4), Year: 0}, plays: 3},
+	return []PlayedAlbum{
+		{Album: sources.Album{Ref: "a1", Title: "Mezzanine", Artist: "Massive Attack", Added: day(3), Year: 1998}, Plays: 9},
+		{Album: sources.Album{Ref: "a2", Title: "blue Lines", Artist: "Massive Attack", Added: day(1), Year: 1991}, Plays: 0},
+		{Album: sources.Album{Ref: "a3", Title: "Heligoland", Artist: "Massive Attack", Added: day(5), Year: 2010}, Plays: 3},
+		{Album: sources.Album{Ref: "a4", Title: "Collected", Artist: "massive attack", Added: day(4), Year: 0}, Plays: 3},
+		{Album: sources.Album{Ref: "a5", Title: "Collected", Artist: "massive attack", Added: day(4), Year: 0}, Plays: 3},
 	}
 }
 
@@ -104,7 +105,7 @@ func TestSortedPage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := sortedPage(artistDiscography(), tt.query)
+			page, err := SortedPage(artistDiscography(), tt.query)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 			assert.Equal(t, 5, page.Total)
@@ -119,16 +120,16 @@ func TestSortedPageRandom(t *testing.T) {
 
 	every := []string{"a1", "a2", "a3", "a4", "a5"}
 
-	page, err := sortedPage(artistDiscography(), sources.AlbumQuery{
+	page, err := SortedPage(artistDiscography(), sources.AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 3, Sort: sources.SortRandom,
 	})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
 	assert.Subset(t, every, refs(page.Items))
-	assert.ElementsMatch(t, refs(page.Items), uniq(refs(page.Items)))
+	assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), len(page.Items), "no album twice")
 
-	whole, err := sortedPage(artistDiscography(), sources.AlbumQuery{
+	whole, err := SortedPage(artistDiscography(), sources.AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 50, Sort: sources.SortRandom,
 	})
 	require.NoError(t, err)
@@ -140,7 +141,7 @@ func TestSortedPageRandom(t *testing.T) {
 func TestSortedPageUnknownSort(t *testing.T) {
 	t.Parallel()
 
-	page, err := sortedPage(artistDiscography(), sources.AlbumQuery{
+	page, err := SortedPage(artistDiscography(), sources.AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 3, Sort: sources.AlbumSort(99),
 	})
 	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
@@ -155,12 +156,12 @@ func TestSortedPageUnknownSort(t *testing.T) {
 func TestPastSample(t *testing.T) {
 	t.Parallel()
 
-	assert.False(t, pastSample(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortRandom}))
-	assert.True(t, pastSample(sources.AlbumQuery{Artist: "", Offset: 1, Limit: 5, Sort: sources.SortRandom}))
-	assert.True(t, pastSample(sources.AlbumQuery{Artist: "ar1", Offset: 50, Limit: 5, Sort: sources.SortRandom}))
-	assert.False(t, pastSample(sources.AlbumQuery{Artist: "", Offset: 50, Limit: 5, Sort: sources.SortAdded}))
+	assert.False(t, PastSample(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortRandom}))
+	assert.True(t, PastSample(sources.AlbumQuery{Artist: "", Offset: 1, Limit: 5, Sort: sources.SortRandom}))
+	assert.True(t, PastSample(sources.AlbumQuery{Artist: "ar1", Offset: 50, Limit: 5, Sort: sources.SortRandom}))
+	assert.False(t, PastSample(sources.AlbumQuery{Artist: "", Offset: 50, Limit: 5, Sort: sources.SortAdded}))
 
-	page := afterSample()
+	page := AfterSample()
 	assert.Empty(t, page.Items)
 	assert.Equal(t, sources.TotalUnknown, page.Total)
 }
@@ -176,22 +177,18 @@ func TestCompareNames(t *testing.T) {
 	assert.Zero(t, compareNames("Dummy", "Dummy"))
 }
 
-// uniq returns the distinct strings of items, in order.
+// refs returns the refs of albums, in order.
 //
 // Parameters:
-//   - items: the strings.
+//   - albums: the albums.
 //
 // Returns:
-//   - []string: the first of each string.
-func uniq(items []string) []string {
-	seen := map[string]bool{}
-	out := []string{}
+//   - []string: the refs, empty when there are no albums.
+func refs(albums []sources.Album) []string {
+	out := make([]string, 0, len(albums))
 
-	for _, item := range items {
-		if !seen[item] {
-			seen[item] = true
-			out = append(out, item)
-		}
+	for i := range albums {
+		out = append(out, albums[i].Ref)
 	}
 
 	return out

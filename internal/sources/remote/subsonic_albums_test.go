@@ -5,6 +5,7 @@ package remote
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -295,7 +296,7 @@ func TestSubsonicAlbumsRandom(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, page.Items, 4)
 		assert.Equal(t, 4, page.Total, "the sample counts itself, not the server's 6")
-		assert.ElementsMatch(t, refs(page.Items), uniq(refs(page.Items)))
+		assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), len(page.Items), "no album twice")
 
 		sent := count.sent("/rest/getAlbumList2")
 		require.Len(t, sent, 1)
@@ -314,7 +315,7 @@ func TestSubsonicAlbumsRandom(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, page.Items, 500)
 		assert.Equal(t, 500, page.Total)
-		assert.Len(t, uniq(refs(page.Items)), 500)
+		assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), 500, "no album twice")
 		assert.Equal(t, 1, count.calls("/rest/getAlbumList2"), "a second call would reshuffle")
 	})
 

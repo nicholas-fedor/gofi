@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // Search finds the user's album artists, albums and tracks whose names match query. The client
@@ -80,9 +81,9 @@ func (s *jellyfinServer) searchWithin(
 	}
 
 	return sources.Results{
-		Artists:   each(artists, s.artist),
-		Albums:    each(albums, s.album),
-		Tracks:    playable(tracks, s.track),
+		Artists:   listing.Convert(artists, s.artist),
+		Albums:    listing.Convert(albums, s.album),
+		Tracks:    listing.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
 }

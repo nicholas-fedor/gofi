@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/sources/remote/mocks"
@@ -320,7 +321,7 @@ func TestServerSource(t *testing.T) {
 		assert.IsType(t, &cache.Browser{}, src.Browser)
 		assert.Same(t, conn.Server, src.Searcher)
 		assert.Same(t, conn.Server, src.Art, "the server fetches its covers, past the cache")
-		assert.Equal(t, remote.AlbumSorts(), src.Sorts)
+		assert.Equal(t, listing.AlbumSorts(), src.Sorts)
 	})
 
 	t.Run("failed", func(t *testing.T) {
@@ -336,7 +337,7 @@ func TestServerSource(t *testing.T) {
 		assert.Equal(t, StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
-		assert.Equal(t, remote.AlbumSorts(), src.Sorts)
+		assert.Equal(t, listing.AlbumSorts(), src.Sorts)
 
 		page, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)

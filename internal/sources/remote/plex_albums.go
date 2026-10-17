@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
@@ -28,14 +29,14 @@ import (
 //     [plex.ErrBadKey] for an artist that is not a rating key, [plex.ErrNotFound] for an artist
 //     the server does not have, or the call failure.
 func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	err := checkAlbumQuery(query)
+	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
 	switch {
-	case pastSample(query):
-		return afterSample(), nil
+	case listing.PastSample(query):
+		return listing.AfterSample(), nil
 	case query.Artist != "":
 		return s.artistAlbums(ctx, query)
 	case query.Sort == sources.SortRandom:
@@ -48,7 +49,7 @@ func (s *plexServer) Albums(ctx context.Context, query sources.AlbumQuery) (sour
 			return sources.Page[sources.Album]{}, walkErr
 		}
 
-		return sources.Page[sources.Album]{Items: each(listed.Items, s.album), Total: listed.Total}, nil
+		return sources.Page[sources.Album]{Items: listing.Convert(listed.Items, s.album), Total: listed.Total}, nil
 	}
 }
 
@@ -71,7 +72,7 @@ func (s *plexServer) artistAlbums(
 		return sources.Page[sources.Album]{}, err
 	}
 
-	return sortedPage(each(albums, s.played), query)
+	return listing.SortedPage(listing.Convert(albums, s.played), query)
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies
@@ -81,9 +82,9 @@ func (s *plexServer) artistAlbums(
 //   - album: the album.
 //
 // Returns:
-//   - playedAlbum: the album, whose Ref is its rating key.
-func (s *plexServer) played(album *plex.Metadata) playedAlbum {
-	return playedAlbum{album: s.album(album), plays: album.ViewCount}
+//   - listing.PlayedAlbum: the album, whose Ref is its rating key.
+func (s *plexServer) played(album *plex.Metadata) listing.PlayedAlbum {
+	return listing.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
 }
 
 // sample returns a random sample of the albums of every music library. It asks each library
@@ -117,9 +118,9 @@ func (s *plexServer) sample(ctx context.Context, limit int) (sources.Page[source
 		drawn = append(drawn, listed.Items...)
 	}
 
-	shuffle(drawn)
+	listing.Shuffle(drawn)
 
-	return sampled(each(window(drawn, 0, limit), s.album)), nil
+	return listing.Sample(listing.Convert(listing.Window(drawn, 0, limit), s.album)), nil
 }
 
 // albumLister returns the lister of a music library's albums in an order, for

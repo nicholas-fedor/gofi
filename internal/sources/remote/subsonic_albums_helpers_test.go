@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -64,7 +65,7 @@ func (c subsonicCatalog) albumList(w http.ResponseWriter, query url.Values) {
 		w.Header().Set("X-Total-Count", strconv.Itoa(len(albums)))
 	}
 
-	subsonicReply(w, "albumList2", map[string]any{"album": window(albums, offset, min(size, subsonicPage))})
+	subsonicReply(w, "albumList2", map[string]any{"album": listing.Window(albums, offset, min(size, subsonicPage))})
 }
 
 // all returns every album the server holds, the newest first.
@@ -115,7 +116,7 @@ func (c subsonicCatalog) artist(w http.ResponseWriter, id string) {
 //   - bool: whether the server knows the list.
 func (c subsonicCatalog) sortedList(query url.Values) ([]subsonic.Album, bool) {
 	albums := c.all()
-	byName := func(a, b subsonic.Album) int { return compareNames(a.Name, b.Name) }
+	byName := func(a, b subsonic.Album) int { return serverNames(a.Name, b.Name) }
 
 	switch query.Get("type") {
 	case subsonic.ListNewest:
@@ -123,7 +124,7 @@ func (c subsonicCatalog) sortedList(query url.Values) ([]subsonic.Album, bool) {
 		slices.SortStableFunc(albums, byName)
 	case subsonic.ListByArtist:
 		slices.SortStableFunc(albums, func(a, b subsonic.Album) int {
-			return cmp.Or(compareNames(a.Artist, b.Artist), byName(a, b))
+			return cmp.Or(serverNames(a.Artist, b.Artist), byName(a, b))
 		})
 	case subsonic.ListByYear:
 		return yearList(albums, query)
@@ -167,8 +168,20 @@ func yearList(albums []subsonic.Album, query url.Values) ([]subsonic.Album, bool
 			byYear = -byYear
 		}
 
-		return cmp.Or(byYear, compareNames(a.Name, b.Name))
+		return cmp.Or(byYear, serverNames(a.Name, b.Name))
 	})
 
 	return albums, true
+}
+
+// serverNames compares two names as the fake server sorts them: ignoring case, then exactly.
+//
+// Parameters:
+//   - a: a name.
+//   - b: another name.
+//
+// Returns:
+//   - int: negative when a comes first.
+func serverNames(a, b string) int {
+	return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
 }

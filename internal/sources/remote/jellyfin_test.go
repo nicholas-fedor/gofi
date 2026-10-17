@@ -5,6 +5,7 @@ package remote
 
 import (
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -277,7 +278,7 @@ func TestJellyfinAlbumsSorted(t *testing.T) {
 
 		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: sources.SortRandom})
 		require.NoError(t, err)
-		assert.Len(t, uniq(refs(page.Items)), 5)
+		assert.Len(t, slices.Compact(slices.Sorted(slices.Values(refs(page.Items)))), 5, "no album twice")
 		assert.Equal(t, 5, page.Total, "the sample counts itself, not the server's 22")
 
 		sent := count.sent("/Items")

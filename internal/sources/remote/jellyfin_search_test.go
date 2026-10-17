@@ -44,7 +44,7 @@ func TestJellyfinSearch(t *testing.T) {
 			},
 		},
 	}, results)
-	assert.Equal(t, 3, count.total(), "one request for each kind")
+	assert.Equal(t, 3, count.total(), "one request for listing.Convert kind")
 
 	results, err = server.Search(ctx, "  ", 2)
 	require.NoError(t, err)
@@ -116,7 +116,7 @@ func TestJellyfinSearchKind(t *testing.T) {
 				assert.ElementsMatch(t, tt.sent[path], sent[path], "the requests to %s", path)
 			}
 
-			assert.Equal(t, requests, count.total(), "one request for each kind asked")
+			assert.Equal(t, requests, count.total(), "one request for listing.Convert kind asked")
 		})
 	}
 }

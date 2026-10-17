@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // jellyfinServer is a Jellyfin server, seen as one user.
@@ -98,7 +99,7 @@ func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 		return nil, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return playable(items, s.track), nil
+	return listing.Playable(items, s.track), nil
 }
 
 // Albums returns one page of the user's albums, in the order query.Sort names, one of
@@ -116,13 +117,13 @@ func (s *jellyfinServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 //   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call, or the call
 //     failure.
 func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	err := checkAlbumQuery(query)
+	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
 	}
 
-	if pastSample(query) {
-		return afterSample(), nil
+	if listing.PastSample(query) {
+		return listing.AfterSample(), nil
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -134,10 +135,10 @@ func (s *jellyfinServer) Albums(ctx context.Context, query sources.AlbumQuery) (
 	}
 
 	if query.Sort == sources.SortRandom {
-		return sampled(each(items, s.album)), nil
+		return listing.Sample(listing.Convert(items, s.album)), nil
 	}
 
-	return sources.Page[sources.Album]{Items: each(items, s.album), Total: total}, nil
+	return sources.Page[sources.Album]{Items: listing.Convert(items, s.album), Total: total}, nil
 }
 
 // Describe checks the server and the token.
