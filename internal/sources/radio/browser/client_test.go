@@ -102,6 +102,37 @@ func failing(t *testing.T, status int) (string, *atomic.Int32) {
 	return server.URL, &asked
 }
 
+// unreachable returns the address of a server that drops every connection before it answers.
+// It keeps its port for the whole test, so no other test's server can take the port and answer
+// in its place, as one could for the port of a closed server.
+func unreachable(t *testing.T) string {
+	t.Helper()
+
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+
+			_ = conn.Close()
+		}
+	})
+
+	t.Cleanup(func() {
+		_ = listener.Close()
+
+		wg.Wait()
+	})
+
+	return "http://" + listener.Addr().String()
+}
+
 // TestClientFallsBack covers a server that cannot be reached, one that fails and one whose
 // answer does not decode each making way for the next, and the next request going straight to
 // the server that answered.
@@ -110,8 +141,7 @@ func TestClientFallsBack(t *testing.T) {
 
 	fake := browsertest.New(t, browsertest.Stations())
 
-	gone := httptest.NewServer(http.NotFoundHandler())
-	gone.Close()
+	gone := unreachable(t)
 
 	broken, brokenAsked := failing(t, http.StatusServiceUnavailable)
 
@@ -120,7 +150,7 @@ func TestClientFallsBack(t *testing.T) {
 	}))
 	t.Cleanup(garbled.Close)
 
-	client := newClient(t, gone.URL, broken, garbled.URL, fake.URL())
+	client := newClient(t, gone, broken, garbled.URL, fake.URL())
 
 	found, err := client.TopVoted(t.Context(), 2)
 	require.NoError(t, err)
