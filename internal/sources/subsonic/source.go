@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Source plays songs from one server. Each stream is read ahead on its own goroutine, so the

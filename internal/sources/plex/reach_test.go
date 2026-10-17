@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // sent is one request the recording transport saw.

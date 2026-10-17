@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // atomFeed is an Atom feed whose entries carry their audio as enclosure links.

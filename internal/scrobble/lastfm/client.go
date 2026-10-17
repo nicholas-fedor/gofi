@@ -17,8 +17,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Client calls the Last.fm API with one API account.

@@ -10,9 +10,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"

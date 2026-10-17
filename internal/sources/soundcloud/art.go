@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Art returns the artwork of a track or a playlist at 500 pixels a side: its own artwork, or a

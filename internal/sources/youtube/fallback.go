@@ -7,8 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch

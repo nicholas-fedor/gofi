@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // xing is what a Xing or Info header in an MP3 file's first frame says about the file.

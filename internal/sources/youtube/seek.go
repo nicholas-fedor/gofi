@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // cut is where a stream started partway through a file begins: the file's header, then its

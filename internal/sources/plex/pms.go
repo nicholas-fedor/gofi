@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Server talks to one Plex Media Server.

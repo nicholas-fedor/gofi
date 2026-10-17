@@ -6,7 +6,7 @@ package sourcecli
 import (
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // plainWarning is the line an add prints before it logs in to a server at plain http outside a

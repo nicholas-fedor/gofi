@@ -10,8 +10,8 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // coverArtMethod is the API method that sends cover art.

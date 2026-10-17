@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // media is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives

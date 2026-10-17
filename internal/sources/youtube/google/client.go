@@ -12,8 +12,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Client talks to Google's OAuth endpoints and to the YouTube Data API as one OAuth client.

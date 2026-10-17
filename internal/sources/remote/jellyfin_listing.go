@@ -6,8 +6,8 @@ package remote
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is

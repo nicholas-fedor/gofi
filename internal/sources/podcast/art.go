@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 var _ sources.ArtFetcher = (*Source)(nil)

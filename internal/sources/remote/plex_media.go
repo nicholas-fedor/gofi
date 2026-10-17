@@ -7,7 +7,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 

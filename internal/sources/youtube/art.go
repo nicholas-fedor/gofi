@@ -12,8 +12,8 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // thumbs remembers the thumbnail to show for each video and playlist the source listed, so its

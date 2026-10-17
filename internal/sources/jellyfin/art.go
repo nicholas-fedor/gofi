@@ -10,8 +10,8 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // PrimaryImage downloads an item's primary image, such as an album's cover, read whole so it

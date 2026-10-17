@@ -11,10 +11,10 @@ import (
 	"path"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/hls"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Streaming a station over HLS.

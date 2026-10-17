@@ -12,9 +12,9 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,

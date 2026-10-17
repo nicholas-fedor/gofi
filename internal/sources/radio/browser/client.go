@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // Client asks radio-browser.info for stations. It finds the servers once, when it first needs

@@ -9,9 +9,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/hls"
-	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 )
 
 // Playing a track.
