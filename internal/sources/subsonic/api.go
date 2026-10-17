@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// Server describes the server a ping reached.
-type Server struct {
+// Software describes the server software a ping reached.
+type Software struct {
 	// Type names the server software, such as navidrome, or "" when it does not say.
 	Type string
 	// Version is the server software's version, or "".
@@ -122,21 +122,40 @@ func (s *Song) Length() time.Duration {
 	return time.Duration(s.Duration) * time.Second
 }
 
+// String names the server's software and version.
+//
+// Returns:
+//   - string: such as "navidrome 0.53.3", the software alone when it names no version, or
+//     "Subsonic API 1.16.1" when the server does not name its software.
+func (s Software) String() string {
+	if s.Type == "" {
+		return "Subsonic API " + s.API
+	}
+
+	if s.Version == "" {
+		return s.Type
+	}
+
+	return s.Type + " " + s.Version
+}
+
 // Ping checks that the server answers and accepts the credentials.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - Server: what the server says about itself.
+//   - Software: what the server says about itself.
 //   - error: [ErrBadCredentials], [ErrTokenUnsupported], or the call failure.
-func (c *Client) Ping(ctx context.Context) (Server, error) {
+func (c *Client) Ping(ctx context.Context) (Software, error) {
 	resp, err := c.call(ctx, "ping", nil)
 	if err != nil {
-		return Server{}, err
+		return Software{}, err
 	}
 
-	return Server{Type: resp.Type, Version: resp.ServerVersion, API: resp.Version, OpenSubsonic: resp.OpenSubsonic}, nil
+	return Software{
+		Type: resp.Type, Version: resp.ServerVersion, API: resp.Version, OpenSubsonic: resp.OpenSubsonic,
+	}, nil
 }
 
 // Stream opens a song's audio as the original file, without transcoding.

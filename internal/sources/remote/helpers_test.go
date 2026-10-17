@@ -6,11 +6,9 @@ package remote
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"strconv"
 	"sync"
 	"testing"
 
@@ -343,25 +341,6 @@ func trackRefs(tracks []sources.Track) []string {
 	return out
 }
 
-// numbered returns the IDs of the albums numbered from first up to end, such as al3.
-//
-// Parameters:
-//   - prefix: the IDs' prefix.
-//   - first: the first number.
-//   - end: the number after the last.
-//
-// Returns:
-//   - []string: the IDs.
-func numbered(prefix string, first, end int) []string {
-	out := make([]string, 0, end-first)
-
-	for number := first; number < end; number++ {
-		out = append(out, prefix+strconv.Itoa(number))
-	}
-
-	return out
-}
-
 // serverCalls returns one of each call of a connected server that sends it a request, opening a
 // track through its playback source included.
 //
@@ -447,44 +426,6 @@ func statusServer(t *testing.T, status int) string {
 	return server.URL
 }
 
-// subsonicAnswering returns how a sign-in case connects to a Subsonic server that answers every
-// request with status and the JSON body, as a server or the proxy in front of it refuses the
-// credentials.
-//
-// Parameters:
-//   - status: the HTTP status of every response.
-//   - body: the JSON body of every response, or "" for none.
-//
-// Returns:
-//   - func(t *testing.T) (secrets.Store, accounts.Account, *http.Client): the connect function.
-func subsonicAnswering(status int, body string) func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-	return func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-		t.Helper()
-
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(status)
-			_, _ = w.Write([]byte(body))
-		}))
-		t.Cleanup(server.Close)
-
-		_, creds, acct := fixture(t, server.URL)
-
-		return creds, acct, httpx.NewClient()
-	}
-}
-
-// subsonicError returns the body of a Subsonic error response with code.
-//
-// Parameters:
-//   - code: the Subsonic error code, such as 40 for a wrong password.
-//
-// Returns:
-//   - string: the JSON body.
-func subsonicError(code int) string {
-	return fmt.Sprintf(`{"subsonic-response":{"status":"failed","error":{"code":%d,"message":"refused"}}}`, code)
-}
-
 // unreachableClient returns an HTTP client for remote sources whose requests never reach a
 // server.
 //
@@ -520,19 +461,14 @@ func (unreachable) RoundTrip(req *http.Request) (*http.Response, error) {
 	return nil, errUnreachable
 }
 
-// subsonicFake starts a fake Subsonic server holding catalog, closed when the test ends.
-//
-// Parameters:
-//   - t: the test.
-//   - catalog: what the server holds.
-//
-// Returns:
-//   - string: the server's address.
-func subsonicFake(t *testing.T, catalog subsonicCatalog) string {
+// openStore opens an empty database in the test's directory, closed when the test ends.
+func openStore(t *testing.T) *store.Store {
 	t.Helper()
 
-	fake := httptest.NewServer(http.HandlerFunc(catalog.serve))
-	t.Cleanup(fake.Close)
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
 
-	return fake.URL
+	t.Cleanup(func() { _ = db.Close() })
+
+	return db
 }

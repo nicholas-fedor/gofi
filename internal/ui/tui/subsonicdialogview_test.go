@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -48,10 +47,10 @@ func TestSubsonicDialogDraw(t *testing.T) {
 func TestLoginStatus(t *testing.T) {
 	t.Parallel()
 
-	one := remote.SubsonicLogin{Server: subsonic.Server{Type: "gonic"}, Albums: 1}
+	one := subsonic.Login{Software: subsonic.Software{Type: "gonic"}, Albums: 1}
 	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).text)
 
-	unknown := remote.SubsonicLogin{Server: subsonic.Server{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
+	unknown := subsonic.Login{Software: subsonic.Software{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
 	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).text)
 
 	failed := loginStatus(subsonic.ErrBadURL, &one)

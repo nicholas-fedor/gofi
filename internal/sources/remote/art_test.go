@@ -6,8 +6,6 @@ package remote
 import (
 	"errors"
 	"io"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // artCase is one album whose cover a test fetches, and what the fetch gives.
@@ -65,22 +62,6 @@ func checkArt(t *testing.T, fetcher sources.ArtFetcher, cases []artCase) {
 	}
 }
 
-// TestSubsonicArt covers an album's cover through getCoverArt at [sources.ArtSize] pixels, read whole so it
-// outlives the call's timeout, and the server's not found error and an empty image as no
-// cover art.
-func TestSubsonicArt(t *testing.T) {
-	t.Parallel()
-
-	server, count := subsonicBrowser(t, subsonicCatalog{albums: 2})
-
-	checkArt(t, server, []artCase{
-		{album: "al1", want: fakeCover("al1"), wantType: "image/png"},
-		{album: "al9", wantErr: subsonic.ErrNotFound, noArt: true},
-		{album: "empty", wantErr: httpx.ErrEmptyImage, noArt: true},
-	})
-	assert.Equal(t, 3, count.calls("/rest/getCoverArt"))
-}
-
 // TestJellyfinArt covers an album's primary image at most [sources.ArtSize] pixels a side, and a 404 or an
 // empty ID as no cover art.
 func TestJellyfinArt(t *testing.T) {
@@ -111,25 +92,6 @@ func TestPlexArt(t *testing.T) {
 	assert.Equal(t, 2, count.calls("/library/metadata/320/thumb")+count.calls("/library/metadata/330/thumb"))
 }
 
-// TestConnectedArt covers fetching a cover through the server [Connect] returns, which passes
-// the image through its sign-in wrapper.
-func TestConnectedArt(t *testing.T) {
-	t.Parallel()
-
-	fake := httptest.NewServer(http.HandlerFunc(subsonicCatalog{albums: 2}.serve))
-	t.Cleanup(fake.Close)
-
-	_, creds, acct := fixture(t, fake.URL)
-
-	server, err := Connect(t.Context(), creds, &acct, httpx.NewClient())
-	require.NoError(t, err)
-
-	checkArt(t, server, []artCase{
-		{album: "al0", want: fakeCover("al0"), wantType: "image/png"},
-		{album: "al7", wantErr: sources.ErrNoArt, noArt: true},
-	})
-}
-
 // TestPicture covers turning a download into a cover: the image, a missing item or an empty
 // image as no cover art, and any other failure passed through as it is.
 func TestPicture(t *testing.T) {
@@ -143,7 +105,7 @@ func TestPicture(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "RIFF", string(cover))
 
-	for _, failure := range []error{subsonic.ErrNotFound, jellyfin.ErrNotFound, plex.ErrNotFound, httpx.ErrEmptyImage} {
+	for _, failure := range []error{jellyfin.ErrNotFound, plex.ErrNotFound, httpx.ErrEmptyImage} {
 		_, _, err = picture(httpx.Image{Type: "", Data: nil}, failure)
 		require.ErrorIs(t, err, sources.ErrNoArt, failure.Error())
 		require.ErrorIs(t, err, failure)

@@ -19,9 +19,9 @@ import (
 // server again. A new password outlives no call.
 type SourceEditor interface {
 	// EditSubsonic gives the Subsonic server with key its new name, address, user and password.
-	EditSubsonic(ctx context.Context, key, name string, edit *remote.SubsonicEdit) (remote.Connection, error)
+	EditSubsonic(ctx context.Context, key, name string, edit *subsonic.Edit) (remote.Connection, error)
 	// TestSubsonicEdit logs in to the Subsonic server with key as the edit would, storing nothing.
-	TestSubsonicEdit(ctx context.Context, key string, edit *remote.SubsonicEdit) (remote.SubsonicLogin, error)
+	TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error)
 	// EditJellyfin gives the Jellyfin server with key its new name and address, keeping its token.
 	EditJellyfin(ctx context.Context, key, name, rawURL string) (remote.Connection, error)
 	// EditJellyfinPassword signs in to the Jellyfin server with key with a password, then gives it
@@ -127,7 +127,7 @@ func (a *accountAdmin) EditJellyfinQuick(
 }
 
 // EditSubsonic records a new name, address, user and password for a Subsonic server through
-// [remote.UpdateSubsonic], which logs in before it stores anything. An empty password keeps the
+// [subsonic.Update], which logs in before it stores anything. An empty password keeps the
 // stored credentials.
 //
 // Parameters:
@@ -141,10 +141,10 @@ func (a *accountAdmin) EditJellyfinQuick(
 //   - error: a name [accounts.CheckRename] refuses, or the update's failure, such as
 //     [subsonic.ErrBadCredentials].
 func (a *accountAdmin) EditSubsonic(
-	ctx context.Context, key, name string, edit *remote.SubsonicEdit,
+	ctx context.Context, key, name string, edit *subsonic.Edit,
 ) (remote.Connection, error) {
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return remote.UpdateSubsonic(ctx, a.db, creds, acct, edit, a.http)
+		return subsonic.Update(ctx, a.db, creds, acct, edit, a.http)
 	})
 }
 
@@ -206,37 +206,37 @@ func (a *accountAdmin) StartJellyfinEdit(
 //   - edit: the address, the user and the password after the edit.
 //
 // Returns:
-//   - remote.SubsonicLogin: what the server reported.
+//   - subsonic.Login: what the server reported.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or a login failure such as
 //     [subsonic.ErrBadCredentials].
 func (a *accountAdmin) TestSubsonicEdit(
-	ctx context.Context, key string, edit *remote.SubsonicEdit,
-) (remote.SubsonicLogin, error) {
+	ctx context.Context, key string, edit *subsonic.Edit,
+) (subsonic.Login, error) {
 	if !edit.Password.Empty() {
 		return a.TestSubsonic(ctx, edit.URL, edit.User, edit.Password)
 	}
 
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.SubsonicLogin{}, err
+		return subsonic.Login{}, err
 	}
 
 	acct, err := a.find(ctx, key)
 	if err != nil {
-		return remote.SubsonicLogin{}, err
+		return subsonic.Login{}, err
 	}
 
 	fields, err := accounts.Credentials(ctx, creds, &acct)
 	if err != nil {
-		return remote.SubsonicLogin{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return subsonic.Login{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	auth, err := subsonic.AuthFromFields(edit.User, fields)
 	if err != nil {
-		return remote.SubsonicLogin{}, fmt.Errorf("log in: %w", err)
+		return subsonic.Login{}, fmt.Errorf("log in: %w", err)
 	}
 
-	return remote.LoginSubsonic(ctx, edit.URL, auth, a.http) //nolint:wrapcheck // The dialog names the server.
+	return subsonic.LogIn(ctx, edit.URL, auth, a.http) //nolint:wrapcheck // The dialog names the server.
 }
 
 // editAccount checks a new name before anything changes, records the kind's part of an edit, and

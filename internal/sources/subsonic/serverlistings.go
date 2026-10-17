@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"context"
@@ -23,7 +23,7 @@ import (
 //   - sources.Page[sources.Artist]: the artists, each with the album count the server sends,
 //     and how many the index holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
 	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, err
@@ -34,7 +34,7 @@ func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (
 
 	artists, err := s.client.Artists(ctx)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Artist]{}, err
 	}
 
 	return sources.Page[sources.Artist]{
@@ -56,7 +56,7 @@ func (s *subsonicServer) Artists(ctx context.Context, query sources.ListQuery) (
 //     because search3 does not count its matches.
 //   - error: [sources.ErrBadListQuery], [sources.ErrNoTrackListing] for a server without the OpenSubsonic
 //     extensions, or the ping or call failure.
-func (s *subsonicServer) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	err := listing.CheckListQuery(query)
 	if err != nil {
 		return sources.Page[sources.Track]{}, err
@@ -87,7 +87,7 @@ func (s *subsonicServer) Tracks(ctx context.Context, query sources.ListQuery) (s
 // Returns:
 //   - bool: whether the server reports the OpenSubsonic extensions.
 //   - error: the ping failure.
-func (s *subsonicServer) listsTracks(ctx context.Context) (bool, error) {
+func (s *server) listsTracks(ctx context.Context) (bool, error) {
 	if open := s.openSubsonic.Load(); open != nil {
 		return *open, nil
 	}
@@ -111,7 +111,7 @@ func (s *subsonicServer) listsTracks(ctx context.Context) (bool, error) {
 // Returns:
 //   - sources.Page[sources.Track]: the playable songs as tracks, with [sources.TotalUnknown].
 //   - error: the call failure.
-func (s *subsonicServer) songs(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (s *server) songs(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
 	page := sources.Page[sources.Track]{Items: nil, Total: sources.TotalUnknown}
 
 	for listed := 0; listed < query.Limit; {
@@ -119,7 +119,7 @@ func (s *subsonicServer) songs(ctx context.Context, query sources.ListQuery) (so
 
 		songs, err := s.client.Songs(ctx, query.Offset+listed, want)
 		if err != nil {
-			return sources.Page[sources.Track]{}, err //nolint:wrapcheck // The caller names the source.
+			return sources.Page[sources.Track]{}, err
 		}
 
 		page.Items = append(page.Items, listing.Playable(songs, s.track)...)

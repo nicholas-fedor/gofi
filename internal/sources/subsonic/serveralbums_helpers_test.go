@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"cmp"
@@ -13,25 +13,24 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// subsonicDiscography returns the albums of a fake server whose dates, names, artists, years
+// fakeDiscography returns the albums of a fake server whose dates, names, artists, years
 // and play counts each give a different order, the newest first. Massive Attack, ar1, has three
 // albums, which getArtist returns by ID. Demo has no artist and no year, and Navidrome would
 // leave homogenic and Blue Lines, never played, out of the most played list.
 //
 // Returns:
-//   - []subsonic.Album: the albums.
-func subsonicDiscography() []subsonic.Album {
-	album := func(id, name, artist, artistID, created string, year, plays int) subsonic.Album {
-		return subsonic.Album{
+//   - []Album: the albums.
+func fakeDiscography() []Album {
+	album := func(id, name, artist, artistID, created string, year, plays int) Album {
+		return Album{
 			ID: id, Name: name, Artist: artist, ArtistID: artistID, Genre: "Trip Hop",
 			Created: "2024-05-0" + created + "T10:00:00Z", Year: year, SongCount: 2, Duration: 120, PlayCount: plays,
 		}
 	}
 
-	return []subsonic.Album{
+	return []Album{
 		album("al6", "Demo", "", "", "6", 0, 1),
 		album("al3", "Heligoland", "Massive Attack", "ar1", "5", 2010, 3),
 		album("al4", "Dummy", "Portishead", "ar2", "4", 1994, 12),
@@ -50,13 +49,13 @@ func subsonicDiscography() []subsonic.Album {
 // Parameters:
 //   - w: the response.
 //   - query: the request parameters.
-func (c subsonicCatalog) albumList(w http.ResponseWriter, query url.Values) {
+func (c fakeCatalog) albumList(w http.ResponseWriter, query url.Values) {
 	offset, offsetErr := strconv.Atoi(query.Get("offset"))
 	size, sizeErr := strconv.Atoi(query.Get("size"))
 	albums, known := c.sortedList(query)
 
 	if !known || offsetErr != nil || sizeErr != nil || offset < 0 || size < 1 {
-		subsonicReply(w, "error", map[string]any{"code": 10, "message": "bad list"})
+		writeReply(w, "error", map[string]any{"code": 10, "message": "bad list"})
 
 		return
 	}
@@ -65,22 +64,22 @@ func (c subsonicCatalog) albumList(w http.ResponseWriter, query url.Values) {
 		w.Header().Set("X-Total-Count", strconv.Itoa(len(albums)))
 	}
 
-	subsonicReply(w, "albumList2", map[string]any{"album": listing.Window(albums, offset, min(size, subsonicPage))})
+	writeReply(w, "albumList2", map[string]any{"album": listing.Window(albums, offset, min(size, subsonicPage))})
 }
 
 // all returns every album the server holds, the newest first.
 //
 // Returns:
-//   - []subsonic.Album: the albums, in a new slice.
-func (c subsonicCatalog) all() []subsonic.Album {
+//   - []Album: the albums, in a new slice.
+func (c fakeCatalog) all() []Album {
 	if c.list != nil {
 		return slices.Clone(c.list)
 	}
 
-	albums := make([]subsonic.Album, 0, c.albums)
+	albums := make([]Album, 0, c.albums)
 
 	for number := range c.albums {
-		albums = append(albums, subsonicAlbum(number))
+		albums = append(albums, fakeAlbum(number))
 	}
 
 	return albums
@@ -92,18 +91,18 @@ func (c subsonicCatalog) all() []subsonic.Album {
 // Parameters:
 //   - w: the response.
 //   - id: the artist ID.
-func (c subsonicCatalog) artist(w http.ResponseWriter, id string) {
-	albums := slices.DeleteFunc(c.all(), func(album subsonic.Album) bool { return id == "" || album.ArtistID != id })
+func (c fakeCatalog) artist(w http.ResponseWriter, id string) {
+	albums := slices.DeleteFunc(c.all(), func(album Album) bool { return id == "" || album.ArtistID != id })
 
 	if len(albums) == 0 {
-		subsonicReply(w, "error", map[string]any{"code": 70, "message": "Artist not found"})
+		writeReply(w, "error", map[string]any{"code": 70, "message": "Artist not found"})
 
 		return
 	}
 
-	slices.SortFunc(albums, func(a, b subsonic.Album) int { return strings.Compare(a.ID, b.ID) })
+	slices.SortFunc(albums, func(a, b Album) int { return strings.Compare(a.ID, b.ID) })
 
-	subsonicReply(w, "artist", map[string]any{"id": id, "name": albums[0].Artist, "album": albums})
+	writeReply(w, "artist", map[string]any{"id": id, "name": albums[0].Artist, "album": albums})
 }
 
 // sortedList returns the whole list a getAlbumList2 call asks for, in its order.
@@ -112,26 +111,26 @@ func (c subsonicCatalog) artist(w http.ResponseWriter, id string) {
 //   - query: the request parameters.
 //
 // Returns:
-//   - []subsonic.Album: the list.
+//   - []Album: the list.
 //   - bool: whether the server knows the list.
-func (c subsonicCatalog) sortedList(query url.Values) ([]subsonic.Album, bool) {
+func (c fakeCatalog) sortedList(query url.Values) ([]Album, bool) {
 	albums := c.all()
-	byName := func(a, b subsonic.Album) int { return serverNames(a.Name, b.Name) }
+	byName := func(a, b Album) int { return serverNames(a.Name, b.Name) }
 
 	switch query.Get("type") {
-	case subsonic.ListNewest:
-	case subsonic.ListByName:
+	case ListNewest:
+	case ListByName:
 		slices.SortStableFunc(albums, byName)
-	case subsonic.ListByArtist:
-		slices.SortStableFunc(albums, func(a, b subsonic.Album) int {
+	case ListByArtist:
+		slices.SortStableFunc(albums, func(a, b Album) int {
 			return cmp.Or(serverNames(a.Artist, b.Artist), byName(a, b))
 		})
-	case subsonic.ListByYear:
+	case ListByYear:
 		return yearList(albums, query)
-	case subsonic.ListFrequent:
-		albums = slices.DeleteFunc(albums, func(album subsonic.Album) bool { return album.PlayCount == 0 })
-		slices.SortStableFunc(albums, func(a, b subsonic.Album) int { return cmp.Compare(b.PlayCount, a.PlayCount) })
-	case subsonic.ListRandom:
+	case ListFrequent:
+		albums = slices.DeleteFunc(albums, func(album Album) bool { return album.PlayCount == 0 })
+		slices.SortStableFunc(albums, func(a, b Album) int { return cmp.Compare(b.PlayCount, a.PlayCount) })
+	case ListRandom:
 		rand.Shuffle(len(albums), func(i, j int) { albums[i], albums[j] = albums[j], albums[i] })
 	default:
 		return nil, false
@@ -148,9 +147,9 @@ func (c subsonicCatalog) sortedList(query url.Values) ([]subsonic.Album, bool) {
 //   - query: the request parameters.
 //
 // Returns:
-//   - []subsonic.Album: the list.
+//   - []Album: the list.
 //   - bool: whether the request names both years.
-func yearList(albums []subsonic.Album, query url.Values) ([]subsonic.Album, bool) {
+func yearList(albums []Album, query url.Values) ([]Album, bool) {
 	from, fromErr := strconv.Atoi(query.Get("fromYear"))
 	to, toErr := strconv.Atoi(query.Get("toYear"))
 
@@ -158,11 +157,11 @@ func yearList(albums []subsonic.Album, query url.Values) ([]subsonic.Album, bool
 		return nil, false
 	}
 
-	albums = slices.DeleteFunc(albums, func(album subsonic.Album) bool {
+	albums = slices.DeleteFunc(albums, func(album Album) bool {
 		return album.Year < min(from, to) || album.Year > max(from, to)
 	})
 
-	slices.SortStableFunc(albums, func(a, b subsonic.Album) int {
+	slices.SortStableFunc(albums, func(a, b Album) int {
 		byYear := cmp.Compare(a.Year, b.Year)
 		if from > to {
 			byYear = -byYear

@@ -6,7 +6,6 @@ package remote
 import (
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -16,44 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // reportedAt is when the plays the report tests send started.
 var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
-
-// TestSubsonicReports covers a Subsonic server's play reports: now playing as a scrobble that
-// is no submission, a play as a submission at the time the play started, nothing for a stop,
-// and a song the server does not have as unknown.
-func TestSubsonicReports(t *testing.T) {
-	t.Parallel()
-
-	server, count := subsonicBrowser(t, subsonicCatalog{albums: 2})
-	ctx := t.Context()
-	play := &sources.Play{At: reportedAt, Ref: "s1-2", Title: "Song 1-2", Position: time.Minute, Length: time.Minute}
-
-	require.NoError(t, server.ReportPlaying(ctx, play))
-	require.NoError(t, server.ReportPlayed(ctx, play))
-	require.NoError(t, server.ReportStopped(ctx, play))
-
-	sent := count.sent("/rest/scrobble")
-	require.Len(t, sent, 2, "a stop sends nothing")
-
-	playing, err := url.ParseQuery(sent[0])
-	require.NoError(t, err)
-	assert.Equal(t, "s1-2", playing.Get("id"))
-	assert.Equal(t, "false", playing.Get("submission"))
-	assert.False(t, playing.Has("time"))
-
-	played, err := url.ParseQuery(sent[1])
-	require.NoError(t, err)
-	assert.Equal(t, "true", played.Get("submission"))
-	assert.Equal(t, "1791633600000", played.Get("time"), "the play keeps the time it started")
-
-	missing := &sources.Play{At: reportedAt, Ref: "s9-1", Title: "", Position: 0, Length: 0}
-	require.ErrorIs(t, server.ReportPlayed(ctx, missing), sources.ErrUnknownTrack)
-	require.ErrorIs(t, server.ReportPlaying(ctx, missing), subsonic.ErrNotFound)
-}
 
 // TestJellyfinReports covers a Jellyfin server's play reports: now playing as progress, a play
 // as the mark-played call with the time it started, a stop with its position, never the start
@@ -81,36 +46,6 @@ func TestJellyfinReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlayed(ctx, missing), sources.ErrUnknownTrack)
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), sources.ErrUnknownTrack)
 	require.ErrorIs(t, server.ReportStopped(ctx, missing), sources.ErrUnknownTrack)
-}
-
-// TestReportsSignIn covers a server's play reports failing: a refused credential matches
-// [sources.ErrSignIn], an unknown track does not, and a report that works stays nil.
-func TestReportsSignIn(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	play := &sources.Play{At: reportedAt, Ref: "s0-1", Title: "Song 0-1", Position: 0, Length: 0}
-
-	refused, _ := subsonicBrowserWithKey(t, subsonicCatalog{albums: 1}, "wrong")
-
-	for name, report := range map[string]func() error{
-		"playing": func() error { return refused.ReportPlaying(ctx, play) },
-		"played":  func() error { return refused.ReportPlayed(ctx, play) },
-	} {
-		require.ErrorIs(t, report(), sources.ErrSignIn, name)
-	}
-
-	require.NoError(t, refused.ReportStopped(ctx, play))
-
-	working, _ := subsonicBrowser(t, subsonicCatalog{albums: 1})
-
-	err := working.ReportPlayed(ctx, &sources.Play{
-		At: reportedAt, Ref: "s4-1", Title: "", Position: 0,
-		Length: 0,
-	})
-	require.ErrorIs(t, err, sources.ErrUnknownTrack)
-	require.NotErrorIs(t, err, sources.ErrSignIn, "an unknown track needs no new sign-in")
-	require.NoError(t, working.ReportPlayed(ctx, play))
 }
 
 // playReport answers a progress or stop report that names a track and its position, as

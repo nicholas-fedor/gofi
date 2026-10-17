@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // subsonicDialog is the Add Navidrome / Subsonic dialog: the server's address, user and
@@ -62,7 +62,7 @@ type subsonicTestedMsg struct {
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
 	// login is what the server reported.
-	login remote.SubsonicLogin
+	login subsonic.Login
 	// gen is the call's number.
 	gen uint64
 }

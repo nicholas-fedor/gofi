@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // editSubsonic changes a Subsonic server's address, user or password through
-// [remote.UpdateSubsonic].
+// [subsonic.Update].
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
@@ -36,7 +37,7 @@ func editSubsonic(
 		return "", nil
 	}
 
-	change := remote.SubsonicEdit{
+	change := subsonic.Edit{
 		URL: cmp.Or(edit.URL, acct.URL), User: cmp.Or(edit.User, acct.User), Password: secrets.Secret{},
 	}
 
@@ -57,7 +58,7 @@ func editSubsonic(
 		}
 	}
 
-	updated, err := remote.UpdateSubsonic(ctx, sess.Store, store, acct, &change, opts.HTTP)
+	updated, err := subsonic.Update(ctx, sess.Store, store, acct, &change, opts.HTTP)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}

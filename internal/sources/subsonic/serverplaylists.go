@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"context"
@@ -9,13 +9,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // Playlists returns one page of the playlists the user may play, the user's own and the public
 // ones of other users, cut from the whole list one getPlaylists call returns, in the server's
-// order. Each playlist's Ref is its ID, which [subsonicServer.PlaylistTracks] and
-// [subsonicServer.Art] take. The listing's cover art IDs are kept for Art.
+// order. Each playlist's Ref is its ID, which [server.PlaylistTracks] and
+// [server.Art] take. The listing's cover art IDs are kept for Art.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -25,7 +24,7 @@ import (
 //   - sources.Page[sources.Playlist]: the playlists, each with its owner, song count and length
 //     when the server sends them, and how many the list holds.
 //   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *subsonicServer) Playlists(
+func (s *server) Playlists(
 	ctx context.Context, query sources.ListQuery,
 ) (sources.Page[sources.Playlist], error) {
 	err := listing.CheckListQuery(query)
@@ -38,7 +37,7 @@ func (s *subsonicServer) Playlists(
 
 	lists, err := s.client.Playlists(ctx)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Playlist]{}, err
 	}
 
 	s.keepCovers(lists)
@@ -57,15 +56,15 @@ func (s *subsonicServer) Playlists(
 //
 // Returns:
 //   - []sources.Track: the playable songs as tracks.
-//   - error: [subsonic.ErrNotFound] for a playlist the server does not have, or the call
+//   - error: [ErrNotFound] for a playlist the server does not have, or the call
 //     failure.
-func (s *subsonicServer) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	_, songs, err := s.client.Playlist(ctx, playlist)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
+		return nil, err
 	}
 
 	return listing.Playable(songs, s.track), nil
@@ -80,7 +79,7 @@ func (s *subsonicServer) PlaylistTracks(ctx context.Context, playlist string) ([
 //
 // Returns:
 //   - string: the cover art ID.
-func (s *subsonicServer) coverID(ref string) string {
+func (s *server) coverID(ref string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -92,11 +91,11 @@ func (s *subsonicServer) coverID(ref string) string {
 }
 
 // keepCovers records the cover art ID of each listed playlist whose ID getCoverArt might not
-// take, for [subsonicServer.coverID].
+// take, for [server.coverID].
 //
 // Parameters:
 //   - lists: the listed playlists.
-func (s *subsonicServer) keepCovers(lists []subsonic.Playlist) {
+func (s *server) keepCovers(lists []Playlist) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -114,7 +113,7 @@ func (s *subsonicServer) keepCovers(lists []subsonic.Playlist) {
 //
 // Returns:
 //   - sources.Playlist: the playlist, whose Ref is its ID.
-func (s *subsonicServer) playlist(list *subsonic.Playlist) sources.Playlist {
+func (s *server) playlist(list *Playlist) sources.Playlist {
 	return sources.Playlist{
 		Source: s.key, Ref: list.ID, Title: list.Name, Owner: list.Owner, Count: list.SongCount,
 		Duration: list.Length(),

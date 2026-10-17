@@ -46,7 +46,7 @@ func TestPing(t *testing.T) {
 
 	got, err := newClient(t, server, testPassword).Ping(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, Server{Type: "navidrome", Version: "0.53.3", API: "1.16.1", OpenSubsonic: true}, got)
+	assert.Equal(t, Software{Type: "navidrome", Version: "0.53.3", API: "1.16.1", OpenSubsonic: true}, got)
 
 	_, err = newClient(t, server, "wrong").Ping(t.Context())
 	require.ErrorIs(t, err, ErrBadCredentials)

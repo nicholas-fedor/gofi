@@ -11,48 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
-
-// ReportPlaying shows the song as playing now on the server, through scrobble with
-// submission=false.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - play: the play, whose Ref is the song ID.
-//
-// Returns:
-//   - error: [sources.ErrUnknownTrack], or the call failure.
-func (s *subsonicServer) ReportPlaying(ctx context.Context, play *sources.Play) error {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	return unknownTrack(s.client.NowPlaying(ctx, play.Ref), subsonic.ErrNotFound)
-}
-
-// ReportPlayed adds one to the song's play count, at the time the play started.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - play: the play, whose Ref is the song ID.
-//
-// Returns:
-//   - error: [sources.ErrUnknownTrack], or the call failure.
-func (s *subsonicServer) ReportPlayed(ctx context.Context, play *sources.Play) error {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	return unknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), subsonic.ErrNotFound)
-}
-
-// ReportStopped sends nothing, because a Subsonic server shows a song as playing now only for a
-// while after the report.
-//
-// Returns:
-//   - error: always nil.
-func (s *subsonicServer) ReportStopped(context.Context, *sources.Play) error {
-	return nil
-}
 
 // ReportPlaying shows the item as playing now on the server, through a progress report at the
 // start. A start report would count a play at once, so none is sent.

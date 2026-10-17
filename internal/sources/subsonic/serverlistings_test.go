@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"errors"
@@ -13,13 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// TestSubsonicArtists covers pages cut from the whole index one getArtists call returns, in the
+// TestServerArtists covers pages cut from the whole index one getArtists call returns, in the
 // server's order across its index groups, with the index's size as the total, and the refusals,
 // which send nothing.
-func TestSubsonicArtists(t *testing.T) {
+func TestServerArtists(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each artist page asked of a server holding five albums by three artists, two
@@ -51,7 +50,7 @@ func TestSubsonicArtists(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := subsonicBrowser(t, subsonicCatalog{albums: 5, total: true, openSubsonic: true})
+			server, count := connected(t, fakeCatalog{albums: 5, total: true, openSubsonic: true})
 
 			page, err := server.Artists(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.calls("/rest/getArtists"))
@@ -70,24 +69,24 @@ func TestSubsonicArtists(t *testing.T) {
 	}
 }
 
-// TestSubsonicArtistsCarryKey covers an artist becoming a listed artist with the source key,
+// TestServerArtistsCarryKey covers an artist becoming a listed artist with the source key,
 // its ID as its ref, and the album count the index gives.
-func TestSubsonicArtistsCarryKey(t *testing.T) {
+func TestServerArtistsCarryKey(t *testing.T) {
 	t.Parallel()
 
-	server, _ := subsonicBrowser(t, subsonicCatalog{albums: 5, total: true, openSubsonic: false})
+	server, _ := connected(t, fakeCatalog{albums: 5, total: true, openSubsonic: false})
 
 	page, err := server.Artists(t.Context(), sources.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Artist{
-		{Source: subsonicKey, Ref: "ar1", Name: "Artist 1", Albums: 2},
-		{Source: subsonicKey, Ref: "ar2", Name: "Artist 2", Albums: 1},
+		{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2},
+		{Source: serverKey, Ref: "ar2", Name: "Artist 2", Albums: 1},
 	}, page.Items)
 }
 
-// TestSubsonicTracks covers pages of every song from an OpenSubsonic server, a page larger than
+// TestServerTracks covers pages of every song from an OpenSubsonic server, a page larger than
 // one search3 call returns, the unknown total, and the refusals, which send nothing.
-func TestSubsonicTracks(t *testing.T) {
+func TestServerTracks(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each track page asked of a server and the search3 calls it should cost.
@@ -135,7 +134,7 @@ func TestSubsonicTracks(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := subsonicBrowser(t, subsonicCatalog{albums: tt.albums, total: true, openSubsonic: true})
+			server, count := connected(t, fakeCatalog{albums: tt.albums, total: true, openSubsonic: true})
 
 			page, err := server.Tracks(t.Context(), tt.query)
 			assert.Equal(t, tt.calls, count.calls("/rest/search3"))
@@ -159,13 +158,13 @@ func TestSubsonicTracks(t *testing.T) {
 	}
 }
 
-// TestSubsonicTracksSplitsLargePages covers a page larger than one search3 call returns asking
+// TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking
 // for the rest where the first call ended, every call asking for songs alone, and each track
 // carrying the source key, its song ID as its ref, and its numbers, genre and format.
-func TestSubsonicTracksSplitsLargePages(t *testing.T) {
+func TestServerTracksSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
-	server, count := subsonicBrowser(t, subsonicCatalog{albums: 400, total: true, openSubsonic: true})
+	server, count := connected(t, fakeCatalog{albums: 400, total: true, openSubsonic: true})
 
 	page, err := server.Tracks(t.Context(), sources.ListQuery{Offset: 100, Limit: 600})
 	require.NoError(t, err)
@@ -183,16 +182,16 @@ func TestSubsonicTracksSplitsLargePages(t *testing.T) {
 	}
 
 	assert.Equal(t, sources.Track{
-		Source: subsonicKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
-		AlbumRef: "al50", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
+		Source: serverKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
+		AlbumRef: "al50", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 	}, page.Items[0])
 }
 
-// TestSubsonicTracksNeedOpenSubsonic covers the ping that decides whether a server can list
+// TestServerTracksNeedOpenSubsonic covers the ping that decides whether a server can list
 // every track. A server without the OpenSubsonic extensions fails with sources.ErrNoTrackListing, which
 // matches errors.ErrUnsupported and not sources.ErrSignIn, without being asked for songs. Later calls,
 // and calls after Describe, reuse what a ping found, and a failed ping is tried again.
-func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
+func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()
 
 	page := sources.ListQuery{Offset: 0, Limit: 2}
@@ -200,7 +199,7 @@ func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("plain Subsonic server", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true, openSubsonic: false})
+		server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: false})
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
@@ -216,7 +215,7 @@ func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("after Describe", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true, openSubsonic: true})
+		server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: true})
 
 		software, err := server.Describe(t.Context())
 		require.NoError(t, err)
@@ -231,11 +230,11 @@ func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 	t.Run("failed ping", func(t *testing.T) {
 		t.Parallel()
 
-		server, count := subsonicBrowserWithKey(t, subsonicCatalog{albums: 3, total: true, openSubsonic: true}, "wrong")
+		server, count := connectedWithKey(t, fakeCatalog{albums: 3, total: true, openSubsonic: true}, "wrong")
 
 		for range 2 {
 			_, err := server.Tracks(t.Context(), page)
-			require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+			require.ErrorIs(t, err, ErrBadCredentials)
 			assert.Nil(t, server.openSubsonic.Load(), "a failed ping records nothing")
 		}
 
@@ -244,12 +243,12 @@ func TestSubsonicTracksNeedOpenSubsonic(t *testing.T) {
 	})
 }
 
-// TestSubsonicListingFailures covers a server that goes away before the listing call failing
+// TestServerListingFailures covers a server that goes away before the listing call failing
 // the page with the call's failure, which is not retried.
-func TestSubsonicListingFailures(t *testing.T) {
+func TestServerListingFailures(t *testing.T) {
 	t.Parallel()
 
-	server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true, openSubsonic: true})
+	server, count := connected(t, fakeCatalog{albums: 3, total: true, openSubsonic: true})
 	count.refuse("/rest/search3")
 	count.refuse("/rest/getArtists")
 

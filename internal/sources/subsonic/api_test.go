@@ -131,3 +131,12 @@ func TestStream(t *testing.T) {
 	_, err = (&Client{http: client.http, base: client.base, auth: Auth{}}).Stream(t.Context(), "s1")
 	require.ErrorIs(t, err, ErrNoCredentials)
 }
+
+// TestSoftwareString covers naming servers that report more or less about themselves.
+func TestSoftwareString(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "navidrome 0.53.3", Software{Type: "navidrome", Version: "0.53.3"}.String())
+	assert.Equal(t, "gonic", Software{Type: "gonic"}.String())
+	assert.Equal(t, "Subsonic API 1.16.1", Software{API: "1.16.1"}.String())
+}

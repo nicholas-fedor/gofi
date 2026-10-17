@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -24,7 +25,7 @@ type Registrar interface {
 // Connection is an account and the server built from its stored credentials, or the reason the
 // server could not be built.
 type Connection struct {
-	// sources.Server is the account's server, or nil when Err is set.
+	// Server is the account's server, or nil when Err is set.
 	Server sources.Server
 	// Err is why the server could not be built, or nil. It matches [sources.ErrSignIn] when signing in
 	// again fixes it.
@@ -83,7 +84,7 @@ func Connect(
 
 	switch acct.Kind {
 	case accounts.KindSubsonic:
-		server, err = newSubsonicServer(acct, fields, client)
+		server, err = subsonic.Open(acct, fields, client)
 	case accounts.KindJellyfin:
 		server, err = newJellyfinServer(acct, fields, client)
 	case accounts.KindPlex:

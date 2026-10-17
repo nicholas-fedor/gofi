@@ -30,7 +30,7 @@ type fakeAdder struct {
 	// conn is what AddSubsonic returns.
 	conn remote.Connection
 	// login is what TestSubsonic and AddSubsonic return.
-	login remote.SubsonicLogin
+	login subsonic.Login
 	// forms records each form asked about, in order.
 	forms []subsonicForm
 	// mu guards forms.
@@ -87,11 +87,11 @@ var errFake = errors.New("fake failure")
 //
 // Returns:
 //   - remote.Connection: conn.
-//   - remote.SubsonicLogin: login.
+//   - subsonic.Login: login.
 //   - error: addErr.
 func (f *fakeAdder) AddSubsonic(
 	_ context.Context, rawURL, user string, password secrets.Secret,
-) (remote.Connection, remote.SubsonicLogin, error) {
+) (remote.Connection, subsonic.Login, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -129,11 +129,11 @@ func (f *fakeAdder) RelinkSubsonic(
 //   - password: the password.
 //
 // Returns:
-//   - remote.SubsonicLogin: login.
+//   - subsonic.Login: login.
 //   - error: testErr.
 func (f *fakeAdder) TestSubsonic(
 	_ context.Context, rawURL, user string, password secrets.Secret,
-) (remote.SubsonicLogin, error) {
+) (subsonic.Login, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -218,9 +218,9 @@ func (f *fakeSetup) Scan(context.Context) (library.Result, error) {
 func newFakeAdder() *fakeAdder {
 	return &fakeAdder{
 		testErr: nil, addErr: nil, conn: remote.Connection{Server: nil, Err: nil},
-		login: remote.SubsonicLogin{
-			Server: subsonic.Server{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
-			Albums: menuServerCount,
+		login: subsonic.Login{
+			Software: subsonic.Software{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
+			Albums:   menuServerCount,
 		},
 		forms: nil, mu: sync.Mutex{},
 	}

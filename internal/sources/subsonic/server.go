@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"context"
@@ -17,18 +17,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// subsonicServer is a Subsonic-compatible server, such as Navidrome.
-type subsonicServer struct {
+// server is a Subsonic-compatible server, such as Navidrome.
+type server struct {
 	// client calls the server.
-	client *subsonic.Client
+	client *Client
 	// openSubsonic records whether the last successful ping reported the OpenSubsonic
 	// extensions, or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
 	// covers maps the ID of each listed playlist to the cover art ID the listing gave it, when
-	// the two differ, so [subsonicServer.Art] fetches a playlist's cover by its Ref.
+	// the two differ, so [server.Art] fetches a playlist's cover by its Ref.
 	covers map[string]string
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
@@ -42,14 +41,14 @@ type subsonicServer struct {
 const subsonicPage = 500
 
 var (
-	_ sources.Server          = (*subsonicServer)(nil)
-	_ search.KindSearcher     = (*subsonicServer)(nil)
-	_ sources.ArtistBrowser   = (*subsonicServer)(nil)
-	_ sources.TrackBrowser    = (*subsonicServer)(nil)
-	_ sources.PlaylistBrowser = (*subsonicServer)(nil)
+	_ sources.Server          = (*server)(nil)
+	_ search.KindSearcher     = (*server)(nil)
+	_ sources.ArtistBrowser   = (*server)(nil)
+	_ sources.TrackBrowser    = (*server)(nil)
+	_ sources.PlaylistBrowser = (*server)(nil)
 )
 
-// newSubsonicServer builds a Subsonic server from an account's credential fields.
+// Open builds a Subsonic server from an account's credential fields.
 //
 // Parameters:
 //   - acct: the account.
@@ -57,22 +56,22 @@ var (
 //   - client: the HTTP client.
 //
 // Returns:
-//   - *subsonicServer: the server.
+//   - *server: the server.
 //   - error: missing credentials or a bad URL.
-func newSubsonicServer(
+func Open(
 	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client,
-) (*subsonicServer, error) {
-	auth, err := subsonic.AuthFromFields(acct.User, fields)
+) (*server, error) {
+	auth, err := AuthFromFields(acct.User, fields)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	sub, err := subsonic.New(acct.URL, auth, client)
+	sub, err := New(acct.URL, auth, client)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &subsonicServer{
+	return &server{
 		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: acct.Key(),
 		mu: sync.Mutex{},
 	}, nil
@@ -87,14 +86,14 @@ func newSubsonicServer(
 //
 // Returns:
 //   - []sources.Track: the songs as tracks.
-//   - error: [subsonic.ErrNotFound] for an album the server does not have, or the call failure.
-func (s *subsonicServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+//   - error: [ErrNotFound] for an album the server does not have, or the call failure.
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	_, songs, err := s.client.Album(ctx, album)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The caller names the source.
+		return nil, err
 	}
 
 	return listing.Playable(songs, s.track), nil
@@ -108,7 +107,7 @@ func (s *subsonicServer) AlbumTracks(ctx context.Context, album string) ([]sourc
 // Returns:
 //   - string: the server software, such as navidrome, or "".
 //   - error: the ping failure.
-func (s *subsonicServer) Describe(ctx context.Context) (string, error) {
+func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -131,7 +130,7 @@ func (s *subsonicServer) Describe(ctx context.Context) (string, error) {
 // Returns:
 //   - sources.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *subsonicServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
 	return s.searchCounts(ctx, query, limit, limit, limit)
 }
 
@@ -148,7 +147,7 @@ func (s *subsonicServer) Search(ctx context.Context, query string, limit int) (s
 // Returns:
 //   - sources.Results: the matches of kind, in the server's order.
 //   - error: the call failure.
-func (s *subsonicServer) SearchKind(
+func (s *server) SearchKind(
 	ctx context.Context, query string, kind search.Kind, limit int,
 ) (sources.Results, error) {
 	switch kind {
@@ -169,8 +168,8 @@ func (s *subsonicServer) SearchKind(
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *subsonicServer) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
-	return subsonic.NewSource(s.client)
+func (s *server) Source() sources.Source { //nolint:ireturn // The sources.Server interface returns it.
+	return NewSource(s.client)
 }
 
 // album turns an album into a listed album.
@@ -180,7 +179,7 @@ func (s *subsonicServer) Source() sources.Source { //nolint:ireturn // The sourc
 //
 // Returns:
 //   - sources.Album: the album, whose Ref is its ID.
-func (s *subsonicServer) album(album *subsonic.Album) sources.Album {
+func (s *server) album(album *Album) sources.Album {
 	return sources.Album{
 		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
 		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
@@ -194,7 +193,7 @@ func (s *subsonicServer) album(album *subsonic.Album) sources.Album {
 //
 // Returns:
 //   - sources.Artist: the artist, whose Ref is its ID.
-func (s *subsonicServer) artist(artist *subsonic.Artist) sources.Artist {
+func (s *server) artist(artist *Artist) sources.Artist {
 	return sources.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
 }
 
@@ -205,12 +204,12 @@ func (s *subsonicServer) artist(artist *subsonic.Artist) sources.Artist {
 //   - ctx: bounds the call.
 //
 // Returns:
-//   - subsonic.Server: what the server reports.
+//   - Software: what the server reports.
 //   - error: the ping failure.
-func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
+func (s *server) ping(ctx context.Context) (Software, error) {
 	server, err := s.client.Ping(ctx)
 	if err != nil {
-		return subsonic.Server{}, err //nolint:wrapcheck // The caller names the source.
+		return Software{}, err
 	}
 
 	s.openSubsonic.Store(new(server.OpenSubsonic))
@@ -231,7 +230,7 @@ func (s *subsonicServer) ping(ctx context.Context) (subsonic.Server, error) {
 // Returns:
 //   - sources.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *subsonicServer) searchCounts(
+func (s *server) searchCounts(
 	ctx context.Context, query string, artists, albums, songs int,
 ) (sources.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -239,7 +238,7 @@ func (s *subsonicServer) searchCounts(
 
 	found, err := s.client.Search(ctx, query, artists, albums, songs)
 	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Results{}, err
 	}
 
 	return sources.Results{
@@ -258,7 +257,7 @@ func (s *subsonicServer) searchCounts(
 // Returns:
 //   - sources.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
 //   - bool: whether the song can be played, which takes an ID.
-func (s *subsonicServer) track(song *subsonic.Song) (sources.Track, bool) {
+func (s *server) track(song *Song) (sources.Track, bool) {
 	return sources.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
 		AlbumRef: song.AlbumID, Genre: song.Genre,

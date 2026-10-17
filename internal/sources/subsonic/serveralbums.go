@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // Albums returns one page of the server's albums, in the order query.Sort names, one of
@@ -28,8 +27,8 @@ import (
 //     [sources.TotalUnknown], the artist's album count for an artist's albums, or the size of
 //     a random sample.
 //   - error: [sources.ErrBadAlbumQuery] or [sources.ErrUnsupportedSort] before any call,
-//     [subsonic.ErrNotFound] for an artist the server does not have, or the call failure.
-func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+//     [ErrNotFound] for an artist the server does not have, or the call failure.
+func (s *server) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	err := listing.CheckAlbumQuery(query)
 	if err != nil {
 		return sources.Page[sources.Album]{}, err
@@ -62,7 +61,7 @@ func (s *subsonicServer) Albums(ctx context.Context, query sources.AlbumQuery) (
 // Returns:
 //   - sources.Page[sources.Album]: the albums, with the total the last call reported.
 //   - error: the call failure.
-func (s *subsonicServer) albumList(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (s *server) albumList(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
 	page := sources.Page[sources.Album]{Items: nil, Total: sources.TotalUnknown}
 
 	for len(page.Items) < query.Limit {
@@ -70,10 +69,10 @@ func (s *subsonicServer) albumList(ctx context.Context, query sources.AlbumQuery
 
 		albums, total, err := s.client.AlbumList(ctx, query.Sort, query.Offset+len(page.Items), want)
 		if err != nil {
-			return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
+			return sources.Page[sources.Album]{}, err
 		}
 
-		// The client reports an unknown total as subsonic.TotalUnknown, which has the same value.
+		// The client reports an unknown total as TotalUnknown, which has the same value.
 		page.Items, page.Total = append(page.Items, listing.Convert(albums, s.album)...), total
 
 		if len(albums) < want {
@@ -94,13 +93,13 @@ func (s *subsonicServer) albumList(ctx context.Context, query sources.AlbumQuery
 // Returns:
 //   - sources.Page[sources.Album]: the albums, and how many the artist has, or how many a
 //     random sample holds.
-//   - error: [subsonic.ErrNotFound], or the call failure.
-func (s *subsonicServer) artistAlbums(
+//   - error: [ErrNotFound], or the call failure.
+func (s *server) artistAlbums(
 	ctx context.Context, query sources.AlbumQuery,
 ) (sources.Page[sources.Album], error) {
 	albums, err := s.client.Artist(ctx, query.Artist)
 	if err != nil {
-		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Album]{}, err
 	}
 
 	return listing.SortedPage(listing.Convert(albums, s.played), query)
@@ -114,7 +113,7 @@ func (s *subsonicServer) artistAlbums(
 //
 // Returns:
 //   - listing.PlayedAlbum: the album, whose Ref is its ID.
-func (s *subsonicServer) played(album *subsonic.Album) listing.PlayedAlbum {
+func (s *server) played(album *Album) listing.PlayedAlbum {
 	return listing.PlayedAlbum{Album: s.album(album), Plays: album.PlayCount}
 }
 
@@ -129,10 +128,10 @@ func (s *subsonicServer) played(album *subsonic.Album) listing.PlayedAlbum {
 // Returns:
 //   - sources.Page[sources.Album]: the sample, whose total is its size.
 //   - error: the call failure.
-func (s *subsonicServer) sample(ctx context.Context, limit int) (sources.Page[sources.Album], error) {
+func (s *server) sample(ctx context.Context, limit int) (sources.Page[sources.Album], error) {
 	albums, _, err := s.client.AlbumList(ctx, sources.SortRandom, 0, min(limit, subsonicPage))
 	if err != nil {
-		return sources.Page[sources.Album]{}, err //nolint:wrapcheck // The caller names the source.
+		return sources.Page[sources.Album]{}, err
 	}
 
 	return listing.Sample(listing.Convert(albums, s.album)), nil

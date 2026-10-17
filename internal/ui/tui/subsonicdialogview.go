@@ -6,7 +6,6 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -105,12 +104,12 @@ func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //
 // Returns:
 //   - flowStatus: the status line.
-func loginStatus(err error, login *remote.SubsonicLogin) flowStatus {
+func loginStatus(err error, login *subsonic.Login) flowStatus {
 	if err != nil {
 		return failedStatus(err)
 	}
 
-	text := loggedInCopy + separator + subsonicLabel(&login.Server)
+	text := loggedInCopy + separator + subsonicLabel(&login.Software)
 
 	switch {
 	case login.Albums == 1:
@@ -133,7 +132,7 @@ func loginStatus(err error, login *remote.SubsonicLogin) flowStatus {
 // Returns:
 //   - string: the label, or "Subsonic API" and its version when the server does not name its
 //     software.
-func subsonicLabel(server *subsonic.Server) string {
+func subsonicLabel(server *subsonic.Software) string {
 	if server.Type == "" {
 		return subsonicAPICopy + server.API
 	}

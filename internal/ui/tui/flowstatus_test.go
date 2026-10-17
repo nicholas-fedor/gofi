@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
@@ -40,8 +39,8 @@ func TestFailedStatus(t *testing.T) {
 		{err: accounts.ErrBadName, want: badNameCopy},
 		{err: accounts.ErrReservedName, want: reservedNameCopy},
 		{err: fmt.Errorf("edit: %w", accounts.ErrBadURL), want: badURLCopy},
-		{err: remote.ErrNoSubsonicUser, want: "Enter the username"},
-		{err: remote.ErrKeyHasNoUser, want: keyNoUserCopy},
+		{err: subsonic.ErrNoUser, want: "Enter the username"},
+		{err: subsonic.ErrKeyHasNoUser, want: keyNoUserCopy},
 	}
 
 	for _, tt := range tests {

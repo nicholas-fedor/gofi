@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // subsonicEditDialog is the Edit dialog of a Subsonic server: the Add Navidrome / Subsonic dialog
@@ -129,9 +130,9 @@ func (m sourceEditedMsg) call() (any, uint64) {
 //
 // Returns:
 //   - string: the name.
-//   - remote.SubsonicEdit: the address, the user and the password.
+//   - subsonic.Edit: the address, the user and the password.
 //   - bool: whether the name and the address hold something.
-func (d *subsonicEditDialog) edit() (string, remote.SubsonicEdit, bool) {
+func (d *subsonicEditDialog) edit() (string, subsonic.Edit, bool) {
 	name := strings.TrimSpace(d.name.text())
 
 	switch {
@@ -140,10 +141,10 @@ func (d *subsonicEditDialog) edit() (string, remote.SubsonicEdit, bool) {
 	case d.url.empty():
 		d.status = flowStatus{text: missingCopy + "server URL", tone: toneFailed}
 	default:
-		return name, remote.SubsonicEdit{Password: d.password.secret(), URL: d.url.text(), User: d.user.text()}, true
+		return name, subsonic.Edit{Password: d.password.secret(), URL: d.url.text(), User: d.user.text()}, true
 	}
 
-	return "", remote.SubsonicEdit{}, false
+	return "", subsonic.Edit{}, false
 }
 
 // field returns the field in focus.

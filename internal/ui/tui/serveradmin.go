@@ -23,12 +23,12 @@ import (
 type ServerAdder interface {
 	// TestSubsonic logs in to a Subsonic server at rawURL as user and reports what it says,
 	// storing nothing.
-	TestSubsonic(ctx context.Context, rawURL, user string, password secrets.Secret) (remote.SubsonicLogin, error)
+	TestSubsonic(ctx context.Context, rawURL, user string, password secrets.Secret) (subsonic.Login, error)
 	// AddSubsonic logs in to a Subsonic server at rawURL as user, adds it under a name no
 	// source has, and registers its playback source.
 	AddSubsonic(
 		ctx context.Context, rawURL, user string, password secrets.Secret,
-	) (remote.Connection, remote.SubsonicLogin, error)
+	) (remote.Connection, subsonic.Login, error)
 	// RelinkSubsonic logs in to the Subsonic server with key again and stores the new
 	// credentials for it.
 	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (remote.Connection, error)
@@ -68,7 +68,7 @@ func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secre
 	return &secretsHolder{store: store, open: open, mu: sync.Mutex{}}
 }
 
-// AddSubsonic logs in to a Subsonic server and adds it through [remote.AddSubsonic], named
+// AddSubsonic logs in to a Subsonic server and adds it through [subsonic.Add], named
 // after the software it runs, then builds its server and registers its playback source as
 // startup does. The password becomes a salted token here and goes no further.
 //
@@ -81,35 +81,35 @@ func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secre
 // Returns:
 //   - remote.Connection: the new server's connection, which carries why its server could not be
 //     built when that failed after the add.
-//   - remote.SubsonicLogin: what the server reported.
+//   - subsonic.Login: what the server reported.
 //   - error: errNoSecrets or the failure to open the secrets store, a login failure such as
 //     [subsonic.ErrBadCredentials], or the database or secrets failure. Nothing is stored then.
 func (a *accountAdmin) AddSubsonic(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (remote.Connection, remote.SubsonicLogin, error) {
+) (remote.Connection, subsonic.Login, error) {
 	creds, err := a.creds.get(ctx)
 	if err != nil {
-		return remote.Connection{}, remote.SubsonicLogin{}, err
+		return remote.Connection{}, subsonic.Login{}, err
 	}
 
 	auth, err := subsonic.TokenAuth(user, password)
 	if err != nil {
-		return remote.Connection{}, remote.SubsonicLogin{}, fmt.Errorf("log in: %w", err)
+		return remote.Connection{}, subsonic.Login{}, fmt.Errorf("log in: %w", err)
 	}
 
-	login, err := remote.LoginSubsonic(ctx, rawURL, auth, a.http)
+	login, err := subsonic.LogIn(ctx, rawURL, auth, a.http)
 	if err != nil {
-		return remote.Connection{}, remote.SubsonicLogin{}, err //nolint:wrapcheck // The dialog names the server.
+		return remote.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	name, err := a.freeName(ctx, serverName(login.Server.Type, subsonicName))
+	name, err := a.freeName(ctx, serverName(login.Software.Type, subsonicName))
 	if err != nil {
-		return remote.Connection{}, remote.SubsonicLogin{}, err
+		return remote.Connection{}, subsonic.Login{}, err
 	}
 
-	added, login, err := remote.AddSubsonic(ctx, a.db, creds, name, rawURL, auth, a.http)
+	added, login, err := subsonic.Add(ctx, a.db, creds, name, rawURL, auth, a.http)
 	if err != nil {
-		return remote.Connection{}, remote.SubsonicLogin{}, err //nolint:wrapcheck // The dialog names the server.
+		return remote.Connection{}, subsonic.Login{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
 	return remote.Enlist(ctx, creds, &added, a.registry, a.http), login, nil
@@ -137,7 +137,7 @@ func (a *accountAdmin) RelinkSubsonic(
 	}
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return remote.RelinkSubsonic(ctx, a.db, creds, acct, rawURL, auth, a.http)
+		return subsonic.Relink(ctx, a.db, creds, acct, rawURL, auth, a.http)
 	})
 }
 
@@ -151,17 +151,17 @@ func (a *accountAdmin) RelinkSubsonic(
 //   - password: the account's password.
 //
 // Returns:
-//   - remote.SubsonicLogin: what the server reported.
+//   - subsonic.Login: what the server reported.
 //   - error: a login failure such as [subsonic.ErrBadCredentials], or the call failure.
 func (a *accountAdmin) TestSubsonic(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (remote.SubsonicLogin, error) {
+) (subsonic.Login, error) {
 	auth, err := subsonic.TokenAuth(user, password)
 	if err != nil {
-		return remote.SubsonicLogin{}, fmt.Errorf("log in: %w", err)
+		return subsonic.Login{}, fmt.Errorf("log in: %w", err)
 	}
 
-	return remote.LoginSubsonic(ctx, rawURL, auth, a.http) //nolint:wrapcheck // The dialog names the server.
+	return subsonic.LogIn(ctx, rawURL, auth, a.http) //nolint:wrapcheck // The dialog names the server.
 }
 
 // freeName returns base, or base with the first number from two on that no source has, so a

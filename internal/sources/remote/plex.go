@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
 
-// plexServer is a Plex Media sources.Server. When the server refuses its token, it asks plex.tv for the
+// plexServer is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
 // server's current token with the account token and keeps it in the secrets store.
 type plexServer struct {
 	// refreshedAt is when the server token was last renewed, or the zero time.

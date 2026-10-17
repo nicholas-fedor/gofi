@@ -11,11 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// AddSubsonic logs in to a Subsonic server and adds it as a source through [remote.AddSubsonic].
+// AddSubsonic logs in to a Subsonic server and adds it as a source through [subsonic.Add].
 // The password is turned into a salted token and dropped. Nothing is stored unless the server
 // accepts the login. An address at plain http outside a private network gets a warning first.
 //
@@ -59,12 +58,12 @@ func AddSubsonic(
 		return err
 	}
 
-	_, added, err := remote.AddSubsonic(ctx, sess.Store, store, name, rawURL, auth, opts.HTTP)
+	_, added, err := subsonic.Add(ctx, sess.Store, store, name, rawURL, auth, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return write(out, "Added %s (%s).\n", name, remote.DescribeSubsonic(&added.Server))
+	return write(out, "Added %s (%s).\n", name, added.Software.String())
 }
 
 // subsonicAuth asks for the password or API key and builds the credentials.

@@ -153,7 +153,7 @@ func TestSubsonicEditSave(t *testing.T) {
 	d.url = newTextField("https://music.home.lan")
 	d.password.insert(boardPassword)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.MatchedBy(func(edit *remote.SubsonicEdit) bool {
+	editor.EXPECT().EditSubsonic(mock.Anything, boardServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
 		return edit.URL == "https://music.home.lan" && edit.User == "nick" && edit.Password.Reveal() == boardPassword
 	})).Return(remote.Connection{}, accounts.ErrExists).Once()
 
@@ -181,7 +181,7 @@ func TestSubsonicEditTest(t *testing.T) {
 	d := subsonicEdit(t, editor)
 
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
-		Return(remote.SubsonicLogin{Server: subsonic.Server{Type: "navidrome", Version: "0.58"}, Albums: 1}, nil).Once()
+		Return(subsonic.Login{Software: subsonic.Software{Type: "navidrome", Version: "0.58"}, Albums: 1}, nil).Once()
 
 	d.focus.at = subsonicEditTestControl
 	cmd, _ := d.press()
@@ -190,7 +190,7 @@ func TestSubsonicEditTest(t *testing.T) {
 	assert.Equal(t, flowStatus{text: "Connected · Navidrome 0.58 · 1 album", tone: toneDone}, d.status)
 
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, boardServerKey, mock.Anything).
-		Return(remote.SubsonicLogin{}, subsonic.ErrBadCredentials).Once()
+		Return(subsonic.Login{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()
 	assert.False(t, dialogLanded(t, d, d.test()))

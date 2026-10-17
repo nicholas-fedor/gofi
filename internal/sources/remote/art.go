@@ -15,35 +15,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // Every kind of server fetches cover art.
 var (
-	_ sources.ArtFetcher = (*subsonicServer)(nil)
 	_ sources.ArtFetcher = (*jellyfinServer)(nil)
 	_ sources.ArtFetcher = (*plexServer)(nil)
 )
-
-// Art returns an album's or a playlist's cover image through getCoverArt, scaled to
-// [sources.ArtSize] pixels a side: an album's by its ID, and a playlist's by the cover art ID
-// the playlist listing gave it, or by its ID before a listing. The signature goes in the
-// request's query only, and failures carry the redacted URL.
-//
-// Parameters:
-//   - ctx: bounds the call, within the API timeout.
-//   - album: the album ID or the playlist ID.
-//
-// Returns:
-//   - [io.ReadCloser]: the image, read whole.
-//   - string: the media type the server sent.
-//   - error: [sources.ErrNoArt] for an album or a playlist without a cover, or the call failure.
-func (s *subsonicServer) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
-	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-	defer cancel()
-
-	return picture(s.client.CoverArt(ctx, s.coverID(album), sources.ArtSize))
-}
 
 // Art returns an album's or a playlist's primary image, scaled to at most [sources.ArtSize]
 // pixels a side. The token goes in the Authorization header only.
@@ -123,7 +101,6 @@ func picture(img httpx.Image, err error) (io.ReadCloser, string, error) {
 //   - bool: whether the album has no cover art on the server.
 func missingArt(err error) bool {
 	return slices.ContainsFunc([]error{
-		subsonic.ErrNotFound,
 		jellyfin.ErrNotFound,
 		plex.ErrNotFound,
 		httpx.ErrEmptyImage,

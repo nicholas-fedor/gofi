@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -298,7 +299,7 @@ func (_c *MockSourceEditor_EditJellyfinQuick_Call) RunAndReturn(run func(ctx con
 }
 
 // EditSubsonic provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) EditSubsonic(ctx context.Context, key string, name string, edit *remote.SubsonicEdit) (remote.Connection, error) {
+func (_mock *MockSourceEditor) EditSubsonic(ctx context.Context, key string, name string, edit *subsonic.Edit) (remote.Connection, error) {
 	ret := _mock.Called(ctx, key, name, edit)
 
 	if len(ret) == 0 {
@@ -307,15 +308,15 @@ func (_mock *MockSourceEditor) EditSubsonic(ctx context.Context, key string, nam
 
 	var r0 remote.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *remote.SubsonicEdit) (remote.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) (remote.Connection, error)); ok {
 		return returnFunc(ctx, key, name, edit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *remote.SubsonicEdit) remote.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *subsonic.Edit) remote.Connection); ok {
 		r0 = returnFunc(ctx, key, name, edit)
 	} else {
 		r0 = ret.Get(0).(remote.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *remote.SubsonicEdit) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *subsonic.Edit) error); ok {
 		r1 = returnFunc(ctx, key, name, edit)
 	} else {
 		r1 = ret.Error(1)
@@ -332,12 +333,12 @@ type MockSourceEditor_EditSubsonic_Call struct {
 //   - ctx context.Context
 //   - key string
 //   - name string
-//   - edit *remote.SubsonicEdit
+//   - edit *subsonic.Edit
 func (_e *MockSourceEditor_Expecter) EditSubsonic(ctx any, key any, name any, edit any) *MockSourceEditor_EditSubsonic_Call {
 	return &MockSourceEditor_EditSubsonic_Call{Call: _e.mock.On("EditSubsonic", ctx, key, name, edit)}
 }
 
-func (_c *MockSourceEditor_EditSubsonic_Call) Run(run func(ctx context.Context, key string, name string, edit *remote.SubsonicEdit)) *MockSourceEditor_EditSubsonic_Call {
+func (_c *MockSourceEditor_EditSubsonic_Call) Run(run func(ctx context.Context, key string, name string, edit *subsonic.Edit)) *MockSourceEditor_EditSubsonic_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -351,9 +352,9 @@ func (_c *MockSourceEditor_EditSubsonic_Call) Run(run func(ctx context.Context, 
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 *remote.SubsonicEdit
+		var arg3 *subsonic.Edit
 		if args[3] != nil {
-			arg3 = args[3].(*remote.SubsonicEdit)
+			arg3 = args[3].(*subsonic.Edit)
 		}
 		run(
 			arg0,
@@ -370,7 +371,7 @@ func (_c *MockSourceEditor_EditSubsonic_Call) Return(connection remote.Connectio
 	return _c
 }
 
-func (_c *MockSourceEditor_EditSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, name string, edit *remote.SubsonicEdit) (remote.Connection, error)) *MockSourceEditor_EditSubsonic_Call {
+func (_c *MockSourceEditor_EditSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, name string, edit *subsonic.Edit) (remote.Connection, error)) *MockSourceEditor_EditSubsonic_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -522,24 +523,24 @@ func (_c *MockSourceEditor_StartJellyfinEdit_Call) RunAndReturn(run func(ctx con
 }
 
 // TestSubsonicEdit provides a mock function for the type MockSourceEditor
-func (_mock *MockSourceEditor) TestSubsonicEdit(ctx context.Context, key string, edit *remote.SubsonicEdit) (remote.SubsonicLogin, error) {
+func (_mock *MockSourceEditor) TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error) {
 	ret := _mock.Called(ctx, key, edit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for TestSubsonicEdit")
 	}
 
-	var r0 remote.SubsonicLogin
+	var r0 subsonic.Login
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.SubsonicEdit) (remote.SubsonicLogin, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) (subsonic.Login, error)); ok {
 		return returnFunc(ctx, key, edit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *remote.SubsonicEdit) remote.SubsonicLogin); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) subsonic.Login); ok {
 		r0 = returnFunc(ctx, key, edit)
 	} else {
-		r0 = ret.Get(0).(remote.SubsonicLogin)
+		r0 = ret.Get(0).(subsonic.Login)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *remote.SubsonicEdit) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *subsonic.Edit) error); ok {
 		r1 = returnFunc(ctx, key, edit)
 	} else {
 		r1 = ret.Error(1)
@@ -555,12 +556,12 @@ type MockSourceEditor_TestSubsonicEdit_Call struct {
 // TestSubsonicEdit is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
-//   - edit *remote.SubsonicEdit
+//   - edit *subsonic.Edit
 func (_e *MockSourceEditor_Expecter) TestSubsonicEdit(ctx any, key any, edit any) *MockSourceEditor_TestSubsonicEdit_Call {
 	return &MockSourceEditor_TestSubsonicEdit_Call{Call: _e.mock.On("TestSubsonicEdit", ctx, key, edit)}
 }
 
-func (_c *MockSourceEditor_TestSubsonicEdit_Call) Run(run func(ctx context.Context, key string, edit *remote.SubsonicEdit)) *MockSourceEditor_TestSubsonicEdit_Call {
+func (_c *MockSourceEditor_TestSubsonicEdit_Call) Run(run func(ctx context.Context, key string, edit *subsonic.Edit)) *MockSourceEditor_TestSubsonicEdit_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -570,9 +571,9 @@ func (_c *MockSourceEditor_TestSubsonicEdit_Call) Run(run func(ctx context.Conte
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 *remote.SubsonicEdit
+		var arg2 *subsonic.Edit
 		if args[2] != nil {
-			arg2 = args[2].(*remote.SubsonicEdit)
+			arg2 = args[2].(*subsonic.Edit)
 		}
 		run(
 			arg0,
@@ -583,12 +584,12 @@ func (_c *MockSourceEditor_TestSubsonicEdit_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *MockSourceEditor_TestSubsonicEdit_Call) Return(subsonicLogin remote.SubsonicLogin, err error) *MockSourceEditor_TestSubsonicEdit_Call {
-	_c.Call.Return(subsonicLogin, err)
+func (_c *MockSourceEditor_TestSubsonicEdit_Call) Return(login subsonic.Login, err error) *MockSourceEditor_TestSubsonicEdit_Call {
+	_c.Call.Return(login, err)
 	return _c
 }
 
-func (_c *MockSourceEditor_TestSubsonicEdit_Call) RunAndReturn(run func(ctx context.Context, key string, edit *remote.SubsonicEdit) (remote.SubsonicLogin, error)) *MockSourceEditor_TestSubsonicEdit_Call {
+func (_c *MockSourceEditor_TestSubsonicEdit_Call) RunAndReturn(run func(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error)) *MockSourceEditor_TestSubsonicEdit_Call {
 	_c.Call.Return(run)
 	return _c
 }

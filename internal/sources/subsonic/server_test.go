@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"net/http"
@@ -19,38 +19,37 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// TestSubsonicAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
+// TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID and carrying
 // the source key, their album's ID, their disc and track numbers, genre, format and replay gain,
 // and an album the server does not have.
-func TestSubsonicAlbumTracks(t *testing.T) {
+func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
 
-	server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true})
+	server, count := connected(t, fakeCatalog{albums: 3, total: true})
 
 	tracks, err := server.AlbumTracks(t.Context(), "al1")
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{
 		{
-			Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
+			Source: serverKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+			AlbumRef: "al1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 		},
 		{
-			Source: subsonicKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
-			AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
+			Source: serverKey, Ref: "s1-2", Title: "Song 1-2", Artist: "Artist 0", Album: "Album 1",
+			AlbumRef: "al1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 2, Duration: time.Minute,
 		},
 	}, tracks)
 	assert.Equal(t, 1, count.calls("/rest/getAlbum"))
 
 	_, err = server.AlbumTracks(t.Context(), "al9")
-	require.ErrorIs(t, err, subsonic.ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestSubsonicSearch covers one search3 call asking for limit of each kind, the matches carrying
+// TestServerSearch covers one search3 call asking for limit of each kind, the matches carrying
 // the source key, and blank queries and empty limits sending nothing.
-func TestSubsonicSearch(t *testing.T) {
+func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each search and how many search3 calls it should cost.
@@ -69,20 +68,20 @@ func TestSubsonicSearch(t *testing.T) {
 		{
 			name: "every kind", query: "1", limit: 2, calls: 1,
 			want: sources.Results{
-				Artists: []sources.Artist{{Source: subsonicKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
+				Artists: []sources.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
 				Albums: []sources.Album{{
-					Source: subsonicKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
-					Added: subsonicAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
+					Source: serverKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
+					Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 				}},
 				Tracks: []sources.Track{
 					{
-						Source: subsonicKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
-						AlbumRef: "al0", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1,
+						Source: serverKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
+						AlbumRef: "al0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 					{
-						Source: subsonicKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
-						AlbumRef: "al1", Genre: "Trip Hop", Format: subsonicFormat, Gain: subsonicGain, Year: 2000, Disc: 1, Number: 1,
+						Source: serverKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
+						AlbumRef: "al1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1,
 						Duration: time.Minute,
 					},
 				},
@@ -106,7 +105,7 @@ func TestSubsonicSearch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true})
+			server, count := connected(t, fakeCatalog{albums: 3, total: true})
 
 			results, err := server.Search(t.Context(), tt.query, tt.limit)
 			require.NoError(t, err)
@@ -125,9 +124,9 @@ func TestSubsonicSearch(t *testing.T) {
 	}
 }
 
-// TestSubsonicSearchKind covers a search of one kind asking search3 in one call for up to the
+// TestServerSearchKind covers a search of one kind asking search3 in one call for up to the
 // limit of that kind and none of the others, and every kind asking for the limit of each.
-func TestSubsonicSearchKind(t *testing.T) {
+func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each kind with the counts search3 is sent, as artistCount, albumCount and
@@ -148,7 +147,7 @@ func TestSubsonicSearchKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server, count := subsonicBrowser(t, subsonicCatalog{albums: 3, total: true})
+			server, count := connected(t, fakeCatalog{albums: 3, total: true})
 
 			results, err := server.SearchKind(t.Context(), "1", tt.kind, 2)
 			require.NoError(t, err)
@@ -166,37 +165,37 @@ func TestSubsonicSearchKind(t *testing.T) {
 	}
 }
 
-// TestSubsonicSearchFailure covers a server that refuses the credentials failing the search.
-func TestSubsonicSearchFailure(t *testing.T) {
+// TestServerSearchFailure covers a server that refuses the credentials failing the search.
+func TestServerSearchFailure(t *testing.T) {
 	t.Parallel()
 
-	fake := httptest.NewServer(http.HandlerFunc(subsonicCatalog{albums: 1, total: true}.serve))
+	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
 	t.Cleanup(fake.Close)
 
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, ID: 3}
 
-	server, err := newSubsonicServer(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, fake.Client())
+	server, err := Open(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, fake.Client())
 	require.NoError(t, err)
 	assert.Equal(t, "subsonic:3", server.key, "a server that has not said what it runs is keyed by its kind")
 
 	_, err = server.Search(t.Context(), "album", 5)
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	require.ErrorIs(t, err, ErrBadCredentials)
 
 	_, err = server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
-// TestSubsonicServerTrack covers a song keeping its album's ID as its album ref, its replay gain
+// TestServerServerTrack covers a song keeping its album's ID as its album ref, its replay gain
 // becoming gain data with the values the server leaves out, and a peak of 0, missing, and a
 // song without an ID being left out, since it cannot be opened.
-func TestSubsonicServerTrack(t *testing.T) {
+func TestServerServerTrack(t *testing.T) {
 	t.Parallel()
 
-	server := &subsonicServer{client: nil, key: subsonicKey}
+	server := &server{client: nil, key: serverKey}
 
-	track, ok := server.track(&subsonic.Song{
+	track, ok := server.track(&Song{
 		ID: "s1", Title: "Teardrop", AlbumID: "al7",
-		ReplayGain: subsonic.ReplayGain{TrackGain: new(-3.5), AlbumGain: nil, TrackPeak: new(0.0), AlbumPeak: new(0.9)},
+		ReplayGain: ReplayGain{TrackGain: new(-3.5), AlbumGain: nil, TrackPeak: new(0.0), AlbumPeak: new(0.9)},
 	})
 	assert.True(t, ok)
 	assert.Equal(t, "s1", track.Ref)
@@ -204,6 +203,6 @@ func TestSubsonicServerTrack(t *testing.T) {
 	assert.Equal(t, playback.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
 	assert.Equal(t, track.Gain, track.Item().Gain, "the queue item carries the gain data")
 
-	_, ok = server.track(&subsonic.Song{ID: "", Title: "Teardrop"})
+	_, ok = server.track(&Song{ID: "", Title: "Teardrop"})
 	assert.False(t, ok)
 }

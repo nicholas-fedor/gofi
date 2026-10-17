@@ -5,7 +5,6 @@ package remote
 
 import (
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -22,31 +21,6 @@ import (
 //   - []byte: the cover.
 func fakeCover(id string) []byte {
 	return []byte("\x89PNG\r\n\x1a\n" + id)
-}
-
-// coverArt answers getCoverArt with the cover of a numbered album at the size asked for, an
-// empty image for the album named empty, and the server's not found error for anything else.
-//
-// Parameters:
-//   - w: the response.
-//   - query: the request parameters.
-func (c subsonicCatalog) coverArt(w http.ResponseWriter, query url.Values) {
-	id := query.Get("id")
-
-	if id == "empty" {
-		w.Header().Set("Content-Type", "image/png")
-
-		return
-	}
-
-	if _, ok := c.number(id, "al", c.albums); !ok || query.Get("size") != strconv.Itoa(sources.ArtSize) {
-		subsonicReply(w, "error", map[string]any{"code": 70, "message": "Cover art not found"})
-
-		return
-	}
-
-	w.Header().Set("Content-Type", "image/png")
-	_, _ = w.Write(fakeCover(id))
 }
 
 // primaryImage answers an album's primary image when the request asks for at most [sources.ArtSize] pixels a

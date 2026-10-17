@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"crypto/md5"
@@ -19,8 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -71,10 +69,10 @@ func tokenServer(t *testing.T, total string) *httptest.Server {
 }
 
 // tokenAuth returns the credentials of tokenUser made from password.
-func tokenAuth(t *testing.T, password string) subsonic.Auth {
+func tokenAuth(t *testing.T, password string) Auth {
 	t.Helper()
 
-	auth, err := subsonic.TokenAuth(tokenUser, secrets.New(password))
+	auth, err := TokenAuth(tokenUser, secrets.New(password))
 	require.NoError(t, err)
 
 	return auth
@@ -92,41 +90,41 @@ func openStore(t *testing.T) *store.Store {
 	return db
 }
 
-// TestLoginSubsonic covers a login that reads the server's software and its album count, one
+// TestLogIn covers a login that reads the server's software and its album count, one
 // whose server counts nothing, and the ways it fails: a refused password and an address that
 // is not http or https.
-func TestLoginSubsonic(t *testing.T) {
+func TestLogIn(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 
-	login, err := LoginSubsonic(ctx, tokenServer(t, "2104").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	login, err := LogIn(ctx, tokenServer(t, "2104").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, "navidrome", login.Server.Type)
-	assert.Equal(t, "0.58.0", login.Server.Version)
+	assert.Equal(t, "navidrome", login.Software.Type)
+	assert.Equal(t, "0.58.0", login.Software.Version)
 	assert.Equal(t, 2104, login.Albums)
 
-	login, err = LoginSubsonic(ctx, tokenServer(t, "").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	login, err = LogIn(ctx, tokenServer(t, "").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
 	require.NoError(t, err)
-	assert.Equal(t, subsonic.TotalUnknown, login.Albums)
+	assert.Equal(t, TotalUnknown, login.Albums)
 
-	_, err = LoginSubsonic(ctx, tokenServer(t, "").URL, tokenAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	_, err = LogIn(ctx, tokenServer(t, "").URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = LoginSubsonic(ctx, "music.example", tokenAuth(t, tokenPassword), httpx.NewClient())
-	require.ErrorIs(t, err, subsonic.ErrBadURL)
+	_, err = LogIn(ctx, "music.example", tokenAuth(t, tokenPassword), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
 }
 
-// TestAddSubsonic covers adding a server, which keeps only the salted token and its salt in the
+// TestAdd covers adding a server, which keeps only the salted token and its salt in the
 // secrets store and records the software the server names, and the adds that store nothing: a
 // bad name, a refused password, and a name already taken.
-func TestAddSubsonic(t *testing.T) {
+func TestAdd(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	server := tokenServer(t, "12")
 
-	added, login, err := AddSubsonic(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
+	added, login, err := Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, 12, login.Albums)
@@ -138,13 +136,13 @@ func TestAddSubsonic(t *testing.T) {
 		assert.NotEqual(t, tokenPassword, value.Reveal(), "the password is not stored, %s", item)
 	}
 
-	_, _, err = AddSubsonic(ctx, db, creds, "local", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	_, _, err = Add(ctx, db, creds, "local", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, accounts.ErrReservedName)
 
-	_, _, err = AddSubsonic(ctx, db, creds, "Other", server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	_, _, err = Add(ctx, db, creds, "Other", server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, _, err = AddSubsonic(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	_, _, err = Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, accounts.ErrExists)
 
 	all, err := accounts.List(ctx, db)
@@ -153,60 +151,27 @@ func TestAddSubsonic(t *testing.T) {
 	assert.Len(t, creds.Items(), 2, "only the first add stored credentials")
 }
 
-// TestRelinkSubsonic covers signing in to a Subsonic source again, which keeps its ID and
+// TestRelink covers signing in to a Subsonic source again, which keeps its ID and
 // stores the new salted token, and a refused password, which changes nothing.
-func TestRelinkSubsonic(t *testing.T) {
+func TestRelink(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	server := tokenServer(t, "")
 
-	added, _, err := AddSubsonic(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
+	added, _, err := Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 
 	before := creds.Items()
 
-	_, err = RelinkSubsonic(ctx, db, creds, &added, server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, subsonic.ErrBadCredentials)
+	_, err = Relink(ctx, db, creds, &added, server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
 	assert.Equal(t, before, creds.Items(), "a refused login stores nothing")
 
-	relinked, err := RelinkSubsonic(ctx, db, creds, &added, server.URL, tokenAuth(t, tokenPassword),
+	relinked, err := Relink(ctx, db, creds, &added, server.URL, tokenAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, relinked.ID)
 	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
-}
-
-// TestDescribeSubsonic covers naming servers that report more or less about themselves.
-func TestDescribeSubsonic(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "navidrome 0.53.3", DescribeSubsonic(&subsonic.Server{Type: "navidrome", Version: "0.53.3"}))
-	assert.Equal(t, "gonic", DescribeSubsonic(&subsonic.Server{Type: "gonic"}))
-	assert.Equal(t, "Subsonic API 1.16.1", DescribeSubsonic(&subsonic.Server{API: "1.16.1"}))
-}
-
-// TestEnlist covers one account joining the registrar under its key when its server builds,
-// and one whose credentials are gone coming back with the reason and registering nothing.
-func TestEnlist(t *testing.T) {
-	t.Parallel()
-
-	server := navidrome(t)
-	_, creds, acct := fixture(t, server.URL)
-	registered := recorder{}
-
-	conn := Enlist(t.Context(), creds, &acct, registered, httpx.NewClient())
-	require.NoError(t, conn.Err)
-	assert.NotNil(t, conn.Server)
-	assert.Equal(t, acct.ID, conn.Acct.ID)
-	assert.Contains(t, registered, acct.Key())
-
-	require.NoError(t, creds.Delete(t.Context(), secrets.Item(acct.ID, "apikey")))
-
-	missing := recorder{}
-	conn = Enlist(t.Context(), creds, &acct, missing, httpx.NewClient())
-	require.ErrorIs(t, conn.Err, sources.ErrSignIn)
-	assert.Nil(t, conn.Server)
-	assert.Empty(t, missing)
 }

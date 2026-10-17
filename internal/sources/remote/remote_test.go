@@ -168,14 +168,6 @@ func TestConnectSignIn(t *testing.T) {
 		field string
 	}{
 		{
-			name: "Subsonic API key", field: "apikey",
-			add: func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
-				t.Helper()
-
-				return fixture(t, "http://music.invalid")
-			},
-		},
-		{
 			name: "Jellyfin token", field: FieldJellyfinToken,
 			add: func(t *testing.T) (*store.Store, *secretstest.Memory, accounts.Account) {
 				t.Helper()
@@ -228,53 +220,6 @@ func TestServerSignIn(t *testing.T) {
 		// signIn reports whether the failures match sources.ErrSignIn.
 		signIn bool
 	}{
-		{
-			name: "Subsonic refused key", want: subsonic.ErrBadCredentials, signIn: true,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := fixture(t, navidrome(t).URL)
-				require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, "apikey"), secrets.New("wrong")))
-
-				return creds, acct, httpx.NewClient()
-			},
-		},
-		{
-			name: "Subsonic HTTP 401", want: subsonic.ErrBadCredentials, signIn: true,
-			connect: subsonicAnswering(http.StatusUnauthorized, ""),
-		},
-		{
-			name: "Subsonic HTTP 401 with code 40", want: subsonic.ErrBadCredentials, signIn: true,
-			connect: subsonicAnswering(http.StatusUnauthorized, subsonicError(40)),
-		},
-		{
-			name: "Subsonic token unsupported", want: subsonic.ErrTokenUnsupported, signIn: true,
-			connect: subsonicAnswering(http.StatusOK, subsonicError(41)),
-		},
-		{
-			name: "Subsonic invalid API key", want: subsonic.ErrBadCredentials, signIn: true,
-			connect: subsonicAnswering(http.StatusOK, subsonicError(44)),
-		},
-		{
-			name: "Subsonic server error", want: subsonic.ErrBadResponse, signIn: false,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := fixture(t, statusServer(t, http.StatusInternalServerError))
-
-				return creds, acct, httpx.NewClient()
-			},
-		},
-		{
-			name: "Subsonic unreachable", want: errUnreachable, signIn: false,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
-				t.Helper()
-
-				_, creds, acct := fixture(t, "http://music.invalid")
-
-				return creds, acct, unreachableClient()
-			},
-		},
 		{
 			name: "Jellyfin refused token", want: jellyfin.ErrBadCredentials, signIn: true,
 			connect: func(t *testing.T) (secrets.Store, accounts.Account, *http.Client) {
@@ -413,26 +358,6 @@ func TestConnectListings(t *testing.T) {
 		name string
 	}{
 		{
-			name: "OpenSubsonic",
-			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
-				t.Helper()
-
-				_, creds, acct := fixture(t, subsonicFake(t, subsonicCatalog{albums: 3, total: true, openSubsonic: true}))
-
-				return creds, acct
-			},
-		},
-		{
-			name: "plain Subsonic", wantErr: sources.ErrNoTrackListing,
-			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
-				t.Helper()
-
-				_, creds, acct := fixture(t, subsonicFake(t, subsonicCatalog{albums: 3, total: true, openSubsonic: false}))
-
-				return creds, acct
-			},
-		},
-		{
 			name: "Jellyfin",
 			connect: func(t *testing.T) (secrets.Store, accounts.Account) {
 				t.Helper()
@@ -492,4 +417,28 @@ func TestConnectListings(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestEnlist covers one account joining the registrar under its key when its server builds,
+// and one whose credentials are gone coming back with the reason and registering nothing.
+func TestEnlist(t *testing.T) {
+	t.Parallel()
+
+	server := navidrome(t)
+	_, creds, acct := fixture(t, server.URL)
+	registered := recorder{}
+
+	conn := Enlist(t.Context(), creds, &acct, registered, httpx.NewClient())
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, conn.Server)
+	assert.Equal(t, acct.ID, conn.Acct.ID)
+	assert.Contains(t, registered, acct.Key())
+
+	require.NoError(t, creds.Delete(t.Context(), secrets.Item(acct.ID, "apikey")))
+
+	missing := recorder{}
+	conn = Enlist(t.Context(), creds, &acct, missing, httpx.NewClient())
+	require.ErrorIs(t, conn.Err, sources.ErrSignIn)
+	assert.Nil(t, conn.Server)
+	assert.Empty(t, missing)
 }

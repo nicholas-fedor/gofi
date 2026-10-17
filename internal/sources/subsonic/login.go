@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package remote
+package subsonic
 
 import (
 	"context"
@@ -13,20 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// SubsonicLogin is what a Subsonic server that accepted a login reports.
-type SubsonicLogin struct {
-	// sources.Server is what the server says about itself.
-	Server subsonic.Server
-	// Albums is how many albums the server holds, or [subsonic.TotalUnknown] when it does not
+// Login is what a Subsonic server that accepted a login reports.
+type Login struct {
+	// Software is what the server says about itself.
+	Software Software
+	// Albums is how many albums the server holds, or [TotalUnknown] when it does not
 	// say.
 	Albums int
 }
 
-// LoginSubsonic logs in to a Subsonic server and reads what it says about itself and how many
+// LogIn logs in to a Subsonic server and reads what it says about itself and how many
 // albums it holds. It stores nothing, so the add flows can test a login before adding the
 // server.
 //
@@ -37,13 +36,13 @@ type SubsonicLogin struct {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - SubsonicLogin: what the server reports.
-//   - error: [subsonic.ErrBadURL], a login failure such as [subsonic.ErrBadCredentials], or the
+//   - Login: what the server reports.
+//   - error: [ErrBadURL], a login failure such as [ErrBadCredentials], or the
 //     call failure.
-func LoginSubsonic(ctx context.Context, rawURL string, auth subsonic.Auth, client *http.Client) (SubsonicLogin, error) {
-	server, err := subsonic.New(rawURL, auth, client)
+func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (Login, error) {
+	server, err := New(rawURL, auth, client)
 	if err != nil {
-		return SubsonicLogin{}, err //nolint:wrapcheck // The callers name the source.
+		return Login{}, err
 	}
 
 	pingCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -51,20 +50,20 @@ func LoginSubsonic(ctx context.Context, rawURL string, auth subsonic.Auth, clien
 
 	about, err := server.Ping(pingCtx)
 	if err != nil {
-		return SubsonicLogin{}, fmt.Errorf("log in: %w", err)
+		return Login{}, fmt.Errorf("log in: %w", err)
 	}
 
 	// A server that will not count its albums still accepted the login, so the count is only
 	// left unknown.
 	_, total, err := server.AlbumList(pingCtx, sources.SortAdded, 0, 1)
 	if err != nil {
-		total = subsonic.TotalUnknown
+		total = TotalUnknown
 	}
 
-	return SubsonicLogin{Server: about, Albums: total}, nil
+	return Login{Software: about, Albums: total}, nil
 }
 
-// AddSubsonic logs in to a Subsonic server and adds it as a source. Only the credential fields
+// Add logs in to a Subsonic server and adds it as a source. Only the credential fields
 // of auth reach the secrets store: the salted token, never the password it came from, or the
 // API key. Nothing is stored unless the server accepts the login.
 //
@@ -79,38 +78,38 @@ func LoginSubsonic(ctx context.Context, rawURL string, auth subsonic.Auth, clien
 //
 // Returns:
 //   - accounts.Account: the added account.
-//   - SubsonicLogin: what the server reported.
+//   - Login: what the server reported.
 //   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists], a
-//     [LoginSubsonic] failure, or the secrets or database failure.
-func AddSubsonic(
-	ctx context.Context, db *store.Store, creds secrets.Store, name, rawURL string, auth subsonic.Auth,
+//     [LogIn] failure, or the secrets or database failure.
+func Add(
+	ctx context.Context, db *store.Store, creds secrets.Store, name, rawURL string, auth Auth,
 	client *http.Client,
-) (accounts.Account, SubsonicLogin, error) {
+) (accounts.Account, Login, error) {
 	err := accounts.CheckName(name)
 	if err != nil {
-		return accounts.Account{}, SubsonicLogin{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return accounts.Account{}, Login{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	login, err := LoginSubsonic(ctx, rawURL, auth, client)
+	login, err := LogIn(ctx, rawURL, auth, client)
 	if err != nil {
-		return accounts.Account{}, SubsonicLogin{}, err
+		return accounts.Account{}, Login{}, err
 	}
 
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindSubsonic, Name: name, URL: rawURL, User: auth.User,
-		Server: login.Server.Type,
+		Server: login.Software.Type,
 		Extra:  nil, Fields: nil, ID: 0, InSearch: true,
 	}
 
 	added, err := accounts.Add(ctx, db, creds, &acct, auth.Fields())
 	if err != nil {
-		return accounts.Account{}, SubsonicLogin{}, err //nolint:wrapcheck // accounts errors already say what failed.
+		return accounts.Account{}, Login{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
 	return added, login, nil
 }
 
-// RelinkSubsonic logs in to a Subsonic source the user signs in to again and stores the new
+// Relink logs in to a Subsonic source the user signs in to again and stores the new
 // credential fields, keeping its ID and name. Nothing is stored unless the server accepts the
 // login.
 //
@@ -125,13 +124,13 @@ func AddSubsonic(
 //
 // Returns:
 //   - accounts.Account: the account as stored.
-//   - error: a [LoginSubsonic] failure, [accounts.ErrNoAccount], or the secrets or database
+//   - error: a [LogIn] failure, [accounts.ErrNoAccount], or the secrets or database
 //     failure.
-func RelinkSubsonic(
+func Relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, rawURL string,
-	auth subsonic.Auth, client *http.Client,
+	auth Auth, client *http.Client,
 ) (accounts.Account, error) {
-	_, err := LoginSubsonic(ctx, rawURL, auth, client)
+	_, err := LogIn(ctx, rawURL, auth, client)
 	if err != nil {
 		return accounts.Account{}, err
 	}
@@ -146,24 +145,4 @@ func RelinkSubsonic(
 	}
 
 	return relinked, nil
-}
-
-// DescribeSubsonic names a Subsonic server's software and version.
-//
-// Parameters:
-//   - server: what the server reported.
-//
-// Returns:
-//   - string: such as "navidrome 0.53.3", the software alone when it names no version, or
-//     "Subsonic API 1.16.1" when the server does not name its software.
-func DescribeSubsonic(server *subsonic.Server) string {
-	if server.Type == "" {
-		return "Subsonic API " + server.API
-	}
-
-	if server.Version == "" {
-		return server.Type
-	}
-
-	return server.Type + " " + server.Version
 }

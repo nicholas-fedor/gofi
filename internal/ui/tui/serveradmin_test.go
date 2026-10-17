@@ -96,7 +96,7 @@ func TestAccountAdminTestSubsonic(t *testing.T) {
 	admin, db, _ := serverAdmin(t, nil)
 	login, err := admin.TestSubsonic(t.Context(), server.URL, "nick", boardSecret())
 	require.NoError(t, err)
-	assert.Equal(t, "navidrome", login.Server.Type)
+	assert.Equal(t, "navidrome", login.Software.Type)
 	assert.Equal(t, menuServerCount, login.Albums)
 
 	_, err = admin.TestSubsonic(t.Context(), server.URL, "nick", secrets.New("wrong"))

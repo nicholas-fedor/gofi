@@ -112,9 +112,9 @@ func editFailure(err error) (string, bool) {
 		return reservedNameCopy, true
 	case errors.Is(err, accounts.ErrBadURL):
 		return badURLCopy, true
-	case errors.Is(err, remote.ErrNoSubsonicUser):
+	case errors.Is(err, subsonic.ErrNoUser):
 		return missingCopy + "username", true
-	case errors.Is(err, remote.ErrKeyHasNoUser):
+	case errors.Is(err, subsonic.ErrKeyHasNoUser):
 		return keyNoUserCopy, true
 	default:
 		return "", false

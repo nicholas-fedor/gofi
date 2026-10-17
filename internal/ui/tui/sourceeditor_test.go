@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
 // TestAccountAdminEditSubsonic covers editing a Subsonic server: a test with the stored
@@ -31,13 +31,13 @@ func TestAccountAdminEditSubsonic(t *testing.T) {
 	require.NoError(t, err)
 
 	key := first.Acct.Key()
-	kept := remote.SubsonicEdit{Password: secrets.Secret{}, URL: server.URL, User: "nick"}
+	kept := subsonic.Edit{Password: secrets.Secret{}, URL: server.URL, User: "nick"}
 
 	login, err := admin.TestSubsonicEdit(ctx, key, &kept)
 	require.NoError(t, err)
 	assert.Equal(t, menuServerCount, login.Albums, "the stored token logs in")
 
-	fresh := remote.SubsonicEdit{Password: boardSecret(), URL: server.URL, User: "nick"}
+	fresh := subsonic.Edit{Password: boardSecret(), URL: server.URL, User: "nick"}
 	_, err = admin.TestSubsonicEdit(ctx, key, &fresh)
 	require.NoError(t, err)
 
@@ -52,7 +52,7 @@ func TestAccountAdminEditSubsonic(t *testing.T) {
 	_, err = admin.EditSubsonic(ctx, key, second.Acct.Name, &kept)
 	require.ErrorIs(t, err, accounts.ErrExists)
 
-	wrong := remote.SubsonicEdit{Password: secrets.New("wrong"), URL: server.URL, User: "nick"}
+	wrong := subsonic.Edit{Password: secrets.New("wrong"), URL: server.URL, User: "nick"}
 	_, err = admin.EditSubsonic(ctx, key, "Other", &wrong)
 	require.Error(t, err)
 
@@ -133,6 +133,6 @@ func TestAccountAdminRenameSource(t *testing.T) {
 	_, err = closed.StartJellyfinEdit(ctx, key, server.URL)
 	require.ErrorIs(t, err, errNoSecrets)
 
-	_, err = closed.TestSubsonicEdit(ctx, key, &remote.SubsonicEdit{Password: secrets.Secret{}, URL: server.URL})
+	_, err = closed.TestSubsonicEdit(ctx, key, &subsonic.Edit{Password: secrets.Secret{}, URL: server.URL})
 	require.ErrorIs(t, err, errNoSecrets)
 }
