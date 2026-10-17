@@ -6,12 +6,14 @@ package history_test
 import (
 	"bytes"
 	"io"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/history"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
@@ -22,6 +24,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/historycli"
 )
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // started is when the tests' first play starts.
 var started = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)

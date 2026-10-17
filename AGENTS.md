@@ -160,7 +160,7 @@ gofi follows its Go house style, which wins over the table below where they diff
 - Table-driven tests with `t.Run` subtests, `t.Parallel()` everywhere it is safe, and a doc comment on every test and helper. `require` for fatal checks, `assert` for the rest.
 - `task test` fails below 80% total coverage. Aim for 90% or more per package.
 - **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
-- Packages that resolve real paths isolate `HOME` and the XDG variables in a `TestMain`.
+- Packages that resolve real paths, open a session or reach the session bus call `dirstest.RunIsolated` from a `TestMain` in the test file of their main source file. Only packages with a `main.go` have a `main_test.go`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`.
 - Benchmarks for hot paths (decode, resample, queue streamer).

@@ -122,7 +122,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 
 - One `<file>_test.go` per production file, in the same package. Black-box tests of the exported API go in `<pkg>_integration_test.go`, in package `<pkg>_test`.
 - Table-driven tests with `t.Run`, `t.Parallel()` wherever it is safe, and a doc comment on every test, table and helper. Use testify: `require` for fatal checks, `assert` for the rest.
-- No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and a `TestMain` that points `HOME` and the XDG variables at a temporary directory in packages that resolve paths.
+- No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and, in packages that resolve paths, a `TestMain` that calls `dirstest.RunIsolated`, which points `HOME` and the XDG variables at a temporary directory.
 - mockery generates testify mocks for every exported interface under `internal/` into `<pkg>/mocks/`. Hand-written fakes are fine where call expectations would be brittle, such as the fake audio sink and the in-memory secrets store.
 - Race tests cover anything concurrent. Use `testing/synctest` for anything driven by time.
 - The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/ui/tui/testdata/design/`, at 80×24, 120×36 and 200×50.

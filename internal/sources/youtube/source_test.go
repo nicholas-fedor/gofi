@@ -8,6 +8,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -15,10 +16,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
 )
+
+// TestMain runs the test binary as the fake yt-dlp when a test starts it as one, through the
+// command factory fakeCommand builds, so no test runs the real yt-dlp or reaches YouTube.
+// Otherwise it runs the tests away from the real home directory and browser profiles.
+func TestMain(m *testing.M) {
+	if config := os.Getenv(fakeEnv); config != "" {
+		os.Exit(runFake(config, os.Getenv(fakeAsEnv), os.Args[1:]))
+	}
+
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestOpen covers playing a video: yt-dlp resolves it once, gofi fetches the file itself in
 // ranges with the format's headers, and the stream is named so ffmpeg decodes it, starts at 0

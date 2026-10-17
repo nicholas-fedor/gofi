@@ -10,7 +10,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // captureFile returns a temporary file for standing in for a standard stream.
 func captureFile(t *testing.T, name string) *os.File {

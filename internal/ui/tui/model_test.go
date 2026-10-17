@@ -7,6 +7,7 @@ import (
 	"errors"
 	"image/color"
 	"math"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -18,10 +19,16 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // errRefused is the error the mock controller returns to test error handling.
 var errRefused = errors.New("refused")

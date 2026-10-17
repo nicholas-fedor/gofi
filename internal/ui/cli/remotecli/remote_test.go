@@ -5,6 +5,7 @@ package remotecli
 
 import (
 	"context"
+	"os"
 	"sync"
 	"testing"
 
@@ -13,9 +14,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestRun covers Run reporting that nothing runs for a data directory, then reaching an
 // instance serving on that data directory's socket.

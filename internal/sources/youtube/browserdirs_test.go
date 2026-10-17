@@ -4,6 +4,7 @@
 package youtube
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -116,5 +117,5 @@ func TestSystemPlaces(t *testing.T) {
 
 	where := systemPlaces()
 	assert.NotEmpty(t, where.goos)
-	assert.Contains(t, where.home, "gofi-youtube-")
+	assert.Equal(t, os.Getenv("HOME"), where.home)
 }
