@@ -12,16 +12,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// playlistWord is what a YouTube card counts.
-const playlistWord = "playlist"
+// Copy of the YouTube card.
+const (
+	// playlistWord is what a YouTube card counts.
+	playlistWord = "playlist"
+	// googleOffCopy names a Google account whose client and token the source keeps but does not
+	// use.
+	googleOffCopy = "Google account off"
+)
 
 // youtubeCard returns the card of a YouTube source: its host, how it reaches the account, naming
-// both ways for a source with browser cookies and a Google account, its playlists once a listing
-// has counted them, and whether it is in search. Only a Google account keeps credentials, where
-// the settings say, and the card of a source with one, beside cookies or not, offers Sign in
-// after Test, so a sign-in Google refuses can be renewed. Browser cookies alone offer
-// Test without Sign in, since a browser's session is signed in to in the browser, and no account
-// has nothing to sign in to. Edit and Remove end every card.
+// both ways for a source with browser cookies and a Google account, and a Google account turned
+// off whose client and token the source keeps, its playlists once a listing has counted them,
+// and whether it is in search. Only a Google account keeps credentials, where the settings say,
+// whether it is on or off. The card of a source whose Google account is on, beside cookies or
+// not, offers Sign in after Test, so a sign-in Google refuses can be renewed. Browser cookies
+// alone and a Google account turned off offer Test without Sign in, since a browser's session is
+// signed in to in the browser, and no account has nothing to sign in to. Edit and Remove end
+// every card.
 //
 // Parameters:
 //   - src: the source.
@@ -30,10 +38,11 @@ const playlistWord = "playlist"
 //   - sourceCard: the card.
 func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 	login, known := s.details.logins[src.Key]
+	kept := s.details.googles[src.Key]
 	parts := []string{youtubeHost}
 
 	if known {
-		parts = append(parts, login.Summary())
+		parts = append(parts, loginParts(login, kept)...)
 	}
 
 	if total, counted := s.lineup.ownTotal(src); counted && (!known || login.Mode() != youtube.ModeNone) {
@@ -48,18 +57,41 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 
 	if login.Google {
 		card.buttons = []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy}
+	}
 
-		if !errors.Is(src.Err, secrets.ErrNotFound) {
-			card.stored = backendCopy(s.details.backend)
-		}
+	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {
+		card.stored = backendCopy(s.details.backend)
 	}
 
 	return card
 }
 
+// loginParts returns how a YouTube card names the ways a source reaches the account: the
+// sign-in's summary, or for a Google account turned off whose client and token the source keeps,
+// the browser cookies, if any, and the Google account off.
+//
+// Parameters:
+//   - login: the sign-in.
+//   - kept: whether the source keeps a Google account's client and token, as
+//     [youtube.KeepsGoogle] reports.
+//
+// Returns:
+//   - []string: the parts of the card's details, such as cookies from Brave and Google account
+//     off.
+func loginParts(login youtube.Login, kept bool) []string {
+	switch {
+	case login.Google || !kept:
+		return []string{login.Summary()}
+	case login.Cookies != nil:
+		return []string{login.Cookies.Summary(), googleOffCopy}
+	default:
+		return []string{googleOffCopy}
+	}
+}
+
 // signsIn reports whether enter on a source's card signs in to it: a server that needs signing
-// in again, and a YouTube source of a Google account and a SoundCloud source, whose cards offer
-// Sign in at all times.
+// in again, and a YouTube source whose Google account is on and a SoundCloud source, whose cards
+// offer Sign in at all times.
 //
 // Parameters:
 //   - src: the source.
@@ -105,7 +137,7 @@ func readLogins(all []accounts.Account) map[string]youtube.Login {
 }
 
 // keptGoogles reads which YouTube accounts keep a Google sign-in in the secrets store, in use or
-// not, by key, for the Edit dialog.
+// not, by key, for the cards and the Edit dialog.
 //
 // Parameters:
 //   - all: the accounts.

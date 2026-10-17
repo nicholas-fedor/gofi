@@ -24,9 +24,10 @@ func TestThemeEditorContrast(t *testing.T) {
 
 	hard := editorBoard(t, boardHardAccent)
 	status, pairs = hard.contrastStatus()
-	assert.Equal(t, flowStatus{text: "Hard to read · 1 pair below the contrast policy", tone: toneFailed}, status)
-	assert.Equal(t, "accent on bg 1.8 < 4.5:1", pairs)
+	assert.Equal(t, flowStatus{text: "Hard to read · 2 pairs below the contrast policy", tone: toneFailed}, status)
+	assert.Equal(t, "accent on bg 1.8 < 4.5:1 · accent-fg on accent 1.8 < 4.5:1", pairs)
 	assert.True(t, hard.failing(theme.Accent))
+	assert.True(t, hard.failing(theme.AccentFg), "the buttons' text on the accent falls short too")
 	assert.False(t, hard.failing(theme.Background), "the token drawn on keeps no mark")
 
 	hard.status = flowStatus{text: nameTakenCopy, tone: toneFailed}

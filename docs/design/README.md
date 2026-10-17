@@ -85,6 +85,7 @@ Each theme is checked against the backgrounds each token is drawn on:
 | `text`                   | 7:1     |
 | `text-muted`             | 6:1     |
 | `text-dim`               | 4.5:1   |
+| `accent-fg` on `accent`  | 4.5:1   |
 | `selection-fg`           | 7:1     |
 | Non-text (borders, bars) | 3:1     |
 

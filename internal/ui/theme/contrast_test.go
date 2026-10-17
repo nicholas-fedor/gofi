@@ -5,6 +5,7 @@ package theme
 
 import (
 	"image/color"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,6 +32,40 @@ func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
 
 		assert.Empty(t, Unmet(th), th.ID)
 	}
+}
+
+// TestBuiltinAccentFgOnAccent covers accent-fg on the accent in the built-in themes, as the
+// primary buttons and the chosen pills draw it: each of the 24 themes with fixed colors meets the
+// pair, Solarized Dark the closest at 4.56:1, and Adjust changes no color of any built-in theme.
+func TestBuiltinAccentFgOnAccent(t *testing.T) {
+	t.Parallel()
+
+	rule := Rule{FG: AccentFg, BG: Accent, Min: dimMin}
+	require.Contains(t, Policy(), rule)
+
+	checked, lowest, closest := 0, math.Inf(1), ""
+
+	for _, th := range builtins(t) {
+		if th.ID == TerminalID {
+			continue
+		}
+
+		checked++
+
+		ratio := Contrast(fixed(t, th, rule.FG), fixed(t, th, rule.BG))
+		assert.GreaterOrEqual(t, ratio, rule.Min, "%s: accent-fg on accent is %.2f:1", th.ID, ratio)
+
+		if ratio < lowest {
+			lowest, closest = ratio, th.ID
+		}
+
+		_, changes := Adjust(th)
+		assert.Empty(t, changes, "%s keeps its colors", th.ID)
+	}
+
+	assert.Equal(t, 24, checked, "every built-in theme but the Terminal theme")
+	assert.Equal(t, "solarized-dark", closest)
+	assert.InDelta(t, 4.56, lowest, 0.005)
 }
 
 // TestContrast covers Contrast against known WCAG ratios: black on white, its symmetry,

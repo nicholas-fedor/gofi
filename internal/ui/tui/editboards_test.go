@@ -15,7 +15,8 @@ import (
 // overlay over the Sources board, the Edit Navidrome dialog over it with the focus on the name,
 // the Add YouTube dialog with the Browser cookies row checked and the browser menu open, and the
 // Edit YouTube dialog over the YouTube card board of a source that reads Brave's cookies alone,
-// with the Google account row checked, a client typed in and the focus on its secret. The
+// with the Google account row checked, a client typed in and the focus on its secret, and the
+// YouTube card of a source that reads Brave's cookies and keeps a Google account turned off. The
 // YouTube dialogs find Brave and Zen, as boardBrowsers lists them.
 //
 // Parameters:
@@ -43,6 +44,10 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		require.True(t, ok)
 
 		vw.dialog = newSubsonicEdit(nil, testRun(t), &src, vw.sources.details.servers[boardServerKey])
+	case "sources-120x36-youtube-google-off":
+		vw.tab = tabSources
+		vw.sources = youtubeGoogleOffBoard(t)
+		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 	case "flow-add-youtube-120x36-browser-menu":
 		vw.tab = tabSources
 		vw.sources = boardSources(t)
@@ -52,6 +57,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = tabSources
 		vw.sources = youtubeSourcesBoard(t)
 		vw.sources.details.logins[boardYouTubeKey] = boardCookiesLogin()
+		delete(vw.sources.details.googles, boardYouTubeKey)
 		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 		vw.dialog = editYouTubeBoard(t, vw.sources)
 	default:

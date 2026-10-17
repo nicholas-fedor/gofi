@@ -85,6 +85,70 @@ func TestAdjustLight(t *testing.T) {
 	assert.Contains(t, Unmet(stuck), Rule{FG: Text, BG: Background, Min: textMin})
 }
 
+// TestAdjustAccentFg covers accent-fg on the accent, as the primary buttons draw it: a text color
+// as light as the accent moves to the extreme that meets the pair, black here, though it is not
+// darker than the accent.
+func TestAdjustAccentFg(t *testing.T) {
+	t.Parallel()
+
+	same := changed(t, "gofi-dark", map[Token]string{AccentFg: "#61E0EE"})
+	assert.Equal(t, []Rule{{FG: AccentFg, BG: Accent, Min: dimMin}}, Unmet(same))
+
+	adjusted, changes := Adjust(same)
+	require.Len(t, changes, 1)
+	assert.Equal(t, AccentFg, changes[0].Token)
+	assert.Less(t, luminance(changes[0].To), luminance(changes[0].From), "accent-fg moves toward black")
+	assert.Empty(t, Unmet(adjusted))
+}
+
+// TestExtremeFor covers the extreme a token moves toward: the one on its own side of the pair's
+// background while that one meets the pair, the other one when only the other meets it, either
+// way round, and its own side when neither meets it, which Unmet then reports.
+func TestExtremeFor(t *testing.T) {
+	t.Parallel()
+
+	white := color.RGBA{R: channelMax, G: channelMax, B: channelMax, A: opaque}
+	black := color.RGBA{R: 0, G: 0, B: 0, A: opaque}
+	fgOnAccent := Rule{FG: AccentFg, BG: Accent, Min: dimMin}
+	textOnBg := Rule{FG: Text, BG: Background, Min: textMin}
+
+	tests := []struct {
+		rule    Rule
+		name    string
+		changes map[Token]string
+		from    string
+		want    color.RGBA
+	}{
+		{
+			name: "lighter toward white", rule: fgOnAccent, changes: map[Token]string{Accent: "#202020"},
+			from: "#808080", want: white,
+		},
+		{
+			name: "lighter flips to black", rule: fgOnAccent, changes: map[Token]string{Accent: "#61E0EE"},
+			from: "#FFFFFF", want: black,
+		},
+		{
+			name: "darker flips to white", rule: fgOnAccent, changes: map[Token]string{Accent: "#707070"},
+			from: "#606060", want: white,
+		},
+		{
+			name: "neither meets", rule: textOnBg, changes: map[Token]string{Background: "#777777"},
+			from: "#888888", want: white,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			from, err := ParseHex(tt.from)
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, extremeFor(changed(t, "gofi-dark", tt.changes), tt.rule, from))
+		})
+	}
+}
+
 // TestAdjustTerminal covers a theme in the terminal's own colors, whose pairs are not checked.
 func TestAdjustTerminal(t *testing.T) {
 	t.Parallel()

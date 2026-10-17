@@ -244,10 +244,11 @@ gofi measures contrast as the WCAG contrast ratio, and checks these pairs:
 | `text-muted`                                                     | `bg`, `surface`, `surface-alt` | 6:1     |
 | `text-dim`                                                       | `bg`, `surface`, `surface-alt` | 4.5:1   |
 | `accent`, `accent-alt`, `playing`, `success`, `warning`, `error` | `bg`                           | 4.5:1   |
+| `accent-fg`                                                      | `accent`                       | 4.5:1   |
 | `selection-bg`                                                   | `bg`                           | 1.5:1   |
 | `selection-fg`                                                   | `selection-bg`                 | 7:1     |
 | `border-focus`, `progress-fill`                                  | `bg`                           | 3:1     |
 
-Every built-in theme meets the policy. When you import a theme, gofi moves each colour that falls short toward white or black by the least amount that meets its minimums. The backgrounds `bg`, `surface` and `surface-alt` never change. When `selection-fg` cannot reach 7:1 on `selection-bg`, the cursor row's background moves instead. A pair that cannot pass at all stays as close as it gets, and the import reports it.
+Every built-in theme meets the policy. When you import a theme, gofi moves each colour that falls short toward white or black by the least amount that meets its minimums. A colour lighter than the colour it is drawn on moves toward white, and a darker one toward black, unless only the other extreme meets the pair, as for `accent-fg` on a mid-tone `accent`. The backgrounds `bg`, `surface` and `surface-alt` never change. When `selection-fg` cannot reach 7:1 on `selection-bg`, the cursor row's background moves instead. A pair that cannot pass at all stays as close as it gets, and the import reports it.
 
 `--keep-original` in the command, or **Keep original** in the dialog, saves the file's colours without these changes.

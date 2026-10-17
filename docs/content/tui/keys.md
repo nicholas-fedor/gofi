@@ -130,14 +130,14 @@ The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓
 
 ## Sources view
 
-| Key     | Does                                                                                                         |
-|---------|--------------------------------------------------------------------------------------------------------------|
-| `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud**, **YouTube**      |
-| `e`     | Open the [Edit dialog](/sources/#editing-sources), or Settings › Library on Local                            |
-| `enter` | Sign in again, or test the server. On a SoundCloud card or a YouTube card of a Google account, sign in again |
-| `t`     | Test the server, or the YouTube or SoundCloud source                                                         |
-| `i`     | Put the source in searches of every source, or leave it out                                                  |
-| `x`     | Remove the server, after you confirm with `y` or `enter`                                                     |
+| Key     | Does                                                                                                                |
+|---------|---------------------------------------------------------------------------------------------------------------------|
+| `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud**, **YouTube**             |
+| `e`     | Open the [Edit dialog](/sources/#editing-sources), or Settings › Library on Local                                   |
+| `enter` | Sign in again, or test the server. On a SoundCloud card or a YouTube card whose Google account is on, sign in again |
+| `t`     | Test the server, or the YouTube or SoundCloud source                                                                |
+| `i`     | Put the source in searches of every source, or leave it out                                                         |
+| `x`     | Remove the server, after you confirm with `y` or `enter`                                                            |
 
 The panel's first row lists these keys, `n add · e edit · t test · i in search · x remove`. In the Sources view, `n` does not skip to the next track, and `pgup` and `pgdown` jump to the first and last card.
 

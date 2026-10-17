@@ -85,5 +85,6 @@ func TestShortfall(t *testing.T) {
 
 	assert.Equal(t, "accent on bg 1.8 < 4.5:1", Shortfall(th, Rule{FG: Accent, BG: Background, Min: dimMin}))
 	assert.Equal(t, "text on bg", Shortfall(th, Rule{FG: Text, BG: Background, Min: textMin}))
-	assert.Equal(t, []Rule{{FG: Accent, BG: Background, Min: dimMin}}, Unmet(th))
+	assert.Equal(t, []Rule{{FG: Accent, BG: Background, Min: dimMin}, {FG: AccentFg, BG: Accent, Min: dimMin}},
+		Unmet(th), "the board's accent leaves the buttons' text hard to read too")
 }

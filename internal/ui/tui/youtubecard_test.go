@@ -41,45 +41,88 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 	s.details.logins = map[string]youtube.Login{
 		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
+	s.details.googles = map[string]bool{boardYouTubeKey: true}
+
+	return s
+}
+
+// youtubeGoogleOffBoard returns the Sources view the kept Google sign-in board shows: the Sources
+// board with a YouTube source after Plex that reads Brave's cookies and keeps a Google account's
+// client and token with the account turned off, connected, with no playlists counted in this
+// run, and Navidrome focused.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *sourcesState: the view.
+func youtubeGoogleOffBoard(t *testing.T) *sourcesState {
+	t.Helper()
+
+	s := boardSources(t)
+	s.lineup.add(Source{
+		Browser: nil, Searcher: &testedServer{err: nil, tests: 0}, Err: nil, Key: boardYouTubeKey, Name: youtubeDisplay,
+		Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true, PlaylistsOnly: true,
+	})
+
+	s.details.logins = map[string]youtube.Login{boardYouTubeKey: boardCookiesLogin()}
+	s.details.googles = map[string]bool{boardYouTubeKey: true}
 
 	return s
 }
 
 // TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account: the
-// host, the way as LoginOf reads it, the playlists once counted for a source with an account,
-// and whether it is in search, with credentials in the keyring and Sign in after Test whenever
-// the source has a Google account, beside browser cookies too, and Edit and Remove ending every
-// card.
+// host, the way as LoginOf reads it, a Google account turned off whose client and token the
+// source keeps, the playlists once counted for a source with an account, and whether it is in
+// search. The credentials show where the settings keep them whenever the source keeps a Google
+// account, on or off, unless the store has lost them, and Sign in follows Test only while the
+// Google account is on, beside browser cookies too. Edit and Remove end every card.
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
+
+	brave := &youtube.Cookies{Browser: "brave", Profile: ""}
 
 	tests := []struct {
 		login   youtube.Login
 		err     error
 		name    string
+		backend string
 		details string
 		stored  string
 		buttons []string
 		known   bool
+		kept    bool
 	}{
 		{
-			name: "google", known: true, login: youtube.Login{Channel: "nick", Google: true},
+			name: "google", known: true, kept: true, login: youtube.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
-			name: "google without its credentials", known: true, login: youtube.Login{Google: true},
+			name: "google without its credentials", known: true, kept: true, login: youtube.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", remote.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
 		},
 		{
-			name: "both", known: true,
-			login: youtube.Login{
-				Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true,
-			},
+			name: "both", known: true, kept: true, login: youtube.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
 			stored:  keyringCopy, buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
+		},
+		{
+			name: "google kept off with cookies", known: true, kept: true, login: youtube.Login{Cookies: brave},
+			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
+			stored:  keyringCopy, buttons: []string{testCopy, editButtonCopy, removeCopy},
+		},
+		{
+			name: "google kept off alone", known: true, kept: true, backend: fileBackend, login: youtube.Login{},
+			details: "youtube.com · Google account off · in search", stored: encryptedFileCopy,
+			buttons: []string{testCopy, editButtonCopy, removeCopy},
+		},
+		{
+			name: "google forgotten with cookies", known: true, kept: false, login: youtube.Login{Cookies: brave},
+			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
+			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "cookies", known: true,
@@ -108,6 +151,11 @@ func TestYouTubeCards(t *testing.T) {
 			}})
 			s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 			s.details.backend = keyringBackend
+			s.details.googles = map[string]bool{boardYouTubeKey: tt.kept}
+
+			if tt.backend != "" {
+				s.details.backend = tt.backend
+			}
 
 			if tt.known {
 				s.details.logins = map[string]youtube.Login{boardYouTubeKey: tt.login}
@@ -118,6 +166,9 @@ func TestYouTubeCards(t *testing.T) {
 			assert.Equal(t, tt.details, card.details)
 			assert.Equal(t, tt.stored, card.stored)
 			assert.Equal(t, tt.buttons, card.buttons)
+			src, ok := s.lineup.byKey(boardYouTubeKey)
+			require.True(t, ok)
+			assert.Equal(t, tt.login.Google, s.signsIn(&src), "enter signs in only while Google is on")
 		})
 	}
 }

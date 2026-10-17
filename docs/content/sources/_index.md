@@ -97,21 +97,21 @@ Each card ends with its buttons, **Remove** always rightmost:
 |-----------------------------------------------------|---------------------------------------------|
 | A connected server                                  | **Test**, **Edit**, **Remove**              |
 | A server that needs signing in, or Plex not linked  | **Sign in**, **Edit**, **Remove**           |
-| YouTube with a Google account                       | **Test**, **Sign in**, **Edit**, **Remove** |
+| YouTube with its Google account on                  | **Test**, **Sign in**, **Edit**, **Remove** |
 | Any other YouTube source                            | **Test**, **Edit**, **Remove**              |
 | SoundCloud                                          | **Test**, **Sign in**, **Edit**, **Remove** |
 | Local                                               | **Edit**, which opens Settings › Library    |
 
 A click on a button presses it, and **Remove** asks first, as `x` does. The panel's first row shows the keys at the right, `n add · e edit · t test · i in search · x remove`:
 
-| Key     | Does                                                                                                                                               |
-|---------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `n`     | Opens the [add source menu](#adding-sources)                                                                                                       |
-| `e`     | Opens the card's [Edit dialog](#editing-sources), or on the Local card Settings › Library, where your music folders live                           |
-| `enter` | Presses the card's button: **Sign in** when the server needs it, or on a SoundCloud card or a YouTube card of a Google account, **Test** otherwise |
-| `t`     | Tests the server with one request, a YouTube source with yt-dlp, or a SoundCloud source by reading its account                                     |
-| `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                                           |
-| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                                                    |
+| Key     | Does                                                                                                                                                      |
+|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `n`     | Opens the [add source menu](#adding-sources)                                                                                                              |
+| `e`     | Opens the card's [Edit dialog](#editing-sources), or on the Local card Settings › Library, where your music folders live                                  |
+| `enter` | Presses the card's button: **Sign in** when the server needs it, or on a SoundCloud card or a YouTube card whose Google account is on, **Test** otherwise |
+| `t`     | Tests the server with one request, a YouTube source with yt-dlp, or a SoundCloud source by reading its account                                            |
+| `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                                                  |
+| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                                                           |
 
 A double-click on a card presses **Test** or **Sign in**, as `enter` does. The Local card cannot be removed.
 
@@ -174,7 +174,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Navidrome and Subsonic** ask for the password again, with the address and user name filled in.
 - **Jellyfin** starts Quick Connect, and offers the password instead.
 - **Plex** links again on plex.tv.
-- **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** at all times, beside **Test**.
+- **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** beside **Test** whenever the Google account is on.
 
 The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, `--google` for YouTube, and [`--sign-in` for SoundCloud](/sources/soundcloud/#signing-in-again). Plex links again from the Sources view alone.
 

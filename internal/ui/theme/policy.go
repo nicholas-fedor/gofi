@@ -54,18 +54,20 @@ const (
 	// tenths turns a ratio into tenths for display.
 	tenths = 10
 	// policyRules is how many pairs the policy has.
-	policyRules = 18
+	policyRules = 19
 	// halves splits a range in two.
 	halves = 2
 )
 
 // Policy returns the design's contrast policy: text, text-muted and text-dim on each of the
-// backgrounds text is drawn on, the accents and status colors on the background, the cursor
-// row's text on its fill, the focus border and the progress fill on the background, and the
-// cursor row's fill set apart from the background.
+// backgrounds text is drawn on, the accents and status colors on the background, accent-fg on
+// the accent, as the primary buttons and the chosen pills draw it, the cursor row's text on its
+// fill, the focus border and the progress fill on the background, and the cursor row's fill set
+// apart from the background.
 //
 // Returns:
-//   - []Rule: the pairs, with selection-bg's before selection-fg's, which is drawn on it.
+//   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before
+//     accent-fg's, and selection-bg's before selection-fg's.
 func Policy() []Rule {
 	rules := make([]Rule, 0, policyRules)
 
@@ -81,7 +83,9 @@ func Policy() []Rule {
 		rules = append(rules, Rule{FG: fg, BG: Background, Min: dimMin})
 	}
 
+	// Black or white reaches 4.58:1 on any accent, so accent-fg can always meet the pair.
 	return append(rules,
+		Rule{FG: AccentFg, BG: Accent, Min: dimMin},
 		Rule{FG: SelectionBg, BG: Background, Min: selectionMin},
 		Rule{FG: SelectionFg, BG: SelectionBg, Min: textMin},
 		Rule{FG: BorderFocus, BG: Background, Min: nonTextMin},
@@ -304,7 +308,8 @@ func checkable(t *Theme, tok Token) []Rule {
 }
 
 // extremeFor returns the color a token moves toward: white when it is lighter than the
-// background of its first pair, which moving lighter sets further apart, or else black.
+// background of its first pair, which moving lighter sets further apart, or else black, unless
+// only the other one meets the pair, as for accent-fg on the wrong side of a mid-tone accent.
 //
 // Parameters:
 //   - t: the theme.
@@ -315,11 +320,19 @@ func checkable(t *Theme, tok Token) []Rule {
 //   - [color.RGBA]: white or black.
 func extremeFor(t *Theme, rule Rule, from color.RGBA) color.RGBA {
 	bg, _ := t.RGB(rule.BG)
+	white := color.RGBA{R: channelMax, G: channelMax, B: channelMax, A: opaque}
+	black := color.RGBA{R: 0, G: 0, B: 0, A: opaque}
+
+	toward, away := black, white
 	if luminance(from) >= luminance(bg) {
-		return color.RGBA{R: channelMax, G: channelMax, B: channelMax, A: opaque}
+		toward, away = white, black
 	}
 
-	return color.RGBA{R: 0, G: 0, B: 0, A: opaque}
+	if Contrast(toward, bg) < rule.Min && Contrast(away, bg) >= rule.Min {
+		return away
+	}
+
+	return toward
 }
 
 // floorTenth cuts a ratio to one decimal.

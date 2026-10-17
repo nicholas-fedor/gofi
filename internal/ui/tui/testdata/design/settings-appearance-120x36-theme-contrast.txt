@@ -5,7 +5,7 @@
 │  ♪ Tracks       │                                                                                  │t…   gofi Dark ▾ │
 │  ◇ Playlists    │  Name   gofi Dark copy                               Appearance   Dark   Light   │gofi themes.     │
 │  ≡ Queue 18     │                                                                                  │                 │
-│  ◎ Radio        │      bg                      #0E1416         accent-fg               #0E1416     │──────────────── │
+│  ◎ Radio        │      bg                      #0E1416         accent-fg               #0E1416 ×   │──────────────── │
 │                 │      surface                 #141C1F         selection-bg            #1F4A53     │                 │
 │  SOURCES        │      surface-alt             #1E2A2F         selection-fg            #D8FBFF     │                 │
 │▎ ● Local       1│      border                  #2A3A40         playing                 #D6C295     │                 │
@@ -18,8 +18,8 @@
 │                 │                                                                                  │──────────────── │
 │                 │  accent           #33464D▏                R  ‹  51 ›   G  ‹  70 ›   B  ‹  77 ›   │                 │
 │                 │                  ▔▔▔▔▔▔▔▔▔▔                                                      │                 │
-│                 │  × Hard to read · 1 pair below the contrast policy                               │   Dark   Light  │
-│                 │    accent on bg 1.8 < 4.5:1                                                      │                 │
+│                 │  × Hard to read · 2 pairs below the contrast policy                              │   Dark   Light  │
+│                 │    accent on bg 1.8 < 4.5:1 · accent-fg on accent 1.8 < 4.5:1                    │                 │
 │                 │                                                                                  │                 │
 │                 │  ↑ ↓ token · enter edit · tab next · ctrl+s save · esc cancel   Cancel    Save   │                 │
 │                 │                                                                                  │                 │
