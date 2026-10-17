@@ -1,18 +1,18 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package themecli
+package theme
 
 import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	themeflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -67,7 +67,7 @@ func TestImport(t *testing.T) {
 
 	var out, errOut bytes.Buffer
 
-	require.NoError(t, Import(&out, &errOut, dir, scheme, ImportOptions{KeepOriginal: false}))
+	require.NoError(t, importTheme(&out, &errOut, dir, scheme, &themeflags.ImportFlags{KeepOriginal: false}))
 	assert.Contains(t, out.String(), "Imported Tomorrow Night as tomorrow-night (base16).\n")
 	assert.Contains(t, out.String(), "for contrast: ")
 	assert.Contains(t, out.String(), "gofi config set ui.theme tomorrow-night.")
@@ -79,7 +79,7 @@ func TestImport(t *testing.T) {
 	assert.Empty(t, theme.Unmet(kept[0]), "the adjusted colors are kept")
 
 	out.Reset()
-	require.NoError(t, Import(&out, &errOut, dir, scheme, ImportOptions{KeepOriginal: true}))
+	require.NoError(t, importTheme(&out, &errOut, dir, scheme, &themeflags.ImportFlags{KeepOriginal: true}))
 	assert.Contains(t, out.String(), "Imported Tomorrow Night 2 as tomorrow-night-2 (base16).\nKept the original")
 	assert.Contains(t, out.String(), "stay below the contrast policy.")
 
@@ -87,51 +87,6 @@ func TestImport(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
 
-	err = Import(&out, &errOut, dir, writeFile(t, "notes.txt", "milk\n"), ImportOptions{KeepOriginal: false})
+	err = importTheme(&out, &errOut, dir, writeFile(t, "notes.txt", "milk\n"), &themeflags.ImportFlags{KeepOriginal: false})
 	require.ErrorIs(t, err, theme.ErrUnknownFormat)
-}
-
-// TestExport covers writing a built-in theme to standard output, a family's dark theme and a
-// kept theme to a file only the user can read, and a name no theme has. A kept file that does
-// not load is reported, and the others still export.
-func TestExport(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-
-	var out, errOut bytes.Buffer
-
-	require.NoError(t, Export(&out, &errOut, dir, "nord", ""))
-	assert.True(t, strings.HasPrefix(out.String(), "name = \"Nord\"\n"))
-
-	path := filepath.Join(t.TempDir(), "catppuccin.toml")
-	require.NoError(t, Export(&out, &errOut, dir, "catppuccin", path))
-
-	data, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Contains(t, string(data), "name = \"Catppuccin Mocha\"")
-
-	info, err := os.Stat(path)
-	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(exportMode), info.Mode().Perm())
-
-	require.NoError(t, Import(&out, &errOut, dir, writeFile(t, "tomorrow-night.yaml", tomorrowNight),
-		ImportOptions{KeepOriginal: false}))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.toml"), []byte("name =\n"), 0o600))
-
-	out.Reset()
-	require.NoError(t, Export(&out, &errOut, dir, "tomorrow-night", ""))
-	assert.Contains(t, out.String(), "name = \"Tomorrow Night\"")
-	assert.Contains(t, errOut.String(), "some kept themes did not load")
-
-	require.ErrorIs(t, Export(&out, &errOut, dir, "nowhere", ""), ErrUnknownTheme)
-	require.Error(t, Export(&out, &errOut, dir, "nord", filepath.Join(t.TempDir(), "no", "dir.toml")))
-}
-
-// TestColours covers the count in the singular and the plural.
-func TestColours(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "1 colour", colors(1))  //nolint:misspell // gofi's copy spells it so.
-	assert.Equal(t, "3 colours", colors(3)) //nolint:misspell // gofi's copy spells it so.
 }

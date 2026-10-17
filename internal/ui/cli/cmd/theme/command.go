@@ -4,14 +4,10 @@
 package theme
 
 import (
-	"fmt"
-
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/themecli"
+	themeflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/theme"
 )
 
 // exportArgs is the most arguments theme export takes: the theme and the file.
@@ -32,7 +28,51 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 
-	cmd.AddCommand(importCommand(rootFlags), &cobra.Command{
+	cmd.AddCommand(importCommand(rootFlags), exportCommand(rootFlags))
+
+	return cmd
+}
+
+// importCommand returns theme import.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func importCommand(rootFlags *root.Flags) *cobra.Command {
+	var importFlags themeflags.ImportFlags
+
+	cmd := &cobra.Command{
+		Use:   "import PATH",
+		Short: "Import a gofi, Ghostty, base16 or base24 theme",
+		Example: `  gofi theme import ~/.config/ghostty/themes/rose-pine-moon
+  gofi theme import tomorrow-night.yaml --keep-original`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			themesDir, err := themesDir(rootFlags)
+			if err != nil {
+				return err
+			}
+
+			return importTheme(cmd.OutOrStdout(), cmd.ErrOrStderr(), themesDir, args[0], &importFlags)
+		},
+	}
+
+	importFlags.Bind(cmd.Flags())
+
+	return cmd
+}
+
+// exportCommand returns theme export.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func exportCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
 		Use:   "export NAME [PATH]",
 		Short: "Write a theme as gofi TOML, to PATH or to standard output",
 		Example: `  gofi theme export catppuccin-mocha
@@ -49,58 +89,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 				path = args[1]
 			}
 
-			return themecli.Export(cmd.OutOrStdout(), cmd.ErrOrStderr(), themesDir, args[0], path)
-		},
-	})
-
-	return cmd
-}
-
-// importCommand returns theme import.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - *cobra.Command: the command.
-func importCommand(rootFlags *root.Flags) *cobra.Command {
-	var importFlags theme.ImportFlags
-
-	cmd := &cobra.Command{
-		Use:   "import PATH",
-		Short: "Import a gofi, Ghostty, base16 or base24 theme",
-		Example: `  gofi theme import ~/.config/ghostty/themes/rose-pine-moon
-  gofi theme import tomorrow-night.yaml --keep-original`,
-		Args: cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			themesDir, err := themesDir(rootFlags)
-			if err != nil {
-				return err
-			}
-
-			return themecli.Import(cmd.OutOrStdout(), cmd.ErrOrStderr(), themesDir, args[0],
-				themecli.ImportOptions{KeepOriginal: importFlags.KeepOriginal})
+			return exportTheme(cmd.OutOrStdout(), cmd.ErrOrStderr(), themesDir, args[0], path)
 		},
 	}
-
-	importFlags.Bind(cmd.Flags())
-
-	return cmd
-}
-
-// themesDir resolves the themes directory.
-//
-// Parameters:
-//   - rootFlags: the root flags.
-//
-// Returns:
-//   - string: the directory.
-//   - error: the failure to resolve gofi's directories.
-func themesDir(rootFlags *root.Flags) (string, error) {
-	resolved, err := dirs.Resolve(rootFlags.DataDir)
-	if err != nil {
-		return "", fmt.Errorf("theme: %w", err)
-	}
-
-	return resolved.Themes(), nil
 }

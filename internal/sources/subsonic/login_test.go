@@ -68,8 +68,8 @@ func tokenServer(t *testing.T, total string) *httptest.Server {
 	return server
 }
 
-// tokenAuth returns the credentials of tokenUser made from password.
-func tokenAuth(t *testing.T, password string) Auth {
+// passwordAuth returns the credentials of tokenUser made from password.
+func passwordAuth(t *testing.T, password string) Auth {
 	t.Helper()
 
 	auth, err := TokenAuth(tokenUser, secrets.New(password))
@@ -98,20 +98,20 @@ func TestLogIn(t *testing.T) {
 
 	ctx := t.Context()
 
-	login, err := LogIn(ctx, tokenServer(t, "2104").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	login, err := LogIn(ctx, tokenServer(t, "2104").URL, passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "navidrome", login.Software.Type)
 	assert.Equal(t, "0.58.0", login.Software.Version)
 	assert.Equal(t, 2104, login.Albums)
 
-	login, err = LogIn(ctx, tokenServer(t, "").URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	login, err = LogIn(ctx, tokenServer(t, "").URL, passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, TotalUnknown, login.Albums)
 
-	_, err = LogIn(ctx, tokenServer(t, "").URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	_, err = LogIn(ctx, tokenServer(t, "").URL, passwordAuth(t, "wrong"), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = LogIn(ctx, "music.example", tokenAuth(t, tokenPassword), httpx.NewClient())
+	_, err = LogIn(ctx, "music.example", passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadURL)
 }
 
@@ -124,7 +124,7 @@ func TestAdd(t *testing.T) {
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	server := tokenServer(t, "12")
 
-	added, login, err := Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
+	added, login, err := Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, 12, login.Albums)
@@ -136,13 +136,13 @@ func TestAdd(t *testing.T) {
 		assert.NotEqual(t, tokenPassword, value.Reveal(), "the password is not stored, %s", item)
 	}
 
-	_, _, err = Add(ctx, db, creds, "local", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	_, _, err = Add(ctx, db, creds, "local", server.URL, passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, accounts.ErrReservedName)
 
-	_, _, err = Add(ctx, db, creds, "Other", server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	_, _, err = Add(ctx, db, creds, "Other", server.URL, passwordAuth(t, "wrong"), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, _, err = Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword), httpx.NewClient())
+	_, _, err = Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, accounts.ErrExists)
 
 	all, err := accounts.List(ctx, db)
@@ -159,17 +159,17 @@ func TestRelink(t *testing.T) {
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	server := tokenServer(t, "")
 
-	added, _, err := Add(ctx, db, creds, "Navidrome", server.URL, tokenAuth(t, tokenPassword),
+	added, _, err := Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 
 	before := creds.Items()
 
-	_, err = Relink(ctx, db, creds, &added, server.URL, tokenAuth(t, "wrong"), httpx.NewClient())
+	_, err = Relink(ctx, db, creds, &added, server.URL, passwordAuth(t, "wrong"), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials)
 	assert.Equal(t, before, creds.Items(), "a refused login stores nothing")
 
-	relinked, err := Relink(ctx, db, creds, &added, server.URL, tokenAuth(t, tokenPassword),
+	relinked, err := Relink(ctx, db, creds, &added, server.URL, passwordAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, added.ID, relinked.ID)

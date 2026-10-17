@@ -24,7 +24,7 @@ func TestUpdate(t *testing.T) {
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	first, second := tokenServer(t, ""), tokenServer(t, "")
 
-	added, _, err := Add(ctx, db, creds, "Navidrome", first.URL, tokenAuth(t, tokenPassword),
+	added, _, err := Add(ctx, db, creds, "Navidrome", first.URL, passwordAuth(t, tokenPassword),
 		httpx.NewClient())
 	require.NoError(t, err)
 
