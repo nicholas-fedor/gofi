@@ -15,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
-// SettingReader reads one setting. [settingscli.Reader] is the production implementation.
+// SettingReader reads one setting. [owner.SettingsReader] is the production implementation.
 type SettingReader interface {
 	// Get returns the value of key.
 	Get(ctx context.Context, key string) (settings.Value, error)
 }
 
 // Settings runs fn with the settings of the data directory the checks follow. The production
-// implementation reads them through [settingscli.Read], from the running gofi when one owns the
+// implementation reads them through [owner.ReadSettings], from the running gofi when one owns the
 // directory, and else from the database without the instance lock.
 type Settings func(ctx context.Context, fn func(ctx context.Context, cfg SettingReader) error) error
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package settingscli
+package owner
 
 import (
 	"context"
@@ -60,7 +60,7 @@ func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
 	})
 }
 
-// readTheme reads ui.theme through Read.
+// readTheme reads ui.theme through ReadSettings.
 //
 // Parameters:
 //   - t: the test.
@@ -73,7 +73,7 @@ func readTheme(t *testing.T, dataDir string) string {
 
 	var theme string
 
-	require.NoError(t, Read(t.Context(), dataDir, func(ctx context.Context, cfg Reader) error {
+	require.NoError(t, ReadSettings(t.Context(), dataDir, func(ctx context.Context, cfg SettingsReader) error {
 		value, err := cfg.Get(ctx, "ui.theme")
 		theme = value.Text
 
@@ -83,7 +83,7 @@ func readTheme(t *testing.T, dataDir string) string {
 	return theme
 }
 
-// setTheme changes ui.theme through Write.
+// setTheme changes ui.theme through WriteSettings.
 //
 // Parameters:
 //   - t: the test.
@@ -91,11 +91,11 @@ func readTheme(t *testing.T, dataDir string) string {
 //   - theme: the new theme.
 //
 // Returns:
-//   - error: the failure of Write.
+//   - error: the failure of WriteSettings.
 func setTheme(t *testing.T, dataDir, theme string) error {
 	t.Helper()
 
-	return Write(t.Context(), dataDir, func(ctx context.Context, cfg Writer) error {
+	return WriteSettings(t.Context(), dataDir, func(ctx context.Context, cfg SettingsWriter) error {
 		_, err := cfg.Set(ctx, "ui.theme", []string{theme})
 
 		return err
@@ -133,7 +133,7 @@ func TestThroughInstance(t *testing.T) {
 }
 
 // TestWithoutInstance covers the commands while no gofi runs: a read of a data directory
-// without a database sees the defaults and creates nothing, a change opens the database under
+// without a database sees the defaultSettings and creates nothing, a change opens the database under
 // the instance lock, and a read sees it from the database without taking the lock, so it works
 // while something else holds the lock. A change then fails, since the lock is held and nothing
 // answers on the socket.
@@ -144,7 +144,7 @@ func TestWithoutInstance(t *testing.T) {
 
 	assert.Equal(t, "gofi", readTheme(t, data), "no database yet reads the defaults")
 
-	require.NoError(t, Read(t.Context(), data, func(ctx context.Context, cfg Reader) error {
+	require.NoError(t, ReadSettings(t.Context(), data, func(ctx context.Context, cfg SettingsReader) error {
 		values, err := cfg.List(ctx)
 		assert.Len(t, values, len(settings.Builtin().Defs()))
 
@@ -176,10 +176,10 @@ func TestOpenFailures(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 
 	under := filepath.Join(blocker, "data")
-	none := func(context.Context, Reader) error { return nil }
+	none := func(context.Context, SettingsReader) error { return nil }
 
-	require.ErrorContains(t, Read(t.Context(), under, none), "open settings")
-	require.ErrorContains(t, setTheme(t, under, "nord"), "open settings")
+	require.ErrorContains(t, ReadSettings(t.Context(), under, none), "open settings")
+	require.ErrorContains(t, setTheme(t, under, "nord"), "open session")
 
 	data := t.TempDir()
 
@@ -193,7 +193,7 @@ func TestOpenFailures(t *testing.T) {
 	}))
 	require.NoError(t, sess.Close())
 
-	require.ErrorIs(t, Read(t.Context(), data, none), store.ErrNewerSchema)
+	require.ErrorIs(t, ReadSettings(t.Context(), data, none), store.ErrNewerSchema)
 }
 
 // TestReadOutdated covers a read of a database an older gofi wrote with no gofi running: the
@@ -221,7 +221,25 @@ func TestReadOutdated(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
 
-	err = Read(t.Context(), locked, func(context.Context, Reader) error { return nil })
+	err = ReadSettings(t.Context(), locked, func(context.Context, SettingsReader) error { return nil })
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
 	assert.Empty(t, storetest.Backups(t, lockedPath, lockedVersion), "nothing was migrated")
+}
+
+// newSettings returns settings with the builtin registry, backed by a store in a temporary
+// directory that is closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *settings.Settings: the settings.
+func newSettings(t *testing.T) *settings.Settings {
+	t.Helper()
+
+	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+
+	return settings.New(st, settings.Builtin())
 }

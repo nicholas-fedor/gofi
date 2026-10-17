@@ -1,0 +1,58 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package config
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+)
+
+// TestImportRefuses covers an import that writes nothing: a file larger than any export, a file
+// that is not TOML, and a file with a setting that does not exist.
+func TestImportRefuses(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	dir := t.TempDir()
+
+	// tests lists each refused file's content and the failure it gives.
+	tests := []struct {
+		want    error
+		name    string
+		content string
+	}{
+		{name: "too large", content: "# " + strings.Repeat("x", maxImport) + "\n", want: ErrImportTooLarge},
+		{name: "not toml", content: "theme = = nord"},
+		{name: "unknown setting", content: "[ui]\ntheme = \"nord\"\n[no]\nsuch = 1\n", want: settings.ErrUnknownKey},
+	}
+
+	for _, tt := range tests {
+		path := filepath.Join(dir, strings.ReplaceAll(tt.name, " ", "-")+".toml")
+		require.NoError(t, os.WriteFile(path, []byte(tt.content), 0o600))
+
+		s := newSettings(t)
+
+		var out bytes.Buffer
+
+		err := importSettings(ctx, &out, s, path)
+		require.Error(t, err, tt.name)
+
+		if tt.want != nil {
+			require.ErrorIs(t, err, tt.want, tt.name)
+		}
+
+		theme, getErr := s.Get(ctx, "ui.theme")
+		require.NoError(t, getErr)
+		assert.True(t, theme.Default, "%s: nothing is written", tt.name)
+		assert.Empty(t, out.String(), tt.name)
+	}
+}

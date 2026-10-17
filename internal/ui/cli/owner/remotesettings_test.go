@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package settingscli
+package owner
 
 import (
 	"os"
@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/settingscli/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner/mocks"
 )
 
 // TestRemoteSendsCanonicalValues covers a change checked here before it is sent: the paths of a
@@ -28,8 +28,8 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := t.Context()
-	instance := mocks.NewMockInstance(t)
-	cfg := newRemote(instance, settings.Builtin())
+	instance := mocks.NewMockSettingsInstance(t)
+	cfg := newRemoteSettings(instance, settings.Builtin())
 	absolute := []string{filepath.Join(cwd, "rel", "dir"), "/music/a"}
 
 	instance.EXPECT().SetSetting(mock.Anything, "library.paths", absolute).
@@ -77,8 +77,8 @@ func TestRemoteReads(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	instance := mocks.NewMockInstance(t)
-	cfg := newRemote(instance, settings.Builtin())
+	instance := mocks.NewMockSettingsInstance(t)
+	cfg := newRemoteSettings(instance, settings.Builtin())
 
 	instance.EXPECT().Settings(mock.Anything).Return([]ipc.Setting{
 		{Key: "audio.sample_rate", Value: "48000", Default: false},
@@ -116,8 +116,8 @@ func TestRemoteFailures(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	instance := mocks.NewMockInstance(t)
-	cfg := newRemote(instance, settings.Builtin())
+	instance := mocks.NewMockSettingsInstance(t)
+	cfg := newRemoteSettings(instance, settings.Builtin())
 	refused := &ipc.Error{Message: "set setting: disk full", Code: ipc.CodeFailed}
 
 	instance.EXPECT().Settings(mock.Anything).Return(nil, refused).Once()

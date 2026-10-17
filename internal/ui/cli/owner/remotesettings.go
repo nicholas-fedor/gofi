@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package settingscli
+package owner
 
 import (
 	"context"
@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Instance is the running gofi's settings as its socket reaches them.
-type Instance interface {
+// SettingsInstance is the running gofi's settings as its socket reaches them.
+type SettingsInstance interface {
 	// Setting returns a setting.
 	Setting(ctx context.Context, key string) (ipc.Setting, error)
 	// Settings returns every setting, in the instance's registry order.
@@ -27,34 +27,34 @@ type Instance interface {
 	ImportSettings(ctx context.Context, values map[string][]string) ([]string, error)
 }
 
-// remote reads and changes the settings of the running gofi, which writes each change itself
+// remoteSettings reads and changes the settings of the running gofi, which writes each change itself
 // and so applies it at once. It checks every key and value against this gofi's own settings
 // before it sends them, so a mistake fails as it does without an instance, and it sends the
 // paths of a path list made absolute here, since the instance resolves nothing against this
 // command's working directory.
-type remote struct {
+type remoteSettings struct {
 	// instance is the running gofi.
-	instance Instance
+	instance SettingsInstance
 	// registry defines the settings, as the instance's own registry does.
 	registry *settings.Registry
 }
 
 // The running gofi's settings are what the commands read and change while it runs.
 var (
-	_ Instance = (*ipc.Client)(nil)
-	_ Writer   = (*remote)(nil)
+	_ SettingsInstance = (*ipc.Client)(nil)
+	_ SettingsWriter   = (*remoteSettings)(nil)
 )
 
-// newRemote returns the settings of the running gofi.
+// newRemoteSettings returns the settings of the running gofi.
 //
 // Parameters:
 //   - instance: the running gofi.
 //   - registry: the settings this gofi defines.
 //
 // Returns:
-//   - *remote: the settings.
-func newRemote(instance Instance, registry *settings.Registry) *remote {
-	return &remote{instance: instance, registry: registry}
+//   - *remoteSettings: the settings.
+func newRemoteSettings(instance SettingsInstance, registry *settings.Registry) *remoteSettings {
+	return &remoteSettings{instance: instance, registry: registry}
 }
 
 // Get returns the value of key, as the running gofi holds it.
@@ -66,7 +66,7 @@ func newRemote(instance Instance, registry *settings.Registry) *remote {
 // Returns:
 //   - settings.Value: the value.
 //   - error: [settings.ErrUnknownKey] before any call, or the call failure.
-func (r *remote) Get(ctx context.Context, key string) (settings.Value, error) {
+func (r *remoteSettings) Get(ctx context.Context, key string) (settings.Value, error) {
 	def, err := r.registry.Lookup(key)
 	if err != nil {
 		return settings.Value{}, err //nolint:wrapcheck // The lookup names the key already.
@@ -89,7 +89,7 @@ func (r *remote) Get(ctx context.Context, key string) (settings.Value, error) {
 // Returns:
 //   - []settings.Value: the values, in the instance's order.
 //   - error: the call failure.
-func (r *remote) List(ctx context.Context) ([]settings.Value, error) {
+func (r *remoteSettings) List(ctx context.Context) ([]settings.Value, error) {
 	all, err := r.instance.Settings(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("running gofi: %w", err)
@@ -117,7 +117,7 @@ func (r *remote) List(ctx context.Context) ([]settings.Value, error) {
 //
 // Returns:
 //   - error: [settings.ErrUnknownKey] before any call, or the call failure.
-func (r *remote) Reset(ctx context.Context, key string) error {
+func (r *remoteSettings) Reset(ctx context.Context, key string) error {
 	if key != "" {
 		_, err := r.registry.Lookup(key)
 		if err != nil {
@@ -144,7 +144,7 @@ func (r *remote) Reset(ctx context.Context, key string) error {
 //   - settings.Value: the value stored.
 //   - error: [settings.ErrUnknownKey] or [settings.ErrInvalidValue] before any call, or the call
 //     failure.
-func (r *remote) Set(ctx context.Context, key string, args []string) (settings.Value, error) {
+func (r *remoteSettings) Set(ctx context.Context, key string, args []string) (settings.Value, error) {
 	def, err := r.registry.Lookup(key)
 	if err != nil {
 		return settings.Value{}, err //nolint:wrapcheck // The lookup names the key already.
@@ -173,7 +173,7 @@ func (r *remote) Set(ctx context.Context, key string, args []string) (settings.V
 //   - []string: the keys set, sorted.
 //   - error: [settings.ErrUnknownKey] or [settings.ErrInvalidValue] before any call, naming the
 //     first bad key in order, or the call failure.
-func (r *remote) SetAll(ctx context.Context, values map[string][]string) ([]string, error) {
+func (r *remoteSettings) SetAll(ctx context.Context, values map[string][]string) ([]string, error) {
 	sent := make(map[string][]string, len(values))
 
 	for _, key := range slices.Sorted(maps.Keys(values)) {

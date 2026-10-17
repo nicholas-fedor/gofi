@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/settingscli"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // NewCommand creates the doctor command. It opens the audio device at the audio.sample_rate
@@ -61,7 +61,7 @@ func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (
 }
 
 // readSettings returns how the doctor reads the settings of a data directory, through
-// [settingscli.Read].
+// [owner.ReadSettings].
 //
 // Parameters:
 //   - dataDir: the data directory override, or "" for the default.
@@ -70,7 +70,7 @@ func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (
 //   - doctor.Settings: the reader.
 func readSettings(dataDir string) doctor.Settings {
 	return func(ctx context.Context, fn func(ctx context.Context, cfg doctor.SettingReader) error) error {
-		return settingscli.Read(ctx, dataDir, func(ctx context.Context, cfg settingscli.Reader) error {
+		return owner.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg owner.SettingsReader) error {
 			return fn(ctx, cfg)
 		})
 	}

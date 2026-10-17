@@ -1,0 +1,75 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package config
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+)
+
+// TestListGetSet covers listing the defaults, setting scalar and list values with a note on the
+// ones that take effect after a restart, getting a list back, clearing it, and rejecting unknown
+// keys.
+func TestListGetSet(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s := newSettings(t)
+
+	var out bytes.Buffer
+	require.NoError(t, listSettings(ctx, &out, s))
+	assert.Equal(t, "audio.sample_rate          44100    default\n"+
+		"audio.replaygain           off      default\n"+
+		"audio.replaygain_preamp    0        default\n"+
+		"audio.replaygain_clip      true     default\n"+
+		"audio.replaygain_fallback  0        default\n"+
+		"library.paths              (none)   default\n"+
+		"library.watch              true     default\n"+
+		"library.poll_minutes       15       default\n"+
+		"search.local               true     default\n"+
+		"ui.theme                   gofi     default\n"+
+		"ui.appearance              auto     default\n"+
+		"ui.mouse                   true     default\n"+
+		"ui.cover_art               auto     default\n"+
+		"ui.first_run               true     default\n"+
+		"notifications.enabled      true     default\n"+
+		"secrets.backend            keyring  default\n"+
+		"scrobble.listenbrainz      true     default\n"+
+		"scrobble.lastfm            true     default\n"+
+		"scrobble.servers           true     default\n"+
+		"radio.report_clicks        true     default\n"+
+		"podcasts.refresh_hours     6        default\n", out.String())
+
+	out.Reset()
+	require.NoError(t, setSetting(ctx, &out, s, "audio.sample_rate", []string{"48000"}))
+	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n", out.String())
+
+	out.Reset()
+	require.NoError(t, setSetting(ctx, &out, s, "audio.replaygain_preamp", []string{"+3.50"}))
+	assert.Equal(t, "audio.replaygain_preamp = 3.5\n", out.String(), "a ReplayGain setting applies at once")
+
+	out.Reset()
+	require.NoError(t, setSetting(ctx, &out, s, "library.paths", []string{"/a", "/b"}))
+	assert.Equal(t, "library.paths = /a, /b\n", out.String())
+
+	out.Reset()
+	require.NoError(t, getSetting(ctx, &out, s, "library.paths"))
+	assert.Equal(t, "/a\n/b\n", out.String())
+
+	out.Reset()
+	require.NoError(t, setSetting(ctx, &out, s, "library.paths", nil))
+	assert.Equal(t, "library.paths = (none)\n", out.String())
+
+	out.Reset()
+	require.NoError(t, getSetting(ctx, &out, s, "library.paths"))
+	assert.Empty(t, out.String(), "an empty list prints nothing")
+
+	require.ErrorIs(t, getSetting(ctx, &out, s, "nope"), settings.ErrUnknownKey)
+	require.ErrorIs(t, setSetting(ctx, &out, s, "nope", []string{"1"}), settings.ErrUnknownKey)
+}
