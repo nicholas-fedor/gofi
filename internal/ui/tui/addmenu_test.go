@@ -29,7 +29,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 
 	rig := newMouseRig(t, width, height)
 	rig.m.opts.Adder, rig.m.opts.Jellyfin, rig.m.opts.Plex = newFakeAdder(), newFakeJellyfin(t), newFakePlex(t)
-	rig.m.opts.YouTube = newFakeYouTube(t)
+	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), newFakeSoundCloud(t)
 
 	pressAndLoad(t, rig.m, keyRune('6'))
 
@@ -38,9 +38,9 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 
 // TestAddMenuBoard covers the add source menu as the add menu board draws it, at the boards'
 // sizes: n opens it on the row under the Sources panel's top border with its right border under
-// the add source button's last cell, Jellyfin, Navidrome / Subsonic, Plex and YouTube two cells
-// in, the first in the selection colors and bold, and each entry a zone of its own inside the
-// box's.
+// the add source button's last cell, Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube
+// two cells in, the first in the selection colors and bold, and each entry a zone of its own
+// inside the box's.
 func TestAddMenuBoard(t *testing.T) {
 	t.Parallel()
 
@@ -68,9 +68,9 @@ func TestAddMenuBoard(t *testing.T) {
 
 			assert.Equal(t, button+canvas.Width(" + "+addSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
 			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-borderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
-			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-borderCells)+"╯", cells(rows[top+6], tt.col, addMenuWidth))
+			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-borderCells)+"╯", cells(rows[top+7], tt.col, addMenuWidth))
 
-			for i, name := range []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "YouTube"} {
+			for i, name := range []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "SoundCloud", "YouTube"} {
 				row := top + 2 + i
 				assert.Equal(t, "│ "+name+strings.Repeat(" ", addMenuWidth-3-len(name))+"│",
 					cells(rows[row], tt.col, addMenuWidth))
@@ -89,7 +89,7 @@ func TestAddMenuBoard(t *testing.T) {
 }
 
 // TestAddMenuKeys covers the keys of the open add source menu: the movement keys move its cursor
-// within the four kinds, enter opens the flow of the kind under it and closes the menu, esc and
+// within the five kinds, enter opens the flow of the kind under it and closes the menu, esc and
 // n close it, other keys wait for it, and q quits.
 func TestAddMenuKeys(t *testing.T) {
 	t.Parallel()
@@ -108,9 +108,11 @@ func TestAddMenuKeys(t *testing.T) {
 		{key: keyRune('j'), want: 1},
 		{key: keyCode(tea.KeyDown), want: 2},
 		{key: keyRune('j'), want: 3},
-		{key: keyRune('j'), want: 3},
-		{key: keyRune('k'), want: 2},
-		{key: keyCode(tea.KeyUp), want: 1},
+		{key: keyRune('j'), want: 4},
+		{key: keyRune('j'), want: 4},
+		{key: keyRune('k'), want: 3},
+		{key: keyCode(tea.KeyUp), want: 2},
+		{key: keyRune('k'), want: 1},
 		{key: keyRune('k'), want: 0},
 		{key: keyRune('x'), want: 0},
 	} {
@@ -143,6 +145,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Jellyfin", want: &jellyfinDialog{}},
 		{name: "Navidrome / Subsonic", want: &subsonicDialog{}},
 		{name: "Plex", want: &plexDialog{}},
+		{name: "SoundCloud", want: &soundcloudDialog{}},
 		{name: "YouTube", want: &youtubeDialog{}},
 	}
 
@@ -229,7 +232,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	rig.send(t, keyRune('6'))
 	rig.send(t, keyRune('n'))
 
-	for range 3 {
+	for range 4 {
 		rig.send(t, keyRune('j'))
 	}
 

@@ -148,3 +148,35 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	require.True(t, ok)
 	assert.Nil(t, cmd())
 }
+
+// TestSoundCloudDetailRows covers a SoundCloud playlist's tracks that do not play in full: their
+// rows dim with why in the Artist column, preview only or unavailable, enter and a on them play
+// and queue nothing, and playing the playlist leaves them out.
+func TestSoundCloudDetailRows(t *testing.T) {
+	t.Parallel()
+
+	likes := sources.Album{Source: boardSoundCloudKey, Ref: "likes", Title: "Likes", Artist: boardSoundCloudUser}
+	detail := newAlbumDetail(&likes, nil, nil)
+	detail.playlist, detail.gone = true, boardAvailability
+	detail.tracks = []sources.Track{
+		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser", Artist: "label", Duration: mmss(0, 30)},
+		{Source: boardSoundCloudKey, Ref: boardBlockedRef, Title: "Locked Away", Artist: "label", Duration: mmss(4, 0)},
+		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
+	}
+	detail.loaded = true
+
+	preview := detailRow(detail, 0, "1", &playback.Item{})
+	assert.True(t, preview.pending, "the preview dims")
+	assert.Equal(t, []string{"1", "Teaser", "preview only", "0:30"}, preview.cells)
+
+	blocked := detailRow(detail, 1, "2", &playback.Item{})
+	assert.True(t, blocked.pending)
+	assert.Equal(t, "unavailable", blocked.cells[2])
+
+	assert.Nil(t, detail.play(), "enter on a preview plays nothing")
+	assert.Nil(t, detail.addTrack(), "a on a preview queues nothing")
+
+	items := detail.queue()
+	require.Len(t, items, 1, "playing the playlist leaves the held-back tracks out")
+	assert.Equal(t, "soundcloud:tracks:1", items[0].Ref)
+}

@@ -28,7 +28,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 | Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
 | Plex                | The add source menu, or the first run                              | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
 | YouTube             | The add source menu                                                | [`gofi source add youtube`](/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
-| SoundCloud          | None                                                               | [`gofi source add soundcloud`](/cli-reference/source/add/soundcloud/), with [your own app](/sources/soundcloud/#registering-an-app)                                                                                                |
+| SoundCloud          | The add source menu                                                | [`gofi source add soundcloud`](/cli-reference/source/add/soundcloud/), with [your own app](/sources/soundcloud/#registering-an-app)                                                                                                |
 | Radio stations      | The [Radio view](/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
 | Podcasts            | None                                                               | [`gofi podcast add`](/cli-reference/podcast/add/) and [`gofi podcast import`](/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 
@@ -39,15 +39,16 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 │ Jellyfin             │
 │ Navidrome / Subsonic │
 │ Plex                 │
+│ SoundCloud           │
 │ YouTube              │
 ╰──────────────────────╯
 ```
 
-`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](/sources/jellyfin/#adding-the-server), [Navidrome or Subsonic](/sources/subsonic/#adding-the-server) or [Plex](/sources/plex/#linking) server, or [YouTube](/sources/youtube/#in-the-tui). `esc` or `n` closes the menu. The servers' dialogs are the ones the first run's Welcome screen opens. Before one opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains. Add YouTube opens at once, since only its Google account keeps credentials, and checks for them as you add that one.
+`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](/sources/jellyfin/#adding-the-server), [Navidrome or Subsonic](/sources/subsonic/#adding-the-server) or [Plex](/sources/plex/#linking) server, [SoundCloud](/sources/soundcloud/#in-the-tui) or [YouTube](/sources/youtube/#in-the-tui). `esc` or `n` closes the menu. The servers' dialogs are the ones the first run's Welcome screen opens. Before one of them or Add SoundCloud opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains. Add YouTube opens at once, since only its Google account keeps credentials, and checks for them as you add that one.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
+Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex`, `SoundCloud` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## Playlists
 
@@ -66,9 +67,9 @@ A server's, YouTube's and SoundCloud's playlists are read live and read-only, as
 
 ## The Sources view
 
-`6` opens the Sources view, a card for your music folders and one for each server and YouTube source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
+`6` opens the Sources view, a card for your music folders and one for each server, YouTube and SoundCloud source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
 
-A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept. A YouTube source's card shows how it reaches your account and its playlists in place of the address and albums, as [YouTube in the Sources view](/sources/youtube/#in-the-sources-view) shows:
+A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept. A YouTube source's card shows how it reaches your account and its playlists in place of the address and albums, as [YouTube in the Sources view](/sources/youtube/#in-the-sources-view) shows, and a SoundCloud source's card its account and its playlists, as [SoundCloud in the Sources view](/sources/soundcloud/#in-the-sources-view) shows:
 
 | Status          | Means                                                                  |
 |-----------------|------------------------------------------------------------------------|
@@ -98,18 +99,19 @@ Each card ends with its buttons, **Remove** always rightmost:
 | A server that needs signing in, or Plex not linked  | **Sign in**, **Edit**, **Remove**           |
 | YouTube with a Google account                       | **Test**, **Sign in**, **Edit**, **Remove** |
 | Any other YouTube source                            | **Test**, **Edit**, **Remove**              |
+| SoundCloud                                          | **Test**, **Sign in**, **Edit**, **Remove** |
 | Local                                               | **Edit**, which opens Settings › Library    |
 
 A click on a button presses it, and **Remove** asks first, as `x` does. The panel's first row shows the keys at the right, `n add · e edit · t test · i in search · x remove`:
 
-| Key     | Does                                                                                                                          |
-|---------|-------------------------------------------------------------------------------------------------------------------------------|
-| `n`     | Opens the [add source menu](#adding-sources)                                                                                  |
-| `e`     | Opens the card's [Edit dialog](#editing-sources), or on the Local card Settings › Library, where your music folders live      |
-| `enter` | Presses the card's button: **Sign in** when the server needs it, or on a YouTube card of a Google account, **Test** otherwise |
-| `t`     | Tests the server with one request, or a YouTube source with yt-dlp                                                            |
-| `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                      |
-| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                               |
+| Key     | Does                                                                                                                                               |
+|---------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `n`     | Opens the [add source menu](#adding-sources)                                                                                                       |
+| `e`     | Opens the card's [Edit dialog](#editing-sources), or on the Local card Settings › Library, where your music folders live                           |
+| `enter` | Presses the card's button: **Sign in** when the server needs it, or on a SoundCloud card or a YouTube card of a Google account, **Test** otherwise |
+| `t`     | Tests the server with one request, a YouTube source with yt-dlp, or a SoundCloud source by reading its account                                     |
+| `i`     | Puts the source in searches of every source, or leaves it out. Local too                                                                           |
+| `x`     | Removes the server, after you confirm with `y` or `enter`. `n` or `esc` cancels                                                                    |
 
 A double-click on a card presses **Test** or **Sign in**, as `enter` does. The Local card cannot be removed.
 

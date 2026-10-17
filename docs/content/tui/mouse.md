@@ -28,20 +28,20 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 
 ## Views
 
-| View            | Click                                                | Double-click                                                                                  | Wheel                              |
-|-----------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------|------------------------------------|
-| Albums          | Selects                                              | Opens the album                                                                               | Moves a row or card row            |
-| Album detail    | Selects a track                                      | Plays from that track                                                                         | Moves                              |
-| Playlists       | Selects                                              | Opens the playlist                                                                            | Moves a row or card row            |
-| Playlist detail | Selects a track                                      | Plays from that track                                                                         | Moves                              |
-| Artists         | Focuses the column and selects                       | Does what `enter` does                                                                        | Moves the column under the pointer |
-| Tracks          | Selects                                              | Plays from that track                                                                         | Moves                              |
-| Queue           | Selects                                              | Plays the entry                                                                               | Moves                              |
-| Radio, Browse   | Selects                                              | Plays the station                                                                             | Moves                              |
-| Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a YouTube card of a Google account | Moves between cards                |
-| Search          | Selects a result                                     | Does what `enter` does                                                                        | Moves                              |
-| Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                               | Moves, and previews a theme        |
-| Up next panel   |                                                      | Plays the entry                                                                               | Scrolls                            |
+| View            | Click                                                | Double-click                                                                                                       | Wheel                              |
+|-----------------|------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|------------------------------------|
+| Albums          | Selects                                              | Opens the album                                                                                                    | Moves a row or card row            |
+| Album detail    | Selects a track                                      | Plays from that track                                                                                              | Moves                              |
+| Playlists       | Selects                                              | Opens the playlist                                                                                                 | Moves a row or card row            |
+| Playlist detail | Selects a track                                      | Plays from that track                                                                                              | Moves                              |
+| Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                             | Moves the column under the pointer |
+| Tracks          | Selects                                              | Plays from that track                                                                                              | Moves                              |
+| Queue           | Selects                                              | Plays the entry                                                                                                    | Moves                              |
+| Radio, Browse   | Selects                                              | Plays the station                                                                                                  | Moves                              |
+| Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card of a Google account | Moves between cards                |
+| Search          | Selects a result                                     | Does what `enter` does                                                                                             | Moves                              |
+| Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                    | Moves, and previews a theme        |
+| Up next panel   |                                                      | Plays the entry                                                                                                    | Scrolls                            |
 
 The panels' borders hold more controls:
 
@@ -51,7 +51,7 @@ The panels' borders hold more controls:
 - **Tracks**: the source picker opens the source menu.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](/tui/radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
-- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a YouTube card of a Google account, then **Edit** and **Remove**, as [The Sources view](/sources/#the-sources-view) lists. The Local card has **Edit** alone.
+- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card of a Google account, then **Edit** and **Remove**, as [The Sources view](/sources/#the-sources-view) lists. The Local card has **Edit** alone.
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
 - **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 

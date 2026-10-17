@@ -1,0 +1,36 @@
+  gofi › Playlists                     / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Playlists 6 ──  ≡ List  ▦ Grid  ────────────── source SoundCloud ▾ · sort Recently added ▾ ─╮
+│  ♫ Artists         1 ││  Playlist                                Owner                             Tracks     Length │
+│  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ♪ Tracks          3 ││▶ Likes                                   nick                                 286   19:42:10 │
+│▎ ◇ Playlists       7 ││  Reposts                                 nick                                  57    3:51:26 │
+│  ≡ Queue 18        4 ││  Late Night Drive                        nick                                  32    2:08:44 │
+│  ◎ Radio           5 ││  Bristol Underground                     nick                                  41    3:02:15 │
+│                      ││  Deep Cuts Vol. 3                        Lowlight Records                      24    1:47:30 │
+│  SOURCES           6 ││  Ambient Mornings                        Field Notes                           18    1:22:09 │
+│  ● Local             ││                                                                                              │
+│  ● Jellyfin          ││                                                                                              │
+│  ● Navidrome      11 ││                                                                                              │
+│  ▲ Plex      sign in ││                                                                                              │
+│▎ ● SoundCloud      6 ││                                                                                              │
+│  + Add source        ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│                      ││                                                                                              │
+│  ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────── 1–6 of 6 ─╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                   ╭───╮      ╭─────╮      ╭───╮                              Man Next Door  │
+│           Massive Attack                   │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%                  Massive Attack  │
+│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                               ● SoundCloud  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -134,7 +134,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	rig.send(t, keyRune('6'))
 	rig.send(t, keyRune('n'))
 
-	for range 3 {
+	for range 4 {
 		rig.send(t, keyRune('j'))
 	}
 

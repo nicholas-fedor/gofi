@@ -104,9 +104,11 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 // detailRow returns the table row of a track of the album detail, or of a playlist's detail,
 // which shows its artist, or its channel, before its length. A gofi playlist's entry shows the
 // name of its source before its length, and one that cannot play is dimmed, its source naming
-// why. Another playlist's track its source found cannot play is dimmed, with unavailable in
-// place of its channel. A playlist's track shows the playing marker only while the current item was queued from
-// the playlist. Favorites and Recently played show their rows as builtinRow gives them.
+// why. Another playlist's track that does not play in full is dimmed, with why in place of its
+// channel or artist: unavailable for one its source found cannot play or blocks, and preview
+// only for a SoundCloud track served as a preview alone. A playlist's track shows the playing
+// marker only while the current item was queued from the playlist. Favorites and Recently played
+// show their rows as builtinRow gives them.
 //
 // Parameters:
 //   - detail: the view's state, which says whether it shows a playlist.
@@ -133,7 +135,9 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 		row.cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), trackLength(track.Duration)}
 		row.pending = detail.entries[at].Availability != playlists.Available
 	case detail.playlist && isGone(detail.gone, track):
-		row.cells = []string{number, track.Title, unavailableCopy, trackLength(track.Duration)}
+		why := availabilityOf(detail.gone, track).String()
+
+		row.cells = []string{number, track.Title, why, trackLength(track.Duration)}
 		row.pending = true
 	case detail.playlist:
 		row.cells = []string{number, track.Title, track.Artist, trackLength(track.Duration)}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 )
 
 // TestPlaylistColumns covers the playlists table at the compact layout's width, beside the
@@ -167,4 +168,22 @@ func TestPlaylistsPanel(t *testing.T) {
 	frame := render(120, 36, &st, &vw, pal).Plain()
 	assert.Contains(t, frame, "412 videos")
 	assert.Contains(t, frame, "1,287 videos")
+}
+
+// TestSoundCloudRepostsRow covers the Reposts row of a SoundCloud account, whose track count and
+// length SoundCloud does not give: its Tracks and Length cells stay blank, while Likes shows the
+// count SoundCloud gives.
+func TestSoundCloudRepostsRow(t *testing.T) {
+	t.Parallel()
+
+	reposts := playlistAlbum(&sources.Playlist{
+		Source: boardSoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: boardSoundCloudUser,
+	})
+	assert.Equal(t, []string{"Reposts", boardSoundCloudUser, "", ""}, playlistRow(&reposts, &playback.Item{}).cells)
+
+	likes := playlistAlbum(&sources.Playlist{
+		Source: boardSoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: boardSoundCloudUser, Count: 286,
+	})
+	assert.Equal(t, []string{"Likes", boardSoundCloudUser, "286", ""}, playlistRow(&likes, &playback.Item{}).cells)
+	assert.Equal(t, tracksTitle, countTitle(boardSoundCloudKey), "SoundCloud counts tracks")
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
@@ -46,7 +47,7 @@ func queueFavorite(item *playback.Item, marks *favoriteMarks) bool {
 }
 
 // unavailable reports whether an entry's source found it cannot play, as the YouTube source
-// reports a removed or private video. It sends no request.
+// reports a removed or private video, or plays it in part alone. It sends no request.
 //
 // Parameters:
 //   - item: the entry's item.
@@ -54,7 +55,7 @@ func queueFavorite(item *playback.Item, marks *favoriteMarks) bool {
 // Returns:
 //   - bool: whether the entry is known to be unavailable.
 func (s *queueState) unavailable(item *playback.Item) bool {
-	return s.gone != nil && s.gone(item.Source, item.Ref)
+	return s.gone != nil && s.gone(item.Source, item.Ref) != sources.Available
 }
 
 // queueKeys appends the keys of the tracks the queue holds while the Queue view shows. Its radio

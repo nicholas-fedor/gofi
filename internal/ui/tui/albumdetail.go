@@ -248,7 +248,8 @@ func (s *albumDetailState) load(ctx context.Context, gen uint64, loader albumTra
 // play replaces the queue with the album and plays it from the track under the cursor. A gofi
 // playlist's detail queues the entries that can still play, from the one under the cursor or the
 // first after it that can, and another playlist's detail leaves out the tracks its source found
-// cannot play the same way, so playing it runs nothing for them.
+// cannot play the same way, so playing it runs nothing for them. Enter on a SoundCloud track that
+// does not play in full plays nothing.
 //
 // Returns:
 //   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
@@ -259,6 +260,9 @@ func (s *albumDetailState) play() tea.Cmd {
 	}
 
 	items, start, ctrl := s.queue(), s.pos.cursor, s.ctrl
+	if s.heldBack() {
+		return nil
+	}
 
 	switch {
 	case s.entries != nil:

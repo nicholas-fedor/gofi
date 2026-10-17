@@ -101,7 +101,7 @@ func designView(t *testing.T, file string) view {
 	if sortMenuBoard(t, &vw, board) || featureBoard(t, &vw, board) || settingsSectionBoard(t, &vw, board) ||
 		radioBoard(t, &vw, board) || youtubeBoard(t, &vw, board) || playlistsBoard(t, &vw, board) ||
 		favoritesBoard(t, &vw, board) || ownBoard(t, &vw, board) || themeEditorBoard(t, &vw, board) ||
-		editBoard(t, &vw, board) {
+		editBoard(t, &vw, board) || soundcloudBoard(t, &vw, board) {
 		return vw
 	}
 

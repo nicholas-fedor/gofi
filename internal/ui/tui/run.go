@@ -375,6 +375,7 @@ func modelFromSettings(
 		Plex:       admin,
 		Editor:     admin,
 		YouTube:    admin,
+		SoundCloud: admin,
 		Setup:      admins.library,
 		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
 		Radio:      admins.radioOptions(),

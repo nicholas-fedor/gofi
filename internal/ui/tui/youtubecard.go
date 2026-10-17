@@ -58,7 +58,8 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 }
 
 // signsIn reports whether enter on a source's card signs in to it: a server that needs signing
-// in again, and a YouTube source of a Google account, whose card offers Sign in at all times.
+// in again, and a YouTube source of a Google account and a SoundCloud source, whose cards offer
+// Sign in at all times.
 //
 // Parameters:
 //   - src: the source.
@@ -66,8 +67,13 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 // Returns:
 //   - bool: whether enter signs in.
 func (s *sourcesState) signsIn(src *Source) bool {
-	if src.Kind == accounts.KindYouTube {
+	switch src.Kind {
+	case accounts.KindYouTube:
 		return s.details.logins[src.Key].Google
+	case accounts.KindSoundCloud:
+		return true
+	default:
+		// A server offers Sign in while it needs signing in again.
 	}
 
 	return src.Status == StatusSignIn

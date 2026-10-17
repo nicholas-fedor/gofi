@@ -19,6 +19,65 @@ SoundCloud matches the redirect URI a sign-in sends against the one registered w
 
 ## Adding your account
 
+### In the TUI
+
+`n` in the [Sources view](/sources/#the-sources-view), or a click on **+ Add source**, opens the add source menu, and its **SoundCloud** opens the Add SoundCloud dialog once gofi has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains:
+
+```text
+╭─ Add SoundCloud ─────────────────────────────────────────────╮
+│                                                              │
+│  Your own app from soundcloud.com/you/apps.                  │
+│  Redirect URI http://127.0.0.1:8765/callback                 │
+│                                                              │
+│  Client ID                                                   │
+│   a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ                           │
+│                                                              │
+│  Client secret                                               │
+│   ••••••••••••••••••••••••••••••••▏                          │
+│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
+│                                                              │
+│                                       Cancel    Add source   │
+│                                                              │
+╰──────────────────────────────────────────────────────────────╯
+```
+
+Register the redirect URI it shows with your app, then type or paste the app's client ID and client secret. `tab` and `↓` move to the next field and the buttons, `enter` in the Client ID moves on, and `enter` in the Client secret, or **Add source**, starts the sign-in:
+
+```text
+╭─ Add SoundCloud ─────────────────────────────────────────────╮
+│                                                              │
+│  Open secure.soundcloud.com/authorize and allow gofi.        │
+│                                                              │
+│  ◐ Waiting for approval                                      │
+│                                                              │
+│  Or paste the address your browser opened                    │
+│   ▏                                                          │
+│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │
+│                                                              │
+│   Copy link                                          Cancel  │
+│                                                              │
+╰──────────────────────────────────────────────────────────────╯
+```
+
+**Copy link** copies the sign-in link to your clipboard, through your terminal. Open it and let the app in. When the browser runs on the same machine, it lands on gofi's redirect URI and the source is added. When it runs on another machine, such as over SSH, paste the address the browser ended on into the field and press `enter`. The field does not show what you paste, since the address holds the sign-in's one-time code. gofi waits for the browser and the paste at once, and the first to approve the sign-in wins. When another program holds port 8765, the dialog reads `▲ Cannot listen on 127.0.0.1:8765 · paste the address`, and the paste alone signs in.
+
+The source is called SoundCloud, or `SoundCloud-2` and so on when a source has that name, joins the Sources view and is tested at once. `esc` or **Cancel** closes the dialog and stops listening for the browser. The dialog says what went wrong in its own words:
+
+| Status line                                              | Means                                                                          |
+|----------------------------------------------------------|--------------------------------------------------------------------------------|
+| `× Enter the client ID`, `× Enter the client secret`     | A field is empty                                                               |
+| `× Paste the address your browser opened`                | The address field is empty                                                     |
+| `× That is not the redirect address`                     | The pasted address is not `http://127.0.0.1:8765/callback`                     |
+| `× That address is not from this sign-in`                | The pasted address carries another sign-in's state, or no code                 |
+| `× The SoundCloud account denied access`                 | You refused the app on SoundCloud                                              |
+| `× Wrong client ID or client secret`                     | SoundCloud does not know the app, or has not approved it                       |
+| `× SoundCloud refused the code · check the redirect URI` | The code expired, or the app's redirect URI is not exactly gofi's              |
+| `× SoundCloud is limiting this app for now`              | The app has made too many requests or played its streams for the day           |
+
+An address that is not this sign-in's keeps the dialog waiting, so you can paste again. Any other failure goes back to the form with what you typed, to try again.
+
+### From the shell
+
 With gofi closed:
 
 ```bash
@@ -46,7 +105,7 @@ Open the link and let the app in. When the browser runs on the same machine, it 
 
 The source is called SoundCloud unless you name it, such as `gofi source add soundcloud work`. It shows in the sidebar, the Playlists view and search from gofi's next start.
 
-### Signing in over SSH
+#### Signing in over SSH
 
 When gofi runs on another machine than your browser, such as over SSH, the browser cannot reach gofi's listener, and its page fails to load after you let the app in. That is expected: copy the address from the browser's address bar, which starts with `http://127.0.0.1:8765/callback?code=`, paste it at gofi's `Address` prompt, and press enter. The terminal does not show what you paste. gofi checks that the address is its redirect URI and carries the sign-in's state, so an address from another sign-in is refused with a reason, and you can paste again.
 
@@ -69,7 +128,7 @@ The [Playlists view](/tui/library/#playlists) lists **Likes**, **Reposts**, then
 | One SoundCloud blocks where you are | No: `unavailable` |
 | One whose stream is protected by DRM | No |
 
-gofi lists previews and blocked tracks with their availability, and refuses to play them. It never plays the 30-second preview in place of the track.
+gofi lists previews and blocked tracks with their availability, and refuses to play them. It never plays the 30-second preview in place of the track. In a search and in a playlist's detail, such a track is dimmed whole, and reads `preview only` or `unavailable`: in a search left of its length, where the cursor never starts, and in a playlist's detail in place of its artist, where playing the playlist leaves it out. `enter` and `a` on it do nothing in either.
 
 A track plays from the best stream SoundCloud gives it: AAC at 160 kbit/s or 96 kbit/s, or MP3 at 128 kbit/s, over HLS. gofi prefers MP3, which it decodes itself, then AAC, which needs ffmpeg. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it, and the address is never stored, logged or shown. A seek opens the stream again at the segment that holds the new position.
 
@@ -77,9 +136,22 @@ A track plays from the best stream SoundCloud gives it: AAC at 160 kbit/s or 96 
 
 SoundCloud lets an app play 15,000 streams a day, across everyone who uses it, and limits how fast it may ask. gofi counts nothing. When SoundCloud refuses with its limit, gofi says `SoundCloud is limiting this app's requests or plays for now: try again later`, and the source works again once SoundCloud lets it.
 
+## In the Sources view
+
+A SoundCloud source's card shows its host, the account's username, its playlists, Likes and Reposts among them, and whether it is in search, with the account and the count its last test read:
+
+```text
+╭─ SoundCloud ─ SoundCloud ─────────────────────────────────────────────────── ● connected ─╮
+│ soundcloud.com · nick · 6 playlists · in search                                           │
+│ Credentials OS keyring                                 Test    Sign in    Edit    Remove  │
+╰───────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+`t` or **Test** reads the account, as `gofi source test` does. `enter` or **Sign in** [signs in again](#signing-in-again), `e` or **Edit** renames the source, and `x` or **Remove** removes it after you confirm. The player names the source `SoundCloud`.
+
 ## Signing in again
 
-When SoundCloud no longer takes the account's sign-in, such as after you remove the app's access, the source asks to sign in again. With gofi closed:
+When SoundCloud no longer takes the account's sign-in, such as after you remove the app's access, the source asks to sign in again. In the TUI, **Sign in** on its card opens the dialog's sign-in step, titled `Sign in to SoundCloud`, with the app gofi keeps, and keeps the source, its name and its songs in the queue. With gofi closed:
 
 ```bash
 gofi source edit SoundCloud --sign-in

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
@@ -188,7 +189,9 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue.gone = func(key, ref string) bool { return key == items[1].Source && ref == items[1].Ref }
+	r.m.view.queue.gone = func(key, ref string) sources.Availability {
+		return heldIf(key == items[1].Source && ref == items[1].Ref)
+	}
 
 	frame := render(r.m.width, r.m.height, &r.m.state, &r.m.view, &r.m.palette)
 	rows := strings.Split(frame.Plain(), "\n")

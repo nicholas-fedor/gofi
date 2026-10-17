@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -34,12 +35,13 @@ const subsonicKindCopy = "Navidrome / Subsonic"
 // addKinds returns the kinds of source the add source menu lists, in the board's order.
 //
 // Returns:
-//   - []addKind: Jellyfin, Navidrome / Subsonic, Plex and YouTube.
+//   - []addKind: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
 func addKinds() []addKind {
 	return []addKind{
 		{name: jellyfinSourceName, flow: flowJellyfin},
 		{name: subsonicKindCopy, flow: flowNavidrome},
 		{name: plexSourceName, flow: flowPlex},
+		{name: soundcloud.Name, flow: flowSoundCloud},
 		{name: youtubeDisplay, flow: flowYouTube},
 	}
 }
@@ -113,10 +115,10 @@ func (m *Model) openAddMenu() tea.Cmd {
 }
 
 // addPress handles a key press while the add source menu is open. The movement keys move the
-// cursor, enter opens the flow that adds a source of the kind under it, a server's once the
-// secrets store is open and YouTube's at once, since only its Google account keeps credentials,
-// and esc or the add source key closes the menu. The quit keys still quit, and every other key
-// does nothing until the menu closes.
+// cursor, enter opens the flow that adds a source of the kind under it, a server's and
+// SoundCloud's once the secrets store is open and YouTube's at once, since only its Google
+// account keeps credentials, and esc or the add source key closes the menu. The quit keys still
+// quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.

@@ -52,6 +52,7 @@ var (
 	_ flowDialog = (*stationDialog)(nil)
 	_ flowDialog = (*jellyfinDialog)(nil)
 	_ flowDialog = (*plexDialog)(nil)
+	_ flowDialog = (*soundcloudDialog)(nil)
 	_ flowDialog = (*themeEditor)(nil)
 	_ fullDialog = (*themeEditor)(nil)
 )
@@ -169,8 +170,8 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // sourceOutcome takes in the outcomes of the flows that change the sources whether their dialog
-// still shows or not: a server added or signed in to again, a YouTube source added or signed in
-// to again, and a source edited.
+// still shows or not: a server added or signed in to again, a YouTube or SoundCloud source added
+// or signed in to again, and a source edited.
 //
 // Parameters:
 //   - msg: the message.
@@ -191,7 +192,7 @@ func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	case sourceEditedMsg:
 		return m.landEdit(&msg), true
 	default:
-		return nil, false
+		return m.soundcloudOutcome(msg)
 	}
 }
 

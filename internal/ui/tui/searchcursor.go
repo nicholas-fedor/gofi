@@ -20,6 +20,34 @@ type searchPick struct {
 	index int
 }
 
+// firstRow returns the first row of the lines that plays in full, or the first row when none
+// does.
+//
+// Parameters:
+//   - lines: the lines of the results.
+//
+// Returns:
+//   - int: the index of the row, or -1 when no line is a row.
+func (s *searchState) firstRow(lines []searchLine) int {
+	first := -1
+
+	for i := range lines {
+		if lines[i].what != lineItem {
+			continue
+		}
+
+		if !s.heldBack(&lines[i]) {
+			return i
+		}
+
+		if first < 0 {
+			first = i
+		}
+	}
+
+	return first
+}
+
 // frame returns the lines of the results for a panel rows lines tall, and the line the cursor
 // is on. When every source is searched, the lines are cut to fit, so the cursor only reaches
 // rows that show. When one source is searched, every line is returned and the view scrolls.
@@ -43,9 +71,26 @@ func (s *searchState) follow() {
 	s.offset = scrollTo(s.offset, at, s.rows, len(lines))
 }
 
+// heldBack reports whether a line is a track that does not play in full, which the search
+// draws dim.
+//
+// Parameters:
+//   - line: the line.
+//
+// Returns:
+//   - bool: whether it is such a track.
+func (s *searchState) heldBack(line *searchLine) bool {
+	if line.kind != kindTrack {
+		return false
+	}
+
+	return isGone(s.gone, &s.groups[line.group].results.Tracks[line.index])
+}
+
 // locate returns the index of the cursor's line among lines. A cursor whose row no longer
 // shows falls back to the nearest earlier row of the same kind, then the group's first row,
-// then the first row of all.
+// then the first row of all that plays in full, so the cursor never starts on a track that does
+// not while another row shows.
 //
 // Parameters:
 //   - lines: the lines of the results.
@@ -53,19 +98,11 @@ func (s *searchState) follow() {
 // Returns:
 //   - int: the index of the cursor's line, or -1 when no line is a row.
 func (s *searchState) locate(lines []searchLine) int {
-	found, first := -1, -1
+	found := -1
 
 	for i := range lines {
 		line := &lines[i]
-		if line.what != lineItem {
-			continue
-		}
-
-		if first < 0 {
-			first = i
-		}
-
-		if s.groups[line.group].source.Key != s.cursor.key {
+		if line.what != lineItem || s.groups[line.group].source.Key != s.cursor.key {
 			continue
 		}
 
@@ -75,7 +112,7 @@ func (s *searchState) locate(lines []searchLine) int {
 	}
 
 	if found < 0 {
-		return first
+		return s.firstRow(lines)
 	}
 
 	return found

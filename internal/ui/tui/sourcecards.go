@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -143,6 +144,8 @@ func (s *sourcesState) cards() []sourceCard {
 			card = s.localCard(src)
 		case src.Kind == accounts.KindYouTube:
 			card = s.youtubeCard(src)
+		case src.Kind == accounts.KindSoundCloud:
+			card = s.soundcloudCard(src)
 		default:
 			card = s.serverCard(src)
 		}
@@ -325,6 +328,8 @@ func kindCopy(kind string) string {
 		return "Plex"
 	case accounts.KindYouTube:
 		return "YouTube"
+	case accounts.KindSoundCloud:
+		return soundcloud.Name
 	default:
 		return kind
 	}

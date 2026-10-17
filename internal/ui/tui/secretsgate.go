@@ -85,6 +85,9 @@ const (
 	// its Google account row checked, which opens once the secrets store a new Google account
 	// goes to is open.
 	flowEditYouTubeGoogle
+	// flowSoundCloud is the Add SoundCloud dialog, which opens once the secrets store its app
+	// and sign-in go to is open.
+	flowSoundCloud
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -204,6 +207,8 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 		return m.openYouTubeFlow(flow)
 	case flowEdit:
 		return m.openEditFlow(flow.key)
+	case flowSoundCloud:
+		m.openSoundCloud()
 	default:
 		// Every flow is listed above.
 	}

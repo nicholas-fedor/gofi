@@ -73,3 +73,83 @@ func TestSoundCloud(t *testing.T) {
 
 	require.NotEmpty(t, fake.Calls())
 }
+
+// TestSoundCloudAddInTUI covers adding SoundCloud through the TUI against a fake SoundCloud that
+// GOFI_E2E_SOUNDCLOUD names, signed in by pasting the address the browser ended on: the add
+// source menu's SoundCloud entry asks for the secrets file's passphrase, then opens Add SoundCloud
+// with the redirect URI to register, Add source shows the wait, Copy link copies the sign-in
+// link, and the address its redirect names, pasted in, adds the source, whose card counts its
+// playlists. The Playlists view lists Likes, Reposts and the account's playlists, Likes dims its
+// preview and its blocked track, and enter plays its first track from the fake's CDN, which
+// never sees the token. No secret reaches the screen, the log or any file of the sandbox, and the
+// pasted address, which holds the one-time code, shows masked.
+func TestSoundCloudAddInTUI(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, &soundcloudtest.Options{Direct: true})
+	tui := startSecrets(t, soundcloud.BaseEnv+"="+fake.URL())
+
+	tui.Press("6", "n")
+	tui.WaitFor(t, "│ SoundCloud ", screenTimeout)
+	tui.Press("j", "j", "j", "enter")
+	tui.Answer(t, secretsPrompt, passphrase)
+	tui.WaitForFunc(t, "the Add SoundCloud dialog", containsAll(
+		"╭─ Add SoundCloud ─", "Your own app from soundcloud.com/you/apps.", "Redirect URI "+soundcloud.RedirectURI,
+		"Client ID", "Client secret",
+	), screenTimeout)
+
+	tui.Type(soundcloudtest.ClientID)
+	tui.Press("tab")
+	tui.Type(soundcloudtest.ClientSecret)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the wait for approval", func(screen []string) bool {
+		// The CLI test may hold the redirect address, which leaves the sign-in to the paste.
+		return e2e.Contains(screen, "Open secure.soundcloud.com/authorize and allow gofi.") &&
+			(e2e.Contains(screen, "◐ Waiting for approval") || e2e.Contains(screen, "▲ Cannot listen on"))
+	}, screenTimeout)
+	tui.Snapshot("soundcloud-authorize")
+
+	tui.Press("tab", "enter")
+
+	back, err := e2e.Browse(t.Context(), tui.Clipboard(t, screenTimeout))
+	require.NoError(t, err)
+
+	tui.Press("shift+tab")
+	tui.Type(back)
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the source added and tested", func(screen []string) bool {
+		return !e2e.Contains(screen, "╭─ Add SoundCloud ─") && e2e.Contains(screen, "SoundCloud ─ SoundCloud") &&
+			e2e.Contains(screen, "soundcloud.com · nick · 5 playlists · in search")
+	}, screenTimeout)
+
+	tui.Press("7")
+	tui.WaitFor(t, "source gofi ▾", screenTimeout)
+	tui.Press("]")
+	tui.WaitForFunc(t, "the account's playlists", containsAll(
+		"source SoundCloud ▾", "Playlists 5", "Likes", "Reposts", "Road Trip", "Late Night",
+	), screenTimeout)
+	assert.Regexp(t, `Reposts\s+nick\s+│`, tui.Text(),
+		"Reposts shows no count or length, which SoundCloud does not give")
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "Likes with its held-back tracks dimmed", containsAll(
+		"Night Drive", "Morning Light", "preview only", "unavailable",
+	), screenTimeout)
+	tui.Snapshot("soundcloud-likes")
+
+	tui.Press("enter")
+	tui.WaitForFunc(t, "the track playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
+	tui.WaitFor(t, "● SoundCloud", screenTimeout)
+
+	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3")
+	assert.Zero(t, fake.Leaks(), "the CDN never sees the token")
+
+	noLeaks(t, tui, soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
+		soundcloudtest.Signature, passphrase)
+
+	// The one-time code is too short for the scan of the sandbox's files, so the screen and the
+	// log are checked for it alone.
+	for _, text := range []string{tui.Term().Output(), tui.Sandbox().Log()} {
+		assert.NotContains(t, text, soundcloudtest.CodePrefix, "the pasted code never shows")
+	}
+}

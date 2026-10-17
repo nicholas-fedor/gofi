@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/library/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -81,6 +82,8 @@ type sourcesState struct {
 	removing string
 	// details holds what the cards show beyond the source list.
 	details sourceDetails
+	// summaries holds what the last test of each SoundCloud source read of its account, by key.
+	summaries map[string]soundcloud.Summary
 	// local is what the local files are doing.
 	local localActivity
 	// cursor is the position of the focused card.
@@ -99,6 +102,8 @@ type sourceDetailsMsg struct {
 type sourceTestedMsg struct {
 	// err is the test's failure, or nil.
 	err error
+	// summary is what the test of a SoundCloud source read of its account, or nil.
+	summary *soundcloud.Summary
 	// key is the key of the source.
 	key string
 }
@@ -181,7 +186,7 @@ func newSourcesState(lineup *sourceSet, admin SourceAdmin, run runFunc, log *zer
 			servers: map[string]serverDetails{}, logins: map[string]youtube.Login{}, googles: nil, backend: "",
 			folders: nil,
 		},
-		removing: "",
+		removing: "", summaries: map[string]soundcloud.Summary{},
 		local: localActivity{
 			folders: nil, percent: 0, poll: 0, scanning: false, watching: false, missing: false,
 		},

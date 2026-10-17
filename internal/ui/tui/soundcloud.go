@@ -54,28 +54,53 @@ func registerSoundCloud(
 	list := make([]Source, 0, len(all))
 
 	for i := range all {
-		src := Source{
-			Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: nil, Sorts: []sources.AlbumSort{sources.SortAdded},
-			Key: remote.Key(&all[i]), Name: soundcloudName(all[i].Name), Kind: all[i].Kind, Host: soundcloudHost,
-			Status: StatusUnchecked, InSearch: all[i].InSearch, PlaylistsOnly: true,
-		}
-
-		sc, connectErr := soundcloud.Connect(ctx, creds, &all[i], client)
-		if connectErr != nil {
-			down := unavailable{err: connectErr}
-
-			src.Err, src.Status = connectErr, statusOf(connectErr)
-			src.Browser, src.Lists, src.Searcher = down, down, down
-		} else {
+		src, sc := soundcloudSource(ctx, &all[i], creds, client)
+		if sc != nil {
 			registry.Register(src.Key, sc)
-
-			src.Browser, src.Lists, src.Searcher, src.Art = sc, sc, sc, sc
 		}
 
 		list = append(list, src)
 	}
 
 	return list
+}
+
+// soundcloudSource returns the source the TUI lists for a SoundCloud account, keyed by the
+// account's [remote.Key] and named as soundcloudName names it, and the playback source the
+// registry takes. A source whose sign-in cannot be read fails every call with the reason, and its
+// status follows the reason, so a sign-in the store does not hold asks to sign in again.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - acct: the account.
+//   - creds: the secrets store, or nil when none was opened.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - *soundcloud.Source: the playback source to register, or nil for one that cannot connect.
+func soundcloudSource(
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
+) (Source, *soundcloud.Source) {
+	src := Source{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: nil, Sorts: []sources.AlbumSort{sources.SortAdded},
+		Key: remote.Key(acct), Name: soundcloudName(acct.Name), Kind: acct.Kind, Host: soundcloudHost,
+		Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
+	}
+
+	sc, err := soundcloud.Connect(ctx, creds, acct, client)
+	if err != nil {
+		down := unavailable{err: err}
+
+		src.Err, src.Status = err, statusOf(err)
+		src.Browser, src.Lists, src.Searcher = down, down, down
+
+		return src, nil
+	}
+
+	src.Browser, src.Lists, src.Searcher, src.Art = sc, sc, sc, sc
+
+	return src, sc
 }
 
 // soundcloudName returns what the TUI calls a SoundCloud source: SoundCloud for a source named

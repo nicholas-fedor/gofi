@@ -117,9 +117,9 @@ func resultCount(results *sources.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
-// trackDetail returns the details a track's row shows after its title: its album, or the
-// channel that posted it for a source whose tracks are videos, such as YouTube, which the track
-// holds as its artist.
+// trackDetail returns the details a track's row shows after its title: its album, or the user
+// who posted it for a source whose users post its tracks, such as a YouTube channel or a
+// SoundCloud uploader, which the track holds as its artist.
 //
 // Parameters:
 //   - group: the group the track belongs to.
@@ -128,7 +128,7 @@ func resultCount(results *sources.Results) int {
 // Returns:
 //   - string: the album or the channel, or "" when unknown.
 func trackDetail(group *searchGroup, track *sources.Track) string {
-	if videoSource(group.source.Key) {
+	if postedSource(group.source.Key) {
 		return track.Artist
 	}
 

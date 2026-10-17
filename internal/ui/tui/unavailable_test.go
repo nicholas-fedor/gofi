@@ -55,7 +55,7 @@ func TestAvailableQueue(t *testing.T) {
 
 	tracks := []sources.Track{{Source: "yt", Ref: "a"}, {Source: "yt", Ref: "b"}, {Source: "yt", Ref: "c"}}
 	items := playlistQueue(tracks, playback.Origin{Source: "", Ref: ""})
-	gone := func(_, ref string) bool { return ref == "b" || ref == "c" }
+	gone := func(_, ref string) sources.Availability { return heldIf(ref == "b" || ref == "c") }
 
 	// tests are the cursors and where the play starts.
 	tests := []struct {
@@ -81,7 +81,22 @@ func TestAvailableQueue(t *testing.T) {
 	assert.Equal(t, items, kept, "without a check every track stays")
 	assert.Equal(t, 1, start)
 
-	middle, start := availableQueue(items, tracks, 1, func(_, ref string) bool { return ref == "b" })
+	middle, start := availableQueue(items, tracks, 1, func(_, ref string) sources.Availability { return heldIf(ref == "b") })
 	assert.Equal(t, []playback.Item{items[0], items[2]}, middle)
 	assert.Equal(t, 1, start, "the play starts at the first video after the cursor that can play")
+}
+
+// heldIf returns the availability of a track that is unavailable when held is true.
+//
+// Parameters:
+//   - held: whether the track is held back.
+//
+// Returns:
+//   - sources.Availability: [sources.Unavailable] or [sources.Available].
+func heldIf(held bool) sources.Availability {
+	if held {
+		return sources.Unavailable
+	}
+
+	return sources.Available
 }

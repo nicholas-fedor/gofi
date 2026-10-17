@@ -44,6 +44,8 @@ A search of every source shows at most 3 artists, 5 albums and 10 tracks from ea
 
 A `*` before an album's or a track's title marks a favorite. A playlist takes neither `*` nor `P`.
 
+A YouTube or SoundCloud group names each track's channel or uploader in place of its album, and its playlists' owners and counts, such as `Field Notes · 48 tracks`. A SoundCloud track that SoundCloud serves you as a preview alone, or blocks, is dimmed whole, with `preview only` or `unavailable` left of its length. The cursor never starts on one, and `enter` and `a` on it do nothing: gofi never plays a preview. A YouTube video that cannot play is dimmed the same way, with `unavailable` in place of its length.
+
 The playback keys keep working while the results have focus: `space`, `n`, `p`, `s`, `r`, `+`, `-`, `m` and `shift+←` `shift+→`. `?` opens the help.
 
 ## One source

@@ -34,8 +34,9 @@ func (m *Model) landEdit(msg *sourceEditedMsg) tea.Cmd {
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library
 // section for the local files, where the music folders live, the Edit dialog of a YouTube source
-// at once, since only its Google account keeps credentials, and the Edit dialog of a server once
-// the secrets store its credentials live in is open.
+// at once, since only its Google account keeps credentials, the Edit dialog of a SoundCloud
+// source at once, since it renames the source alone, and the Edit dialog of a server once the
+// secrets store its credentials live in is open.
 //
 // Parameters:
 //   - key: the source's key.
@@ -52,6 +53,10 @@ func (m *Model) openEdit(key string) tea.Cmd {
 		return m.openLibrarySettings()
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)
+	case src.Kind == accounts.KindSoundCloud:
+		m.openSoundCloudRename(&src)
+
+		return nil
 	default:
 		return m.withSecrets(serverFlow{form: nil, key: key, kind: flowEdit})
 	}

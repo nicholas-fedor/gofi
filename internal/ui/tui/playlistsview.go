@@ -102,8 +102,8 @@ func (vw *view) openShelf() *shelf {
 
 // playlistSources returns the sources the Playlists view lists, in the order of its source menu:
 // gofi's own playlists first, then the sources that list albums as well, which are the servers,
-// by name, and then the sources that keep playlists alone, which are the YouTube accounts, by
-// name. The local files keep no playlists and are left out.
+// by name, and then the sources that keep playlists alone, which are the YouTube and SoundCloud
+// accounts, by name. The local files keep no playlists and are left out.
 //
 // Returns:
 //   - []Source: the sources, in a new slice.

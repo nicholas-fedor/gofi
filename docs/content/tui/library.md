@@ -4,7 +4,7 @@ description: Albums as a list or a grid, the album detail, Artists, Tracks, Play
 weight: 2
 ---
 
-The library views browse one source at a time: your music folders, one of your servers, YouTube, or gofi's own playlists. Each shows the source it browses in its top border. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own, so switching one leaves the other as it was.
+The library views browse one source at a time: your music folders, one of your servers, YouTube, SoundCloud, or gofi's own playlists. Each shows the source it browses in its top border. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own, so switching one leaves the other as it was.
 
 ## Choosing the source
 
@@ -14,7 +14,7 @@ The library views browse one source at a time: your music folders, one of your s
 | `[`, `]` | Switches to the previous or next source, wrapping round |
 | `ctrl+r` | Refreshes the source, reloading what the view shows     |
 
-These work in the Albums, Artists, Tracks and Playlists views. The album detail takes `[`, `]` and `ctrl+r`, but not `ctrl+s`, and so does the playlist detail. In the Albums, Artists and Tracks views, the source menu lists Local first, then your servers by name, each with a mark and its album count once known. It leaves out YouTube, which keeps playlists and no albums, and `[` and `]` pass over it. The Playlists view's menu is [its own](#playlists). Each source shows a mark:
+These work in the Albums, Artists, Tracks and Playlists views. The album detail takes `[`, `]` and `ctrl+r`, but not `ctrl+s`, and so does the playlist detail. In the Albums, Artists and Tracks views, the source menu lists Local first, then your servers by name, each with a mark and its album count once known. It leaves out YouTube and SoundCloud, which keep playlists and no albums, and `[` and `]` pass over them. The Playlists view's menu is [its own](#playlists). Each source shows a mark:
 
 | Mark | Means                                            |
 |------|--------------------------------------------------|
@@ -26,7 +26,7 @@ These work in the Albums, Artists, Tracks and Playlists views. The album detail 
 
 Servers are browsed live: gofi asks the server for each page as you scroll, and keeps what it fetched for up to 10 minutes. `ctrl+r` drops that and asks again, which is also how you retry a listing that failed.
 
-In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
+In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube or SoundCloud opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
 
 ## Finding in a list
 
@@ -145,11 +145,11 @@ After you switch source or refresh, the first key only lists the new tracks, so 
 
 ## Playlists
 
-`7` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
+`7` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube or SoundCloud account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
 
 The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`. The sort picker reads **Recently added**: playlists list in the order their source keeps them, gofi's own with Favorites and Recently played first and the others by name, and have no sort menu.
 
-The source menu, `ctrl+s` or a click on the source picker, lists gofi first, then your servers by name, then YouTube, each with its playlist count once listed. Local keeps no playlists and is left out. `[` and `]` step through the same list.
+The source menu, `ctrl+s` or a click on the source picker, lists gofi first, then your servers by name, then YouTube and SoundCloud by name, each with its playlist count once listed. A SoundCloud account lists Likes, Reposts, then its playlists, and Reposts leaves its count and length blank, since SoundCloud does not say how many tracks it holds. Local keeps no playlists and is left out. `[` and `]` step through the same list.
 
 | Key      | Does                                                                                   |
 |----------|----------------------------------------------------------------------------------------|
@@ -162,13 +162,13 @@ The source menu, `ctrl+s` or a click on the source picker, lists gofi first, the
 | `v`      | Switches between the list and the grid                                                 |
 | `ctrl+r` | Lists the source's playlists again                                                     |
 
-| Row                                   | Means                                            |
-|---------------------------------------|--------------------------------------------------|
-| `◐ loading playlists from Navidrome…` | The first page is on its way                     |
-| `× load failed · ctrl+r`              | A page did not load. Press `ctrl+r` to try again |
-| `No playlists yet`                    | The server or YouTube has no playlists           |
+| Row                                   | Means                                              |
+|---------------------------------------|----------------------------------------------------|
+| `◐ loading playlists from Navidrome…` | The first page is on its way                       |
+| `× load failed · ctrl+r`              | A page did not load. Press `ctrl+r` to try again   |
+| `No playlists yet`                    | The server, YouTube or SoundCloud has no playlists |
 
-A server's or YouTube's playlists are read live and read-only. gofi's own change in the view, and with [`gofi playlist`](/playback/playlists/#managing-playlists), and the view lists them again as each command, run while gofi runs, changes them. New playlist and Rename playlist ask for the name in one field, with Cancel and **Create** or **Save**, and say when another playlist has that name. Deleting asks first, with the playlist's track count and length, and `y` or **Delete** deletes it. Favorites and Recently played keep their names and are never deleted.
+A server's, YouTube's or SoundCloud's playlists are read live and read-only. gofi's own change in the view, and with [`gofi playlist`](/playback/playlists/#managing-playlists), and the view lists them again as each command, run while gofi runs, changes them. New playlist and Rename playlist ask for the name in one field, with Cancel and **Create** or **Save**, and say when another playlist has that name. Deleting asks first, with the playlist's track count and length, and `y` or **Delete** deletes it. Favorites and Recently played keep their names and are never deleted.
 
 ## Playlist detail
 
@@ -183,6 +183,8 @@ A server's or YouTube's playlists are read live and read-only. gofi's own change
 | `ctrl+r` | Reloads the tracks                                                      |
 
 A track queued from a playlist keeps its own album, so the player shows the track's cover, and names the playlist as where it was queued from, so the list and the detail mark the playlist and the track as playing. The `*` of a favorite track shows where the `▶` does, except on the track playing, and `*` and `P` act on the track under the cursor as they do in the album detail.
+
+A SoundCloud playlist's track that SoundCloud serves you as a preview alone, or blocks, is dimmed with `preview only` or `unavailable` in place of its artist, as a YouTube playlist's video that cannot play reads `unavailable` in place of its channel. Playing the playlist leaves those out, and `enter` and `a` on one do nothing.
 
 One of gofi's own playlists lists every entry with a **Source** column, such as `Local` or `Navidrome`. An entry that cannot play is dimmed, and its source reads why: `source removed` when gofi no longer has its source, or `missing` when the source no longer holds it. Playing the playlist leaves those out: `enter` plays the entries that can play from the one under the cursor, or from the first after it that can, and `a` on a dimmed entry adds nothing. A playlist renamed while its detail shows takes its new name, and one deleted closes its detail. Its key line reads `e rename · x remove · J/K move · X delete · esc back`:
 

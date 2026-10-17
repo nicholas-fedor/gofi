@@ -155,4 +155,7 @@ func TestSearchVideoText(t *testing.T) {
 
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
 	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))
+
+	soundcloud := searchGroup{source: search.Participant{Key: boardSoundCloudKey, Name: "SoundCloud"}}
+	assert.Equal(t, "Massive Attack - Topic", trackDetail(&soundcloud, &video), "a SoundCloud track shows its uploader")
 }

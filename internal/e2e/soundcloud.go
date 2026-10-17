@@ -125,7 +125,7 @@ func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string
 			continue
 		}
 
-		back, err := browse(ctx, found[1])
+		back, err := Browse(ctx, found[1])
 		if err != nil {
 			return seen.String(), err
 		}
@@ -141,7 +141,8 @@ func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string
 	return seen.String(), errNoLink
 }
 
-// browse opens a sign-in link as the browser does, without following its redirect.
+// Browse opens a sign-in link as the browser does, without following its redirect, as a user
+// whose browser runs on another machine does before pasting the address it ended on.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -150,7 +151,7 @@ func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string
 // Returns:
 //   - string: the address the redirect names.
 //   - error: the request's failure, or an answer that is no redirect.
-func browse(ctx context.Context, link string) (string, error) {
+func Browse(ctx context.Context, link string) (string, error) {
 	browser := &http.Client{
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}

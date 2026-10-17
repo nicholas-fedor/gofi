@@ -269,60 +269,6 @@ func drawSearchHeader(cv *canvas.Canvas, row int, cols *searchColumns, state *se
 	}
 }
 
-// drawSearchItem draws one match: its name or title, its details and, for a track, its length. A
-// playlist's details are its owner and its video count. A video its source found cannot play is
-// dim, with unavailable in place of its length.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - row: the canvas row.
-//   - cols: the columns of the results.
-//   - state: the search the match belongs to.
-//   - line: the match's line.
-//   - styles: the styles of the row.
-func drawSearchItem(cv *canvas.Canvas, row int, cols *searchColumns, state *searchState, line *searchLine,
-	styles *itemStyles,
-) {
-	results := &state.groups[line.group].results
-
-	var title, detail, length string
-
-	detailStyle := styles.muted
-
-	switch line.kind {
-	case kindArtist:
-		artist := &results.Artists[line.index]
-
-		title, detail, detailStyle = artist.Name, albumCount(artist.Albums), styles.dim
-	case kindAlbum:
-		album := &results.Albums[line.index]
-
-		title, detail = album.Title, joinDetails(album.Artist, yearText(album.Year))
-	case kindTrack:
-		track := &results.Tracks[line.index]
-
-		title, detail, length = track.Title, trackDetail(&state.groups[line.group], track), trackLength(track.Duration)
-		if isGone(state.gone, track) {
-			length = unavailableCopy
-			styles = &itemStyles{primary: styles.dim, muted: styles.dim, dim: styles.dim, mark: styles.mark}
-			detailStyle = styles.dim
-		}
-	case kindPlaylist:
-		playlist := &results.Playlists[line.index]
-
-		title, detail = playlist.Title, joinDetails(playlist.Owner, playlistCount(playlist.Source, playlist.Count))
-	default:
-		return
-	}
-
-	cv.Text(cols.first, row, canvas.Fit(title, cols.firstWidth), styles.primary, -1)
-	cv.Text(cols.second, row, canvas.Fit(detail, cols.secondWidth), detailStyle, -1)
-
-	if length != "" {
-		cv.Text(cols.end-canvas.Width(length), row, length, styles.dim, -1)
-	}
-}
-
 // drawSearchMark draws the favorite's mark in the one-cell gutter left of a match's title, on a
 // favorite album or track.
 //

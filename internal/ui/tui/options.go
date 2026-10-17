@@ -35,6 +35,9 @@ type Options struct {
 	Editor SourceEditor
 	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
 	YouTube youtubeAdder
+	// SoundCloud adds the SoundCloud sources the add flow asks for, signs in to them again and
+	// renames them, or is nil to open none of those dialogs.
+	SoundCloud soundcloudAdder
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper

@@ -33,3 +33,15 @@ func TestVideoSource(t *testing.T) {
 	assert.False(t, videoSource("youtubefan:3"), "only the kind before the colon counts")
 	assert.False(t, videoSource(""))
 }
+
+// TestPostedSource covers telling a source whose users post its tracks by its key: YouTube's and
+// SoundCloud's, and no library's.
+func TestPostedSource(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, postedSource("youtube:4"))
+	assert.True(t, postedSource("soundcloud:6"))
+	assert.False(t, postedSource("local"))
+	assert.False(t, postedSource("navidrome:1"))
+	assert.False(t, videoSource("soundcloud:6"), "SoundCloud's tracks are no videos")
+}

@@ -55,6 +55,9 @@ type accountAdmin struct {
 	videos videoTools
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
 	plexTV string
+	// soundcloudListen is the loopback address a new SoundCloud sign-in listens on for the
+	// browser, [soundcloud.ListenAddress] while gofi runs.
+	soundcloudListen string
 	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
 	lastfmPoll time.Duration
 }
@@ -84,6 +87,8 @@ type adminDeps struct {
 	videos videoTools
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
 	plexTV string
+	// soundcloudListen is the loopback address a new SoundCloud sign-in listens on.
+	soundcloudListen string
 	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
 	lastfmPoll time.Duration
 }
@@ -122,7 +127,7 @@ func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
 		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, http: deps.http, queue: deps.queue,
 		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV, scrobble: deps.scrobble,
-		lastfmPoll: deps.lastfmPoll, videos: deps.videos,
+		lastfmPoll: deps.lastfmPoll, videos: deps.videos, soundcloudListen: deps.soundcloudListen,
 	}
 }
 

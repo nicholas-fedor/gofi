@@ -33,7 +33,7 @@ The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`,
 
 Each source's count follows the open view: its artists in the Artists view, its albums in the Albums view and an album's detail, its tracks in the Tracks view, and its playlists in the Playlists view and a playlist's detail. The Queue, Radio and Sources views, Search, Now playing and Settings show the album counts.
 
-gofi asks no server for anything only to count it, so a server's count shows once you have browsed that view on it since gofi started, and stays blank until then. Local counts its artists, albums and tracks from its index from the start, and has no playlists to count. YouTube counts only its playlists, so its row is blank in every view but Playlists. A server that does not say how many it holds, such as a Subsonic server's tracks, shows its count once the view has listed them to the end.
+gofi asks no server for anything only to count it, so a server's count shows once you have browsed that view on it since gofi started, and stays blank until then. Local counts its artists, albums and tracks from its index from the start, and has no playlists to count. YouTube and SoundCloud count only their playlists, so their rows are blank in every view but Playlists. A server that does not say how many it holds, such as a Subsonic server's tracks, shows its count once the view has listed them to the end.
 
 Cover art shows only in the full layout: in the Now playing panel, the Now playing view, the album and playlist details, and the albums and playlists grids. It needs a terminal with 256 colours or truecolor. On a terminal with 16 colours, and with the Terminal theme, a placeholder takes the cover's place. [Cover art](#cover-art) says how sharp it draws.
 
@@ -80,20 +80,20 @@ gofi draws covers at the terminal's own resolution when the terminal can show pi
 
 ## Views
 
-| Key | View                                           | Covers                                           |
-|-----|------------------------------------------------|--------------------------------------------------|
-| `1` | [Artists](/tui/library/#artists)               | Artists, their albums and tracks, side by side   |
-| `2` | [Albums](/tui/library/#albums)                 | Albums as a list or a grid, and the album detail |
-| `3` | [Tracks](/tui/library/#tracks)                 | Every track of the source                        |
-| `7` | [Playlists](/tui/library/#playlists)           | The playlists of gofi, a server or YouTube       |
-| `4` | [Queue](/tui/queue/)                           | What plays and what is up next                   |
-| `5` | [Radio](/tui/radio/)                           | Your stations, and Browse for more               |
-| `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                   |
-| `/` | [Search](/tui/search/)                         | Every source at once, or one                     |
-| `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse      |
-| `o` | [Now playing](/tui/now-playing/)               | The current track in detail                      |
-| `,` | [Settings](/tui/settings/)                     | Playback, library, theme, sources and more       |
-| `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                    |
+| Key | View                                           | Covers                                                 |
+|-----|------------------------------------------------|--------------------------------------------------------|
+| `1` | [Artists](/tui/library/#artists)               | Artists, their albums and tracks, side by side         |
+| `2` | [Albums](/tui/library/#albums)                 | Albums as a list or a grid, and the album detail       |
+| `3` | [Tracks](/tui/library/#tracks)                 | Every track of the source                              |
+| `7` | [Playlists](/tui/library/#playlists)           | The playlists of gofi, a server, YouTube or SoundCloud |
+| `4` | [Queue](/tui/queue/)                           | What plays and what is up next                         |
+| `5` | [Radio](/tui/radio/)                           | Your stations, and Browse for more                     |
+| `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                         |
+| `/` | [Search](/tui/search/)                         | Every source at once, or one                           |
+| `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse            |
+| `o` | [Now playing](/tui/now-playing/)               | The current track in detail                            |
+| `,` | [Settings](/tui/settings/)                     | Playback, library, theme, sources and more             |
+| `?` | [Help](/tui/help-and-toasts/#the-help-overlay) | The main keys                                          |
 
 gofi starts in the Albums view, browsing your music folders. [Keys](/tui/keys/) lists every key, and [Mouse](/tui/mouse/) every click.
 

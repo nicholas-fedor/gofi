@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -203,6 +204,25 @@ func sourceLabel(source string) string {
 	switch source {
 	case "local":
 		return "Local"
+	case "radio":
+		return "Internet radio"
+	case "":
+		return "Unknown"
+	default:
+		return serverLabel(source)
+	}
+}
+
+// serverLabel is the display name of a kind of server or service, such as SoundCloud, whose
+// capitals the kind's key does not hold.
+//
+// Parameters:
+//   - kind: the kind, such as navidrome or soundcloud.
+//
+// Returns:
+//   - string: the display name, or the kind capitalized when it is not known.
+func serverLabel(kind string) string {
+	switch kind {
 	case "navidrome":
 		return "Navidrome"
 	case "subsonic":
@@ -213,11 +233,9 @@ func sourceLabel(source string) string {
 		return "Plex"
 	case accounts.KindYouTube:
 		return "YouTube"
-	case "radio":
-		return "Internet radio"
-	case "":
-		return "Unknown"
+	case accounts.KindSoundCloud:
+		return soundcloud.Name
 	default:
-		return strings.ToUpper(source[:1]) + source[1:]
+		return strings.ToUpper(kind[:1]) + kind[1:]
 	}
 }

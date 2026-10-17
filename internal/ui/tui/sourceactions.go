@@ -45,6 +45,7 @@ func (s *sourcesState) landRemoval(msg *sourceRemovedMsg) tea.Cmd {
 
 	switched := s.lineup.drop(msg.key)
 	delete(s.details.servers, msg.key)
+	delete(s.summaries, msg.key)
 	delete(s.testing, msg.key)
 	s.focused()
 
@@ -74,8 +75,9 @@ func (s *sourcesState) landSearch(msg *sourceSearchMsg) tea.Cmd {
 }
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
-// the source does. The report carries the current generation, because a test belongs to no
-// listing, so a source switch while it ran does not make it stale.
+// the source does, and keeps what a SoundCloud source's test read of its account for its card.
+// The report carries the current generation, because a test belongs to no listing, so a source
+// switch while it ran does not make it stale.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -84,6 +86,10 @@ func (s *sourcesState) landTest(msg *sourceTestedMsg) {
 
 	if msg.err != nil {
 		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("source test failed")
+	}
+
+	if msg.err == nil && msg.summary != nil {
+		s.summaries[msg.key] = *msg.summary
 	}
 
 	_, gen := s.lineup.generation()
@@ -200,14 +206,21 @@ func (s *sourcesState) testKey(key string) tea.Cmd {
 
 	s.testing[key] = struct{}{}
 
+	account, summarizes := src.Searcher.(summarizer)
+
 	return s.run(func(ctx context.Context) tea.Msg {
-		if !live {
-			return sourceTestedMsg{err: built, key: key}
+		switch {
+		case !live:
+			return sourceTestedMsg{err: built, summary: nil, key: key}
+		case summarizes:
+			summary, err := account.Summary(ctx)
+
+			return sourceTestedMsg{err: err, summary: &summary, key: key}
+		default:
+			_, err := server.Describe(ctx)
+
+			return sourceTestedMsg{err: err, summary: nil, key: key}
 		}
-
-		_, err := server.Describe(ctx)
-
-		return sourceTestedMsg{err: err, key: key}
 	})
 }
 

@@ -1,0 +1,354 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+)
+
+// The SoundCloud source of the SoundCloud boards, whose sample data no fake SoundCloud's catalog
+// holds, so the boards give the views their rows as the YouTube boards do.
+const (
+	// boardSoundCloudKey is the key of the boards' SoundCloud source.
+	boardSoundCloudKey = "soundcloud:6"
+	// boardSoundCloudPlaylists is how many playlists the boards' SoundCloud account lists, Likes
+	// and Reposts among them.
+	boardSoundCloudPlaylists = 6
+	// boardSoundCloudUser is the account's username.
+	boardSoundCloudUser = "nick"
+	// boardPreviewRef is the track SoundCloud serves the account a preview of alone.
+	boardPreviewRef = "soundcloud:tracks:902"
+	// boardBlockedRef is the track SoundCloud does not stream to the account.
+	boardBlockedRef = "soundcloud:tracks:906"
+	// boardDubRef is the favorite track of the search board.
+	boardDubRef = "soundcloud:tracks:905"
+)
+
+// soundcloudBoard sets up the TUI state of the SoundCloud boards: the Sources board with the
+// SoundCloud card after Plex, the Add SoundCloud dialog over the Sources board with the app typed
+// in, its wait for approval, the Playlists view on the account, and the search for "teardrop" of
+// every source, which SoundCloud answered with ten tracks and ten playlists.
+//
+// Parameters:
+//   - t: the test.
+//   - vw: the state to set up.
+//   - board: the board's name.
+//
+// Returns:
+//   - bool: whether board is a SoundCloud board.
+func soundcloudBoard(t *testing.T, vw *view, board string) bool {
+	t.Helper()
+
+	switch board {
+	case "sources-120x36-soundcloud":
+		vw.tab = tabSources
+		vw.sources = soundcloudSourcesBoard(t)
+		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+
+		return true
+	case "flow-add-soundcloud-120x36", "flow-add-soundcloud-120x36-authorize":
+		vw.tab = tabSources
+		vw.sources = boardSources(t)
+		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
+		vw.dialog = soundcloudFlowBoard(t, board)
+
+		return true
+	case "playlists-120x36-soundcloud":
+		// The board highlights Late Night Drive, the third playlist.
+		vw.lists.shelf.albumList.cursor = 2
+	case "search-120x36-soundcloud":
+		vw.search = soundcloudSearchState(t, searchRows(36))
+		vw.searching = true
+	default:
+		return false
+	}
+
+	vw.lineup = soundcloudLineup()
+	vw.tab, vw.active = tabPlaylists, len(vw.lineup)-1
+
+	if vw.searching {
+		// The search counts albums, which SoundCloud lists none of.
+		vw.lineup = withCounts(vw.lineup, map[string]int{local.Name: menuLocalCount, boardServerKey: menuServerCount})
+		markSoundCloudSearch(vw)
+	}
+
+	vw.lists.key, vw.lists.shelf.source = boardSoundCloudKey, soundcloud.Name
+
+	deliver(vw.lists.shelf.albums, 0, soundcloudPlaylistPage())
+
+	return true
+}
+
+// boardSoundCloudSource returns the SoundCloud source the boards list, connected and in search,
+// named after its kind.
+//
+// Returns:
+//   - Source: the source.
+func boardSoundCloudSource() Source {
+	return Source{
+		Browser: nil, Searcher: &testedServer{err: nil, tests: 0}, Err: nil, Key: boardSoundCloudKey,
+		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: StatusConnected,
+		InSearch: true, PlaylistsOnly: true,
+	}
+}
+
+// soundcloudSourcesBoard returns the Sources view of the SoundCloud card board: the Sources
+// board with the SoundCloud source after Plex, whose last test read nick's account and its six
+// playlists, with the focus on Navidrome as on the Sources board.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *sourcesState: the view.
+func soundcloudSourcesBoard(t *testing.T) *sourcesState {
+	t.Helper()
+
+	s := boardSources(t)
+	s.lineup.add(boardSoundCloudSource())
+
+	s.details.servers[boardSoundCloudKey] = serverDetails{url: soundcloud.Home, user: boardSoundCloudUser}
+	s.summaries[boardSoundCloudKey] = soundcloud.Summary{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists}
+
+	return s
+}
+
+// soundcloudFlowBoard returns the dialog a SoundCloud flow board shows: the form with a client
+// ID too long to show whole typed in and a 32-character client secret, which has the focus, or
+// the wait for approval with the focus in the empty address field.
+//
+// Parameters:
+//   - t: the test.
+//   - board: the board's name.
+//
+// Returns:
+//   - flowDialog: the dialog.
+func soundcloudFlowBoard(t *testing.T, board string) flowDialog {
+	t.Helper()
+
+	if board == "flow-add-soundcloud-120x36-authorize" {
+		d, _ := startedDialog(t, newFakeSoundCloud(t))
+
+		return d
+	}
+
+	d := newSoundCloudDialog(t.Context(), newFakeSoundCloud(t), testRun(t))
+	t.Cleanup(d.release)
+
+	d.paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")
+	d.key("tab", "")
+	d.paste("Rk2xV9mPq4LtW7nB0cZs3HyD8fJu6EaG")
+
+	return d
+}
+
+// soundcloudLineup returns the sources the SoundCloud Playlists board's sidebar lists: the source
+// menu boards' sources with SoundCloud after them, connected, each counting its playlists once the
+// Playlists view listed them, as Navidrome's 11 and SoundCloud's 6 are.
+//
+// Returns:
+//   - []menuEntry: the sources.
+func soundcloudLineup() []menuEntry {
+	lineup := append(designMenu(), menuEntry{
+		key: boardSoundCloudKey, name: soundcloud.Name, count: 0, status: StatusConnected, counted: false,
+	})
+
+	return withCounts(lineup, map[string]int{
+		boardServerKey: boardServerPlaylists, boardSoundCloudKey: boardSoundCloudPlaylists,
+	})
+}
+
+// soundcloudPlaylistPage returns the page of the six playlists the SoundCloud Playlists board
+// lists: Likes, Reposts, then the account's own playlists and the ones it saved, with the
+// board's counts and lengths.
+//
+// Returns:
+//   - sources.Page[sources.Album]: the playlists, as the view holds them.
+func soundcloudPlaylistPage() sources.Page[sources.Album] {
+	// playlists lists the board's rows with their track counts and lengths.
+	playlists := []struct {
+		ref, title, owner string
+		length            time.Duration
+		tracks            int
+	}{
+		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, hms(19, 42, 10), 286},
+		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, hms(3, 51, 26), 57},
+		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, hms(2, 8, 44), 32},
+		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, hms(3, 2, 15), 41},
+		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", hms(1, 47, 30), 24},
+		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", hms(1, 22, 9), 18},
+	}
+
+	rows := make([]sources.Album, 0, len(playlists))
+
+	for _, each := range playlists {
+		rows = append(rows, playlistAlbum(&sources.Playlist{
+			Source: boardSoundCloudKey, Ref: each.ref, Title: each.title, Owner: each.owner, Count: each.tracks,
+			Duration: each.length,
+		}))
+	}
+
+	return sources.Page[sources.Album]{Items: rows, Total: len(rows)}
+}
+
+// soundcloudBoardPlayback returns the history state played from Likes on SoundCloud: every entry
+// comes from the boards' SoundCloud source and names Likes as where it was queued from.
+//
+// Returns:
+//   - playback.State: the state.
+func soundcloudBoardPlayback() playback.State {
+	st := historyState()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.Source = boardSoundCloudKey
+		st.Queue[i].Item.From = playback.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
+	}
+
+	return st
+}
+
+// soundcloudSearchState returns the search the SoundCloud search board shows for "teardrop":
+// Local answered in 18 ms with Mezzanine's Teardrop, Jellyfin is still searching, Navidrome timed
+// out, Plex is out of search, and SoundCloud answered in 1.4 s with ten tracks and ten playlists,
+// one track a preview alone and one blocked, with the cursor on its first track. The panel is
+// rows lines tall inside.
+//
+// Parameters:
+//   - t: the test.
+//   - rows: the lines inside the panel.
+//
+// Returns:
+//   - *searchState: the search.
+func soundcloudSearchState(t *testing.T, rows int) *searchState {
+	t.Helper()
+
+	members := append(idleMembers(t), search.Participant{
+		Searcher: &fakeSearcher{reply: answerWith(0, sources.Results{}, nil)}, Key: boardSoundCloudKey,
+		Name: soundcloud.Name, InSearch: true,
+	})
+
+	s := newSearchState(t.Context(), members)
+	s.gone = boardAvailability
+	s.resize(rows)
+	require.NotNil(t, s.setQuery("teardrop"))
+	require.Len(t, s.tick(searchTickMsg{gen: s.gen}), 4)
+
+	teardrop := sources.Results{Tracks: []sources.Track{{
+		Source: local.Name, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
+		Duration: mmss(5, 29),
+	}}}
+
+	for _, msg := range []searchAnswerMsg{
+		{key: local.Name, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: "navidrome:1", answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
+		{
+			key: boardSoundCloudKey, gen: s.gen,
+			answer: search.Answer{Results: soundcloudResults(), Took: 1400 * time.Millisecond},
+		},
+	} {
+		s.answer(&msg)
+	}
+
+	s.cursor = searchPick{key: boardSoundCloudKey, kind: kindTrack, index: 0}
+
+	return s
+}
+
+// soundcloudResults returns what SoundCloud finds for "teardrop" on the search board: ten tracks,
+// by their uploaders, and ten playlists, of which the board shows the first five.
+//
+// Returns:
+//   - sources.Results: the matches.
+func soundcloudResults() sources.Results {
+	// tracks lists the tracks in SoundCloud's order.
+	tracks := []struct {
+		title, uploader string
+		length          time.Duration
+	}{
+		{"Teardrop (Ambient Rework)", "Lowlight Records", mmss(6, 12)},
+		{"Massive Attack - Teardrop", "Massive Attack", mmss(5, 29)},
+		{"Teardrop (Live at Glastonbury)", "Field Notes", mmss(5, 48)},
+		{"Teardrop Cover", "Nina Sato", mmss(4, 3)},
+		{"Teardrop (Dub Version)", "Dubwise Collective", mmss(6, 40)},
+		{"Teardrop (Mad Professor Mix)", "Mad Professor", mmss(7, 2)},
+		{"Teardrops", "Elsa Hart", mmss(3, 37)},
+		{"Teardrop - Piano Version", "Keys & Covers", mmss(4, 58)},
+		{"Teardrop x Angel Mashup", "DJ Halcyon", mmss(5, 15)},
+		{"Teardrop Sessions Ep. 4", "Night Shift Radio", mmss(58, 21)},
+	}
+
+	// playlists lists the playlists in SoundCloud's order, with their track counts.
+	playlists := []struct {
+		title, owner string
+		tracks       int
+	}{
+		{"Teardrop Remixes", "Lowlight Records", 12},
+		{"Trip Hop Essentials", "Field Notes", 48},
+		{"Songs Like Teardrop", "Night Shift Radio", 30},
+		{"Bristol Sound", "Dubwise Collective", 25},
+		{"Late Night Covers", "Keys & Covers", 18},
+		{"Mezzanine Reworked", "Lowlight Records", 9},
+		{"Bristol Trip Hop", "Field Notes", 64},
+		{"Downtempo Nights", "Night Shift Radio", 40},
+		{"Dub Classics", "Dubwise Collective", 33},
+		{"Piano Covers", "Keys & Covers", 21},
+	}
+
+	found := sources.Results{}
+
+	for i, each := range tracks {
+		found.Tracks = append(found.Tracks, sources.Track{
+			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:tracks:%d", 901+i), Title: each.title,
+			Artist: each.uploader, Duration: each.length,
+		})
+	}
+
+	for i, each := range playlists {
+		found.Playlists = append(found.Playlists, sources.Playlist{
+			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:playlists:%d", 811+i), Title: each.title,
+			Owner: each.owner, Count: each.tracks,
+		})
+	}
+
+	return found
+}
+
+// boardAvailability reports the search board's preview and blocked tracks, as the SoundCloud
+// source's listings say of them.
+//
+// Parameters:
+//   - _: the track's source.
+//   - ref: the track.
+//
+// Returns:
+//   - sources.Availability: the track's availability.
+func boardAvailability(_, ref string) sources.Availability {
+	switch ref {
+	case boardPreviewRef:
+		return sources.PreviewOnly
+	case boardBlockedRef:
+		return sources.Unavailable
+	default:
+		return sources.Available
+	}
+}
+
+// markSoundCloudSearch marks the search board's favorite track, Teardrop (Dub Version).
+//
+// Parameters:
+//   - vw: the state of the board.
+func markSoundCloudSearch(vw *view) {
+	vw.marks.set(trackMark(boardSoundCloudKey, boardDubRef), true)
+}

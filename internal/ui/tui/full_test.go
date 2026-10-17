@@ -147,6 +147,8 @@ func stateFor(file string) playback.State {
 		return radioScreenPlayback()
 	case board == "playlists-120x36-navidrome":
 		return serverPlaylistPlayback()
+	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
+		return soundcloudBoardPlayback()
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
 		return youtubeBoardPlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):

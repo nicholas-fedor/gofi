@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
@@ -85,7 +86,8 @@ func newAdmins(
 			creds: creds, open: openSecretsLater(sess), registry: registry, http: httpx.NewClient(), queue: ctrl,
 			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
 			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
-			videos: videoTools{find: youtube.FindRunner, probe: youtube.Probe, paste: paste, poll: 0},
+			videos:           videoTools{find: youtube.FindRunner, probe: youtube.Probe, paste: paste, poll: 0},
+			soundcloudListen: soundcloud.ListenAddress,
 		}),
 		library:   newLibraryAdmin(sess.Store, sess.Settings, ff),
 		keeper:    nil,
