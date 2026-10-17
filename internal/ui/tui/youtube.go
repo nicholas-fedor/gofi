@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -40,8 +41,8 @@ type youtubeDeps struct {
 	// creds is the secrets store a Google account's client and sign-in are read from, or nil
 	// when none was opened.
 	creds secrets.Store
-	// find looks for yt-dlp, as [youtube.FindRunner] does.
-	find func() (*youtube.Runner, error)
+	// find looks for yt-dlp, as [ytdlp.FindRunner] does.
+	find func() (*ytdlp.Runner, error)
 	// http is the HTTP client the sources fetch the audio, the thumbnails and a Google account's
 	// library over.
 	http *http.Client
@@ -52,7 +53,7 @@ type youtubeKit struct {
 	// creds is the secrets store, or nil when none was opened.
 	creds secrets.Store
 	// runner runs yt-dlp, or is nil when it is not installed.
-	runner *youtube.Runner
+	runner *ytdlp.Runner
 	// missing is why yt-dlp could not be found, or nil.
 	missing error
 	// http is the HTTP client.

@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // fakeLinker answers every link with the same tracks, or fails.
@@ -55,13 +56,13 @@ func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
 	assert.Nil(t, set.paste.current())
 
 	src := set.list[0]
-	require.ErrorIs(t, src.Err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, src.Err, ytdlp.ErrNoYtdlp)
 	assert.Equal(t, StatusOffline, src.Status)
 	assert.Equal(t, "YouTube", src.Name, "the source named after its kind reads YouTube")
 	assert.Equal(t, "YouTube", kindCopy(src.Kind))
 
 	_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
-	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	_, err = registry.Open(t.Context(), &playback.Item{Source: src.Key, Ref: "dQw4w9WgXcQ"})
 	require.ErrorIs(t, err, sources.ErrUnknownSource)
@@ -77,7 +78,7 @@ func TestRegisterYouTubeNone(t *testing.T) {
 	t.Cleanup(func() { _ = sess.Close() })
 
 	log := zerolog.Nop()
-	find := func() (*youtube.Runner, error) {
+	find := func() (*ytdlp.Runner, error) {
 		t.Error("yt-dlp was looked for")
 
 		return nil, nil //nolint:nilnil // The test fails before the runner matters.

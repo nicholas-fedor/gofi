@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // youtubeProbedMsg delivers what the check of yt-dlp found.
@@ -21,7 +22,7 @@ type youtubeProbedMsg struct {
 	// owner is the dialog that asked.
 	owner *youtubeDialog
 	// tools is what was found.
-	tools youtube.Toolchain
+	tools ytdlp.Toolchain
 }
 
 // youtubeStartedMsg delivers the outcome of starting a Google sign-in.

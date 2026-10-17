@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
@@ -257,7 +258,7 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	data := t.TempDir()
 
 	_, err := gofi(t, data, "source", "add", "youtube")
-	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	out, err := gofi(t, data, "source", "list")
 	require.NoError(t, err)

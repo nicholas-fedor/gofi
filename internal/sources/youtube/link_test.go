@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -105,7 +106,7 @@ func TestGoogleLinkAdd(t *testing.T) {
 	found, err := accounts.Find(ctx, db, "yt")
 	require.NoError(t, err)
 
-	src, err := Connect(ctx, creds, &found, newFake(t).runner(), api.Client())
+	src, err := Connect(ctx, creds, &found, ytdlptest.New(t).Runner(), api.Client())
 	require.NoError(t, err)
 
 	login := src.Login()
@@ -271,7 +272,7 @@ func TestNoSecretLeaks(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	yt := newFake(t, fakeRule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 
 	var failures []error
 
@@ -329,7 +330,7 @@ func TestNoSecretLeaks(t *testing.T) {
 		}
 	}
 
-	for _, run := range yt.runs(t) {
+	for _, run := range yt.Runs(t) {
 		assert.NotContains(t, fmt.Sprint(run), googletest.ClientSecret)
 	}
 }

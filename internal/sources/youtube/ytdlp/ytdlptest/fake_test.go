@@ -1,0 +1,78 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package ytdlptest
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, and
+// runs the tests otherwise.
+func TestMain(m *testing.M) {
+	if code, faking := AnswerRun(); faking {
+		os.Exit(code)
+	}
+
+	os.Exit(m.Run())
+}
+
+// TestFake covers a run through the fake's runner: the first rule its arguments match answers,
+// with the run's number in place of {{n}} and a file printed after, and the fake records each
+// run's arguments and the info a run read on its input.
+func TestFake(t *testing.T) {
+	t.Parallel()
+
+	printed := filepath.Join(t.TempDir(), "printed")
+	require.NoError(t, os.WriteFile(printed, []byte(" and the file"), 0o600))
+
+	yt := New(t,
+		Rule{Match: "--version", Stdout: "2026.08.19"},
+		Rule{Match: "", Stdout: "run {{n}}", Cat: printed},
+	)
+
+	assert.Nil(t, yt.Runs(t), "no run yet")
+	assert.Empty(t, yt.Input(t), "no input yet")
+
+	version, err := yt.Runner().Version(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "2026.08.19", version)
+
+	out, err := yt.Runner().Output(t.Context(), []string{"--", "https://www.youtube.com/watch?v=abcdefghijk"})
+	require.NoError(t, err)
+	assert.Equal(t, "run 2 and the file", string(out))
+
+	body, err := yt.Runner().Pipe(t.Context(), []string{"--load-info-json", "-"}, []byte(`{"id":"x"}`))
+	require.NoError(t, err)
+
+	piped, err := io.ReadAll(body)
+	require.NoError(t, err)
+	assert.Equal(t, "run 3 and the file", string(piped))
+	require.NoError(t, body.Close())
+
+	runs := yt.Runs(t)
+	require.Len(t, runs, 3)
+	assert.Equal(t, []string{"--", "https://www.youtube.com/watch?v=abcdefghijk"}, runs[1])
+	assert.JSONEq(t, `{"id":"x"}`, yt.Input(t))
+}
+
+// TestFakeCommand covers the process factory standing in for each program by the name it is
+// asked for, so a probe tells yt-dlp and a runtime apart.
+func TestFakeCommand(t *testing.T) {
+	t.Parallel()
+
+	yt := New(t, Rule{Match: "as=node", Stdout: "v22.1.0"}, Rule{Match: "as=yt-dlp", Exit: 2})
+
+	out, err := yt.Command()(t.Context(), "/usr/bin/node", "--version").Output()
+	require.NoError(t, err)
+	assert.Equal(t, "v22.1.0", string(out))
+
+	err = yt.Command()(t.Context(), "/usr/bin/yt-dlp", "--version").Run()
+	require.Error(t, err)
+}

@@ -154,7 +154,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
-	out, err := s.runner.output(ctx, args.resolve(page, selector))
+	out, err := s.runner.Output(ctx, args.resolve(page, selector))
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
@@ -213,7 +213,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 func (s *Source) getRange(ctx context.Context, file *media, first, last int64) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, file.url, http.NoBody)
 	if err != nil {
-		return nil, fmt.Errorf("request audio: %w", redact(err))
+		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
 	}
 
 	req.Header = file.header.Clone()
@@ -221,7 +221,7 @@ func (s *Source) getRange(ctx context.Context, file *media, first, last int64) (
 
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("request audio: %w", redact(err))
+		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))
 	}
 
 	switch {

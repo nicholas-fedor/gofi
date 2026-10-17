@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // Ytdlp is the yt-dlp a YouTube source runs, as the source commands check it.
@@ -56,15 +57,15 @@ const (
 // adds YouTube.
 var ErrAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
 
-// FindYtdlp looks for yt-dlp on the PATH, as [youtube.FindRunner] does.
+// FindYtdlp looks for yt-dlp on the PATH, as [ytdlp.FindRunner] does.
 //
 // Returns:
 //   - Ytdlp: the yt-dlp found.
-//   - error: [youtube.ErrNoYtdlp] when yt-dlp is not on the PATH.
+//   - error: [ytdlp.ErrNoYtdlp] when yt-dlp is not on the PATH.
 //
 //nolint:ireturn,iface // The commands check yt-dlp through the interface, which tests replace.
 func FindYtdlp() (Ytdlp, error) {
-	runner, err := youtube.FindRunner()
+	runner, err := ytdlp.FindRunner()
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The error says yt-dlp is not installed.
 	}
@@ -80,12 +81,12 @@ func FindYtdlp() (Ytdlp, error) {
 //
 // Returns:
 //   - func(context.Context, secrets.Store, *accounts.Account) (YouTube, error): builds the
-//     source, failing with [youtube.ErrNoYtdlp] when yt-dlp is not installed.
+//     source, failing with [ytdlp.ErrNoYtdlp] when yt-dlp is not installed.
 func ConnectYouTube(
 	client *http.Client,
 ) func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error) {
 	return func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error) {
-		runner, err := youtube.FindRunner()
+		runner, err := ytdlp.FindRunner()
 		if err != nil {
 			return nil, fmt.Errorf("%w (install yt-dlp, then try again)", err)
 		}
@@ -112,7 +113,7 @@ func ConnectYouTube(
 // Returns:
 //   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists],
 //     [browsers.ErrUnknown] or [browsers.ErrBadProfile] before anything is asked,
-//     [youtube.ErrNoYtdlp], [ErrNotApproved], a sign-in failure such as
+//     [ytdlp.ErrNoYtdlp], [ErrNotApproved], a sign-in failure such as
 //     [google.ErrInvalidClient], or the database or secrets failure.
 func AddYouTube(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, login *YouTubeLogin, opts *Options,
@@ -206,7 +207,7 @@ func checkYouTube(
 //   - opts: builds the source, and opens the secrets store for a Google account.
 //
 // Returns:
-//   - error: [youtube.ErrNoYtdlp], a failure matching [sources.ErrSignIn] that names the commands
+//   - error: [ytdlp.ErrNoYtdlp], a failure matching [sources.ErrSignIn] that names the commands
 //     that sign in again, or the check's failure.
 func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opts *Options) error {
 	var creds secrets.Store
@@ -246,14 +247,14 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 //
 // Returns:
 //   - string: the version.
-//   - error: [youtube.ErrNoYtdlp] with what to do, or the run's failure.
+//   - error: [ytdlp.ErrNoYtdlp] with what to do, or the run's failure.
 func ytdlpVersion(ctx context.Context, opts *Options) (string, error) {
-	ytdlp, err := opts.Ytdlp()
+	runner, err := opts.Ytdlp()
 	if err != nil {
 		return "", fmt.Errorf("%w (install yt-dlp, then try again)", err)
 	}
 
-	version, err := ytdlp.Version(ctx)
+	version, err := runner.Version(ctx)
 	if err != nil {
 		return "", fmt.Errorf("check yt-dlp: %w", err)
 	}

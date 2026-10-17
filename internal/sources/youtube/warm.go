@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // warmSlots is how many warms resolve at once: the row under the cursor and the first entry of
@@ -35,11 +36,11 @@ var (
 //   - ref: the video ID.
 //
 // Returns:
-//   - error: [ErrBadRef], [ErrUnavailable] for a video marked unavailable, the cause of ctx, or
+//   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, the cause of ctx, or
 //     the resolve's failure.
 func (s *Source) Warm(ctx context.Context, ref string) error {
 	if s.cache.isGone(ref) {
-		return fmt.Errorf("warm %s: %w", ref, ErrUnavailable)
+		return fmt.Errorf("warm %s: %w", ref, ytdlp.ErrUnavailable)
 	}
 
 	if ctx.Err() != nil {
@@ -130,13 +131,13 @@ func (s *Source) media(ctx context.Context, ref string) (*media, bool, error) {
 //
 // Returns:
 //   - *sources.Stream: the stream.
-//   - error: [ErrBadRef], [ErrUnavailable] for a video marked unavailable, or the resolve or
+//   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
 func (s *Source) play(
 	ctx context.Context, ref string, direct func(file *media) (*sources.Stream, error),
 ) (*sources.Stream, error) {
 	if s.cache.isGone(ref) {
-		return nil, fmt.Errorf("open %s: %w", ref, ErrUnavailable)
+		return nil, fmt.Errorf("open %s: %w", ref, ytdlp.ErrUnavailable)
 	}
 
 	file, cached, err := s.media(ctx, ref)
@@ -219,7 +220,7 @@ func fetchDirect(file *media, direct func(file *media) (*sources.Stream, error))
 //   - err: the failure.
 //
 // Returns:
-//   - bool: whether it matches [ErrUnavailable] and not [ErrSignIn].
+//   - bool: whether it matches [ytdlp.ErrUnavailable] and not [ytdlp.ErrSignIn].
 func gone(err error) bool {
-	return errors.Is(err, ErrUnavailable) && !errors.Is(err, ErrSignIn)
+	return errors.Is(err, ytdlp.ErrUnavailable) && !errors.Is(err, ytdlp.ErrSignIn)
 }

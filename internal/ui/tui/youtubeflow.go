@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // Copy of the Add YouTube dialog, from its boards and in their voice.
@@ -144,7 +145,7 @@ func (m *Model) landYouTube(msg *youtubeAddedMsg) tea.Cmd {
 //
 // Returns:
 //   - flowStatus: the status line, such as "yt-dlp 2026.08.19 · deno 2.9.7".
-func probeStatus(tools *youtube.Toolchain) flowStatus {
+func probeStatus(tools *ytdlp.Toolchain) flowStatus {
 	switch {
 	case tools.Ytdlp.Path == "":
 		return flowStatus{text: noYtdlpCopy + separator + seeDoctorCopy, tone: toneFailed}
@@ -153,7 +154,7 @@ func probeStatus(tools *youtube.Toolchain) flowStatus {
 	default:
 	}
 
-	ytdlp := ytdlpCopy + tools.Ytdlp.Version
+	found := ytdlpCopy + tools.Ytdlp.Version
 
 	for i := range tools.Runtimes {
 		rt := &tools.Runtimes[i]
@@ -167,13 +168,13 @@ func probeStatus(tools *youtube.Toolchain) flowStatus {
 		}
 
 		if rt.TooNew() {
-			return flowStatus{text: ytdlp + separator + named + tooNewCopy + separator + seeDoctorCopy, tone: toneWarn}
+			return flowStatus{text: found + separator + named + tooNewCopy + separator + seeDoctorCopy, tone: toneWarn}
 		}
 
-		return flowStatus{text: ytdlp + separator + named, tone: toneDone}
+		return flowStatus{text: found + separator + named, tone: toneDone}
 	}
 
-	return flowStatus{text: ytdlp + separator + noRuntimeCopy + separator + seeDoctorCopy, tone: toneWarn}
+	return flowStatus{text: found + separator + noRuntimeCopy + separator + seeDoctorCopy, tone: toneWarn}
 }
 
 // youtubeFailedStatus returns the status line of a failed add or sign-in: the failures of yt-dlp,
@@ -189,7 +190,7 @@ func youtubeFailedStatus(err error) flowStatus {
 	var text string
 
 	switch {
-	case errors.Is(err, youtube.ErrNoYtdlp):
+	case errors.Is(err, ytdlp.ErrNoYtdlp):
 		text = noYtdlpCopy + separator + seeDoctorCopy
 	case errors.Is(err, browsers.ErrBadProfile):
 		text = badProfileCopy

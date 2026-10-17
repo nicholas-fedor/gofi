@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // searchRules returns the fake's answers to a search: the videos, then the playlists through
@@ -22,13 +24,13 @@ import (
 //   - playlists: the answer to the playlist search.
 //
 // Returns:
-//   - []fakeRule: the rules.
-func searchRules(t *testing.T, playlists fakeRule) []fakeRule {
+//   - []ytdlptest.Rule: the rules.
+func searchRules(t *testing.T, playlists ytdlptest.Rule) []ytdlptest.Rule {
 	t.Helper()
 
 	playlists.Match = "results?search_query="
 
-	return []fakeRule{playlists, {Match: "ytsearch", Cat: fixturePath(t, "search.json")}}
+	return []ytdlptest.Rule{playlists, {Match: "ytsearch", Cat: fixturePath(t, "search.json")}}
 }
 
 // TestSearch covers a search: the videos come from ytsearch as tracks and the playlists from
@@ -36,7 +38,7 @@ func searchRules(t *testing.T, playlists fakeRule) []fakeRule {
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, searchRules(t, fakeRule{Cat: fixturePath(t, "playlist-search.json")})...)
+	yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Cat: fixturePath(t, "playlist-search.json")})...)
 
 	found, err := newTestSource(t, yt, nil).Search(t.Context(), " night\tdrive ", 10)
 	require.NoError(t, err)
@@ -46,7 +48,7 @@ func TestSearch(t *testing.T) {
 	assert.Empty(t, found.Albums)
 	assert.Empty(t, found.Artists)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 
 	terms := make([]string, 0, len(runs))
 	for _, run := range runs {
@@ -63,14 +65,14 @@ func TestSearch(t *testing.T) {
 func TestSearchPlaylistsFail(t *testing.T) {
 	t.Parallel()
 
-	for name, rule := range map[string]fakeRule{
+	for name, rule := range map[string]ytdlptest.Rule{
 		"failed": {Exit: 1, Stderr: "ERROR: HTTP Error 429: Too Many Requests\n"},
 		"slow":   {Sleep: "1m"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			yt := newFake(t, searchRules(t, rule)...)
+			yt := ytdlptest.New(t, searchRules(t, rule)...)
 			start := time.Now()
 
 			found, err := newTestSource(t, yt, nil).Search(t.Context(), "night drive", 10)
@@ -88,7 +90,7 @@ func TestSearchPlaylistsFail(t *testing.T) {
 func TestSearchLimits(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, searchRules(t, fakeRule{Stdout: "{}"})...)
+	yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Stdout: "{}"})...)
 	src := newTestSource(t, yt, nil)
 
 	found, err := src.Search(t.Context(), " \n ", 10)
@@ -97,20 +99,20 @@ func TestSearchLimits(t *testing.T) {
 
 	_, err = src.Search(t.Context(), "night drive", 0)
 	require.NoError(t, err)
-	assert.Empty(t, yt.runs(t))
+	assert.Empty(t, yt.Runs(t))
 
 	_, err = src.Search(t.Context(), "night drive", 500)
 	require.NoError(t, err)
 
 	asked := false
 
-	for _, run := range yt.runs(t) {
+	for _, run := range yt.Runs(t) {
 		asked = asked || run[len(run)-1] == "ytsearch50:night drive"
 	}
 
 	assert.True(t, asked, "ytsearch50")
 
-	failing := newFake(t, fakeRule{Match: "", Exit: 1, Stderr: "ERROR: Unable to download API page\n"})
+	failing := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: Unable to download API page\n"})
 
 	_, err = newTestSource(t, failing, nil).Search(t.Context(), "night drive", 10)
 	require.Error(t, err)
@@ -122,9 +124,9 @@ func TestSearchLimits(t *testing.T) {
 func TestLink(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t,
-		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
-		fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--print", Cat: fixturePath(t, "video.json")},
+		ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
 	)
 	src := newTestSource(t, yt, nil)
 
@@ -144,7 +146,7 @@ func TestLink(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Hw7-lights0", tracks[start].Ref)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 3)
 	assert.Equal(t, "https://music.youtube.com/watch?v=Xb1-3_zQ0aA", runs[0][len(runs[0])-1])
 	assert.Equal(t, "https://www.youtube.com/watch?v=Hw7-lights0&list=RDHw7-lights0", runs[2][len(runs[2])-1])
@@ -155,21 +157,21 @@ func TestLink(t *testing.T) {
 func TestLinkFails(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t,
-		fakeRule{Match: "upc0mingLiv", Stdout: `{"id": "upc0mingLiv", "title": "Soon", "live_status": "is_upcoming"}`},
-		fakeRule{Match: "", Exit: 1, Stderr: "ERROR: [youtube:tab] PLx: The playlist does not exist.\n"},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "upc0mingLiv", Stdout: `{"id": "upc0mingLiv", "title": "Soon", "live_status": "is_upcoming"}`},
+		ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: [youtube:tab] PLx: The playlist does not exist.\n"},
 	)
 	src := newTestSource(t, yt, nil)
 
 	_, _, err := src.Link(t.Context(), "https://vimeo.com/123")
 	require.ErrorIs(t, err, ErrNotYouTube)
-	assert.Empty(t, yt.runs(t))
+	assert.Empty(t, yt.Runs(t))
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/upc0mingLiv")
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	_, _, err = src.Link(t.Context(), "https://www.youtube.com/playlist?list=PLmissing00")
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	_, _, err = src.Link(t.Context(), "https://youtu.be/nTR4o5Qy9dk")
 	require.Error(t, err)
@@ -210,7 +212,7 @@ func TestSearchKind(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			yt := newFake(t, searchRules(t, fakeRule{Cat: fixturePath(t, "playlist-search.json")})...)
+			yt := ytdlptest.New(t, searchRules(t, ytdlptest.Rule{Cat: fixturePath(t, "playlist-search.json")})...)
 
 			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), test.query, test.kind, 10)
 			require.NoError(t, err)
@@ -221,7 +223,7 @@ func TestSearchKind(t *testing.T) {
 			assert.Empty(t, found.Artists)
 
 			terms := make([]string, 0, len(test.terms))
-			for _, run := range yt.runs(t) {
+			for _, run := range yt.Runs(t) {
 				terms = append(terms, run[len(run)-1])
 			}
 
@@ -241,8 +243,8 @@ func TestSearchKindFails(t *testing.T) {
 		t.Run(kind.String(), func(t *testing.T) {
 			t.Parallel()
 
-			yt := newFake(t, fakeRule{Match: "results?search_query=", Exit: 1, Stderr: tooMany},
-				fakeRule{Match: "ytsearch", Exit: 1, Stderr: tooMany})
+			yt := ytdlptest.New(t, ytdlptest.Rule{Match: "results?search_query=", Exit: 1, Stderr: tooMany},
+				ytdlptest.Rule{Match: "ytsearch", Exit: 1, Stderr: tooMany})
 
 			found, err := newTestSource(t, yt, nil).SearchKind(t.Context(), "night drive", kind, 10)
 			require.Error(t, err)

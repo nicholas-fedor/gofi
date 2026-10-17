@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // bothAccount returns a YouTube account that reads the cookies of Firefox's work profile and
@@ -40,12 +41,12 @@ func bothAccount() accounts.Account {
 //
 // Returns:
 //   - *Source: the source.
-func newBothSource(t *testing.T, yt *fake, api *googletest.Fake) *Source {
+func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Source {
 	t.Helper()
 
 	acct := bothAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.runner(), api.Client())
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client())
 	require.NoError(t, err)
 	require.NotNil(t, src.session)
 
@@ -59,11 +60,11 @@ func newBothSource(t *testing.T, yt *fake, api *googletest.Fake) *Source {
 //   - t: the test.
 //
 // Returns:
-//   - []fakeRule: the rules.
-func bothRules(t *testing.T) []fakeRule {
+//   - []ytdlptest.Rule: the rules.
+func bothRules(t *testing.T) []ytdlptest.Rule {
 	t.Helper()
 
-	return []fakeRule{
+	return []ytdlptest.Rule{
 		{Match: "--playlist-end", Stdout: `{"_type": "playlist", "entries": []}` + "\n"},
 		{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
 		{Match: "feed/history", Cat: fixturePath(t, "history.json")},
@@ -81,7 +82,7 @@ func TestBothPlaylists(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 3})
-	yt := newFake(t, bothRules(t)...)
+	yt := ytdlptest.New(t, bothRules(t)...)
 	src := newBothSource(t, yt, api)
 	ctx := t.Context()
 
@@ -96,7 +97,7 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Equal(t, sources.Playlist{
 		Source: testKey, Ref: WatchLater, Title: "Watch later", Owner: "nick", Count: 0, Duration: 0,
 	}, page.Items[2])
-	assert.Empty(t, yt.runs(t), "the listing runs no yt-dlp")
+	assert.Empty(t, yt.Runs(t), "the listing runs no yt-dlp")
 
 	for _, ref := range []string{LikedMusic, LikedVideos, googletest.PlaylistID(0)} {
 		tracks, tracksErr := src.PlaylistTracks(ctx, ref)
@@ -104,7 +105,7 @@ func TestBothPlaylists(t *testing.T) {
 		assert.Len(t, tracks, 2, "%s through the API, without its private video", ref)
 	}
 
-	assert.Empty(t, yt.runs(t), "the API's playlists run no yt-dlp")
+	assert.Empty(t, yt.Runs(t), "the API's playlists run no yt-dlp")
 
 	calls := len(api.Calls())
 
@@ -117,13 +118,13 @@ func TestBothPlaylists(t *testing.T) {
 	own, err := src.artTarget(ctx, googletest.PlaylistID(0))
 	require.NoError(t, err)
 	assert.Contains(t, own, "i.ytimg.com/vi/"+googletest.PlaylistID(0), "the API's playlist has the API's art")
-	assert.Len(t, yt.runs(t), 2, "the API's art runs no yt-dlp")
+	assert.Len(t, yt.Runs(t), 2, "the API's art runs no yt-dlp")
 
 	_, err = src.artTarget(ctx, WatchLater)
 	require.NoError(t, err)
 	assert.Len(t, api.Calls(), calls, "Watch later reaches no API, for its videos or its art")
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 3, "Watch later, History, and Watch later's art")
 	assert.Equal(t, Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
 	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])
@@ -132,7 +133,7 @@ func TestBothPlaylists(t *testing.T) {
 	_, err = src.Search(ctx, "night drive", 5)
 	require.NoError(t, err)
 
-	for _, run := range yt.runs(t) {
+	for _, run := range yt.Runs(t) {
 		assertCookies(t, run, testCookies)
 		assert.NotContains(t, strings.Join(run, " "), googletest.RefreshToken)
 	}
@@ -147,7 +148,7 @@ func TestBothLikedMusic(t *testing.T) {
 	ctx := t.Context()
 
 	unlisted := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3, NoLikedMusic: true})
-	yt := newFake(t, bothRules(t)...)
+	yt := ytdlptest.New(t, bothRules(t)...)
 	src := newBothSource(t, yt, unlisted)
 
 	page, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
@@ -160,7 +161,7 @@ func TestBothLikedMusic(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, tracks, 2)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
 	assert.Equal(t, "https://music.youtube.com/playlist?list=LM", runs[0][len(runs[0])-1])
 	assertCookies(t, runs[0], testCookies)
@@ -169,7 +170,7 @@ func TestBothLikedMusic(t *testing.T) {
 	}), "the API is not asked for Liked Music's videos")
 
 	failing := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 3})
-	other := newFake(t, bothRules(t)...)
+	other := ytdlptest.New(t, bothRules(t)...)
 	src = newBothSource(t, other, failing)
 
 	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
@@ -180,7 +181,7 @@ func TestBothLikedMusic(t *testing.T) {
 	tracks, err = src.PlaylistTracks(ctx, LikedMusic)
 	require.NoError(t, err, "the cookies read Liked Music when the API fails to")
 	assert.Len(t, tracks, 2)
-	assert.Len(t, other.runs(t), 1)
+	assert.Len(t, other.Runs(t), 1)
 
 	_, err = src.PlaylistTracks(ctx, LikedVideos)
 	require.ErrorIs(t, err, google.ErrAPIDisabled)
@@ -192,7 +193,7 @@ func TestBothDescribe(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 3})
-	yt := newFake(t, fakeRule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 	src := newBothSource(t, yt, api)
 
 	described, err := src.Describe(t.Context())

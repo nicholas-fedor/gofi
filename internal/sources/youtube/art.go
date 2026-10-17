@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // thumbs remembers the thumbnail to show for each video and playlist the source listed, so its
@@ -69,12 +70,12 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, http.NoBody)
 	if err != nil {
-		return nil, "", fmt.Errorf("fetch thumbnail: %w", redact(err))
+		return nil, "", fmt.Errorf("fetch thumbnail: %w", httpx.RedactHost(err))
 	}
 
 	resp, err := s.http.Do(req)
 	if err != nil {
-		return nil, "", fmt.Errorf("fetch thumbnail: %w", redact(err))
+		return nil, "", fmt.Errorf("fetch thumbnail: %w", httpx.RedactHost(err))
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -144,7 +145,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 	listing, err := s.list(ctx, args.firstEntry(page))
 
 	switch {
-	case errors.Is(err, ErrUnavailable):
+	case errors.Is(err, ytdlp.ErrUnavailable):
 		return nil, nil
 	case err != nil:
 		return nil, fmt.Errorf("look up the thumbnail of %s: %w", playlist, err)

@@ -60,7 +60,7 @@ const (
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, starting at or before offset.
-//   - error: [ErrBadRef], [ErrUnavailable], or the resolve or start failure.
+//   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
 	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
 		head, err := s.fetch(ctx, file, 0, headBytes)
@@ -183,7 +183,7 @@ func (s *Source) fetch(ctx context.Context, file *media, first, limit int64) ([]
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
-		return nil, fmt.Errorf("read audio: %w", redact(err))
+		return nil, fmt.Errorf("read audio: %w", httpx.RedactHost(err))
 	}
 
 	return data, nil

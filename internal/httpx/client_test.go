@@ -5,6 +5,7 @@ package httpx
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -49,4 +50,23 @@ func TestNewClient(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
+}
+
+// TestRedactHost covers cutting the URL of a url.Error to its host, a link with no host, and
+// leaving other errors alone.
+func TestRedactHost(t *testing.T) {
+	t.Parallel()
+
+	inner := errors.New("connection reset")
+	urlErr := &url.Error{Op: "Get", URL: "https://rr1---sn-x.googlevideo.com/videoplayback?sig=SECRET", Err: inner}
+
+	redacted := RedactHost(fmt.Errorf("read: %w", urlErr))
+	assert.NotContains(t, redacted.Error(), "SECRET")
+	assert.NotContains(t, redacted.Error(), "videoplayback")
+	require.ErrorIs(t, redacted, inner)
+
+	plain := errors.New("plain")
+	assert.Same(t, plain, RedactHost(plain))
+	require.NoError(t, RedactHost(nil))
+	assert.Equal(t, "(link)", HostOf("no-host:"))
 }

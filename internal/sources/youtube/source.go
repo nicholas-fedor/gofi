@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // Source plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
@@ -28,7 +29,7 @@ import (
 // both, with each used where it serves.
 type Source struct {
 	// runner runs yt-dlp.
-	runner *Runner
+	runner *ytdlp.Runner
 	// http fetches the audio and the thumbnails.
 	http *http.Client
 	// thumbs remembers the thumbnails of the videos and playlists listed.
@@ -63,13 +64,13 @@ var (
 // New returns a source that reads YouTube as an anonymous viewer, through runner and client.
 //
 // Parameters:
-//   - runner: runs yt-dlp, from [FindRunner].
+//   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, usually [httpx.NewClient].
 //   - key: the key the source is registered under, which its items carry.
 //
 // Returns:
 //   - *Source: the source.
-func New(runner *Runner, client *http.Client, key string) *Source {
+func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
 		login: Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
@@ -89,7 +90,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store, or nil for an account that keeps no credentials.
 //   - acct: the YouTube account.
-//   - runner: runs yt-dlp, from [FindRunner].
+//   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, usually [httpx.NewClient].
 //
 // Returns:
@@ -98,7 +99,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 //     or the credential read's failure, which matches [sources.ErrSignIn] when signing in again
 //     fixes it, such as a missing credential or an unavailable store.
 func Connect(
-	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *Runner, client *http.Client,
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
 ) (*Source, error) {
 	login, err := LoginOf(acct)
 	if err != nil {
@@ -164,10 +165,10 @@ func (s *Source) Albums(_ context.Context, query sources.AlbumQuery) (sources.Pa
 func (s *Source) Describe(ctx context.Context) (string, error) {
 	version, err := s.runner.Version(ctx)
 	if err != nil {
-		return "", err
+		return "", err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the check.
 	}
 
-	described := ytdlpFile + " " + version
+	described := ytdlp.Program + " " + version
 	if s.login.Mode() == ModeNone {
 		return described, nil
 	}
@@ -210,7 +211,7 @@ func (s *Source) Login() Login {
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
-//   - error: [ErrBadRef], [ErrUnavailable], or the resolve or start failure.
+//   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
 		body := newRangedReader(ctx, s, ref, file, 0)
@@ -238,9 +239,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 //   - entry: the listing.
 //   - error: [ErrBadOutput], or the run's failure.
 func (s *Source) list(ctx context.Context, args []string) (entry, error) {
-	out, err := s.runner.output(ctx, args)
+	out, err := s.runner.Output(ctx, args)
 	if err != nil {
-		return entry{}, err
+		return entry{}, err //nolint:wrapcheck // The run's error names yt-dlp, and the caller names the listing.
 	}
 
 	listing, err := decodeEntry(lastLine(out))

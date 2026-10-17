@@ -158,8 +158,6 @@ func TestResolveArgs(t *testing.T) {
 	assert.Equal(t, "firefox", info[slices.Index(info, "--cookies-from-browser")+1])
 	assert.NotContains(t, info, "--", "the download from the info names no link")
 	assert.Contains(t, info, "--abort-on-error", "a refused download extracts the video again")
-
-	assert.Equal(t, []string{"--ignore-config", "--verbose", "--no-js-runtimes"}, probeArgs())
 }
 
 // assertCookies checks that a run's arguments carry the cookie option once, with spec as its

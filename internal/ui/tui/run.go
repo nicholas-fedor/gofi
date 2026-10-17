@@ -32,7 +32,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/stations"
 )
 
@@ -261,7 +261,7 @@ func farewell(final tea.Model) {
 func registerVideos(
 	ctx context.Context, sess *session.Session, registry *sources.Registry, creds secrets.Store, log *zerolog.Logger,
 ) youtubeSet {
-	deps := youtubeDeps{creds: creds, find: youtube.FindRunner, http: httpx.NewClient()}
+	deps := youtubeDeps{creds: creds, find: ytdlp.FindRunner, http: httpx.NewClient()}
 
 	set := registerYouTube(ctx, sess.Store, registry, &deps, log)
 

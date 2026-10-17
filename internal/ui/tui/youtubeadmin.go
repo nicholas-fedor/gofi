@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // youtubeAdder checks yt-dlp for the add YouTube flow, finds the browsers its picker offers, adds
@@ -21,7 +22,7 @@ import (
 // by hand.
 type youtubeAdder interface {
 	// ProbeYouTube finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
-	ProbeYouTube(ctx context.Context) youtube.Toolchain
+	ProbeYouTube(ctx context.Context) ytdlp.Toolchain
 	// AddYouTube adds a YouTube source with no account.
 	AddYouTube(ctx context.Context) (Source, error)
 	// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session.
@@ -61,10 +62,10 @@ type youtubeEditor interface {
 
 // videoTools is what the account admin adds YouTube sources with.
 type videoTools struct {
-	// find looks for yt-dlp, as [youtube.FindRunner] does.
-	find func() (*youtube.Runner, error)
-	// probe finds yt-dlp and the JavaScript runtimes, as [youtube.Probe] does.
-	probe func(ctx context.Context) youtube.Toolchain
+	// find looks for yt-dlp, as [ytdlp.FindRunner] does.
+	find func() (*ytdlp.Runner, error)
+	// probe finds yt-dlp and the JavaScript runtimes, as [ytdlp.Probe] does.
+	probe func(ctx context.Context) ytdlp.Toolchain
 	// paste takes the first YouTube source added while none plays links, or is nil.
 	paste *linkHolder
 	// poll is how often a Google sign-in checks for approval, or 0 for as often as Google asks.
@@ -82,7 +83,7 @@ var _ youtubeAdder = (*accountAdmin)(nil)
 //
 // Returns:
 //   - Source: the source the TUI lists.
-//   - error: [youtube.ErrNoYtdlp], or the database failure.
+//   - error: [ytdlp.ErrNoYtdlp], or the database failure.
 func (a *accountAdmin) AddYouTube(ctx context.Context) (Source, error) {
 	return a.keepYouTube(ctx, func(name string) (accounts.Account, error) {
 		return youtube.AddAnonymous(ctx, a.db, name)
@@ -98,7 +99,7 @@ func (a *accountAdmin) AddYouTube(ctx context.Context) (Source, error) {
 //
 // Returns:
 //   - Source: the source the TUI lists.
-//   - error: [youtube.ErrNoYtdlp], or the database failure.
+//   - error: [ytdlp.ErrNoYtdlp], or the database failure.
 func (a *accountAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
 	return a.keepYouTube(ctx, func(name string) (accounts.Account, error) {
 		return youtube.AddCookies(ctx, a.db, name, cookies)
@@ -155,8 +156,8 @@ func (a *accountAdmin) AddYouTubeGoogle(
 //   - ctx: bounds the runs.
 //
 // Returns:
-//   - youtube.Toolchain: what was found.
-func (a *accountAdmin) ProbeYouTube(ctx context.Context) youtube.Toolchain {
+//   - ytdlp.Toolchain: what was found.
+func (a *accountAdmin) ProbeYouTube(ctx context.Context) ytdlp.Toolchain {
 	return a.videos.probe(ctx)
 }
 
@@ -210,7 +211,7 @@ func (a *accountAdmin) RelinkYouTube(ctx context.Context, key string, link *yout
 //
 // Returns:
 //   - *youtube.GoogleLink: the sign-in, with its code.
-//   - error: [youtube.ErrNoYtdlp], the secrets store failure, or as [youtube.StartGoogle]
+//   - error: [ytdlp.ErrNoYtdlp], the secrets store failure, or as [youtube.StartGoogle]
 //     returns, such as for a client Google refuses.
 func (a *accountAdmin) StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error) {
 	_, err := a.videos.find()
@@ -260,7 +261,7 @@ func (a *accountAdmin) StartYouTubeAgain(ctx context.Context, key string) (*yout
 //
 // Returns:
 //   - Source: the source the TUI lists.
-//   - error: [youtube.ErrNoYtdlp], or the database failure.
+//   - error: [ytdlp.ErrNoYtdlp], or the database failure.
 func (a *accountAdmin) keepYouTube(
 	ctx context.Context, add func(name string) (accounts.Account, error),
 ) (Source, error) {

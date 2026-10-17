@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // testChunk is the range size the tests read in, small so a fixture takes many ranges.
@@ -40,7 +42,7 @@ func TestRangedReader(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	src := newTestSource(t, newFake(t), server)
+	src := newTestSource(t, ytdlptest.New(t), server)
 
 	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	t.Cleanup(func() { _ = reader.Close() })
@@ -63,7 +65,7 @@ func TestRangedReaderFrom(t *testing.T) {
 	file := testMedia(data, "0")
 	file.size = -1
 
-	reader := newRangedReader(t.Context(), newTestSource(t, newFake(t), server), "dQw4w9WgXcQ", file, 1000)
+	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", file, 1000)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	got, err := io.ReadAll(reader)
@@ -80,7 +82,7 @@ func TestRangedReaderReconnects(t *testing.T) {
 	server := newMediaServer(t, data)
 	server.dropAfter(1000)
 
-	reader := newRangedReader(t.Context(), newTestSource(t, newFake(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	t.Cleanup(func() { _ = reader.Close() })
 
 	got, err := io.ReadAll(reader)
@@ -98,7 +100,7 @@ func TestRangedReaderClosed(t *testing.T) {
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 
-	reader := newRangedReader(t.Context(), newTestSource(t, newFake(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 	require.NoError(t, reader.Close())
 
 	_, err := reader.Read(make([]byte, 10))

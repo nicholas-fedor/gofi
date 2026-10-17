@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // testCookies is the browser and profile the tests' cookie accounts read.
@@ -40,12 +42,12 @@ func cookieAccount() accounts.Account {
 //
 // Returns:
 //   - *Source: the source.
-func newCookieSource(t *testing.T, yt *fake, server *mediaServer) *Source {
+func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
 	t.Helper()
 
 	acct := cookieAccount()
 
-	src, err := Connect(t.Context(), nil, &acct, yt.runner(), newTestSource(t, yt, server).http)
+	src, err := Connect(t.Context(), nil, &acct, yt.Runner(), newTestSource(t, yt, server).http)
 	require.NoError(t, err)
 
 	return src
@@ -56,7 +58,7 @@ func newCookieSource(t *testing.T, yt *fake, server *mediaServer) *Source {
 func TestCookieTracks(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
 	src := newCookieSource(t, yt, nil)
 
 	for _, ref := range []string{LikedMusic, LikedVideos} {
@@ -65,7 +67,7 @@ func TestCookieTracks(t *testing.T) {
 		assert.Len(t, tracks, 2)
 	}
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 2)
 	assert.Equal(t, "https://music.youtube.com/playlist?list=LM", runs[0][len(runs[0])-1])
 	assert.Equal(t, Home+"/playlist?list=LL", runs[1][len(runs[1])-1])
@@ -79,15 +81,15 @@ func TestCookieViewer(t *testing.T) {
 	t.Parallel()
 
 	restricted := `{"id": "ageRestrict", "title": "Late Show", "channel": "Night TV", "availability": "needs_auth"}`
-	rules := []fakeRule{
+	rules := []ytdlptest.Rule{
 		{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
 		{Match: "search_query", Stdout: `{"entries": []}`},
 		{Match: "ageRestrict", Stdout: restricted},
 		{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
 	}
 
-	anonymous := newTestSource(t, newFake(t, rules...), nil)
-	signedIn := newCookieSource(t, newFake(t, rules...), nil)
+	anonymous := newTestSource(t, ytdlptest.New(t, rules...), nil)
+	signedIn := newCookieSource(t, ytdlptest.New(t, rules...), nil)
 	ctx := t.Context()
 
 	found, err := anonymous.Search(ctx, "night drive", 10)
@@ -100,7 +102,7 @@ func TestCookieViewer(t *testing.T) {
 	assert.Equal(t, "memb3rsOnly", found.Tracks[3].Ref)
 
 	_, _, err = anonymous.Link(ctx, "https://youtu.be/ageRestrict")
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	tracks, _, err := signedIn.Link(ctx, "https://youtu.be/ageRestrict")
 	require.NoError(t, err)
@@ -136,17 +138,17 @@ func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
 	data := audioFixture(t, "dash.webm")
-	yt := newFake(t,
-		fakeRule{Match: "--version", Stdout: "2026.08.19\n"},
-		fakeRule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
-		fakeRule{Match: `{"video"`, Stdout: resolveOutput(t, "webm", len(data))},
-		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
-		fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
-		fakeRule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
-		fakeRule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
-		fakeRule{Match: "search_query", Cat: fixturePath(t, "playlist-search.json")},
-		fakeRule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
-		fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"},
+		ytdlptest.Rule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
+		ytdlptest.Rule{Match: `{"video"`, Stdout: resolveOutput(t, "webm", len(data))},
+		ytdlptest.Rule{Match: "--print", Cat: fixturePath(t, "video.json")},
+		ytdlptest.Rule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
+		ytdlptest.Rule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
+		ytdlptest.Rule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
+		ytdlptest.Rule{Match: "search_query", Cat: fixturePath(t, "playlist-search.json")},
+		ytdlptest.Rule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
+		ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
 	)
 	src := newCookieSource(t, yt, newMediaServer(t, data))
 	ctx := t.Context()
@@ -186,7 +188,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19, cookies from Firefox (work), 7 playlists", described)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.GreaterOrEqual(t, len(runs), 12)
 	assert.True(t, slices.ContainsFunc(runs, func(run []string) bool { return slices.Contains(run, "--playlist-end") }),
 		"the art's lookup ran")

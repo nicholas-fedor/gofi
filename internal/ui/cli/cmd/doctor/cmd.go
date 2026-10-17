@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/settingscli"
 )
@@ -40,7 +40,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			probes := &doctor.Probes{
 				Audio: openAudio, Desktop: notify.Probe, Keyring: secrets.NewKeyring(0).Check,
-				YouTube: youtube.Probe,
+				YouTube: ytdlp.Probe,
 			}
 
 			return doctor.Run(cmd.Context(), cmd.OutOrStdout(), readSettings(rootFlags.DataDir), probes)

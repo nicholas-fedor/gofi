@@ -83,3 +83,37 @@ func RedactURL(raw string) string {
 
 	return parsed.String()
 }
+
+// HostOf returns a link's scheme and host.
+//
+// Parameters:
+//   - raw: the link.
+//
+// Returns:
+//   - string: such as https://rr1---sn-abc.googlevideo.com, or "(link)" when it names no host.
+func HostOf(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" {
+		return "(link)"
+	}
+
+	return parsed.Scheme + "://" + parsed.Host
+}
+
+// RedactHost cuts the URL inside a [*url.Error] to its scheme and host, for a service whose URLs
+// carry a signature in their path as well as their query, as YouTube's media URLs do. Other
+// errors are left alone.
+//
+// Parameters:
+//   - err: the error, or nil.
+//
+// Returns:
+//   - error: the redacted error, or nil.
+func RedactHost(err error) error {
+	urlErr, ok := errors.AsType[*url.Error](err)
+	if !ok {
+		return err
+	}
+
+	return &url.Error{Op: urlErr.Op, URL: HostOf(urlErr.URL), Err: urlErr.Err}
+}

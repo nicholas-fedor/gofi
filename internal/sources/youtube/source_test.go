@@ -19,14 +19,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
-// TestMain runs the test binary as the fake yt-dlp when a test starts it as one, through the
-// command factory fakeCommand builds, so no test runs the real yt-dlp or reaches YouTube.
+// TestMain runs the test binary as the fake yt-dlp when a test's runner starts it as one, so no
+// test runs the real yt-dlp or reaches YouTube.
 // Otherwise it runs the tests away from the real home directory and browser profiles.
 func TestMain(m *testing.M) {
-	if config := os.Getenv(fakeEnv); config != "" {
-		os.Exit(runFake(config, os.Getenv(fakeAsEnv), os.Args[1:]))
+	if code, faking := ytdlptest.AnswerRun(); faking {
+		os.Exit(code)
 	}
 
 	os.Exit(dirstest.RunIsolated(m))
@@ -40,7 +42,7 @@ func TestOpen(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
 	stream, err := newTestSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
 	require.NoError(t, err)
@@ -56,7 +58,7 @@ func TestOpen(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(data, got))
 
-	for _, run := range yt.runs(t) {
+	for _, run := range yt.Runs(t) {
 		assert.NotContains(t, strings.Join(run, " "), "googlevideo", "argv never carries the media URL")
 	}
 }
@@ -66,20 +68,20 @@ func TestOpen(t *testing.T) {
 func TestOpenFails(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "", Exit: 1, Stderr: "ERROR: [youtube] dQw4w9WgXcQ: Private video\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: [youtube] dQw4w9WgXcQ: Private video\n"})
 	src := newTestSource(t, yt, nil)
 
 	_, err := src.Open(t.Context(), "../etc")
 	require.ErrorIs(t, err, ErrBadRef)
 
 	_, err = src.Open(t.Context(), "dQw4w9WgXcQ")
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	_, err = src.OpenAt(t.Context(), "dQw4w9WgXcQ", 1)
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 
 	data := audioFixture(t, "dash.webm")
-	blocked := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	blocked := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -88,7 +90,7 @@ func TestOpenFails(t *testing.T) {
 		return nil, context.Canceled
 	})}
 
-	_, err = New(blocked.runner(), client, testKey).Open(ctx, "dQw4w9WgXcQ")
+	_, err = New(blocked.Runner(), client, testKey).Open(ctx, "dQw4w9WgXcQ")
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -98,7 +100,7 @@ func TestOpenFails(t *testing.T) {
 func TestBrowse(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
 	src := newTestSource(t, yt, nil)
 
 	albums, err := src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortAdded})
@@ -126,7 +128,7 @@ func TestBrowse(t *testing.T) {
 	require.Len(t, tracks, 2)
 	assert.Equal(t, testKey, tracks[0].Source)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
 	assert.Equal(t, "https://www.youtube.com/playlist?list=PLfakeNightDriveMix0000000000000001", runs[0][len(runs[0])-1])
 
@@ -138,13 +140,13 @@ func TestBrowse(t *testing.T) {
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 
 	software, err := newTestSource(t, yt, nil).Describe(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, "yt-dlp 2026.08.19", software)
 
-	broken := newFake(t, fakeRule{Match: "", Exit: 1})
+	broken := ytdlptest.New(t, ytdlptest.Rule{Match: "", Exit: 1})
 
 	_, err = newTestSource(t, broken, nil).Describe(t.Context())
 	require.Error(t, err)
@@ -158,7 +160,7 @@ func TestConnect(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	runner := newFake(t).runner()
+	runner := ytdlptest.New(t).Runner()
 
 	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: Home}
 

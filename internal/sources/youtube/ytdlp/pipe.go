@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ytdlp
 
 import (
 	"bytes"
@@ -96,18 +96,19 @@ func (p *pipeBody) wait() {
 	})
 }
 
-// pipe starts yt-dlp downloading to its output, for the stream to read.
+// Pipe starts yt-dlp downloading to its output, for the stream to read.
 //
 // Parameters:
 //   - ctx: bounds the download for as long as the stream plays.
-//   - args: the arguments, from runArgs.pipe or runArgs.pipeInfo.
-//   - input: what yt-dlp reads on its input, such as the info runArgs.pipeInfo reads, or nil
+//   - args: the arguments of a run that writes the download to its output.
+//   - input: what yt-dlp reads on its input, such as the info of a run that loads it, or nil
 //     for none. It reaches yt-dlp through a pipe of its own, never through its arguments.
 //
 // Returns:
-//   - *pipeBody: the download, which the caller closes.
+//   - [io.ReadCloser]: the download, which the caller closes. A failed run reads as a
+//     [*RunError] once its output ends.
 //   - error: the start failure.
-func (r *Runner) pipe(ctx context.Context, args []string, input []byte) (*pipeBody, error) {
+func (r *Runner) Pipe(ctx context.Context, args []string, input []byte) (io.ReadCloser, error) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	cmd, stderr := r.prepare(ctx, args)

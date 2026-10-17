@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -31,7 +32,7 @@ type fakeYouTube struct {
 	// api is the fake Google the sign-ins start against.
 	api *googletest.Fake
 	// tools is what the check of yt-dlp finds.
-	tools youtube.Toolchain
+	tools ytdlp.Toolchain
 	// src is what the adds return.
 	src Source
 	// calls records each call, as its name, then the browser, the client or the key.
@@ -101,8 +102,8 @@ func (f *fakeYouTube) AddYouTubeGoogle(
 // ProbeYouTube records the call and returns tools.
 //
 // Returns:
-//   - youtube.Toolchain: tools.
-func (f *fakeYouTube) ProbeYouTube(context.Context) youtube.Toolchain {
+//   - ytdlp.Toolchain: tools.
+func (f *fakeYouTube) ProbeYouTube(context.Context) ytdlp.Toolchain {
 	f.record("probe")
 
 	return f.tools
@@ -232,11 +233,11 @@ func newFakeYouTube(t *testing.T) *fakeYouTube {
 // 2.9.7.
 //
 // Returns:
-//   - youtube.Toolchain: the toolchain.
-func boardToolchain() youtube.Toolchain {
-	return youtube.Toolchain{
-		Ytdlp: youtube.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: boardYtdlpVersion}, EJS: "0.3.1",
-		Runtimes: []youtube.Runtime{{Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0"}},
+//   - ytdlp.Toolchain: the toolchain.
+func boardToolchain() ytdlp.Toolchain {
+	return ytdlp.Toolchain{
+		Ytdlp: ytdlp.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: boardYtdlpVersion}, EJS: "0.3.1",
+		Runtimes: []ytdlp.Runtime{{Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0"}},
 	}
 }
 
@@ -371,11 +372,11 @@ func cookiesCall(cookies *browsers.Cookies) string {
 }
 
 // noYtdlp finds no yt-dlp, as on a system without it.
-func noYtdlp() (*youtube.Runner, error) {
-	return nil, youtube.ErrNoYtdlp
+func noYtdlp() (*ytdlp.Runner, error) {
+	return nil, ytdlp.ErrNoYtdlp
 }
 
 // anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
-func anyYtdlp() (*youtube.Runner, error) {
+func anyYtdlp() (*ytdlp.Runner, error) {
 	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
 }

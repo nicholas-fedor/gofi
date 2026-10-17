@@ -12,6 +12,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // TestResolve covers reading the chosen format: its URL and headers stay in memory, its size,
@@ -20,7 +23,7 @@ import (
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: "noise\n" + resolveOutput(t, "webm", 1234)})
 	src := newTestSource(t, yt, nil)
 
 	found, err := src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
@@ -35,7 +38,7 @@ func TestResolve(t *testing.T) {
 	assert.True(t, found.fetchable())
 	assert.Equal(t, "youtube.webm", found.name())
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
 	assert.Equal(t, audioFormat, runs[0][slices.Index(runs[0], "--format")+1])
 	assert.Equal(t, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", runs[0][len(runs[0])-1])
@@ -50,7 +53,7 @@ func TestResolveUnsized(t *testing.T) {
 	format["cookies"] = "SID=fake-session-cookie"
 	format["http_headers"] = map[string]string{"User-Agent": "Mozilla/5.0 (fake)", "Cookie": "SID=fake"}
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveLine(t, format)})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveLine(t, format)})
 
 	found, err := newTestSource(t, yt, nil).resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
 	require.NoError(t, err)
@@ -67,19 +70,19 @@ func TestResolveUnsized(t *testing.T) {
 func TestResolveFails(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "badoutput0x", Stdout: "{not json\n"},
-		fakeRule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "badoutput0x", Stdout: "{not json\n"},
+		ytdlptest.Rule{Match: "", Exit: 1, Stderr: "ERROR: Private video\n"})
 	src := newTestSource(t, yt, nil)
 
 	_, err := src.resolvePlay(t.Context(), "-x", audioFormat)
 	require.ErrorIs(t, err, ErrBadRef)
-	assert.Empty(t, yt.runs(t))
+	assert.Empty(t, yt.Runs(t))
 
 	_, err = src.resolvePlay(t.Context(), "badoutput0x", audioFormat)
 	require.ErrorIs(t, err, ErrBadOutput)
 
 	_, err = src.resolvePlay(t.Context(), "dQw4w9WgXcQ", audioFormat)
-	require.ErrorIs(t, err, ErrUnavailable)
+	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 }
 
 // TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files.
@@ -107,7 +110,7 @@ func TestGetRange(t *testing.T) {
 	server.refuse("gone", http.StatusGone)
 	server.refuse("busy", http.StatusTooManyRequests)
 
-	src := newTestSource(t, newFake(t), server)
+	src := newTestSource(t, ytdlptest.New(t), server)
 	file := &media{url: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", header: http.Header{}}
 
 	resp, err := src.getRange(t.Context(), file, 2, 4)

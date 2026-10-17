@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // SettingReader reads one setting. [settingscli.Reader] is the production implementation.
@@ -36,7 +36,7 @@ type Probes struct {
 	Keyring KeyringProbe
 	// YouTube finds yt-dlp and the JavaScript runtimes it can use, or is nil to leave the YouTube
 	// checks out.
-	YouTube func(ctx context.Context) youtube.Toolchain
+	YouTube func(ctx context.Context) ytdlp.Toolchain
 }
 
 // prefs are the settings the checks follow.

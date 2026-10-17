@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // pixel returns a one-pixel PNG.
@@ -45,10 +46,10 @@ func TestArt(t *testing.T) {
 
 	img := pixel(t)
 	server := newMediaServer(t, img)
-	yt := newFake(t,
-		fakeRule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
-		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
-		fakeRule{Match: "", Stdout: "{}"},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
+		ytdlptest.Rule{Match: "--print", Cat: fixturePath(t, "video.json")},
+		ytdlptest.Rule{Match: "", Stdout: "{}"},
 	)
 	src := newTestSource(t, yt, server)
 
@@ -84,7 +85,7 @@ func TestArtMissing(t *testing.T) {
 	server.refuse("gone", http.StatusNotFound)
 	server.refuse("down", http.StatusServiceUnavailable)
 
-	yt := newFake(t, fakeRule{Match: "--playlist-end 1", Stdout: `{"id": "PLfakeNightDriveMix0000000000000001"}`})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Stdout: `{"id": "PLfakeNightDriveMix0000000000000001"}`})
 	src := newTestSource(t, yt, server)
 
 	_, _, err := src.Art(t.Context(), "PLfakeNightDriveMix0000000000000001")
@@ -110,16 +111,16 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 	t.Parallel()
 
 	server := newMediaServer(t, pixel(t))
-	yt := newFake(t,
-		fakeRule{Match: "PLownThumb", Cat: fixturePath(t, "playlist.json")},
-		fakeRule{Match: "PLentryThumb", Stdout: `{"id": "PLentryThumb", "entries": [{"_type": "url", ` +
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "PLownThumb", Cat: fixturePath(t, "playlist.json")},
+		ytdlptest.Rule{Match: "PLentryThumb", Stdout: `{"id": "PLentryThumb", "entries": [{"_type": "url", ` +
 			`"ie_key": "Youtube", "id": "abcdefghijk", "thumbnails": [{"url": ` +
 			`"https://i.ytimg.com/vi/abcdefghijk/hq720.jpg", "width": 720, "height": 404}]}]}`},
-		fakeRule{Match: "PLentryOnly01", Stdout: `{"id": "PLentryOnly01", "entries": [{"_type": "url", ` +
+		ytdlptest.Rule{Match: "PLentryOnly01", Stdout: `{"id": "PLentryOnly01", "entries": [{"_type": "url", ` +
 			`"ie_key": "Youtube", "id": "bcdefghijkl"}]}`},
-		fakeRule{Match: "PLnothing", Stdout: `{"id": "PLnothing", "entries": []}`},
-		fakeRule{Match: "PLgone", Exit: 1, Stderr: "ERROR: [youtube:tab] PLgone: The playlist does not exist.\n"},
-		fakeRule{Match: "PLbroken", Exit: 1, Stderr: "ERROR: Unable to download API page\n"},
+		ytdlptest.Rule{Match: "PLnothing", Stdout: `{"id": "PLnothing", "entries": []}`},
+		ytdlptest.Rule{Match: "PLgone", Exit: 1, Stderr: "ERROR: [youtube:tab] PLgone: The playlist does not exist.\n"},
+		ytdlptest.Rule{Match: "PLbroken", Exit: 1, Stderr: "ERROR: Unable to download API page\n"},
 	)
 	src := newTestSource(t, yt, server)
 	ctx := t.Context()
@@ -135,7 +136,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 		"/vi/nTR4o5Qy9dk/hqdefault.jpg",
 	}, server.requestPaths())
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 3, "the playlist looked up before is remembered")
 	assert.Equal(t, []string{"--playlist-end", "1", "--", Home + "/playlist?list=PLownThumb"}, runs[0][len(runs[0])-4:])
 
@@ -144,7 +145,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 		require.ErrorIs(t, err, sources.ErrNoArt, ref)
 	}
 
-	assert.Len(t, yt.runs(t), 5, "a playlist with no art is not looked up again")
+	assert.Len(t, yt.Runs(t), 5, "a playlist with no art is not looked up again")
 
 	for range 2 {
 		_, _, err := src.Art(ctx, "PLbroken")
@@ -152,7 +153,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 		require.NotErrorIs(t, err, sources.ErrNoArt)
 	}
 
-	assert.Len(t, yt.runs(t), 7, "a failed lookup is tried again")
+	assert.Len(t, yt.Runs(t), 7, "a failed lookup is tried again")
 
 	_, _, err := src.Art(ctx, "not a ref")
 	require.ErrorIs(t, err, sources.ErrNoArt)
@@ -166,7 +167,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 
 	media := newMediaServer(t, pixel(t))
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1})
-	yt := newFake(t, fakeRule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--playlist-end 1", Cat: fixturePath(t, "playlist.json")})
 
 	acct := googleAccount()
 	toMedia := redirectClient(t, media.server)
@@ -178,7 +179,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 		return toMedia.Transport.RoundTrip(req)
 	})}
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.runner(), split)
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), split)
 	require.NoError(t, err)
 
 	for _, ref := range []string{LikedVideos, "RDfakeMix0001"} {
@@ -188,7 +189,7 @@ func TestArtUnlistedGoogle(t *testing.T) {
 	}
 
 	assert.Equal(t, []string{"/vi/LL/480x360.jpg", "/vi/nTR4o5Qy9dk/hqdefault.jpg"}, media.requestPaths())
-	require.Len(t, yt.runs(t), 1, "only the mix needs yt-dlp")
+	require.Len(t, yt.Runs(t), 1, "only the mix needs yt-dlp")
 }
 
 // TestPickThumb covers choosing a thumbnail: the largest square one, else the largest, else the

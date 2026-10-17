@@ -10,6 +10,8 @@ import (
 	"io"
 	"sync"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // rangedReader reads a video's audio file in ranges of at most [maxChunk] bytes, one request at a
@@ -202,7 +204,7 @@ func (r *rangedReader) ended(err error) error {
 		}
 	}
 
-	return r.dropped(fmt.Errorf("read audio: %w", redact(err)))
+	return r.dropped(fmt.Errorf("read audio: %w", httpx.RedactHost(err)))
 }
 
 // step reads once from the range being read, requesting it first when none is.

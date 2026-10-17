@@ -3,7 +3,7 @@
 
 //go:build !windows
 
-package youtube
+package ytdlp
 
 import (
 	"errors"

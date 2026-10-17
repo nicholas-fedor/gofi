@@ -15,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // fallbackSource returns the source a fallback test plays through: one with no account, or one
@@ -28,7 +30,7 @@ import (
 //
 // Returns:
 //   - *Source: the source.
-func fallbackSource(t *testing.T, cookies bool, yt *fake, server *mediaServer) *Source {
+func fallbackSource(t *testing.T, cookies bool, yt *ytdlptest.Fake, server *mediaServer) *Source {
 	t.Helper()
 
 	if cookies {
@@ -63,7 +65,7 @@ func TestOpenWithCookies(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newCookieSource(t, yt, server)
 
 	stream, err := src.Open(t.Context(), "dQw4w9WgXcQ")
@@ -75,7 +77,7 @@ func TestOpenWithCookies(t *testing.T) {
 	assert.Positive(t, sought.Start, "the seek starts at a cue point, not the file's start")
 	require.NoError(t, sought.Body.Close())
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 2, "one resolve for each open")
 
 	for _, run := range runs {
@@ -104,16 +106,16 @@ func TestOpenFallsBack(t *testing.T) {
 			server := newMediaServer(t, data)
 			server.refuse("1", http.StatusForbidden)
 
-			yt := newFake(t,
-				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
+			yt := ytdlptest.New(t,
+				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
 			require.NoError(t, err)
 			readAll(t, stream.Body, data)
 
-			runs := yt.runs(t)
+			runs := yt.Runs(t)
 			require.Len(t, runs, 2, "the resolve, then the download")
 
 			pipe := runs[1]
@@ -126,7 +128,7 @@ func TestOpenFallsBack(t *testing.T) {
 				assert.NotContains(t, strings.Join(run, " "), "googlevideo", "argv never carries the media URL")
 			}
 
-			assertInfo(t, yt.input(t))
+			assertInfo(t, yt.Input(t))
 		})
 	}
 }
@@ -144,9 +146,9 @@ func TestOpenLiveStream(t *testing.T) {
 	format["protocol"], format["cookies"] = "m3u8_native", "SID=fake-session-cookie"
 	format["http_headers"] = map[string]string{"User-Agent": "Mozilla/5.0 (fake)", "Cookie": "SID=fake-session-cookie"}
 
-	yt := newFake(t,
-		fakeRule{Match: "--print", Stdout: resolveLine(t, format)},
-		fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--print", Stdout: resolveLine(t, format)},
+		ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 	)
 
 	stream, err := newCookieSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
@@ -156,7 +158,7 @@ func TestOpenLiveStream(t *testing.T) {
 	paths := server.requestPaths()
 	assert.Empty(t, paths, "gofi requests no media it does not fetch itself")
 
-	input := yt.input(t)
+	input := yt.Input(t)
 	assert.NotContains(t, input, "fake-session-cookie", "no cookie passes back to yt-dlp")
 	assertInfo(t, input)
 }
@@ -173,20 +175,20 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 	line, err := json.Marshal(map[string]any{"video": map[string]any{}, "format": format})
 	require.NoError(t, err)
 
-	yt := newFake(t,
-		fakeRule{Match: "--print", Stdout: string(line) + "\n"},
-		fakeRule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "--print", Stdout: string(line) + "\n"},
+		ytdlptest.Rule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
 	)
 
 	stream, err := newTestSource(t, yt, nil).Open(t.Context(), "dQw4w9WgXcQ")
 	require.NoError(t, err)
 	readAll(t, stream.Body, data)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 2)
 	assert.Equal(t, []string{"--", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}, runs[1][len(runs[1])-2:])
 	assert.NotContains(t, runs[1], "--load-info-json")
-	assert.Empty(t, yt.input(t))
+	assert.Empty(t, yt.Input(t))
 }
 
 // assertInfo checks the info a download read on its input: the video with its watch page, which

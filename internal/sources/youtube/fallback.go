@@ -49,7 +49,7 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *media) (*source
 		run = args.pipeInfo(selector)
 	}
 
-	body, err := s.runner.pipe(ctx, run, file.info)
+	body, err := s.runner.Pipe(ctx, run, file.info)
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}

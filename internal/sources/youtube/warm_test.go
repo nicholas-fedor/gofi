@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // testVideo is the video the tests resolve.
@@ -58,7 +60,7 @@ func TestOpenUsesCache(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), testEpoch)})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), testEpoch)})
 	src := newTestSource(t, yt, server)
 	clock := newTestClock()
 
@@ -74,14 +76,14 @@ func TestOpenUsesCache(t *testing.T) {
 	require.NoError(t, err)
 	assert.Positive(t, sought.Start)
 	require.NoError(t, sought.Body.Close())
-	assert.Len(t, yt.runs(t), 1, "the seek and the second open take the cached format")
+	assert.Len(t, yt.Runs(t), 1, "the seek and the second open take the cached format")
 
 	clock.advance(6*time.Hour - freshMargin)
 
 	stream, err := src.Open(t.Context(), testVideo)
 	require.NoError(t, err)
 	drain(t, stream.Body)
-	assert.Len(t, yt.runs(t), 2, "an open inside the margin resolves again")
+	assert.Len(t, yt.Runs(t), 2, "an open inside the margin resolves again")
 }
 
 // TestOpenRefusedCache covers a cached URL YouTube now refuses: the open drops it, resolves
@@ -91,7 +93,7 @@ func TestOpenRefusedCache(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
 
 	stream, err := src.Open(t.Context(), testVideo)
@@ -104,7 +106,7 @@ func TestOpenRefusedCache(t *testing.T) {
 	require.NoError(t, err)
 	readAll(t, stream.Body, data)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 2, "the refused URL resolves once more")
 
 	for _, run := range runs {
@@ -122,17 +124,17 @@ func TestWarm(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
 
 	require.NoError(t, src.Warm(t.Context(), testVideo))
 	require.NoError(t, src.Warm(t.Context(), testVideo))
-	assert.Len(t, yt.runs(t), 1)
+	assert.Len(t, yt.Runs(t), 1)
 
 	stream, err := src.Open(t.Context(), testVideo)
 	require.NoError(t, err)
 	readAll(t, stream.Body, data)
-	assert.Len(t, yt.runs(t), 1, "the open after a warm runs no resolve")
+	assert.Len(t, yt.Runs(t), 1, "the open after a warm runs no resolve")
 }
 
 // TestWarmFetchesNothing covers a warm playing nothing: it resolves and requests no audio.
@@ -141,7 +143,7 @@ func TestWarmFetchesNothing(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 
 	require.NoError(t, newTestSource(t, yt, server).Warm(t.Context(), testVideo))
 	assert.Empty(t, server.requestPaths())
@@ -153,7 +155,7 @@ func TestWarmFetchesNothing(t *testing.T) {
 func TestWarmSlots(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, 100, time.Now())})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, 100, time.Now())})
 	src := newTestSource(t, yt, nil)
 
 	for range warmSlots {
@@ -164,7 +166,7 @@ func TestWarmSlots(t *testing.T) {
 	defer cancel()
 
 	require.ErrorIs(t, src.Warm(ctx, testVideo), context.DeadlineExceeded)
-	assert.Empty(t, yt.runs(t), "a warm without a slot runs nothing")
+	assert.Empty(t, yt.Runs(t), "a warm without a slot runs nothing")
 
 	_, run, leads := src.cache.begin(testVideo)
 	require.True(t, leads)
@@ -177,14 +179,14 @@ func TestWarmSlots(t *testing.T) {
 	src.cache.finish(testVideo, run, file, nil, false)
 
 	require.NoError(t, <-joined)
-	assert.Empty(t, yt.runs(t), "the joined warm ran nothing of its own")
+	assert.Empty(t, yt.Runs(t), "the joined warm ran nothing of its own")
 }
 
 // TestWarmMerges covers warms of the same video at once sharing one resolve.
 func TestWarmMerges(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, 100, time.Now()), Sleep: "200ms"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, 100, time.Now()), Sleep: "200ms"})
 	src := newTestSource(t, yt, nil)
 
 	var group sync.WaitGroup
@@ -194,7 +196,7 @@ func TestWarmMerges(t *testing.T) {
 	}
 
 	group.Wait()
-	assert.Len(t, yt.runs(t), 1)
+	assert.Len(t, yt.Runs(t), 1)
 }
 
 // TestWarmCanceled covers a warm canceled while it resolves: it keeps nothing, and an open that
@@ -202,7 +204,7 @@ func TestWarmMerges(t *testing.T) {
 func TestWarmCanceled(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, 100, time.Now())})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: freshOutput(t, 100, time.Now())})
 	src := newTestSource(t, yt, nil)
 
 	_, run, leads := src.cache.begin(testVideo)
@@ -218,7 +220,7 @@ func TestWarmCanceled(t *testing.T) {
 	src.cache.finish(testVideo, run, nil, context.Canceled, true)
 
 	require.NoError(t, <-waited)
-	assert.Len(t, yt.runs(t), 1, "the waiting open resolved itself")
+	assert.Len(t, yt.Runs(t), 1, "the waiting open resolved itself")
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

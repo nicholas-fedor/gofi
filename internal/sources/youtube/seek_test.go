@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // testLength is how long the 45-second fixtures last.
@@ -43,7 +44,7 @@ func openAt(t *testing.T, name string, offset time.Duration) (*sources.Stream, [
 	data := audioFixture(t, name)
 	server := newMediaServer(t, data)
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", offset)
 	require.NoError(t, err)
@@ -132,7 +133,7 @@ func TestOpenAtNoIndex(t *testing.T) {
 
 	data := bytes.Repeat([]byte("not an indexed format "), 100)
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "mp4", len(data))})
 
 	stream, err := newTestSource(t, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 10*time.Second)
 	require.NoError(t, err)
@@ -160,9 +161,9 @@ func TestOpenAtFallsBack(t *testing.T) {
 			server := newMediaServer(t, data)
 			server.refuse("1", http.StatusForbidden)
 
-			yt := newFake(t,
-				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
+			yt := ytdlptest.New(t,
+				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
@@ -171,11 +172,11 @@ func TestOpenAtFallsBack(t *testing.T) {
 			assert.Zero(t, stream.Start)
 			readAll(t, stream.Body, data)
 
-			runs := yt.runs(t)
+			runs := yt.Runs(t)
 			require.Len(t, runs, 2, "the resolve, then the download")
 			assert.Equal(t, "251", runs[1][slices.Index(runs[1], "--format")+1])
 			assert.Equal(t, cookies, slices.Contains(runs[1], "--cookies-from-browser"))
-			assertInfo(t, yt.input(t))
+			assertInfo(t, yt.Input(t))
 		})
 	}
 }
@@ -194,9 +195,9 @@ func TestOpenAtRefusedCut(t *testing.T) {
 			server := newMediaServer(t, data)
 			server.refuseAfter(1, http.StatusForbidden)
 
-			yt := newFake(t,
-				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
+			yt := ytdlptest.New(t,
+				ytdlptest.Rule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
+				ytdlptest.Rule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
@@ -212,7 +213,7 @@ func TestOpenAtRefusedCut(t *testing.T) {
 				assert.Empty(t, header, "gofi sends no cookie")
 			}
 
-			runs := yt.runs(t)
+			runs := yt.Runs(t)
 			require.Len(t, runs, 2, "the resolve, then the download")
 			assert.Equal(t, cookies, slices.Contains(runs[1], "--cookies-from-browser"))
 		})

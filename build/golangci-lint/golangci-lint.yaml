@@ -88,13 +88,14 @@ linters:
           files:
             - $all
             - "!**/internal/audio/ffmpeg*.go"
-            # yt-dlp resolves and downloads YouTube's audio, and only these files run it.
-            - "!**/internal/sources/youtube/ytdlp*.go"
+            # yt-dlp resolves and downloads YouTube's audio, and only its runner and the runner's fake run it.
+            - "!**/internal/sources/youtube/ytdlp/*.go"
+            - "!**/internal/sources/youtube/ytdlp/ytdlptest/*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
             - "!**/internal/desktop/sessionbus/sessionbustest/*.go"
           deny:
             - pkg: os/exec$
-              desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp*.go
+              desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp
 
     decorder:
       # Required order of `type`, `const`, `var` and `func` declarations inside a file.

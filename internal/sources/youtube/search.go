@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // Searching.
@@ -172,7 +173,7 @@ func (s *Source) Link(ctx context.Context, raw string) ([]sources.Track, int, er
 //
 // Returns:
 //   - sources.Track: the video as a track.
-//   - error: [ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
+//   - error: [ytdlp.ErrUnavailable] for a video that cannot play, [ErrBadOutput], or the run's
 //     failure.
 func (s *Source) video(ctx context.Context, found target) (sources.Track, error) {
 	args, err := s.args()
@@ -180,7 +181,7 @@ func (s *Source) video(ctx context.Context, found target) (sources.Track, error)
 		return sources.Track{}, err
 	}
 
-	out, err := s.runner.output(ctx, args.video(found.page()))
+	out, err := s.runner.Output(ctx, args.video(found.page()))
 	if err != nil {
 		return sources.Track{}, fmt.Errorf("read link: %w", err)
 	}
@@ -191,7 +192,7 @@ func (s *Source) video(ctx context.Context, found target) (sources.Track, error)
 	}
 
 	if !video.isVideo(s.locked()) {
-		return sources.Track{}, fmt.Errorf("read link: %w: %s", ErrUnavailable, found.video)
+		return sources.Track{}, fmt.Errorf("read link: %w: %s", ytdlp.ErrUnavailable, found.video)
 	}
 
 	s.thumbs.keep(video.ID, video.Thumbnails)

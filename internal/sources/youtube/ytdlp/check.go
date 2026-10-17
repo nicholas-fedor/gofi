@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ytdlp
 
 import (
 	"context"
@@ -127,14 +127,14 @@ func (r *Runtime) TooOld() bool {
 //
 // Returns:
 //   - Toolchain: what was found.
-func probeWith(ctx context.Context, look lookFunc, command commandFunc) Toolchain {
+func probeWith(ctx context.Context, look lookFunc, command CommandFunc) Toolchain {
 	found := Toolchain{Ytdlp: Tool{Err: nil, Path: "", Version: ""}, EJS: "", Runtimes: nil}
 
-	path, err := look(ytdlpFile)
+	path, err := look(Program)
 	if err != nil {
 		found.Ytdlp.Err = fmt.Errorf("%w: %w", ErrNoYtdlp, err)
 	} else {
-		runner := newRunner(path, command)
+		runner := NewRunner(path, command)
 
 		found.Ytdlp.Path = path
 		found.Ytdlp.Version, found.Ytdlp.Err = runner.Version(ctx)
@@ -196,13 +196,13 @@ func (r *Runner) ejs(ctx context.Context) string {
 // Returns:
 //   - string: the version, such as 2.9.7.
 //   - error: errNoVersion, or the run's failure.
-func askVersion(ctx context.Context, command commandFunc, path, prefix string) (string, error) {
+func askVersion(ctx context.Context, command CommandFunc, path, prefix string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	runner := newRunner(path, command)
+	runner := NewRunner(path, command)
 
-	out, err := runner.output(ctx, []string{"--version"})
+	out, err := runner.Output(ctx, []string{"--version"})
 	if err != nil {
 		return "", fmt.Errorf("run %s --version: %w", path, err)
 	}
@@ -267,4 +267,14 @@ func versionPart(parts []string, i int) int {
 	}
 
 	return number
+}
+
+// probeArgs returns the run that prints yt-dlp's debug header, which names its version and the
+// optional libraries it loads, such as yt-dlp-ejs, and reaches nothing. It enables no
+// JavaScript runtime, so no runtime runs, and it reads no cookies.
+//
+// Returns:
+//   - []string: the arguments.
+func probeArgs() []string {
+	return []string{"--ignore-config", "--verbose", "--no-js-runtimes"}
 }

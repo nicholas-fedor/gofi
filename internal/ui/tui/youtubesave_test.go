@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // approveGoogle runs a Google sign-in a press started to its end: it hands the dialog the code,
@@ -78,7 +79,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	assert.Equal(t, flowStatus{text: badProfileCopy, tone: toneFailed}, d.status)
 
 	d.profile = 2
-	adder.err = youtube.ErrNoYtdlp
+	adder.err = ytdlp.ErrNoYtdlp
 
 	_, closed := ytLanded(t, d, d.add())
 	assert.False(t, closed)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // TestCookiePlaylists covers the playlists of a cookie account: Liked Music, Liked Videos,
@@ -22,7 +23,7 @@ import (
 func TestCookiePlaylists(t *testing.T) {
 	t.Parallel()
 
-	yt := newFake(t, fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")})
 	src := newCookieSource(t, yt, nil)
 	ctx := t.Context()
 
@@ -50,12 +51,12 @@ func TestCookiePlaylists(t *testing.T) {
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 7, past.Total)
 
-	require.Len(t, yt.runs(t), 1, "the later pages read the first page's listing")
+	require.Len(t, yt.Runs(t), 1, "the later pages read the first page's listing")
 
 	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 3})
 	require.NoError(t, err)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 2, "the first page lists afresh")
 	assertCookies(t, runs[0], testCookies)
 	assert.Equal(t, Home+"/feed/playlists", runs[0][len(runs[0])-1])
@@ -75,9 +76,9 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	t.Parallel()
 
 	server := newMediaServer(t, pixel(t))
-	yt := newFake(t,
-		fakeRule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
-		fakeRule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "feed/history", Cat: fixturePath(t, "history.json")},
+		ytdlptest.Rule{Match: "list=WL", Cat: fixturePath(t, "watch-later.json")},
 	)
 	src := newCookieSource(t, yt, server)
 	ctx := t.Context()
@@ -105,7 +106,7 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	require.NoError(t, body.Close())
 	assert.Equal(t, []string{"/vi/nTR4o5Qy9dk/hqdefault.jpg"}, server.requestPaths())
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 3)
 	assert.Equal(t, Home+"/playlist?list=WL", runs[0][len(runs[0])-1])
 	assert.Equal(t, Home+"/feed/history", runs[1][len(runs[1])-1])

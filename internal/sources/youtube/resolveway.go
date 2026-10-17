@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // botPause is how long every resolve of a source runs with its browser cookies once YouTube's
@@ -74,7 +76,7 @@ func (s *Source) resolveWay(ctx context.Context, ref, selector string) (*media, 
 
 		// The bot check pauses resolves without cookies at once, and a video's own need for them
 		// is kept once they resolve it.
-		if errors.Is(err, ErrBotCheck) {
+		if errors.Is(err, ytdlp.ErrBotCheck) {
 			s.cache.botChecked()
 		} else {
 			needed = true
@@ -140,7 +142,7 @@ func (c *resolveCache) wantsCookies(ref string) bool {
 //   - err: the failure.
 //
 // Returns:
-//   - bool: whether it matches [ErrSignIn] or [ErrPrivate].
+//   - bool: whether it matches [ytdlp.ErrSignIn] or [ytdlp.ErrPrivate].
 func cookiesFix(err error) bool {
-	return errors.Is(err, ErrSignIn) || errors.Is(err, ErrPrivate)
+	return errors.Is(err, ytdlp.ErrSignIn) || errors.Is(err, ytdlp.ErrPrivate)
 }

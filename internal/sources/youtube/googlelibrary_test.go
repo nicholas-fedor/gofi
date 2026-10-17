@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // googleAccount returns a Google account whose source is keyed testKey.
@@ -65,12 +66,12 @@ func googleStore(t *testing.T, acct *accounts.Account) *secretstest.Memory {
 //
 // Returns:
 //   - *Source: the source.
-func newGoogleSource(t *testing.T, yt *fake, api *googletest.Fake) *Source {
+func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Source {
 	t.Helper()
 
 	acct := googleAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.runner(), api.Client())
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client())
 	require.NoError(t, err)
 
 	return src
@@ -84,7 +85,7 @@ func TestGooglePlaylists(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 120, Items: 3})
-	yt := newFake(t)
+	yt := ytdlptest.New(t)
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
@@ -111,7 +112,7 @@ func TestGooglePlaylists(t *testing.T) {
 		"POST /token", "GET /youtube/v3/channels", "GET /youtube/v3/playlists", "GET /youtube/v3/playlists",
 		"GET /youtube/v3/playlists", "GET /youtube/v3/playlists",
 	}, api.Calls(), "the channel, the liked playlists by ID, then three pages")
-	assert.Empty(t, yt.runs(t))
+	assert.Empty(t, yt.Runs(t))
 
 	login := src.Login()
 	assert.Equal(t, "Google account · nick", login.Summary(), "the listing read the channel's name")
@@ -131,10 +132,10 @@ func TestGoogleTracks(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 60})
-	yt := newFake(t,
-		fakeRule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
-		fakeRule{Match: "search_query", Cat: fixturePath(t, "playlist-search.json")},
-		fakeRule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
+	yt := ytdlptest.New(t,
+		ytdlptest.Rule{Match: "ytsearch", Cat: fixturePath(t, "search.json")},
+		ytdlptest.Rule{Match: "search_query", Cat: fixturePath(t, "playlist-search.json")},
+		ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")},
 	)
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
@@ -153,7 +154,7 @@ func TestGoogleTracks(t *testing.T) {
 	own, err := src.PlaylistTracks(ctx, googletest.PlaylistID(1))
 	require.NoError(t, err)
 	assert.Len(t, own, 59)
-	assert.Empty(t, yt.runs(t), "the account's playlists come from the Data API")
+	assert.Empty(t, yt.Runs(t), "the account's playlists come from the Data API")
 
 	public, err := src.AlbumTracks(ctx, "PLfakeNightDriveMix0000000000000001")
 	require.NoError(t, err)
@@ -162,7 +163,7 @@ func TestGoogleTracks(t *testing.T) {
 	_, err = src.Search(ctx, "night drive", 5)
 	require.NoError(t, err)
 
-	runs := yt.runs(t)
+	runs := yt.Runs(t)
 	require.Len(t, runs, 3)
 
 	for _, run := range runs {
@@ -179,7 +180,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Revoked: true})
-	yt := newFake(t, fakeRule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
@@ -206,7 +207,7 @@ func TestGoogleDescribe(t *testing.T) {
 	t.Parallel()
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 12})
-	yt := newFake(t, fakeRule{Match: "--version", Stdout: "2026.08.19\n"})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
 
 	described, err := newGoogleSource(t, yt, api).Describe(t.Context())
 	require.NoError(t, err)
@@ -228,7 +229,7 @@ func TestGoogleGoneVideos(t *testing.T) {
 
 	gone := googletest.VideoID(1, 3)
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 5, Gone: []string{gone}})
-	src := newGoogleSource(t, newFake(t), api)
+	src := newGoogleSource(t, ytdlptest.New(t), api)
 
 	_, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)

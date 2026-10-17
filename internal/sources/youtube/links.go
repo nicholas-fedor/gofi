@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // target is what a YouTube link names: a video, a playlist, or a video in a playlist or mix.
@@ -71,12 +73,12 @@ func IsLink(text string) bool {
 func parseLink(raw string) (target, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") {
-		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, hostOf(raw))
+		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
 	}
 
 	found, ok := linkTarget(parsed)
 	if !ok {
-		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, hostOf(raw))
+		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
 	}
 
 	if !videoID.MatchString(found.video) {
@@ -88,7 +90,7 @@ func parseLink(raw string) (target, error) {
 	}
 
 	if found.video == "" && found.playlist == "" {
-		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, hostOf(raw))
+		return target{}, fmt.Errorf("%w: %s", ErrNotYouTube, httpx.HostOf(raw))
 	}
 
 	return found, nil

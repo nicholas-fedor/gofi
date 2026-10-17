@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and
@@ -27,13 +28,13 @@ import (
 func TestProbeStatus(t *testing.T) {
 	t.Parallel()
 
-	ytdlp := youtube.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
-	old := youtube.Runtime{Name: "node", Path: "/usr/bin/node", Version: "20.1.0", Min: "22.0.0"}
-	broken := youtube.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
+	found := ytdlp.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: "2026.08.19"}
+	old := ytdlp.Runtime{Name: "node", Path: "/usr/bin/node", Version: "20.1.0", Min: "22.0.0"}
+	broken := ytdlp.Runtime{Err: errors.New("exit 1"), Name: "deno", Path: "/usr/bin/deno", Min: "2.3.0"}
 
 	tests := []struct {
 		name  string
-		tools youtube.Toolchain
+		tools ytdlp.Toolchain
 		want  flowStatus
 	}{
 		{
@@ -41,31 +42,31 @@ func TestProbeStatus(t *testing.T) {
 			want: flowStatus{text: "yt-dlp 2026.08.19 · deno 2.9.7", tone: toneDone},
 		},
 		{
-			name: "after one too old", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{
+			name: "after one too old", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{
 				broken, old, {Name: "quickjs", Path: "/usr/bin/qjs", Min: "2023.12.9"},
 			}},
 			want: flowStatus{text: "yt-dlp 2026.08.19 · quickjs", tone: toneDone},
 		},
 		{
-			name: "too new", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{
+			name: "too new", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{
 				{Name: "bun", Path: "/usr/bin/bun", Version: "1.4.2", Min: "1.2.11", Max: "1.3.14"},
 			}},
 			want: flowStatus{text: "yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor", tone: toneWarn},
 		},
 		{
-			name: "none", tools: youtube.Toolchain{Ytdlp: ytdlp},
+			name: "none", tools: ytdlp.Toolchain{Ytdlp: found},
 			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
 		},
 		{
-			name: "none supported", tools: youtube.Toolchain{Ytdlp: ytdlp, Runtimes: []youtube.Runtime{old}},
+			name: "none supported", tools: ytdlp.Toolchain{Ytdlp: found, Runtimes: []ytdlp.Runtime{old}},
 			want: flowStatus{text: "yt-dlp 2026.08.19 · no JS runtime · see gofi doctor", tone: toneWarn},
 		},
 		{
-			name: "missing", tools: youtube.Toolchain{Ytdlp: youtube.Tool{Err: youtube.ErrNoYtdlp}},
+			name: "missing", tools: ytdlp.Toolchain{Ytdlp: ytdlp.Tool{Err: ytdlp.ErrNoYtdlp}},
 			want: flowStatus{text: "yt-dlp not found · see gofi doctor", tone: toneFailed},
 		},
 		{
-			name: "broken", tools: youtube.Toolchain{Ytdlp: youtube.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
+			name: "broken", tools: ytdlp.Toolchain{Ytdlp: ytdlp.Tool{Err: errors.New("exit 2"), Path: "/usr/bin/yt-dlp"}},
 			want: flowStatus{text: "yt-dlp does not run · see gofi doctor", tone: toneFailed},
 		},
 	}
@@ -84,7 +85,7 @@ func TestYouTubeFailedStatus(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: fmt.Errorf("add YouTube: %w", youtube.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
+		{err: fmt.Errorf("add YouTube: %w", ytdlp.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
 		{err: browsers.ErrBadProfile, want: badProfileCopy},
 		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
 		{err: google.ErrDenied, want: deniedCopy},

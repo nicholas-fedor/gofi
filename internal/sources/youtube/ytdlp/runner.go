@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package ytdlp
 
 import (
 	"context"
@@ -19,7 +19,7 @@ import (
 // its context, which kills yt-dlp and the processes it started when it ends, and is waited for.
 type Runner struct {
 	// command builds each process, as [exec.CommandContext] does.
-	command commandFunc
+	command CommandFunc
 	// path is the yt-dlp executable.
 	path string
 }
@@ -35,9 +35,9 @@ type RunError struct {
 	Message string
 }
 
-// commandFunc builds a process that runs name with args, bound to ctx, as [exec.CommandContext]
+// CommandFunc builds a process that runs name with args, bound to ctx, as [exec.CommandContext]
 // does. Tests build processes of their own.
-type commandFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
+type CommandFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
 
 // tailBuffer keeps the last bytes written to it, for yt-dlp's error stream, which ends with the
 // error that matters.
@@ -52,8 +52,8 @@ type tailBuffer struct {
 
 // yt-dlp run limits.
 const (
-	// ytdlpFile is the name yt-dlp is looked up by on the PATH.
-	ytdlpFile = "yt-dlp"
+	// Program is the name yt-dlp is looked up by on the PATH.
+	Program = "yt-dlp"
 	// outputLimit is the most a run may print: a flat playlist of a thousand entries fits.
 	outputLimit = 16 << 20
 	// stderrLimit is how much of yt-dlp's error stream is kept.
@@ -119,12 +119,12 @@ var (
 //   - *Runner: the runner.
 //   - error: [ErrNoYtdlp] when yt-dlp is not on the PATH.
 func FindRunner() (*Runner, error) {
-	path, err := exec.LookPath(ytdlpFile)
+	path, err := exec.LookPath(Program)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNoYtdlp, err)
 	}
 
-	return newRunner(path, exec.CommandContext), nil
+	return NewRunner(path, exec.CommandContext), nil
 }
 
 // Error describes the run's failure.
@@ -151,66 +151,8 @@ func (e *RunError) Unwrap() []error {
 	return []error{e.Err, e.kind}
 }
 
-// Path returns the yt-dlp executable.
-//
-// Returns:
-//   - string: the path.
-func (r *Runner) Path() string {
-	return r.path
-}
-
-// Version asks yt-dlp for its version.
-//
-// Parameters:
-//   - ctx: bounds the run.
-//
-// Returns:
-//   - string: the version, such as 2026.08.19.
-//   - error: a [*RunError], or the start failure.
-func (r *Runner) Version(ctx context.Context) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
-	defer cancel()
-
-	out, err := r.output(ctx, []string{"--version"})
-	if err != nil {
-		return "", err
-	}
-
-	return strings.TrimSpace(string(out)), nil
-}
-
-// String returns what is kept.
-//
-// Returns:
-//   - string: the end of the stream.
-func (b *tailBuffer) String() string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	return string(b.data)
-}
-
-// Write keeps the end of what is written.
-//
-// Parameters:
-//   - chunk: the bytes.
-//
-// Returns:
-//   - int: len(chunk), since every write succeeds.
-//   - error: always nil.
-func (b *tailBuffer) Write(chunk []byte) (int, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	b.data = append(b.data, chunk...)
-	if len(b.data) > b.limit {
-		b.data = append([]byte(nil), b.data[len(b.data)-b.limit:]...)
-	}
-
-	return len(chunk), nil
-}
-
-// newRunner returns a runner of the yt-dlp at path.
+// NewRunner returns a runner of the yt-dlp at path. [FindRunner] finds the one on PATH, and
+// tests pass a command that runs a fake.
 //
 // Parameters:
 //   - path: the yt-dlp executable.
@@ -218,11 +160,11 @@ func (b *tailBuffer) Write(chunk []byte) (int, error) {
 //
 // Returns:
 //   - *Runner: the runner.
-func newRunner(path string, command commandFunc) *Runner {
+func NewRunner(path string, command CommandFunc) *Runner {
 	return &Runner{command: command, path: path}
 }
 
-// output runs yt-dlp to its end and returns what it printed. The run lasts at most [runLimit].
+// Output runs yt-dlp to its end and returns what it printed. The run lasts at most [runLimit].
 //
 // Parameters:
 //   - ctx: bounds the run, which is killed when it ends.
@@ -232,7 +174,7 @@ func newRunner(path string, command commandFunc) *Runner {
 //   - []byte: what yt-dlp printed on its output.
 //   - error: [ErrOutputTooLarge], a [*RunError] for a failed run, the error of ctx or of the
 //     limit when either ended the run, or the start failure.
-func (r *Runner) output(ctx context.Context, args []string) ([]byte, error) {
+func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 	ctx, stop := context.WithTimeout(ctx, runLimit)
 	defer stop()
 
@@ -270,6 +212,65 @@ func (r *Runner) output(ctx context.Context, args []string) ([]byte, error) {
 	default:
 		return data, nil
 	}
+}
+
+// Path returns the yt-dlp executable.
+//
+// Returns:
+//   - string: the path.
+func (r *Runner) Path() string {
+	return r.path
+}
+
+// Version asks yt-dlp for its version.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//
+// Returns:
+//   - string: the version, such as 2026.08.19.
+//   - error: a [*RunError], or the start failure.
+func (r *Runner) Version(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
+	defer cancel()
+
+	out, err := r.Output(ctx, []string{"--version"})
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(string(out)), nil
+}
+
+// String returns what is kept.
+//
+// Returns:
+//   - string: the end of the stream.
+func (b *tailBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return string(b.data)
+}
+
+// Write keeps the end of what is written.
+//
+// Parameters:
+//   - chunk: the bytes.
+//
+// Returns:
+//   - int: len(chunk), since every write succeeds.
+//   - error: always nil.
+func (b *tailBuffer) Write(chunk []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.data = append(b.data, chunk...)
+	if len(b.data) > b.limit {
+		b.data = append([]byte(nil), b.data[len(b.data)-b.limit:]...)
+	}
+
+	return len(chunk), nil
 }
 
 // prepare builds one yt-dlp process: in a process group of its own where the system has them,

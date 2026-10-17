@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
 // youtubeAdminFixture is an account admin that adds YouTube sources against the fake Google,
@@ -126,13 +127,13 @@ func TestAccountAdminAddYouTubeWithoutYtdlp(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := f.admin.AddYouTube(ctx)
-	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	_, err = f.admin.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: ""})
-	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	_, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
-	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	all, err := accounts.List(ctx, f.admin.db)
 	require.NoError(t, err)

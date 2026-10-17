@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // mediaServer serves an audio file by byte ranges under any path, as YouTube's media hosts do,
@@ -382,7 +384,7 @@ func resolveLine(t *testing.T, format map[string]any) string {
 //
 // Returns:
 //   - *Source: the source, keyed testKey.
-func newTestSource(t *testing.T, yt *fake, server *mediaServer) *Source {
+func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Source {
 	t.Helper()
 
 	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
@@ -393,5 +395,5 @@ func newTestSource(t *testing.T, yt *fake, server *mediaServer) *Source {
 		client = redirectClient(t, server.server)
 	}
 
-	return New(yt.runner(), client, testKey)
+	return New(yt.Runner(), client, testKey)
 }

@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
 // TestRangedReaderRenews covers a signed URL that expires while the stream plays: the next range
@@ -21,7 +23,7 @@ func TestRangedReaderRenews(t *testing.T) {
 
 	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
-	yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newTestSource(t, yt, server)
 
 	reader := newRangedReader(t.Context(), src, "dQw4w9WgXcQ", testMedia(data, "0"), 0)
@@ -39,7 +41,7 @@ func TestRangedReaderRenews(t *testing.T) {
 
 	_, sigs := server.requests()
 	assert.Equal(t, []string{"0", "0", "1"}, sigs[:3], "refused, then renewed")
-	assert.Len(t, yt.runs(t), 1)
+	assert.Len(t, yt.Runs(t), 1)
 }
 
 // TestRangedReaderRenewFails covers a renewal that gives another file, and one that YouTube
@@ -55,7 +57,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server := newMediaServer(t, data)
 		server.refuse("0", http.StatusForbidden)
 
-		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1)})
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data)+1)})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
@@ -70,7 +72,7 @@ func TestRangedReaderRenewFails(t *testing.T) {
 		server.refuse("0", http.StatusForbidden)
 		server.refuse("1", http.StatusForbidden)
 
-		yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
+		yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 		reader := newRangedReader(t.Context(), newTestSource(t, yt, server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
