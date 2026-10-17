@@ -19,7 +19,7 @@ import (
 func TestRangedReaderRenews(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--format 251", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newTestSource(t, yt, server)
@@ -47,7 +47,7 @@ func TestRangedReaderRenews(t *testing.T) {
 func TestRangedReaderRenewFails(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 
 	t.Run("another file", func(t *testing.T) {
 		t.Parallel()

@@ -2,7 +2,7 @@
 # Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Regenerates the audio fixtures of the YouTube source, laid out as YouTube's audio formats are.
+# Regenerates the audio fixtures of the cues package, laid out as YouTube's audio formats are.
 # Requires ffmpeg with libopus. Every fixture is a quiet 440 Hz sine in mono at a low bitrate.
 #
 # - dash.webm: Opus in WebM, 45 s, with its Cues ahead of its Clusters, as YouTube's format 251.

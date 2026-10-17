@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
 )
 
 // cut is where a stream started partway through a file begins: the file's header, then its
@@ -104,43 +105,21 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 func (s *Source) findCut(ctx context.Context, file *media, head []byte, offset time.Duration) cut {
 	whole := cut{header: nil, pos: 0, start: 0}
 
-	if index, ok := parseMP4(head); ok {
-		return pick(index.frags, head[:index.header], offset, whole)
-	}
-
-	index, ok := parseWebM(head)
+	index, ok := cues.Read(head)
 	if !ok {
 		return whole
 	}
 
-	if len(index.cues) == 0 && index.cuesAt >= 0 {
+	if at := index.CuesAt(); at >= 0 {
 		// The Cues lie past the head, such as at the end of a file made for download rather than
 		// for streaming.
-		cues, err := s.fetch(ctx, file, int64(index.segment+index.cuesAt), cuesBytes)
+		data, err := s.fetch(ctx, file, at, cuesBytes)
 		if err == nil {
-			index.cues = cuesAt(cues, index.segment, index.scale)
+			index.ReadCues(data)
 		}
 	}
 
-	return pick(index.cues, index.header(head), offset, whole)
-}
-
-// cuesAt reads the Cues element at the start of some bytes.
-//
-// Parameters:
-//   - data: the bytes from where the SeekHead says the Cues start.
-//   - segment: where the Segment's data starts in the file.
-//   - scale: the timestamp tick in nanoseconds.
-//
-// Returns:
-//   - []cuePoint: the cue points, or nil when no whole Cues element starts there.
-func cuesAt(data []byte, segment, scale int) []cuePoint {
-	element, found := readElement(data, 0)
-	if !found || element.id != idCues || element.size < 0 || element.size > len(data)-element.data {
-		return nil
-	}
-
-	return readCues(data[element.data:element.data+element.size], segment, scale)
+	return pick(index.Points, index.Header(head), offset, whole)
 }
 
 // pick returns the cut at the last point at or before offset.
@@ -153,15 +132,15 @@ func cuesAt(data []byte, segment, scale int) []cuePoint {
 //
 // Returns:
 //   - cut: the cut.
-func pick(points []cuePoint, header []byte, offset time.Duration, whole cut) cut {
+func pick(points []cues.Point, header []byte, offset time.Duration, whole cut) cut {
 	found := whole
 
 	for _, point := range points {
-		if point.at > offset {
+		if point.At > offset {
 			break
 		}
 
-		found = cut{header: header, pos: point.pos, start: point.at}
+		found = cut{header: header, pos: point.Pos, start: point.At}
 	}
 
 	if found.pos == 0 {

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package cues
 
 import (
 	"encoding/binary"
@@ -27,13 +27,13 @@ func TestParseMP4(t *testing.T) {
 	assert.Equal(t, "moov", string(data[36:40]))
 	assert.Equal(t, 32+int(binary.BigEndian.Uint32(data[32:])), index.header)
 	require.Greater(t, len(index.frags), 5)
-	assert.Equal(t, time.Duration(0), index.frags[0].at)
+	assert.Equal(t, time.Duration(0), index.frags[0].At)
 
 	for i, frag := range index.frags {
-		assert.Equal(t, "moof", string(data[frag.pos+4:frag.pos+8]), "fragment %d starts with moof", i)
+		assert.Equal(t, "moof", string(data[frag.Pos+4:frag.Pos+8]), "fragment %d starts with moof", i)
 
 		if i > 0 {
-			assert.Greater(t, frag.at, index.frags[i-1].at)
+			assert.Greater(t, frag.At, index.frags[i-1].At)
 		}
 	}
 }
@@ -68,9 +68,9 @@ func TestReadSidx(t *testing.T) {
 		body = binary.BigEndian.AppendUint32(body, 0x90000000)
 	}
 
-	assert.Equal(t, []cuePoint{
-		{at: 500 * time.Millisecond, pos: 1010},
-		{at: 2500 * time.Millisecond, pos: 1110},
+	assert.Equal(t, []Point{
+		{At: 500 * time.Millisecond, Pos: 1010},
+		{At: 2500 * time.Millisecond, Pos: 1110},
 	}, readSidx(body, 1000))
 
 	binary.BigEndian.PutUint32(body[32:], refTypeBit|100)

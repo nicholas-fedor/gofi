@@ -61,7 +61,7 @@ func readAll(t *testing.T, body io.ReadCloser, data []byte) {
 func TestOpenWithCookies(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 	src := newCookieSource(t, yt, server)
@@ -100,13 +100,13 @@ func TestOpenFallsBack(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			data := fixture(t, "dash.webm")
+			data := audioFixture(t, "dash.webm")
 			server := newMediaServer(t, data)
 			server.refuse("1", http.StatusForbidden)
 
 			yt := newFake(t,
 				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
+				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
@@ -137,7 +137,7 @@ func TestOpenFallsBack(t *testing.T) {
 func TestOpenLiveStream(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 
 	format := resolvedFormat("mp4", 0)
@@ -146,7 +146,7 @@ func TestOpenLiveStream(t *testing.T) {
 
 	yt := newFake(t,
 		fakeRule{Match: "--print", Stdout: resolveLine(t, format)},
-		fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
+		fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 	)
 
 	stream, err := newCookieSource(t, yt, server).Open(t.Context(), "dQw4w9WgXcQ")
@@ -166,7 +166,7 @@ func TestOpenLiveStream(t *testing.T) {
 func TestOpenPipeWithoutInfo(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	format := resolvedFormat("webm", len(data))
 	format["protocol"] = "m3u8_native"
 
@@ -175,7 +175,7 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 
 	yt := newFake(t,
 		fakeRule{Match: "--print", Stdout: string(line) + "\n"},
-		fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
+		fakeRule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
 	)
 
 	stream, err := newTestSource(t, yt, nil).Open(t.Context(), "dQw4w9WgXcQ")

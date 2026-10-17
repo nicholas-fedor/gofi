@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package cues
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 // can start at.
 type webmIndex struct {
 	// cues are the cue points, in time order.
-	cues []cuePoint
+	cues []Point
 	// segment is where the Segment's data starts, which every position counts from.
 	segment int
 	// cluster is where the first Cluster starts, so the bytes before it are the header.
@@ -26,14 +26,6 @@ type webmIndex struct {
 	sizeAt int
 	// sizeLen is the size field's length in bytes.
 	sizeLen int
-}
-
-// cuePoint is a point a decoder can start at: a time and the byte of the file it starts at.
-type cuePoint struct {
-	// at is the time.
-	at time.Duration
-	// pos is the byte.
-	pos int64
 }
 
 // The WebM element IDs gofi reads.
@@ -189,9 +181,9 @@ func findSegment(head []byte) (ebml, bool) {
 //   - scale: the timestamp tick in nanoseconds.
 //
 // Returns:
-//   - []cuePoint: the cue points with their positions in the file.
-func readCues(data []byte, segment, scale int) []cuePoint {
-	var cues []cuePoint
+//   - []Point: the cue points with their positions in the file.
+func readCues(data []byte, segment, scale int) []Point {
+	var cues []Point
 
 	for _, point := range children(data) {
 		if point.id != idCuePoint {
@@ -215,7 +207,7 @@ func readCues(data []byte, segment, scale int) []cuePoint {
 		}
 
 		if pos >= 0 && at >= 0 {
-			cues = append(cues, cuePoint{at: time.Duration(at) * time.Duration(scale), pos: int64(segment + pos)})
+			cues = append(cues, Point{At: time.Duration(at) * time.Duration(scale), Pos: int64(segment + pos)})
 		}
 	}
 

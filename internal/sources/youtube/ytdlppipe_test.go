@@ -24,8 +24,8 @@ func TestPipe(t *testing.T) {
 	t.Run("whole", func(t *testing.T) {
 		t.Parallel()
 
-		data := fixture(t, "dash.webm")
-		yt := newFake(t, fakeRule{Match: "--output -", Cat: fixturePath(t, "dash.webm")})
+		data := audioFixture(t, "dash.webm")
+		yt := newFake(t, fakeRule{Match: "--output -", Cat: audioFixturePath(t, "dash.webm")})
 
 		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipe(Home+"/watch?v=abcdefghijk", "251"), nil)
 		require.NoError(t, err)
@@ -68,8 +68,8 @@ func TestPipe(t *testing.T) {
 	t.Run("input", func(t *testing.T) {
 		t.Parallel()
 
-		data := fixture(t, "dash.webm")
-		yt := newFake(t, fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")})
+		data := audioFixture(t, "dash.webm")
+		yt := newFake(t, fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")})
 
 		body, err := yt.runner().pipe(t.Context(), runArgs{cookies: nil}.pipeInfo("251"), []byte(`{"id":"x"}`))
 		require.NoError(t, err)

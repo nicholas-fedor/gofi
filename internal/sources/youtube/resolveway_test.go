@@ -116,7 +116,7 @@ func withCookies(run []string) bool {
 func TestResolveWithoutCookiesFirst(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t,
 		fakeRule{Match: "--cookies-from-browser", Stdout: resolveOutput(t, "webm", len(data))},

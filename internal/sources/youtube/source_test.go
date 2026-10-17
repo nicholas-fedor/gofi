@@ -38,7 +38,7 @@ func TestMain(m *testing.M) {
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
@@ -78,7 +78,7 @@ func TestOpenFails(t *testing.T) {
 	_, err = src.OpenAt(t.Context(), "dQw4w9WgXcQ", 1)
 	require.ErrorIs(t, err, ErrUnavailable)
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	blocked := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))})
 
 	ctx, cancel := context.WithCancel(t.Context())

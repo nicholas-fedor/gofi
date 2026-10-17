@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package cues
 
 import (
 	"encoding/binary"
@@ -13,7 +13,7 @@ import (
 // fragments its sidx box lists.
 type mp4Index struct {
 	// frags are the fragments' start times and bytes, in order.
-	frags []cuePoint
+	frags []Point
 	// header is where the moov box ends, so the bytes before it are the header.
 	header int
 }
@@ -125,15 +125,15 @@ func boxSize(head []byte, at int) (size, body int) {
 //   - end: where the box ends in the file, which the first fragment's offset counts from.
 //
 // Returns:
-//   - []cuePoint: the fragments, or nil for a box gofi cannot read, such as one that points at
+//   - []Point: the fragments, or nil for a box gofi cannot read, such as one that points at
 //     other sidx boxes.
-func readSidx(body []byte, end int) []cuePoint {
+func readSidx(body []byte, end int) []Point {
 	head, ok := readSidxHead(body)
 	if !ok {
 		return nil
 	}
 
-	frags := make([]cuePoint, 0, head.count)
+	frags := make([]Point, 0, head.count)
 	pos, ticks := end+head.offset, head.start
 
 	for i := range head.count {
@@ -144,7 +144,7 @@ func readSidx(body []byte, end int) []cuePoint {
 			return nil
 		}
 
-		frags = append(frags, cuePoint{at: ticksAt(ticks, head.scale), pos: int64(pos)})
+		frags = append(frags, Point{At: ticksAt(ticks, head.scale), Pos: int64(pos)})
 
 		pos += int(kind & refSizeMask)
 		ticks += int(binary.BigEndian.Uint32(ref[4:8]))

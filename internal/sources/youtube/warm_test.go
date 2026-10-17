@@ -56,7 +56,7 @@ func drain(t *testing.T, body io.ReadCloser) {
 func TestOpenUsesCache(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), testEpoch)})
 	src := newTestSource(t, yt, server)
@@ -89,7 +89,7 @@ func TestOpenUsesCache(t *testing.T) {
 func TestOpenRefusedCache(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
@@ -120,7 +120,7 @@ func TestOpenRefusedCache(t *testing.T) {
 func TestWarm(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 	src := newTestSource(t, yt, server)
@@ -139,7 +139,7 @@ func TestWarm(t *testing.T) {
 func TestWarmFetchesNothing(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: freshOutput(t, len(data), time.Now())})
 

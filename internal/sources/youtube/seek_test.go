@@ -20,6 +20,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
 )
 
 // testLength is how long the 45-second fixtures last.
@@ -39,7 +40,7 @@ const testLength = 45 * time.Second
 func openAt(t *testing.T, name string, offset time.Duration) (*sources.Stream, []byte, *mediaServer) {
 	t.Helper()
 
-	data := fixture(t, name)
+	data := audioFixture(t, name)
 	server := newMediaServer(t, data)
 	ext := strings.TrimPrefix(filepath.Ext(name), ".")
 	yt := newFake(t, fakeRule{Match: "--print", Stdout: resolveOutput(t, ext, len(data))})
@@ -60,13 +61,13 @@ func TestOpenAtWebM(t *testing.T) {
 
 	stream, data, server := openAt(t, "dash.webm", 22*time.Second)
 
-	index, ok := parseWebM(data[:headBytes])
+	index, ok := cues.Read(data[:headBytes])
 	require.True(t, ok)
 
 	want := cut{header: nil, pos: 0, start: 0}
-	for _, cue := range index.cues {
-		if cue.at <= 22*time.Second {
-			want = cut{header: index.header(data), pos: cue.pos, start: cue.at}
+	for _, cue := range index.Points {
+		if cue.At <= 22*time.Second {
+			want = cut{header: index.Header(data), pos: cue.Pos, start: cue.At}
 		}
 	}
 
@@ -96,16 +97,18 @@ func TestOpenAtM4A(t *testing.T) {
 
 	stream, data, _ := openAt(t, "dash.m4a", 30*time.Second)
 
-	index, ok := parseMP4(data[:headBytes])
+	index, ok := cues.Read(data[:headBytes])
 	require.True(t, ok)
+
+	header := index.Header(data)
 
 	assert.Positive(t, stream.Start)
 	assert.LessOrEqual(t, stream.Start, 30*time.Second)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
-	assert.True(t, bytes.HasPrefix(got, data[:index.header]))
-	assert.Equal(t, "moof", string(got[index.header+4:index.header+8]), "a fragment follows the header")
+	assert.True(t, bytes.HasPrefix(got, header))
+	assert.Equal(t, "moof", string(got[len(header)+4:len(header)+8]), "a fragment follows the header")
 }
 
 // TestOpenAtCuesLast covers a WebM file whose Cues lie after its Clusters, which are read from
@@ -153,13 +156,13 @@ func TestOpenAtFallsBack(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			data := fixture(t, "dash.webm")
+			data := audioFixture(t, "dash.webm")
 			server := newMediaServer(t, data)
 			server.refuse("1", http.StatusForbidden)
 
 			yt := newFake(t,
 				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
+				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)
@@ -187,13 +190,13 @@ func TestOpenAtRefusedCut(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			data := fixture(t, "dash.webm")
+			data := audioFixture(t, "dash.webm")
 			server := newMediaServer(t, data)
 			server.refuseAfter(1, http.StatusForbidden)
 
 			yt := newFake(t,
 				fakeRule{Match: "--print", Stdout: resolveOutput(t, "webm", len(data))},
-				fakeRule{Match: "--load-info-json -", Cat: fixturePath(t, "dash.webm")},
+				fakeRule{Match: "--load-info-json -", Cat: audioFixturePath(t, "dash.webm")},
 			)
 
 			stream, err := fallbackSource(t, cookies, yt, server).OpenAt(t.Context(), "dQw4w9WgXcQ", 20*time.Second)

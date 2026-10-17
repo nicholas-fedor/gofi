@@ -38,7 +38,7 @@ func testMedia(data []byte, sig string) *media {
 func TestRangedReader(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	src := newTestSource(t, newFake(t), server)
 
@@ -58,7 +58,7 @@ func TestRangedReader(t *testing.T) {
 func TestRangedReaderFrom(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.m4a")
+	data := audioFixture(t, "dash.m4a")
 	server := newMediaServer(t, data)
 	file := testMedia(data, "0")
 	file.size = -1
@@ -76,7 +76,7 @@ func TestRangedReaderFrom(t *testing.T) {
 func TestRangedReaderReconnects(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 	server.dropAfter(1000)
 
@@ -95,7 +95,7 @@ func TestRangedReaderReconnects(t *testing.T) {
 func TestRangedReaderClosed(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	server := newMediaServer(t, data)
 
 	reader := newRangedReader(t.Context(), newTestSource(t, newFake(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)

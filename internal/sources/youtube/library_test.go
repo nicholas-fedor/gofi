@@ -135,10 +135,10 @@ func trackRefs(tracks []sources.Track) []string {
 func TestCookiesEveryRun(t *testing.T) {
 	t.Parallel()
 
-	data := fixture(t, "dash.webm")
+	data := audioFixture(t, "dash.webm")
 	yt := newFake(t,
 		fakeRule{Match: "--version", Stdout: "2026.08.19\n"},
-		fakeRule{Match: "--output - --", Cat: fixturePath(t, "dash.webm")},
+		fakeRule{Match: "--output - --", Cat: audioFixturePath(t, "dash.webm")},
 		fakeRule{Match: `{"video"`, Stdout: resolveOutput(t, "webm", len(data))},
 		fakeRule{Match: "--print", Cat: fixturePath(t, "video.json")},
 		fakeRule{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")},
