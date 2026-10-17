@@ -85,7 +85,8 @@ type Results struct {
 	Artists []Artist
 	// Albums are the albums that match.
 	Albums []Album
-	// Tracks are the playable tracks that match.
+	// Tracks are the playable tracks that match, with the ones an [AvailabilityChecker] cannot
+	// play in full beside them.
 	Tracks []Track
 	// Playlists are the playlists that match, from a source that has playlists, such as
 	// YouTube. Sources organized around albums leave it empty.

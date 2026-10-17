@@ -1,0 +1,62 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package soundcloud
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/hls"
+	"github.com/nicholas-fedor/gofi/internal/sources/remote"
+)
+
+// TestAPIAnswer covers reading the API's error answers: the statuses gofi tells apart, and any
+// other with SoundCloud's message cut short.
+func TestAPIAnswer(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, apiAnswer(http.StatusUnauthorized, nil), errUnauthorized)
+	require.ErrorIs(t, apiAnswer(http.StatusForbidden, nil), errForbidden)
+	require.ErrorIs(t, apiAnswer(http.StatusNotFound, nil), ErrNotFound)
+	require.ErrorIs(t, apiAnswer(http.StatusTooManyRequests, nil), ErrRateLimited)
+
+	err := apiAnswer(http.StatusBadGateway, []byte(`{"code":502,"message":"`+strings.Repeat("x", 300)+`"}`))
+
+	var apiErr *APIError
+
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusBadGateway, apiErr.Status)
+	assert.Len(t, []rune(apiErr.Message), messageLimit+1)
+	assert.Equal(t, "SoundCloud's API answered HTTP 500", (&APIError{Message: "", Status: 500}).Error())
+}
+
+// TestSignedOut covers marking the failures that signing in again fixes, and leaving the rest.
+func TestSignedOut(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, signedOut(nil))
+	require.ErrorIs(t, signedOut(ErrSignedOut), remote.ErrSignIn)
+	require.ErrorIs(t, signedOut(fmt.Errorf("read: %w", secrets.ErrNotFound)), remote.ErrSignIn)
+
+	marked := signedOut(ErrSignedOut)
+	assert.Equal(t, marked, signedOut(marked), "a marked failure stays as it is")
+
+	other := errors.New("offline")
+	assert.Equal(t, other, signedOut(other))
+}
+
+// TestStreamFailure covers a DRM refusal, which also says ErrDRM, and any other.
+func TestStreamFailure(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, streamFailure(fmt.Errorf("%w: %w", hls.ErrEncrypted, hls.ErrDRM)), ErrDRM)
+	assert.NotErrorIs(t, streamFailure(hls.ErrEncrypted), ErrDRM)
+}

@@ -1,0 +1,238 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package oauth
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"sync"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
+
+// Listener waits on the loopback redirect address for the browser that finishes a sign-in. It
+// serves one request on the redirect path, answers any other path with 404, and closes once that
+// request is answered. It is safe to close from another goroutine.
+type Listener struct {
+	// ln is the bound socket.
+	ln net.Listener
+	// redirect is the redirect address, with the port the socket is bound to.
+	redirect *url.URL
+	// closeOnce closes ln once.
+	closeOnce sync.Once
+}
+
+// callback is what the redirect brought: the code, or why there is none.
+type callback struct {
+	// err is why there is no code, or nil.
+	err error
+	// code is the code.
+	code secrets.Secret
+}
+
+// Waiting for the browser.
+const (
+	// WaitTimeout bounds how long [Listener.Wait] waits for the browser.
+	WaitTimeout = 10 * time.Minute
+	// CallbackPath is the path of the redirect address.
+	CallbackPath = "/callback"
+	// headerTimeout bounds reading a request's headers.
+	headerTimeout = 10 * time.Second
+	// shutdownTimeout bounds finishing the answer once the code came.
+	shutdownTimeout = 5 * time.Second
+	// formLimit is the most bytes of a posted redirect read.
+	formLimit = 16 << 10
+	// signedInPage is what the browser shows once gofi has the code.
+	signedInPage = "<!doctype html><title>gofi</title><p>gofi has the sign-in. You can close this tab.</p>\n"
+	// failedPage is what the browser shows when the redirect brought no code gofi takes. The
+	// reason shows in gofi, so nothing the redirect brought is repeated here.
+	failedPage = "<!doctype html><title>gofi</title><p>gofi could not sign in. See gofi for why.</p>\n"
+)
+
+// Listen binds a loopback address for the redirect, such as 127.0.0.1:8765, or 127.0.0.1:0 for
+// any free port, before the sign-in link is shown, so the browser always finds it.
+//
+// Parameters:
+//   - ctx: bounds binding the address.
+//   - address: the host and port, on 127.0.0.1 or ::1.
+//
+// Returns:
+//   - *Listener: the listener, which the caller closes.
+//   - error: [ErrNotLoopback], or the failure to bind, such as a port another program holds.
+func Listen(ctx context.Context, address string) (*Listener, error) {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, fmt.Errorf("listen for the sign-in: %w", err)
+	}
+
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		return nil, fmt.Errorf("%w: %s", ErrNotLoopback, address)
+	}
+
+	var config net.ListenConfig
+
+	ln, err := config.Listen(ctx, "tcp", address)
+	if err != nil {
+		return nil, fmt.Errorf("listen for the sign-in on %s: %w", address, err)
+	}
+
+	redirect, err := RedirectFor(ln.Addr().String())
+	if err != nil {
+		_ = ln.Close()
+
+		return nil, err
+	}
+
+	return &Listener{ln: ln, redirect: redirect, closeOnce: sync.Once{}}, nil
+}
+
+// RedirectFor returns the redirect address of a loopback listen address: plain http, the host
+// and port, and [CallbackPath].
+//
+// Parameters:
+//   - address: the host and port, such as 127.0.0.1:8765.
+//
+// Returns:
+//   - *[url.URL]: the redirect address, such as http://127.0.0.1:8765/callback.
+//   - error: [ErrNotLoopback] for an address that does not make one.
+func RedirectFor(address string) (*url.URL, error) {
+	redirect, err := url.Parse(plainScheme + schemeSeparator + address + CallbackPath)
+	if err != nil || redirect.Host != address {
+		return nil, fmt.Errorf("%w: %q", ErrNotLoopback, address)
+	}
+
+	return redirect, nil
+}
+
+// Close stops listening. Closing it again does nothing.
+//
+// Returns:
+//   - error: always nil.
+func (l *Listener) Close() error {
+	l.closeOnce.Do(func() { _ = l.ln.Close() })
+
+	return nil
+}
+
+// Redirect returns the redirect address the listener answers, with the port it is bound to.
+//
+// Returns:
+//   - *[url.URL]: a copy of the address, such as http://127.0.0.1:8765/callback.
+func (l *Listener) Redirect() *url.URL {
+	copied := *l.redirect
+
+	return &copied
+}
+
+// Wait serves the browser until one request reaches the redirect path, checks it as [Values]
+// does, answers it, and closes. It waits at most [WaitTimeout].
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - state: the sign-in's state.
+//
+// Returns:
+//   - secrets.Secret: the code.
+//   - error: as [Values] returns, or the cause of ctx or the timeout.
+func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
+	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
+	defer cancel()
+
+	got := make(chan callback, 1)
+
+	server := new(http.Server)
+
+	server.Handler, server.ReadHeaderTimeout = l.handler(state, got), headerTimeout
+	// The TUI holds the terminal, so the server's own complaints go nowhere.
+	server.ErrorLog = log.New(io.Discard, "", 0)
+
+	var wg sync.WaitGroup
+
+	served := make(chan error, 1)
+
+	wg.Go(func() { served <- server.Serve(l.ln) })
+
+	var result callback
+
+	select {
+	case result = <-got:
+	case err := <-served:
+		result = callback{err: fmt.Errorf("listen for the browser: %w", err), code: secrets.Secret{}}
+	case <-ctx.Done():
+		result = callback{err: fmt.Errorf("wait for the browser: %w", context.Cause(ctx)), code: secrets.Secret{}}
+	}
+
+	// The browser's answer is written before the code is sent, so a short grace finishes it.
+	stop, cancelStop := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancelStop()
+
+	shutdownErr := server.Shutdown(stop)
+	if shutdownErr != nil {
+		_ = server.Close()
+	}
+
+	wg.Wait()
+
+	_ = l.Close()
+
+	return result.code, result.err
+}
+
+// handler answers the browser: the redirect path once, with the outcome sent on got, and 404
+// for any other path, such as the favicon the browser asks for.
+//
+// Parameters:
+//   - state: the sign-in's state.
+//   - got: receives the outcome of the first request on the redirect path.
+//
+// Returns:
+//   - [http.Handler]: the handler.
+func (l *Listener) handler(state string, got chan<- callback) http.Handler {
+	var once sync.Once
+
+	return http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
+		if !samePath(req.URL.Path, l.redirect.Path) {
+			http.NotFound(resp, req)
+
+			return
+		}
+
+		if req.Method != http.MethodGet && req.Method != http.MethodPost {
+			http.Error(resp, "method not allowed", http.StatusMethodNotAllowed)
+
+			return
+		}
+
+		req.Body = http.MaxBytesReader(resp, req.Body, formLimit)
+
+		result := callback{err: nil, code: secrets.Secret{}}
+
+		err := req.ParseForm()
+		if err != nil {
+			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
+		} else {
+			result.code, result.err = Values(req.Form, state)
+		}
+
+		page, status := signedInPage, http.StatusOK
+		if result.err != nil {
+			page, status = failedPage, http.StatusBadRequest
+		}
+
+		resp.Header().Set("Content-Type", "text/html; charset=utf-8")
+		resp.Header().Set("Cache-Control", "no-store")
+		resp.WriteHeader(status)
+
+		//nolint:errcheck // The page is a courtesy to the browser, and the outcome stands without it.
+		_, _ = io.WriteString(resp, page)
+
+		once.Do(func() { got <- result })
+	})
+}

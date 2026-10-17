@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/httpx"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
@@ -36,7 +37,7 @@ const (
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
-		Short: "Add, edit, list, test and remove music servers and YouTube, and choose what search asks",
+		Short: "Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks",
 		Args:  cobra.NoArgs,
 	}
 
@@ -48,7 +49,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 
 	add.AddCommand(
 		addSubsonicCommand(rootFlags), addJellyfinCommand(rootFlags), addPlexCommand(rootFlags),
-		addYouTubeCommand(rootFlags),
+		addYouTubeCommand(rootFlags), addSoundCloudCommand(rootFlags),
 	)
 
 	cmd.AddCommand(
@@ -62,14 +63,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 				return sourcecli.List(cmd.Context(), cmd.OutOrStdout(), sess)
 			}),
 		},
-		&cobra.Command{
-			Use:   "test NAME",
-			Short: "Log in to a music server with its stored credentials",
-			Args:  cobra.ExactArgs(1),
-			RunE: reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return sourcecli.Test(cmd.Context(), cmd.OutOrStdout(), sess, args[0], options(cmd, sess))
-			}),
-		},
+		testCommand(rootFlags),
 		&cobra.Command{
 			Use:   "remove NAME",
 			Short: "Remove a music server, its credentials and its songs in the queue",
@@ -226,6 +220,60 @@ func addYouTubeCommand(rootFlags *root.Flags) *cobra.Command {
 	youTubeFlags.Bind(cmd.Flags())
 
 	return cmd
+}
+
+// testCommand returns source test.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func testCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "test NAME",
+		Short: "Log in to a source with its stored credentials",
+		Long: "Log in to a source with its stored credentials. It runs beside a running gofi, apart from a " +
+			"SoundCloud source, whose test renews its sign-in and so needs gofi to be quit first.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return sourcecli.TestSource(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0],
+				func(sess *session.Session) *sourcecli.Options { return options(cmd, sess) })
+		},
+	}
+}
+
+// addSoundCloudCommand returns source add soundcloud.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func addSoundCloudCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "soundcloud [NAME]",
+		Short: "Add your SoundCloud account, through your own SoundCloud app",
+		Long: "Add your SoundCloud account through SoundCloud's API, with your own app, which you register at " +
+			"soundcloud.com/you/apps and SoundCloud reviews. Register " + soundcloud.RedirectURI + " as its " +
+			"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags, prints a " +
+			"link to sign in, and keeps the client and the account's refresh token in the secrets store. When the " +
+			"browser runs on this machine, gofi finishes the sign-in once it reaches " + soundcloud.RedirectURI +
+			". When it runs on another machine, such as over SSH, paste the address it ended on. The source is " +
+			"called SoundCloud unless you name it, and shows in gofi from its next start.",
+		Example: "  gofi source add soundcloud\n  gofi source add soundcloud work",
+		Args:    cobra.MaximumNArgs(1),
+		RunE: adding(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
+			name := ""
+			if len(args) > 0 {
+				name = args[0]
+			}
+
+			login := sourcecli.SoundCloudLogin{Listen: "", Wait: 0}
+
+			return sourcecli.AddSoundCloud(cmd.Context(), cmd.OutOrStdout(), sess, name, &login, options(cmd, sess))
+		}),
+	}
 }
 
 // options returns the outside world the source commands use: the terminal for questions, the

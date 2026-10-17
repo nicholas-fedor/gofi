@@ -19,6 +19,7 @@ gofi source add [command]
 | --- | --- |
 | [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |
 | [gofi source add plex](/cli-reference/source/add/plex/) | Add a Plex Media Server, approving gofi on plex.tv |
+| [gofi source add soundcloud](/cli-reference/source/add/soundcloud/) | Add your SoundCloud account, through your own SoundCloud app |
 | [gofi source add subsonic](/cli-reference/source/add/subsonic/) | Add a Navidrome or other Subsonic-compatible server |
 | [gofi source add youtube](/cli-reference/source/add/youtube/) | Turn on YouTube and YouTube Music, played through the yt-dlp you install |
 

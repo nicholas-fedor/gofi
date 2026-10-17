@@ -33,7 +33,7 @@ const vodPlaylist = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-PLAYLIST-TYPE:VOD\
 func openFake(t *testing.T, fake *fakeHLS, path string, titles *titleLog) (*Stream, error) {
 	t.Helper()
 
-	opts := Options{Title: nil, UserAgent: "gofi"}
+	opts := Options{Title: nil, UserAgent: "gofi", Start: 0, Fragmented: false}
 	if titles != nil {
 		opts.Title = titles.add
 	}
@@ -85,7 +85,7 @@ func TestStreamGapsAndRanges(t *testing.T) {
 
 	client := &http.Client{Transport: rangeHeaders{next: fake}}
 
-	stream, err := Open(t.Context(), client, fakeBase+"/index.m3u8", Options{Title: nil, UserAgent: ""})
+	stream, err := Open(t.Context(), client, fakeBase+"/index.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Close() })
@@ -104,7 +104,7 @@ func TestStreamBreaks(t *testing.T) {
 	fake := newFake(segmentPages(map[string]page{"/index.m3u8": text(vodPlaylist)}, 0, 2, 2))
 	client := &http.Client{Transport: breaking{next: fake, path: "/seg1.mp3"}}
 
-	stream, err := Open(t.Context(), client, fakeBase+"/index.m3u8", Options{Title: nil, UserAgent: ""})
+	stream, err := Open(t.Context(), client, fakeBase+"/index.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Close() })

@@ -116,8 +116,9 @@ func TestParseMediaRanges(t *testing.T) {
 	assert.Equal(t, int64(-1), parsed.segments[2].offset)
 }
 
-// TestParseMediaRefuses covers what gofi refuses to play: encrypted segments, fragmented MP4,
-// and playlists that break the format.
+// TestParseMediaRefuses covers what gofi refuses to play: encrypted segments, a DRM key, and
+// playlists that break the format, among them an initialization section that names no address
+// or a range that does not parse, and a second one.
 func TestParseMediaRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +133,17 @@ func TestParseMediaRefuses(t *testing.T) {
 		err error
 	}{
 		{name: "aes", body: "#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n#EXTINF:6,\na.ts\n", err: ErrEncrypted},
-		{name: "sample aes", body: "#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"k\"\n", err: ErrEncrypted},
-		{name: "fmp4", body: "#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.m4s\n", err: ErrFragmentedMP4},
+		{name: "sample aes", body: "#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"k\"\n", err: ErrDRM},
+		{
+			name: "drm format", body: "#EXT-X-KEY:METHOD=AES-128,URI=\"k\",KEYFORMAT=\"com.microsoft.playready\"\n",
+			err: ErrDRM,
+		},
+		{name: "map without uri", body: "#EXT-X-MAP:BYTERANGE=\"10@0\"\n", err: ErrBadPlaylist},
+		{name: "map bad range", body: "#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"x@0\"\n", err: ErrBadPlaylist},
+		{
+			name: "second map", body: "#EXT-X-MAP:URI=\"a.mp4\"\n#EXTINF:6,\na.m4s\n#EXT-X-MAP:URI=\"b.mp4\"\n",
+			err: ErrBadPlaylist,
+		},
 		{name: "no extinf", body: "a.ts\n", err: ErrBadPlaylist},
 		{name: "bad duration", body: "#EXTINF:six,\na.ts\n", err: ErrBadPlaylist},
 		{name: "bad range", body: "#EXTINF:6,\n#EXT-X-BYTERANGE:x@1\na.ts\n", err: ErrBadPlaylist},
@@ -159,6 +169,31 @@ func TestParseMediaKeyNone(t *testing.T) {
 	parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:6,\na.ts\n")
 	require.NoError(t, err)
 	assert.Len(t, parsed.segments, 1)
+}
+
+// TestParseMediaMap covers an EXT-X-MAP tag, which names the initialization section of
+// fragmented MP4 segments: its address resolves against the playlist's, its sub-range is kept,
+// the same section named again is no second one, and an AES-128 key whose format is the
+// identity one is refused as encryption but not as DRM.
+func TestParseMediaMap(t *testing.T) {
+	t.Parallel()
+
+	parsed, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"44@5\"\n"+
+		"#EXTINF:6,\na.m4s\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"44@5\"\n#EXTINF:6,\nb.m4s\n#EXT-X-ENDLIST\n")
+	require.NoError(t, err)
+	require.NotNil(t, parsed.init)
+	assert.Equal(t, mediaBase[:strings.LastIndex(mediaBase, "/")+1]+"init.mp4", parsed.init.uri.String())
+	assert.Equal(t, [2]int64{5, 44}, [2]int64{parsed.init.offset, parsed.init.length})
+	assert.Len(t, parsed.segments, 2)
+
+	whole, err := parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:6,\na.m4s\n")
+	require.NoError(t, err)
+	assert.Equal(t, [2]int64{-1, 0}, [2]int64{whole.init.offset, whole.init.length})
+
+	_, err = parseMediaText(t, "#EXTM3U\n#EXT-X-TARGETDURATION:6\n"+
+		"#EXT-X-KEY:METHOD=AES-128,URI=\"k\",KEYFORMAT=\"identity\"\n#EXTINF:6,\na.ts\n")
+	require.ErrorIs(t, err, ErrEncrypted)
+	assert.NotErrorIs(t, err, ErrDRM)
 }
 
 // TestParseMediaTargetDuration covers a target duration that does not parse, and lines without

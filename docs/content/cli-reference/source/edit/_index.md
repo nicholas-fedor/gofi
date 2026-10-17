@@ -13,6 +13,8 @@ A Subsonic server takes --url, --user and --password, which asks for the passwor
 
 A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and --google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays as it is. --no-account turns both off. A Google account turned off keeps its client and refresh token in the secrets store, and --google turns it on again with them, without signing in. --google on a source that uses its Google account, or keeps none, signs in again. --forget-google turns it off and deletes its client and refresh token.
 
+A SoundCloud source signs in again with --sign-in, with the app it keeps, as gofi source add soundcloud signs in.
+
 ## Usage
 
 ```text
@@ -29,6 +31,7 @@ gofi source edit YouTube --cookies-from-browser brave:"Profile 1" --google
 gofi source edit YouTube --no-google
 gofi source edit YouTube --forget-google
 gofi source edit YouTube --no-account
+gofi source edit SoundCloud --sign-in
 ```
 
 ## Flags
@@ -44,6 +47,7 @@ gofi source edit YouTube --no-account
 | `--no-google` | bool | | Have a YouTube source stop using its Google account, keeping its client and refresh token for --google |
 | `--password` | bool | | Ask for a new password on the terminal, for Subsonic and Jellyfin servers |
 | `--quick-connect` | bool | | Sign in to a Jellyfin server again with a code you approve in its Quick Connect |
+| `--sign-in` | bool | | Sign a SoundCloud source in again, with the app it keeps |
 | `--url` | string | | New server address, for Subsonic and Jellyfin servers |
 | `-u`, `--user` | string | | New account name on the server, for Subsonic and Jellyfin servers |
 

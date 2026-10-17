@@ -26,6 +26,14 @@ type Options struct {
 	Title func(title string)
 	// UserAgent is sent with every request, or "" to send Go's default.
 	UserAgent string
+	// Start is where reading starts in a playlist that ends, such as a track that seeks: at the
+	// segment that holds it, whose start [Stream.Start] reports. A live playlist starts at its
+	// live edge whatever Start says.
+	Start time.Duration
+	// Fragmented reads a playlist that ends whose segments are fragmented MP4, sending the
+	// initialization section its EXT-X-MAP tag names first, for ffmpeg to decode. Without it,
+	// such a stream is refused with [ErrFragmentedMP4].
+	Fragmented bool
 }
 
 // Stream reads the segments of an HLS stream one after another, as one stream of bytes. A live
@@ -50,20 +58,27 @@ type Stream struct {
 	playlist *url.URL
 	// current is the segment being read, or nil between segments.
 	current *segmentBody
-	// opts holds the title callback and the User-Agent.
-	opts Options
 	// codec labels the stream's codec, such as AAC, or "" when unknown.
 	codec string
 	// title is the last title reported.
 	title string
+	// init is the initialization section of fragmented MP4 segments, which the first segment
+	// read is sent after, or nil.
+	init []byte
 	// pending are the segments queued and not yet read, oldest first.
 	pending []segment
+	// opts holds the title callback, the User-Agent and how the stream starts.
+	opts Options
 	// next is the media sequence number of the segment after the last one queued.
 	next int64
 	// target is the playlist's target duration.
 	target time.Duration
 	// wait is how long after loaded the playlist may load again.
 	wait time.Duration
+	// begins is where the first segment read starts in the playlist.
+	begins time.Duration
+	// length is how long a playlist that ends lasts, or 0 for a live one.
+	length time.Duration
 	// bandwidth is the variant's peak bitrate in bits per second, or 0 when unknown.
 	bandwidth int64
 	// kind is the format of the segments, which the first segment tells.
@@ -82,6 +97,9 @@ type Stream struct {
 const (
 	// maxPlaylist is the most bytes of a playlist read, about a day of 6-second segments.
 	maxPlaylist = 2 << 20
+	// maxInit is the most bytes of a fragmented MP4 initialization section read, many times
+	// what an audio track's holds.
+	maxInit = 1 << 20
 	// playlistTimeout bounds loading one playlist.
 	playlistTimeout = 15 * time.Second
 	// segmentFloor is the least time a segment may take to arrive.
@@ -160,16 +178,30 @@ func (s *Stream) Ended() bool {
 }
 
 // Extension returns the file extension that names the decoder of the stream's bytes: .mp3 for
-// packed MP3, which gofi decodes itself, and .aac for AAC and MPEG-TS, which ffmpeg decodes.
+// packed MP3, which gofi decodes itself, .m4a for fragmented MP4, and .aac for AAC and MPEG-TS,
+// which ffmpeg decodes.
 //
 // Returns:
 //   - string: the extension with its dot.
 func (s *Stream) Extension() string {
-	if s.kind == containerMP3 {
+	switch s.kind {
+	case containerMP3:
 		return ".mp3"
+	case containerMP4:
+		return ".m4a"
+	case containerTS, containerADTS:
+		return ".aac"
+	default:
+		return ".aac"
 	}
+}
 
-	return ".aac"
+// Length returns how long a playlist that ends lasts, by its segments' EXTINF tags.
+//
+// Returns:
+//   - [time.Duration]: the length, or 0 for a live playlist.
+func (s *Stream) Length() time.Duration {
+	return s.length
 }
 
 // Read returns the next bytes of the stream, loading segments and reloading the playlist as it
@@ -210,6 +242,15 @@ func (s *Stream) Read(dst []byte) (int, error) {
 			return read, nil
 		}
 	}
+}
+
+// Start returns where the stream starts in its playlist: the start of the segment that holds
+// [Options.Start], or 0.
+//
+// Returns:
+//   - [time.Duration]: the start.
+func (s *Stream) Start() time.Duration {
+	return s.begins
 }
 
 // closeCurrent closes the segment being read, unless Close already did.

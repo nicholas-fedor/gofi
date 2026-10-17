@@ -119,8 +119,10 @@ func TestRegister(t *testing.T) {
 		Kind: KindPlex, Name: "attic", URL: "http://plex.invalid:32400", Server: KindPlex,
 		Extra: map[string]string{ExtraPlexClient: "client-1", ExtraPlexMachine: "machine-1"},
 	}, map[string]secrets.Secret{FieldPlexToken: secrets.New("t"), FieldPlexAccount: secrets.New("a")})
-	// A YouTube account is no server, so it is left out.
+	// A YouTube or SoundCloud account is no server, so it is left out.
 	add(&accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
+	add(&accounts.Account{Kind: accounts.KindSoundCloud, Name: "soundcloud", URL: "https://soundcloud.com"},
+		map[string]secrets.Secret{"refresh-token": secrets.New("r")})
 
 	client, count := countingClient()
 	registered := recorder{}

@@ -10,13 +10,15 @@ import (
 )
 
 // TestIsServer covers telling a music server's source key from the sources that hear of no
-// plays: the local files, radio and a YouTube source, whose key looks like a server's.
+// plays: the local files, radio, and a YouTube or SoundCloud source, whose key looks like a
+// server's.
 func TestIsServer(t *testing.T) {
 	t.Parallel()
 
 	assert.True(t, isServer("navidrome:3"))
 	assert.True(t, isServer("plex:4"))
 	assert.False(t, isServer("youtube:7"))
+	assert.False(t, isServer("soundcloud:8"))
 	assert.False(t, isServer("local"))
 	assert.False(t, isServer("radio"))
 }

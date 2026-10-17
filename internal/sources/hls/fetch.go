@@ -75,6 +75,48 @@ func (s *Stream) fetchMedia(target *url.URL) (*media, error) {
 	return parsed.media, nil
 }
 
+// fragments fetches the initialization section of a playlist of fragmented MP4 segments, which
+// the first segment read is sent after. A playlist without one is left as it is.
+//
+// Parameters:
+//   - list: the media playlist.
+//
+// Returns:
+//   - error: [ErrFragmentedMP4] for a stream that did not ask for fragmented MP4 or a live one,
+//     [ErrBadPlaylist] for a section over [maxInit] bytes, or the request failure.
+func (s *Stream) fragments(list *media) error {
+	if list.init == nil {
+		return nil
+	}
+
+	if !s.opts.Fragmented || !list.ended {
+		return ErrFragmentedMP4
+	}
+
+	ctx, cancel := context.WithTimeout(s.ctx, playlistTimeout)
+	defer cancel()
+
+	resp, err := get(ctx, s.client, list.init.uri, s.opts.UserAgent, *list.init)
+	if err != nil {
+		return s.failure("fetch initialization section", err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	section, err := io.ReadAll(io.LimitReader(resp.Body, maxInit+1))
+	if err != nil {
+		return s.failure("fetch initialization section", err)
+	}
+
+	if len(section) > maxInit {
+		return fmt.Errorf("%w: the initialization section is over %d bytes", ErrBadPlaylist, maxInit)
+	}
+
+	s.init, s.kind = section, containerMP4
+
+	return nil
+}
+
 // get sends a GET request for a playlist or a segment, asking for the segment's sub-range when
 // it has one.
 //

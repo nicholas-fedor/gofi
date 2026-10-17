@@ -4,6 +4,7 @@
 package hls
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"net/url"
@@ -14,6 +15,9 @@ import (
 
 // media is a media playlist: the segments of one stream, in order.
 type media struct {
+	// init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag
+	// names, or nil.
+	init *segment
 	// segments are the segments, oldest first.
 	segments []segment
 	// target is the longest a segment lasts, which paces the reloads of a live playlist.
@@ -61,12 +65,22 @@ type mediaParser struct {
 // mediaTag handles one tag of a media playlist.
 type mediaTag func(p *mediaParser, value string) error
 
-// Values of the EXT-X-KEY tag.
+// Values of the EXT-X-KEY and EXT-X-MAP tags.
 const (
 	// keyMethod is the attribute that names the encryption.
 	keyMethod = "METHOD"
 	// keyNone is the method of segments that are not encrypted.
 	keyNone = "NONE"
+	// keyFormat is the attribute that names the key's format, which a DRM system sets.
+	keyFormat = "KEYFORMAT"
+	// identityFormat is the key format of a key served as it is, with no DRM system.
+	identityFormat = "identity"
+	// sampleAES starts the methods that encrypt samples, which DRM systems use.
+	sampleAES = "SAMPLE-AES"
+	// keyURI is the attribute that names an initialization section's address.
+	keyURI = "URI"
+	// keyRange is the attribute that names an initialization section's sub-range.
+	keyRange = "BYTERANGE"
 )
 
 // mediaTags are the handlers of the media playlist tags gofi reads. Other tags are skipped.
@@ -92,12 +106,12 @@ var mediaTags = map[string]mediaTag{
 //
 // Returns:
 //   - *media: the playlist.
-//   - error: [ErrEncrypted], [ErrFragmentedMP4], or [ErrBadPlaylist] for a tag that does not
-//     parse, a segment without an EXTINF tag, or a playlist without a target duration.
+//   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment
+//     without an EXTINF tag, or a playlist without a target duration.
 func parseMedia(base *url.URL, lines []string) (*media, error) {
 	parser := &mediaParser{
-		base: base, parsed: &media{segments: nil, target: 0, ended: false}, next: newSegment(), sequence: 0,
-		rangeEnd: 0, described: false,
+		base: base, parsed: &media{segments: nil, init: nil, target: 0, ended: false}, next: newSegment(),
+		sequence: 0, rangeEnd: 0, described: false,
 	}
 
 	for _, line := range lines {
@@ -155,13 +169,69 @@ func (p *mediaParser) end(string) error {
 	return nil
 }
 
-// fragmented refuses an EXT-X-MAP tag, which names the initialization section of fragmented
-// MP4 segments.
+// fragmented reads an EXT-X-MAP tag, which names the initialization section of fragmented MP4
+// segments, and its sub-range when it has one. A stream refuses the playlist unless it reads
+// fragmented MP4.
+//
+// Parameters:
+//   - value: the tag's attribute list, such as URI="init.mp4".
 //
 // Returns:
-//   - error: [ErrFragmentedMP4].
-func (*mediaParser) fragmented(string) error {
-	return ErrFragmentedMP4
+//   - error: [ErrBadPlaylist] for a tag without a URI, a range that does not parse, or a second
+//     initialization section.
+func (p *mediaParser) fragmented(value string) error {
+	attrs := parseAttributes(value)
+
+	uri, err := resolve(p.base, attrs[keyURI])
+	if attrs[keyURI] == "" || err != nil {
+		return fmt.Errorf("%w: an EXT-X-MAP tag names no initialization section", ErrBadPlaylist)
+	}
+
+	section, err := initSection(uri, attrs[keyRange])
+	if err != nil {
+		return err
+	}
+
+	if had := p.parsed.init; had != nil && (had.uri.String() != uri.String() || had.offset != section.offset) {
+		return fmt.Errorf("%w: the playlist names more than one initialization section", ErrBadPlaylist)
+	}
+
+	p.parsed.init = &section
+
+	return nil
+}
+
+// initSection returns an initialization section: its address, and the sub-range its EXT-X-MAP
+// tag names, if any.
+//
+// Parameters:
+//   - uri: the section's address.
+//   - span: the tag's BYTERANGE attribute, such as 720@0, or "" for the whole resource.
+//
+// Returns:
+//   - segment: the section.
+//   - error: [ErrBadPlaylist] for a range that does not parse.
+func initSection(uri *url.URL, span string) (segment, error) {
+	section := newSegment()
+
+	section.uri = uri
+
+	if span == "" {
+		return section, nil
+	}
+
+	lengthText, offsetText, _ := strings.Cut(span, "@")
+
+	length, lengthErr := strconv.ParseInt(lengthText, 10, 64)
+	offset, offsetErr := strconv.ParseInt(cmp.Or(offsetText, "0"), 10, 64)
+
+	if lengthErr != nil || offsetErr != nil || length <= 0 || offset < 0 {
+		return segment{}, fmt.Errorf("%w: initialization range %q", ErrBadPlaylist, span)
+	}
+
+	section.offset, section.length = offset, length
+
+	return section, nil
 }
 
 // inf reads an EXTINF tag: the next segment's duration and title.
@@ -186,20 +256,28 @@ func (p *mediaParser) inf(value string) error {
 	return nil
 }
 
-// key reads an EXT-X-KEY tag, refusing any encryption.
+// key reads an EXT-X-KEY tag, refusing any encryption. A key that names a DRM system, through
+// a SAMPLE-AES method or a key format other than the identity one, is refused as DRM.
 //
 // Parameters:
 //   - value: the tag's attribute list.
 //
 // Returns:
-//   - error: [ErrEncrypted] for a method other than NONE.
+//   - error: [ErrEncrypted] for a method other than NONE, which also matches [ErrDRM] for a DRM
+//     key.
 func (*mediaParser) key(value string) error {
-	method := parseAttributes(value)[keyMethod]
-	if method != keyNone {
+	attrs := parseAttributes(value)
+
+	method := attrs[keyMethod]
+
+	switch {
+	case method == keyNone:
+		return nil
+	case strings.HasPrefix(method, sampleAES), attrs[keyFormat] != "" && attrs[keyFormat] != identityFormat:
+		return fmt.Errorf("%w: %w: %s", ErrEncrypted, ErrDRM, method)
+	default:
 		return fmt.Errorf("%w: %s", ErrEncrypted, method)
 	}
-
-	return nil
 }
 
 // line reads one line: a tag, a comment, or the URI of a segment.

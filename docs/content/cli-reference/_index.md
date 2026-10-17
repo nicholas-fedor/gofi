@@ -94,17 +94,18 @@ gofi [command]
 | [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
 | [gofi seek](/cli-reference/seek/) | Seek to a position such as 1:30, or by an offset such as +10s |
 | [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
-| [gofi source](/cli-reference/source/) | Add, edit, list, test and remove music servers and YouTube, and choose what search asks |
+| [gofi source](/cli-reference/source/) | Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks |
 | [gofi source add](/cli-reference/source/add/) | Add a music server |
 | [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |
 | [gofi source add plex](/cli-reference/source/add/plex/) | Add a Plex Media Server, approving gofi on plex.tv |
+| [gofi source add soundcloud](/cli-reference/source/add/soundcloud/) | Add your SoundCloud account, through your own SoundCloud app |
 | [gofi source add subsonic](/cli-reference/source/add/subsonic/) | Add a Navidrome or other Subsonic-compatible server |
 | [gofi source add youtube](/cli-reference/source/add/youtube/) | Turn on YouTube and YouTube Music, played through the yt-dlp you install |
 | [gofi source edit](/cli-reference/source/edit/) | Rename a source, or change its address or how it signs in |
 | [gofi source list](/cli-reference/source/list/) | List the music servers |
 | [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
 | [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |
-| [gofi source test](/cli-reference/source/test/) | Log in to a music server with its stored credentials |
+| [gofi source test](/cli-reference/source/test/) | Log in to a source with its stored credentials |
 | [gofi status](/cli-reference/status/) | Show what is playing |
 | [gofi stop](/cli-reference/stop/) | Stop playback and keep the queue |
 | [gofi theme](/cli-reference/theme/) | Import and export themes |

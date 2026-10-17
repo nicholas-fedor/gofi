@@ -51,6 +51,47 @@ func startAt(list *media) int {
 	return liveEdge(list.segments, list.target)
 }
 
+// startFrom returns where reading starts in a playlist that ends for a start partway through:
+// the segment that holds at, or the last segment for a time past the end.
+//
+// Parameters:
+//   - segments: the playlist's segments.
+//   - at: where to start, or 0 for the start.
+//
+// Returns:
+//   - int: the index of the first segment to read.
+//   - [time.Duration]: where that segment starts in the playlist.
+func startFrom(segments []segment, at time.Duration) (int, time.Duration) {
+	var begins time.Duration
+
+	for i, next := range segments {
+		if at < begins+next.duration || i == len(segments)-1 {
+			return i, begins
+		}
+
+		begins += next.duration
+	}
+
+	return 0, 0
+}
+
+// playLength adds up how long a playlist's segments play.
+//
+// Parameters:
+//   - segments: the segments.
+//
+// Returns:
+//   - [time.Duration]: the total.
+func playLength(segments []segment) time.Duration {
+	var total time.Duration
+
+	for _, next := range segments {
+		total += next.duration
+	}
+
+	return total
+}
+
 // reload loads the playlist again once the wait since the last load has passed: the target
 // duration after a load that found new segments, half of it after one that did not. A live
 // playlist that gains no segment for [staleTargets] target durations has stalled, and its

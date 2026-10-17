@@ -60,7 +60,9 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 				s.titles.Set(ref, title)
 			}
 		},
-		UserAgent: userAgent,
+		UserAgent:  userAgent,
+		Start:      0,
+		Fragmented: false,
 	}
 
 	stream, err := hls.OpenResponse(ctx, s.http, resp, opts)

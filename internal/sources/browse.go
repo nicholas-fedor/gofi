@@ -28,7 +28,8 @@ type Browser interface {
 	//     to list the albums.
 	Albums(ctx context.Context, q AlbumQuery) (Page[Album], error)
 	// AlbumTracks returns the playable tracks of the album whose Ref is album, in disc and track
-	// order. Tracks the source cannot open are left out.
+	// order. Tracks the source cannot open are left out, unless the source is an
+	// [AvailabilityChecker], which keeps them and says how much of each it plays.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

@@ -1,0 +1,116 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package oauth
+
+import (
+	"crypto/subtle"
+	"net/url"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
+
+// The parameters a redirect brings back.
+const (
+	// paramCode holds the sign-in's code.
+	paramCode = "code"
+	// paramState holds the sign-in's state.
+	paramState = "state"
+	// paramError holds the error of a sign-in that failed.
+	paramError = "error"
+	// schemeSeparator separates an address's scheme from the rest.
+	schemeSeparator = "://"
+	// plainScheme is the scheme of a loopback redirect address.
+	plainScheme = "http"
+)
+
+// Pasted reads the address a browser ended on after the sign-in, as the user pastes it when the
+// browser runs on another machine, such as over SSH, and the loopback listener never hears from
+// it. It is checked as the listener checks the redirect: the same scheme, host, port and path as
+// the redirect address, the sign-in's state, and a code. An address pasted without its scheme
+// gets http://.
+//
+// Parameters:
+//   - raw: the address, such as http://127.0.0.1:8765/callback?code=...&state=....
+//   - redirect: the sign-in's redirect address.
+//   - state: the sign-in's state.
+//
+// Returns:
+//   - secrets.Secret: the code.
+//   - error: [ErrNotRedirect], [ErrState], [ErrDenied], [ErrNoCode], or a [*SignInError] for the
+//     error the redirect brought back. No error quotes the address.
+func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error) {
+	raw = strings.TrimSpace(raw)
+	if !strings.Contains(raw, schemeSeparator) {
+		raw = plainScheme + schemeSeparator + raw
+	}
+
+	got, err := url.Parse(raw)
+	if err != nil || !sameEndpoint(got, redirect) {
+		return secrets.Secret{}, ErrNotRedirect
+	}
+
+	return Values(got.Query(), state)
+}
+
+// Values reads what a redirect brings back: the state, which must be the sign-in's, then an
+// error or the code.
+//
+// Parameters:
+//   - values: the redirect's query or form.
+//   - state: the sign-in's state.
+//
+// Returns:
+//   - secrets.Secret: the code.
+//   - error: [ErrState], [ErrDenied], [ErrNoCode], or a [*SignInError] naming the error code.
+func Values(values url.Values, state string) (secrets.Secret, error) {
+	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
+		return secrets.Secret{}, ErrState
+	}
+
+	switch code := values.Get(paramError); {
+	case code == codeDenied:
+		return secrets.Secret{}, ErrDenied
+	case code != "":
+		if len(code) > maxCode {
+			code = ""
+		}
+
+		return secrets.Secret{}, &SignInError{Code: code, Status: 0}
+	default:
+	}
+
+	code := values.Get(paramCode)
+	if code == "" {
+		return secrets.Secret{}, ErrNoCode
+	}
+
+	return secrets.New(code), nil
+}
+
+// sameEndpoint reports whether an address names the redirect address: the same scheme, host,
+// port and path, a trailing slash aside.
+//
+// Parameters:
+//   - got: the address.
+//   - redirect: the redirect address.
+//
+// Returns:
+//   - bool: whether they match.
+func sameEndpoint(got, redirect *url.URL) bool {
+	return strings.EqualFold(got.Scheme, redirect.Scheme) && strings.EqualFold(got.Host, redirect.Host) &&
+		samePath(got.Path, redirect.Path)
+}
+
+// samePath reports whether two paths are the same, a trailing slash aside.
+//
+// Parameters:
+//   - got: the path of the address.
+//   - want: the path of the redirect address.
+//
+// Returns:
+//   - bool: whether they match.
+func samePath(got, want string) bool {
+	return strings.TrimSuffix(got, "/") == strings.TrimSuffix(want, "/")
+}

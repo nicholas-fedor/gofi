@@ -275,7 +275,7 @@ func registerRemote(
 	keeps := slices.ContainsFunc(all, func(acct accounts.Account) bool {
 		return acct.Kind != accounts.KindYouTube || len(acct.Fields) > 0
 	})
-	servers := slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind == accounts.KindYouTube })
+	servers := slices.DeleteFunc(all, func(acct accounts.Account) bool { return accounts.IsService(acct.Kind) })
 
 	if !keeps {
 		return nil, nil

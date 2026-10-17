@@ -1,6 +1,6 @@
 ---
 title: Sources
-description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, YouTube, internet radio and podcasts, and the Sources view that manages them
+description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, YouTube, SoundCloud, internet radio and podcasts, and the Sources view that manages them
 weight: 3
 ---
 
@@ -13,6 +13,7 @@ gofi plays from these sources:
 | [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                                   |
 | [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                            |
 | [YouTube](/sources/youtube/)                 | Searched and played through yt-dlp, with your playlists through browser cookies, a Google account or both  |
+| [SoundCloud](/sources/soundcloud/)           | Searched and played through SoundCloud's API with your own app, with your likes, reposts and playlists     |
 | [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends      |
 | [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                                   |
 
@@ -27,6 +28,7 @@ Only your music folders and the podcasts you follow are kept in gofi's database.
 | Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
 | Plex                | The add source menu, or the first run                              | [`gofi source add plex`](/cli-reference/source/add/plex/)                                                                                                                                                                          |
 | YouTube             | The add source menu                                                | [`gofi source add youtube`](/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
+| SoundCloud          | None                                                               | [`gofi source add soundcloud`](/cli-reference/source/add/soundcloud/), with [your own app](/sources/soundcloud/#registering-an-app)                                                                                                |
 | Radio stations      | The [Radio view](/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](/cli-reference/radio/add/), also for a station [radio-browser.info lists](/sources/radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](/cli-reference/radio/import/), also while gofi runs |
 | Podcasts            | None                                                               | [`gofi podcast add`](/cli-reference/podcast/add/) and [`gofi podcast import`](/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 
@@ -58,8 +60,9 @@ The [Playlists view](/tui/library/#playlists), on `7`, lists the playlists of on
 | Jellyfin            | The playlists you may play, by name                                                               |
 | Plex                | Your account's audio playlists                                                                    |
 | YouTube             | Liked Music, Liked Videos and your playlists, with [an account](/sources/youtube/#your-playlists) |
+| SoundCloud          | Likes, Reposts, then [your playlists](/sources/soundcloud/#what-plays)                            |
 
-A server's and YouTube's playlists are read live and read-only, as their albums are: change them on the server or on YouTube. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube keeps playlists and no albums, so the Albums, Artists and Tracks views leave it out.
+A server's, YouTube's and SoundCloud's playlists are read live and read-only, as their albums are: change them on the server, on YouTube or on SoundCloud. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube and SoundCloud keep playlists and no albums, so the Albums, Artists and Tracks views leave them out.
 
 ## The Sources view
 
@@ -171,7 +174,7 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Plex** links again on plex.tv.
 - **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** at all times, beside **Test**.
 
-The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--google` for YouTube. Plex links again from the Sources view alone.
+The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, `--google` for YouTube, and [`--sign-in` for SoundCloud](/sources/soundcloud/#signing-in-again). Plex links again from the Sources view alone.
 
 ## Listing and testing from the shell
 
@@ -182,4 +185,4 @@ $ gofi source list
 No sources yet. Add one with gofi source add.
 ```
 
-With servers, `gofi source list` prints a line for each: its name, kind, address and user name, and `not in search` when it sits out. `gofi source test NAME` signs in with the stored credentials, asking for the secrets file's passphrase if they live there, and prints `NAME works` with the server's software, or why it failed. It keeps nothing it reads.
+With servers, `gofi source list` prints a line for each: its name, kind, address and user name, and `not in search` when it sits out. `gofi source test NAME` signs in with the stored credentials, asking for the secrets file's passphrase if they live there, and prints `NAME works` with the server's software, or why it failed. It keeps nothing it reads, apart from a SoundCloud source's test, which renews its sign-in, stores the new refresh token, and so [needs gofi to be closed](/sources/soundcloud/#testing).

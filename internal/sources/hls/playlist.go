@@ -44,8 +44,11 @@ var (
 	// ErrEncrypted is returned for a stream that encrypts its segments, which gofi does not
 	// decrypt.
 	ErrEncrypted = errors.New("the stream encrypts its segments, which gofi does not play")
-	// ErrFragmentedMP4 is returned for a stream of fragmented MP4 segments, which ffmpeg cannot
-	// read from a pipe without their index.
+	// ErrDRM is matched, beside [ErrEncrypted], by a stream whose key names a DRM system, such as
+	// SAMPLE-AES with a Widevine or PlayReady key format, which gofi never plays.
+	ErrDRM = errors.New("the stream is protected by DRM")
+	// ErrFragmentedMP4 is returned for a stream of fragmented MP4 segments that the caller did
+	// not ask to read with [Options.Fragmented], or a live one.
 	ErrFragmentedMP4 = errors.New("the stream sends fragmented MP4 segments, which gofi does not play")
 )
 
@@ -58,8 +61,8 @@ var (
 //
 // Returns:
 //   - playlist: the master or media playlist.
-//   - error: [ErrNotHLS] for text that is not an HLS playlist, [ErrBadPlaylist],
-//     [ErrEncrypted] or [ErrFragmentedMP4].
+//   - error: [ErrNotHLS] for text that is not an HLS playlist, [ErrBadPlaylist] or
+//     [ErrEncrypted].
 func parsePlaylist(base *url.URL, body []byte) (playlist, error) {
 	lines := playlistLines(body)
 	if len(lines) == 0 || lines[0] != headerTag {

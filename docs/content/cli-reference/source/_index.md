@@ -1,11 +1,11 @@
 ---
 title: "gofi source"
 linkTitle: "source"
-description: "Add, edit, list, test and remove music servers and YouTube, and choose what search asks"
+description: "Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks"
 type: docs
 ---
 
-Add, edit, list, test and remove music servers and YouTube, and choose what search asks
+Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks
 
 ## Usage
 
@@ -22,7 +22,7 @@ gofi source [command]
 | [gofi source list](/cli-reference/source/list/) | List the music servers |
 | [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
 | [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |
-| [gofi source test](/cli-reference/source/test/) | Log in to a music server with its stored credentials |
+| [gofi source test](/cli-reference/source/test/) | Log in to a source with its stored credentials |
 
 ## Global flags
 

@@ -45,11 +45,18 @@ type Account struct {
 	InSearch bool
 }
 
-// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
-// yt-dlp. It is no library server, and it registers through the youtube source package rather
-// than as a server. Its details record how it reaches the user's account, and only a Google
-// account keeps credentials.
-const KindYouTube = "youtube"
+// The kinds of the sources that are streaming services rather than library servers, which
+// register through their own source packages.
+const (
+	// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
+	// yt-dlp. Its details record how it reaches the user's account, and only a Google account
+	// keeps credentials.
+	KindYouTube = "youtube"
+	// KindSoundCloud is the kind of a SoundCloud source, which plays the user's SoundCloud
+	// through SoundCloud's API with the user's own app. It keeps the app's client and the
+	// account's refresh token.
+	KindSoundCloud = "soundcloud"
+)
 
 // columns lists the account columns scanAccounts reads, in order.
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
@@ -262,6 +269,18 @@ func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error 
 	}
 
 	return nil
+}
+
+// IsService reports whether a kind of source is a streaming service, such as YouTube or
+// SoundCloud, which registers through its own source package, rather than a library server.
+//
+// Parameters:
+//   - kind: the account's kind.
+//
+// Returns:
+//   - bool: whether the kind is [KindYouTube] or [KindSoundCloud].
+func IsService(kind string) bool {
+	return kind == KindYouTube || kind == KindSoundCloud
 }
 
 // rollback undoes a failed Add: it deletes whatever credentials were stored, then the source

@@ -254,7 +254,8 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 }
 
 // isServer reports whether a source names a music server: a source key, such as navidrome:3,
-// rather than local, radio or a YouTube source, such as youtube:7, which hears of no plays.
+// rather than local, radio or a streaming service, such as youtube:7 or soundcloud:8, which
+// hears of no plays.
 //
 // Parameters:
 //   - source: the track's source.
@@ -262,5 +263,7 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 // Returns:
 //   - bool: whether the source is a music server.
 func isServer(source string) bool {
-	return strings.Contains(source, ":") && !strings.HasPrefix(source, accounts.KindYouTube+":")
+	kind, _, keyed := strings.Cut(source, ":")
+
+	return keyed && !accounts.IsService(kind)
 }

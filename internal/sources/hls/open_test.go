@@ -141,12 +141,12 @@ func TestOpenRefuses(t *testing.T) {
 func TestOpenBadAddress(t *testing.T) {
 	t.Parallel()
 
-	_, err := Open(t.Context(), http.DefaultClient, "http://[::1", Options{Title: nil, UserAgent: ""})
+	_, err := Open(t.Context(), http.DefaultClient, "http://[::1", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.ErrorIs(t, err, ErrBadPlaylist)
 
 	_, err = OpenResponse(t.Context(), http.DefaultClient, &http.Response{
 		Body: io.NopCloser(bytes.NewReader([]byte(vodPlaylist))),
-	}, Options{Title: nil, UserAgent: ""})
+	}, Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.ErrorIs(t, err, ErrBadPlaylist, "a response without its request names no address")
 }
 
@@ -178,7 +178,7 @@ func TestOpenResponseRedirect(t *testing.T) {
 	resp, err := server.Client().Get(server.URL + "/station")
 	require.NoError(t, err)
 
-	stream, err := OpenResponse(t.Context(), server.Client(), resp, Options{Title: nil, UserAgent: ""})
+	stream, err := OpenResponse(t.Context(), server.Client(), resp, Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Close() })

@@ -164,8 +164,9 @@ func Connect(
 
 // Register builds the server of every account and adds its playback source to registrar under
 // the account's [Key]. Building a server sends it no request. An account whose server cannot be
-// built is still returned, with the reason, and the others still register. A YouTube account
-// ([accounts.KindYouTube]) is no server, so it is left out, and the youtube source registers it.
+// built is still returned, with the reason, and the others still register. A YouTube or
+// SoundCloud account ([accounts.IsService]) is no server, so it is left out, and its own source
+// package registers it.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -189,7 +190,7 @@ func Register(
 	conns := make([]Connection, 0, len(all))
 
 	for i := range all {
-		if all[i].Kind == accounts.KindYouTube {
+		if accounts.IsService(all[i].Kind) {
 			continue
 		}
 

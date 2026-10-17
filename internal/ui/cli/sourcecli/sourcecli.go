@@ -161,12 +161,13 @@ func Remove(ctx context.Context, out io.Writer, sess *session.Session, name stri
 // read-only session alongside a running gofi. A Plex server token that plex.tv renews during the
 // test serves the test alone and is not stored, and gofi renews it again the next time it signs
 // in. A Plex server whose sign-in plex.tv no longer accepts names the commands that link it
-// again.
+// again. A SoundCloud source's test renews its sign-in and stores the refresh token that
+// replaces the one spent, so its session holds the instance lock, as [TestSource] opens it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - out: where the result is reported.
-//   - sess: the session, read-only or not.
+//   - sess: the session, read-only or not, and holding the instance lock for SoundCloud.
 //   - name: the source name.
 //   - opts: the secrets store and the HTTP client.
 //
@@ -179,8 +180,12 @@ func Test(ctx context.Context, out io.Writer, sess *session.Session, name string
 		return err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	if acct.Kind == accounts.KindYouTube {
+	switch acct.Kind {
+	case accounts.KindYouTube:
 		return testYouTube(ctx, out, &acct, opts)
+	case accounts.KindSoundCloud:
+		return testSoundCloud(ctx, out, &acct, opts)
+	default:
 	}
 
 	store, err := opts.Secrets(ctx)

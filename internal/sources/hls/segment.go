@@ -5,6 +5,7 @@ package hls
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -34,6 +35,8 @@ const (
 	containerADTS
 	// containerMP3 is packed MP3.
 	containerMP3
+	// containerMP4 is fragmented MP4 after its initialization section, which ffmpeg demuxes.
+	containerMP4
 )
 
 // Reading segments.
@@ -129,7 +132,15 @@ func (s *Stream) openSegment(next segment) (*segmentBody, error) {
 		return nil, s.failure("fetch segment", err)
 	}
 
-	body := &segmentBody{reader: bufio.NewReaderSize(resp.Body, peekSize), body: resp.Body, cancel: cancel}
+	var content io.Reader = resp.Body
+
+	// The initialization section of fragmented MP4 goes first, once, so the segments that
+	// follow read as one fragmented MP4 file.
+	if s.init != nil {
+		content, s.init = io.MultiReader(bytes.NewReader(s.init), resp.Body), nil
+	}
+
+	body := &segmentBody{reader: bufio.NewReaderSize(content, peekSize), body: resp.Body, cancel: cancel}
 
 	title, err := s.prepare(body)
 	if err != nil {
@@ -144,7 +155,8 @@ func (s *Stream) openSegment(next segment) (*segmentBody, error) {
 }
 
 // prepare reads past the ID3 tag at the start of a packed audio segment, and tells the
-// segments' format from the stream's first segment.
+// segments' format from the stream's first segment. Fragmented MP4 segments, whose format the
+// playlist told, are read as they are.
 //
 // Parameters:
 //   - body: the segment.
@@ -154,6 +166,10 @@ func (s *Stream) openSegment(next segment) (*segmentBody, error) {
 //   - error: [ErrFragmentedMP4], [ErrUnknownSegment], or the read failure.
 func (s *Stream) prepare(body *segmentBody) (string, error) {
 	var title string
+
+	if s.kind == containerMP4 {
+		return "", nil
+	}
 
 	if s.kind != containerTS {
 		tag, err := readID3(body.reader)

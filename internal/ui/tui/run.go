@@ -245,7 +245,8 @@ func farewell(final tea.Model) {
 
 // registerVideos registers a YouTube source for every YouTube account, as registerYouTube does,
 // through the yt-dlp on the PATH, with the secrets store startup opened for a Google account's
-// client and sign-in.
+// client and sign-in, and a SoundCloud source for every SoundCloud account, as
+// registerSoundCloud does, which the lineup lists after the YouTube sources.
 //
 // Parameters:
 //   - ctx: bounds the query and the credential reads.
@@ -255,13 +256,18 @@ func farewell(final tea.Model) {
 //   - log: the logger for a missing yt-dlp.
 //
 // Returns:
-//   - youtubeSet: the YouTube sources, and the first of them that plays, which plays links.
+//   - youtubeSet: the YouTube and SoundCloud sources, and the first YouTube source that plays,
+//     which plays links.
 func registerVideos(
 	ctx context.Context, sess *session.Session, registry *sources.Registry, creds secrets.Store, log *zerolog.Logger,
 ) youtubeSet {
 	deps := youtubeDeps{creds: creds, find: youtube.FindRunner, http: httpx.NewClient()}
 
-	return registerYouTube(ctx, sess.Store, registry, &deps, log)
+	set := registerYouTube(ctx, sess.Store, registry, &deps, log)
+
+	set.list = append(set.list, registerSoundCloud(ctx, sess.Store, registry, creds, deps.http, log)...)
+
+	return set
 }
 
 // localRegistry returns the sources that need no account: the local files, and internet radio,

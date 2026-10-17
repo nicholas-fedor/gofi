@@ -150,6 +150,75 @@ func (r rangeHeaders) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
+// TestFragments covers fragmented MP4 segments: a stream that asks for them sends the
+// initialization section first, then the segments, from the one that holds its start, as one
+// stream named .m4a. A stream that does not ask, a live playlist, a
+// section the server refuses and one too large are refused.
+func TestFragments(t *testing.T) {
+	t.Parallel()
+
+	const fmp4 = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-MAP:URI=\"init.mp4\"\n" +
+		"#EXTINF:4,\ndata0.m4s\n#EXTINF:4,\ndata1.m4s\n"
+
+	ended := fmp4 + "#EXT-X-ENDLIST\n"
+	pages := func(playlist string, init page) map[string]page {
+		return map[string]page{
+			"/index.m3u8": text(playlist), "/init.mp4": init,
+			"/data0.m4s": fixed([]byte("moof0")), "/data1.m4s": fixed([]byte("moof1")),
+		}
+	}
+	ranged := fixed([]byte("ftyp"))
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// pages are what the fake serves.
+		pages map[string]page
+		// start is where the stream starts.
+		start time.Duration
+		// want is what the stream reads, when it opens.
+		want string
+		// err is the error expected from the open, or nil.
+		err error
+	}{
+		{name: "whole", pages: pages(ended, ranged), start: 0, want: "ftypmoof0moof1", err: nil},
+		{name: "partway", pages: pages(ended, ranged), start: 5 * time.Second, want: "ftypmoof1", err: nil},
+		{name: "live", pages: pages(fmp4, ranged), start: 0, want: "", err: ErrFragmentedMP4},
+		{name: "refused", pages: pages(ended, status(http.StatusForbidden)), start: 0, want: "", err: ErrRefused},
+		{name: "too large", pages: pages(ended, func(int, *http.Request) (int, []byte) {
+			return http.StatusOK, bytes.Repeat([]byte("x"), maxInit+1)
+		}), start: 0, want: "", err: ErrBadPlaylist},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			opts := Options{Title: nil, UserAgent: "", Start: tt.start, Fragmented: true}
+
+			stream, err := Open(t.Context(), newFake(tt.pages).client(), fakeBase+"/index.m3u8", opts)
+			if tt.err != nil {
+				require.ErrorIs(t, err, tt.err)
+
+				return
+			}
+
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = stream.Close() })
+
+			got, err := io.ReadAll(stream)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, string(got))
+			assert.Equal(t, ".m4a", stream.Extension())
+			assert.Equal(t, 8*time.Second, stream.Length())
+		})
+	}
+
+	_, err := Open(t.Context(), newFake(pages(ended, ranged)).client(), fakeBase+"/index.m3u8",
+		Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
+	require.ErrorIs(t, err, ErrFragmentedMP4, "a stream that does not ask for fragmented MP4 refuses it")
+}
+
 // failing fails every request, as a connection that cannot be made does.
 type failing struct{}
 

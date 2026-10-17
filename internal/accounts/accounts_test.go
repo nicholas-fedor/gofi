@@ -259,3 +259,14 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, SetInSearch(ctx, db, 1, false))
 	require.Error(t, rollback(ctx, db, creds, navidrome()))
 }
+
+// TestIsService covers telling the streaming services, which register through their own source
+// packages, from the library servers.
+func TestIsService(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, IsService(KindYouTube))
+	assert.True(t, IsService(KindSoundCloud))
+	assert.False(t, IsService("subsonic"))
+	assert.False(t, IsService(""))
+}

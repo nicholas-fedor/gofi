@@ -75,11 +75,12 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 
 	stream := &Stream{
 		ctx: streamCtx, cancel: cancel, client: client, opts: opts, playlist: resp.Request.URL, current: nil,
-		codec: "", title: "", pending: nil, loaded: time.Now(), grew: time.Now(), next: 0, target: 0, wait: 0,
-		bandwidth: 0, kind: 0, mu: sync.Mutex{}, ended: false, closed: false, finished: atomic.Bool{},
+		init: nil, codec: "", title: "", pending: nil, loaded: time.Now(), grew: time.Now(), next: 0, target: 0,
+		wait: 0, begins: 0, length: 0, bandwidth: 0, kind: 0, mu: sync.Mutex{}, ended: false, closed: false,
+		finished: atomic.Bool{},
 	}
 
-	err = stream.start(parsed) //nolint:contextcheck // The stream's own context, made from ctx, bounds its requests.
+	err = stream.play(parsed) //nolint:contextcheck // The stream's own context, made from ctx, bounds its requests.
 	if err != nil {
 		_ = stream.Close()
 
@@ -89,16 +90,17 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 	return stream, nil
 }
 
-// start plays a parsed playlist: a master playlist's chosen variant, or a media playlist itself.
-// It queues the segments from the live edge, or from the start of a playlist that ends, and
-// opens the first one, whose bytes tell the segments' format.
+// play plays a parsed playlist: a master playlist's chosen variant, or a media playlist itself.
+// It queues the segments from the live edge, or from the segment of a playlist that ends that
+// holds [Options.Start], and opens the first one, whose bytes tell the segments' format.
 //
 // Parameters:
 //   - parsed: the playlist the stream's address gave.
 //
 // Returns:
-//   - error: the failure to load the variant's playlist or to open the first segment.
-func (s *Stream) start(parsed playlist) error {
+//   - error: [ErrFragmentedMP4], or the failure to load the variant's playlist, the
+//     initialization section or the first segment.
+func (s *Stream) play(parsed playlist) error {
 	list := parsed.media
 
 	if parsed.master != nil {
@@ -116,7 +118,19 @@ func (s *Stream) start(parsed playlist) error {
 		}
 	}
 
-	s.queue(list, startAt(list))
+	err := s.fragments(list)
+	if err != nil {
+		return err
+	}
+
+	from := startAt(list)
+
+	if list.ended {
+		from, s.begins = startFrom(list.segments, s.opts.Start)
+		s.length = playLength(list.segments)
+	}
+
+	s.queue(list, from)
 
 	s.grew, s.wait = s.loaded, s.target
 

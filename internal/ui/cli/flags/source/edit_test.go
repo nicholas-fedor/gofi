@@ -24,11 +24,11 @@ func TestBindEdit(t *testing.T) {
 
 	require.NoError(t, set.Parse([]string{
 		"--name", "den", "--url", "https://jf.example", "-u", "nick", "--password", "--quick-connect",
-		"--cookies-from-browser", "zen:Work", "--google", "--no-account",
+		"--cookies-from-browser", "zen:Work", "--google", "--no-account", "--sign-in",
 	}))
 	assert.Equal(t, EditFlags{
 		Name: "den", URL: "https://jf.example", User: "nick", Cookies: "zen:Work", Password: true,
-		QuickConnect: true, Google: true, NoAccount: true,
+		QuickConnect: true, Google: true, NoAccount: true, SignIn: true,
 	}, flags)
 
 	require.Error(t, set.Parse([]string{"--password=secret"}), "the password is never a flag value")

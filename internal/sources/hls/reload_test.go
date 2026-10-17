@@ -62,8 +62,67 @@ func TestLiveEdge(t *testing.T) {
 	assert.Equal(t, 0, liveEdge(six(2), 6*time.Second))
 	assert.Equal(t, 0, liveEdge(nil, 6*time.Second))
 
-	assert.Equal(t, 0, startAt(&media{segments: six(10), target: 6 * time.Second, ended: true}))
-	assert.Equal(t, 7, startAt(&media{segments: six(10), target: 6 * time.Second, ended: false}))
+	assert.Equal(t, 0, startAt(&media{segments: six(10), init: nil, target: 6 * time.Second, ended: true}))
+	assert.Equal(t, 7, startAt(&media{segments: six(10), init: nil, target: 6 * time.Second, ended: false}))
+}
+
+// TestStartFrom covers where a playlist that ends starts for a start partway through: the
+// segment that holds it, with that segment's start, the last segment for a start past the end,
+// and the first for no segments.
+func TestStartFrom(t *testing.T) {
+	t.Parallel()
+
+	segments := []segment{
+		{uri: nil, title: "", duration: 4 * time.Second, sequence: 0, offset: -1, length: 0, gap: false},
+		{uri: nil, title: "", duration: 4 * time.Second, sequence: 1, offset: -1, length: 0, gap: false},
+		{uri: nil, title: "", duration: 2 * time.Second, sequence: 2, offset: -1, length: 0, gap: false},
+	}
+
+	tests := []struct {
+		// at is where to start.
+		at time.Duration
+		// index is the segment expected.
+		index int
+		// begins is where it starts.
+		begins time.Duration
+	}{
+		{at: 0, index: 0, begins: 0},
+		{at: 3999 * time.Millisecond, index: 0, begins: 0},
+		{at: 4 * time.Second, index: 1, begins: 4 * time.Second},
+		{at: 9 * time.Second, index: 2, begins: 8 * time.Second},
+		{at: time.Minute, index: 2, begins: 8 * time.Second},
+	}
+
+	for _, tt := range tests {
+		index, begins := startFrom(segments, tt.at)
+		assert.Equal(t, tt.index, index, "%s", tt.at)
+		assert.Equal(t, tt.begins, begins, "%s", tt.at)
+	}
+
+	index, begins := startFrom(nil, time.Second)
+	assert.Zero(t, index)
+	assert.Zero(t, begins)
+	assert.Equal(t, 10*time.Second, playLength(segments))
+}
+
+// TestOpenPartway covers opening a playlist that ends partway through: reading starts at the
+// segment that holds the start, which the stream reports with the playlist's length.
+func TestOpenPartway(t *testing.T) {
+	t.Parallel()
+
+	fake := newFake(segmentPages(map[string]page{"/index.m3u8": text(vodPlaylist)}, 0, 2, 2))
+	opts := Options{Title: nil, UserAgent: "", Start: 7 * time.Second, Fragmented: false}
+
+	stream, err := Open(t.Context(), fake.client(), fakeBase+"/index.m3u8", opts)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = stream.Close() })
+
+	assert.Equal(t, 6*time.Second, stream.Start())
+	assert.Equal(t, 18*time.Second, stream.Length())
+
+	readSegments(t, stream, 2, 2)
+	assert.Zero(t, fake.requests("/seg0.mp3"))
 }
 
 // TestLiveStartsAtEdge covers opening a live playlist of ten segments: reading starts three
@@ -73,7 +132,7 @@ func TestLiveStartsAtEdge(t *testing.T) {
 
 	fake := newFake(segmentPages(map[string]page{"/live.m3u8": text(livePlaylist(100, 10, liveTarget))}, 100, 109, 2))
 
-	stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+	stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Close() })
@@ -97,7 +156,7 @@ func TestReloadPaces(t *testing.T) {
 
 		start := time.Now()
 
-		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: titles.add, UserAgent: ""})
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: titles.add, UserAgent: "", Start: 0, Fragmented: false})
 		require.NoError(t, err)
 
 		defer func() { _ = stream.Close() }()
@@ -125,7 +184,7 @@ func TestReloadStale(t *testing.T) {
 		fake := newFake(segmentPages(map[string]page{"/live.m3u8": text(livePlaylist(0, 3, liveTarget))}, 0, 2, 2))
 		start := time.Now()
 
-		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 		require.NoError(t, err)
 
 		defer func() { _ = stream.Close() }()
@@ -160,7 +219,7 @@ func TestReloadEnds(t *testing.T) {
 
 		fake := newFake(segmentPages(map[string]page{"/live.m3u8": playlist}, 0, 3, 2))
 
-		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 		require.NoError(t, err)
 
 		defer func() { _ = stream.Close() }()
@@ -208,7 +267,7 @@ func TestReloadRefuses(t *testing.T) {
 
 				fake := newFake(segmentPages(map[string]page{"/live.m3u8": playlist}, 0, 5, 2))
 
-				stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+				stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 				require.NoError(t, err)
 
 				defer func() { _ = stream.Close() }()
@@ -230,7 +289,7 @@ func TestCloseDuringReload(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fake := newFake(segmentPages(map[string]page{"/live.m3u8": growing}, 0, 10, 2))
 
-		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: ""})
+		stream, err := Open(t.Context(), fake.client(), fakeBase+"/live.m3u8", Options{Title: nil, UserAgent: "", Start: 0, Fragmented: false})
 		require.NoError(t, err)
 
 		readSegments(t, stream, 3, 2)

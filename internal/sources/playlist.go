@@ -46,7 +46,8 @@ type PlaylistBrowser interface {
 	//   - error: the failure to list the playlists.
 	Playlists(ctx context.Context, q ListQuery) (Page[Playlist], error)
 	// PlaylistTracks returns the playable tracks of the playlist whose Ref is playlist, in
-	// playlist order. Tracks the source cannot open are left out.
+	// playlist order. Tracks the source cannot open are left out, unless the source is an
+	// [AvailabilityChecker], which keeps them and says how much of each it plays.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.

@@ -48,6 +48,8 @@ type Edit struct {
 	NoCookies bool
 	// NoAccount has a YouTube source read YouTube as an anonymous viewer.
 	NoAccount bool
+	// SignIn signs a SoundCloud source in again.
+	SignIn bool
 }
 
 var (
@@ -71,8 +73,9 @@ var (
 // A Plex server takes a new name alone, and signs in again from the Sources view. A YouTube
 // source turns a browser's cookies and a Google account on or off, each on its own. Turning a
 // Google account off keeps its client and refresh token for when it turns on again, and
-// forgetting it deletes them. Nothing is stored unless every check and
-// sign-in passes, and the secrets store opens only when a change reads or writes credentials.
+// forgetting it deletes them. A SoundCloud source signs in again with --sign-in, with the app it
+// keeps. Nothing is stored unless every check and sign-in passes, and the secrets store opens
+// only when a change reads or writes credentials.
 //
 // Parameters:
 //   - ctx: bounds the checks, the sign-ins and the writes.
@@ -203,6 +206,7 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 		{name: "forget-google", set: edit.ForgetGoogle},
 		{name: "no-cookies", set: edit.NoCookies},
 		{name: "no-account", set: edit.NoAccount},
+		{name: "sign-in", set: edit.SignIn},
 	}
 
 	var applies []string
@@ -214,6 +218,8 @@ func checkFlags(acct *accounts.Account, edit *Edit) (bool, error) {
 		applies = []string{"url", "user", "password", "quick-connect"}
 	case accounts.KindYouTube:
 		applies = []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"}
+	case accounts.KindSoundCloud:
+		applies = []string{"sign-in"}
 	default:
 		// A Plex server, and any other kind, takes a new name alone.
 	}
@@ -260,6 +266,12 @@ func editKind(
 		return editJellyfin(ctx, out, sess, acct, edit, opts)
 	case accounts.KindYouTube:
 		return editYouTube(ctx, out, sess, acct, edit, opts)
+	case accounts.KindSoundCloud:
+		if !edit.SignIn {
+			return "", nil
+		}
+
+		return signInSoundCloud(ctx, out, sess, acct, opts)
 	default:
 		return "", nil
 	}

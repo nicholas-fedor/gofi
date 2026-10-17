@@ -1,11 +1,13 @@
 ---
 title: "gofi source test"
 linkTitle: "test"
-description: "Log in to a music server with its stored credentials"
+description: "Log in to a source with its stored credentials"
 type: docs
 ---
 
-Log in to a music server with its stored credentials
+Log in to a source with its stored credentials
+
+Log in to a source with its stored credentials. It runs beside a running gofi, apart from a SoundCloud source, whose test renews its sign-in and so needs gofi to be quit first.
 
 ## Usage
 
