@@ -35,7 +35,7 @@ func TestRadioLive(t *testing.T) {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station", "Groove Salad"), screenTimeout)
 
 	tui.Press("enter")
@@ -88,7 +88,7 @@ func TestRadioReconnects(t *testing.T) {
 
 	station.DropOnce(3*time.Second, 1)
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Groove Salad"), screenTimeout)
 
 	tui.Press("enter")

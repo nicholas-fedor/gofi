@@ -31,7 +31,7 @@ func TestRadioStationDialogs(t *testing.T) {
 
 	tui := startFull(t, "", nil)
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the empty list", containsAll("gofi › Radio", "No stations yet"), screenTimeout)
 
 	tui.Press("n")
@@ -101,7 +101,7 @@ func TestRadioImport(t *testing.T) {
 		return e2e.AddStation(ctx, sb, "Groove Salad", station)
 	})
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "Radio 1 station"), screenTimeout)
 
 	tui.Press("i")
@@ -146,7 +146,7 @@ func TestRadioBrowse(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 	assert.Empty(t, directory.Requests(), "nothing reaches radio-browser before Browse opens")
 

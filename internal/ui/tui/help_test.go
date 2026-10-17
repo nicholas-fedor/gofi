@@ -84,7 +84,7 @@ func TestHelpGroups(t *testing.T) {
 	}
 
 	assert.Equal(t, "1–7", described["1"], "the tab keys")
-	assert.Equal(t, described["1"], described["6"], "the tab keys")
+	assert.Equal(t, described["1"], described[tabSources.key()], "the tab keys")
 	assert.Equal(t, "seek ±5 s", groups[1].entries[2].text, "the seek step")
 }
 

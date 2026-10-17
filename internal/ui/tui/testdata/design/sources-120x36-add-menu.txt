@@ -3,11 +3,11 @@
 │  ♫ Artists         1 ││                                             n add · e edit · t test╭──────────────────────╮e │
 │  ◉ Albums          2 ││╭─ Local ─ files ───────────────────────────────────────────────────│ Jellyfin             │╮ │
 │  ♪ Tracks          3 │││ ~/Music · /mnt/nas/music · 1,046 albums · watching for changes · i│ Navidrome / Subsonic ││ │
-│  ◇ Playlists       7 │││ Credentials none                                                  │ Plex                 ││ │
-│  ≡ Queue 18        4 ││╰───────────────────────────────────────────────────────────────────│ SoundCloud           │╯ │
-│  ◎ Radio           5 ││                                                                    │ YouTube              │  │
+│  ◇ Playlists       4 │││ Credentials none                                                  │ Plex                 ││ │
+│  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────│ SoundCloud           │╯ │
+│  ◎ Radio           6 ││                                                                    │ YouTube              │  │
 │                      ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────╰──────────────────────╯╮ │
-│▎ SOURCES           6 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
+│▎ SOURCES           7 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
 │▎ ● Local       1,046 │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
 │  ● Jellyfin      498 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ● Navidrome   2,104 ││                                                                                              │
@@ -29,8 +29,8 @@
 │  ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
-│           Dissolved Girl                   ╭───╮      ╭─────╮      ╭───╮                              Man Next Door  │
-│           Massive Attack                   │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%                  Massive Attack  │
-│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                                ● Navidrome  │
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%                     Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
 │           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -257,10 +257,10 @@ func TestFullViews(t *testing.T) {
 	}{
 		{key: '1', title: "Artists", selected: 2},
 		{key: '3', title: "Tracks", selected: 4},
-		{key: '7', title: "Playlists", selected: 5},
-		{key: '4', title: "Queue", selected: 6},
-		{key: '5', title: "Radio", selected: 7},
-		{key: '6', title: "Sources", selected: 9},
+		{key: '4', title: "Playlists", selected: 5},
+		{key: '5', title: "Queue", selected: 6},
+		{key: '6', title: "Radio", selected: 7},
+		{key: '7', title: "Sources", selected: 9},
 		{key: '2', title: "Albums", selected: 3},
 	}
 

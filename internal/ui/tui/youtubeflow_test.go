@@ -133,7 +133,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	tested := &testedServer{err: nil, tests: 0}
 	adder.src.Searcher = tested
 
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
 
 	for range 4 {

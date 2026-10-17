@@ -145,7 +145,7 @@ After you switch source or refresh, the first key only lists the new tracks, so 
 
 ## Playlists
 
-`7` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube or SoundCloud account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
+`4` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube or SoundCloud account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
 
 The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`. The sort picker reads **Recently added**: playlists list in the order their source keeps them, gofi's own with Favorites and Recently played first and the others by name, and have no sort menu.
 

@@ -85,7 +85,7 @@ func TestFlowDialogClicks(t *testing.T) {
 	t.Parallel()
 
 	rig := mouseFlowRig(t, false)
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.model.openAddSource()
 	rig.model.keepZones()
 

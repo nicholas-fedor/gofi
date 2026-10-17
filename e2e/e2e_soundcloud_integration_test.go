@@ -89,7 +89,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Direct: true})
 	tui := startSecrets(t, soundcloud.BaseEnv+"="+fake.URL())
 
-	tui.Press("6", "n")
+	tui.Press(e2e.ViewSources, "n")
 	tui.WaitFor(t, "│ SoundCloud ", screenTimeout)
 	tui.Press("j", "j", "j", "enter")
 	tui.Answer(t, secretsPrompt, passphrase)
@@ -122,7 +122,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 			e2e.Contains(screen, "soundcloud.com · nick · 5 playlists · in search")
 	}, screenTimeout)
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitFor(t, "source gofi ▾", screenTimeout)
 	tui.Press("]")
 	tui.WaitForFunc(t, "the account's playlists", containsAll(

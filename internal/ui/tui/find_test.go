@@ -114,10 +114,10 @@ func TestFindNowhere(t *testing.T) {
 
 	m, _, _ := searchModel(t)
 
-	for _, key := range []rune{'4', '5'} {
-		pressAndLoad(t, m, keyRune(key))
+	for _, each := range []tab{tabQueue, tabRadio} {
+		pressAndLoad(t, m, tabPress(each))
 		pressAndLoad(t, m, keyRune('f'))
-		assert.False(t, m.view.searching, "view %c has no find", key)
+		assert.False(t, m.view.searching, "view %s has no find", each.title())
 	}
 }
 
@@ -200,7 +200,7 @@ func TestFindPlaylists(t *testing.T) {
 
 	youtube.reply = answerWith(0, youtubeResults(), nil)
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyRune('f'))
 
 	assert.Equal(t, search.KindPlaylists, m.view.search.kind)
@@ -216,6 +216,6 @@ func TestFindPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 
 	own, _ := playlistsModelWith(t, ownLibrary(t))
-	pressAndLoad(t, own, keyRune('7'))
+	pressAndLoad(t, own, tabPress(tabPlaylists))
 	assert.False(t, own.openFind(), "gofi's own playlists have no find")
 }

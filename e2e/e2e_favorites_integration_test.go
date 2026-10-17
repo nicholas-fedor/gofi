@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
 )
 
 // TestFavoriteKey covers * on the track that plays: in the Now playing view, * marks it as a
@@ -45,7 +47,7 @@ func TestRecentlyPlayed(t *testing.T) {
 	playMezzanine(t, tui)
 	tui.WaitForFunc(t, "Angel heard for 30 seconds", elapsedAtLeast(31*time.Second, time.Minute), 45*time.Second)
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "a play counted", containsAll("Recently played", "gofi"), screenTimeout)
 
 	tui.Press("j", "enter")
@@ -100,7 +102,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	tui := startFull(t, "", nil)
 	sb := tui.Sandbox()
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own lists", containsAll("source gofi ▾", "Favorites", "+ New playlist"), screenTimeout)
 
 	tui.Press("n")

@@ -136,7 +136,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.NotNil(t, m.view.lists.shelf.detail)
 

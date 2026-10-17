@@ -68,7 +68,7 @@ func TestLibraryWatch(t *testing.T) {
 		return e2e.Contains(screen, "╭─ Albums 3 ") && !e2e.Contains(screen, "Dummy")
 	}, watchTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the Local card", containsAll("╭─ Local ─ files", "3 albums", "watching for changes", "ready"),
 		screenTimeout)
 }
@@ -93,7 +93,7 @@ func TestLibraryMissingFolder(t *testing.T) {
 
 	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the missing folder", containsAll("╭─ Local ─ files", "3 albums", "folder missing · tracks kept"),
 		screenTimeout)
 }

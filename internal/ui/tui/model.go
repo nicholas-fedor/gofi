@@ -210,8 +210,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.keepZones()
 
 	return m, tea.Batch(
-		cmd, m.signInToasts(before), m.loadArt(), m.loadMarks(), m.askCellSize(msg), m.planSixels(msg),
-		m.followWarm(), m.refusedToast(),
+		cmd, m.signInToasts(before), m.loadArt(), m.loadModeIcons(), m.loadMarks(), m.askCellSize(msg),
+		m.planSixels(msg), m.followWarm(), m.refusedToast(),
 	)
 }
 

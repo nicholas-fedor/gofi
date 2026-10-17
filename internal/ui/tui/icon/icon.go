@@ -1,0 +1,87 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package icon
+
+import (
+	"image"
+	"image/color"
+	"image/draw"
+
+	"golang.org/x/image/vector"
+)
+
+// Shape is one of the icons.
+type Shape int
+
+// The icons.
+const (
+	// Shuffle is two crossing arrows.
+	Shuffle Shape = iota + 1
+	// Repeat is a loop of two arrows.
+	Repeat
+	// RepeatOne is the loop with a 1 inside.
+	RepeatOne
+)
+
+// Icon geometry, from the Material Design outlines and the design's player boards.
+const (
+	// viewBox is the side of the square the outlines are drawn in.
+	viewBox = 24
+	// inner is the side of the part of the box the shape fills, leaving a margin around it, as
+	// the boards draw a 20 by 20 pixel icon in a box of 24 by 24.
+	inner = 20
+	// halves splits the room left around the shape between its two sides.
+	halves = 2
+)
+
+// outlines are the Material Design outlines of the shapes, as SVG path data in a 24 by 24 box.
+var outlines = map[Shape]string{
+	Shuffle: "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 " +
+		"20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
+	Repeat:    "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
+	RepeatOne: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z",
+}
+
+// Draw paints a shape in ink on bg, as large as fits a picture of width by height pixels with a
+// margin around it, in the middle of the picture.
+//
+// Parameters:
+//   - shape: the icon.
+//   - width: the picture's width in pixels.
+//   - height: the picture's height in pixels.
+//   - ink: the shape's color.
+//   - bg: the color around it.
+//
+// Returns:
+//   - *[image.RGBA]: the picture, or a picture of bg alone for a shape with no outline.
+func Draw(shape Shape, width, height int, ink, bg color.Color) *image.RGBA {
+	picture := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.Draw(picture, picture.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)
+
+	contours, err := parse(outlines[shape])
+	if err != nil || len(contours) == 0 || width <= 0 || height <= 0 {
+		return picture
+	}
+
+	side := float32(min(width, height)) * inner / viewBox
+	scale := side / viewBox
+	left := (float32(width) - side) / halves
+	top := (float32(height) - side) / halves
+
+	raster := vector.NewRasterizer(width, height)
+
+	for _, contour := range contours {
+		raster.MoveTo(left+contour[0].x*scale, top+contour[0].y*scale)
+
+		for _, at := range contour[1:] {
+			raster.LineTo(left+at.x*scale, top+at.y*scale)
+		}
+
+		raster.ClosePath()
+	}
+
+	raster.Draw(picture, picture.Bounds(), image.NewUniform(ink), image.Point{})
+
+	return picture
+}

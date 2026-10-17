@@ -3,11 +3,11 @@
 │  ♫ Artists         1 ││  Station                        Genre                    Codec    kbps  Ctry  Decoder        │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ SomaFM · Groove Salad          Ambient / downtempo      MP3       128  US    ✓ native       │
-│  ◇ Playlists       7 │╭─ Import M3U/PLS ─────────────────────────────────────────────────────╮  US    ✓ native       │
-│  ≡ Queue 18        4 ││                                                                      │  UK    ▸ ffmpeg       │
-│▎ ◎ Radio           5 ││  File                                                                │  US    ▸ ffmpeg       │
+│  ◇ Playlists       4 │╭─ Import M3U/PLS ─────────────────────────────────────────────────────╮  US    ✓ native       │
+│  ≡ Queue 18        5 ││                                                                      │  UK    ▸ ffmpeg       │
+│▎ ◎ Radio           6 ││  File                                                                │  US    ▸ ffmpeg       │
 │                      ││   ~/Music/radio/stations.m3u                                         │  FR    ✓ native       │
-│  SOURCES           6 ││                                                                      │  US    ✓ native       │
+│  SOURCES           7 ││                                                                      │  US    ✓ native       │
 │▎ ● Local       1,046 ││                                                                      │  US    ✓ native       │
 │  ● Jellyfin          ││  ■ SomaFM · Secret Agent        https://ice1.somafm.com/secretagen…  │  US    ✓ native       │
 │  ● Navidrome   2,104 ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  UK    × needs ffmpeg │
@@ -29,8 +29,8 @@
 │  ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│           Bonobo - Kerala                  ╭───╮      ╭─────╮      ╭───╮                                             │
-│           SomaFM · Groove Salad            │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%         Ambient beats & grooves  │
-│                                            ╰───╯      ╰─────╯      ╰───╯                           ● Internet radio  │
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad               ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%            Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
 │            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

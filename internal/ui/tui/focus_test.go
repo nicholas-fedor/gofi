@@ -208,7 +208,7 @@ func TestSourcesCardKeepsFocus(t *testing.T) {
 	t.Parallel()
 
 	rig := focusRig(t, 120, 36)
-	pressAndLoad(t, rig.m, keyRune('6'))
+	pressAndLoad(t, rig.m, tabPress(tabSources))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 
 	cv := rig.m.frame()
@@ -305,7 +305,7 @@ func TestKeepFocus(t *testing.T) {
 	}
 
 	rig := focusRig(t, 120, 36)
-	pressAndLoad(t, rig.m, keyRune('6'))
+	pressAndLoad(t, rig.m, tabPress(tabSources))
 	pressAndLoad(t, rig.m, keyRune('j'))
 	pressAndLoad(t, rig.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, rig.m, keyRune('x'))

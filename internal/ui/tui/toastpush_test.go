@@ -85,7 +85,7 @@ func TestToastsInModel(t *testing.T) {
 
 	m, _ := fullTestModel(t)
 
-	assert.Nil(t, press(t, m, keyRune('4')))
+	assert.Nil(t, press(t, m, tabPress(tabQueue)))
 
 	_, cmd := m.Update(errMsg{err: errRefused})
 	assert.Nil(t, cmd, "an error toast has no timer")

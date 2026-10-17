@@ -33,7 +33,7 @@ func TestHLSRadio(t *testing.T) {
 		return err
 	})
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
 
 	tui.Press("enter")
@@ -68,7 +68,7 @@ func TestHLSRadioReconnects(t *testing.T) {
 		return err
 	})
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("gofi › Radio", "BBC Test"), screenTimeout)
 
 	station.DropOnce(3*time.Second, 1)

@@ -91,7 +91,7 @@ func TestAddSourceFlow(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
 	require.True(t, rig.model.view.adding.open)
 

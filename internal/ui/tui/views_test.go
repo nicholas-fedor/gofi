@@ -60,7 +60,7 @@ func TestQueueViewKeys(t *testing.T) {
 		ctrl.EXPECT().Next(mock.Anything).Return(nil).Once(),
 	)
 
-	press(t, m, keyRune('4'))
+	press(t, m, tabPress(tabQueue))
 
 	assert.Equal(t, tabQueue, m.view.tab)
 	assert.Equal(t, queueBoardPlaying, m.view.queue.position(&m.state))
@@ -122,7 +122,7 @@ func TestRadioViewInModel(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
 
-	pressAndLoad(t, m, keyRune('5'))
+	pressAndLoad(t, m, tabPress(tabRadio))
 	assert.Contains(t, plainFrame(m), "Radio 1 station")
 
 	for _, key := range []rune{'n', 'e', 'i'} {
@@ -144,7 +144,7 @@ func TestRadioViewInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "NOW STREAMING")
 
 	pressAndLoad(t, m, keyRune('2'))
-	pressAndLoad(t, m, keyRune('5'))
+	pressAndLoad(t, m, tabPress(tabRadio))
 	assert.Contains(t, plainFrame(m), "Radio 2 stations", "the stations stay loaded")
 }
 
@@ -195,7 +195,7 @@ func TestSourcesViewInModel(t *testing.T) {
 	pressAndLoad(t, m, keyRune(']'))
 	require.Equal(t, boardServerName, m.view.shelf.source)
 
-	pressAndLoad(t, m, keyRune('6'))
+	pressAndLoad(t, m, tabPress(tabSources))
 	assert.Equal(t, []string{"/music"}, m.view.sources.details.folders)
 	assert.Contains(t, plainFrame(m), "Sources 2 configured")
 
@@ -233,7 +233,7 @@ func TestHelpOverlayInModel(t *testing.T) {
 	require.True(t, m.view.help.open)
 	assert.Contains(t, plainFrame(m), "Keyboard shortcuts")
 
-	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), keyRune('4'), {Code: tea.KeyEnter}} {
+	for _, key := range []tea.KeyPressMsg{keyRune('n'), keyRune('q'), tabPress(tabQueue), {Code: tea.KeyEnter}} {
 		assert.Nil(t, press(t, m, key), key.String())
 	}
 

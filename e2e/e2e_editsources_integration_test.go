@@ -64,7 +64,7 @@ func startYouTubeSources(t *testing.T) *e2e.TUI {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card",
 		containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube", "n add · e edit · t test · i in search · x remove"),
 		screenTimeout)

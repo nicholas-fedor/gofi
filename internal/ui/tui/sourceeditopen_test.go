@@ -92,7 +92,7 @@ func TestLandEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := editRig(t)
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.model.view.sources.cursor = 1
 
 	rig.send(t, sourceEditedMsg{err: errors.New("refused"), owner: nil, conn: remote.Connection{}, gen: 0})

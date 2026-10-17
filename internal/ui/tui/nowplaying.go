@@ -58,8 +58,8 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 
 	end := width - nowPlayingEndInset
 	area := rect{col: nowPlayingInfoCol, row: row + 1, width: end - nowPlayingInfoCol, height: artRows}
-	tr := transport{center: width/halves - 1, row: area.row + 1, gap: wideModeGap, boxed: true, modes: true}
-	free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, &surface)
+	tr := transport{center: width/halves - 1, row: area.row + 1, gap: wideModeGap, boxed: true, icons: true}
+	free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, nowViewZone{})
 	markInfoBlock(cv, area.col, area.row, tr)

@@ -4,7 +4,7 @@ description: The Radio view, its Add station, Edit station and Import dialogs, a
 weight: 4
 ---
 
-`5` opens the Radio view, a list of your [internet radio stations](/sources/radio/): your [favorite](/playback/favorites/) stations first, each marked with a `*` where the `▶` of the station playing shows, and then the others, each group by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
+`6` opens the Radio view, a list of your [internet radio stations](/sources/radio/): your [favorite](/playback/favorites/) stations first, each marked with a `*` where the `▶` of the station playing shows, and then the others, each group by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
 
 The columns are **Station**, **Genre**, **Codec**, **kbps**, **Ctry** and **Decoder**. The Decoder column tells you how the station plays:
 

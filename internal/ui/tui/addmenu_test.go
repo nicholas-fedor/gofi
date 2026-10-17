@@ -31,7 +31,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	rig.m.opts.Adder, rig.m.opts.Jellyfin, rig.m.opts.Plex = newFakeAdder(), newFakeJellyfin(t), newFakePlex(t)
 	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), newFakeSoundCloud(t)
 
-	pressAndLoad(t, rig.m, keyRune('6'))
+	pressAndLoad(t, rig.m, tabPress(tabSources))
 
 	return rig
 }
@@ -210,7 +210,7 @@ func TestAddMenuSecretsGate(t *testing.T) {
 	t.Parallel()
 
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
 	rig.send(t, keyCode(tea.KeyEnter))
 
@@ -229,7 +229,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 	adder := newFakeYouTube(t)
 	rig.model.opts.YouTube = adder
 
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
 
 	for range 4 {

@@ -56,7 +56,7 @@ func TestRadioBrowser(t *testing.T) {
 	require.NoError(t, err)
 	assert.Regexp(t, `SomaFM Groove Salad +MP3 +128 kbps +US +ambient, chillout, downtempo +960e57c5\n`, out)
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "--from-browser", "960e57c5", "Groove Salad")

@@ -23,9 +23,9 @@ func TestMarkTransport(t *testing.T) {
 	t.Parallel()
 
 	for _, tr := range []transport{
-		{center: 59, row: 2, gap: wideModeGap, boxed: true, modes: false},
-		{center: 37, row: 2, gap: modeGap, boxed: true, modes: false},
-		{center: 18, row: 2, gap: modeGap, boxed: false, modes: false},
+		{center: 59, row: 2, gap: wideModeGap, boxed: true, icons: false},
+		{center: 37, row: 2, gap: modeGap, boxed: true, icons: false},
+		{center: 18, row: 2, gap: modeGap, boxed: false, icons: false},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
 		markTransport(cv, tr, glyphRepeatOne)

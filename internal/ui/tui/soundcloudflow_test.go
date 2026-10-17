@@ -32,7 +32,7 @@ func soundcloudRig(t *testing.T) (*flowRig, *fakeSoundCloud) {
 	adder := newFakeSoundCloud(t)
 	rig.model.opts.SoundCloud = adder
 
-	rig.send(t, keyRune('6'))
+	rig.send(t, tabPress(tabSources))
 
 	return rig, adder
 }

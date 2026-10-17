@@ -227,7 +227,7 @@ func localTrack(title string) sources.Track {
 func (r *listsRig) openOwnLists(t *testing.T) {
 	t.Helper()
 
-	pressAndLoad(t, r.m, keyRune('7'))
+	pressAndLoad(t, r.m, tabPress(tabPlaylists))
 	require.Equal(t, tabPlaylists, r.m.view.tab)
 	require.Equal(t, ownName, r.m.view.lists.key)
 }

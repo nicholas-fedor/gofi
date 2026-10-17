@@ -94,8 +94,9 @@ func paintOf(t *testing.T, m *Model) string {
 }
 
 // TestSixelCovers covers a cover drawn as sixel through the model: the player's tile reserves
-// its cells and places the image, a paint draws it at the tile's cell after the frame, the same
-// frame again paints nothing, and a resize paints again, since the screen is redrawn whole.
+// its cells and places the image, beside the player's shuffle and repeat icons, a paint draws it
+// at the tile's cell after the frame, the same frame again paints nothing, and a resize paints
+// again, since the screen is redrawn whole.
 func TestSixelCovers(t *testing.T) {
 	t.Parallel()
 
@@ -105,10 +106,15 @@ func TestSixelCovers(t *testing.T) {
 
 	cv := m.frame()
 	assert.Equal(t, sixelBlank, textAt(t, cv, playerArtCol, playerArtRow))
-	require.Len(t, m.sixel.shown, 1)
+	require.Len(t, m.sixel.shown, 3, "the cover, then the shuffle and repeat icons")
 	assert.Equal(t, canvas.Picture{
 		Tag: m.sixel.shown[0].Tag, Col: playerArtCol, Row: playerArtRow, Width: artWidth, Height: artRows,
 	}, m.sixel.shown[0])
+
+	for i, col := range []int{48, 69} {
+		icon := m.sixel.shown[1+i]
+		assert.Equal(t, canvas.Picture{Tag: icon.Tag, Col: col, Row: 32, Width: modeIconWidth, Height: 1}, icon)
+	}
 
 	paint := paintOf(t, m)
 	at := "\x1b7" + ansi.CursorPosition(playerArtCol+1, playerArtRow+1) + "\x1bP0;1q\"1;1;80;78"

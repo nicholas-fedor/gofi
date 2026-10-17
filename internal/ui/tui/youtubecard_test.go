@@ -186,7 +186,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 		Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true,
 	})
 
-	pressAndLoad(t, rig.m, keyRune('6'))
+	pressAndLoad(t, rig.m, tabPress(tabSources))
 
 	sources := rig.m.view.sources
 	sources.details.logins = map[string]youtube.Login{
@@ -238,7 +238,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 	t.Parallel()
 
 	m, _ := playlistsModel(t, newFakePlaylists())
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	sources := m.view.sources
 	sources.details.logins = map[string]youtube.Login{

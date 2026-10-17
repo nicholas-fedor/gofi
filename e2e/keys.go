@@ -12,6 +12,24 @@ import (
 	"unicode/utf8"
 )
 
+// The keys that open each view, in the order of the sidebar and the tab strip.
+const (
+	// ViewArtists opens the Artists view.
+	ViewArtists = "1"
+	// ViewAlbums opens the Albums view.
+	ViewAlbums = "2"
+	// ViewTracks opens the Tracks view.
+	ViewTracks = "3"
+	// ViewPlaylists opens the Playlists view.
+	ViewPlaylists = "4"
+	// ViewQueue opens the Queue view.
+	ViewQueue = "5"
+	// ViewRadio opens the Radio view.
+	ViewRadio = "6"
+	// ViewSources opens the Sources view.
+	ViewSources = "7"
+)
+
 // ErrUnknownKey is returned by [Term.Press] for a key name it cannot send.
 var ErrUnknownKey = errors.New("unknown key")
 

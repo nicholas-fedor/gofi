@@ -42,7 +42,7 @@ func TestFailedPlay(t *testing.T) {
 			return e2e.AddStation(ctx, sb, "Groove Salad", station)
 		})
 
-		tui.Press("5")
+		tui.Press(e2e.ViewRadio)
 		tui.WaitForFunc(t, "the stations", containsAll("Radio 2 stations", "Dead Air", "Groove Salad"), screenTimeout)
 
 		tui.Press("end", "enter")
@@ -58,7 +58,7 @@ func TestFailedPlay(t *testing.T) {
 		assert.Contains(t, status, `error  open "Dead Air"`)
 		assert.Contains(t, status, "HTTP 503")
 
-		tui.Press("4")
+		tui.Press(e2e.ViewQueue)
 		tui.WaitForFunc(t, "the queue", containsAll("Queue 1 station", "played 0 · up next 0", "live"),
 			screenTimeout)
 	})

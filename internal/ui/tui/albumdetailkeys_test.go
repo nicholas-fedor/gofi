@@ -93,7 +93,7 @@ func TestAlbumDetailCloses(t *testing.T) {
 	}
 
 	open()
-	pressAndLoad(t, m, keyRune('4'))
+	pressAndLoad(t, m, tabPress(tabQueue))
 	assert.Nil(t, m.view.shelf.detail, "another view closes the detail")
 
 	pressAndLoad(t, m, keyRune('2'))

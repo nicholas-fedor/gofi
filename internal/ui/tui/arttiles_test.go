@@ -90,7 +90,7 @@ func TestWantedArt(t *testing.T) {
 			want: []string{coverRef + " 1"},
 		},
 		{
-			name: "queue", width: 120, height: 36, keys: []tea.KeyPressMsg{keyRune('4')},
+			name: "queue", width: 120, height: 36, keys: []tea.KeyPressMsg{tabPress(tabQueue)},
 			want: []string{coverRef + " 1"},
 		},
 	}

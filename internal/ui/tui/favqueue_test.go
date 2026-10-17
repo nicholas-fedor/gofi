@@ -49,7 +49,7 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 	drain(t, r.m, send(r.m, stateMsg(playback.State{
 		Queue: queue, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
-	r.key(t, "4")
+	r.key(t, tabQueue.key())
 	require.Equal(t, tabQueue, r.m.view.tab)
 
 	return r, items
@@ -149,7 +149,7 @@ func TestQueueMarksLoad(t *testing.T) {
 	})))
 	assert.False(t, r.m.view.marks.is(streamMark(groove.URL)), "the queue is not asked about out of sight")
 
-	r.key(t, "4")
+	r.key(t, tabQueue.key())
 
 	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Angel"))
 	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Groove Salad"))

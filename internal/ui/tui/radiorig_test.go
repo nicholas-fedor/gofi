@@ -94,7 +94,7 @@ func radioRigModel(t *testing.T, radio RadioOptions) (*Model, *mocks.MockControl
 	m.view.radio.lister = lister
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
-	drain(t, m, send(m, keyRune('5')))
+	drain(t, m, send(m, tabPress(tabRadio)))
 	require.True(t, m.view.radio.loaded)
 
 	return m, ctrl, lister

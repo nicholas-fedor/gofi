@@ -58,7 +58,7 @@ func TestLocalSearchInModel(t *testing.T) {
 
 	m, _ := sourcesModel(t)
 
-	pressAndLoad(t, m, keyRune('6'))
+	pressAndLoad(t, m, tabPress(tabSources))
 	require.NotContains(t, plainFrame(m), notInSearchCopy)
 
 	_, cmd := m.Update(localSearchMsg{on: false})

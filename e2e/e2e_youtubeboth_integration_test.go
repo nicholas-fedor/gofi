@@ -55,7 +55,7 @@ func TestYouTubeBoth(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")
@@ -142,7 +142,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the YouTube card", containsAll("Sources 2 configured", "╭─ YouTube ─ YouTube",
 		"youtube.com · cookies from Firefox · in search"), screenTimeout)
 

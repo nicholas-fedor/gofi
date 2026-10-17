@@ -50,9 +50,9 @@ func TestSidebarSelection(t *testing.T) {
 				1:  "╭─ Library ────────────╮",
 				2:  "│  ♫ Artists         1 │",
 				3:  "│▎ ◉ Albums          2 │",
-				5:  "│  ◇ Playlists       7 │",
-				6:  "│  ≡ Queue 18        4 │",
-				9:  "│  SOURCES           6 │",
+				5:  "│  ◇ Playlists       4 │",
+				6:  "│  ≡ Queue 18        5 │",
+				9:  "│  SOURCES           7 │",
 				10: "│▎ ● Local       1,046 │",
 				11: "│  ● Jellyfin          │",
 				13: "│  ▲ Plex      sign in │",
@@ -69,12 +69,12 @@ func TestSidebarSelection(t *testing.T) {
 		{
 			name:   "the Sources view selects the SOURCES header",
 			change: func(vw *view) { vw.tab = tabSources },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           6 │"},
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
 		},
 		{
 			name:   "the Playlists view",
 			change: func(vw *view) { vw.tab, vw.active = tabPlaylists, -1 },
-			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       7 │", 10: "│  ● Local       1,046 │"},
+			wants:  map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local       1,046 │"},
 		},
 		{
 			name:   "the Search view selects no view",
@@ -124,7 +124,7 @@ func TestSidebarFit(t *testing.T) {
 	// The lowest full layout's sidebar is 21 rows tall.
 	rows := strings.Split(sidebarCanvas(t, fullMinHeight-nowPlayingRows, &playback.State{}, &vw).Plain(), "\n")
 
-	assert.Equal(t, "│  ≡ Queue           4 │", rows[6], "an empty queue has no length")
+	assert.Equal(t, "│  ≡ Queue           5 │", rows[6], "an empty queue has no length")
 	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[10], "the name keeps two cells before the count")
 	assert.Equal(t, "│  ● another very lon… │", rows[11])
 	assert.Equal(t, "│  ● server 5          │", rows[19], "the last source that fits")

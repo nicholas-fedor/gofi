@@ -182,7 +182,7 @@ gofi podcast add -
 
 A private podcast feed, such as a Patreon, Supercast or Substack one, carries its token in its URL. `gofi podcast add -` asks for the URL without showing it, so it stays out of your shell history, and keeps it in the secrets store, while the database keeps the address without the token and no address of the episodes' audio. A URL with a user name or a query string is private, and `--private` marks one whose token is in its path. `gofi podcast add URL` refuses a private URL, and a private feed is added with gofi closed. `gofi podcast export` leaves the private feeds out unless you pass `--with-credentials`. [SECURITY.md](SECURITY.md#private-podcast-feeds) has the details, including what backups from before private feeds still hold.
 
-In the TUI, the Sources view (`6`) adds Jellyfin, Navidrome and other Subsonic servers, and Plex: `n`, or **+ Add source** in the sidebar or the panel's border, opens the add source menu. The Plex command prints a link that approves gofi on plex.tv, and Jellyfin's `--quick-connect` prints a code to approve in Jellyfin, so gofi never sees those passwords. A Subsonic password is turned into a salted token at once and is never stored.
+In the TUI, the Sources view (`7`) adds Jellyfin, Navidrome and other Subsonic servers, and Plex: `n`, or **+ Add source** in the sidebar or the panel's border, opens the add source menu. The Plex command prints a link that approves gofi on plex.tv, and Jellyfin's `--quick-connect` prints a code to approve in Jellyfin, so gofi never sees those passwords. A Subsonic password is turned into a salted token at once and is never stored.
 
 To add music folders later, set them. A running gofi scans them at once, and a closed one when it next starts:
 
@@ -300,7 +300,7 @@ Press `?` in gofi for the main keys. This table also has a few that the overlay 
 
 | Key               | Action                                                                                        |
 |-------------------|-----------------------------------------------------------------------------------------------|
-| `1` to `6`        | Artists, Albums, Tracks, Queue, Radio, Sources                                                |
+| `1` to `7`        | Artists, Albums, Tracks, Playlists, Queue, Radio, Sources                                     |
 | `o`               | Now playing                                                                                   |
 | `,`               | Settings                                                                                      |
 | `/`               | Search every source                                                                           |

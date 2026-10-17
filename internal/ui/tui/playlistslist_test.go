@@ -28,7 +28,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	ctrl.EXPECT().Add(mock.Anything, playlistQueue(lister.videos, playback.Origin{Source: lister.playlists[1].Source, Ref: lister.playlists[1].Ref})).Return(nil).Once()
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	assert.Equal(t, tabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
@@ -42,7 +42,7 @@ func TestPlaylistsView(t *testing.T) {
 	assert.Contains(t, rows[fullTop+1], "Videos     Length")
 	assert.Contains(t, frame, "Late Night Trip Hop")
 	assert.Contains(t, frame, "1,287   96:14:37")
-	assert.True(t, strings.HasPrefix(rows[fullTop+4], "│▎ ◇ Playlists       7 │"))
+	assert.True(t, strings.HasPrefix(rows[fullTop+4], "│▎ ◇ Playlists       4 │"))
 	assert.True(t, strings.HasPrefix(rows[fullTop+9], "│  ● Local"), "the Albums tab's source is not marked")
 	assert.True(t, strings.HasPrefix(rows[fullTop+10], "│▎ ● YouTube"), "the sidebar marks the view's source")
 	assert.Contains(t, rows[fullTop+10], "         3 │", "the sidebar counts the playlists")
@@ -77,7 +77,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	empty.playlists = nil
 
 	m, _ := playlistsModel(t, empty)
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), noPlaylistsCopy)
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 0 ──")
 
@@ -85,14 +85,14 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	failing.listErr = errPlaylists
 
 	m, _ = playlistsModel(t, failing)
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
 	assert.Equal(t, StatusOffline, m.lineup.list[1].Status)
 
 	lister := newFakePlaylists()
 
 	m, _ = playlistsModel(t, lister)
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	lister.listErr = errPlaylists
 
@@ -126,7 +126,7 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, []string{localName, "Navidrome", "Zeta"}, names(), "the Albums menu lists the sources with albums")
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Equal(t, ownName, m.view.lists.shelf.source, "the view opens on gofi's own playlists")
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
@@ -154,7 +154,7 @@ func TestStalePlaylistPages(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, _ := playlistsModel(t, lister)
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	_, gen := m.view.lists.generation()
 	page := listingPage(designAlbums(), 0, designAlbumCount)

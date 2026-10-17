@@ -67,6 +67,8 @@ type artwork struct {
 	waits map[coverAlbum]time.Time
 	// now reads the clock the waits count from.
 	now func() time.Time
+	// icons are the pictures of the player's shuffle and repeat icons.
+	icons modeIcons
 	// gfx is how the terminal draws covers.
 	gfx coverGraphics
 	// gen counts the generations, starting at 1.
@@ -119,7 +121,7 @@ func newArtwork(ctx context.Context, loader CoverLoader) *artwork {
 	return &artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now,
-		gen: 1, profile: 0, gfx: newCoverGraphics(),
+		gen: 1, profile: 0, gfx: newCoverGraphics(), icons: modeIcons{tiles: nil, made: modeIconsFor{}},
 	}
 }
 

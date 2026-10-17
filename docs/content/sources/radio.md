@@ -114,7 +114,7 @@ gofi config set radio.report_clicks false
 
 ## The Radio view
 
-`5` opens the Radio view, which lists your stations, plays them, and adds, edits, removes, imports and browses for them. [Radio view](/tui/radio/) covers its keys, its dialogs and Browse.
+`6` opens the Radio view, which lists your stations, plays them, and adds, edits, removes, imports and browses for them. [Radio view](/tui/radio/) covers its keys, its dialogs and Browse.
 
 From the shell, `gofi radio play NAME` plays a saved station in the running gofi, replacing the queue.
 

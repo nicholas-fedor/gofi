@@ -12,7 +12,7 @@ These work in every view of the compact and full layouts. The playback keys also
 
 | Key                  | Does                                                       |
 |----------------------|------------------------------------------------------------|
-| `1` to `7`           | Artists, Albums, Tracks, Queue, Radio, Sources, Playlists  |
+| `1` to `7`           | Artists, Albums, Tracks, Playlists, Queue, Radio, Sources  |
 | `/`                  | Search                                                     |
 | `o`                  | Now playing view                                           |
 | `,`                  | Settings                                                   |

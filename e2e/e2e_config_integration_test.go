@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -73,7 +74,7 @@ func TestConfigWhileRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n", out)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the Local card", containsAll("Sources 1 configured", "╭─ Local ─ files", "in search"),
 		screenTimeout)
 

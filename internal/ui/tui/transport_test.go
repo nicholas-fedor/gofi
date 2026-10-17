@@ -26,11 +26,11 @@ func TestTransportColumns(t *testing.T) {
 		shuffle, prev, start, stop, next, again int
 	}{
 		{
-			name: "plain glyph", tr: transport{center: 18, row: 0, gap: modeGap, boxed: false, modes: false},
+			name: "plain glyph", tr: transport{center: 18, row: 0, gap: modeGap, boxed: false, icons: false},
 			shuffle: 9, prev: 13, start: 17, stop: 20, next: 22, again: 27,
 		},
 		{
-			name: "bordered box", tr: transport{center: 22, row: 0, gap: modeGap, boxed: true, modes: false},
+			name: "bordered box", tr: transport{center: 22, row: 0, gap: modeGap, boxed: true, icons: false},
 			shuffle: 11, prev: 15, start: 19, stop: 26, next: 28, again: 33,
 		},
 	}
@@ -132,17 +132,13 @@ func volumePlace(t *testing.T, rows []string, volume float64) string {
 	return "nowhere"
 }
 
-// TestRepeatStyle covers repeat lighting up while on, and an unknown mode drawing like off.
-func TestRepeatStyle(t *testing.T) {
+// TestRepeatGlyph covers an unknown repeat mode drawing as repeat off does.
+func TestRepeatGlyph(t *testing.T) {
 	t.Parallel()
 
-	pal := gofiPalette(t)
-
-	assert.Equal(t, pal.accent, repeatStyle(playback.RepeatAll, pal))
-	assert.Equal(t, pal.accent, repeatStyle(playback.RepeatOne, pal))
-	assert.Equal(t, pal.dim, repeatStyle(playback.RepeatOff, pal))
-	assert.Equal(t, pal.dim, repeatStyle(playback.Repeat(9), pal))
 	assert.Equal(t, glyphRepeat, repeatGlyph(playback.Repeat(9)))
+	assert.Equal(t, glyphRepeatOne, repeatGlyph(playback.RepeatOne))
+	assert.False(t, repeatOn(playback.Repeat(9)))
 }
 
 // TestVolumeText covers the volume rounding to a whole percentage after the note glyph.

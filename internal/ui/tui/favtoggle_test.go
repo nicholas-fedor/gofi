@@ -92,7 +92,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	assert.True(t, r.m.view.marks.playingIs(&item))
 
 	r.key(t, "o")
-	r.key(t, "5")
+	r.key(t, tabRadio.key())
 	require.Len(t, r.m.view.radio.stations, 2)
 	assert.Equal(t, "Groove Salad", r.m.view.radio.stations[0].name, "a favorite station lists first")
 	assert.True(t, r.m.view.radio.stations[0].favorite)

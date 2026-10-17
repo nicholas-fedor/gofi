@@ -26,8 +26,9 @@ const (
 	volumeStep = 5
 	// angelLength is the length of Angel, the first track of Mezzanine, as the player shows it.
 	angelLength = "6:19"
-	// boxRight is how far a shuffle or repeat box's right side is from its left side.
-	boxRight = 4
+	// repeatFromNext is how far the repeat icon starts from the next track control: the
+	// control's two cells and the two between them.
+	repeatFromNext = 4
 	// statusPoll is how long waitStatus waits between two runs of gofi status.
 	statusPoll = 100 * time.Millisecond
 )
@@ -102,28 +103,31 @@ func TestMouseWheelAndSeek(t *testing.T) {
 	}, screenTimeout)
 }
 
-// TestMouseModeBoxes covers the player's shuffle and repeat boxes through the terminal: a click
-// on a box's corner, away from its glyph, turns shuffle on and steps repeat to all and then to
-// one, which the box shows as ↻1, and gofi status reports each mode.
-func TestMouseModeBoxes(t *testing.T) {
+// TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal: a click
+// on either cell of an icon turns shuffle on and steps repeat to all and then to one, which the
+// icon shows as ↻1, and gofi status reports each mode. The terminal draws no pictures, so the
+// icons show their glyphs.
+func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
 
 	tui := startFull(t, "", nil)
 	playMezzanine(t, tui)
 
-	x, y := tui.Locate("│ ⇄ │")
-	tui.Click(x, y-1)
+	// The album detail's Shuffle button shows the shuffle glyph too, so the icons are found by
+	// the skip controls beside them.
+	x, y := tui.Locate("⇄   ▏◀")
+	tui.Click(x+1, y)
 	waitStatus(t, tui, "shuffle on")
 
 	time.Sleep(clickApart)
 
-	x, y = tui.Locate("│ ↻ │")
-	tui.Click(x+boxRight, y+1)
+	x, y = tui.Locate("▶▕  ↻")
+	tui.Click(x+repeatFromNext, y)
 	waitStatus(t, tui, "repeat all")
 
 	time.Sleep(clickApart)
-	tui.Click(x, y-1)
-	tui.WaitFor(t, "│ ↻1│", screenTimeout)
+	tui.Click(x+repeatFromNext+1, y)
+	tui.WaitFor(t, "▶▕  ↻1", screenTimeout)
 	waitStatus(t, tui, "repeat one")
 }
 

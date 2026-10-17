@@ -1,0 +1,8 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package icon draws the player's shuffle and repeat icons as pictures, for terminals that show
+// images through the graphics the cover art uses. The shapes are the classic Material Design
+// icons (Apache License 2.0), drawn from their 24-unit outlines at any pixel size, so they take
+// the size of the cells they fill.
+package icon

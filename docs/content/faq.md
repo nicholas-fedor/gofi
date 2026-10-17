@@ -30,7 +30,7 @@ The commands control a running gofi, but playback runs in the TUI, so start `gof
 
 ## How do I add a radio station or import a playlist in the TUI?
 
-In the [Radio view](/tui/radio/) (`5`): `n` adds a station by its stream URL, `i` imports an M3U or PLS playlist, and `b` browses radio-browser.info. From the shell, `gofi radio add` and `gofi radio import` do the same, whether gofi runs or not. See [Internet radio](/sources/radio/).
+In the [Radio view](/tui/radio/) (`6`): `n` adds a station by its stream URL, `i` imports an M3U or PLS playlist, and `b` browses radio-browser.info. From the shell, `gofi radio add` and `gofi radio import` do the same, whether gofi runs or not. See [Internet radio](/sources/radio/).
 
 ## How do I find a station's stream URL?
 

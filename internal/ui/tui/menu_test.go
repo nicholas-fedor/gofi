@@ -167,7 +167,7 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 
 	m, _ := menuModel(t)
 
-	press(t, m, keyRune('4'))
+	press(t, m, tabPress(tabQueue))
 	press(t, m, ctrlKey('s'))
 	assert.False(t, m.view.menu.open, "the Queue tab has no source picker")
 

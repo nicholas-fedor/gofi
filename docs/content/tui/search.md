@@ -40,7 +40,7 @@ A search of every source shows at most 3 artists, 5 albums and 10 tracks from ea
 | `a`                      | Adds a track or an album to the queue                                                         |
 | `*`                      | Marks the artist, the album or the track as a [favorite](/playback/favorites/), or unmarks it |
 | `P`                      | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the album or the track    |
-| `1` to `6`               | Closes Search and opens that view                                                             |
+| `1` to `7`               | Closes Search and opens that view                                                             |
 
 A `*` before an album's or a track's title marks a favorite. A playlist takes neither `*` nor `P`.
 

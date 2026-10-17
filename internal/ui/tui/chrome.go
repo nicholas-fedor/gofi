@@ -13,7 +13,7 @@ import (
 // tab is one of the library sections in the tab strip.
 type tab int
 
-// Tabs. Their number is the key that opens them, and [tabs] gives their order in the tab strip.
+// Tabs, in the order of the tab strip and the sidebar. Their number is the key that opens them.
 const (
 	// tabArtists browses artists.
 	tabArtists tab = iota + 1
@@ -21,15 +21,14 @@ const (
 	tabAlbums
 	// tabTracks lists tracks.
 	tabTracks
+	// tabPlaylists lists the playlists of one source.
+	tabPlaylists
 	// tabQueue shows the play queue.
 	tabQueue
 	// tabRadio lists radio stations.
 	tabRadio
 	// tabSources lists music sources.
 	tabSources
-	// tabPlaylists lists the playlists of one source. It comes after Tracks in the tab strip and
-	// the sidebar, and keeps the next key after Sources.
-	tabPlaylists
 )
 
 // Header layout, from the compact and full design boards.

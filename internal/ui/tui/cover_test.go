@@ -101,7 +101,7 @@ func TestSettingsInModel(t *testing.T) {
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))
-	press(t, m, keyRune('4'))
+	press(t, m, tabPress(tabQueue))
 	assert.Nil(t, m.view.settings)
 	assert.Equal(t, tabQueue, m.view.tab)
 	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "leaving the view puts the preview back")
@@ -186,7 +186,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 
 	m, _ := sourcesModel(t)
 
-	pressAndLoad(t, m, keyRune('6'))
+	pressAndLoad(t, m, tabPress(tabSources))
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('x'))
 	require.Equal(t, boardServerKey, m.view.sources.removing)

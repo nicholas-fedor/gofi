@@ -40,7 +40,7 @@ func TestCommandsWhileRunning(t *testing.T) {
 	})
 	sb := tui.Sandbox()
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the source cards", containsAll("Sources 2 configured", "Navidrome ─ Subsonic", "in search"),
 		screenTimeout)
 
@@ -67,7 +67,7 @@ func TestCommandsWhileRunning(t *testing.T) {
 	tui.WaitForFunc(t, "the local matches alone", containsAll("1 of 1 source", "Local 8"), screenTimeout)
 	tui.Press("esc")
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitFor(t, "gofi › Radio", screenTimeout)
 
 	out, err = sb.Run(t.Context(), "", "radio", "add", "Groove Salad", station.URL())

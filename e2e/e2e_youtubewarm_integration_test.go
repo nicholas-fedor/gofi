@@ -50,7 +50,7 @@ func TestYouTubeWarm(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")

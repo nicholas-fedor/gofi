@@ -44,35 +44,35 @@ func TestNowPlaying(t *testing.T) {
 			name: "the last track has no Next", st: &last,
 			wants: map[int]string{
 				30: "╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮",
-				31: "│           All I Need                       ╭───╮      ╭─────╮      ╭───╮                                             │",
-				33: "│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                                    ● Local  │",
+				31: "│           All I Need                                  ╭─────╮                                                        │",
+				33: "│           Mezzanine · 1998                            ╰─────╯                                               ● Local  │",
 			},
 		},
 		{
 			name: "paused", st: &paused,
 			wants: map[int]string{
-				32: "│           Massive Attack                   │ ⇄ │  ▏◀  │  ▶  │  ▶▕  │ ↻ │      ♪ 72%                  Massive Attack  │",
+				32: "│           Massive Attack                      ⇄   ▏◀  │  ▶  │  ▶▕  ↻       ♪ 72%                     Massive Attack  │",
 			},
 		},
 		{
 			name: "idle", st: &playback.State{Volume: 1},
 			wants: map[int]string{
-				31: "│           Nothing playing                  ╭───╮      ╭─────╮      ╭───╮                                             │",
-				32: "│    ♪      Pick something from your         │ ⇄ │  ▏◀  │  ▶  │  ▶▕  │ ↻ │                                             │",
-				33: "│           library                          ╰───╯      ╰─────╯      ╰───╯                                             │",
+				31: "│           Nothing playing                             ╭─────╮                                                        │",
+				32: "│    ♪                                          ⇄   ▏◀  │  ▶  │  ▶▕  ↻                                                 │",
+				33: "│           Pick something from your library            ╰─────╯                                                        │",
 				34: "│                ───────────────────────────────────────────────────────────────────────────────────────────────       │",
 			},
 		},
 		{
 			name: "a source that needs signing in", st: &plex,
 			wants: map[int]string{
-				33: "│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                                     ▲ Plex  │",
+				33: "│           Mezzanine · 1998                            ╰─────╯                                                ▲ Plex  │",
 			},
 		},
 		{
 			name: "a source the sidebar does not list", st: &unknown,
 			wants: map[int]string{
-				33: "│           Mezzanine · 1998                 ╰───╯      ╰─────╯      ╰───╯                                 ● Jellyfin  │",
+				33: "│           Mezzanine · 1998                            ╰─────╯                                            ● Jellyfin  │",
 			},
 		},
 	}

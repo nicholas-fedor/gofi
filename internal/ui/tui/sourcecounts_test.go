@@ -281,8 +281,8 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 		{key: '1', expected: 336},
 		{key: '2', expected: 1046},
 		{key: '3', expected: 8412},
-		{key: '7', expected: -1},
-		{key: '4', expected: 1046},
+		{key: '4', expected: -1},
+		{key: '5', expected: 1046},
 	} {
 		drain(t, m, send(m, keyRune(step.key)))
 		assert.Equal(t, step.expected, localCount(), "after %c", step.key)

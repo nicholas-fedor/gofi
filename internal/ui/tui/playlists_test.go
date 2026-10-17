@@ -27,7 +27,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	require.NotNil(t, m.view.lists.shelf.detail)
@@ -50,7 +50,7 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 3 ")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Nil(t, m.view.lists.shelf.detail, "the Playlists key goes back to the list")
 }
 
@@ -71,7 +71,7 @@ func TestServerPlaylistDetail(t *testing.T) {
 
 	m, _ := playlistsModelWith(t, nil, playlistServer(boardServerKey, boardServerName, lister))
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, splitFrame(m)[fullTop+1], "Tracks     Length")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))

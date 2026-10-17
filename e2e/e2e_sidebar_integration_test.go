@@ -27,10 +27,10 @@ func TestSidebarCountsFollowView(t *testing.T) {
 	views := []struct {
 		key, panel, count string
 	}{
-		{key: "1", panel: "╭─ Artists 2 ", count: "2"},
-		{key: "2", panel: "╭─ Albums 3 ", count: "3"},
-		{key: "3", panel: "╭─ Tracks 7 ", count: "7"},
-		{key: "2", panel: "╭─ Albums 3 ", count: "3"},
+		{key: e2e.ViewArtists, panel: "╭─ Artists 2 ", count: "2"},
+		{key: e2e.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
+		{key: e2e.ViewTracks, panel: "╭─ Tracks 7 ", count: "7"},
+		{key: e2e.ViewAlbums, panel: "╭─ Albums 3 ", count: "3"},
 	}
 
 	for _, view := range views {

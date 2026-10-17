@@ -125,7 +125,7 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 
 	m, ctrl := playlistsModelWith(t, nil, src)
 
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.NotNil(t, m.view.lists.shelf.detail)
 

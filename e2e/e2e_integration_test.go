@@ -142,12 +142,12 @@ func TestTabs(t *testing.T) {
 		key   string
 		title string
 	}{
-		{key: "1", title: "Artists"},
-		{key: "3", title: "Tracks"},
-		{key: "4", title: "Queue"},
-		{key: "5", title: "Radio"},
-		{key: "6", title: "Sources"},
-		{key: "2", title: "Albums"},
+		{key: e2e.ViewArtists, title: "Artists"},
+		{key: e2e.ViewTracks, title: "Tracks"},
+		{key: e2e.ViewQueue, title: "Queue"},
+		{key: e2e.ViewRadio, title: "Radio"},
+		{key: e2e.ViewSources, title: "Sources"},
+		{key: e2e.ViewAlbums, title: "Albums"},
 	}
 
 	for _, tab := range tabs {

@@ -116,7 +116,7 @@ func TestYouTubePlaylists(t *testing.T) {
 	tui.Press("]")
 	tui.WaitForFunc(t, "the local files kept", containsAll("source Local ▾", "Mezzanine"), screenTimeout)
 
-	tui.Press("7")
+	tui.Press(e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists",
 		containsAll("gofi › Playlists", "source gofi ▾", "Favorites", "Recently played", "+ New playlist"), screenTimeout)
 
@@ -176,7 +176,7 @@ func TestYouTubeCookies(t *testing.T) {
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the video playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
 
-	tui.Press("esc", "esc", "7")
+	tui.Press("esc", "esc", e2e.ViewPlaylists)
 	tui.WaitForFunc(t, "gofi's own playlists", containsAll("gofi › Playlists", "source gofi ▾"), screenTimeout)
 
 	tui.Press("]")

@@ -4,7 +4,7 @@ description: The Queue view, its columns and its keys
 weight: 3
 ---
 
-`4` opens the Queue view, with the cursor on the track that is playing. The panel's title counts the tracks and their length, such as `18 tracks · 1 h 38 min`, with stations counted apart, as in `3 tracks · 17 min · 1 station`. The bottom border reads `played 5 · up next 12`.
+`5` opens the Queue view, with the cursor on the track that is playing. The panel's title counts the tracks and their length, such as `18 tracks · 1 h 38 min`, with stations counted apart, as in `3 tracks · 17 min · 1 station`. The bottom border reads `played 5 · up next 12`.
 
 The columns are **#**, **Title**, **Artist**, **Album** and **Length**. A `▶` marks the current entry, whose title is in the playing colour, and the entries already played are dimmed. A `*` in the same place marks a [favorite](/playback/favorites/), except on the current entry, and a queued station is marked when the station is a favorite. A station's length reads `live`. An entry its source found cannot play, such as a removed or private YouTube video, is dimmed and reads `unavailable` in place of its length, and playback passes over it without trying it. An empty queue shows only the column headers.
 

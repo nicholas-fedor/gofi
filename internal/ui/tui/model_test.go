@@ -95,6 +95,11 @@ func keyRune(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: string(r)}
 }
 
+// tabPress builds the key press that opens a tab.
+func tabPress(each tab) tea.KeyPressMsg {
+	return keyRune([]rune(each.key())[0])
+}
+
 // TestKeysDriveTheController covers each playback key calling the controller, in order, with
 // the argument the design state implies.
 func TestKeysDriveTheController(t *testing.T) {

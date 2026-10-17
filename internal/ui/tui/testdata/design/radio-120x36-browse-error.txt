@@ -3,11 +3,11 @@
 │  ♫ Artists         1 ││  / Search stations…                   enter play · a add to stations · * favorite · esc back │
 │  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
 │  ♪ Tracks          3 ││                                                                                              │
-│  ◇ Playlists       7 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
-│  ≡ Queue 18        4 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│▎ ◎ Radio           5 ││  × radio-browser.info offline · ctrl+r                                                       │
+│  ◇ Playlists       4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
+│  ≡ Queue 18        5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│▎ ◎ Radio           6 ││  × radio-browser.info offline · ctrl+r                                                       │
 │                      ││                                                                                              │
-│  SOURCES           6 ││                                                                                              │
+│  SOURCES           7 ││                                                                                              │
 │▎ ● Local       1,046 ││                                                                                              │
 │  ● Jellyfin          ││                                                                                              │
 │  ● Navidrome   2,104 ││                                                                                              │
@@ -29,8 +29,8 @@
 │  ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│           Bonobo - Kerala                  ╭───╮      ╭─────╮      ╭───╮                                             │
-│           SomaFM · Groove Salad            │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%         Ambient beats & grooves  │
-│                                            ╰───╯      ╰─────╯      ╰───╯                           ● Internet radio  │
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad               ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%            Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
 │            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

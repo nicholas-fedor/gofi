@@ -109,7 +109,7 @@ func ownModel(t *testing.T) (*Model, *mocks.MockControls, *playlists.Library) {
 	require.NoError(t, err)
 
 	m, ctrl := playlistsModelWith(t, lib)
-	pressAndLoad(t, m, keyRune('7'))
+	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	return m, ctrl, lib
 }

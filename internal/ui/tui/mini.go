@@ -80,7 +80,7 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 
 		drawDivider(cv, divider, pal)
 
-		free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, pal)
+		free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), pal)
 
 		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, divider+blockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)
@@ -90,7 +90,7 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 }
 
 // drawLineMini draws the one-line player below the queue, with the bordered box and the shuffle
-// and repeat boxes from boxMinWidth columns when the window is high enough for them.
+// and repeat icons from boxMinWidth columns when the window is high enough for them.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -102,7 +102,7 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette)
 
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
-	tr := transport{center: width / halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, modes: boxed}
+	tr := transport{center: width / halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, icons: boxed}
 	divider := height - lineRows
 
 	// The box's borders take a row above the controls and the row between them and the
@@ -114,7 +114,7 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette)
 	}
 
 	drawDivider(cv, divider, pal)
-	drawLinePlayer(cv, divider+1+1, tr, st, pal)
+	drawLinePlayer(cv, divider+1+1, tr, st, vw.modeIcons(), pal)
 	drawQueueArea(cv, st, vw, divider, pal)
 }
 
@@ -135,8 +135,8 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
-	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false, modes: false}
-	drawTransport(cv, tr, st, pal)
+	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false, icons: false}
+	drawTransport(cv, tr, st, nil, pal)
 
 	if height == minHeight {
 		drawTimes(cv, tr, inset, width-inset, st, pal)
@@ -157,12 +157,12 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 //   - tr: where the controls go, below the info row.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawLinePlayer(cv *canvas.Canvas, row int, tr transport, st *playback.State, pal *palette) {
+func drawLinePlayer(cv *canvas.Canvas, row int, tr transport, st *playback.State, icons *modeIcons, pal *palette) {
 	width, height := cv.Width(), cv.Height()
 	inset := playerInset(width)
 
 	drawInfoLine(cv, inset, row, width-inset-inset, st, pal)
-	drawTransport(cv, tr, st, pal)
+	drawTransport(cv, tr, st, icons, pal)
 	drawEndVolume(cv, tr, width-inset, st, pal)
 	drawProgress(cv, inset, height-1, width-inset-inset, st, pal)
 }

@@ -52,7 +52,7 @@ Each source gets a name. In the TUI it starts as the source's kind, such as `Nav
 
 ## Playlists
 
-The [Playlists view](/tui/library/#playlists), on `7`, lists the playlists of one source at a time:
+The [Playlists view](/tui/library/#playlists), on `4`, lists the playlists of one source at a time:
 
 | Source              | Playlists                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------|
@@ -67,7 +67,7 @@ A server's, YouTube's and SoundCloud's playlists are read live and read-only, as
 
 ## The Sources view
 
-`6` opens the Sources view, a card for your music folders and one for each server, YouTube and SoundCloud source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
+`7` opens the Sources view, a card for your music folders and one for each server, YouTube and SoundCloud source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
 
 A server's card shows its name, its kind, and its status at the right, then its address, user name, number of albums and whether it is in search, and where its credentials are kept. A YouTube source's card shows how it reaches your account and its playlists in place of the address and albums, as [YouTube in the Sources view](/sources/youtube/#in-the-sources-view) shows, and a SoundCloud source's card its account and its playlists, as [SoundCloud in the Sources view](/sources/soundcloud/#in-the-sources-view) shows:
 

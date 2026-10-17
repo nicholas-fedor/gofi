@@ -3,11 +3,11 @@
 │  ♫ Artists         1 ││  / Search stations…                   enter play · a add to stations · * favorite · esc back │
 │  ◉ Albums          2 ││ tag eclectic ▾ · country any ▾ · language any ▾ · codec any ▾                                │
 │  ♪ Tracks          3 ││                                                                                              │
-│  ◇ Playlists       7 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
-│  ≡ Queue 18        4 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│▎ ◎ Radio           5 ││  Radio Paradise Main Mix (EU) 320k… AAC     320  US    california, eclectic, fre…    319,146 │
+│  ◇ Playlists       4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
+│  ≡ Queue 18        5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│▎ ◎ Radio           6 ││  Radio Paradise Main Mix (EU) 320k… AAC     320  US    california, eclectic, fre…    319,146 │
 │                      ││  Radio Paradise Rock Mix 320k AAC   AAC     320  US    california, alternative…       15,441 │
-│  SOURCES           6 ││  Radio Paradise Mellow Mix 320k AAC AAC     320  US    california, alternative…        7,974 │
+│  SOURCES           7 ││  Radio Paradise Mellow Mix 320k AAC AAC     320  US    california, alternative…        7,974 │
 │▎ ● Local       1,046 ││  Radio Paradise Main Mix 128 AAC    AAC     128  US    california, eclectic, fre…      6,626 │
 │  ● Jellyfin          ││  Ellinikos 93.2                     MP3     128  GR    ballads, eclectic, greek        6,203 │
 │  ● Navidrome   2,104 ││  BBC Radio 6 Music                  HLS          GB    alternative, blues, dance…      3,361 │
@@ -29,8 +29,8 @@
 │  ⚙ Settings          ││  Radio Paradise Rock Mix FLAC+meta  OGG    1442  US    california, alternative…          906 │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────── 1–22 of 250 ─╯
 ╭─ Now playing ────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│           Bonobo - Kerala                  ╭───╮      ╭─────╮      ╭───╮                                             │
-│           SomaFM · Groove Salad            │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │      ♪ 72%         Ambient beats & grooves  │
-│                                            ╰───╯      ╰─────╯      ╰───╯                           ● Internet radio  │
+│           Bonobo - Kerala                             ╭─────╮                                                        │
+│           SomaFM · Groove Salad               ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%            Ambient beats & grooves  │
+│                                                       ╰─────╯                                      ● Internet radio  │
 │            ● LIVE  1:12:04 listening                                                           MP3 · 128 kbps · ICY  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

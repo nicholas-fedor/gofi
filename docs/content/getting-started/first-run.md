@@ -37,7 +37,7 @@ gofi opens in the [Albums view](/tui/library/#albums), browsing your music folde
 | `space`    | Pause or play                                     |
 | `n`, `p`   | Next or previous track                            |
 | `esc`      | Back to the albums                                |
-| `1` to `6` | Artists, Albums, Tracks, Queue, Radio and Sources |
+| `1` to `7` | Artists, Albums, Tracks, Playlists, Queue, Radio and Sources |
 | `/`        | Search every source                               |
 | `?`        | The main keys                                     |
 | `q`        | Quit                                              |

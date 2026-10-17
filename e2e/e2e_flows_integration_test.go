@@ -33,7 +33,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 		return e2e.AddSubsonic(ctx, sb, "Navidrome", first, passphrase)
 	})
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitFor(t, "Sources 2 configured", screenTimeout)
 
 	tui.Press("n")
@@ -64,7 +64,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 	assert.NotContains(t, tui.Text(), "Add Navidrome / Subsonic", "the add closed the dialog")
 	assert.NotContains(t, tui.Text(), second.Password)
 
-	tui.Press("2", "]")
+	tui.Press(e2e.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the new server's albums", containsAll("E2e ▾", "Geogaddi", "Heligoland"), screenTimeout)
 	tui.Snapshot("add-subsonic-albums")
 
@@ -116,9 +116,9 @@ func TestFirstRun(t *testing.T) {
 	tui.WaitForFunc(t, "the scanned albums", containsAll("gofi › Albums", "Albums 3", "Mezzanine"), startTimeout)
 	assert.NotContains(t, tui.Text(), "gofi › Settings", "the click on the sidebar was dropped")
 
-	tui.Press("5")
+	tui.Press(e2e.ViewRadio)
 	tui.WaitForFunc(t, "the station", containsAll("Radio 1 station", "Test FM"), screenTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the kept folder", containsAll("╭─ Local ─ files", tui.Sandbox().Music), screenTimeout)
 }

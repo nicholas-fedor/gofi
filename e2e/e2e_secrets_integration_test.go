@@ -134,7 +134,7 @@ func TestFirstRunKeepsFile(t *testing.T) {
 
 	tui.ClickText("Start ▸")
 	tui.WaitFor(t, "Mezzanine", startTimeout)
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Jellyfin ─ Jellyfin", "● connected",
 		"Credentials encrypted file"), screenTimeout)
 	tui.Snapshot("first-run-jellyfin-file")
@@ -176,7 +176,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 
 	tui.ClickText("Start ▸")
 	tui.WaitFor(t, "Mezzanine", startTimeout)
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the server's card", containsAll("╭─ Plex ─ Plex", "● connected", "Credentials encrypted file"),
 		screenTimeout)
 

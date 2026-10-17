@@ -8,17 +8,17 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 
 ## Everywhere
 
-| Where                                                          | Does                                                                          |
-|----------------------------------------------------------------|-------------------------------------------------------------------------------|
-| The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of a boxed control   |
-| The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click does nothing                              |
-| The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go |
-| The player's cover, title or artist                            | Opens or closes the Now playing view                                          |
-| **Next** and the next track                                    | Opens the Queue view                                                          |
-| The search box in the header                                   | Opens Search                                                                  |
-| The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                          |
-| `? help`                                                       | Opens the help overlay. A click anywhere closes it                            |
-| A toast                                                        | Dismisses it                                                                  |
+| Where                                                          | Does                                                                                                                         |
+|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat |
+| The volume, `♪ 72%`                                            | The wheel changes it by 5%. A click does nothing                                                                             |
+| The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go                                                |
+| The player's cover, title or artist                            | Opens or closes the Now playing view                                                                                         |
+| **Next** and the next track                                    | Opens the Queue view                                                                                                         |
+| The search box in the header                                   | Opens Search                                                                                                                 |
+| The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                                                                         |
+| `? help`                                                       | Opens the help overlay. A click anywhere closes it                                                                           |
+| A toast                                                        | Dismisses it                                                                                                                 |
 
 The progress bar seeks only in a track whose length gofi knows, and never in a station.
 

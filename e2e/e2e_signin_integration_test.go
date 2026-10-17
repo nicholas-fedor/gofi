@@ -50,7 +50,7 @@ func TestLinkPlex(t *testing.T) {
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Plex", "Test"), screenTimeout)
 
 	tui.Press("down", "enter")
@@ -69,7 +69,7 @@ func TestLinkPlex(t *testing.T) {
 	}, screenTimeout)
 	tui.Snapshot("link-plex-linked")
 
-	tui.Press("2", "]")
+	tui.Press(e2e.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Album 3-0", "Album 3-1"), screenTimeout)
 	tui.Snapshot("link-plex-albums")
 
@@ -103,7 +103,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 		return err
 	})
 
-	tui.Press("6")
+	tui.Press(e2e.ViewSources)
 	tui.WaitForFunc(t, "the card", containsAll("Sources 2 configured", "╭─ Den ─ Jellyfin", "Test"),
 		screenTimeout)
 
@@ -126,7 +126,7 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	}, screenTimeout)
 	tui.Snapshot("jellyfin-signed-in")
 
-	tui.Press("2", "]")
+	tui.Press(e2e.ViewAlbums, "]")
 	tui.WaitForFunc(t, "the server's albums", containsAll("Den ▾", "Geogaddi", "Heligoland"), screenTimeout)
 	tui.Snapshot("jellyfin-quick-connect-albums")
 

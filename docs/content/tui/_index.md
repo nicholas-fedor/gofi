@@ -22,10 +22,10 @@ A terminal at least 120 columns wide but under 28 rows uses the compact layout, 
 
 The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`. Below it:
 
-- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `7`, Queue `4` with the number of entries, and Radio `5`. Under **SOURCES** (`6`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
+- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `4`, Queue `5` with the number of entries, and Radio `6`. Under **SOURCES** (`7`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
 - **The main panel** shows the open view.
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
-- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with [shuffle and repeat in boxes](#shuffle-and-repeat) beside the boxed play or pause, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
+- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with the [shuffle and repeat icons](#shuffle-and-repeat) beside the skips, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
 
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
@@ -39,7 +39,7 @@ Cover art shows only in the full layout: in the Now playing panel, the Now playi
 
 ### Compact
 
-The header is the same. Below it, a tab strip, ` 1 Artists ` to ` 6 Sources `, with ` 7 Playlists ` after ` 3 Tracks `, picks the view, and a five-row player along the bottom has the track, the controls, the volume, the next track and the progress bar. The compact layout draws no cover art.
+The header is the same. Below it, a tab strip, ` 1 Artists ` to ` 7 Sources `, picks the view, and a five-row player along the bottom has the track, the controls, the volume, the next track and the progress bar. The compact layout draws no cover art.
 
 ### Mini
 
@@ -60,7 +60,7 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 
 ## Shuffle and repeat
 
-Shuffle `⇄` and repeat `↻` sit in boxes of their own wherever play or pause has its box, but in the mini player from 60 to 79 columns: in the full and compact layouts, and in the mini player from 44 columns and 10 rows. A box and its glyph take the accent colour while the mode is on, and are dim while it is off. Repeat one shows `↻1` in the same box, so nothing after it moves. The other mini players, such as one 37 columns wide, one from 60 to 79 columns or one under 8 rows, show the plain glyphs, coloured the same way. A click anywhere on a box does what `s` or `r` does.
+Shuffle and repeat are icons two cells wide beside the skip controls wherever play or pause has its box, but in the mini player from 60 to 79 columns: in the full and compact layouts, and in the mini player from 44 columns and 10 rows. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻` and `↻1`. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. The other mini players, such as one 37 columns wide, one from 60 to 79 columns or one under 8 rows, show the plain glyphs, coloured the same way. A click on either cell of an icon does what `s` or `r` does.
 
 ## Cover art
 
@@ -76,7 +76,7 @@ gofi draws covers at the terminal's own resolution when the terminal can show pi
 - **VS Code:** turn on `terminal.integrated.enableImages`, then open a new terminal.
 - **Sixel** sends a cover again each time it moves on screen, such as when the albums grid scrolls, which is slower over a remote connection than kitty graphics.
 
-`ui.cover_art`, **Cover art** in **Settings › Advanced**, picks for the terminal: `auto` by default, or `kitty`, `sixel` or `blocks`. A terminal that draws kitty graphics without Unicode placeholders, such as Konsole, WezTerm or VS Code, shows broken cells with `kitty`, so leave those on `auto` or `sixel`.
+`ui.cover_art`, **Cover art** in **Settings › Advanced**, picks for the terminal: `auto` by default, or `kitty`, `sixel` or `blocks`. It picks how the player draws its [shuffle and repeat icons](#shuffle-and-repeat) too. A terminal that draws kitty graphics without Unicode placeholders, such as Konsole, WezTerm or VS Code, shows broken cells with `kitty`, so leave those on `auto` or `sixel`.
 
 ## Views
 
@@ -85,10 +85,10 @@ gofi draws covers at the terminal's own resolution when the terminal can show pi
 | `1` | [Artists](/tui/library/#artists)               | Artists, their albums and tracks, side by side         |
 | `2` | [Albums](/tui/library/#albums)                 | Albums as a list or a grid, and the album detail       |
 | `3` | [Tracks](/tui/library/#tracks)                 | Every track of the source                              |
-| `7` | [Playlists](/tui/library/#playlists)           | The playlists of gofi, a server, YouTube or SoundCloud |
-| `4` | [Queue](/tui/queue/)                           | What plays and what is up next                         |
-| `5` | [Radio](/tui/radio/)                           | Your stations, and Browse for more                     |
-| `6` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                         |
+| `4` | [Playlists](/tui/library/#playlists)           | The playlists of gofi, a server, YouTube or SoundCloud |
+| `5` | [Queue](/tui/queue/)                           | What plays and what is up next                         |
+| `6` | [Radio](/tui/radio/)                           | Your stations, and Browse for more                     |
+| `7` | [Sources](/sources/#the-sources-view)          | Your music folders and servers                         |
 | `/` | [Search](/tui/search/)                         | Every source at once, or one                           |
 | `f` | [Find](/tui/library/#finding-in-a-list)        | One kind of match, in the source you browse            |
 | `o` | [Now playing](/tui/now-playing/)               | The current track in detail                            |

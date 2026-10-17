@@ -72,7 +72,7 @@ func TestBrowseKeys(t *testing.T) {
 		assert.Equal(t, step.cursor, m.view.shelf.albumList.cursor, step.key.String())
 	}
 
-	press(t, m, keyRune('4'))
+	press(t, m, tabPress(tabQueue))
 	assert.Equal(t, tabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))

@@ -6,6 +6,7 @@ package tui
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -24,9 +25,9 @@ type transport struct {
 	// boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below row.
 	boxed bool
-	// modes draws shuffle and repeat in boxes of their own beside the boxed play/pause button, each
-	// skipGap cells from its skip control, on the rows the button's box takes. It goes with boxed.
-	modes bool
+	// icons draws shuffle and repeat as icons two cells wide, each skipGap cells from its skip
+	// control: images where the terminal draws them, and their glyphs otherwise. It goes with boxed.
+	icons bool
 }
 
 // Transport geometry, from the design's controls row.
@@ -69,7 +70,7 @@ func (tr transport) buttonStart() int {
 	return tr.center - tr.half()
 }
 
-// end returns the column just right of the repeat glyph a mode draws, or of the repeat box.
+// end returns the column just right of the repeat glyph a mode draws, or of the repeat icon.
 //
 // Parameters:
 //   - mode: the repeat mode, whose glyph may be wider than one cell.
@@ -77,23 +78,22 @@ func (tr transport) buttonStart() int {
 // Returns:
 //   - int: the column after the controls.
 func (tr transport) end(mode playback.Repeat) int {
-	if tr.modes {
-		return tr.modesEnd()
+	if tr.icons {
+		return tr.iconsEnd()
 	}
 
 	return tr.repeatCol() + canvas.Width(repeatGlyph(mode))
 }
 
 // followCol returns the first column of what follows the controls on their row, such as the
-// volume: gap cells after the plain repeat glyph, or after the repeat box. The repeat one glyph
-// takes the first cell of that gap, or the cell after the box's middle column, so what follows
-// keeps its column in every repeat mode.
+// volume: gap cells after the plain repeat glyph, or after the repeat icon. The plain repeat one
+// glyph takes the first cell of that gap, so what follows keeps its column in every repeat mode.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) followCol() int {
-	if tr.modes {
-		return tr.modesEnd() + tr.gap
+	if tr.icons {
+		return tr.iconsEnd() + tr.gap
 	}
 
 	return tr.repeatCol() + canvas.Width(glyphRepeat) + tr.gap
@@ -127,56 +127,44 @@ func (tr transport) prevCol() int {
 	return tr.buttonStart() - skipGap - skipWidth
 }
 
-// repeatCol returns the first column of the repeat glyph, the rightmost control, which sits in
-// the middle column of its box when it has one.
+// repeatCol returns the first column of the repeat glyph, the rightmost control.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) repeatCol() int {
-	if tr.modes {
-		return tr.repeatStart() + modeGlyphInset
-	}
-
 	return tr.repeatStart()
 }
 
-// shuffleCol returns the column of the shuffle glyph, the leftmost control, which sits in the
-// middle column of its box when it has one.
+// shuffleCol returns the column of the shuffle glyph, the leftmost control.
 //
 // Returns:
 //   - int: the column.
 func (tr transport) shuffleCol() int {
-	if tr.modes {
-		return tr.shuffleStart() + modeGlyphInset
-	}
-
 	return tr.shuffleStart()
 }
 
-// slotEnd returns the column just right of the repeat glyph's slot, or of the repeat box, the
-// same in every repeat mode.
+// slotEnd returns the column just right of the repeat glyph's slot, or of the repeat icon, which
+// is as wide, the same in every repeat mode.
 //
 // Returns:
 //   - int: the column after the slot.
 func (tr transport) slotEnd() int {
-	if tr.modes {
-		return tr.modesEnd()
-	}
-
 	return tr.repeatCol() + repeatSlot
 }
 
 // drawTransport draws the controls tr places, each of which a click works. Without a current
 // track the skip controls are dim and the button is muted. A radio station dims the previous
 // control, since a live stream cannot go back, and the next control while no entry follows it.
-// Shuffle and repeat take the accent while they are on, in their boxes too where tr has them.
+// Shuffle and repeat take the accent while they are on, and where tr has icons, their pictures
+// cover their glyphs when the screen draws pictures.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - tr: where the controls go.
 //   - st: the playback state, for the status, shuffle and repeat.
+//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
 //   - pal: the styles to draw with.
-func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *palette) {
+func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, icons *modeIcons, pal *palette) {
 	skips, button, frame := pal.text, pal.accent, pal.accent
 
 	if _, ok := current(st); !ok {
@@ -192,19 +180,18 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 		}
 	}
 
-	// The shuffle glyph lights up while shuffle is on.
-	shuffle := pal.dim
-	if st.Shuffle {
-		shuffle = pal.accent
-	}
+	modes := modeStyles(tr, st, pal)
 
-	cv.Text(tr.shuffleCol(), tr.row, glyphShuffle, shuffle, 1)
+	cv.Text(tr.shuffleCol(), tr.row, glyphShuffle, modes.shuffle, 1)
 	cv.Text(tr.prevCol(), tr.row, glyphPrevBar+glyphPrev, prev, skipWidth)
 	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, next, skipWidth)
 
-	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), repeatStyle(st.Repeat, pal), -1)
+	cv.Text(tr.repeatCol(), tr.row, repeatGlyph(st.Repeat), modes.repeat, -1)
 	markTransport(cv, tr, repeatGlyph(st.Repeat))
-	drawModeBoxes(cv, tr, st, pal)
+
+	if tr.icons {
+		drawModeIcons(cv, tr, st.Repeat, icons, modes.shuffle.FG, modes.repeat.FG)
+	}
 
 	if tr.boxed {
 		drawFrame(cv, tr.buttonStart(), tr.buttonEnd()-1, tr.row, frame)
@@ -220,7 +207,7 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, pal *pal
 }
 
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the repeat glyph's slot or the repeat box, where the wheel turns it. It drops the note glyph first when
+// after the repeat glyph's slot or the repeat icon, where the wheel turns it. It drops the note glyph first when
 // space runs out. The slot is as wide in every repeat mode, so the volume reads the same in all.
 //
 // Parameters:
@@ -310,22 +297,6 @@ func repeatGlyph(mode playback.Repeat) string {
 	return glyphRepeat
 }
 
-// repeatStyle returns the style of the repeat glyph for a repeat mode.
-//
-// Parameters:
-//   - mode: the repeat mode.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - canvas.Style: the accent while repeat is on, or the dim style when it is off.
-func repeatStyle(mode playback.Repeat, pal *palette) canvas.Style {
-	if repeatOn(mode) {
-		return pal.accent
-	}
-
-	return pal.dim
-}
-
 // repeatOn reports whether a repeat mode repeats anything.
 //
 // Parameters:
@@ -365,4 +336,22 @@ func volumeText(volume float64) string {
 //   - string: the rounded percentage.
 func percentText(volume float64) string {
 	return fmt.Sprintf("%d%%", int(math.Round(volume*percent)))
+}
+
+// drawFrame draws a rounded box from column left to column right, on the rows above and below
+// row, with its side bars on row.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - left: the column of the box's left side.
+//   - right: the column of the box's right side.
+//   - row: the row inside the box.
+//   - style: the style of the box.
+func drawFrame(cv *canvas.Canvas, left, right, row int, style canvas.Style) {
+	rule := strings.Repeat(glyphRule, right-left-1)
+
+	cv.Text(left, row-1, cornerTopLeft+rule+cornerTopRight, style, -1)
+	cv.Text(left, row, edgeVertical, style, 1)
+	cv.Text(right, row, edgeVertical, style, 1)
+	cv.Text(left, row+1, cornerBottomLeft+rule+cornerBottomRight, style, -1)
 }

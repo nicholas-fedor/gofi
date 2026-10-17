@@ -4,7 +4,7 @@ description: Playing, adding, moving and removing tracks, shuffle and repeat, fa
 weight: 1
 ---
 
-Everything gofi plays goes through the queue: local tracks, server songs, radio stations and podcast episodes alike. The TUI's [Queue view](/tui/queue/) (`4`) shows it, and [`gofi queue`](/cli-reference/queue/) lists and edits it from the shell.
+Everything gofi plays goes through the queue: local tracks, server songs, radio stations and podcast episodes alike. The TUI's [Queue view](/tui/queue/) (`5`) shows it, and [`gofi queue`](/cli-reference/queue/) lists and edits it from the shell.
 
 ## Playing something
 

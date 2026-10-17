@@ -33,11 +33,11 @@ func TestCompactPlayer(t *testing.T) {
 		wants map[int]string
 	}{
 		{
-			name: "long text stops two cells before the mode boxes",
+			name: "long text stops two cells before the controls",
 			st:   &long,
 			wants: map[int]string{
-				20: "   Dissolved Girl (E…  ╭───╮      ╭─────╮      ╭───╮  Man Next Door (Horace …   ",
-				22: "   Mezzanine (Deluxe…  ╰───╯      ╰─────╯      ╰───╯         Mezzanine · 1998   ",
+				20: "   Dissolved Girl (Extended Ver…  ╭─────╮  Man Next Door (Horace Andy Extend…   ",
+				22: "   Mezzanine (Deluxe Edition Re…  ╰─────╯                    Mezzanine · 1998   ",
 			},
 		},
 		{
@@ -45,16 +45,16 @@ func TestCompactPlayer(t *testing.T) {
 			st:   &last,
 			wants: map[int]string{
 				19: "── Now playing ─────────────────────────────────────────────────────────────────",
-				21: "   Massive Attack      │ ⇄ │  ▏◀  │ ▐ ▌ │  ▶▕  │ ↻ │   ♪ 72%                    ",
+				21: "   Massive Attack         ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%                       ",
 			},
 		},
 		{
 			name: "idle shows the hint whole, no volume and an empty bar",
 			st:   &idle,
 			wants: map[int]string{
-				20: "   Nothing playing     ╭───╮      ╭─────╮      ╭───╮                            ",
-				21: "   Pick something      │ ⇄ │  ▏◀  │  ▶  │  ▶▕  │ ↻ │                            ",
-				22: "   from your library   ╰───╯      ╰─────╯      ╰───╯                            ",
+				20: "   Nothing playing                ╭─────╮                                       ",
+				21: "   Pick something from    ⇄   ▏◀  │  ▶  │  ▶▕  ↻                                ",
+				22: "   your library                   ╰─────╯                                       ",
 				23: "        ────────────────────────────────────────────────────────────────        ",
 			},
 		},

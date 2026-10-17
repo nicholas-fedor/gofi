@@ -82,7 +82,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	r := &favBrowseRig{m: m, db: db, favs: favs, found: found}
 
 	settled(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
-	r.key(t, "5")
+	r.key(t, tabRadio.key())
 	r.key(t, radioBrowseKey)
 	require.True(t, m.view.radio.browsing())
 
