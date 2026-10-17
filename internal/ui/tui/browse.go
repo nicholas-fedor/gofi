@@ -253,7 +253,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 //   - tea.Cmd: the commands for the first pages and the album's tracks, or nil when there is no
 //     source.
 func (m *Model) refreshSource() tea.Cmd {
-	if m.view.tab == tabPlaylists && !covers(&m.view) {
+	if m.view.tab == tabPlaylists && !tabHidden(&m.view) {
 		return m.refreshPlaylists()
 	}
 

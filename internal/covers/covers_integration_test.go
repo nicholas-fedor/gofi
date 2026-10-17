@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package art_test
+package covers_test
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/art"
+	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -53,7 +53,7 @@ func TestCacheAcrossRuns(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "art")
 	src := fileSource{"Mezzanine": filepath.Join("testdata", "cover.png")}
 
-	first, err := art.New(art.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
+	first, err := covers.New(covers.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
 
 	img, err := first.Load(t.Context(), src, "local", "Mezzanine")
@@ -65,7 +65,7 @@ func TestCacheAcrossRuns(t *testing.T) {
 
 	first.Wait()
 
-	later, err := art.New(art.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
+	later, err := covers.New(covers.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
 
 	none := fileSource{}

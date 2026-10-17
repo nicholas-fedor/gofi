@@ -189,7 +189,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 	m.repaint()
 }
 
-// covers reports whether a view shows in place of the open tab: the Search, the Now playing or
+// tabHidden reports whether a view shows in place of the open tab: the Search, the Now playing or
 // the Settings view, or the first run. The tab strip and the sidebar then select no tab, and the
 // keys that reach the model skip the hidden tab's view.
 //
@@ -198,7 +198,7 @@ func (m *Model) background(msg *tea.BackgroundColorMsg) {
 //
 // Returns:
 //   - bool: whether the open tab is hidden.
-func covers(vw *view) bool {
+func tabHidden(vw *view) bool {
 	return vw.searching || vw.nowPlaying.open || vw.settings != nil || vw.welcome != nil
 }
 

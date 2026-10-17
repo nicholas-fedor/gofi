@@ -154,7 +154,7 @@ func (m *Model) press(key string) tea.Cmd {
 		return cmd
 	}
 
-	if covers(&m.view) {
+	if tabHidden(&m.view) {
 		return m.key(key)
 	}
 

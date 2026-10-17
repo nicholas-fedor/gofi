@@ -33,7 +33,7 @@ func TestNowPlayingInModel(t *testing.T) {
 
 	assert.Equal(t, []string{nowViewTitle}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Now playing ")
-	assert.True(t, covers(&m.view))
+	assert.True(t, tabHidden(&m.view))
 
 	for row := fullTop + 1; row <= 8; row++ {
 		assert.False(t, strings.HasPrefix(frame[row], "│▎"), "row %d selects no view", row)

@@ -25,7 +25,7 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 		defer drawAddToMenu(cv, area, &vw.addTo, pal)
 	}
 
-	if covers(vw) {
+	if tabHidden(vw) {
 		drawCover(cv, area, st, vw, pal)
 
 		return

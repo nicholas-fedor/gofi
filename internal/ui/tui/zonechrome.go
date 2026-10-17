@@ -175,7 +175,7 @@ func (m *Model) pickSource(index int) tea.Cmd {
 	}
 
 	src := &all[index]
-	shown := m.view.tab == tabPlaylists && !covers(&m.view)
+	shown := m.view.tab == tabPlaylists && !tabHidden(&m.view)
 
 	switch {
 	case src.Lists != nil && (src.PlaylistsOnly || shown):

@@ -89,7 +89,7 @@ tasks:
       - ./internal/library/testdata/generate.sh
       - ./internal/library/testdata/gain/generate.sh
       - ./internal/library/testdata/art/generate.sh
-      - ./internal/art/testdata/generate.sh
+      - ./internal/covers/testdata/generate.sh
       - ./internal/sources/youtube/testdata/generate.sh
 
   fmt:

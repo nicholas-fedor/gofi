@@ -15,8 +15,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/art"
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/history"
@@ -66,7 +66,7 @@ type radioLinks struct {
 const streamBuffer = 150 * time.Millisecond
 
 // The art cache loads the covers the TUI draws.
-var _ CoverLoader = (*art.Cache)(nil)
+var _ CoverLoader = (*covers.Cache)(nil)
 
 // radioOptions returns what the Radio view's dialogs and Browse work with: the library admin,
 // which keeps the stations, and the radio-browser.info client and the picks.
@@ -105,7 +105,7 @@ func Run(ctx context.Context, opts RunOptions) error {
 		log.Info().Strs("files", tightened).Msg("made the database files readable by the owner only")
 	}
 
-	covers, err := art.New(art.Options{Dir: sess.Dirs.Art(), Budget: 0, MissTTL: 0, Timeout: 0})
+	coverCache, err := covers.New(covers.Options{Dir: sess.Dirs.Art(), Budget: 0, MissTTL: 0, Timeout: 0})
 	if err != nil {
 		return errors.Join(fmt.Errorf("open the art cache: %w", err), logFile.Close(), sess.Close())
 	}
@@ -113,10 +113,10 @@ func Run(ctx context.Context, opts RunOptions) error {
 	// Libraries that print with the standard logger would draw over the TUI.
 	stopStd := logging.CaptureStd(ctx, &log)
 
-	err = runPlayer(log.WithContext(ctx), sess, covers, &log)
+	err = runPlayer(log.WithContext(ctx), sess, coverCache, &log)
 
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
-	covers.Wait()
+	coverCache.Wait()
 	stopStd()
 
 	if err != nil {
@@ -133,12 +133,12 @@ func Run(ctx context.Context, opts RunOptions) error {
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - sess: the open session with the settings and the store.
-//   - covers: the art cache, which the TUI draws covers from and the media controls show.
+//   - coverCache: the art cache, which the TUI draws covers from and the media controls show.
 //   - log: the logger for background failures.
 //
 // Returns:
 //   - error: the failure that stopped the player, or nil when the user quit.
-func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, log *zerolog.Logger) error {
+func runPlayer(ctx context.Context, sess *session.Session, coverCache *covers.Cache, log *zerolog.Logger) error {
 	titles, streams, feed := radio.NewTitles(), radio.NewStreams(), scrobble.NewFeed()
 	registry := localRegistry(titles, streams)
 	conns, creds := registerRemote(ctx, sess, registry, log)
@@ -172,7 +172,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	links := followStations(ctx, &wg, sess, streams, ctrl, log)
 
 	followers := playerFollowers{
-		sess: sess, ctrl: ctrl, titles: titles, covers: covers, creds: creds, feed: feed, pods: pods, log: log,
+		sess: sess, ctrl: ctrl, titles: titles, covers: coverCache, creds: creds, feed: feed, pods: pods, log: log,
 	}
 	followers.follow(ctx, &wg)
 
@@ -183,7 +183,7 @@ func runPlayer(ctx context.Context, sess *session.Session, covers *art.Cache, lo
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
 
-	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admins, &devices, covers, log)
+	model, err := modelFromSettings(ctx, ctrl, sess, lineup, admins, &devices, coverCache, log)
 	if err != nil {
 		return errors.Join(err, closeRemote(ln))
 	}
@@ -323,7 +323,7 @@ func runError(err error) error {
 //     radio-browser.info client the Radio view's Browse asks, and keep gofi's own playlists, the
 //     favorites and the history, which the Playlists view lists.
 //   - devices: the ffmpeg decoder, nil when ffmpeg is not installed, and the audio output.
-//   - covers: loads the album covers the model draws.
+//   - coverCache: loads the album covers the model draws.
 //   - log: the logger the model writes to.
 //
 // Returns:
@@ -332,7 +332,7 @@ func runError(err error) error {
 //   - error: the theme or settings failure.
 func modelFromSettings(
 	ctx context.Context, ctrl *playback.Controller, sess *session.Session, lineup []Source, admins *instanceAdmins,
-	devices *playerDevices, covers CoverLoader, log *zerolog.Logger,
+	devices *playerDevices, coverCache CoverLoader, log *zerolog.Logger,
 ) (*Model, error) {
 	themes, err := loadThemes(sess.Dirs.Themes(), log)
 	if err != nil {
@@ -363,7 +363,7 @@ func modelFromSettings(
 		CoverArt:   ui.coverArt,
 		Log:        *log,
 		Store:      sess.Store,
-		Covers:     covers,
+		Covers:     coverCache,
 		FFmpeg:     devices.ff,
 		Output:     devices.output,
 		Settings:   sess.Settings,

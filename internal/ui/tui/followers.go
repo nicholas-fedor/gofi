@@ -12,7 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/app/metadata"
-	"github.com/nicholas-fedor/gofi/internal/art"
+	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
@@ -40,7 +40,7 @@ type playerFollowers struct {
 	// titles carries the stations' titles to the controller.
 	titles *radio.Titles
 	// covers is the art cache, whose covers the media controls show.
-	covers *art.Cache
+	covers *covers.Cache
 	// creds is the secrets store the scrobbler reads its links from, or nil.
 	creds secrets.Store
 	// feed carries the scrobbler's reports to the TUI.

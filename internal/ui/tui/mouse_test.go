@@ -305,5 +305,5 @@ func commonZones(player int) []boardZone {
 
 // onTab returns the check that a view is open.
 func onTab(want tab) func(r *mouseRig) bool {
-	return func(r *mouseRig) bool { return r.m.view.tab == want && !covers(&r.m.view) }
+	return func(r *mouseRig) bool { return r.m.view.tab == want && !tabHidden(&r.m.view) }
 }

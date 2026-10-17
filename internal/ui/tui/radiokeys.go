@@ -171,7 +171,7 @@ func (m *Model) radioPaste(text string) tea.Cmd {
 //   - bool: whether the field takes the keys.
 func (m *Model) radioTyping() bool {
 	return m.view.tab == tabRadio && m.view.radio.typing() && browses(modeFor(m.width, m.height)) &&
-		!covers(&m.view)
+		!tabHidden(&m.view)
 }
 
 // radioCrumbs returns what the breadcrumb shows after the open view's name for Browse: its title

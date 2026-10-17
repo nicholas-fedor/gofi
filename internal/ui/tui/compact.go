@@ -35,7 +35,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 	place := compactBoxPlace(width)
 
 	active := vw.tab
-	if covers(vw) {
+	if tabHidden(vw) {
 		active = 0
 	}
 

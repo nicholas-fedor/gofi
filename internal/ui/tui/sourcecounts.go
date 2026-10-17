@@ -120,7 +120,7 @@ func (s *sourceSet) sidebarCount(src *Source, kind countKind) (int, bool) {
 // Returns:
 //   - countKind: what to count.
 func (vw *view) countKind() countKind {
-	if covers(vw) {
+	if tabHidden(vw) {
 		return kindAlbums
 	}
 

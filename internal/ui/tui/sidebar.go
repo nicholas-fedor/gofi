@@ -83,7 +83,7 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	cursor := sidebarCursor(vw, sidebarRoom(inside.height))
 	open := vw.tab
 
-	if covers(vw) {
+	if tabHidden(vw) {
 		open = 0
 	}
 
