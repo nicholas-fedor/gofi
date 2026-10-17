@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -88,8 +89,9 @@ var errNotFolder = errors.New("not a folder")
 
 // The Add folder dialog is a flow dialog, and its check is an outcome of its own.
 var (
-	_ dialog.Dialog = (*folderDialog)(nil)
-	_ outcome       = folderCheckedMsg{}
+	_ dialog.Dialog    = (*folderDialog)(nil)
+	_ dialog.GapLister = (*folderDialog)(nil)
+	_ dialog.Outcome   = folderCheckedMsg{}
 )
 
 // newFolderDialog returns the dialog with an empty path in focus.
@@ -107,12 +109,12 @@ func newFolderDialog(keep func(root string) tea.Cmd, run runFunc) *folderDialog 
 	}
 }
 
-// call returns the dialog that asked for the check, and the check's number.
+// Call returns the dialog that asked for the check, and the check's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the check's number.
-func (m folderCheckedMsg) call() (any, uint64) {
+func (m folderCheckedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -142,19 +144,19 @@ func (d *folderDialog) Click(at int) (tea.Cmd, bool) {
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *folderDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, folderTitle, subsonicWidth, form.Height(1), pal)
+	box := dialog.DrawBox(cv, area, folderTitle, dialog.FormWidth, form.Height(1), pal)
 	at := d.focus.At
 
 	form.Draw(cv, &box, []form.Field{{
-		Tag: formZone{index: folderFieldControl}, Input: &d.folder, Label: folderLabelCopy,
+		Tag: dialog.ControlZone{Index: folderFieldControl}, Input: &d.folder, Label: folderLabelCopy,
 		Focused: at == folderFieldControl,
 	}}, &d.status, nil, []form.Button{
 		{
-			Tag: formZone{index: folderCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: folderCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: at == folderCancelControl,
 		},
 		{
-			Tag: formZone{index: folderAddControl}, Label: folderAddCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: folderAddControl}, Label: folderAddCopy, Kind: form.ButtonPrimary,
 			Focused: at == folderAddControl,
 		},
 	}, pal)
@@ -211,7 +213,7 @@ func (d *folderDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *folderDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -256,7 +258,7 @@ func (d *folderDialog) Release() {}
 //   - tea.Cmd: the check, which delivers a folderCheckedMsg, or nil.
 func (d *folderDialog) add() tea.Cmd {
 	if d.folder.Empty() {
-		d.status = form.Status{Text: missingCopy + folderWhatCopy, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + folderWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}

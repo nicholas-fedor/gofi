@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
@@ -40,8 +41,6 @@ const (
 	sidebarTitle = "Library"
 	// sourcesHeader heads the list of sources.
 	sourcesHeader = "SOURCES"
-	// addSourceCopy follows the last source.
-	addSourceCopy = "Add source"
 	// settingsCopy names the settings, on the sidebar's last row.
 	settingsCopy = "Settings"
 	// glyphSettings marks the settings row.
@@ -206,8 +205,8 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, vw *view, cursor 
 func drawAddRow(cv *canvas.Canvas, inside *layout.Rect, row int, cursor any, pal *style.Palette) {
 	dim := pal.Style(theme.TextDim, theme.Surface, false)
 	add := sidebarItem{
-		icon: style.GlyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: dim, nameStyle: dim, noteStyle: dim,
-		labelStyle: dim,
+		icon: style.GlyphAdd, name: signin.AddSourceCopy, note: "", label: "", iconStyle: dim, nameStyle: dim,
+		noteStyle: dim, labelStyle: dim,
 	}
 
 	if cursor == (addSourceZone{}) {

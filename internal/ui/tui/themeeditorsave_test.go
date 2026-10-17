@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -21,28 +22,28 @@ import (
 func TestThemeEditorContrast(t *testing.T) {
 	t.Parallel()
 
-	status, pairs := editorBoard(t, boardAccent).contrastStatus()
-	assert.Equal(t, form.Status{Text: readableCopy, Tone: form.ToneDone}, status)
+	line, pairs := editorBoard(t, boardAccent).contrastStatus()
+	assert.Equal(t, form.Status{Text: readableCopy, Tone: form.ToneDone}, line)
 	assert.Empty(t, pairs)
 
 	hard := editorBoard(t, boardHardAccent)
-	status, pairs = hard.contrastStatus()
-	assert.Equal(t, form.Status{Text: "Hard to read · 2 pairs below the contrast policy", Tone: form.ToneFailed}, status)
+	line, pairs = hard.contrastStatus()
+	assert.Equal(t, form.Status{Text: "Hard to read · 2 pairs below the contrast policy", Tone: form.ToneFailed}, line)
 	assert.Equal(t, "accent on bg 1.8 < 4.5:1 · accent-fg on accent 1.8 < 4.5:1", pairs)
 	assert.True(t, hard.failing(theme.Accent))
 	assert.True(t, hard.failing(theme.AccentFg), "the buttons' text on the accent falls short too")
 	assert.False(t, hard.failing(theme.Background), "the token drawn on keeps no mark")
 
-	hard.status = form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
-	status, pairs = hard.contrastStatus()
-	assert.Equal(t, nameTakenCopy, status.Text)
+	hard.status = form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}
+	line, pairs = hard.contrastStatus()
+	assert.Equal(t, status.NameTakenCopy, line.Text)
 	assert.Empty(t, pairs)
 
 	hard.focusOn(editorNameControl)
 	hard.Key("a", "a")
-	status, _ = hard.contrastStatus()
-	assert.Equal(t, form.ToneFailed, status.Tone)
-	assert.NotEqual(t, nameTakenCopy, status.Text, "an edit clears the refusal")
+	line, _ = hard.contrastStatus()
+	assert.Equal(t, form.ToneFailed, line.Tone)
+	assert.NotEqual(t, status.NameTakenCopy, line.Text, "an edit clears the refusal")
 }
 
 // TestThemeEditorSaved covers a new theme saved: the editor closes, the theme joins the model's
@@ -155,13 +156,13 @@ func TestThemeEditorSaveRefused(t *testing.T) {
 
 	editor.Paste("Nord")
 	assert.Nil(t, editor.save())
-	assert.Equal(t, form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}, editor.status)
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, editor.status)
 
 	editor.Key(keymap.ClearLine, "")
 	editor.Paste("Catppuccin")
 	cmd, _ := editor.Key(editorSaveKey, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, nameTakenCopy, editor.status.Text, "a family's name is taken")
+	assert.Equal(t, status.NameTakenCopy, editor.status.Text, "a family's name is taken")
 	assert.Empty(t, keeper.created)
 
 	editor.busy = true

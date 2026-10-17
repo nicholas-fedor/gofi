@@ -7,6 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // TestWelcomeShows covers the first run showing in place of the open tab: the breadcrumb names
@@ -59,13 +67,13 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 
 	focusWelcome(t, w, welcomeNavidrome)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &subsonicDialog{}, rig.model.view.dialog)
+	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)
 	require.NotNil(t, rig.model.view.welcome, "esc closed the dialog over the first run")
 
-	rig.send(t, serverAddedMsg{err: nil, conn: rig.adder.conn, albums: menuServerCount, gen: 0})
+	rig.send(t, signin.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: menuServerCount, Gen: 0})
 	assert.NotContains(t, plainFrame(rig.model), noSourcesCopy)
 	assert.Contains(t, plainFrame(rig.model), "Navidrome   2,104")
 
@@ -93,19 +101,19 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, true)
-	plexLinker := newFakePlex(t)
-	rig.model.opts.Jellyfin, rig.model.opts.Plex = newFakeJellyfin(t), plexLinker
+	plexLinker := designtest.NewPlex(t)
+	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), plexLinker
 	w := rig.model.view.welcome
 
 	focusWelcome(t, w, welcomeJellyfin)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &jellyfinDialog{}, rig.model.view.dialog)
+	require.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	focusWelcome(t, w, welcomePlex)
 
 	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &plexDialog{}, rig.model.view.dialog)
+	require.IsType(t, &plexdialog.Dialog{}, rig.model.view.dialog)
 	require.NotNil(t, cmd)
 	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")
 }

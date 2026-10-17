@@ -1,0 +1,173 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
+
+// choiceNames returns the browsers of some choices by the names gofi records.
+//
+// Parameters:
+//   - choices: the choices.
+//
+// Returns:
+//   - []string: the names, in order.
+func choiceNames(choices []browserChoice) []string {
+	names := make([]string, 0, len(choices))
+	for _, choice := range choices {
+		names = append(names, choice.name)
+	}
+
+	return names
+}
+
+// TestBrowserChoices covers the browsers the picker offers: the ones found first, then the rest,
+// each group by name as the copy writes it, Safari on macOS alone, and every browser not found
+// before the browsers on the computer are known, where the picker starts on Firefox.
+func TestBrowserChoices(t *testing.T) {
+	t.Parallel()
+
+	linux := browserChoices(designtest.BoardBrowsers(), "linux")
+	assert.Equal(t, []string{
+		"brave", "zen", "chrome", "chromium", "edge", "firefox", "floorp", "librewolf", "opera", "vivaldi",
+		"waterfox", "whale",
+	}, choiceNames(linux))
+	assert.Equal(t, 0, startBrowser(linux), "the first found")
+	assert.Equal(t, []string{designtest.BoardBraveProfile}, linux[0].profiles)
+
+	mac := browserChoices(designtest.BoardBrowsers(), goosMac)
+	assert.Contains(t, choiceNames(mac), "safari")
+
+	none := browserChoices(nil, "linux")
+	assert.False(t, none[startBrowser(none)].found)
+	assert.Equal(t, fallbackBrowser, none[startBrowser(none)].name)
+	assert.Equal(t, 0, startBrowser(nil))
+}
+
+// TestYouTubeLandBrowsers covers the browsers found landing: the picker moves to the first found
+// while the user has not chosen one, keeps the user's choice, and keeps the dialog as it is when
+// they could not be listed.
+func TestYouTubeLandBrowsers(t *testing.T) {
+	t.Parallel()
+
+	d := New(deps(t, newFakeYouTube(t)), youtube.ModeCookies)
+	assert.Equal(t, fallbackBrowser, d.browserName())
+
+	d.landBrowsers(&browsersMsg{err: errors.New("canceled"), owner: d, found: nil})
+	assert.Equal(t, fallbackBrowser, d.browserName(), "a failed search changes nothing")
+
+	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: designtest.BoardBrowsers()})
+	assert.Equal(t, "brave", d.browserName())
+
+	d.focus = browserControl
+	designtest.Keys(t, d, keymap.Right)
+	assert.Equal(t, "zen", d.browserName())
+
+	d.focus = profileControl
+	designtest.Keys(t, d, keymap.Right)
+	assert.Equal(t, designtest.BoardZenProfile, d.profileName())
+
+	d.landBrowsers(&browsersMsg{err: nil, owner: d, found: designtest.BoardBrowsers()})
+	assert.Equal(t, "zen", d.browserName(), "the user's choice stays")
+	assert.Equal(t, designtest.BoardZenProfile, d.profileTitle())
+
+	_, _, ok := d.Land(browsersMsg{err: nil, owner: nil, found: nil})
+	assert.False(t, ok, "another dialog's browsers")
+
+	d.browser = -1
+	assert.Equal(t, fallbackBrowser, d.browserName())
+	assert.Empty(t, d.profiles())
+	assert.Empty(t, d.profileName())
+}
+
+// TestYouTubeMenuKeys covers the open menu's keys: up and down move the cursor within the
+// entries, enter chooses the browser under it and closes the menu, which starts the profile on
+// Last used, esc closes the menu without choosing, and every other key waits.
+func TestYouTubeMenuKeys(t *testing.T) {
+	t.Parallel()
+
+	d := browserMenuBoard(t)
+	assert.Equal(t, 0, d.menu.cursor)
+
+	designtest.Keys(t, d, keymap.Up, "x", keymap.Down, "j", "k", keymap.Down)
+	assert.Equal(t, 2, d.menu.cursor)
+	assert.True(t, d.menu.open, "other keys wait for the menu")
+
+	d.profile = 1
+	designtest.Keys(t, d, keymap.Enter)
+	assert.False(t, d.menu.open)
+	assert.Equal(t, "chrome", d.browserName())
+	assert.Equal(t, lastUsed, d.profile)
+
+	d.openMenu()
+	designtest.Keys(t, d, keymap.Down, keymap.Esc)
+	assert.False(t, d.menu.open)
+	assert.Equal(t, "chrome", d.browserName(), "esc chooses nothing")
+
+	d.menu = pickerMenu{control: browserControl, cursor: 99, open: true}
+	designtest.Keys(t, d, keymap.Down, keymap.Down)
+	assert.Equal(t, len(d.browsers)-1, d.menu.cursor)
+
+	d.pick(99)
+	assert.True(t, d.menu.open, "an entry the menu does not list chooses nothing")
+}
+
+// TestYouTubeProfileMenu covers the profile picker's menu: Last used first, then the chosen
+// browser's profiles, none dimmed, and a profile chosen from it.
+func TestYouTubeProfileMenu(t *testing.T) {
+	t.Parallel()
+
+	d := browserMenuBoard(t)
+	d.menu.open = false
+	d.focus = profileControl
+
+	names, dimmed := d.menuEntries(profileControl)
+	assert.Equal(t, []string{lastUsedCopy, designtest.BoardBraveProfile}, names)
+	assert.Equal(t, []bool{false, false}, dimmed)
+
+	designtest.Keys(t, d, keymap.Enter, keymap.Down, keymap.Space)
+	assert.Equal(t, designtest.BoardBraveProfile, d.profileName())
+
+	designtest.Keys(t, d, keymap.Left, keymap.Left)
+	assert.Equal(t, designtest.BoardBraveProfile, d.profileTitle(), "left goes round")
+
+	browsers, gray := d.menuEntries(browserControl)
+	assert.Equal(t, "Brave", browsers[0])
+	assert.False(t, gray[0])
+	assert.True(t, gray[2], "a browser not found is dimmed")
+}
+
+// TestYouTubeKeepCookies covers an edited source's browser and profile, added to the picker
+// when the computer does not have them.
+func TestYouTubeKeepCookies(t *testing.T) {
+	t.Parallel()
+
+	d := browserMenuBoard(t)
+
+	d.keepCookies(browsers.Cookies{Browser: "brave", Profile: designtest.BoardBraveProfile})
+	assert.Equal(t, "brave", d.browserName())
+	assert.Equal(t, 1, d.profile)
+
+	d.keepCookies(browsers.Cookies{Browser: "netsurf", Profile: "Profile 2"})
+	assert.Equal(t, "netsurf", d.browserName())
+	assert.Equal(t, "Profile 2", d.profileName())
+}
+
+// TestYouTubeEditStartsOnFound covers the Edit dialog of a source with no account, whose browser
+// picker starts on the first browser found, as the Add dialog's does.
+func TestYouTubeEditStartsOnFound(t *testing.T) {
+	t.Parallel()
+
+	d := youtubeEdit(t, newFakeYouTube(t), youtube.Login{})
+	assert.Equal(t, "brave", d.browserName())
+}

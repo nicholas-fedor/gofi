@@ -112,7 +112,7 @@ func (d *stationRemoveDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *st
 			at = removeConfirmControl
 		}
 
-		cv.Mark(zone.Col, zone.Row, zone.Width, zone.Height, formZone{index: at})
+		cv.Mark(zone.Col, zone.Row, zone.Width, zone.Height, dialog.ControlZone{Index: at})
 	}
 }
 

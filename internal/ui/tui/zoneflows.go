@@ -10,45 +10,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// formZone is a control of the open flow dialog, such as a field or a button of Add Navidrome /
-// Subsonic.
-type formZone struct {
-	// index is the control's place in the dialog's focus order.
-	index int
-}
-
 // welcomeZone is a control of the first run's Welcome dialog.
 type welcomeZone struct {
 	// index is the control's place in the dialog's focus order.
 	index int
 }
 
-// The controls of the flow dialogs and of the Welcome dialog take clicks.
-var (
-	_ clicker = formZone{index: 0}
-	_ clicker = welcomeZone{index: 0}
-)
-
-// click focuses the control of the open flow dialog, and presses it when it is a button, as
-// enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command the press starts, or nil.
-func (z formZone) click(model *Model) tea.Cmd {
-	if model.view.dialog == nil {
-		return nil
-	}
-
-	cmd, closed := model.view.dialog.Click(z.index)
-	if closed {
-		model.closeDialog()
-	}
-
-	return cmd
-}
+// The controls of the Welcome dialog take clicks.
+var _ clicker = welcomeZone{index: 0}
 
 // click focuses the control of the Welcome dialog, and presses it when it is not a folder, as
 // enter does.
@@ -92,11 +61,38 @@ func (vw *view) flowTakes(tag any) bool {
 	switch tag.(type) {
 	case dialog.BoxZone:
 		return true
-	case formZone, themeEditorZone:
+	case dialog.ControlZone, themeEditorZone:
 		return vw.dialog != nil
 	case welcomeZone:
 		return vw.dialog == nil
 	default:
 		return false
 	}
+}
+
+// dialogClick hands a click to the open flow dialog when it hit one of the dialog's controls,
+// which focuses the control, and presses it when it is a button, as enter does.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+//   - bool: whether the zone is a control of a dialog.
+func (m *Model) dialogClick(tag any) (tea.Cmd, bool) {
+	control, ok := tag.(dialog.ControlZone)
+	if !ok {
+		return nil, false
+	}
+
+	if m.view.dialog == nil {
+		return nil, true
+	}
+
+	cmd, closed := m.view.dialog.Click(control.Index)
+	if closed {
+		m.closeDialog()
+	}
+
+	return cmd, true
 }

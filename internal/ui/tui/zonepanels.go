@@ -206,7 +206,7 @@ func (z sourceCardZone) click(model *Model) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
 func (z sourceCardZone) open(model *Model) tea.Cmd {
 	model.view.sources.cursor = z.index
 
@@ -234,7 +234,7 @@ func (sourceCardZone) scroll(model *Model, key string) tea.Cmd {
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
 func (z cardButtonZone) click(model *Model) tea.Cmd {
 	model.view.sources.cursor = z.index
 

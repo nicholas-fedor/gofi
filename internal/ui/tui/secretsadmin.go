@@ -24,7 +24,7 @@ var _ SecretsKeeper = (*accountAdmin)(nil)
 //
 // Returns:
 //   - error: a failure wrapping [secrets.ErrUnavailable] when the keyring cannot be reached,
-//     errSecretsLocked or [secrets.ErrNoFile] for the secrets file, errNoSecrets, or the
+//     [secrets.ErrLocked] or [secrets.ErrNoFile] for the secrets file, [secrets.ErrNotOpen], or the
 //     failure to open the store.
 func (a *accountAdmin) CheckSecrets(ctx context.Context) error {
 	_, err := a.creds.get(ctx)
@@ -42,11 +42,11 @@ func (a *accountAdmin) CheckSecrets(ctx context.Context) error {
 //   - ask: asks for the passphrase.
 //
 // Returns:
-//   - error: errNoSecrets when the admin cannot open the file, or the failure to create or
+//   - error: [secrets.ErrNotOpen] when the admin cannot open the file, or the failure to create or
 //     unlock it.
 func (a *accountAdmin) KeepSecretsFile(ctx context.Context, ask secrets.Asker) error {
 	if a.keepFile == nil {
-		return errNoSecrets
+		return secrets.ErrNotOpen
 	}
 
 	store, err := a.keepFile(ctx, ask)

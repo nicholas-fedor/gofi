@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -51,35 +52,35 @@ func TestServerCard(t *testing.T) {
 	}{
 		{
 			name: "connected", kind: accounts.KindSubsonic, state: StatusConnected,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: testCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: cardStatus{mark: style.GlyphStatus, word: connectedCopy, tone: theme.Success},
 		},
 		{
 			name: "not checked", kind: accounts.KindJellyfin, state: StatusUnchecked,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: testCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: cardStatus{mark: style.GlyphStatus, word: notCheckedCopy, tone: theme.TextDim},
 		},
 		{
 			name: "offline", kind: accounts.KindSubsonic, state: StatusOffline, err: errUnreachable,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: testCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: cardStatus{mark: style.GlyphFailed, word: offlineCopy, tone: theme.Error},
 		},
 		{
 			name: "sign in", kind: accounts.KindJellyfin, state: StatusSignIn, err: sources.ErrSignIn,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
-			button: signInButtonCopy, status: cardStatus{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning},
+			button: signin.SignInCopy, status: cardStatus{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning},
 		},
 		{
 			name: "plex not linked", kind: accounts.KindPlex, state: StatusSignIn,
 			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
-			details: "Not linked · in search", stored: noCredentialsCopy, button: signInButtonCopy,
+			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
 			status: cardStatus{mark: style.GlyphSignIn, word: notLinkedCopy, tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: statusOf(fmt.Errorf("den: %w", plex.ErrSignedOut)),
 			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
-			details: "Not linked · in search", stored: keyringCopy, button: signInButtonCopy,
+			details: "Not linked · in search", stored: keyringCopy, button: signin.SignInCopy,
 			status: cardStatus{mark: style.GlyphSignIn, word: notLinkedCopy, tone: theme.Warning},
 		},
 		{
@@ -87,11 +88,11 @@ func TestServerCard(t *testing.T) {
 			state:   statusOf(fmt.Errorf("open secrets: %w", secrets.ErrUnavailable)),
 			err:     fmt.Errorf("open secrets: %w", secrets.ErrUnavailable),
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
-			button: signInButtonCopy, status: cardStatus{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning},
+			button: signin.SignInCopy, status: cardStatus{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning},
 		},
 		{
 			name: "testing", kind: accounts.KindSubsonic, state: StatusOffline, testing: true,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: testCopy,
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: cardStatus{mark: style.GlyphLoading, word: checkingCopy, tone: theme.Accent},
 		},
 	}

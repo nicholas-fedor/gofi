@@ -116,11 +116,11 @@ func (d *settingsConfirm) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.
 		Col: box.Col + dialog.Inset, Row: box.Row + box.Height - 1 - dialog.ButtonsUp, Width: textWidth, Height: 1,
 	}, nil, []form.Button{
 		{
-			Tag: formZone{index: confirmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: confirmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: d.focus.At == confirmCancelControl,
 		},
 		{
-			Tag: formZone{index: confirmActionControl}, Label: d.action, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: confirmActionControl}, Label: d.action, Kind: form.ButtonPrimary,
 			Focused: d.focus.At == confirmActionControl,
 		},
 	}, pal)

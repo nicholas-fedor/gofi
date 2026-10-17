@@ -45,7 +45,7 @@ func (d *importDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	form.DrawLabeledField(cv, &layout.Rect{Col: col, Row: box.Row + form.Top, Width: width, Height: 1}, &form.Field{
-		Tag: formZone{index: importFileControl}, Input: &d.path, Label: importFileCopy,
+		Tag: dialog.ControlZone{Index: importFileControl}, Input: &d.path, Label: importFileCopy,
 		Focused: d.focus.At == importFileControl,
 	}, pal)
 
@@ -58,11 +58,11 @@ func (d *importDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 	buttons := layout.Rect{Col: col, Row: status + form.StatusToButtons, Width: width, Height: 1}
 	form.DrawButtonRow(cv, &buttons, nil, []form.Button{
 		{
-			Tag: formZone{index: importCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: importCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: d.focus.At == importCancelControl,
 		},
 		{
-			Tag: formZone{index: importConfirmControl}, Label: importCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: importConfirmControl}, Label: importCopy, Kind: form.ButtonPrimary,
 			Focused: d.focus.At == importConfirmControl,
 		},
 	}, pal)
@@ -108,6 +108,6 @@ func (d *importDialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *s
 		cv.Text(place.Col, row, mark, markStyle, 1)
 		cv.Text(place.Col+importNameInset, row, canvas.Fit(shown.entry.Name, nameWidth), text, nameWidth)
 		cv.Text(place.Col+importURLInset, row, canvas.Fit(shown.entry.URL, urlWidth), link, urlWidth)
-		cv.Mark(place.Col, row, place.Width, 1, formZone{index: importControls + index})
+		cv.Mark(place.Col, row, place.Width, 1, dialog.ControlZone{Index: importControls + index})
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestAccountAdminEditSubsonic covers editing a Subsonic server: a test with the stored
@@ -88,7 +89,7 @@ func TestAccountAdminEditJellyfin(t *testing.T) {
 
 	qc, err := admin.StartJellyfinEdit(ctx, key, server.URL)
 	require.NoError(t, err)
-	assert.Equal(t, boardQuickCode, qc.Code())
+	assert.Equal(t, designtest.BoardQuickCode, qc.Code())
 
 	quick, err := admin.EditJellyfinQuick(ctx, key, "Attic", qc)
 	require.NoError(t, err)
@@ -128,11 +129,11 @@ func TestAccountAdminRenameSource(t *testing.T) {
 
 	closed, _, _ := serverAdmin(t, nil)
 	_, err = closed.RenameSource(ctx, key, "Upstairs")
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	_, err = closed.StartJellyfinEdit(ctx, key, server.URL)
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	_, err = closed.TestSubsonicEdit(ctx, key, &subsonic.Edit{Password: secrets.Secret{}, URL: server.URL})
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }

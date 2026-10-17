@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -74,7 +73,7 @@ func (p *secretsPrompt) Run() error {
 
 		err = p.keep(p.ctx, ask)
 
-		reason := passphraseFailure(err)
+		reason := session.PassphraseFailure(err)
 		if reason == nil {
 			return err
 		}
@@ -104,23 +103,3 @@ func (p *secretsPrompt) SetStdin(r io.Reader) {
 
 // SetStdout ignores the terminal's output, since the prompts go to its error output.
 func (p *secretsPrompt) SetStdout(io.Writer) {}
-
-// passphraseFailure returns what is wrong with a passphrase the file refused.
-//
-// Parameters:
-//   - err: the failure, or nil.
-//
-// Returns:
-//   - error: [session.ErrPassphraseMismatch], [secrets.ErrWrongPassphrase] or
-//     [secrets.ErrEmptyPassphrase], or nil for nil or any other failure.
-func passphraseFailure(err error) error {
-	for _, reason := range []error{
-		session.ErrPassphraseMismatch, secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase,
-	} {
-		if errors.Is(err, reason) {
-			return reason
-		}
-	}
-
-	return nil
-}

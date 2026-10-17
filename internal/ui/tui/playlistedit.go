@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -104,9 +106,9 @@ func (m *Model) openRename(name string) {
 			return wrapped("rename playlist", err)
 		},
 		done: func(string) tea.Cmd { return func() tea.Msg { return playlistsChangedMsg{} } },
-		run:  m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle, action: saveCopy,
-		busy: savingCopy, name: form.NewInput(name), focus: form.Focus{At: nameFieldControl, Count: nameControls},
-		gen: 0,
+		run:  m.run, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle,
+		action: dialog.SaveCopy, busy: status.SavingCopy, name: form.NewInput(name),
+		focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 	})
 }
 

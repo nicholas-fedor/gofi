@@ -6,28 +6,19 @@ package tui
 import (
 	"context"
 
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 )
 
-// soundcloudAdder starts the sign-ins the Add SoundCloud dialog asks for, adds the SoundCloud
-// sources they approve, signs in to a source again, and renames one. Its calls run outside the
-// update loop. The app's client ID and secret and the account's refresh token go only to the
-// secrets store. It hands back the source the TUI lists, so it stays inside the package, and the
-// tests fake it by hand.
+// soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
+// they approve, signs in to a source again, and renames one. It hands back the source the TUI
+// lists, so it stays inside the package, and the tests fake it by hand.
 type soundcloudAdder interface {
-	// StartSoundCloud starts a sign-in with the user's app, listening for the browser.
-	StartSoundCloud(ctx context.Context, id, secret secrets.Secret) (*soundcloud.Link, error)
-	// AddSoundCloud waits for the sign-in's approval, by the browser or a pasted address, then
-	// adds the source of the account.
-	AddSoundCloud(ctx context.Context, link *soundcloud.Link) (Source, error)
-	// StartSoundCloudAgain starts a new sign-in for the source with key, with the app it keeps.
-	StartSoundCloudAgain(ctx context.Context, key string) (*soundcloud.Link, error)
-	// RelinkSoundCloud waits for the sign-in's approval, then keeps it for the source with key.
-	RelinkSoundCloud(ctx context.Context, key string, link *soundcloud.Link) (Source, error)
-	// RenameSoundCloud gives the source with key a new name.
-	RenameSoundCloud(ctx context.Context, key, name string) (accounts.Account, error)
+	soundclouddialog.Adder[Source]
+	soundclouddialog.Renamer
 }
 
 // The admin adds the SoundCloud sources the flows ask for.
@@ -52,7 +43,7 @@ func (a *accountAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link)
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	creds, err := a.creds.get(ctx)
@@ -93,7 +84,7 @@ func (a *accountAdmin) RelinkSoundCloud(ctx context.Context, key string, link *s
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	creds, err := a.creds.get(ctx)

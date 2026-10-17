@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -184,7 +185,7 @@ func settingsBoardDialog(t *testing.T, board string) dialog.Dialog {
 		return dialog
 	case "settings-scrobbling-120x36-lastfm-authorize":
 		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
-		dialog.phase, dialog.status = lastfmWaiting, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}
+		dialog.phase, dialog.status = lastfmWaiting, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
 		dialog.focus = form.Focus{At: lastfmCopyControl, Count: lastfmWaitControls}
 
 		return dialog

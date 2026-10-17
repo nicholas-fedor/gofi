@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // summarizingServer is a SoundCloud source whose test reads its account's summary.
@@ -59,7 +60,7 @@ func TestSoundCloudCards(t *testing.T) {
 	assert.Equal(t, "SoundCloud", card.kind)
 	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", card.details)
 	assert.Equal(t, keyringCopy, card.stored)
-	assert.Equal(t, []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy}, card.buttons)
+	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy}, card.buttons)
 
 	delete(s.summaries, boardSoundCloudKey)
 	assert.Equal(t, "soundcloud.com · nick · in search", s.soundcloudCard(&src).details, "nothing counted yet")

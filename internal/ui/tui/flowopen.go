@@ -7,58 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
-
-// openAddSource opens the Add Navidrome / Subsonic dialog, the add source flow, unless the
-// model has nothing to add servers with.
-func (m *Model) openAddSource() {
-	if m.opts.Adder == nil {
-		return
-	}
-
-	m.openDialog(newSubsonicDialog(m.opts.Adder, m.run))
-}
-
-// openJellyfin opens the Add Jellyfin dialog, unless the model has nothing to add Jellyfin
-// servers with.
-func (m *Model) openJellyfin() {
-	if m.opts.Jellyfin == nil {
-		return
-	}
-
-	m.openDialog(newJellyfinDialog(&jellyfinDeps{
-		parent: m.ctx, adder: m.opts.Jellyfin, run: m.run, src: nil, details: serverDetails{url: "", user: ""},
-	}))
-}
-
-// openPlex opens the Link Plex dialog, which asks plex.tv for a code as it opens, unless the
-// model has nothing to link Plex servers with.
-//
-// Returns:
-//   - tea.Cmd: the call for the code, or nil.
-func (m *Model) openPlex() tea.Cmd {
-	return m.openPlexLink("")
-}
-
-// openPlexLink opens the Link Plex dialog for a new server, or for the source with key.
-//
-// Parameters:
-//   - relink: the key of the source to link again, or "" for a new server.
-//
-// Returns:
-//   - tea.Cmd: the call for the code, or nil when the model has nothing to link with.
-func (m *Model) openPlexLink(relink string) tea.Cmd {
-	if m.opts.Plex == nil {
-		return nil
-	}
-
-	dialog := newPlexDialog(m.ctx, m.opts.Plex, m.run, m.view.now, relink)
-	if !m.openDialog(dialog) {
-		return nil
-	}
-
-	return dialog.start()
-}
 
 // openSignIn opens the dialog that signs in to a source again, by the source's kind: Link Plex
 // for Plex, Quick Connect for Jellyfin, the password for a Subsonic server, with its address and
@@ -81,17 +31,11 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 
 	switch src.Kind {
 	case accounts.KindPlex:
-		return m.openPlexLink(key)
+		return m.openPlexSignIn(signinSource(&src, details))
 	case accounts.KindJellyfin:
-		if m.opts.Jellyfin != nil {
-			m.openDialog(newJellyfinDialog(&jellyfinDeps{
-				parent: m.ctx, adder: m.opts.Jellyfin, run: m.run, src: &src, details: details,
-			}))
-		}
+		m.openJellyfinSignIn(signinSource(&src, details))
 	case accounts.KindSubsonic:
-		if m.opts.Adder != nil {
-			m.openDialog(newSubsonicSignIn(m.opts.Adder, m.run, &src, details))
-		}
+		m.openSubsonicSignIn(signinSource(&src, details))
 	case accounts.KindYouTube:
 		return m.openYouTubeSignIn(&src)
 	case accounts.KindSoundCloud:
@@ -101,4 +45,17 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 	}
 
 	return nil
+}
+
+// signinSource returns a source as the dialogs that sign in to it again or edit it take it: its
+// key and name, with the address and user its card shows.
+//
+// Parameters:
+//   - src: the source.
+//   - details: the source's address and user.
+//
+// Returns:
+//   - *signin.Source: the source.
+func signinSource(src *Source, details serverDetails) *signin.Source {
+	return &signin.Source{Key: src.Key, Name: src.Name, URL: details.url, User: details.user}
 }

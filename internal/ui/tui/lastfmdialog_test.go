@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -76,7 +77,7 @@ func TestLastfmDialogLinks(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, wait)
 	assert.Equal(t, lastfmWaiting, dialog.phase)
-	assert.Equal(t, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}, dialog.status)
+	assert.Equal(t, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}, dialog.status)
 	assert.Nil(t, dialog.field(), "no field takes keys while the sign-in waits")
 
 	copied, _ := dialog.press()

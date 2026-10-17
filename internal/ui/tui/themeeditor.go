@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -145,6 +146,15 @@ const (
 	tokenColumnRows = 10
 )
 
+// The editor is an open dialog that names its blank rows, draws Discard changes over itself,
+// and shows only in the full layout.
+var (
+	_ dialog.Dialog     = (*themeEditor)(nil)
+	_ dialog.GapLister  = (*themeEditor)(nil)
+	_ dialog.OverDrawer = (*themeEditor)(nil)
+	_ dialog.FullOnly   = (*themeEditor)(nil)
+)
+
 // newThemeEditor returns the editor of a copy of a theme, named after it with copy, or of a
 // theme the user saved, as it is. The token list has focus with the cursor on the first token.
 //
@@ -202,6 +212,9 @@ func newThemeEditor(seed *editorSeed) *themeEditor {
 	return editor
 }
 
+// FullOnly marks the editor as a dialog that shows only in the full layout.
+func (d *themeEditor) FullOnly() {}
+
 // changed reports whether anything changed since the editor opened: a color, the name or the
 // appearance.
 //
@@ -226,9 +239,6 @@ func (d *themeEditor) changes() int {
 
 	return count
 }
-
-// fullOnly marks the editor as a dialog that shows only in the full layout.
-func (d *themeEditor) fullOnly() {}
 
 // moveCursor puts the cursor on another token and shows its color in the hex field.
 //

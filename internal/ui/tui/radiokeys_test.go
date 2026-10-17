@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // errEditor stands in for a station the editor refuses.
@@ -123,7 +124,8 @@ func TestRadioEditAndRemove(t *testing.T) {
 	d, ok := r.m.view.dialog.(*stationDialog)
 	require.True(t, ok)
 
-	drain(t, r.m, formZone{index: stationFields}.click(r.m))
+	click, _ := r.m.dialogClick(dialog.ControlZone{Index: stationFields})
+	drain(t, r.m, click)
 	confirm, ok := r.m.view.dialog.(*stationRemoveDialog)
 	require.True(t, ok, "Remove asks first")
 	assert.Equal(t, d.station, confirm.station)

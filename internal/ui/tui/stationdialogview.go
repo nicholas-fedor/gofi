@@ -28,14 +28,14 @@ const (
 )
 
 // The outcome of a save names the dialog that asked.
-var _ outcome = stationSavedMsg{}
+var _ dialog.Outcome = stationSavedMsg{}
 
-// call returns the dialog that asked for a save of a station, and the call's number.
+// Call returns the dialog that asked for a save of a station, and the call's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m stationSavedMsg) call() (any, uint64) {
+func (m stationSavedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -49,7 +49,7 @@ func (m stationSavedMsg) call() (any, uint64) {
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *stationDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, d.title(), subsonicWidth, form.Height(stationFieldRows), pal)
+	box := dialog.DrawBox(cv, area, d.title(), dialog.FormWidth, form.Height(stationFieldRows), pal)
 	col, width, row := box.Col+dialog.Inset, box.Width-dialog.Insets, box.Row+form.Top
 	countryCol := col + stationGenreWidth + stationFieldGap
 
@@ -58,7 +58,7 @@ func (d *stationDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 		label string
 		place layout.Rect
 	}{
-		{&d.name, stationNameCopy, layout.Rect{Col: col, Row: row, Width: width, Height: 1}},
+		{&d.name, form.NameCopy, layout.Rect{Col: col, Row: row, Width: width, Height: 1}},
 		{&d.url, streamURLCopy, layout.Rect{Col: col, Row: row + form.Stride, Width: width, Height: 1}},
 		{&d.genre, genreCopy, layout.Rect{Col: col, Row: row + 2*form.Stride, Width: stationGenreWidth, Height: 1}},
 		{&d.country, countryCopy, layout.Rect{
@@ -68,7 +68,7 @@ func (d *stationDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 
 	for i := range places {
 		field := form.Field{
-			Tag: formZone{index: i}, Input: places[i].field, Label: places[i].label, Focused: d.focus.At == i,
+			Tag: dialog.ControlZone{Index: i}, Input: places[i].field, Label: places[i].label, Focused: d.focus.At == i,
 		}
 
 		form.DrawLabeledField(cv, &places[i].place, &field, pal)
@@ -93,7 +93,9 @@ func (d *stationDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 func (d *stationDialog) buttonRow() (left, right []form.Button) {
 	for i, each := range d.buttons() {
 		at := stationFields + i
-		shown := form.Button{Tag: formZone{index: at}, Label: "", Kind: form.ButtonPlain, Focused: d.focus.At == at}
+		shown := form.Button{
+			Tag: dialog.ControlZone{Index: at}, Label: "", Kind: form.ButtonPlain, Focused: d.focus.At == at,
+		}
 
 		switch each {
 		case stationRemove:
@@ -121,7 +123,7 @@ func (d *stationDialog) buttonRow() (left, right []form.Button) {
 //   - string: Add station, or Save.
 func (d *stationDialog) confirmCopy() string {
 	if d.editor != nil {
-		return saveCopy
+		return dialog.SaveCopy
 	}
 
 	return addStationCopy

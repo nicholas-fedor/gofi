@@ -7,11 +7,20 @@ import (
 	"errors"
 	"testing"
 
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -59,10 +68,10 @@ func TestOpenEdit(t *testing.T) {
 		want any
 		key  string
 	}{
-		{key: "zed:9", want: &subsonicEditDialog{}},
-		{key: boardJellyfinKey, want: &jellyfinDialog{}},
-		{key: boardPlexKey, want: &plexEditDialog{}},
-		{key: boardYouTubeKey, want: &youtubeDialog{}},
+		{key: "zed:9", want: &subsonicdialog.EditDialog{}},
+		{key: boardJellyfinKey, want: &jellyfindialog.Dialog{}},
+		{key: boardPlexKey, want: &plexdialog.EditDialog{}},
+		{key: boardYouTubeKey, want: &youtubedialog.Dialog[Source]{}},
 	}
 
 	for _, tt := range tests {
@@ -80,7 +89,7 @@ func TestOpenEdit(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
 
 	assert.NotNil(t, rig.model.openEditFlow(boardYouTubeKey), "the dialog checks yt-dlp as it opens")
-	assert.IsType(t, &youtubeDialog{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
+	assert.IsType(t, &youtubedialog.Dialog[Source]{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
 	rig.model.closeDialog()
 }
 
@@ -94,7 +103,7 @@ func TestLandEdit(t *testing.T) {
 	rig.send(t, tabPress(tabSources))
 	rig.model.view.sources.cursor = 1
 
-	rig.send(t, sourceEditedMsg{err: errors.New("refused"), owner: nil, conn: accounts.Connection{}, gen: 0})
+	rig.send(t, signin.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: accounts.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 
 	conn := accounts.Connection{Server: nil, Err: nil, Acct: accounts.Account{
@@ -102,7 +111,7 @@ func TestLandEdit(t *testing.T) {
 	}}
 
 	rig.model.view.sources.cursor = 3
-	rig.send(t, sourceEditedMsg{err: nil, owner: nil, conn: conn, gen: 0})
+	rig.send(t, signin.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})
 
 	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok)

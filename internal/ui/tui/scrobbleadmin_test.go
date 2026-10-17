@@ -107,8 +107,8 @@ func TestScrobbleAdminFailures(t *testing.T) {
 	admin, fm := scrobbleAdmin(t, nil)
 
 	_, err := admin.LinkListenBrainz(t.Context(), secrets.New(scrobbleToken))
-	require.ErrorIs(t, err, errNoSecrets)
-	require.ErrorIs(t, admin.UnlinkScrobble(t.Context(), scrobble.Lastfm), errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
+	require.ErrorIs(t, admin.UnlinkScrobble(t.Context(), scrobble.Lastfm), secrets.ErrNotOpen)
 
 	_, err = admin.StartLastfm(t.Context(), secrets.New("wrong-key-SECRET"), secrets.New(lastfmAccount.Secret))
 	require.Error(t, err)
@@ -125,5 +125,5 @@ func TestScrobbleAdminFailures(t *testing.T) {
 	fm.AllowAll()
 
 	_, err = admin.WaitLastfm(t.Context(), link)
-	require.ErrorIs(t, err, errNoSecrets, "Last.fm allowed gofi, but there is nowhere to keep the sign-in")
+	require.ErrorIs(t, err, secrets.ErrNotOpen, "Last.fm allowed gofi, but there is nowhere to keep the sign-in")
 }

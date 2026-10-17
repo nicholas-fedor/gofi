@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -97,7 +99,7 @@ func lateNightDialogs(vw *view, board string) {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = &nameDialog{
 			save: nil, done: nil, run: nil, status: form.Status{Text: "", Tone: form.ToneNone}, title: renamePlaylistTitle,
-			action: saveCopy, busy: savingCopy, name: form.NewInput(detail.album.Title),
+			action: dialog.SaveCopy, busy: status.SavingCopy, name: form.NewInput(detail.album.Title),
 			focus: form.Focus{At: nameFieldControl, Count: nameControls}, gen: 0,
 		}
 	case "playlist-detail-120x36-delete":

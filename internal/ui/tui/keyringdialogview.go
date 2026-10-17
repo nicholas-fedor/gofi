@@ -116,11 +116,11 @@ func (d *keyringDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 	buttons := layout.Rect{Col: col, Row: box.Row + box.Height - form.ButtonsToBottom - 1, Width: width, Height: 1}
 	form.DrawButtonRow(cv, &buttons,
 		[]form.Button{{
-			Tag: formZone{index: keyringDoctorControl}, Label: doctorCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: keyringDoctorControl}, Label: doctorCopy, Kind: form.ButtonSecondary,
 			Focused: d.focus.At == keyringDoctorControl,
 		}},
 		[]form.Button{{
-			Tag: formZone{index: keyringContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: keyringContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
 			Focused: d.focus.At == keyringContinueControl,
 		}}, pal)
 }
@@ -153,7 +153,7 @@ func (d *keyringDialog) drawChoice(
 	cv.Text(place.Col+keyringChoiceIndent, place.Row, mark, pal.Style(markTone, fill, false), 1)
 	cv.Text(text, place.Row, canvas.Fit(choice.name, room), pal.Style(nameTone, fill, true), room)
 	cv.Text(text, place.Row+1, canvas.Fit(choice.note, room), pal.Style(noteTone, fill, false), room)
-	cv.Mark(place.Col, place.Row, place.Width, place.Height, formZone{index: index})
+	cv.Mark(place.Col, place.Row, place.Width, place.Height, dialog.ControlZone{Index: index})
 }
 
 // keyringChoiceList returns the dialog's choices, in focus order.

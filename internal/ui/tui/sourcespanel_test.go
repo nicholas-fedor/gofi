@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -237,7 +238,7 @@ func TestDrawCardCutsLongText(t *testing.T) {
 		status: cardStatus{mark: style.GlyphStatus, word: connectedCopy, tone: theme.Success},
 		name:   "a-very-long-server-name", kind: "Subsonic",
 		details: "https://music.example.com · someone · 2,104 albums · in search",
-		stored:  keyringCopy, buttons: []string{testCopy}, focused: false,
+		stored:  keyringCopy, buttons: []string{signin.TestCopy}, focused: false,
 	}, pal)
 
 	require.Equal(t, strings.Join([]string{

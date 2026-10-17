@@ -10,9 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// BoxZone is the box of a dialog, which keeps the clicks outside it from the zones under it.
-type BoxZone struct{}
-
 // Dialog layout, from the flow boards.
 const (
 	// Inset is how far the text and the buttons stay from the left and right borders: the border
@@ -34,8 +31,13 @@ const (
 	MinWidth = 40
 	// Margin is how many cells a dialog keeps clear of each side of the panel it shows over.
 	Margin = 2
+	// FormWidth is the width of a dialog that asks for a form, such as Add Navidrome / Subsonic,
+	// borders included.
+	FormWidth = 64
 	// CancelCopy is the button that closes a dialog without taking its action.
 	CancelCopy = "Cancel"
+	// SaveCopy is the button that saves what a dialog edits.
+	SaveCopy = "Save"
 )
 
 // DrawBox draws the box of a dialog in the middle of area, cut to it: the border in the focus

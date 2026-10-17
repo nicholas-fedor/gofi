@@ -16,12 +16,12 @@ type GapLister interface {
 	Gaps() []int
 }
 
-// OverDrawer is a dialog that draws a dialog of its own over it, such as the theme editor's
-// Discard changes, in the middle of its box as the box shows once fitted to its area, so the
-// dialog over it keeps every row whatever rows of its box are left out.
+// OverDrawer is a dialog that draws over itself once fitted to its area, such as the theme
+// editor's Discard changes in the middle of its box, or a picker menu that hangs from a field
+// within the area, so what it draws keeps every row whatever rows of its box are left out.
 type OverDrawer interface {
-	// DrawOver draws over the dialog's box as it shows.
-	DrawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette)
+	// DrawOver draws over the dialog's box as it shows, within the area the dialog shows over.
+	DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette)
 }
 
 // offscreenRows is how tall the area is that a dialog is drawn in off the screen, taller than
@@ -50,7 +50,7 @@ func DrawFitted(cv *canvas.Canvas, area *layout.Rect, shown Drawer, pal *style.P
 		shown.Draw(cv, area, pal)
 
 		box.Row = area.Row + (area.Height-box.Height)/layout.Halves
-		drawOver(cv, &box, shown, pal)
+		drawOver(cv, area, &box, shown, pal)
 
 		return
 	}
@@ -69,7 +69,7 @@ func DrawFitted(cv *canvas.Canvas, area *layout.Rect, shown Drawer, pal *style.P
 	cv.PasteRows(off, rows, box.Col, box.Width, area.Row)
 
 	box.Row, box.Height = area.Row, len(rows)
-	drawOver(cv, &box, shown, pal)
+	drawOver(cv, area, &box, shown, pal)
 }
 
 // KeptRows returns the rows of a dialog that fit room rows: every row but the gaps, taken in
@@ -118,11 +118,12 @@ func KeptRows(height, room int, gaps []int) []int {
 //
 // Parameters:
 //   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
 //   - box: the dialog's box as it shows, borders included.
 //   - shown: the dialog.
 //   - pal: the styles to draw with.
-func drawOver(cv *canvas.Canvas, box *layout.Rect, shown Drawer, pal *style.Palette) {
+func drawOver(cv *canvas.Canvas, area, box *layout.Rect, shown Drawer, pal *style.Palette) {
 	if over, ok := shown.(OverDrawer); ok {
-		over.DrawOver(cv, box, pal)
+		over.DrawOver(cv, area, box, pal)
 	}
 }

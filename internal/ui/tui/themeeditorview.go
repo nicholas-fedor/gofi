@@ -139,7 +139,7 @@ func (d *themeEditor) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 	cv.Text(inside.Col+editorPairsInset, inside.Row+editorPairsRow, canvas.Fit(pairs, room),
 		pal.Style(theme.TextDim, theme.Surface, false), room)
 
-	keys := inside.Width - form.ButtonWidth(dialog.CancelCopy) - form.ButtonWidth(saveCopy) -
+	keys := inside.Width - form.ButtonWidth(dialog.CancelCopy) - form.ButtonWidth(dialog.SaveCopy) -
 		dialog.ButtonGap*layout.Halves
 	cv.Text(inside.Col, inside.Row+editorKeysRow, canvas.Fit(editorKeysCopy, keys),
 		pal.Style(theme.TextDim, theme.Surface, false), keys)
@@ -152,8 +152,8 @@ func (d *themeEditor) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 				Kind: form.ButtonPlain, Focused: d.focus.At == editorCancelControl,
 			},
 			{
-				Tag: themeEditorZone{control: editorSaveControl, item: 0}, Label: saveCopy, Kind: form.ButtonPrimary,
-				Focused: d.focus.At == editorSaveControl,
+				Tag: themeEditorZone{control: editorSaveControl, item: 0}, Label: dialog.SaveCopy,
+				Kind: form.ButtonPrimary, Focused: d.focus.At == editorSaveControl,
 			},
 		}, pal)
 }
@@ -164,7 +164,7 @@ func (d *themeEditor) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 //   - cv: the canvas to draw on.
 //   - box: the editor's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *themeEditor) DrawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+func (d *themeEditor) DrawOver(cv *canvas.Canvas, _, box *layout.Rect, pal *style.Palette) {
 	if d.confirm != nil {
 		d.confirm.Draw(cv, box, pal)
 	}

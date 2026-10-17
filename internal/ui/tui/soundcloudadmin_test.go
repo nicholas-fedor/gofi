@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // newSoundCloudAdmin returns an admin with an empty database and the in-memory secrets store,
@@ -61,7 +62,7 @@ func TestAccountAdminAddSoundCloud(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = link.Close() })
 
-		require.NoError(t, link.Paste(ctx, authorized(t, fake, link)))
+		require.NoError(t, link.Paste(ctx, designtest.Authorized(t, fake, link)))
 
 		src, err := admin.AddSoundCloud(ctx, link)
 		require.NoError(t, err)
@@ -111,7 +112,7 @@ func TestAccountAdminRelinkSoundCloud(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = link.Close() })
 
-	require.NoError(t, link.Paste(ctx, authorized(t, fake, link)))
+	require.NoError(t, link.Paste(ctx, designtest.Authorized(t, fake, link)))
 
 	src, err := admin.RelinkSoundCloud(ctx, key, link)
 	require.NoError(t, err)

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
@@ -131,7 +132,7 @@ func TestSidebarFit(t *testing.T) {
 	assert.Equal(t, "│  ● another very lon… │", rows[11])
 	assert.Equal(t, "│  ● server 5          │", rows[19], "the last source that fits")
 	assert.Equal(t, "│  ⚙ Settings          │", rows[20])
-	assert.NotContains(t, strings.Join(rows, "\n"), addSourceCopy)
+	assert.NotContains(t, strings.Join(rows, "\n"), signin.AddSourceCopy)
 }
 
 // TestSidebarColors covers the sidebar's styles from the 120x36 board: the surface behind it,

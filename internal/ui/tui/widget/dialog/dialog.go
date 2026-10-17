@@ -37,3 +37,50 @@ type Dialog interface {
 	// Release drops what the dialog holds that must not outlive it, such as a password.
 	Release()
 }
+
+// FullOnly is a dialog too wide for the compact layout, such as the theme editor, which shows
+// only in the full layout. In a smaller window it is kept with what it holds, but draws nothing
+// and takes no key, and it shows again once the window grows back.
+type FullOnly interface {
+	// FullOnly marks the dialog.
+	FullOnly()
+}
+
+// OverPanel is a dialog that shows over the main panel of the full layout rather than over the
+// screen, as the dialogs of gofi's own playlists do.
+type OverPanel interface {
+	// OverPanel marks the dialog.
+	OverPanel()
+}
+
+// Shows reports whether a dialog shows in a layout: in the compact and full layouts, or only in
+// the full layout for a [FullOnly] dialog.
+//
+// Parameters:
+//   - open: the dialog.
+//   - mode: the layout.
+//
+// Returns:
+//   - bool: whether the dialog shows.
+func Shows(open Dialog, mode layout.Mode) bool {
+	if _, full := open.(FullOnly); full {
+		return mode == layout.Full
+	}
+
+	return layout.Browses(mode)
+}
+
+// ShowsOverPanel reports whether a dialog shows over the main panel in a layout: an
+// [OverPanel] dialog does in the full layout.
+//
+// Parameters:
+//   - open: the dialog.
+//   - mode: the layout.
+//
+// Returns:
+//   - bool: whether the dialog shows over the main panel.
+func ShowsOverPanel(open Dialog, mode layout.Mode) bool {
+	_, over := open.(OverPanel)
+
+	return over && mode == layout.Full
+}

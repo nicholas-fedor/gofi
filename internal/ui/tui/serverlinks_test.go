@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // jellyfinServerToken is the token the fake Jellyfin hands out.
@@ -36,7 +38,7 @@ func jellyfinFake(t *testing.T) *httptest.Server {
 		case "/QuickConnect/Enabled":
 			_, _ = w.Write([]byte("true"))
 		case "/QuickConnect/Initiate":
-			_, _ = w.Write([]byte(`{"Secret":"qc-5","Code":"` + boardQuickCode + `"}`))
+			_, _ = w.Write([]byte(`{"Secret":"qc-5","Code":"` + designtest.BoardQuickCode + `"}`))
 		case "/QuickConnect/Connect":
 			_, _ = w.Write([]byte(`{"Authenticated":true}`))
 		case "/Users/AuthenticateWithQuickConnect":
@@ -45,7 +47,7 @@ func jellyfinFake(t *testing.T) *httptest.Server {
 			var body map[string]string
 
 			_ = json.NewDecoder(r.Body).Decode(&body)
-			if body["Pw"] != boardPassword {
+			if body["Pw"] != designtest.BoardPassword {
 				w.WriteHeader(http.StatusUnauthorized)
 
 				return
@@ -85,7 +87,7 @@ func TestAccountAdminJellyfin(t *testing.T) {
 
 	qc, err := admin.StartJellyfin(ctx, server.URL)
 	require.NoError(t, err)
-	assert.Equal(t, boardQuickCode, qc.Code())
+	assert.Equal(t, designtest.BoardQuickCode, qc.Code())
 
 	first, err := admin.AddJellyfin(ctx, qc)
 	require.NoError(t, err)
@@ -149,16 +151,16 @@ func TestAccountAdminSignInsFailClosed(t *testing.T) {
 	ctx := t.Context()
 
 	_, err := admin.StartJellyfin(ctx, "https://jf.example")
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	_, err = admin.StartPlex(ctx)
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	_, err = admin.AddJellyfinPassword(ctx, "https://jf.example", "nick", boardSecret())
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	_, err = admin.RelinkSubsonic(ctx, "navidrome:1", "https://music.example", "nick", boardSecret())
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
-	assert.True(t, strings.HasPrefix(signInDialogTitle("Den"), "Sign in to"))
+	assert.True(t, strings.HasPrefix(signin.Title("Den"), "Sign in to"))
 }

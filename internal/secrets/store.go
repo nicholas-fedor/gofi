@@ -44,6 +44,9 @@ var (
 	ErrBadItem = errors.New("bad secret item name")
 	// ErrTooLarge is returned for a value larger than one item may hold.
 	ErrTooLarge = errors.New("secret too large")
+	// ErrNotOpen is returned when the store was not opened as gofi started and cannot be opened
+	// while the TUI runs, so no credential can be stored or deleted.
+	ErrNotOpen = errors.New("the secrets store is not open")
 )
 
 // itemName is the form of an item name: lowercase words, digits and dashes, separated by slashes.

@@ -3,6 +3,8 @@
 
 // Package designtest holds what the TUI's tests share to compare what they draw with the design
 // boards: the board frames exported under internal/ui/tui/testdata/design, the regions of them a
-// test draws alone, the palette of the theme the boards use, and the playback states the boards
-// show.
+// test draws alone, the palette of the theme the boards use, the playback states the boards
+// show, and the boards' dialogs: where they show, the clock their countdowns count with, how a
+// dialog's calls, keys and outcomes run in a test, and the fakes of the adders and linkers the
+// dialogs of the sources call, which answer as the boards' servers and accounts do.
 package designtest

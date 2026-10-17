@@ -44,7 +44,7 @@ const (
 	// formatLabel labels the file's format.
 	formatLabel = nowplaying.FormatLabel
 	// nameLabel labels the theme's name.
-	nameLabel = stationNameCopy
+	nameLabel = form.NameCopy
 	// variantLabel labels the theme's appearance.
 	variantLabel = "Variant"
 )
@@ -102,7 +102,8 @@ func (d *themeImportDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *styl
 
 	cv.Text(col, box.Row+form.Top, themeFileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
 	form.DrawField(cv, &layout.Rect{Col: col, Row: box.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
-		Tag: formZone{index: themeFileControl}, Input: &d.file, Label: themeFileCopy, Focused: at == themeFileControl,
+		Tag: dialog.ControlZone{Index: themeFileControl}, Input: &d.file, Label: themeFileCopy,
+		Focused: at == themeFileControl,
 	}, pal)
 
 	status := d.status
@@ -117,16 +118,16 @@ func (d *themeImportDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *styl
 	buttons := layout.Rect{Col: col, Row: box.Row + box.Height - form.ButtonsToBottom - 1, Width: width, Height: 1}
 	form.DrawButtonRow(cv, &buttons,
 		[]form.Button{{
-			Tag: formZone{index: themeOriginalControl}, Label: keepOriginalCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: themeOriginalControl}, Label: keepOriginalCopy, Kind: form.ButtonPlain,
 			Focused: at == themeOriginalControl,
 		}},
 		[]form.Button{
 			{
-				Tag: formZone{index: themeCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Tag: dialog.ControlZone{Index: themeCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 				Focused: at == themeCancelControl,
 			},
 			{
-				Tag: formZone{index: themeImportControl}, Label: importApplyCopy, Kind: form.ButtonPrimary,
+				Tag: dialog.ControlZone{Index: themeImportControl}, Label: importApplyCopy, Kind: form.ButtonPrimary,
 				Focused: at == themeImportControl,
 			},
 		}, pal)

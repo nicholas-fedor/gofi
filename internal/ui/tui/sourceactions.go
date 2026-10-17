@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // landDetails takes in the details the cards show. Details that could not be read are logged,
@@ -101,7 +102,7 @@ func (s *sourcesState) landTest(msg *sourceTestedMsg) {
 // offers at all times, beside Test. The local files have no button.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a signInMsg, or nil.
+//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg], or nil.
 func (s *sourcesState) press() tea.Cmd {
 	src, ok := s.focused()
 	if !ok || src.Key == sources.LocalKey {
@@ -109,7 +110,7 @@ func (s *sourcesState) press() tea.Cmd {
 	}
 
 	if s.signsIn(&src) {
-		return s.pressButton(signInButtonCopy)
+		return s.pressButton(signin.SignInCopy)
 	}
 
 	return s.test()
@@ -123,7 +124,7 @@ func (s *sourcesState) press() tea.Cmd {
 //   - label: the button's label.
 //
 // Returns:
-//   - tea.Cmd: the test, the command delivering a signInMsg or an editSourceMsg, or nil.
+//   - tea.Cmd: the test, the command delivering a [signin.AgainMsg] or an editSourceMsg, or nil.
 func (s *sourcesState) pressButton(label string) tea.Cmd {
 	src, ok := s.focused()
 	if !ok {
@@ -137,8 +138,8 @@ func (s *sourcesState) pressButton(label string) tea.Cmd {
 		return func() tea.Msg { return editSourceMsg{key: key} }
 	case src.Key == sources.LocalKey:
 		return nil
-	case label == signInButtonCopy:
-		return func() tea.Msg { return signInMsg{key: key} }
+	case label == signin.SignInCopy:
+		return func() tea.Msg { return signin.AgainMsg{Key: key} }
 	case label == removeCopy:
 		s.ask()
 

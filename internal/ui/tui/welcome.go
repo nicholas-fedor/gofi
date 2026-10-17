@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -120,6 +121,9 @@ const (
 	// welcomeCloses closes it.
 	welcomeCloses
 )
+
+// The Welcome dialog names its blank rows, so a short area leaves those out first.
+var _ dialog.GapLister = (*welcomeState)(nil)
 
 // newWelcome returns the Welcome dialog with the focus on the first folder, which holds folder,
 // and the kept theme picked.

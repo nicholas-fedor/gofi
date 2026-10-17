@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,9 +47,8 @@ func TestKeptGoogleDetails(t *testing.T) {
 		cmd := rig.model.openYouTubeEdit(&src)
 		require.NotNil(t, cmd)
 
-		d, open := rig.model.view.dialog.(*youtubeDialog)
+		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
 		require.True(t, open)
-		assert.Equal(t, kept, d.kept, key)
 
 		batch, isBatch := cmd().(tea.BatchMsg)
 		require.True(t, isBatch)
@@ -56,7 +57,7 @@ func TestKeptGoogleDetails(t *testing.T) {
 			each()
 		}
 
-		assert.Equal(t, kept, strings.Contains(adder.called(), "client "+key), key)
+		assert.Equal(t, kept, strings.Contains(adder.Called(), "client "+key), key)
 
 		rig.model.closeDialog()
 	}

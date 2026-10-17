@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -57,11 +58,11 @@ func TestNewPlaylist(t *testing.T) {
 	assert.Equal(t, newPlaylistTitle, dialog.title)
 
 	r.key(t, keymap.Enter)
-	assert.Equal(t, missingCopy+nameWhatCopy, dialog.status.Text)
+	assert.Equal(t, status.MissingCopy+status.NameWhatCopy, dialog.status.Text)
 
 	typeText(t, r, "late night")
 	r.key(t, keymap.Enter)
-	assert.Equal(t, nameTakenCopy, dialog.status.Text, "a name another playlist has in any case is taken")
+	assert.Equal(t, status.NameTakenCopy, dialog.status.Text, "a name another playlist has in any case is taken")
 
 	r.key(t, keymap.Esc)
 	assert.Nil(t, r.m.view.dialog)

@@ -6,6 +6,7 @@ package session
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -155,4 +156,34 @@ func TestUseSecretsFile(t *testing.T) {
 	backend, err = unlocked.Settings.Get(ctx, backendKey)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendFile, backend.Text)
+}
+
+// TestPassphraseFailure covers each reason a passphrase is refused found through its wrapping,
+// and nil for no failure and for any other failure.
+func TestPassphraseFailure(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each failure and the reason it gives.
+	tests := []struct {
+		// err is the failure.
+		err error
+		// want is the reason, or nil.
+		want error
+		// name names the case.
+		name string
+	}{
+		{name: "mismatch", err: fmt.Errorf("create: %w", ErrPassphraseMismatch), want: ErrPassphraseMismatch},
+		{name: "wrong", err: fmt.Errorf("unlock: %w", secrets.ErrWrongPassphrase), want: secrets.ErrWrongPassphrase},
+		{name: "empty", err: secrets.ErrEmptyPassphrase, want: secrets.ErrEmptyPassphrase},
+		{name: "other", err: secrets.ErrNotFound, want: nil},
+		{name: "none", err: nil, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, PassphraseFailure(tt.err))
+		})
+	}
 }

@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -68,7 +69,7 @@ func (d *lastfmDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 		form.DrawStatus(cv, col, box.Row+form.Top, width, &d.status, pal)
 		form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmDoneButtonRow, Width: width, Height: 1}, nil,
 			[]form.Button{{
-				Tag: formZone{index: 0}, Label: doneCopy, Kind: form.ButtonPrimary, Focused: d.focus.At == 0,
+				Tag: dialog.ControlZone{Index: 0}, Label: doneCopy, Kind: form.ButtonPrimary, Focused: d.focus.At == 0,
 			}}, pal)
 	case lastfmForm:
 		d.drawForm(cv, area, pal)
@@ -88,20 +89,23 @@ func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style
 	box := dialog.DrawBox(cv, area, lastfmTitle, linkWidth, linkFormHeight(lastfmFormFields), pal)
 	at := d.focus.At
 
-	drawLinkIntro(cv, &box, lastfmAccountLeadCopy, lastfmAccountPageCopy, "", pal)
+	signin.DrawLinkIntro(cv, &box, lastfmAccountLeadCopy, lastfmAccountPageCopy, "", pal)
 	drawLinkForm(cv, &box, []form.Field{
-		{Tag: formZone{index: lastfmKeyControl}, Input: &d.apiKey, Label: apiKeyCopy, Focused: at == lastfmKeyControl},
 		{
-			Tag: formZone{index: lastfmSecretControl}, Input: &d.secret, Label: sharedSecretCopy,
+			Tag: dialog.ControlZone{Index: lastfmKeyControl}, Input: &d.apiKey, Label: apiKeyCopy,
+			Focused: at == lastfmKeyControl,
+		},
+		{
+			Tag: dialog.ControlZone{Index: lastfmSecretControl}, Input: &d.secret, Label: sharedSecretCopy,
 			Focused: at == lastfmSecretControl,
 		},
 	}, &d.status, []form.Button{
 		{
-			Tag: formZone{index: lastfmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: lastfmCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: at == lastfmCancelControl,
 		},
 		{
-			Tag: formZone{index: lastfmContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: lastfmContinueControl}, Label: continueCopy, Kind: form.ButtonPrimary,
 			Focused: at == lastfmContinueControl,
 		},
 	}, pal)
@@ -118,15 +122,15 @@ func (d *lastfmDialog) drawWaiting(cv *canvas.Canvas, area *layout.Rect, pal *st
 	box := dialog.DrawBox(cv, area, lastfmTitle, linkWidth, lastfmWaitHeight, pal)
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
-	drawLinkIntro(cv, &box, plexOpenCopy, lastfmAuthPageCopy, lastfmAllowCopy, pal)
+	signin.DrawLinkIntro(cv, &box, signin.OpenCopy, lastfmAuthPageCopy, lastfmAllowCopy, pal)
 	form.DrawStatus(cv, col, box.Row+lastfmWaitStatusRow, width, &d.status, pal)
 	form.DrawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmWaitButtonsRow, Width: width, Height: 1},
 		[]form.Button{{
-			Tag: formZone{index: lastfmCopyControl}, Label: copyLinkCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: lastfmCopyControl}, Label: signin.CopyLinkCopy, Kind: form.ButtonSecondary,
 			Focused: d.focus.At == lastfmCopyControl,
 		}},
 		[]form.Button{{
-			Tag: formZone{index: lastfmWaitCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: lastfmWaitCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: d.focus.At == lastfmWaitCancelControl,
 		}}, pal)
 }

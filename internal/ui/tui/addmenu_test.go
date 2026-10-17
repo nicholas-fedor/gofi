@@ -8,6 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,10 +27,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
@@ -33,8 +43,8 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	rig.m.opts.Adder, rig.m.opts.Jellyfin, rig.m.opts.Plex = newFakeAdder(), newFakeJellyfin(t), newFakePlex(t)
-	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), newFakeSoundCloud(t)
+	rig.m.opts.Adder, rig.m.opts.Jellyfin, rig.m.opts.Plex = designtest.NewSubsonic(), designtest.NewJellyfin(t), designtest.NewPlex(t)
+	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), designtest.NewSoundCloud(t, boardSoundCloudSource())
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
 
@@ -67,11 +77,11 @@ func TestAddMenuBoard(t *testing.T) {
 			require.True(t, rig.m.view.adding.open)
 
 			top := mainPanelRect(tt.width, tt.height).Row
-			button, _ := rig.cellIn(t, " + "+addSourceCopy+" ", top, 0)
+			button, _ := rig.cellIn(t, " + "+signin.AddSourceCopy+" ", top, 0)
 			rows := rig.rows()
 			end := tt.col + addMenuWidth - 1
 
-			assert.Equal(t, button+canvas.Width(" + "+addSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
+			assert.Equal(t, button+canvas.Width(" + "+signin.AddSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
 			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
 			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╯", cells(rows[top+7], tt.col, addMenuWidth))
 
@@ -147,11 +157,11 @@ func TestAddMenuKeys(t *testing.T) {
 		want dialog.Dialog
 		name string
 	}{
-		{name: "Jellyfin", want: &jellyfinDialog{}},
-		{name: "Navidrome / Subsonic", want: &subsonicDialog{}},
-		{name: "Plex", want: &plexDialog{}},
-		{name: "SoundCloud", want: &soundcloudDialog{}},
-		{name: "YouTube", want: &youtubeDialog{}},
+		{name: "Jellyfin", want: &jellyfindialog.Dialog{}},
+		{name: "Navidrome / Subsonic", want: &subsonicdialog.Dialog{}},
+		{name: "Plex", want: &plexdialog.Dialog{}},
+		{name: "SoundCloud", want: &soundclouddialog.Dialog[Source]{}},
+		{name: "YouTube", want: &youtubedialog.Dialog[Source]{}},
 	}
 
 	for i, kind := range kinds {
@@ -181,12 +191,12 @@ func TestAddMenuOpens(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.opts.Adder = newFakeAdder()
+	rig.m.opts.Adder = designtest.NewSubsonic()
 
 	pressAndLoad(t, rig.m, keyRune('/'))
 	require.True(t, rig.m.view.searching)
 
-	rig.clickText(t, "+ "+addSourceCopy, fullTop)
+	rig.clickText(t, "+ "+signin.AddSourceCopy, fullTop)
 	assert.Equal(t, tabSources, rig.m.view.tab, "the sidebar's row opens the Sources view")
 	assert.False(t, rig.m.view.searching, "the search closes")
 	assert.True(t, rig.m.view.adding.open)
@@ -196,11 +206,11 @@ func TestAddMenuOpens(t *testing.T) {
 	assert.False(t, rig.m.view.adding.open, "a click outside closes the menu")
 	assert.Equal(t, focused, rig.m.view.sources.cursor, "the click goes no further")
 
-	rig.clickText(t, " + "+addSourceCopy+" ", 0)
+	rig.clickText(t, " + "+signin.AddSourceCopy+" ", 0)
 	require.True(t, rig.m.view.adding.open, "the panel's button opens the menu")
 
 	rig.clickText(t, subsonicKindCopy, fullTop)
-	assert.IsType(t, &subsonicDialog{}, rig.m.view.dialog, "a click on an entry opens its flow")
+	assert.IsType(t, &subsonicdialog.Dialog{}, rig.m.view.dialog, "a click on an entry opens its flow")
 	assert.False(t, rig.m.view.adding.open)
 
 	mini := newMouseRig(t, 60, 12)
@@ -243,11 +253,11 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*youtubeDialog)
+	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
-	assert.Equal(t, youtube.ModeNone, checks(dialog))
-	assert.Equal(t, "probe", adder.called())
-	assert.Equal(t, form.Status{Text: "yt-dlp 2026.08.19 · deno 2.9.7", Tone: form.ToneDone}, dialog.probe)
+	assert.Equal(t, youtube.ModeNone, dialog.Mode())
+	assert.Equal(t, "probe", adder.Called())
+	assert.Contains(t, drawnDialog(t, dialog), "yt-dlp 2026.08.19 · deno 2.9.7", "the check of yt-dlp landed")
 }
 
 // TestDrawAddMenuNarrow covers the add source menu in a panel too narrow for it: the menu stays

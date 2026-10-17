@@ -6,21 +6,28 @@ package tui
 import (
 	"testing"
 
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // signInRig returns a flow rig whose model lists a Plex, a Jellyfin and a Subsonic server, with
 // the Subsonic server's address and user on its card, and fake sign-ins for each kind.
-func signInRig(t *testing.T) (*flowRig, *fakeJellyfin, *fakePlex) {
+func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	jellyfinAdder, plexLinker := newFakeJellyfin(t), newFakePlex(t)
+	jellyfinAdder, plexLinker := designtest.NewJellyfin(t), designtest.NewPlex(t)
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = jellyfinAdder, plexLinker
 
 	for _, src := range []Source{
@@ -47,43 +54,40 @@ func TestOpenSignIn(t *testing.T) {
 	start := rig.model.openSignIn(boardPlexKey)
 	require.NotNil(t, start, "Link Plex asks for a code as it opens")
 
-	plexDlg, ok := rig.model.view.dialog.(*plexDialog)
+	plexDlg, ok := rig.model.view.dialog.(*plexdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, boardPlexKey, plexDlg.relink)
 
 	rig.model.Update(start())
-	assert.Equal(t, plexWaiting, plexDlg.phase)
-	assert.Equal(t, []string{"start"}, plexLinker.calls)
+	assert.Contains(t, drawnDialog(t, plexDlg), "Waiting for approval")
+	assert.Equal(t, []string{"start"}, plexLinker.Calls)
 
-	rig.send(t, signInMsg{key: boardJellyfinKey})
-	jellyfinDlg, ok := rig.model.view.dialog.(*jellyfinDialog)
+	rig.send(t, signin.AgainMsg{Key: boardJellyfinKey})
+	jellyfinDlg, ok := rig.model.view.dialog.(*jellyfindialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, boardJellyfinKey, jellyfinDlg.relink)
+	assert.Contains(t, drawnDialog(t, jellyfinDlg), "Sign in to Jellyfin")
 
-	rig.send(t, signInMsg{key: designtest.ServerKey})
-	subsonicDlg, ok := rig.model.view.dialog.(*subsonicDialog)
+	rig.send(t, signin.AgainMsg{Key: designtest.ServerKey})
+	subsonicDlg, ok := rig.model.view.dialog.(*subsonicdialog.Dialog)
 	require.True(t, ok)
-	assert.Equal(t, "Sign in to "+boardServerName, subsonicDlg.title)
-	assert.Equal(t, "nick", subsonicDlg.user.Text())
-	assert.Equal(t, subsonicPasswordControl, subsonicDlg.focus.At)
+	shown := drawnDialog(t, subsonicDlg)
+	assert.Contains(t, shown, "Sign in to "+boardServerName)
+	assert.Contains(t, shown, "nick", "the user is filled in")
+	assert.Equal(t, subsonicdialog.PasswordControl, subsonicDlg.Focus())
 
 	rig.model.closeDialog()
-	rig.send(t, signInMsg{key: sources.LocalKey})
+	rig.send(t, signin.AgainMsg{Key: sources.LocalKey})
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.send(t, signInMsg{key: "nowhere:1"})
+	rig.send(t, signin.AgainMsg{Key: "nowhere:1"})
 	assert.Nil(t, rig.model.view.dialog)
 }
 
-// TestOpenFlowsWithout covers a model with nothing to sign in with opening no dialog.
+// TestOpenFlowsWithout covers a model with nothing to sign in with opening no sign-in dialog.
 func TestOpenFlowsWithout(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
 	rig.model.opts.Jellyfin, rig.model.opts.Plex, rig.model.opts.Adder = nil, nil, nil
-
-	rig.model.openJellyfin()
-	assert.Nil(t, rig.model.openPlex())
 
 	for _, key := range []string{boardPlexKey, boardJellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, rig.model.openSignIn(key))
@@ -102,10 +106,10 @@ func TestRelinkedServer(t *testing.T) {
 	rig, _, _ := signInRig(t)
 	require.True(t, rig.model.lineup.activate(boardPlexKey))
 
-	conn := plexConn()
+	conn := designtest.PlexConn()
 	conn.Acct.ID, conn.Err = 4, errFake
 
-	_, cmd := rig.model.Update(serverAddedMsg{err: nil, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: true})
+	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
 
 	src, ok := rig.model.lineup.byKey(boardPlexKey)
@@ -116,7 +120,7 @@ func TestRelinkedServer(t *testing.T) {
 	assert.Equal(t, boardPlexKey, active.Key)
 	assert.Contains(t, rig.model.view.sources.testing, boardPlexKey, "the card tests the server at once")
 
-	rig.model.Update(serverAddedMsg{err: errFake, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: true})
+	rig.model.Update(signin.ServerAddedMsg{Err: errFake, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: true})
 	assert.Contains(t, rig.log.String(), "could not sign in to the server")
 }
 
@@ -126,10 +130,10 @@ func TestAddedServerTested(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	conn := jellyfinConn()
+	conn := designtest.JellyfinConn()
 	conn.Acct.ID, conn.Err = 8, errFake
 
-	_, cmd := rig.model.Update(serverAddedMsg{err: nil, conn: conn, owner: nil, albums: noCount, gen: 0, relinked: false})
+	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
 	assert.Contains(t, rig.model.view.sources.testing, conn.Acct.Key())
 }

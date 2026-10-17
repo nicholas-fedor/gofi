@@ -7,6 +7,8 @@ import (
 	"context"
 	"time"
 
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
@@ -14,50 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
-// youtubeAdder checks yt-dlp for the add YouTube flow, finds the browsers its picker offers, adds
-// the YouTube sources it asks for, signs in to a source's Google account again, and edits a
-// source. Its calls run outside the update loop. A Google account's client and sign-in go only
-// to the secrets store, and a source without one never opens it.
-// It hands back the source the TUI lists, so it stays inside the package, and the tests fake it
-// by hand.
+// youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
+// adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
+// source. It hands back the source the TUI lists, so it stays inside the package, and the tests
+// fake it by hand.
 type youtubeAdder interface {
-	// ProbeYouTube finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
-	ProbeYouTube(ctx context.Context) ytdlp.Toolchain
-	// AddYouTube adds a YouTube source with no account.
-	AddYouTube(ctx context.Context) (Source, error)
-	// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session.
-	AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error)
-	// StartYouTube starts a Google sign-in with the user's OAuth client, once the secrets store
-	// is open.
-	StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error)
-	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source, with a
-	// browser's cookies beside the Google account or none.
-	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies) (Source, error)
-	// StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth
-	// client it keeps.
-	StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error)
-	// RelinkYouTube waits for the user to approve the sign-in, then keeps it for the source with
-	// key.
-	RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error)
-	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
-	// computer, the ones found first.
-	FoundBrowsers(ctx context.Context) ([]browsers.Found, error)
-	// youtubeEditor edits a source in place.
-	youtubeEditor
-}
-
-// youtubeEditor is the part of a YouTube adder that edits a source the Edit dialog opened on.
-type youtubeEditor interface {
-	// EditYouTube gives the source with key a new name, turns its browser's cookies on, off or to
-	// another browser, and turns the Google account it keeps on or off.
-	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error)
-	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
-	// a new name, the Google account, and a browser's cookies beside it or none.
-	EditYouTubeGoogle(
-		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
-	) (Source, error)
-	// YouTubeClient reads the OAuth client ID the source with key keeps.
-	YouTubeClient(ctx context.Context, key string) (secrets.Secret, error)
+	youtubedialog.Adder[Source]
+	youtubedialog.Editor[Source]
 }
 
 // videoTools is what the account admin adds YouTube sources with.
@@ -128,7 +93,7 @@ func (a *accountAdmin) AddYouTubeGoogle(
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	creds, err := a.creds.get(ctx)
@@ -180,7 +145,7 @@ func (a *accountAdmin) RelinkYouTube(ctx context.Context, key string, link *yout
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	creds, err := a.creds.get(ctx)

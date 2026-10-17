@@ -8,50 +8,19 @@ import (
 	"errors"
 	"time"
 
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 )
-
-// JellyfinAdder signs in to the Jellyfin servers the flows ask for, adds them, and signs in to
-// them again. Its calls run outside the update loop. The token goes only to the secrets store.
-type JellyfinAdder interface {
-	// StartJellyfin starts a Quick Connect sign-in to the server at rawURL.
-	StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error)
-	// AddJellyfin waits for the user to approve the Quick Connect code, then adds the server.
-	AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (accounts.Connection, error)
-	// RelinkJellyfin waits for the user to approve the Quick Connect code, then stores the new
-	// token for the server with key.
-	RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (accounts.Connection, error)
-	// AddJellyfinPassword logs in with a password and adds the server.
-	AddJellyfinPassword(ctx context.Context, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
-	// RelinkJellyfinPassword logs in with a password and stores the new token for the server
-	// with key.
-	RelinkJellyfinPassword(
-		ctx context.Context, key, rawURL, user string, password secrets.Secret,
-	) (accounts.Connection, error)
-}
-
-// PlexLinker links the Plex servers the flows ask for through plex.tv, and links them again.
-// Its calls run outside the update loop. The tokens go only to the secrets store.
-type PlexLinker interface {
-	// StartPlex starts a plex.tv sign-in with a code to enter at plex.tv/link.
-	StartPlex(ctx context.Context) (*plex.Link, error)
-	// WaitPlex waits for the user to approve the code, then lists the servers to offer.
-	WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error)
-	// AddPlex adds a server of the approved account.
-	AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (accounts.Connection, error)
-	// RelinkPlex stores the approved account's new tokens for the server with key.
-	RelinkPlex(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error)
-}
 
 // Timing and names of the sign-ins.
 const (
 	// signInPoll is how often a sign-in checks for the user's approval.
 	signInPoll = time.Second
-	// finishTimeout bounds the add that follows an approval, which a cancel no longer stops.
-	finishTimeout = 2 * time.Minute
 	// jellyfinSourceName names Jellyfin servers: on the first run's button and in the add source
 	// menu, and as the name of a server added.
 	jellyfinSourceName = "Jellyfin"
@@ -66,8 +35,8 @@ var errPlexServerGone = errors.New("the Plex server is not on this account")
 
 // The admin signs in to the servers the flows ask for.
 var (
-	_ JellyfinAdder = (*accountAdmin)(nil)
-	_ PlexLinker    = (*accountAdmin)(nil)
+	_ jellyfindialog.Adder = (*accountAdmin)(nil)
+	_ plexdialog.Linker    = (*accountAdmin)(nil)
 )
 
 // AddJellyfin waits for the user to approve the Quick Connect code, then adds the server as
@@ -87,7 +56,7 @@ func (a *accountAdmin) AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnec
 		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	return a.enlistJellyfin(ctx, &login)
@@ -135,7 +104,7 @@ func (a *accountAdmin) RelinkJellyfin(
 		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	return a.relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
@@ -286,18 +255,4 @@ func (a *accountAdmin) relink(
 	}
 
 	return a.connector.Enlist(ctx, creds, &relinked, a.registry, a.http), nil
-}
-
-// finishing returns the context of the work that follows an approval: ctx without its
-// cancellation, so a cancel that lands once the user approved leaves no half-made source, bounded
-// by finishTimeout.
-//
-// Parameters:
-//   - ctx: the wait's context.
-//
-// Returns:
-//   - [context.Context]: the context.
-//   - [context.CancelFunc]: releases it.
-func finishing(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
 }

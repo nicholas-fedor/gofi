@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -41,12 +43,15 @@ const (
 	toastSaveFailedTitle = "Could not save theme"
 )
 
-// call returns the editor that asked for the save, and the save's number.
+// The save of a theme names the editor that asked.
+var _ dialog.Outcome = themeSavedMsg{}
+
+// Call returns the editor that asked for the save, and the save's number.
 //
 // Returns:
 //   - any: the editor.
 //   - uint64: the save's number.
-func (m themeSavedMsg) call() (any, uint64) {
+func (m themeSavedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -108,7 +113,7 @@ func (d *themeEditor) save() tea.Cmd {
 
 	name := d.name.Text()
 	if name == "" {
-		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -116,7 +121,7 @@ func (d *themeEditor) save() tea.Cmd {
 	d.redraft()
 
 	if theme.Taken(d.taken, d.draft.ID, name) {
-		d.status = form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -148,7 +153,7 @@ func (d *themeEditor) save() tea.Cmd {
 //   - form.Status: the status line.
 func savedStatus(err error) form.Status {
 	if errors.Is(err, theme.ErrThemeTaken) {
-		return form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
+		return form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}
 	}
 
 	return form.Status{Text: "", Tone: form.ToneNone}

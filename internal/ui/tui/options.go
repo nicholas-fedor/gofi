@@ -6,6 +6,10 @@ package tui
 import (
 	"github.com/rs/zerolog"
 
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -26,11 +30,11 @@ type Options struct {
 	Admin SourceAdmin
 	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
 	// flow.
-	Adder ServerAdder
+	Adder subsonicdialog.Adder
 	// Jellyfin adds the Jellyfin servers the flows ask for, or is nil.
-	Jellyfin JellyfinAdder
+	Jellyfin jellyfindialog.Adder
 	// Plex links the Plex servers the flows ask for, or is nil.
-	Plex PlexLinker
+	Plex plexdialog.Linker
 	// Editor edits the servers the Sources view's edit dialogs ask for, or is nil to offer no
 	// edit of a server.
 	Editor SourceEditor

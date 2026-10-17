@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -175,7 +176,7 @@ func TestSourcesEnter(t *testing.T) {
 
 	cmd, _ = pressKey(s, keymap.Enter)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signInMsg{key: boardPlexKey}, cmd())
+	assert.Equal(t, signin.AgainMsg{Key: boardPlexKey}, cmd())
 }
 
 // TestSourcesToggle covers i putting the focused source in search or leaving it out, the
@@ -311,11 +312,11 @@ func TestSourcesButtons(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, s.removing)
 
 	s.removing = ""
-	cmd = s.pressButton(signInButtonCopy)
+	cmd = s.pressButton(signin.SignInCopy)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signInMsg{key: designtest.ServerKey}, cmd())
+	assert.Equal(t, signin.AgainMsg{Key: designtest.ServerKey}, cmd())
 
-	landed(t, s, s.pressButton(testCopy))
+	landed(t, s, s.pressButton(signin.TestCopy))
 	assert.Equal(t, 1, server.tests)
 
 	empty := testSources(t, nil)

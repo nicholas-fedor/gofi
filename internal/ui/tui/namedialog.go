@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -59,13 +60,6 @@ type nameSavedMsg struct {
 	gen uint64
 }
 
-// panelDialog is a flow dialog that shows over the main panel rather than over the screen, as
-// the dialogs of gofi's own playlists do.
-type panelDialog interface {
-	// overPanel marks the dialog.
-	overPanel()
-}
-
 // panelConfirm is a confirm dialog that shows over the main panel, such as the one that asks
 // before one of gofi's own playlists is deleted.
 type panelConfirm struct {
@@ -88,10 +82,6 @@ const (
 // Copy of the name dialogs, from the New playlist and Rename playlist boards. The status lines
 // show on no board.
 const (
-	// nameWhatCopy names the field in the status line of a field left empty.
-	nameWhatCopy = "name"
-	// nameTakenCopy is the status line of a name another playlist has.
-	nameTakenCopy = "That name is taken"
 	// nameBadCopy is the status line of a name gofi does not keep.
 	nameBadCopy = "Use 1 to 100 characters"
 )
@@ -99,18 +89,19 @@ const (
 // The name dialogs are flow dialogs, and their saves are outcomes of their own. Both they and the
 // confirm dialog of a delete show over the main panel.
 var (
-	_ dialog.Dialog = (*nameDialog)(nil)
-	_ outcome       = nameSavedMsg{}
-	_ panelDialog   = (*nameDialog)(nil)
-	_ panelDialog   = panelConfirm{settingsConfirm: nil}
+	_ dialog.Dialog    = (*nameDialog)(nil)
+	_ dialog.GapLister = (*nameDialog)(nil)
+	_ dialog.Outcome   = nameSavedMsg{}
+	_ dialog.OverPanel = (*nameDialog)(nil)
+	_ dialog.OverPanel = panelConfirm{settingsConfirm: nil}
 )
 
-// call returns the dialog that asked for the save, and the save's number.
+// Call returns the dialog that asked for the save, and the save's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the save's number.
-func (m nameSavedMsg) call() (any, uint64) {
+func (m nameSavedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -140,19 +131,19 @@ func (d *nameDialog) Click(at int) (tea.Cmd, bool) {
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *nameDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, d.title, subsonicWidth, form.Height(1), pal)
+	box := dialog.DrawBox(cv, area, d.title, dialog.FormWidth, form.Height(1), pal)
 	at := d.focus.At
 
 	form.Draw(cv, &box, []form.Field{{
-		Tag: formZone{index: nameFieldControl}, Input: &d.name, Label: stationNameCopy,
+		Tag: dialog.ControlZone{Index: nameFieldControl}, Input: &d.name, Label: form.NameCopy,
 		Focused: at == nameFieldControl,
 	}}, &d.status, nil, []form.Button{
 		{
-			Tag: formZone{index: nameCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: nameCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: at == nameCancelControl,
 		},
 		{
-			Tag: formZone{index: nameSaveControl}, Label: d.action, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: nameSaveControl}, Label: d.action, Kind: form.ButtonPrimary,
 			Focused: at == nameSaveControl,
 		},
 	}, pal)
@@ -209,7 +200,7 @@ func (d *nameDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *nameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -227,6 +218,9 @@ func (d *nameDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 	return d.done(saved.name), true, true
 }
+
+// OverPanel marks the dialog as one that shows over the main panel.
+func (d *nameDialog) OverPanel() {}
 
 // Paste puts pasted text into the name while it has focus.
 //
@@ -254,7 +248,7 @@ func (d *nameDialog) Release() {}
 //   - tea.Cmd: the save, which delivers a nameSavedMsg, or nil.
 func (d *nameDialog) keep() tea.Cmd {
 	if d.name.Empty() {
-		d.status = form.Status{Text: missingCopy + nameWhatCopy, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -270,9 +264,6 @@ func (d *nameDialog) keep() tea.Cmd {
 	})
 }
 
-// overPanel marks the dialog as one that shows over the main panel.
-func (d *nameDialog) overPanel() {}
-
 // press presses the control in focus: the field and the save save the name, and Cancel closes
 // the dialog.
 //
@@ -287,8 +278,8 @@ func (d *nameDialog) press() (tea.Cmd, bool) {
 	return d.keep(), false
 }
 
-// overPanel marks the dialog as one that shows over the main panel.
-func (panelConfirm) overPanel() {}
+// OverPanel marks the dialog as one that shows over the main panel.
+func (panelConfirm) OverPanel() {}
 
 // nameStatus returns the status line of a name gofi did not keep: one another playlist has, one
 // it does not keep, or the failure.
@@ -301,10 +292,10 @@ func (panelConfirm) overPanel() {}
 func nameStatus(err error) form.Status {
 	switch {
 	case errors.Is(err, playlists.ErrExists):
-		return form.Status{Text: nameTakenCopy, Tone: form.ToneFailed}
+		return form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}
 	case errors.Is(err, playlists.ErrBadName):
 		return form.Status{Text: nameBadCopy, Tone: form.ToneFailed}
 	default:
-		return failedStatus(err)
+		return status.Failed(err)
 	}
 }

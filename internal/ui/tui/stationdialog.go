@@ -6,7 +6,9 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -107,21 +109,29 @@ const (
 	addStationCopy = "Add station"
 	// editStationCopy is the Edit station dialog's title.
 	editStationCopy = "Edit station"
-	// saveCopy is the button that saves the station, or a playlist's new name.
-	saveCopy = "Save"
-	// stationNameCopy labels the station's name, and the name of one of gofi's own playlists.
-	stationNameCopy = "Name"
 	// streamURLCopy labels the stream address.
 	streamURLCopy = "Stream URL"
 	// genreCopy labels the station's genre.
 	genreCopy = "Genre (optional)"
 	// countryCopy labels the station's country code.
 	countryCopy = "Country (optional)"
-	// addingCopy is the status line while the station is added.
-	addingCopy = "Adding…"
-	// savingCopy is the status line while the station, or a playlist's new name, is saved.
-	savingCopy = "Saving…"
 )
+
+// The dialog is an open dialog that names its blank rows, and its add names it.
+var (
+	_ dialog.Dialog    = (*stationDialog)(nil)
+	_ dialog.GapLister = (*stationDialog)(nil)
+	_ dialog.Outcome   = stationAddedMsg{}
+)
+
+// Call returns the dialog that asked for an add of a station, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m stationAddedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
 
 // newStationDialog returns the Add station dialog with empty fields and the focus on the name.
 //
@@ -132,15 +142,15 @@ const (
 // Returns:
 //   - *stationDialog: the dialog.
 func newStationDialog(adder stationAdder, run runFunc) *stationDialog {
-	dialog := &stationDialog{
+	station := &stationDialog{
 		adder: adder, editor: nil, run: run, station: noStation(), status: form.Status{Text: "", Tone: form.ToneNone},
 		name: form.NewInput(""), url: form.NewInput(""), genre: form.NewInput(""), country: form.NewInput(""),
 		focus: form.Focus{At: stationNameControl, Count: 0}, gen: 0, busy: false,
 	}
 
-	dialog.focus.Count = stationFields + len(dialog.buttons())
+	station.focus.Count = stationFields + len(station.buttons())
 
-	return dialog
+	return station
 }
 
 // newEditStationDialog returns the Edit station dialog of a station, its fields filled in and the
@@ -154,14 +164,14 @@ func newStationDialog(adder stationAdder, run runFunc) *stationDialog {
 // Returns:
 //   - *stationDialog: the dialog.
 func newEditStationDialog(editor StationEditor, run runFunc, station *radioStation) *stationDialog {
-	dialog := newStationDialog(editor, run)
+	edit := newStationDialog(editor, run)
 
-	dialog.editor, dialog.station = editor, *station
-	dialog.name, dialog.url = form.NewInput(station.name), form.NewInput(station.url)
-	dialog.genre, dialog.country = form.NewInput(station.genre), form.NewInput(station.country)
-	dialog.focus.Count = stationFields + len(dialog.buttons())
+	edit.editor, edit.station = editor, *station
+	edit.name, edit.url = form.NewInput(station.name), form.NewInput(station.url)
+	edit.genre, edit.country = form.NewInput(station.genre), form.NewInput(station.country)
+	edit.focus.Count = stationFields + len(edit.buttons())
 
-	return dialog
+	return edit
 }
 
 // Click focuses the control at a place in the focus order, and presses it when it is a button,
@@ -235,7 +245,7 @@ func (d *stationDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *stationDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -257,7 +267,7 @@ func (d *stationDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return nil, true, true
 	}
 
-	d.status = failedStatus(err)
+	d.status = status.Failed(err)
 
 	return nil, false, true
 }

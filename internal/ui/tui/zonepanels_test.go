@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -125,10 +126,10 @@ func TestSourcesZones(t *testing.T) {
 	r.doubleClick(t, serverCol, serverRow)
 	assert.Equal(t, 1, r.tested.tests, "a double-click tests the server")
 
-	r.clickText(t, " "+testCopy+" ", 0)
+	r.clickText(t, " "+signin.TestCopy+" ", 0)
 	assert.Equal(t, 2, r.tested.tests, "the card's button tests the server")
 
-	col, row := r.cellIn(t, "+ "+addSourceCopy, 1, sidebarWidth)
+	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, sidebarWidth)
 	assert.Equal(t, addSourceMsg{}, r.clickMsg(t, col, row))
 }
 

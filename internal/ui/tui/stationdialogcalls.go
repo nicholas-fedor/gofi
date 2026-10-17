@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -23,7 +24,7 @@ func (d *stationDialog) submit() tea.Cmd {
 		what  string
 	}{{&d.name, "station name"}, {&d.url, "stream URL"}} {
 		if each.field.Empty() {
-			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
+			d.status = form.Status{Text: status.MissingCopy + each.what, Tone: form.ToneFailed}
 
 			return nil
 		}
@@ -39,7 +40,7 @@ func (d *stationDialog) submit() tea.Cmd {
 	genre, country := d.genre.Text(), d.country.Text()
 
 	if d.editor != nil {
-		d.status = form.Status{Text: savingCopy, Tone: form.ToneBusy}
+		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
 		editor, was := d.editor, d.station.name
 		change := stations.Change{Name: name, URL: rawURL, Genre: genre, Country: country}
@@ -49,7 +50,7 @@ func (d *stationDialog) submit() tea.Cmd {
 		})
 	}
 
-	d.status = form.Status{Text: addingCopy, Tone: form.ToneBusy}
+	d.status = form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}
 
 	adder := d.adder
 	details := stations.Details{

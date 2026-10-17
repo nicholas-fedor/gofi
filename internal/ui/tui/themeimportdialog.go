@@ -11,8 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -112,6 +114,41 @@ const (
 	readDebounce = 250 * time.Millisecond
 )
 
+// The dialog names its blank rows, and its calls name the dialog that asked.
+var (
+	_ dialog.GapLister = (*themeImportDialog)(nil)
+	_ dialog.Outcome   = themeTickMsg{}
+	_ dialog.Outcome   = themeReadMsg{}
+	_ dialog.Outcome   = themeKeptMsg{}
+)
+
+// Call returns the dialog that asked for the pause after the theme file changed, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m themeTickMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog that asked for a read of a theme file, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m themeReadMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog that asked for a keep of an imported theme, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m themeKeptMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
 // newThemeImportDialog returns the dialog with its field empty and in focus.
 //
 // Parameters:
@@ -168,7 +205,7 @@ func (d *themeImportDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *themeImportDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -179,7 +216,7 @@ func (d *themeImportDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	case themeReadMsg:
 		d.imported, d.status = msg.imported, form.Status{Text: "", Tone: form.ToneNone}
 		if msg.err != nil {
-			d.status = failedStatus(msg.err)
+			d.status = status.Failed(msg.err)
 		}
 
 		return nil, false, true
@@ -187,7 +224,7 @@ func (d *themeImportDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		d.busy = false
 
 		if msg.err != nil {
-			d.status, d.imported = failedStatus(msg.err), nil
+			d.status, d.imported = status.Failed(msg.err), nil
 
 			return nil, false, true
 		}
@@ -269,7 +306,7 @@ func (d *themeImportDialog) press() (tea.Cmd, bool) {
 	case themeOriginalControl, themeImportControl:
 		if d.imported == nil {
 			if d.status.Tone == form.ToneNone {
-				d.status = form.Status{Text: missingCopy + "file", Tone: form.ToneFailed}
+				d.status = form.Status{Text: status.MissingCopy + "file", Tone: form.ToneFailed}
 			}
 
 			return nil, false

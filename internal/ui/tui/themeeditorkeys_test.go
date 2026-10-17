@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -155,7 +156,7 @@ func TestThemeEditorLand(t *testing.T) {
 	assert.True(t, ok)
 	assert.False(t, closed)
 	assert.False(t, editor.busy)
-	assert.Equal(t, nameTakenCopy, editor.status.Text)
+	assert.Equal(t, status.NameTakenCopy, editor.status.Text)
 
 	_, closed, _ = editor.Land(themeSavedMsg{err: errors.New("disk full"), owner: editor, saved: nil, path: "", gen: 2})
 	assert.False(t, closed, "a failure keeps the edits")

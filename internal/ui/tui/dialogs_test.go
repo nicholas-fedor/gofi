@@ -8,13 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -54,25 +57,17 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	onSkip := welcomeBoard(t)
 	onSkip.focus.At = slices.Index(onSkip.controls(), welcomeSkip)
 
-	plain := subsonicBoard(t)
-	plain.url, plain.focus.At = form.NewInput("http://music.example.org"), subsonicUserControl
-
-	onURL := subsonicBoard(t)
-	onURL.focus.At = subsonicURLControl
+	plain := subsonicWith(t, "http://music.example.org", subsonicdialog.UserControl)
+	onURL := subsonicWith(t, "https://music.home.lan", subsonicdialog.URLControl)
 
 	password := jellyfinBoard(t)
-	password.withPassword = true
+	password.Key(keymap.Enter, "")
 
 	onContinue := keyringBoard()
 	onContinue.focus.At = keyringContinueControl
 
-	choosing := plexBoard(t)
-	choosing.phase = plexChoosing
-	choosing.choices = []plex.Resource{{Name: "Den"}, {Name: "Attic"}}
-
-	many := plexBoard(t)
-	many.phase = plexChoosing
-	many.choices = []plex.Resource{{Name: "1"}, {Name: "2"}, {Name: "3"}, {Name: "4"}, {Name: "5"}, {Name: "6"}}
+	choosing := plexChoices(t, "Den", "Attic")
+	many := plexChoices(t, "1", "2", "3", "4", "5", "6")
 
 	return map[string]dialog.Drawer{
 		"welcome": welcomeBoard(t), "welcome with two folders": twoFolders, "welcome on skip": onSkip,
@@ -128,10 +123,10 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 	buttons := map[string]string{
 		"welcome": startCopy, "welcome with two folders": startCopy, "welcome on skip": startCopy,
 		"subsonic": "Add source", "subsonic with a warning": "Add source", "subsonic on the address": "Add source",
-		"station": addStationCopy, "quick connect": usePasswordCopy, "jellyfin password": quickConnectCopy,
+		"station": addStationCopy, "quick connect": "Use password", "jellyfin password": "Quick Connect",
 		"keyring": continueCopy, "keyring on continue": continueCopy,
 		"theme read": importApplyCopy, "theme unread": importApplyCopy,
-		"plex code": copyLinkCopy, "plex servers": addSourceCopy, "plex many servers": addSourceCopy,
+		"plex code": signin.CopyLinkCopy, "plex servers": signin.AddSourceCopy, "plex many servers": signin.AddSourceCopy,
 		"help": "esc close", "remove": " " + removeCopy + " ",
 	}
 

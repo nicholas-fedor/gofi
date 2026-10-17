@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -83,8 +85,9 @@ const (
 
 // The Link ListenBrainz dialog is a flow dialog, and its link is an outcome of its own.
 var (
-	_ dialog.Dialog = (*listenBrainzDialog)(nil)
-	_ outcome       = listenBrainzLinkedMsg{}
+	_ dialog.Dialog    = (*listenBrainzDialog)(nil)
+	_ dialog.GapLister = (*listenBrainzDialog)(nil)
+	_ dialog.Outcome   = listenBrainzLinkedMsg{}
 )
 
 // newListenBrainzDialog returns the dialog with an empty token in focus.
@@ -102,12 +105,12 @@ func newListenBrainzDialog(linker ScrobbleLinker, run runFunc) *listenBrainzDial
 	}
 }
 
-// call returns the dialog that asked for the link, and the link's number.
+// Call returns the dialog that asked for the link, and the link's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the link's number.
-func (m listenBrainzLinkedMsg) call() (any, uint64) {
+func (m listenBrainzLinkedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -143,17 +146,17 @@ func (d *listenBrainzDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *sty
 	box := dialog.DrawBox(cv, area, listenBrainzTitle, linkWidth, linkFormHeight(1), pal)
 	at := d.focus.At
 
-	drawLinkIntro(cv, &box, listenBrainzLeadCopy, listenBrainzPageCopy, "", pal)
+	signin.DrawLinkIntro(cv, &box, listenBrainzLeadCopy, listenBrainzPageCopy, "", pal)
 	drawLinkForm(cv, &box, []form.Field{{
-		Tag: formZone{index: listenBrainzTokenControl}, Input: &d.token, Label: userTokenCopy,
+		Tag: dialog.ControlZone{Index: listenBrainzTokenControl}, Input: &d.token, Label: userTokenCopy,
 		Focused: at == listenBrainzTokenControl,
 	}}, &d.status, []form.Button{
 		{
-			Tag: formZone{index: listenBrainzCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+			Tag: dialog.ControlZone{Index: listenBrainzCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
 			Focused: at == listenBrainzCancelControl,
 		},
 		{
-			Tag: formZone{index: listenBrainzLinkControl}, Label: linkCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: listenBrainzLinkControl}, Label: linkCopy, Kind: form.ButtonPrimary,
 			Focused: at == listenBrainzLinkControl,
 		},
 	}, pal)
@@ -211,7 +214,7 @@ func (d *listenBrainzDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *listenBrainzDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -224,7 +227,7 @@ func (d *listenBrainzDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	d.linking = false
 
 	if linked.err != nil {
-		d.status = failedStatus(linked.err)
+		d.status = status.Failed(linked.err)
 		if errors.Is(linked.err, listenbrainz.ErrBadToken) {
 			d.status.Text = badTokenCopy
 		}
@@ -268,7 +271,7 @@ func (d *listenBrainzDialog) link() tea.Cmd {
 	}
 
 	if d.token.Empty() {
-		d.status = form.Status{Text: missingCopy + userTokenWhatCopy, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + userTokenWhatCopy, Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -277,7 +280,7 @@ func (d *listenBrainzDialog) link() tea.Cmd {
 	d.token.Wipe()
 
 	d.linking, d.gen = true, d.gen+1
-	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
+	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 	linker, gen := d.linker, d.gen
 

@@ -138,5 +138,4 @@ func TestSecretsPromptInput(t *testing.T) {
 	prompt.SetStdin(strings.NewReader("ignored"))
 
 	require.ErrorIs(t, prompt.Run(), errFake)
-	assert.NoError(t, passphraseFailure(nil))
 }

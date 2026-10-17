@@ -108,7 +108,7 @@ func (a *accountAdmin) EditYouTubeGoogle(
 		return Source{}, err //nolint:wrapcheck // The dialog says what failed.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	creds, err := a.creds.get(ctx)

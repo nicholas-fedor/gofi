@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
@@ -50,7 +51,7 @@ var _ ScrobbleLinker = (*accountAdmin)(nil)
 //
 // Returns:
 //   - string: the token's account.
-//   - error: errNoSecrets or the failure to open the secrets store, [listenbrainz.ErrBadToken],
+//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [listenbrainz.ErrBadToken],
 //     or the call, secrets or database failure.
 func (a *accountAdmin) LinkListenBrainz(ctx context.Context, token secrets.Secret) (string, error) {
 	creds, err := a.creds.get(ctx)
@@ -113,7 +114,7 @@ func (a *accountAdmin) StartLastfm(ctx context.Context, key, secret secrets.Secr
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
 //
 // Returns:
-//   - error: errNoSecrets or the failure to open the secrets store, [scrobble.ErrUnknownService],
+//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [scrobble.ErrUnknownService],
 //     or the secrets or database failure.
 func (a *accountAdmin) UnlinkScrobble(ctx context.Context, service string) error {
 	creds, err := a.creds.get(ctx)
@@ -134,7 +135,7 @@ func (a *accountAdmin) UnlinkScrobble(ctx context.Context, service string) error
 //
 // Returns:
 //   - string: the account Last.fm signed in.
-//   - error: the cancellation or the end of the wait, [scrobble.ErrLinkForgotten], errNoSecrets
+//   - error: the cancellation or the end of the wait, [scrobble.ErrLinkForgotten], [secrets.ErrNotOpen]
 //     or the failure to open the secrets store, or the call, secrets or database failure.
 func (a *accountAdmin) WaitLastfm(ctx context.Context, link *scrobble.LastfmLink) (string, error) {
 	waitCtx, cancel := context.WithTimeout(ctx, lastfmTokenLife)
@@ -145,7 +146,7 @@ func (a *accountAdmin) WaitLastfm(ctx context.Context, link *scrobble.LastfmLink
 		return "", err //nolint:wrapcheck // scrobble errors already say what failed.
 	}
 
-	keepCtx, done := finishing(ctx)
+	keepCtx, done := accounts.Finishing(ctx)
 	defer done()
 
 	creds, err := a.creds.get(keepCtx)

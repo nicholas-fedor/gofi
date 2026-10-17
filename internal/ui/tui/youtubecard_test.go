@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -99,48 +100,48 @@ func TestYouTubeCards(t *testing.T) {
 		{
 			name: "google", known: true, kept: true, login: youtube.Login{Channel: "nick", Google: true},
 			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
-			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtube.Login{Google: true},
 			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "both", known: true, kept: true, login: youtube.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{testCopy, signInButtonCopy, editButtonCopy, removeCopy},
+			stored:  keyringCopy, buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "google kept off with cookies", known: true, kept: true, login: youtube.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{testCopy, editButtonCopy, removeCopy},
+			stored:  keyringCopy, buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "google kept off alone", known: true, kept: true, backend: fileBackend, login: youtube.Login{},
 			details: "youtube.com · Google account off · in search", stored: encryptedFileCopy,
-			buttons: []string{testCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "google forgotten with cookies", known: true, kept: false, login: youtube.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{testCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "cookies", known: true,
 			login:   youtube.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{testCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "no account", known: true, login: youtube.Login{},
 			details: "youtube.com · no account · in search", stored: noCredentialsCopy,
-			buttons: []string{testCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 		{
 			name: "not read yet", known: false, details: "youtube.com · 14 playlists · in search", stored: noCredentialsCopy,
-			buttons: []string{testCopy, editButtonCopy, removeCopy},
+			buttons: []string{signin.TestCopy, editButtonCopy, removeCopy},
 		},
 	}
 
@@ -201,26 +202,26 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 	_, top := rig.cellOf(t, "YouTube ─ YouTube", fullTop)
 
-	signIn, row := rig.cellIn(t, " "+signInButtonCopy+" ", top+cardCredentialsRow, 0)
-	test, _ := rig.cellIn(t, " "+testCopy+" ", row, 0)
-	assert.Equal(t, cardButtonZone{label: signInButtonCopy, index: at}, rig.tagAt(signIn, row))
-	assert.Equal(t, cardButtonZone{label: testCopy, index: at}, rig.tagAt(test, row))
-	assert.Equal(t, signIn-dialog.ButtonGap-canvas.Width(" "+testCopy+" "), test, "the buttons are two cells apart")
+	signIn, row := rig.cellIn(t, " "+signin.SignInCopy+" ", top+cardCredentialsRow, 0)
+	test, _ := rig.cellIn(t, " "+signin.TestCopy+" ", row, 0)
+	assert.Equal(t, cardButtonZone{label: signin.SignInCopy, index: at}, rig.tagAt(signIn, row))
+	assert.Equal(t, cardButtonZone{label: signin.TestCopy, index: at}, rig.tagAt(test, row))
+	assert.Equal(t, signIn-dialog.ButtonGap-canvas.Width(" "+signin.TestCopy+" "), test, "the buttons are two cells apart")
 
 	sources.cursor = 0
 
-	clicked := cardButtonZone{label: signInButtonCopy, index: at}.click(rig.m)
+	clicked := cardButtonZone{label: signin.SignInCopy, index: at}.click(rig.m)
 	require.NotNil(t, clicked)
-	assert.Equal(t, signInMsg{key: boardYouTubeKey}, clicked())
+	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, clicked())
 	assert.Equal(t, at, sources.cursor, "the click focuses the card")
 
 	enter, handled := sources.key(keymap.Enter)
 	require.True(t, handled)
 	require.NotNil(t, enter)
-	assert.Equal(t, signInMsg{key: boardYouTubeKey}, enter(), "enter presses Sign in")
+	assert.Equal(t, signin.AgainMsg{Key: boardYouTubeKey}, enter(), "enter presses Sign in")
 
 	for _, press := range []func() tea.Cmd{
-		func() tea.Cmd { return cardButtonZone{label: testCopy, index: at}.click(rig.m) },
+		func() tea.Cmd { return cardButtonZone{label: signin.TestCopy, index: at}.click(rig.m) },
 		func() tea.Cmd {
 			cmd, _ := sources.key(testSourceKey)
 

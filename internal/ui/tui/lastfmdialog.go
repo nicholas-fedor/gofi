@@ -142,9 +142,10 @@ const (
 
 // The Link Last.fm dialog is a flow dialog, and its calls are outcomes of its own.
 var (
-	_ dialog.Dialog = (*lastfmDialog)(nil)
-	_ outcome       = lastfmStartedMsg{}
-	_ outcome       = lastfmLinkedMsg{}
+	_ dialog.Dialog    = (*lastfmDialog)(nil)
+	_ dialog.GapLister = (*lastfmDialog)(nil)
+	_ dialog.Outcome   = lastfmStartedMsg{}
+	_ dialog.Outcome   = lastfmLinkedMsg{}
 )
 
 // newLastfmDialog returns the dialog with empty fields and the focus on the API key.
@@ -166,21 +167,21 @@ func newLastfmDialog(parent context.Context, linker ScrobbleLinker, run runFunc)
 	}
 }
 
-// call returns the dialog that asked for the start, and the call's number.
+// Call returns the dialog that asked for the start, and the call's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m lastfmStartedMsg) call() (any, uint64) {
+func (m lastfmStartedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// call returns the dialog that asked for the wait, and the call's number.
+// Call returns the dialog that asked for the wait, and the call's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m lastfmLinkedMsg) call() (any, uint64) {
+func (m lastfmLinkedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -225,7 +226,7 @@ func (d *lastfmDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *lastfmDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}

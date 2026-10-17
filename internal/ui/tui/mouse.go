@@ -236,7 +236,8 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 	return cmd
 }
 
-// viewClick hands a click to the view whose zone it hit, among the views that own their zones.
+// viewClick hands a click to the open dialog or the view whose zone it hit, among the dialogs and
+// views that own their zones.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -245,7 +246,7 @@ func (m *Model) clickTag(tag any) tea.Cmd {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is a view's.
 func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
-	clicks := []func(tag any) (tea.Cmd, bool){m.queueClick, m.artistsClick, m.tracksClick}
+	clicks := []func(tag any) (tea.Cmd, bool){m.dialogClick, m.queueClick, m.artistsClick, m.tracksClick}
 
 	for _, click := range clicks {
 		if cmd, ok := click(tag); ok {

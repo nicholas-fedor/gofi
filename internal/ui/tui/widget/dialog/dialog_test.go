@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -64,7 +65,7 @@ type gappedDialog struct {
 func (d *gappedDialog) Gaps() []int { return d.gaps }
 
 // DrawOver records the box it draws over.
-func (d *gappedDialog) DrawOver(_ *canvas.Canvas, box *layout.Rect, _ *style.Palette) {
+func (d *gappedDialog) DrawOver(_ *canvas.Canvas, _, box *layout.Rect, _ *style.Palette) {
 	shown := *box
 	d.over = &shown
 }
@@ -79,4 +80,39 @@ func gofiPalette(t *testing.T) *style.Palette {
 	p := style.New(themes[0])
 
 	return &p
+}
+
+// fullDialog is a fakeDialog that shows only in the full layout.
+type fullDialog struct {
+	fakeDialog
+}
+
+// FullOnly marks the dialog.
+func (fullDialog) FullOnly() {}
+
+// panelDialog is a fakeDialog that shows over the main panel.
+type panelDialog struct {
+	fakeDialog
+}
+
+// OverPanel marks the dialog.
+func (panelDialog) OverPanel() {}
+
+// TestShows covers a dialog showing in the compact and full layouts, a full only dialog in the
+// full layout alone, and a dialog that shows over the main panel doing so in the full layout
+// alone.
+func TestShows(t *testing.T) {
+	t.Parallel()
+
+	plain, full, panel := &fakeDialog{}, &fullDialog{}, &panelDialog{}
+
+	assert.True(t, Shows(plain, layout.Compact))
+	assert.True(t, Shows(plain, layout.Full))
+	assert.False(t, Shows(plain, layout.Mini))
+	assert.False(t, Shows(full, layout.Compact))
+	assert.True(t, Shows(full, layout.Full))
+
+	assert.True(t, ShowsOverPanel(panel, layout.Full))
+	assert.False(t, ShowsOverPanel(panel, layout.Compact))
+	assert.False(t, ShowsOverPanel(plain, layout.Full))
 }

@@ -9,36 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// fullDialog is a flow dialog too wide for the compact layout, such as the theme editor, which
-// shows only in the full layout. In a smaller window it is kept with what it holds, but draws
-// nothing and takes no key, and it shows again once the window grows back.
-type fullDialog interface {
-	// fullOnly marks the dialog.
-	fullOnly()
-}
-
-// The dialogs name their blank rows, so a short area leaves those out first, and the theme
-// editor draws Discard changes over itself.
-var (
-	_ dialog.GapLister  = (*folderDialog)(nil)
-	_ dialog.GapLister  = (*importDialog)(nil)
-	_ dialog.GapLister  = (*jellyfinDialog)(nil)
-	_ dialog.GapLister  = (*keyringDialog)(nil)
-	_ dialog.GapLister  = (*lastfmDialog)(nil)
-	_ dialog.GapLister  = (*listenBrainzDialog)(nil)
-	_ dialog.GapLister  = (*nameDialog)(nil)
-	_ dialog.GapLister  = (*plexDialog)(nil)
-	_ dialog.GapLister  = (*plexEditDialog)(nil)
-	_ dialog.GapLister  = (*stationDialog)(nil)
-	_ dialog.GapLister  = (*subsonicDialog)(nil)
-	_ dialog.GapLister  = (*subsonicEditDialog)(nil)
-	_ dialog.GapLister  = (*themeEditor)(nil)
-	_ dialog.GapLister  = (*themeImportDialog)(nil)
-	_ dialog.GapLister  = (*welcomeState)(nil)
-	_ dialog.GapLister  = (*youtubeDialog)(nil)
-	_ dialog.OverDrawer = (*themeEditor)(nil)
-)
-
 // dialogArea returns the part of the window the dialogs and the help overlay show over. In the
 // full layout it is every row above the player, across the whole width, as the boards place
 // them. In the compact layout it is the inside of the main panel, below the header and the tab
@@ -64,7 +34,7 @@ func dialogArea(width, height int) layout.Rect {
 }
 
 // dialogShows reports whether the open flow dialog shows in a window: in the compact and full
-// layouts, or only in the full layout for a fullDialog.
+// layouts, or only in the full layout for a [dialog.FullOnly].
 //
 // Parameters:
 //   - width: the window width.
@@ -77,9 +47,5 @@ func (vw *view) dialogShows(width, height int) bool {
 		return false
 	}
 
-	if _, full := vw.dialog.(fullDialog); full {
-		return layout.For(width, height) == layout.Full
-	}
-
-	return layout.Browses(layout.For(width, height))
+	return dialog.Shows(vw.dialog, layout.For(width, height))
 }

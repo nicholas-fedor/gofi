@@ -7,32 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
-
-// TestDrawLinkIntro covers the line that names the page to visit: its text in the body text on
-// the surface, and the page in the accent, bold and underlined, as the Link Plex dialog draws
-// its page.
-func TestDrawLinkIntro(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	cv := canvas.New(64, 4, pal.Base)
-	drawLinkIntro(cv, &layout.Rect{Col: 0, Row: 0, Width: 64, Height: 4}, plexOpenCopy, lastfmAuthPageCopy,
-		lastfmAllowCopy, pal)
-
-	link := pal.Style(theme.Accent, theme.Surface, true)
-	link.Underline = true
-
-	row := cv.Render()
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, row, "Open"))
-	assert.Equal(t, designtest.StyleCode(t, link), designtest.StyleAt(t, row, lastfmAuthPageCopy))
-	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, row, " and allow"))
-}
 
 // TestLinkFormLayout covers a link dialog's form sitting two rows below where a form starts,
 // below its intro line, as the link boards draw it: two rows taller, its blank rows below the

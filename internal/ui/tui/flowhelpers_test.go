@@ -6,42 +6,23 @@ package tui
 import (
 	"context"
 	"errors"
-	"strings"
+	"fmt"
 	"sync"
 	"testing"
+
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
-
-// fakeAdder is a server adder that records what it is asked and answers from memory. It keeps
-// the passwords it is given so tests can check where they went.
-type fakeAdder struct {
-	// testErr fails TestSubsonic when set.
-	testErr error
-	// addErr fails AddSubsonic when set.
-	addErr error
-	// conn is what AddSubsonic returns.
-	conn accounts.Connection
-	// login is what TestSubsonic and AddSubsonic return.
-	login subsonic.Login
-	// forms records each form asked about, in order.
-	forms []subsonicForm
-	// mu guards forms.
-	mu sync.Mutex
-}
 
 // fakeSetup is a library setup that records what it is asked and answers from memory.
 type fakeSetup struct {
@@ -71,82 +52,16 @@ type fakeSetup struct {
 const (
 	// boardFiles is how many audio files the first run board counts.
 	boardFiles = 8412
-	// boardPassword is the password the Add Navidrome / Subsonic board masks: twelve characters.
-	boardPassword = "hunter2hunte"
 )
 
 // The fakes stand in for the admins.
 var (
-	_ ServerAdder  = (*fakeAdder)(nil)
-	_ LibrarySetup = (*fakeSetup)(nil)
+	_ subsonicdialog.Adder = (*designtest.Subsonic)(nil)
+	_ LibrarySetup         = (*fakeSetup)(nil)
 )
 
 // errFake is a failure the fakes return.
 var errFake = errors.New("fake failure")
-
-// AddSubsonic records the form and returns conn and login, or addErr.
-//
-// Parameters:
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the password.
-//
-// Returns:
-//   - accounts.Connection: conn.
-//   - subsonic.Login: login.
-//   - error: addErr.
-func (f *fakeAdder) AddSubsonic(
-	_ context.Context, rawURL, user string, password secrets.Secret,
-) (accounts.Connection, subsonic.Login, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.forms = append(f.forms, subsonicForm{url: rawURL, user: user, password: password})
-
-	return f.conn, f.login, f.addErr
-}
-
-// RelinkSubsonic records the form and returns conn, or addErr.
-//
-// Parameters:
-//   - key: the server's key, recorded as the form's user.
-//   - rawURL: the server address.
-//   - password: the password.
-//
-// Returns:
-//   - accounts.Connection: conn.
-//   - error: addErr.
-func (f *fakeAdder) RelinkSubsonic(
-	_ context.Context, key, rawURL, _ string, password secrets.Secret,
-) (accounts.Connection, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.forms = append(f.forms, subsonicForm{url: rawURL, user: key, password: password})
-
-	return f.conn, f.addErr
-}
-
-// TestSubsonic records the form and returns login, or testErr.
-//
-// Parameters:
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the password.
-//
-// Returns:
-//   - subsonic.Login: login.
-//   - error: testErr.
-func (f *fakeAdder) TestSubsonic(
-	_ context.Context, rawURL, user string, password secrets.Secret,
-) (subsonic.Login, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.forms = append(f.forms, subsonicForm{url: rawURL, user: user, password: password})
-
-	return f.login, f.testErr
-}
 
 // AddStation records the station and its details and returns stationErr.
 //
@@ -219,19 +134,6 @@ func (f *fakeSetup) Scan(context.Context) (local.Result, error) {
 	return local.Result{}, nil
 }
 
-// newFakeAdder returns an adder whose logins report Navidrome 0.58 with 2,104 albums, as the
-// Add Navidrome / Subsonic board shows.
-func newFakeAdder() *fakeAdder {
-	return &fakeAdder{
-		testErr: nil, addErr: nil, conn: accounts.Connection{Server: nil, Err: nil},
-		login: subsonic.Login{
-			Software: subsonic.Software{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
-			Albums:   menuServerCount,
-		},
-		forms: nil, mu: sync.Mutex{},
-	}
-}
-
 // newFakeSetup returns a setup whose counts find the first run board's files.
 func newFakeSetup() *fakeSetup {
 	return &fakeSetup{
@@ -258,24 +160,6 @@ func welcomeBoard(t *testing.T) *welcomeState {
 	return w
 }
 
-// subsonicBoard returns the Add Navidrome / Subsonic dialog its board shows: the server's
-// address and user filled in, the twelve characters of the password typed with the focus on
-// it, and a test that connected to Navidrome 0.58 with 2,104 albums.
-func subsonicBoard(t *testing.T) *subsonicDialog {
-	t.Helper()
-
-	adder := newFakeAdder()
-	d := newSubsonicDialog(adder, testRun(t))
-
-	d.url = form.NewInput("https://music.home.lan")
-	d.user = form.NewInput("nick")
-	d.password.Insert(boardPassword)
-	d.focus.At = subsonicPasswordControl
-	d.status = loginStatus(nil, &adder.login)
-
-	return d
-}
-
 // firstRunState is the playback state the first run board shows: the history state with nothing
 // queued and nothing playing, as on a first start.
 func firstRunState() playback.State {
@@ -288,21 +172,18 @@ func firstRunState() playback.State {
 
 // boardSecret returns the board's password as a secret, for the tests that check where it went.
 func boardSecret() secrets.Secret {
-	return secrets.New(boardPassword)
+	return secrets.New(designtest.BoardPassword)
 }
 
-// warningRow draws a dialog of width over the rows above the player at 120x36, and returns the
-// row under its Server URL field and the style of the row's first cell inside the dialog.
+// drawnDialog draws a dialog over the rows above the player at 120x36, and returns what it shows.
 //
 // Parameters:
 //   - t: the test.
 //   - d: the dialog.
-//   - width: the dialog's width.
 //
 // Returns:
-//   - string: the row's text inside the dialog, trimmed.
-//   - canvas.Style: the style of its first cell.
-func warningRow(t *testing.T, d dialog.Drawer, width int) (string, canvas.Style) {
+//   - string: the text, one line per row.
+func drawnDialog(t *testing.T, d dialog.Drawer) string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -311,10 +192,11 @@ func warningRow(t *testing.T, d dialog.Drawer, width int) (string, canvas.Style)
 
 	d.Draw(cv, &area, pal)
 
-	// Both dialogs are as tall as a form of three fields.
-	col := (area.Width-width)/layout.Halves + dialog.Inset
-	row := (area.Height-form.Height(subsonicFields))/layout.Halves + form.Top + 2
-	line := []rune(strings.Split(cv.Plain(), "\n")[row])
+	return cv.Plain()
+}
 
-	return strings.TrimSpace(string(line[col : col+width-dialog.Insets])), cv.StyleAt(col, row)
+// typeName returns the name of a value's type, such as tea.setClipboardMsg, which tells apart
+// the commands bubbletea keeps unexported.
+func typeName(value any) string {
+	return fmt.Sprintf("%T", value)
 }

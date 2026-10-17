@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -45,7 +46,7 @@ func TestListenBrainzDialogLinks(t *testing.T) {
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.True(t, dialog.token.Empty(), "the token left its field")
-	assert.Equal(t, form.Status{Text: connectingCopy, Tone: form.ToneBusy}, dialog.status)
+	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, dialog.status)
 	assert.Nil(t, dialog.link(), "one link at a time")
 
 	next, closed, ok := dialog.Land(cmd())

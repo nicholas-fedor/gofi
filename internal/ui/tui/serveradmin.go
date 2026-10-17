@@ -11,27 +11,12 @@ import (
 	"sync"
 	"unicode"
 
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
-
-// ServerAdder logs in to the servers the add flows ask for, and adds them. Its calls run
-// outside the update loop. Credentials go only to the secrets store, through the same code the
-// source commands use, and a password outlives no call.
-type ServerAdder interface {
-	// TestSubsonic logs in to a Subsonic server at rawURL as user and reports what it says,
-	// storing nothing.
-	TestSubsonic(ctx context.Context, rawURL, user string, password secrets.Secret) (subsonic.Login, error)
-	// AddSubsonic logs in to a Subsonic server at rawURL as user, adds it under a name no
-	// source has, and registers its playback source.
-	AddSubsonic(
-		ctx context.Context, rawURL, user string, password secrets.Secret,
-	) (accounts.Connection, subsonic.Login, error)
-	// RelinkSubsonic logs in to the Subsonic server with key again and stores the new
-	// credentials for it.
-	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
-}
 
 // secretsHolder holds the secrets store of the running gofi: the one opened at startup, or the
 // one opened when a flow first needs it. It is safe for concurrent use.
@@ -52,8 +37,8 @@ const (
 	nameSuffixStart = 2
 )
 
-// The admin adds the servers the flows ask for.
-var _ ServerAdder = (*accountAdmin)(nil)
+// The admin adds the Subsonic servers the dialogs ask for.
+var _ subsonicdialog.Adder = (*accountAdmin)(nil)
 
 // newSecretsHolder returns a holder of store, or of the store open opens when one is needed.
 //
@@ -81,7 +66,7 @@ func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secre
 //   - accounts.Connection: the new server's connection, which carries why its server could not be
 //     built when that failed after the add.
 //   - subsonic.Login: what the server reported.
-//   - error: errNoSecrets or the failure to open the secrets store, a login failure such as
+//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, a login failure such as
 //     [subsonic.ErrBadCredentials], or the database or secrets failure. Nothing is stored then.
 func (a *accountAdmin) AddSubsonic(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
@@ -200,7 +185,7 @@ func (a *accountAdmin) freeName(ctx context.Context, base string) (string, error
 //
 // Returns:
 //   - secrets.Store: the store.
-//   - error: errNoSecrets when the store cannot be opened while the TUI runs, or the failure
+//   - error: [secrets.ErrNotOpen] when the store cannot be opened while the TUI runs, or the failure
 //     to open it.
 //
 //nolint:ireturn // The secrets backend is chosen at run time.
@@ -213,7 +198,7 @@ func (h *secretsHolder) get(ctx context.Context) (secrets.Store, error) {
 	}
 
 	if h.open == nil {
-		return nil, errNoSecrets
+		return nil, secrets.ErrNotOpen
 	}
 
 	store, err := h.open(ctx)

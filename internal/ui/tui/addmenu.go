@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -61,7 +62,10 @@ func addKinds() []addKind {
 //   - []style.Segment: the button, as the panel's menus.
 func addButton(pal *style.Palette) []style.Segment {
 	return []style.Segment{
-		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + style.GlyphAdd + " " + addSourceCopy + " "},
+		{
+			Style: pal.Style(theme.AccentFg, theme.Accent, true),
+			Text:  " " + style.GlyphAdd + " " + signin.AddSourceCopy + " ",
+		},
 	}
 }
 

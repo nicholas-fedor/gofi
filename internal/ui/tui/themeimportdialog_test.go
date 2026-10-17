@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -285,4 +286,26 @@ func TestReadStatus(t *testing.T) {
 
 	imported.Unmet = []theme.Rule{{FG: theme.Text, BG: theme.Background, Min: 7}}
 	assert.Equal(t, form.Status{Text: "Hard to read · 1 pair below the contrast policy", Tone: form.ToneFailed}, readStatus(imported))
+}
+
+// TestThemeImportCalls covers each of the import's calls naming the dialog that asked and the
+// call's number: the dialog takes in its current call, drops its own earlier one, and leaves
+// another dialog's call alone.
+func TestThemeImportCalls(t *testing.T) {
+	t.Parallel()
+
+	d, other := &themeImportDialog{gen: 2}, &themeImportDialog{gen: 2}
+
+	for _, msg := range []tea.Msg{themeTickMsg{owner: d, gen: 2}, themeReadMsg{owner: d, gen: 2}, themeKeptMsg{owner: d, gen: 2}} {
+		current, mine := dialog.Claim(d, 2, msg)
+		assert.True(t, current, "%T", msg)
+		assert.True(t, mine, "%T", msg)
+
+		_, mine = dialog.Claim(other, 2, msg)
+		assert.False(t, mine, "another dialog's %T", msg)
+	}
+
+	current, mine := dialog.Claim(d, 2, themeTickMsg{owner: d, gen: 1})
+	assert.False(t, current, "an earlier call")
+	assert.True(t, mine)
 }

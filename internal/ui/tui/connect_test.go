@@ -209,7 +209,7 @@ func TestOpenSecretsLater(t *testing.T) {
 	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
 
 	_, err = open(t.Context())
-	require.ErrorIs(t, err, errSecretsLocked)
+	require.ErrorIs(t, err, secrets.ErrLocked)
 }
 
 // TestLocalInSearch covers reading the search.local setting: the music folders start in

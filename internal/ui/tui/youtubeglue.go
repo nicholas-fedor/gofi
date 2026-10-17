@@ -1,0 +1,224 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+	"errors"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+)
+
+// landYouTube takes in the outcome of adding a YouTube source, of signing in to its Google
+// account again, or of saving its edit, as the servers' outcomes are taken in: an added source
+// joins the sources, and a source signed in to or edited takes the old one's place, and either
+// is tested at once. A failed add or edit is logged, unless its dialog stopped it, and the
+// dialog says why.
+//
+// Parameters:
+//   - msg: the outcome.
+//
+// Returns:
+//   - tea.Cmd: the commands that test the source and list the sources, or nil when the add
+//     failed.
+func (m *Model) landYouTube(msg *youtubedialog.AddedMsg[Source]) tea.Cmd {
+	switch {
+	case errors.Is(msg.Err, context.Canceled):
+		return nil
+	case msg.Err != nil:
+		m.log.Warn().Err(msg.Err).Msg("could not save the YouTube source")
+
+		return nil
+	case msg.Relinked:
+		return m.replaceSource(msg.Source)
+	default:
+		return m.joinSource(msg.Source)
+	}
+}
+
+// landYouTubeSecrets hands a Google sign-in whose secrets store did not answer, or is locked, to
+// the flow that opens the store, with the secrets file chosen, which opens the dialog again as
+// it asks once the store opens.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: the command the flow starts.
+func (m *Model) landYouTubeSecrets(msg *youtubedialog.SecretsMsg) tea.Cmd {
+	flow := serverFlow{form: nil, key: msg.Key, kind: flowYouTubeGoogle}
+
+	switch msg.Reopen {
+	case youtubedialog.ReopenSignIn:
+		flow.kind = flowSignIn
+	case youtubedialog.ReopenEdit:
+		flow.kind = flowEdit
+	case youtubedialog.ReopenEditGoogle:
+		flow.kind = flowEditYouTubeGoogle
+	default:
+		flow.form = msg.Form
+	}
+
+	return m.landSecretsChecked(&secretsCheckedMsg{err: msg.Err, flow: flow, choice: keyringFileControl})
+}
+
+// openYouTube opens the Add YouTube dialog with the rows mode names checked, which checks yt-dlp
+// as it opens, unless the model has nothing to add YouTube sources with.
+//
+// Parameters:
+//   - mode: the ways checked as the dialog opens.
+//
+// Returns:
+//   - tea.Cmd: the check of yt-dlp and the search for the browsers, or nil.
+func (m *Model) openYouTube(mode youtube.Mode) tea.Cmd {
+	if m.opts.YouTube == nil {
+		return nil
+	}
+
+	return m.openYouTubeDialog(youtubedialog.New(m.youtubeDeps(), mode))
+}
+
+// openYouTubeAgain opens the Add YouTube dialog with the Google account row checked once the
+// secrets store opened for it, with what its form held before, when the flow carries that.
+//
+// Parameters:
+//   - held: what the form held, or nil.
+//
+// Returns:
+//   - tea.Cmd: the check of yt-dlp and the search for the browsers, or nil.
+func (m *Model) openYouTubeAgain(held *youtubedialog.Form) tea.Cmd {
+	if m.opts.YouTube == nil {
+		return nil
+	}
+
+	again := youtubedialog.New(m.youtubeDeps(), youtube.ModeGoogle)
+	if held != nil {
+		again.Restore(held)
+	}
+
+	return m.openYouTubeDialog(again)
+}
+
+// openYouTubeDialog opens a YouTube dialog, which starts what it starts as it opens.
+//
+// Parameters:
+//   - opened: the dialog.
+//
+// Returns:
+//   - tea.Cmd: what the dialog starts, or nil when it did not open.
+func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[Source]) tea.Cmd {
+	if !m.openDialog(opened) {
+		return nil
+	}
+
+	return opened.Open()
+}
+
+// openYouTubeEdit opens the Edit dialog of a YouTube source, which checks yt-dlp and finds the
+// browsers as it opens, unless the model has nothing to edit YouTube sources with.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - tea.Cmd: the check of yt-dlp, the search for the browsers and the read of the client ID,
+//     or nil.
+func (m *Model) openYouTubeEdit(src *Source) tea.Cmd {
+	if m.opts.YouTube == nil {
+		return nil
+	}
+
+	return m.openYouTubeDialog(m.youtubeEdit(src))
+}
+
+// openYouTubeEditGoogle opens the Edit dialog of the YouTube source with key with its Google
+// account row checked and the focus in the Client ID field, as the dialog opens again once the
+// secrets store a new Google account goes to is open.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - tea.Cmd: what the dialog starts as it opens, or nil.
+func (m *Model) openYouTubeEditGoogle(key string) tea.Cmd {
+	src, ok := m.lineup.byKey(key)
+	if !ok || m.opts.YouTube == nil {
+		return nil
+	}
+
+	edit := m.youtubeEdit(&src)
+	edit.UseGoogle()
+
+	return m.openYouTubeDialog(edit)
+}
+
+// openYouTubeSignIn opens the dialog that signs in to a YouTube source's Google account again,
+// which asks Google for a code as it opens, unless the model has nothing to sign in with.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - tea.Cmd: the call for the code, or nil.
+func (m *Model) openYouTubeSignIn(src *Source) tea.Cmd {
+	if m.opts.YouTube == nil {
+		return nil
+	}
+
+	return m.openYouTubeDialog(youtubedialog.NewSignIn(m.youtubeDeps(), &signin.Source{
+		Key: src.Key, Name: src.Name, URL: "", User: "",
+	}))
+}
+
+// youtubeDeps returns what the YouTube dialogs call: the model's YouTube adder, the model's
+// lifetime their waits derive from, how the model runs their calls, and the clock the countdown
+// counts with.
+//
+// Returns:
+//   - youtubedialog.Deps[Source]: the dependencies.
+func (m *Model) youtubeDeps() youtubedialog.Deps[Source] {
+	return youtubedialog.Deps[Source]{
+		Parent: m.ctx, Adder: m.opts.YouTube, Editor: m.opts.YouTube, Run: m.run, Now: m.view.now,
+	}
+}
+
+// youtubeEdit returns the Edit dialog of a YouTube source, with how the Sources view's card says
+// it reaches the account.
+//
+// Parameters:
+//   - src: the source.
+//
+// Returns:
+//   - *youtubedialog.Dialog[Source]: the dialog.
+func (m *Model) youtubeEdit(src *Source) *youtubedialog.Dialog[Source] {
+	details := &m.view.sources.details
+
+	return youtubedialog.NewEdit(m.youtubeDeps(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""},
+		details.logins[src.Key], details.googles[src.Key])
+}
+
+// youtubeOutcome takes in the outcomes of the YouTube flows that change the model whether their
+// dialog still shows or not: a source added, signed in to or edited, and a Google sign-in that
+// hands over to the secrets store.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the outcome starts, or nil.
+//   - bool: whether the message was such an outcome.
+func (m *Model) youtubeOutcome(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case youtubedialog.AddedMsg[Source]:
+		return m.landYouTube(&msg), true
+	case youtubedialog.SecretsMsg:
+		return m.landYouTubeSecrets(&msg), true
+	default:
+		return nil, false
+	}
+}

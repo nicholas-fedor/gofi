@@ -110,3 +110,21 @@ func (s *Session) UseSecretsFile(ctx context.Context, ask secrets.Asker, opts se
 
 	return store, nil
 }
+
+// PassphraseFailure returns what is wrong with a passphrase the secrets file refused.
+//
+// Parameters:
+//   - err: the failure, or nil.
+//
+// Returns:
+//   - error: [ErrPassphraseMismatch], [secrets.ErrWrongPassphrase] or
+//     [secrets.ErrEmptyPassphrase], or nil for nil or any other failure.
+func PassphraseFailure(err error) error {
+	for _, reason := range []error{ErrPassphraseMismatch, secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase} {
+		if errors.Is(err, reason) {
+			return reason
+		}
+	}
+
+	return nil
+}

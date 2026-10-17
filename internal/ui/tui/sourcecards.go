@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -83,10 +84,6 @@ const (
 	keyringCopy = "OS keyring"
 	// encryptedFileCopy says the credentials are in the encrypted secrets file.
 	encryptedFileCopy = "encrypted file"
-	// testCopy is the button that tests a server.
-	testCopy = "Test"
-	// signInButtonCopy is the button that signs in to a server again.
-	signInButtonCopy = "Sign in"
 	// editButtonCopy is the button that edits a source.
 	editButtonCopy = "Edit"
 	// scanningCopy says the music folders are being scanned, before the percentage.
@@ -217,10 +214,10 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 func (s *sourcesState) serverCard(src *Source) sourceCard {
 	acct := s.details.servers[src.Key]
 	details := format.Join(acct.url, acct.user, s.albums(src.Key), searchWord(src))
-	button := testCopy
+	button := signin.TestCopy
 
 	if src.Status == StatusSignIn {
-		button = signInButtonCopy
+		button = signin.SignInCopy
 
 		if src.Kind == accounts.KindPlex {
 			details = format.Join(notLinkedLead, searchWord(src))

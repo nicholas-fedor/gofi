@@ -1633,6 +1633,10 @@ linters:
         # takes its command's name and flags.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/cli/flags/(\w+)
           alias: ${1}flags
+        # A dialog's package shares its name with the source package it adds, so a dialog
+        # package that needs an alias takes its name and dialog.
+        - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/(\w+)
+          alias: ${1}dialog
 
     inamedparam:
       # Skips check for interface methods with only a single parameter.

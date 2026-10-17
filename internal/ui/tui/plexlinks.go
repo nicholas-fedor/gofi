@@ -110,7 +110,7 @@ func (a *accountAdmin) WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Re
 		return nil, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	servers, err := link.Servers(ctx)

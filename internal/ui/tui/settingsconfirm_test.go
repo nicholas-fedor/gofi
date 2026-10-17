@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // confirmed returns a confirm dialog that counts how often its action was taken.
@@ -56,12 +57,12 @@ func TestSettingsConfirmKeys(t *testing.T) {
 			t.Parallel()
 
 			taken := 0
-			dialog := confirmed(&taken)
+			ask := confirmed(&taken)
 
 			var closed bool
 
 			for _, key := range tt.keys {
-				_, closed = dialog.Key(key, "")
+				_, closed = ask.Key(key, "")
 			}
 
 			assert.Equal(t, tt.closed, closed)
@@ -78,11 +79,11 @@ func TestSettingsConfirmDraw(t *testing.T) {
 	t.Parallel()
 
 	taken := 0
-	dialog := confirmed(&taken)
+	ask := confirmed(&taken)
 	pal := designtest.Palette(t)
 	cv := canvas.New(120, 30, pal.Base)
 
-	dialog.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
+	ask.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[11], "╭─ Remove ~/Music ─")
@@ -97,25 +98,25 @@ func TestSettingsConfirmDraw(t *testing.T) {
 		tags = append(tags, zone.Tag)
 	}
 
-	assert.Contains(t, tags, formZone{index: confirmCancelControl})
-	assert.Contains(t, tags, formZone{index: confirmActionControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: confirmCancelControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: confirmActionControl})
 
-	cmd, closed := dialog.Click(confirmActionControl)
+	cmd, closed := ask.Click(confirmActionControl)
 	assert.Nil(t, cmd)
 	assert.True(t, closed)
 	assert.Equal(t, 1, taken)
 
-	_, closed = dialog.Click(confirmCancelControl)
+	_, closed = ask.Click(confirmCancelControl)
 	assert.True(t, closed)
 
-	_, closed = dialog.Click(5)
+	_, closed = ask.Click(5)
 	assert.False(t, closed)
 
-	_, closed, ok := dialog.Land(scrobbleChangedMsg{})
+	_, closed, ok := ask.Land(scrobbleChangedMsg{})
 	assert.False(t, closed)
 	assert.False(t, ok)
-	assert.Nil(t, dialog.Paste("text"))
+	assert.Nil(t, ask.Paste("text"))
 
-	dialog.Release()
+	ask.Release()
 	require.Equal(t, 1, taken)
 }

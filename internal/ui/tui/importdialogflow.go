@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -155,7 +156,7 @@ func (d *importDialog) read(found []stations.Entry) {
 //   - tea.Cmd: the read, which delivers a playlistReadMsg, or nil.
 func (d *importDialog) readCmd() tea.Cmd {
 	if d.path.Empty() {
-		d.status = form.Status{Text: missingCopy + "file", Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + "file", Tone: form.ToneFailed}
 
 		return nil
 	}
@@ -214,9 +215,9 @@ func importStatus(err error) form.Status {
 		return form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}
 	}
 
-	status := failedStatus(err)
+	line := status.Failed(err)
 
-	status.Text = strings.TrimSuffix(status.Text, ".")
+	line.Text = strings.TrimSuffix(line.Text, ".")
 
-	return status
+	return line
 }

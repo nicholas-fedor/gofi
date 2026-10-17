@@ -10,6 +10,13 @@ import (
 	"strings"
 	"testing"
 
+	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+
+	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,7 +50,7 @@ func gateRig(t *testing.T, err error) *flowRig {
 
 	rig := newFlowRig(t, false)
 	rig.model.opts.Secrets = &fakeKeeper{err: err}
-	rig.model.opts.Jellyfin, rig.model.opts.Plex = newFakeJellyfin(t), newFakePlex(t)
+	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
 
 	return rig
 }
@@ -71,10 +78,10 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// flow is the flow.
 		flow serverFlow
 	}{
-		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &subsonicDialog{}},
-		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &jellyfinDialog{}},
-		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &plexDialog{}},
-		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &subsonicDialog{}},
+		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &subsonicdialog.Dialog{}},
+		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &jellyfindialog.Dialog{}},
+		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &plexdialog.Dialog{}},
+		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &subsonicdialog.Dialog{}},
 		{name: "unknown", flow: serverFlow{key: "", kind: 0}, want: nil},
 	}
 
@@ -94,7 +101,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 			assert.IsType(t, tt.want, rig.model.view.dialog)
 
 			direct := newFlowRig(t, false)
-			direct.model.opts.Jellyfin, direct.model.opts.Plex = newFakeJellyfin(t), newFakePlex(t)
+			direct.model.opts.Jellyfin, direct.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
 			direct.model.withSecrets(tt.flow)
 			assert.IsType(t, tt.want, direct.model.view.dialog, "a model without a keeper opens it at once")
 		})
@@ -117,7 +124,7 @@ func TestWithSecretsFails(t *testing.T) {
 	assert.Equal(t, jellyfin, dialog.flow)
 	assert.Equal(t, form.Status{Text: keyringWordsFor(runtime.GOOS).status, Tone: form.ToneFailed}, dialog.status)
 
-	for _, err := range []error{errSecretsLocked, secrets.ErrNoFile} {
+	for _, err := range []error{secrets.ErrLocked, secrets.ErrNoFile} {
 		rig = gateRig(t, err)
 		cmd := rig.model.landSecretsChecked(&secretsCheckedMsg{err: err, flow: jellyfin, choice: 0})
 		assert.True(t, isExec(t, cmd), "%v asks for the passphrase", err)
@@ -126,7 +133,7 @@ func TestWithSecretsFails(t *testing.T) {
 
 	rig = gateRig(t, errFake)
 	rig.send(t, rig.model.withSecrets(jellyfin)())
-	assert.IsType(t, &jellyfinDialog{}, rig.model.view.dialog)
+	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 	assert.Contains(t, rig.log.String(), "the secrets store did not open")
 }
 
@@ -167,7 +174,7 @@ func TestSecretsKept(t *testing.T) {
 
 	rig := gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{err: nil, flow: jellyfin, picked: true})
-	assert.IsType(t, &jellyfinDialog{}, rig.model.view.dialog)
+	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 
 	rig = gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{
@@ -183,5 +190,5 @@ func TestSecretsKept(t *testing.T) {
 
 	rig = gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{err: secrets.ErrWrongPassphrase, flow: jellyfin, picked: false})
-	assert.IsType(t, &jellyfinDialog{}, rig.model.view.dialog)
+	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 }

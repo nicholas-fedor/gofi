@@ -118,7 +118,7 @@ func (a *accountAdmin) EditJellyfinQuick(
 		return accounts.Connection{}, err //nolint:wrapcheck // The dialog names the server.
 	}
 
-	ctx, cancel := finishing(ctx)
+	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
 	return a.editServer(ctx, key, name, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {

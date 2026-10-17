@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // landEdit takes in the outcome of saving a server's edit, as a sign-in again is taken in: the
@@ -21,14 +22,14 @@ import (
 // Returns:
 //   - tea.Cmd: the commands that test the server and list the sources again, or nil when the
 //     edit failed.
-func (m *Model) landEdit(msg *sourceEditedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not edit the source")
+func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not edit the source")
 
 		return nil
 	}
 
-	return m.replaceSource(serverSource(&msg.conn))
+	return m.replaceSource(serverSource(&msg.Conn))
 }
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library
@@ -90,13 +91,11 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 
 	switch src.Kind {
 	case accounts.KindSubsonic:
-		m.openDialog(newSubsonicEdit(editor, m.run, &src, details))
+		m.openSubsonicEdit(signinSource(&src, details))
 	case accounts.KindJellyfin:
-		m.openDialog(newJellyfinEdit(&jellyfinEditDeps{
-			parent: m.ctx, editor: editor, run: m.run, src: &src, details: details,
-		}))
+		m.openJellyfinEdit(signinSource(&src, details))
 	case accounts.KindPlex:
-		m.openDialog(newPlexEdit(editor, m.run, &src))
+		m.openPlexEdit(signinSource(&src, details))
 	default:
 		// No other kind of server is edited.
 	}
@@ -130,8 +129,8 @@ func (m *Model) sourcesMsg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case addSourceMsg:
 		return m.openAddMenu(), true
-	case signInMsg:
-		return m.withSecrets(serverFlow{form: nil, key: msg.key, kind: flowSignIn}), true
+	case signin.AgainMsg:
+		return m.withSecrets(serverFlow{form: nil, key: msg.Key, kind: flowSignIn}), true
 	case editSourceMsg:
 		return m.openEdit(msg.key), true
 	default:

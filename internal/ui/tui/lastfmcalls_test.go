@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -99,7 +100,7 @@ func TestLastfmDialogWaitEnds(t *testing.T) {
 		{"not allowed", lastfm.ErrNotAllowed, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
 		{"timed out", context.DeadlineExceeded, form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}},
 		{"failed", errFake, form.Status{Text: "Fake failure", Tone: form.ToneFailed}},
-		{"stopped", context.Canceled, form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}},
+		{"stopped", context.Canceled, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}},
 	}
 
 	for _, tt := range tests {

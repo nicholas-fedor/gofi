@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -40,7 +42,7 @@ func (d *lastfmDialog) linked(msg *lastfmLinkedMsg) tea.Cmd {
 	case errors.Is(msg.err, lastfm.ErrNotAllowed), errors.Is(msg.err, context.DeadlineExceeded):
 		d.status = form.Status{Text: notAllowedCopy, Tone: form.ToneFailed}
 	default:
-		d.status = failedStatus(msg.err)
+		d.status = status.Failed(msg.err)
 	}
 
 	return nil
@@ -61,7 +63,7 @@ func (d *lastfmDialog) start() tea.Cmd {
 		what  string
 	}{{&d.apiKey, apiKeyCopy}, {&d.secret, sharedSecretWhatCopy}} {
 		if each.field.Empty() {
-			d.status = form.Status{Text: missingCopy + each.what, Tone: form.ToneFailed}
+			d.status = form.Status{Text: status.MissingCopy + each.what, Tone: form.ToneFailed}
 
 			return nil
 		}
@@ -72,7 +74,7 @@ func (d *lastfmDialog) start() tea.Cmd {
 	d.secret.Wipe()
 
 	d.starting, d.gen = true, d.gen+1
-	d.status = form.Status{Text: connectingCopy, Tone: form.ToneBusy}
+	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
 	linker, gen := d.linker, d.gen
 
@@ -96,7 +98,7 @@ func (d *lastfmDialog) started(msg *lastfmStartedMsg) tea.Cmd {
 	d.starting = false
 
 	if msg.err != nil {
-		d.status = failedStatus(msg.err)
+		d.status = status.Failed(msg.err)
 		if errors.Is(msg.err, lastfm.ErrSignIn) {
 			d.status.Text = wrongAPIAccountCopy
 		}
@@ -110,7 +112,7 @@ func (d *lastfmDialog) started(msg *lastfmStartedMsg) tea.Cmd {
 
 	d.link, d.cancel, d.phase = msg.link, cancel, lastfmWaiting
 	d.focus = form.Focus{At: lastfmCopyControl, Count: lastfmWaitControls}
-	d.status = form.Status{Text: plexWaitingCopy, Tone: form.ToneBusy}
+	d.status = form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
 
 	linker, link, gen := d.linker, msg.link, d.gen
 

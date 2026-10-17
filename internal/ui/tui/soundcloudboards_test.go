@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -140,12 +142,13 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	if board == "flow-add-soundcloud-120x36-authorize" {
-		d, _ := startedDialog(t, newFakeSoundCloud(t))
+		d, _ := startedDialog(t, designtest.NewSoundCloud(t, boardSoundCloudSource()))
 
 		return d
 	}
 
-	d := newSoundCloudDialog(t.Context(), newFakeSoundCloud(t), testRun(t))
+	adder := designtest.NewSoundCloud(t, boardSoundCloudSource())
+	d := soundclouddialog.New(soundclouddialog.Deps[Source]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
 	t.Cleanup(d.Release)
 
 	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")

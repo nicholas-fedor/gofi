@@ -56,6 +56,9 @@ var (
 	ErrWrongPassphrase = errors.New("wrong passphrase")
 	// ErrEmptyPassphrase is returned for an empty passphrase.
 	ErrEmptyPassphrase = errors.New("empty passphrase")
+	// ErrLocked is returned when the secrets file cannot be opened while the TUI runs, since its
+	// passphrase cannot be asked for on the terminal the TUI holds.
+	ErrLocked = errors.New("the secrets file is locked")
 )
 
 var _ Store = (*File)(nil)

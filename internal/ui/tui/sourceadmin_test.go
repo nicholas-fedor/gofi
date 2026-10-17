@@ -226,7 +226,7 @@ func TestAccountAdminRemoveFails(t *testing.T) {
 		kept bool
 	}{
 		{
-			name: "no secrets store", want: errNoSecrets, kept: true,
+			name: "no secrets store", want: secrets.ErrNotOpen, kept: true,
 			setup: func(f *adminFixture) { f.admin.creds = newSecretsHolder(nil, nil) },
 		},
 		{name: "unknown", key: "plex:9", want: accounts.ErrNoAccount, kept: true, setup: func(*adminFixture) {}},

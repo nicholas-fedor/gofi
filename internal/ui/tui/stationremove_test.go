@@ -97,8 +97,8 @@ func TestStationRemoveDraw(t *testing.T) {
 	assert.Contains(t, text, " Cancel    Remove ")
 
 	tags := zoneTags(cv)
-	assert.Contains(t, tags, formZone{index: removeCancelControl})
-	assert.Contains(t, tags, formZone{index: removeConfirmControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: removeCancelControl})
+	assert.Contains(t, tags, dialog.ControlZone{Index: removeConfirmControl})
 	assert.Contains(t, tags, dialog.BoxZone{})
 	assert.Equal(t, 1, strings.Count(text, "Remove NTS Radio 1"))
 }

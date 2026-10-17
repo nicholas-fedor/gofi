@@ -106,10 +106,6 @@ const (
 	secretsBackendKey = "secrets.backend"
 )
 
-// errNoSecrets is returned when the secrets store was not opened at startup and cannot be
-// opened while the TUI runs, so no credential can be stored or deleted.
-var errNoSecrets = errors.New("the secrets store is not open")
-
 // The admin serves the Sources view, the controller is the live queue it edits, and a
 // connected server is what the view tests.
 var (
@@ -190,7 +186,7 @@ func (a *accountAdmin) Folders(ctx context.Context) ([]string, error) {
 //   - key: the server's key.
 //
 // Returns:
-//   - error: errNoSecrets or the failure to open the secrets store, [accounts.ErrNoAccount],
+//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, [accounts.ErrNoAccount],
 //     or the secrets, database or controller failure.
 func (a *accountAdmin) Remove(ctx context.Context, key string) error {
 	acct, err := a.find(ctx, key)

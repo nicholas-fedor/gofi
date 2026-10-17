@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // registered collects the playback sources the admin registers, by key.
@@ -44,7 +45,7 @@ func navidromeFake(t *testing.T) *httptest.Server {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
-		sum := md5.Sum([]byte(boardPassword + query.Get("s")))
+		sum := md5.Sum([]byte(designtest.BoardPassword + query.Get("s")))
 
 		w.Header().Set("Content-Type", "application/json")
 
@@ -139,7 +140,7 @@ func TestAccountAdminAddSubsonic(t *testing.T) {
 	assert.Contains(t, sources, "navidrome:2")
 
 	for item, value := range creds.Items() {
-		assert.NotEqual(t, boardPassword, value.Reveal(), "the password is not stored, %s", item)
+		assert.NotEqual(t, designtest.BoardPassword, value.Reveal(), "the password is not stored, %s", item)
 	}
 }
 
@@ -151,7 +152,7 @@ func TestAccountAdminAddSubsonicFails(t *testing.T) {
 	server := navidromeFake(t)
 	closed, _, _ := serverAdmin(t, nil)
 	_, _, err := closed.AddSubsonic(t.Context(), server.URL, "nick", boardSecret())
-	require.ErrorIs(t, err, errNoSecrets)
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 
 	creds := secretstest.NewMemory()
 	admin, db, sources := serverAdmin(t, func(context.Context) (secrets.Store, error) { return creds, nil })

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -45,7 +46,7 @@ func TestStationDialogDraw(t *testing.T) {
 	text := strings.Join(rows, "\n")
 
 	for _, want := range []string{
-		"╭─ Add station ─", stationNameCopy, streamURLCopy, genreCopy + strings.Repeat(" ", 24) + countryCopy,
+		"╭─ Add station ─", form.NameCopy, streamURLCopy, genreCopy + strings.Repeat(" ", 24) + countryCopy,
 		"Cancel    Add station",
 	} {
 		assert.Contains(t, text, want)
@@ -55,10 +56,10 @@ func TestStationDialogDraw(t *testing.T) {
 
 	tags := zoneTags(cv)
 	for at := range stationFields + 2 {
-		assert.Contains(t, tags, formZone{index: at})
+		assert.Contains(t, tags, dialog.ControlZone{Index: at})
 	}
 
-	assert.NotContains(t, tags, formZone{index: stationFields + 2})
+	assert.NotContains(t, tags, dialog.ControlZone{Index: stationFields + 2})
 }
 
 // TestEditStationDialogDraw covers the Edit station dialog: its title, its fields filled in, and

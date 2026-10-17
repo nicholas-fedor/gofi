@@ -36,10 +36,6 @@ type unavailable struct {
 // localName is what the sidebar calls the local files.
 const localName = "Local"
 
-// errSecretsLocked is the failure to open the secrets file while the TUI runs, since its
-// passphrase cannot be asked for on the terminal the TUI holds.
-var errSecretsLocked = errors.New("the secrets file is locked")
-
 // A server that could not be connected still browses, lists playlists and searches, by failing.
 var (
 	_ sources.Browser         = unavailable{err: nil}
@@ -313,7 +309,7 @@ func registerServers(
 // openSecretsLater returns how the Sources view and the add flows open the secrets store when
 // startup did not, because no server was added yet: the store the settings name, opened
 // without asking for anything, since the TUI holds the terminal. The secrets file, which needs
-// its passphrase, fails closed with errSecretsLocked then.
+// its passphrase, fails closed with [secrets.ErrLocked] then.
 //
 // Parameters:
 //   - sess: the session with the secrets settings.
@@ -322,7 +318,7 @@ func registerServers(
 //   - func(context.Context) (secrets.Store, error): opens the store.
 func openSecretsLater(sess *session.Session) func(ctx context.Context) (secrets.Store, error) {
 	locked := func(string) secrets.Prompter {
-		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, errSecretsLocked }
+		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, secrets.ErrLocked }
 	}
 
 	return func(ctx context.Context) (secrets.Store, error) {

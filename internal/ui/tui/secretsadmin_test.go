@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // replies returns an asker that gives each reply in turn.
@@ -50,7 +51,7 @@ func TestAccountAdminCheckSecrets(t *testing.T) {
 	assert.Equal(t, 1, opened)
 
 	closed, _, _ := serverAdmin(t, nil)
-	require.ErrorIs(t, closed.CheckSecrets(t.Context()), errNoSecrets)
+	require.ErrorIs(t, closed.CheckSecrets(t.Context()), secrets.ErrNotOpen)
 }
 
 // TestAccountAdminKeepSecretsFile covers keeping credentials in a new secrets file, which the
@@ -69,7 +70,7 @@ func TestAccountAdminKeepSecretsFile(t *testing.T) {
 
 	require.ErrorIs(t, admin.CheckSecrets(ctx), secrets.ErrUnavailable)
 	require.ErrorIs(t, admin.KeepSecretsFile(ctx, replies("one", "two")), session.ErrPassphraseMismatch)
-	require.NoError(t, admin.KeepSecretsFile(ctx, replies(boardPassword, boardPassword)))
+	require.NoError(t, admin.KeepSecretsFile(ctx, replies(designtest.BoardPassword, designtest.BoardPassword)))
 	require.NoError(t, admin.CheckSecrets(ctx), "the flows use the file from now on")
 
 	backend, err := sess.Settings.Get(ctx, secretsBackendKey)
@@ -77,5 +78,5 @@ func TestAccountAdminKeepSecretsFile(t *testing.T) {
 	assert.Equal(t, secrets.BackendFile, backend.Text)
 
 	closed, _, _ := serverAdmin(t, nil)
-	require.ErrorIs(t, closed.KeepSecretsFile(ctx, replies()), errNoSecrets)
+	require.ErrorIs(t, closed.KeepSecretsFile(ctx, replies()), secrets.ErrNotOpen)
 }

@@ -6,40 +6,12 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
-)
-
-// serverAddedMsg delivers the outcome of adding a server, or of signing in to one again. A
-// server added or signed in to changes the sources whether its dialog still shows or not.
-type serverAddedMsg struct {
-	// err is the failure, or nil when the server was added or signed in to.
-	err error
-	// owner is the dialog that asked, which alone takes the outcome.
-	owner any
-	// conn is the server's connection.
-	conn accounts.Connection
-	// albums is how many albums the server holds, or noCount when it did not say.
-	albums int
-	// gen is the call's number in its dialog.
-	gen uint64
-	// relinked reports whether the user signed in to a server already added.
-	relinked bool
-}
-
-// The dialogs of the flows.
-var (
-	_ dialog.Dialog = (*subsonicDialog)(nil)
-	_ dialog.Dialog = (*stationDialog)(nil)
-	_ dialog.Dialog = (*jellyfinDialog)(nil)
-	_ dialog.Dialog = (*plexDialog)(nil)
-	_ dialog.Dialog = (*soundcloudDialog)(nil)
-	_ dialog.Dialog = (*themeEditor)(nil)
-	_ fullDialog    = (*themeEditor)(nil)
 )
 
 // closeDialog closes the open flow dialog, dropping what it holds. The dialog is gone by the
@@ -155,8 +127,8 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // sourceOutcome takes in the outcomes of the flows that change the sources whether their dialog
-// still shows or not: a server added or signed in to again, a YouTube or SoundCloud source added
-// or signed in to again, and a source edited.
+// still shows or not: a server added or signed in to again, a source edited, and the outcomes of
+// the YouTube and SoundCloud flows.
 //
 // Parameters:
 //   - msg: the message.
@@ -166,17 +138,19 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 //   - bool: whether the message was such an outcome.
 func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case serverAddedMsg:
-		if msg.relinked {
+	case signin.ServerAddedMsg:
+		if msg.Relinked {
 			return m.landRelink(&msg), true
 		}
 
 		return m.landServer(&msg), true
-	case youtubeAddedMsg:
-		return m.landYouTube(&msg), true
-	case sourceEditedMsg:
+	case signin.SourceEditedMsg:
 		return m.landEdit(&msg), true
 	default:
+		if cmd, ok := m.youtubeOutcome(msg); ok {
+			return cmd, true
+		}
+
 		return m.soundcloudOutcome(msg)
 	}
 }
@@ -223,14 +197,14 @@ func (m *Model) flowReply(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands that test the server and list the sources again, or nil when the
 //     sign-in failed.
-func (m *Model) landRelink(msg *serverAddedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not sign in to the server")
+func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not sign in to the server")
 
 		return nil
 	}
 
-	return m.replaceSource(serverSource(&msg.conn))
+	return m.replaceSource(serverSource(&msg.Conn))
 }
 
 // replaceSource puts a source signed in to again or edited in the old one's place in the sources
@@ -269,16 +243,16 @@ func (m *Model) replaceSource(src Source) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands that test the new server and list the sources, or nil when the add
 //     failed.
-func (m *Model) landServer(msg *serverAddedMsg) tea.Cmd {
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Msg("could not add the server")
+func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
+	if msg.Err != nil {
+		m.log.Warn().Err(msg.Err).Msg("could not add the server")
 
 		return nil
 	}
 
-	src := serverSource(&msg.conn)
-	if msg.albums >= 0 {
-		m.lineup.tallied(src.Key, kindAlbums, msg.albums)
+	src := serverSource(&msg.Conn)
+	if msg.Albums >= 0 {
+		m.lineup.tallied(src.Key, kindAlbums, msg.Albums)
 	}
 
 	return m.joinSource(src)
@@ -341,7 +315,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 		return
 	}
 
-	if _, over := vw.dialog.(panelDialog); over && layout.For(cv.Width(), cv.Height()) == layout.Full {
+	if dialog.ShowsOverPanel(vw.dialog, layout.For(cv.Width(), cv.Height())) {
 		area = mainPanelRect(cv.Width(), cv.Height())
 	}
 

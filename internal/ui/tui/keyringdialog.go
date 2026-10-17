@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -80,6 +81,9 @@ const (
 	// continueCopy is the button that carries out the choice.
 	continueCopy = "Continue"
 )
+
+// The dialog is an open dialog that names its blank rows.
+var _ dialog.GapLister = (*keyringDialog)(nil)
 
 // newKeyringDialog returns the dialog for a flow, with the focus on its choice and the OS's
 // words for its keyring, the first of which says no keyring answers.

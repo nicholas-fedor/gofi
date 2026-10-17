@@ -146,12 +146,6 @@ type editSourceMsg struct {
 	key string
 }
 
-// signInMsg asks the model for the sign-in flow of a server.
-type signInMsg struct {
-	// key is the key of the server.
-	key string
-}
-
 // Keys of the Sources view, from the keymap board.
 const (
 	// addSourceKey opens the add source menu.

@@ -38,6 +38,9 @@ const (
 	ButtonsToBottom = 2
 )
 
+// NameCopy labels the field that names a source, a station or a playlist.
+const NameCopy = "Name"
+
 // Gaps returns the blank rows of a form dialog with fields fields, as Height lays it out, in the
 // order a short area leaves them out: the two between the status line and the buttons, the one
 // below the top border, and the one below the buttons.

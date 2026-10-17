@@ -51,8 +51,8 @@ func (_m *MockOverDrawer) EXPECT() *MockOverDrawer_Expecter {
 }
 
 // DrawOver provides a mock function for the type MockOverDrawer
-func (_mock *MockOverDrawer) DrawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	_mock.Called(cv, box, pal)
+func (_mock *MockOverDrawer) DrawOver(cv *canvas.Canvas, area *layout.Rect, box *layout.Rect, pal *style.Palette) {
+	_mock.Called(cv, area, box, pal)
 	return
 }
 
@@ -63,13 +63,14 @@ type MockOverDrawer_DrawOver_Call struct {
 
 // DrawOver is a helper method to define mock.On call
 //   - cv *canvas.Canvas
+//   - area *layout.Rect
 //   - box *layout.Rect
 //   - pal *style.Palette
-func (_e *MockOverDrawer_Expecter) DrawOver(cv any, box any, pal any) *MockOverDrawer_DrawOver_Call {
-	return &MockOverDrawer_DrawOver_Call{Call: _e.mock.On("DrawOver", cv, box, pal)}
+func (_e *MockOverDrawer_Expecter) DrawOver(cv any, area any, box any, pal any) *MockOverDrawer_DrawOver_Call {
+	return &MockOverDrawer_DrawOver_Call{Call: _e.mock.On("DrawOver", cv, area, box, pal)}
 }
 
-func (_c *MockOverDrawer_DrawOver_Call) Run(run func(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette)) *MockOverDrawer_DrawOver_Call {
+func (_c *MockOverDrawer_DrawOver_Call) Run(run func(cv *canvas.Canvas, area *layout.Rect, box *layout.Rect, pal *style.Palette)) *MockOverDrawer_DrawOver_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 *canvas.Canvas
 		if args[0] != nil {
@@ -79,14 +80,19 @@ func (_c *MockOverDrawer_DrawOver_Call) Run(run func(cv *canvas.Canvas, box *lay
 		if args[1] != nil {
 			arg1 = args[1].(*layout.Rect)
 		}
-		var arg2 *style.Palette
+		var arg2 *layout.Rect
 		if args[2] != nil {
-			arg2 = args[2].(*style.Palette)
+			arg2 = args[2].(*layout.Rect)
+		}
+		var arg3 *style.Palette
+		if args[3] != nil {
+			arg3 = args[3].(*style.Palette)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -97,7 +103,7 @@ func (_c *MockOverDrawer_DrawOver_Call) Return() *MockOverDrawer_DrawOver_Call {
 	return _c
 }
 
-func (_c *MockOverDrawer_DrawOver_Call) RunAndReturn(run func(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette)) *MockOverDrawer_DrawOver_Call {
+func (_c *MockOverDrawer_DrawOver_Call) RunAndReturn(run func(cv *canvas.Canvas, area *layout.Rect, box *layout.Rect, pal *style.Palette)) *MockOverDrawer_DrawOver_Call {
 	_c.Run(run)
 	return _c
 }

@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -117,9 +118,10 @@ const (
 
 // The outcomes of the Import dialog's calls name the dialog that asked.
 var (
-	_ outcome       = playlistReadMsg{}
-	_ outcome       = stationsImportedMsg{}
-	_ dialog.Dialog = (*importDialog)(nil)
+	_ dialog.Outcome   = playlistReadMsg{}
+	_ dialog.Outcome   = stationsImportedMsg{}
+	_ dialog.Dialog    = (*importDialog)(nil)
+	_ dialog.GapLister = (*importDialog)(nil)
 )
 
 // newImportDialog returns the Import dialog with an empty path in focus.
@@ -144,21 +146,21 @@ func newImportDialog(editor StationEditor, run runFunc, listed []radioStation) *
 	}
 }
 
-// call returns the dialog that asked for a read of a playlist, and the call's number.
+// Call returns the dialog that asked for a read of a playlist, and the call's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m playlistReadMsg) call() (any, uint64) {
+func (m playlistReadMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
-// call returns the dialog that asked for an import of stations, and the call's number.
+// Call returns the dialog that asked for an import of stations, and the call's number.
 //
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m stationsImportedMsg) call() (any, uint64) {
+func (m stationsImportedMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }
 
@@ -242,7 +244,7 @@ func (d *importDialog) Key(key, text string) (tea.Cmd, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	current, mine := claim(d, d.gen, msg)
+	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
 		return nil, false, mine
 	}
@@ -267,7 +269,7 @@ func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 			return nil, true, true
 		}
 
-		d.status = failedStatus(msg.err)
+		d.status = status.Failed(msg.err)
 
 		return nil, false, true
 	default:

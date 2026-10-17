@@ -1,0 +1,169 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
+// presses the control in focus, space checks or unchecks the row in focus, left, right and space
+// change the browser or the profile on its picker, and esc closes the dialog, as Cancel does.
+// Every other key edits the field in focus. While a picker's menu is open, it takes every key, as
+// menuKey says.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+//
+// Returns:
+//   - tea.Cmd: the add, the start or the copy, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog[S]) Key(key, text string) (tea.Cmd, bool) {
+	switch {
+	case d.menu.open && !d.showsCode():
+		d.menuKey(key)
+
+		return nil, false
+	case key == keymap.Esc:
+		return nil, true
+	case key == keymap.Enter:
+		return d.press()
+	case d.moveFocus(key):
+		return nil, false
+	default:
+		d.typeKey(key, text)
+
+		return nil, false
+	}
+}
+
+// typeKey handles a key press that neither presses nor moves the focus: on a picker it changes
+// the browser or the profile, on a row space checks or unchecks it, and in a field it edits the
+// field, which clears a refusal.
+//
+// Parameters:
+//   - key: the key press.
+//   - text: the text the key types, or "".
+func (d *Dialog[S]) typeKey(key, text string) {
+	field := d.field()
+
+	switch {
+	case !d.showsCode() && (d.focus == browserControl || d.focus == profileControl):
+		d.pickStep(key)
+	case field == nil:
+		if key == keymap.Space {
+			d.toggleFocused()
+		}
+	case !field.CursorKey(key) && field.Edit(key, text):
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
+	default:
+		// The cursor moved, or the key typed nothing.
+	}
+}
+
+// moveFocus moves the focus for tab, shift+tab and the up and down arrows.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - bool: whether the key moved the focus.
+func (d *Dialog[S]) moveFocus(key string) bool {
+	order := d.controls()
+	ring := form.Focus{At: max(slices.Index(order, d.focus), 0), Count: len(order)}
+
+	if !ring.Move(key) {
+		return false
+	}
+
+	d.focus = order[ring.At]
+
+	return true
+}
+
+// toggleFocused checks or unchecks the row in focus.
+//
+// Returns:
+//   - bool: whether a row had focus.
+func (d *Dialog[S]) toggleFocused() bool {
+	if d.showsCode() || (d.focus != cookiesControl && d.focus != googleControl) {
+		return false
+	}
+
+	return d.toggle(d.focus)
+}
+
+// Paste puts pasted text into the field in focus.
+//
+// Parameters:
+//   - text: the text.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *Dialog[S]) Paste(text string) tea.Cmd {
+	field := d.field()
+	if field != nil {
+		field.Insert(text)
+
+		d.status = form.Status{Text: "", Tone: form.ToneNone}
+	}
+
+	return nil
+}
+
+// press presses the control in focus. On the form, a row checks or unchecks itself, a picker
+// opens its menu, an edit's Name and the Client ID move on, the Client secret field adds the
+// source, as Add source does, and Cancel closes the dialog. While the code shows, it presses as
+// pressCode does.
+//
+// Returns:
+//   - tea.Cmd: the add, the start or the copy, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog[S]) press() (tea.Cmd, bool) {
+	if d.showsCode() {
+		return d.pressCode()
+	}
+
+	if d.toggleFocused() {
+		return nil, false
+	}
+
+	switch d.focus {
+	case browserControl, profileControl:
+		d.openMenu()
+	case nameControl, clientIDControl:
+		d.moveFocus(keymap.NextFocus)
+	case secretControl, addControl:
+		return d.add(), false
+	case cancelControl:
+		return nil, true
+	default:
+		// The rows are pressed above.
+	}
+
+	return nil, false
+}
+
+// pressCode presses the control in focus while the code shows: Copy link copies Google's device
+// page to the clipboard, and Cancel closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the copy, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog[S]) pressCode() (tea.Cmd, bool) {
+	switch {
+	case d.focus == codeCancelControl:
+		return nil, true
+	case d.link != nil:
+		return tea.SetClipboard(httpsScheme + d.link.Page()), false
+	default:
+		return nil, false
+	}
+}

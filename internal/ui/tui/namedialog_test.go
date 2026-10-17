@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -94,8 +95,8 @@ func TestNameDialogKeys(t *testing.T) {
 	assert.True(t, closed)
 
 	dialog.Release()
-	dialog.overPanel()
-	panelConfirm{settingsConfirm: nil}.overPanel()
+	dialog.OverPanel()
+	panelConfirm{settingsConfirm: nil}.OverPanel()
 	assert.Equal(t, form.Gaps(1), dialog.Gaps())
 }
 
@@ -114,7 +115,7 @@ func TestNameDialogRefused(t *testing.T) {
 	_, closed, ok := dialog.Land(msg)
 	assert.True(t, ok)
 	assert.False(t, closed)
-	assert.Equal(t, nameTakenCopy, dialog.status.Text)
+	assert.Equal(t, status.NameTakenCopy, dialog.status.Text)
 
 	_, _, ok = dialog.Land(msg)
 	assert.True(t, ok, "an old save is still the dialog's")

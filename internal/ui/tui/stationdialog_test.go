@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -34,7 +35,7 @@ func TestStationDialogAdd(t *testing.T) {
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
-	assert.Equal(t, form.Status{Text: addingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: status.AddingCopy, Tone: form.ToneBusy}, d.status)
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
@@ -135,7 +136,7 @@ func TestEditStationDialog(t *testing.T) {
 	d.country = form.NewInput("GB")
 
 	cmd, _ := d.Key(keymap.Enter, "")
-	assert.Equal(t, form.Status{Text: savingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
 
 	editor.updateErr = stations.ErrExists
 
@@ -182,4 +183,16 @@ func typeKeys(d dialog.Dialog, text string) {
 	for _, char := range text {
 		d.Key(string(char), string(char))
 	}
+}
+
+// TestStationAddedCall covers the add of a station naming the dialog that asked and the call's
+// number, so the dialog takes in its current add alone.
+func TestStationAddedCall(t *testing.T) {
+	t.Parallel()
+
+	d := &stationDialog{gen: 2}
+
+	current, mine := dialog.Claim(d, 2, stationAddedMsg{owner: d, gen: 2})
+	assert.True(t, current)
+	assert.True(t, mine)
 }

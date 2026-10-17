@@ -8,10 +8,13 @@ import (
 	"errors"
 	"runtime"
 
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 )
 
 // SecretsKeeper opens the secrets store the add and sign-in flows keep credentials in, and keeps
@@ -31,7 +34,7 @@ type serverFlowKind int
 // serverFlow is a flow that keeps credentials, which opens once they have somewhere to go.
 type serverFlow struct {
 	// form is what the Add YouTube dialog's form held as it handed over, or nil.
-	form *youtubeForm
+	form *youtubedialog.Form
 	// key is the server a sign-in is for, or "" for an add.
 	key string
 	// kind is the flow.
@@ -145,7 +148,7 @@ func (m *Model) landSecretsChecked(msg *secretsCheckedMsg) tea.Cmd {
 		m.openDialog(newKeyringDialog(msg.flow, msg.choice, keyringWordsFor(runtime.GOOS)))
 
 		return nil
-	case errors.Is(msg.err, errSecretsLocked), errors.Is(msg.err, secrets.ErrNoFile):
+	case errors.Is(msg.err, secrets.ErrLocked), errors.Is(msg.err, secrets.ErrNoFile):
 		return m.keepSecretsFile(msg.flow, false)
 	default:
 		m.log.Warn().Err(msg.err).Msg("the secrets store did not open")
@@ -172,11 +175,11 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 	m.log.Warn().Err(msg.err).Msg("could not keep credentials in the secrets file")
 
 	if msg.picked {
-		dialog := newKeyringDialog(msg.flow, keyringFileControl, keyringWordsFor(runtime.GOOS))
+		ask := newKeyringDialog(msg.flow, keyringFileControl, keyringWordsFor(runtime.GOOS))
 
-		dialog.status = failedStatus(msg.err)
+		ask.status = status.Failed(msg.err)
 
-		m.openDialog(dialog)
+		m.openDialog(ask)
 
 		return nil
 	}

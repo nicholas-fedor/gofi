@@ -6,10 +6,13 @@ package tui
 import (
 	"testing"
 
+	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -92,25 +95,28 @@ func TestFlowDialogClicks(t *testing.T) {
 	rig.model.openAddSource()
 	rig.model.keepZones()
 
-	d, ok := rig.model.view.dialog.(*subsonicDialog)
+	d, ok := rig.model.view.dialog.(*subsonicdialog.Dialog)
 	require.True(t, ok)
 
-	label, fill := rig.zoneRows(t, formZone{index: subsonicPasswordControl})
+	label, fill := rig.zoneRows(t, dialog.ControlZone{Index: subsonicdialog.PasswordControl})
 	assert.Equal(t, label+1, fill, "the label and the fill take the clicks")
 
-	col, _ := rig.cellOfZone(t, formZone{index: subsonicPasswordControl})
+	col, _ := rig.cellOfZone(t, dialog.ControlZone{Index: subsonicdialog.PasswordControl})
 	rig.clickAt(t, col, fill)
-	assert.Equal(t, subsonicPasswordControl, d.focus.At, "a click on the fill focuses the field")
+	assert.Equal(t, subsonicdialog.PasswordControl, d.Focus(), "a click on the fill focuses the field")
 
-	label, _ = rig.zoneRows(t, formZone{index: subsonicUserControl})
+	label, _ = rig.zoneRows(t, dialog.ControlZone{Index: subsonicdialog.UserControl})
 	rig.clickAt(t, col, label)
-	assert.Equal(t, subsonicUserControl, d.focus.At, "a click on the label focuses the field")
+	assert.Equal(t, subsonicdialog.UserControl, d.Focus(), "a click on the label focuses the field")
 
-	d.url, d.user = form.NewInput("https://music.home.lan"), form.NewInput("nick")
-	d.password.Insert(boardPassword)
+	rig.send(t, tea.PasteMsg{Content: "nick"})
+	rig.clickAt(t, col, fill)
+	rig.send(t, tea.PasteMsg{Content: designtest.BoardPassword})
+	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.URLControl})
+	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
 
-	rig.clickZone(t, formZone{index: subsonicTestControl})
-	assert.Equal(t, loginStatus(nil, &rig.adder.login), d.status)
+	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.TestControl})
+	assert.Equal(t, "Connected · Navidrome 0.58 · 2,104 albums", d.Status().Text)
 
 	active := rig.model.lineup.position()
 	rig.clickZone(t, sourceZone{index: 1})
@@ -118,15 +124,20 @@ func TestFlowDialogClicks(t *testing.T) {
 	assert.NotNil(t, rig.model.view.dialog)
 
 	rig.send(t, tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})
-	assert.Equal(t, subsonicTestControl, d.focus.At, "the wheel is dropped")
+	assert.Equal(t, subsonicdialog.TestControl, d.Focus(), "the wheel is dropped")
 
-	rig.clickZone(t, formZone{index: subsonicCancelControl})
+	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.CancelControl})
 	assert.Nil(t, rig.model.view.dialog)
 
-	cmd, closed := d.Click(subsonicControls)
+	cmd, closed := d.Click(subsonicdialog.Controls)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a place past the controls clicks nothing")
-	assert.Nil(t, formZone{index: 0}.click(rig.model), "with no dialog open a click does nothing")
+	cmd, ours := rig.model.dialogClick(dialog.ControlZone{Index: 0})
+	assert.Nil(t, cmd, "with no dialog open a click does nothing")
+	assert.True(t, ours)
+
+	_, ours = rig.model.dialogClick(dialog.BoxZone{})
+	assert.False(t, ours, "the box is no control")
 }
 
 // TestStationDialogClicks covers a click on the Add station dialog's field focusing it and one
@@ -141,11 +152,11 @@ func TestStationDialogClicks(t *testing.T) {
 	d, ok := rig.model.view.dialog.(*stationDialog)
 	require.True(t, ok)
 
-	rig.clickZone(t, formZone{index: stationURLControl})
+	rig.clickZone(t, dialog.ControlZone{Index: stationURLControl})
 	assert.Equal(t, stationURLControl, d.focus.At)
 
 	d.name, d.url = form.NewInput("FIP"), form.NewInput("https://icecast.radiofrance.fr/fip-hifi.aac")
-	rig.clickZone(t, formZone{index: stationFields + 1})
+	rig.clickZone(t, dialog.ControlZone{Index: stationFields + 1})
 
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Len(t, rig.setup.stations, 1)
@@ -180,7 +191,7 @@ func TestWelcomeClicks(t *testing.T) {
 	col, row := rig.cellOfZone(t, w.zoneOf(welcomeStart))
 
 	rig.clickZone(t, w.zoneOf(welcomeNavidrome))
-	require.IsType(t, &subsonicDialog{}, rig.model.view.dialog)
+	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.clickAt(t, col, row)
 	assert.NotNil(t, rig.model.view.welcome, "Start under the dialog takes no click")
@@ -208,11 +219,11 @@ func TestFlowHolds(t *testing.T) {
 	assert.True(t, vw.flowHolds(120, 36))
 	assert.False(t, vw.flowHolds(37, 12), "the mini layout draws no dialog")
 	assert.True(t, vw.flowTakes(welcomeZone{index: 0}))
-	assert.False(t, vw.flowTakes(formZone{index: 0}))
+	assert.False(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 	assert.True(t, vw.flowTakes(dialog.BoxZone{}))
 	assert.False(t, vw.flowTakes(nil))
 
 	vw.dialog = &stationDialog{}
 	assert.False(t, vw.flowTakes(welcomeZone{index: 0}))
-	assert.True(t, vw.flowTakes(formZone{index: 0}))
+	assert.True(t, vw.flowTakes(dialog.ControlZone{Index: 0}))
 }
